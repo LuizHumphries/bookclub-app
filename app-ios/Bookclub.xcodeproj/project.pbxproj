@@ -14,6 +14,13 @@
 		A10000000000000000000005 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000005 /* PrivacyInfo.xcprivacy */; };
 		A10000000000000000000006 /* BookclubTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000006 /* BookclubTests.swift */; };
 		A10000000000000000000007 /* XCTest.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A20000000000000000000007 /* XCTest.framework */; };
+		A10000000000000000000008 /* BookclubTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000014 /* BookclubTheme.swift */; };
+		A10000000000000000000009 /* AccountViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000015 /* AccountViewModel.swift */; };
+		A10000000000000000000010 /* AccountViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000016 /* AccountViews.swift */; };
+		A10000000000000000000011 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000017 /* AppSettings.swift */; };
+		A10000000000000000000012 /* AuthTokenStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000018 /* AuthTokenStore.swift */; };
+		A10000000000000000000013 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000019 /* APIClient.swift */; };
+		A10000000000000000000014 /* AuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000020 /* AuthService.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -30,6 +37,13 @@
 		A20000000000000000000011 /* Staging.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Staging.xcconfig; sourceTree = "<group>"; };
 		A20000000000000000000012 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		A20000000000000000000013 /* Debug-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Debug-Info.plist"; sourceTree = "<group>"; };
+		A20000000000000000000014 /* BookclubTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookclubTheme.swift; sourceTree = "<group>"; };
+		A20000000000000000000015 /* AccountViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountViewModel.swift; sourceTree = "<group>"; };
+		A20000000000000000000016 /* AccountViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountViews.swift; sourceTree = "<group>"; };
+		A20000000000000000000017 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		A20000000000000000000018 /* AuthTokenStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthTokenStore.swift; sourceTree = "<group>"; };
+		A20000000000000000000019 /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
+		A20000000000000000000020 /* AuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthService.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -68,6 +82,13 @@
 				A20000000000000000000001 /* BookclubApp.swift */,
 				A20000000000000000000002 /* AppConfiguration.swift */,
 				A20000000000000000000003 /* ContentView.swift */,
+				A20000000000000000000014 /* BookclubTheme.swift */,
+				A20000000000000000000015 /* AccountViewModel.swift */,
+				A20000000000000000000016 /* AccountViews.swift */,
+				A20000000000000000000017 /* AppSettings.swift */,
+				A20000000000000000000018 /* AuthTokenStore.swift */,
+				A20000000000000000000019 /* APIClient.swift */,
+				A20000000000000000000020 /* AuthService.swift */,
 			);
 			path = Bookclub;
 			sourceTree = "<group>";
@@ -212,6 +233,13 @@
 				A10000000000000000000001 /* BookclubApp.swift in Sources */,
 				A10000000000000000000002 /* AppConfiguration.swift in Sources */,
 				A10000000000000000000003 /* ContentView.swift in Sources */,
+				A10000000000000000000008 /* BookclubTheme.swift in Sources */,
+				A10000000000000000000009 /* AccountViewModel.swift in Sources */,
+				A10000000000000000000010 /* AccountViews.swift in Sources */,
+				A10000000000000000000011 /* AppSettings.swift in Sources */,
+				A10000000000000000000012 /* AuthTokenStore.swift in Sources */,
+				A10000000000000000000013 /* APIClient.swift in Sources */,
+				A10000000000000000000014 /* AuthService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -305,6 +333,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_TESTABILITY = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Bookclub/Resources/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -326,6 +355,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_TESTABILITY = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Bookclub/Resources/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
