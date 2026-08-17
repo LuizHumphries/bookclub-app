@@ -1,0 +1,212 @@
+import Foundation
+
+struct APIResponse<Value> {
+    let value: Value
+    let response: HTTPURLResponse
+}
+
+struct APIErrorEnvelope: Decodable {
+    let code: String
+    let message: String
+}
+
+enum APIErrorCode: Equatable {
+    case known(String)
+    case unknown(String)
+
+    init(rawValue: String) {
+        if Self.knownValues.contains(rawValue) {
+            self = .known(rawValue)
+        } else {
+            self = .unknown(rawValue)
+        }
+    }
+
+    var rawValue: String {
+        switch self {
+        case let .known(value), let .unknown(value):
+            return value
+        }
+    }
+
+    private static let knownValues: Set<String> = [
+        "BAD_GATEWAY",
+        "BAD_REQUEST",
+        "CLUB_BOOK_IN_USE",
+        "CLUB_BOOK_LIMIT_REACHED",
+        "CLUB_BOOK_NOT_AVAILABLE",
+        "CLUB_BOOK_NOT_FOUND",
+        "CLUB_CAPACITY_REACHED",
+        "CLUB_CLOSED",
+        "CLUB_NOT_CLOSED",
+        "CLUB_OWNERSHIP_TRANSFER_REQUIRED",
+        "CLUB_READING_ALREADY_EXISTS",
+        "CLUB_READING_NOT_ACTIVE",
+        "CLUB_READING_NOT_FOUND",
+        "DATABASE_BAD_CONNECTION",
+        "EMAIL_ALREADY_VERIFIED",
+        "FORBIDDEN",
+        "IDEMPOTENCY_KEY_REUSED",
+        "INTERNAL_SERVER_ERROR",
+        "INVALID_BODY",
+        "INVALID_EMAIL_OR_PASSWORD",
+        "INVALID_PARAMS",
+        "INVALID_PASSWORD",
+        "INVALID_QUERY",
+        "INVALID_READING_RECORD_TRANSITION",
+        "INVALID_TOKEN",
+        "INVITATION_ALREADY_ACCEPTED",
+        "INVITATION_EXPIRED",
+        "INVITATION_NOT_FOUND",
+        "INVITATION_REVOKED",
+        "MEMBERSHIP_ALREADY_EXISTS",
+        "MEMBERSHIP_NOT_ACTIVE",
+        "MEMBERSHIP_NOT_BLOCKED",
+        "MEMBERSHIP_NOT_FOUND",
+        "MEMBERSHIP_ROLE_CONFLICT",
+        "NOT_FOUND",
+        "OWNERSHIP_TRANSFER_REQUIRED",
+        "PAGE_COUNT_EXCEEDED",
+        "PASSWORD_TOO_LONG",
+        "PASSWORD_TOO_SHORT",
+        "READING_RECORD_CONNECTED",
+        "TOKEN_EXPIRED",
+        "UNAUTHORIZED",
+        "UNPROCESSABLE_ENTITY",
+        "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL",
+        "USER_BOOK_CONNECTED",
+        "USER_CLUB_LIMIT_REACHED"
+    ]
+}
+
+enum APIClientError: Error {
+    case invalidURL
+    case transport(Error)
+    case invalidResponse
+    case http(status: Int, code: APIErrorCode, message: String)
+    case emptyResponse
+    case decoding(Error)
+}
+
+extension APIClientError {
+    var serverMessage: String? {
+        guard case let .http(_, _, message) = self else { return nil }
+        return message
+    }
+
+    var isUnauthorized: Bool {
+        guard case let .http(status, code, _) = self else { return false }
+        return status == 401 || code.rawValue == "UNAUTHORIZED"
+    }
+}
+
+@MainActor
+struct APIClient {
+    let baseURL: URL
+    let session: URLSession
+    let tokenStore: any AuthTokenStore
+
+    init(
+        baseURL: URL,
+        session: URLSession = .shared,
+        tokenStore: any AuthTokenStore = KeychainTokenStore()
+    ) {
+        self.baseURL = baseURL
+        self.session = session
+        self.tokenStore = tokenStore
+    }
+
+    func post<Body: Encodable, Response: Decodable>(
+        path: String,
+        body: Body,
+        response: Response.Type,
+        authenticated: Bool = false
+    ) async throws -> APIResponse<Response> {
+        let bodyData = try JSONEncoder().encode(body)
+        return try await send(
+            method: "POST",
+            path: path,
+            body: bodyData,
+            response: response,
+            authenticated: authenticated
+        )
+    }
+
+    func get<Response: Decodable>(
+        path: String,
+        response: Response.Type,
+        authenticated: Bool = false
+    ) async throws -> APIResponse<Response> {
+        try await send(
+            method: "GET",
+            path: path,
+            body: nil,
+            response: response,
+            authenticated: authenticated
+        )
+    }
+
+    private func send<Response: Decodable>(
+        method: String,
+        path: String,
+        body: Data?,
+        response: Response.Type,
+        authenticated: Bool
+    ) async throws -> APIResponse<Response> {
+        let url = baseURL.appendingPathComponent(path)
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+
+        if let body {
+            request.httpBody = body
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+
+        if authenticated, let token = try tokenStore.read() {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+
+        let data: Data
+        let urlResponse: URLResponse
+
+        do {
+            (data, urlResponse) = try await session.data(for: request)
+        } catch {
+            throw APIClientError.transport(error)
+        }
+
+        guard let httpResponse = urlResponse as? HTTPURLResponse else {
+            throw APIClientError.invalidResponse
+        }
+
+        guard (200...299).contains(httpResponse.statusCode) else {
+            if let envelope = try? JSONDecoder().decode(APIErrorEnvelope.self, from: data) {
+                throw APIClientError.http(
+                    status: httpResponse.statusCode,
+                    code: APIErrorCode(rawValue: envelope.code),
+                    message: envelope.message
+                )
+            }
+
+            throw APIClientError.http(
+                status: httpResponse.statusCode,
+                code: APIErrorCode(rawValue: "HTTP_\(httpResponse.statusCode)"),
+                message: HTTPURLResponse.localizedString(forStatusCode: httpResponse.statusCode)
+            )
+        }
+
+        guard !data.isEmpty else {
+            throw APIClientError.emptyResponse
+        }
+
+        do {
+            return APIResponse(
+                value: try JSONDecoder().decode(Response.self, from: data),
+                response: httpResponse
+            )
+        } catch {
+            throw APIClientError.decoding(error)
+        }
+    }
+}

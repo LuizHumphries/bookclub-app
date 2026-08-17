@@ -9,20 +9,21 @@ Run these commands from `app-ios/`:
 
 ```sh
 xcodebuild -project Bookclub.xcodeproj -scheme Bookclub \
-  -configuration Debug -sdk iphonesimulator \
+  -configuration Staging -sdk iphonesimulator \
   -destination 'generic/platform=iOS Simulator' \
   CODE_SIGNING_ALLOWED=NO build
 
 xcodebuild -project Bookclub.xcodeproj -scheme Bookclub \
-  -configuration Debug -sdk iphonesimulator \
+  -configuration Staging -sdk iphonesimulator \
   -destination 'generic/platform=iOS Simulator' \
   CODE_SIGNING_ALLOWED=NO build-for-testing
 ```
 
 Open `Bookclub.xcodeproj` in Xcode to run the app on an installed simulator or
-physical device. Debug uses `http://localhost:3000`; Staging uses the shared
-staging API origin. Release must not be distributed until the production API
-origin and signing settings are decided.
+physical device. The shared `Bookclub` scheme runs against the staging API.
+Debug uses `http://localhost:3000`; Staging uses the shared staging API origin.
+Release must not be distributed until the production API origin and signing
+settings are decided.
 
 Keep API access behind a typed transport boundary. Store authentication tokens
 in Keychain, redact auth and invitation link tokens from logs, and keep local
