@@ -1,0 +1,654 @@
+# Bookclub Apps
+
+This document is the bootstrap context for the Bookclub client applications.
+Copy it to the root of the application repository as `CONTEXT.md`, keep it under
+version control, and make the root `AGENTS.md` require reading it before client
+product, API, authentication, persistence, or navigation work.
+
+It describes the backend contract implemented by the Bookclub API and the
+decisions needed to start a single repository with iOS and Android now and web
+later. It is orientation, not a replacement for the versioned OpenAPI contract.
+
+## Mission
+
+Build first-class clients for the same Bookclub product. The current bootstrap
+scope is the two native applications:
+
+- `app-ios/`: Swift and SwiftUI;
+- `app-android/`: Kotlin and Jetpack Compose.
+
+A future `app-web/` will live in the same repository when its implementation
+begins. The applications share product language, API contracts, acceptance
+criteria, and test fixtures. They do not share runtime UI or domain source code
+by default. Prefer the conventions of each platform over forced structural
+symmetry.
+
+The first release supports the implemented backend MVP: authentication,
+personal libraries, reading records and progress, private clubs, club books,
+invitations, memberships, and member-level club readings.
+
+## Sources of truth
+
+Use these sources in descending order when they disagree:
+
+1. The OpenAPI snapshot committed to the application repository at
+   `contracts/bookclub-api-v1.openapi.json` is the exact transport contract for
+   that application revision.
+2. The checked-in upstream contract at
+   [`openapi/v1/openapi.json`](https://github.com/LuizHumphries/bookclub-api/blob/main/openapi/v1/openapi.json)
+   is the next contract available for synchronization.
+3. The backend's canonical
+   [`CONTEXT.md`](https://github.com/LuizHumphries/bookclub-api/blob/main/CONTEXT.md)
+   defines domain language and invariants.
+4. The backend's
+   [`docs/`](https://github.com/LuizHumphries/bookclub-api/tree/main/docs)
+   directory records implemented architecture and accepted decisions.
+5. This document explains client consequences and bootstrap sequencing.
+
+The backend repository is
+[`LuizHumphries/bookclub-api`](https://github.com/LuizHumphries/bookclub-api).
+When the API contract changes, synchronize the OpenAPI snapshot first, inspect
+its diff, update every affected client or record why one is unaffected, and
+land the contract and client adaptations together.
+
+Do not generate client code from the protected runtime documentation endpoint.
+The application repository consumes the checked-in upstream artifact. The runtime
+documentation password is operational infrastructure and never belongs in a
+client app, build setting, test fixture, or CI secret.
+
+## Recommended repository
+
+Use one repository named `bookclub-app`:
+
+```text
+bookclub-app/
+├── AGENTS.md
+├── CONTEXT.md
+├── README.md
+├── contracts/
+│   └── bookclub-api-v1.openapi.json
+├── docs/
+│   ├── decisions/
+│   └── product/
+├── fixtures/
+│   └── api/
+├── app-ios/
+│   ├── AGENTS.md
+│   └── ... Xcode project and Swift sources
+├── app-android/
+│   ├── AGENTS.md
+│   └── ... Gradle project and Kotlin sources
+└── app-web/                         # added when web implementation begins
+    ├── AGENTS.md
+    └── ... web project and sources
+```
+
+Keep platform build systems rooted in their application folders. A normal iOS
+change should not require Gradle, and a normal Android change should not require
+Xcode. A normal web change should not require either native toolchain. Root
+automation may coordinate contract synchronization, fixture checks, and the
+independent application checks.
+
+Use shared JSON fixtures only for real cross-application contracts. Add shared
+runtime code only when at least two current consumers can use the same artifact
+without introducing a bridging architecture or toolchain.
+
+### Codex discovery contract
+
+Create a short root `AGENTS.md` with this behavior:
+
+```md
+# Bookclub Apps
+
+Before changing product behavior, API integration, authentication, persistence,
+or navigation, read `CONTEXT.md` and the relevant platform's `AGENTS.md`.
+
+The versioned OpenAPI file in `contracts/` is the transport source of truth.
+For user-visible behavior changes, assess every implemented application.
+Keep platform build and test commands inside their respective app directories.
+Never commit credentials, bearer tokens, invitation tokens, or authentication
+link tokens.
+```
+
+Add platform-specific commands and conventions to each nested `AGENTS.md` after
+the projects exist. Keep changing tool versions, file layouts, and build commands
+there instead of caching them in this product document.
+
+## Backend environments
+
+| Environment | API origin | Purpose |
+|---|---|---|
+| Local iOS Simulator | `http://localhost:3000` | Local backend development |
+| Local Android emulator | `http://10.0.2.2:3000` | Android emulator access to the host |
+| Local physical device | Developer machine's reachable LAN origin | Device-only development |
+| Staging | `https://bookclub-api-staging.vercel.app` | Shared integration and manual QA |
+| Production | Not published yet | Define before release |
+
+All application routes are under `/v1`. Release builds use HTTPS. Any iOS App
+Transport Security or Android cleartext exception needed for local HTTP belongs
+only in a debug configuration. Keep the base URL environment-configurable and
+non-secret; never scatter literal origins through feature code.
+
+The API accepts and returns JSON except for intentionally empty success bodies.
+Domain resource identifiers are UUID strings. Better Auth user identifiers are
+opaque strings and must not be parsed as UUIDs. Timestamps are ISO 8601/RFC 3339
+strings; send UTC values with a `Z` suffix. A Book's `publishedDate` is provider
+metadata of up to ten characters, not a guaranteed full date.
+
+## Contract integration rules
+
+Create one transport boundary per application. Feature code calls typed API
+operations and does not assemble URLs, authorization headers, or JSON directly.
+Whether types are generated or handwritten is a bootstrap decision, but every
+request and response must remain traceable to an OpenAPI operation ID.
+
+Run a small generation spike before committing to a generator. The current
+OpenAPI document contains many inline schemas, so evaluate the readability of
+its Swift and Kotlin output. If either platform uses handwritten models, add
+decoding tests against shared response fixtures and review every OpenAPI diff.
+
+Transport behavior must cover these cases:
+
+- send `Accept: application/json`;
+- send `Content-Type: application/json` whenever a JSON body is present;
+- accept `200`, `201`, `202`, and `204` according to the operation contract;
+- decode no body for `202` or `204` operations documented as empty;
+- support JSON request bodies on `DELETE` operations;
+- decode the standard error envelope before using HTTP status as a fallback;
+- retry only according to the idempotency and connectivity rules below;
+- treat JSON enum raw values as case-sensitive contract values;
+- preserve unknown server error codes as an `unknown` client case instead of
+  failing error decoding;
+- never branch on a human-readable error `message`.
+
+The shared API error shape is:
+
+```json
+{
+  "code": "UNAUTHORIZED",
+  "message": "Authentication is required."
+}
+```
+
+`code` is stable behavior input. `message` is safe display or diagnostic text,
+but product copy may replace it. The published codes are:
+
+```text
+BAD_GATEWAY
+BAD_REQUEST
+CLUB_BOOK_IN_USE
+CLUB_BOOK_LIMIT_REACHED
+CLUB_BOOK_NOT_AVAILABLE
+CLUB_BOOK_NOT_FOUND
+CLUB_CAPACITY_REACHED
+CLUB_CLOSED
+CLUB_NOT_CLOSED
+CLUB_OWNERSHIP_TRANSFER_REQUIRED
+CLUB_READING_ALREADY_EXISTS
+CLUB_READING_NOT_ACTIVE
+CLUB_READING_NOT_FOUND
+DATABASE_BAD_CONNECTION
+EMAIL_ALREADY_VERIFIED
+FORBIDDEN
+IDEMPOTENCY_KEY_REUSED
+INTERNAL_SERVER_ERROR
+INVALID_BODY
+INVALID_EMAIL_OR_PASSWORD
+INVALID_PARAMS
+INVALID_PASSWORD
+INVALID_QUERY
+INVALID_READING_RECORD_TRANSITION
+INVALID_TOKEN
+INVITATION_ALREADY_ACCEPTED
+INVITATION_EXPIRED
+INVITATION_NOT_FOUND
+INVITATION_REVOKED
+MEMBERSHIP_ALREADY_EXISTS
+MEMBERSHIP_NOT_ACTIVE
+MEMBERSHIP_NOT_BLOCKED
+MEMBERSHIP_NOT_FOUND
+MEMBERSHIP_ROLE_CONFLICT
+NOT_FOUND
+OWNERSHIP_TRANSFER_REQUIRED
+PAGE_COUNT_EXCEEDED
+PASSWORD_TOO_LONG
+PASSWORD_TOO_SHORT
+READING_RECORD_CONNECTED
+TOKEN_EXPIRED
+UNAUTHORIZED
+UNPROCESSABLE_ENTITY
+USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL
+USER_BOOK_CONNECTED
+USER_CLUB_LIMIT_REACHED
+```
+
+The client should model the known codes plus an unknown raw string so a newly
+deployed backend code cannot make the entire error response undecodable.
+
+## Authentication and secrets
+
+The API uses Better Auth sessions exposed to native clients as bearer tokens.
+
+1. `POST /v1/auth/sign-up` and `POST /v1/auth/sign-in` return safe user JSON.
+2. The session token is returned in the `set-auth-token` response header. It is
+   intentionally absent from the JSON body. Header lookup is case-insensitive.
+3. Store the token in iOS Keychain or Android's platform-protected credential
+   storage. Never store it in plain preferences, app logs, analytics, fixtures,
+   screenshots, crash metadata, or source control.
+4. Send it on protected calls as `Authorization: Bearer <token>`.
+5. On app launch, load the token and call `GET /v1/auth/me`. A `200` restores the
+   authenticated session; a `401` clears the local token and returns to auth.
+6. Signing out `this` session clears the current device token after success.
+   Signing out `all` sessions also clears it after success.
+7. A successful password reset revokes every session. Clear any local token.
+8. Account deletion requires the current password. It can fail while the user
+   still owns Clubs; ownership must be transferred or those Clubs deleted.
+
+The session response exposes the session `id` and `expiresAt`, but never the
+token. Do not implement a refresh-token flow unless the backend adds one to the
+published contract.
+
+The API, not the mobile apps, owns Google Books and email provider credentials.
+Native apps call `/v1/books/search`; they never ship a Google Books API key.
+
+### Authentication app links
+
+The backend's `AUTH_CLIENT_URL` is a base owned jointly by the native apps. It
+adds one of these routes and a secret `token` query value:
+
+```text
+<AUTH_CLIENT_URL>/password-reset?token=...
+<AUTH_CLIENT_URL>/verify-email?token=...
+```
+
+Local development may use a custom scheme such as `bookclub://auth/`, producing
+`bookclub://auth/password-reset?token=...` and
+`bookclub://auth/verify-email?token=...`. Release builds should use verified
+HTTPS universal/app links. Both apps must route the same two paths.
+
+The reset screen sends the token with `newPassword` and `confirmPassword` to
+`POST /v1/auth/password-reset/confirm`. The verification route sends the token
+to `POST /v1/auth/email-verification/confirm`. Redact these URLs and tokens from
+logs, analytics, pasteboard history, and persisted navigation state. Show an
+expired/invalid-link state for `INVALID_TOKEN` and `TOKEN_EXPIRED`.
+
+## Idempotency, retry, and mutation state
+
+Almost every unsafe domain command includes a JSON `clientMutationId`, a trimmed
+string from 1 to 255 characters. Generate a UUID for each distinct user intent.
+
+- Persist the mutation ID with the pending command until the outcome is known.
+- A connectivity retry of the same intent reuses the same ID and identical
+  semantic payload.
+- A new tap representing a new intent receives a new ID.
+- Never reuse one ID with a changed payload; the API returns
+  `IDEMPOTENCY_KEY_REUSED`.
+- Do not intentionally reuse an ID after three days. The server's semantic
+  idempotency record may expire after that window.
+- A replay returns current semantic state rather than a stored byte-for-byte
+  response. If the affected resource was later deleted, replay may return the
+  normal not-found result and never recreates it.
+- Creation-style operations may return `201` for first execution and `200` for
+  replay or reuse. Treat every success status documented for the operation as
+  success.
+
+Automatic retries are appropriate only for transport failures where no response
+was received, using the same mutation ID. Do not blindly retry authentication,
+validation, authorization, conflict, or state-transition failures. Keep
+destructive actions explicit and recoverable in UI state even though the server
+deduplicates them.
+
+## Domain model and client consequences
+
+### Book and UserBook
+
+A `Book` is a shared snapshot of one provider edition. It contains bibliographic
+metadata and a required positive page count. It contains no user intent or
+progress. Google Books is the only client-selectable provider in the current
+contract; the API may internally expose `manual` on existing Book responses.
+
+A `UserBook` is one user's ownership root for one Book. It owns private rating,
+private ordered notes, and every ReadingRecord for that user and Book. Rating is
+nullable, ranges from `0` through `5`, and moves in `0.5` steps. Notes are an
+array of nonblank strings, not one text blob.
+
+Creating a UserBook may reuse the existing ownership root and return `200`, or
+create it and return `201`. Deleting it is a hard delete of the UserBook and all
+personal reading data, never the shared Book. Deletion is rejected while a
+related ClubReading remains connected.
+
+Book search results are provider projections and may have optional metadata.
+`averageRating` is not a user rating and has a wider provider representation in
+search results than in persisted Book responses. Follow the OpenAPI union
+exactly instead of assuming one numeric JSON type.
+
+### ReadingRecord and ProgressEntry
+
+A `ReadingRecord` is one reading or rereading cycle of one UserBook. Its status
+is exactly `reading`, `paused`, `completed`, or `abandoned`. Completed and
+abandoned records are final. Rereading creates another record; it does not reset
+or overwrite history.
+
+Each record snapshots the Book's positive page count as `totalPagesSnapshot`.
+Its `currentPage` is an absolute page, not a delta. Posting progress at a higher,
+equal, or lower page creates a normal chronological ProgressEntry and makes that
+page current. Never send `+10`; send the resulting absolute page.
+
+A live record starts at page zero with a page-zero ProgressEntry. A historical
+record is immediately completed at the total page snapshot and may have a
+user-declared completion date. It does not invent a start date or intermediate
+history.
+
+Completion advances to the final page when necessary. Pause/resume apply only
+to valid live transitions. Abandon is final. Reset applies only to reading or
+paused records: it creates a fresh personal record at page zero, moves active
+ClubReadings to it, and deletes the old record. The reset response therefore
+has a new ReadingRecord ID; replace local identity instead of mutating the old
+model in place.
+
+### Club, Membership, and ClubBook
+
+A `Club` is private and undiscoverable. A user sees a Club only through a current
+Membership. States are `open` and `closed`. A closed Club is reversible but
+read-only; closing withdraws active ClubReadings without changing their personal
+ReadingRecords.
+
+Membership roles are `owner`, `admin`, and `member`; states are `active` and
+`blocked`. The API returns viewer-specific `availableActions` for Clubs and
+Memberships. Use those arrays to enable commands instead of duplicating the
+authorization matrix in UI code. A command can still lose a race, so handle its
+server rejection.
+
+A Club has exactly one Owner. The Owner transfers ownership before leaving and
+cannot be blocked. Permanent Membership departure deletes that member's
+Club-scoped readings and history. It does not automatically delete meaningful
+personal UserBook or ReadingRecord data.
+
+A `ClubBook` registers a shared Book in the Club collection. Its state is
+`available` or `archived`. Archiving removes it from future starts while
+preserving existing ClubReadings. A connected ClubBook cannot be deleted.
+
+Current free-policy limits are returned by relevant responses and should be
+displayed from server policy values where available:
+
+- at most five Open Clubs owned by one user;
+- at most ten total Memberships per user;
+- at most five Membership seats per Club, including Owner and blocked seats;
+- at most five available ClubBooks per Club; archived books do not consume
+  available capacity.
+
+These are backend policies, not client validation constants. The server remains
+authoritative.
+
+### Invitation and ClubReading
+
+A Club Invitation is a single-use, seven-day link. Only the issue response or an
+idempotent replay of that issue returns its raw token. Invitation list responses
+never contain the token. Treat it as a secret when constructing a share link.
+Invitations do not reserve Club capacity and can close as `accepted`, `revoked`,
+`capacity_rejected`, or `creator_blocked`; `expired` is derived from time.
+
+A `ClubReading` is one Membership using one ClubBook in one Club context. The
+member explicitly chooses either `start_new` or `import_existing`; the server
+never guesses a ReadingRecord. One Membership can create at most one ClubReading
+for a ClubBook.
+
+ClubReading responses expose Club-owned tracking, not another user's private
+ReadingRecord ID, notes, rating, or full progress history. `trackedPages` is the
+progress eligible for that Club context after its import baseline. Outcomes are
+`read`, `abandoned`, or `withdrawn`; `null` means active. Withdrawing ends only
+the Club context and leaves the personal ReadingRecord unchanged.
+
+New Clubs default to import counting `after_import` and imported point policy
+`not_eligible`. Other import counting values are `forbidden` and `full_record`;
+point policy may be `eligible`. A ClubReading snapshots these rules when it
+starts, so later Club setting changes do not rewrite it. `pointEligible` is only
+future eligibility; the MVP does not calculate scores or balances.
+
+## API surface
+
+The operation ID is the durable name to use in client code, logs, and contract
+tests. Body summaries below are orientation; exact required fields, nullability,
+formats, responses, and errors come from OpenAPI.
+
+### Health and authentication
+
+| Operation ID | Request | Authentication | Success |
+|---|---|---|---|
+| `getHealth` | `GET /v1/health` | Public | `200` |
+| `signUp` | `POST /v1/auth/sign-up` with `name`, `email`, `password`, `confirmPassword` | Public | `200` plus `set-auth-token` |
+| `signIn` | `POST /v1/auth/sign-in` with `email`, `password` | Public | `200` plus `set-auth-token` |
+| `getSession` | `GET /v1/auth/me` | Bearer | `200` |
+| `requestEmailVerification` | `POST /v1/auth/email-verification` | Bearer | `202`, empty |
+| `confirmEmailVerification` | `POST /v1/auth/email-verification/confirm` with `token` | Public | `204`, empty |
+| `requestPasswordReset` | `POST /v1/auth/password-reset` with `email` | Public | `202`, empty and non-enumerating |
+| `resetPassword` | `POST /v1/auth/password-reset/confirm` with token and confirmed new password | Public | `204`, empty |
+| `signOut` | `POST /v1/auth/sign-out` with `session: "this" | "all"` | Bearer | `200`, empty |
+| `deleteAccount` | `DELETE /v1/auth/account` with `password` | Bearer | `204`, empty |
+
+### Books and personal library
+
+| Operation ID | Request | Key response behavior |
+|---|---|---|
+| `searchBooks` | `GET /v1/books/search?query=...&page=1&limit=10` | Page result; search limit max `40` |
+| `getBook` | `GET /v1/books/{id}` | Persisted Book snapshot |
+| `listUserBooks` | `GET /v1/user-books?page=1&limit=20` | Page result; limit max `100` |
+| `createUserBook` | `POST /v1/user-books` with Google source, external ID, mutation ID | `201` created or `200` reused |
+| `getUserBook` | `GET /v1/user-books/{userBookId}` | UserBook with nested Book |
+| `updateUserBook` | `PATCH /v1/user-books/{userBookId}` with rating and/or notes plus mutation ID | Updated UserBook |
+| `deleteUserBook` | `DELETE /v1/user-books/{userBookId}` with mutation ID body | `204`, hard delete |
+
+Page responses use `items`, one-based `page`, requested `limit`, and
+`hasNextPage`. Book search follows the same shape with a smaller limit.
+
+### Reading records
+
+| Operation ID | Request | Key response behavior |
+|---|---|---|
+| `createReadingRecord` | `POST /v1/user-books/{userBookId}/reading-records` with `entryMode`, optional declared date, mutation ID | New live or historical record |
+| `listReadingRecords` | `GET /v1/reading-records` with optional paired `source` and `externalId`, plus page and limit | Page result |
+| `getReadingRecord` | `GET /v1/reading-records/{readingRecordId}` | Record plus chronological progress entries |
+| `recordReadingProgress` | `POST .../{readingRecordId}/progress` with absolute `page` and mutation ID | Updated record |
+| `pauseReadingRecord` | `POST .../{readingRecordId}/pause` with mutation ID | Updated record |
+| `resumeReadingRecord` | `POST .../{readingRecordId}/resume` with mutation ID | Updated record |
+| `completeReadingRecord` | `POST .../{readingRecordId}/complete` with mutation ID | Completed record |
+| `abandonReadingRecord` | `POST .../{readingRecordId}/abandon` with mutation ID | Abandoned record |
+| `resetReadingRecord` | `POST .../{readingRecordId}/reset` with mutation ID | Fresh replacement record |
+| `deleteReadingRecord` | `DELETE /v1/reading-records/{readingRecordId}` with mutation ID body | `204` |
+
+For `listReadingRecords`, `source` and `externalId` must either both be present
+or both be absent. Current client source is `google_books`.
+
+### Clubs and collection
+
+| Operation ID | Request | Key response behavior |
+|---|---|---|
+| `listClubs` | `GET /v1/clubs` | Current Membership Clubs |
+| `createClub` | `POST /v1/clubs` with name, optional description, mutation ID | New Club and Owner Membership |
+| `getClub` | `GET /v1/clubs/{clubId}` | Club, viewer Membership, available actions |
+| `updateClub` | `PATCH /v1/clubs/{clubId}` with changed fields and mutation ID | Updated Club |
+| `closeClub` | `POST /v1/clubs/{clubId}/close` with mutation ID | Closed Club |
+| `reopenClub` | `POST /v1/clubs/{clubId}/reopen` with mutation ID | Open Club |
+| `deleteClub` | `DELETE /v1/clubs/{clubId}` with mutation ID body | `204`, permanent |
+| `listClubBooks` | `GET /v1/clubs/{clubId}/club-books` | Available and archived entries plus capacity |
+| `createClubBook` | `POST /v1/clubs/{clubId}/club-books` with Google identity and mutation ID | `201` created or `200` reused |
+| `archiveClubBook` | `POST .../club-books/{clubBookId}/archive` with mutation ID | Archived entry |
+| `unarchiveClubBook` | `POST .../club-books/{clubBookId}/unarchive` with mutation ID | Available entry |
+| `deleteClubBook` | `DELETE .../club-books/{clubBookId}` with mutation ID body | `204` |
+
+### Invitations and memberships
+
+| Operation ID | Request | Key response behavior |
+|---|---|---|
+| `createClubInvitation` | `POST /v1/clubs/{clubId}/invitations` with mutation ID | Invitation plus one-time raw token |
+| `listClubInvitations` | `GET /v1/clubs/{clubId}/invitations` | Metadata without raw tokens |
+| `acceptClubInvitation` | `POST /v1/club-invitations/{token}/accept` with mutation ID | Membership |
+| `revokeClubInvitation` | `POST .../invitations/{invitationId}/revoke` with mutation ID | Revoked Invitation |
+| `listClubMemberships` | `GET /v1/clubs/{clubId}/memberships` | Roster, available actions, capacity |
+| `blockClubMembership` | `POST .../memberships/{membershipId}/block` with mutation ID | Blocked Membership |
+| `unblockClubMembership` | `POST .../memberships/{membershipId}/unblock` with mutation ID | Active Membership |
+| `removeClubMembership` | `POST .../memberships/{membershipId}/remove` with mutation ID | `204`, permanent |
+| `promoteClubMembership` | `POST .../memberships/{membershipId}/promote` with mutation ID | Admin Membership |
+| `demoteClubMembership` | `POST .../memberships/{membershipId}/demote` with mutation ID | Member Membership |
+| `leaveClub` | `POST /v1/clubs/{clubId}/leave` with mutation ID | `204`, permanent |
+| `previewClubOwnershipTransfer` | `POST .../ownership-transfer/preview` with candidate Membership ID | Eligibility and capacity; read-only |
+| `transferClubOwnership` | `POST .../ownership-transfer` with candidate and mutation IDs | Updated Club and both Memberships |
+
+Membership action raw values are `block`, `unblock`, `remove`, `promote`,
+`demote`, `transfer_ownership`, and `leave_club`.
+
+### Club readings
+
+| Operation ID | Request | Key response behavior |
+|---|---|---|
+| `listClubReadings` | `GET /v1/clubs/{clubId}/readings` | Club-visible tracking projections |
+| `createClubReading` | `POST /v1/clubs/{clubId}/readings` using one selection shape below | Started ClubReading |
+| `getClubReading` | `GET /v1/clubs/{clubId}/readings/{readingId}` | Club tracking projection |
+| `withdrawClubReading` | `POST .../readings/{readingId}/withdraw` with mutation ID | Withdrawn ClubReading |
+
+Start a fresh record:
+
+```json
+{
+  "selection": "start_new",
+  "clubBookId": "UUID",
+  "clientMutationId": "UUID"
+}
+```
+
+Import an explicitly chosen eligible record:
+
+```json
+{
+  "selection": "import_existing",
+  "clubBookId": "UUID",
+  "readingRecordId": "UUID",
+  "clientMutationId": "UUID"
+}
+```
+
+## Client state and offline boundary
+
+The current API has page-number pagination. It does not publish delta sync,
+ETags, WebSockets, push events, or an offline conflict protocol. Treat the
+server as authoritative.
+
+Local persistence may cache successfully decoded projections for launch and
+read-only offline display. Mark cached state, refetch on app resume and after
+mutations, and avoid inventing cross-device merge semantics. Pending idempotent
+commands may be retained for deliberate retry, but do not silently queue
+state-transition or destructive commands indefinitely.
+
+After a successful mutation, use the returned representation when available,
+then refresh affected collections whose membership, capacity, available actions,
+or Club tracking may have changed. Avoid calculating authorization or capacity
+solely from stale local state.
+
+## Initial delivery sequence
+
+Each stage ends only when both platform implementations satisfy the same
+acceptance criteria, unless a tracked decision explicitly scopes a stage to one
+platform.
+
+### 1. Repository foundation
+
+- Create the repository structure and independent iOS/Android build roots.
+- Copy the current OpenAPI artifact into `contracts/` without editing generated
+  JSON by hand.
+- Add root and platform `AGENTS.md` files, platform build checks, secret scans,
+  and debug/staging base URL configuration.
+- Decide generated versus handwritten API models from a measured spike on both
+  platforms.
+
+Complete when a clean checkout builds and tests a placeholder app on each
+platform and the committed contract can be traced to an upstream API revision.
+
+### 2. Transport and account lifecycle
+
+- Implement the shared transport behaviors in this document.
+- Implement sign-up, sign-in, session restoration, sign-out, email verification,
+  password reset, and secure token storage.
+- Register and test both authentication link routes.
+- Cover token-header capture, empty responses, error decoding, `401` session
+  expiry, and redaction with automated tests.
+
+Complete when a user can create, verify, restore, recover, and end a real staging
+session without a token appearing in logs or ordinary app storage.
+
+### 3. Personal library and reading
+
+- Build Book search, UserBook list/detail/edit/delete, ReadingRecord list/detail,
+  absolute progress, lifecycle transitions, historical entries, rereading, and
+  reset.
+- Preserve the distinction between provider rating, private UserBook rating,
+  Book page count, and ReadingRecord page snapshot.
+- Add contract fixtures for the optional provider fields and every record state.
+
+Complete when the main personal-reading journeys work against staging and every
+mutation retry uses a stable per-intent ID.
+
+### 4. Clubs
+
+- Build Club list/detail/settings/lifecycle and ClubBook collection management.
+- Build Invitation issue/share/accept/revoke, roster management, ownership
+  transfer preview/commit, and leave behavior.
+- Build ClubReading start/import/list/detail/withdraw flows.
+- Render server-provided actions and policy capacities; keep private personal
+  reading fields out of Club projections.
+
+Complete when Owner, Admin, active Member, and blocked Member scenarios match the
+OpenAPI errors and backend domain rules on both platforms.
+
+### 5. Release boundary
+
+- Define production API origin and verified HTTPS auth-link origin.
+- Configure signing, bundle/application IDs, privacy manifests and disclosures,
+  accessibility checks, localization baseline, observability redaction, and
+  store delivery.
+- Run platform UI tests and staging end-to-end smoke tests without production
+  credentials.
+
+Complete when release builds contain no development transport exceptions or
+operational secrets and both stores can exercise the same supported MVP.
+
+## Decisions still required
+
+Record these in `docs/decisions/` as they are made:
+
+- final application repository and product naming;
+- iOS bundle ID, Android application ID, minimum OS versions, and signing owners;
+- production API origin;
+- verified HTTPS domain and exact universal/app-link association;
+- generated versus handwritten OpenAPI clients per platform;
+- local cache scope and whether pending connectivity retries survive restarts;
+- navigation, design system, accessibility, and localization baselines;
+- analytics/crash provider and its token-redaction policy;
+- CI runners, release lanes, and store ownership.
+
+Push notifications, public Club discovery, numerical Club points, shared reading
+rounds, common deadlines, chat, a paid plan, and automatic cross-device offline
+sync are not implemented backend capabilities. Treat them as future product
+work, not placeholders in the first clients.
+
+## First Codex task
+
+After creating and opening the application repository as its own Codex project, use
+this initial task:
+
+```text
+Bootstrap the native phase of the Bookclub application monorepo described in
+CONTEXT.md. Read the entire file first. Create independent Swift/SwiftUI and
+Kotlin/Jetpack Compose application roots under app-ios/ and app-android/, add
+the root and nested agent guidance, import the pinned OpenAPI contract, and
+establish the smallest build and test checks for each platform. Reserve
+app-web/ in the documented repository architecture, but do not scaffold it
+until web implementation begins. Do not implement product screens yet. Run a
+short OpenAPI client-generation spike for both native platforms, report the
+output quality and maintenance tradeoffs, then record the selected contract
+strategy as a decision. Keep credentials out of the repository and verify a
+clean checkout workflow before finishing.
+```
+
+The first task establishes a trustworthy workspace. Implement account and
+product features in later, acceptance-criteria-driven tasks so contract,
+platform, and UI decisions remain reviewable.
