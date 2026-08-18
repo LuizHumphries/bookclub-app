@@ -96,19 +96,27 @@ in `ContentView`. Sign-out happens on the first tap because logging back in
 undoes it; deletion asks for the current password in a sheet, because the API
 demands it and nothing undoes it.
 
-Clubs have exactly two doors — create one, or open an invite. There is no
-directory and no public club search, so no screen offers one. Search covers
-books only.
+Clubs have exactly two doors — create one, or open an invite link. There is no
+directory and no public club search, so no screen offers one, and there is no
+field for an invite **code**: invitations ship as token links only. The UI
+therefore offers **create** and nothing else. Search covers books only, against
+`GET /v1/books/search`; adding a result is `POST /v1/user-books`, which takes a
+Google id and a fresh `clientMutationId` per attempt.
 
-The Account tab is grouped rows, not a stack of cards. Two rows are honest about
-API gaps rather than faking them: the name is read-only (no user PATCH endpoint
-exists) and the profile photo stays on the device. "Change password" mails a
-reset link through `POST /v1/auth/password-reset`; two-factor reads "Em breve"
-because no 2FA endpoint exists. Verify before removing any of those notes.
+The Account tab is grouped rows, not a stack of cards. Where the API cannot do
+something, the row simply does not offer it — the name is read-only because no
+user PATCH endpoint exists, and the photo is device-local. Neither row explains
+that in a note: **the reader is not the audience for our roadmap**, and a row
+that apologises for the build is the worst copy in the app. "Password" mails a
+reset link through `POST /v1/auth/password-reset`, and is only tappable once
+`emailVerified` is true — an unconfirmed address has nowhere to send it, so the
+Profile group offers `POST /v1/auth/email-verification` instead. 2FA reads "Em
+breve" because no 2FA endpoint exists.
 
 ## Settings
 
-`AppSettings` owns language, theme, app icon and profile photo; it is injected
+`AppSettings` owns language, theme, app icon and profile photo (the icon has no
+UI today — see below); it is injected
 through `@Environment` and every preference is edited in the Account tab
 (`AccountTabView`). Nothing is configurable before sign-in: the landing, sign-in
 and create-account screens deliberately have **no** language picker, because the
@@ -125,14 +133,16 @@ first language must come from the reader's region without asking.
   the single `.preferredColorScheme` in `ContentView` repaints the whole app.
   Never branch on `colorScheme` in a view, and never let the Hype gradient
   change hue — it is brand identity, not a surface role.
-- **App icon** switches through `UIApplication.setAlternateIconName`. Adding
-  one means a new `*.appiconset`, a matching preview `imageset`, a case in
-  `AppIcon`, and its name in `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`
-  in all three app build configurations.
+- **App icon** switches through `UIApplication.setAlternateIconName`. The
+  picker was cut from Account, so nothing calls it today — the plumbing and its
+  test stay. Adding an icon still means a new `*.appiconset`, a matching preview
+  `imageset`, a case in `AppIcon`, and its name in
+  `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES` in all three app build
+  configurations.
 - **Profile photo** is device-local: the API has no profile or avatar
   endpoint, so `ProfileImageStore` writes a 512pt square JPEG into Application
-  Support with `.completeFileProtection`. Never put it in `UserDefaults`. The
-  UI says it does not sync; delete that copy the day the API grows an upload.
+  Support with `.completeFileProtection`. Never put it in `UserDefaults`. The UI
+  does not mention this — it is our gap, not the reader's business.
 
 `Resources/Assets.xcassets` is a folder reference, so new imagesets and
 appiconsets need no `pbxproj` edit — but every new `.swift` file does.
