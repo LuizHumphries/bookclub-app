@@ -1,3 +1,5 @@
 PRODUCT_BUNDLE_IDENTIFIER = com.bookclub.app.debug
-API_BASE_URL = http:/$()/localhost:3000
+// Points at staging: nothing listens on localhost unless you start the API yourself.
+// Swap for `http:/$()/localhost:3000` when running `pnpm dev` against a local server.
+API_BASE_URL = https:/$()/bookclub-api-staging.vercel.app
 SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG

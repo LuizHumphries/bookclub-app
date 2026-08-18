@@ -94,6 +94,11 @@ extension APIClientError {
         return message
     }
 
+    var errorCode: APIErrorCode? {
+        guard case let .http(_, code, _) = self else { return nil }
+        return code
+    }
+
     var isUnauthorized: Bool {
         guard case let .http(status, code, _) = self else { return false }
         return status == 401 || code.rawValue == "UNAUTHORIZED"
@@ -146,6 +151,36 @@ struct APIClient {
         )
     }
 
+    /// `sign-out` and `deleteAccount` answer `200`/`204` with an empty body, so there
+    /// is nothing to decode — only the status to validate.
+    @discardableResult
+    func post<Body: Encodable>(
+        path: String,
+        body: Body,
+        authenticated: Bool = false
+    ) async throws -> HTTPURLResponse {
+        try await perform(
+            method: "POST",
+            path: path,
+            body: try JSONEncoder().encode(body),
+            authenticated: authenticated
+        ).response
+    }
+
+    @discardableResult
+    func delete<Body: Encodable>(
+        path: String,
+        body: Body,
+        authenticated: Bool = false
+    ) async throws -> HTTPURLResponse {
+        try await perform(
+            method: "DELETE",
+            path: path,
+            body: try JSONEncoder().encode(body),
+            authenticated: authenticated
+        ).response
+    }
+
     private func send<Response: Decodable>(
         method: String,
         path: String,
@@ -153,6 +188,35 @@ struct APIClient {
         response: Response.Type,
         authenticated: Bool
     ) async throws -> APIResponse<Response> {
+        let (data, httpResponse) = try await perform(
+            method: method,
+            path: path,
+            body: body,
+            authenticated: authenticated
+        )
+
+        guard !data.isEmpty else {
+            throw APIClientError.emptyResponse
+        }
+
+        do {
+            return APIResponse(
+                value: try JSONDecoder().decode(Response.self, from: data),
+                response: httpResponse
+            )
+        } catch {
+            throw APIClientError.decoding(error)
+        }
+    }
+
+    /// Everything up to and including status validation. Whether a body is expected
+    /// back is the caller's business.
+    private func perform(
+        method: String,
+        path: String,
+        body: Data?,
+        authenticated: Bool
+    ) async throws -> (data: Data, response: HTTPURLResponse) {
         let url = baseURL.appendingPathComponent(path)
         var request = URLRequest(url: url)
         request.httpMethod = method
@@ -196,17 +260,6 @@ struct APIClient {
             )
         }
 
-        guard !data.isEmpty else {
-            throw APIClientError.emptyResponse
-        }
-
-        do {
-            return APIResponse(
-                value: try JSONDecoder().decode(Response.self, from: data),
-                response: httpResponse
-            )
-        } catch {
-            throw APIClientError.decoding(error)
-        }
+        return (data, httpResponse)
     }
 }

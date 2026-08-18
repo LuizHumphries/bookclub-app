@@ -32,3 +32,7 @@ xcodebuild -project Bookclub.xcodeproj -scheme Bookclub \
 The project targets iOS 17 or newer. Account auth uses native `URLSession`,
 stores the bearer session in Keychain, and restores the session through
 `GET /v1/auth/me` on launch.
+
+For sign-in testing, run the app from Xcode or use a normally signed simulator
+build. `CODE_SIGNING_ALLOWED=NO` is suitable for compile/test checks only; an
+unsigned app cannot access the simulator Keychain.
