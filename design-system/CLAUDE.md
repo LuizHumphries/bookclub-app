@@ -19,8 +19,9 @@ part of this system.
 4. **The gradient is not decoration.** `gradient-hype` (45°, cobalt → sunset) belongs to the Hype
    action and nothing else. Primary buttons are **solid cobalt**. A gradient button is the single
    fastest way to make this app look generated.
-5. **Type is the design.** Montserrat 700/800/900 for headings, Be Vietnam Pro 400/500/700 for
-   body and UI. Nothing else. Display sizes go Black at `-0.02em`.
+5. **Type is the design.** Fraunces 700/800/900 for headings, Plus Jakarta Sans 400/500/700 for
+   body and UI. Nothing else. Display sizes go Black at `-0.02em`, and only `display-lg` turns
+   Fraunces' `WONK` axis on.
 6. **Depth is shadow, not borders.** Cobalt-tinted ambient shadow. Cards never get a border.
    Hairlines exist only on inputs, chips and list separators.
 7. **Press = scale 98% + less shadow blur.** 120ms. No other feedback on tap.

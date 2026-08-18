@@ -1,6 +1,6 @@
 # Components
 
-Thirteen. Every screen is built from these — if a screen needs a fourteenth, that is a
+Seventeen. Every screen is built from these — if a screen needs an eighteenth, that is a
 conversation, not a local decision.
 
 Each entry is a **contract**, not an implementation. Geometry, states and token usage are binding;
@@ -40,6 +40,11 @@ in a list, a club, a settings group. A card that wraps the entire content of a s
 card, it is a page with a rectangle drawn on it. Form fields sit on the page, not in a card.
 
 `interactive` adds the press effect and requires the whole card to be the target.
+
+**One card may take an accent fill** instead of `surface-container-lowest`: the card that *is*
+one book or one club, coloured from that book or club (see Accents in `foundations.md`). It stays
+a card — same radius, same shadow, still no border. Two tinted cards in one viewport is one too
+many, and a tinted card never carries body copy longer than a couple of lines.
 
 ---
 
@@ -88,8 +93,8 @@ or a list row.
 
 ## Avatar
 
-Circle, default 44. Photo, else initials on `primary-fixed` in `on-primary-fixed-variant` at
-`label-bold`. One initial under 40, two above.
+Circle, default 44. Photo, else initials on an accent pair picked from the name — fill behind,
+ink for the letters — at `label-bold`. One initial under 40, two above.
 
 No gradient ring. The ring meant "live story" and there are no stories.
 
@@ -98,9 +103,12 @@ No gradient ring. The ring meant "live story" and there are no stories.
 ## Badge
 
 A non-interactive status mark: pill, `label-sm`, 12px icon optional. Tones map to the colour
-roles — `primary`, `tertiary` (progress), `error`, `neutral`.
+roles — `primary`, `tertiary` (progress), `error`, `neutral` — or to an accent pair for a fact
+that is not a status: a rating is `amber`, a step still to be taken is `sunset`. An accent badge
+is ink on its own fill at 100%, never a role colour at low opacity.
 
 Badges state facts ("3 capítulos", "Lido"). They never count other people's attention.
+A warning that something is *wrong* is `error`; "one thing left to do" is not an error.
 
 ---
 
@@ -157,13 +165,95 @@ Sprints, which do not ship.
 ## Book cover
 
 The one place art beats layout. `radius-cover` 4 — sharp corners, because rounding someone's
-cover art crops the design. Default width 104, ratio 1.5, `level-1`.
+cover art crops the design. Ratio 1.5, `level-1`, and one of three widths: **hero 116** (the
+focused reading card), **md 84** (library grid), **sm 56** (inline rows). A screen shows at most
+one hero.
 
-Without art: `primary-fixed` fill with the title typeset at `label-bold`, wrapped, clipped at
-four lines. **Not** a gradient placeholder — a gradient placeholder in a grid of real covers is
-the most visible generated-looking surface in a reading app.
+Cover art runs to its own edge, so a pale cover would dissolve into the card behind it: the cover
+carries a 0.5px `on-surface` 10% edge. That is the art exception to "cards never get a border",
+and it applies to nothing else.
+
+Without art: an accent fill with the title typeset in that pair's ink at `label-bold`, wrapped,
+clipped at four lines. The pair comes from the title, so a book keeps its colour across screens
+and launches, and a shelf of art-less books reads as a shelf instead of a spreadsheet. **Not** a
+gradient placeholder — a gradient placeholder in a grid of real covers is the most visible
+generated-looking surface in a reading app.
+
+A surface **behind** a typeset cover takes the next pair, never the cover's own — see Accents.
+
+For a book that does not exist yet — a club that has not chosen one — the slot is still drawn, as
+`surface-container-high` with a single 20px glyph and no shadow. An absent cover that collapses to
+nothing drags the row's text left and makes a list of clubs look broken.
 
 Title and author render as caption text under the cover, never over it.
+
+---
+
+## Section header
+
+A title over a group of content: `label-bold`, `on-surface-variant`, sentence case, sitting 12
+above what it labels. Optional trailing `text` button, and nothing else — a section header is not
+a toolbar.
+
+**Never uppercase and never tracked out.** That device belongs to marketing pages; see
+`foundations.md`.
+
+---
+
+## Empty state
+
+What a surface says when it holds nothing yet: a `Card`, an optional glyph tile, a title at
+`headline-sm`, one or two lines of `body-md` in `on-surface-variant`, and at most two actions —
+one `solid`, one `text`.
+
+The glyph tile is 44 square at `radius-sm`, an accent fill with the glyph in that pair's ink at
+20px. It is the one decorative mark in the system, and it exists because a screen of grey cards
+saying "nothing here yet" is the most joyless thing a reading app can show a teenager. One tile
+per empty state, and the glyph names the missing thing — books for a library, people for a club.
+
+The title says what is missing, the body says what the feature is for, the action starts it. No
+illustration, no apology, and never a full-width gradient pill. An empty state that cannot be
+acted on is a Notice instead.
+
+---
+
+## Settings group
+
+A titled group of rows on one `Card`: `Section header` above, rows inside, separated by an
+`outline-variant` hairline at 60%, inset to the row's leading padding. No gap between rows, no
+card per row.
+
+A settings screen is a list of facts and switches. Drawing each one as its own panel makes finding
+anything harder, so grouping is the component and the group's title is the only heading.
+
+---
+
+## Settings row
+
+One row inside a `Settings group`. Minimum height 44. Title at `body-md` medium leading, an
+optional note under it at `label-sm` in `on-surface-variant`, and a trailing slot: a value at
+`body-md` in `on-surface-variant`, a control, or a spinner.
+
+| Role | Title colour | Chevron |
+| --- | --- | --- |
+| `normal` | `on-surface` | Only when the row opens something. |
+| `action` | `primary` | Never — the title *is* the action. |
+| `destructive` | `error` | Never. |
+
+The note carries the truth the row cannot: what deleting removes, or what has to happen before
+this row will work. It is **not** a place to explain the product's own gaps — "you cannot edit
+this yet" and "this is stored locally" are notes about the build, not about the reader's account,
+and they do not ship. A row with nothing true to add carries no note. A row that is not tappable gets no chevron. Choices — language, theme —
+put their options **under** the title rather than squeezing chips onto the trailing edge.
+
+---
+
+## Search field
+
+A `Field` in one line: pill, height 56, leading 17px glyph in `on-surface-variant`, hairline. No label above it — the placeholder names what is searchable ("Título ou
+autor"), and a clear button appears only once there is text.
+
+Search is a destination, not a filter: within a list, that is a `Chip` row.
 
 ---
 

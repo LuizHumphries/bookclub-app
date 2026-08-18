@@ -11,6 +11,15 @@ final class AccountTabViewModel {
     var isSigningOut = false
     var errorMessage: String?
 
+    var isChangingPassword = false
+    var isSendingResetLink = false
+    var resetLinkMessage: String?
+    var resetLinkFailed = false
+
+    var isSendingVerification = false
+    /// Shown under the row that sent it, so the answer stays where the tap was.
+    var verificationMessage: String?
+
     var isConfirmingDelete = false
     var deletePassword = ""
     var isDeletePasswordRevealed = false
@@ -37,6 +46,70 @@ final class AccountTabViewModel {
             try await authService.signOut()
         } catch {
             errorMessage = message(for: error, fallback: copy)
+        }
+    }
+
+    /// The address on the session is the only one the server will mail, so this takes
+    /// no argument. A reader who mistyped their address signs up again; there is no
+    /// account PATCH to correct it with.
+    func sendVerificationEmail(language: AppLanguage = .englishUS) {
+        let copy = BookclubCopy(language: language)
+
+        guard let authService else {
+            verificationMessage = copy.authRequestFailed
+            return
+        }
+
+        isSendingVerification = true
+        verificationMessage = nil
+
+        Task {
+            defer { isSendingVerification = false }
+            do {
+                try await authService.requestEmailVerification()
+                verificationMessage = copy.verifyEmailSent
+            } catch {
+                verificationMessage = message(for: error, fallback: copy)
+            }
+        }
+    }
+
+    /// There is no authenticated change-password endpoint: the server only knows how to
+    /// mail a reset link. So the "change password" row asks for the link instead of
+    /// pretending to take a new password here.
+    func startPasswordChange() {
+        resetLinkMessage = nil
+        resetLinkFailed = false
+        errorMessage = nil
+        isChangingPassword = true
+    }
+
+    func cancelPasswordChange() {
+        isChangingPassword = false
+        resetLinkMessage = nil
+        resetLinkFailed = false
+    }
+
+    func sendPasswordResetLink(email: String, language: AppLanguage = .englishUS) async {
+        let copy = BookclubCopy(language: language)
+
+        guard let authService, !email.isEmpty else {
+            resetLinkMessage = copy.authRequestFailed
+            resetLinkFailed = true
+            return
+        }
+
+        isSendingResetLink = true
+        resetLinkMessage = nil
+        resetLinkFailed = false
+        defer { isSendingResetLink = false }
+
+        do {
+            try await authService.requestPasswordReset(email: email)
+            resetLinkMessage = copy.changePasswordSent
+        } catch {
+            resetLinkMessage = message(for: error, fallback: copy)
+            resetLinkFailed = true
         }
     }
 

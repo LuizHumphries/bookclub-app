@@ -72,10 +72,13 @@ landing, and `BookclubPatternBackground` drifts it behind the auth forms at 6%.
 Product screens pass `showsPattern: false` — nothing loops except the auth
 backdrop.
 
-Two substitutions remain and are tracked in `design-system/platforms/ios.md`:
-Montserrat and Be Vietnam Pro are not bundled (every style falls back to the
-system face at the right size and weight), and icons are SF Symbols rather
-than Lucide. Fix either one in its own change.
+One substitution remains and is tracked in `design-system/platforms/ios.md`:
+icons are SF Symbols rather than Lucide. The type is real — Fraunces and Plus
+Jakarta Sans ship as variable TTFs from `/assets/fonts`, listed in `UIAppFonts`,
+and every `BookclubTextStyle` states its axes because the families' named
+instances are unusable and Fraunces' unset default is `wght 900, WONK 1`. If a
+family name ever stops matching, CoreText resolves silently to Helvetica, so the
+resolver guards on `familyName` and falls back to the system face instead.
 
 The session token goes through `ResilientTokenStore`, which wraps the keychain: if
 the keychain refuses the write, the token stays in memory for that launch and
@@ -83,11 +86,25 @@ the keychain refuses the write, the token stays in memory for that launch and
 will not survive a relaunch. It is never written anywhere else. `Bookclub.entitlements`
 declares the `keychain-access-groups` the device build needs.
 
-`AppShellView` is the authenticated shell: one `BookclubTabBar` over Home and
-Account, and no navigation stack. The auth flow keeps its own `NavigationStack`
+`AppShellView` is the authenticated shell: one `BookclubTabBar` over Início,
+Biblioteca, Clubes, Buscar and Conta, and no navigation stack. Screens are
+presentational and route through an `onNavigate(HomeRoute)` closure the shell
+owns. `LibraryStore` is the seam every one of them reads — empty until the
+endpoints are wired, with a DEBUG-only `BOOKCLUB_SAMPLE_DATA=1` override so
+populated states can be reviewed on device. The auth flow keeps its own `NavigationStack`
 in `ContentView`. Sign-out happens on the first tap because logging back in
 undoes it; deletion asks for the current password in a sheet, because the API
 demands it and nothing undoes it.
+
+Clubs have exactly two doors — create one, or open an invite. There is no
+directory and no public club search, so no screen offers one. Search covers
+books only.
+
+The Account tab is grouped rows, not a stack of cards. Two rows are honest about
+API gaps rather than faking them: the name is read-only (no user PATCH endpoint
+exists) and the profile photo stays on the device. "Change password" mails a
+reset link through `POST /v1/auth/password-reset`; two-factor reads "Em breve"
+because no 2FA endpoint exists. Verify before removing any of those notes.
 
 ## Settings
 

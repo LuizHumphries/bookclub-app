@@ -44,17 +44,59 @@ to empty states. At most one gradient surface exists in a viewport, and most vie
 
 ---
 
+## Accents
+
+Six fill/ink pairs. **A Bookclub addition** — the source brief has none, and a reading app for
+teenagers that is nothing but cobalt on white reads as a bank. Derived, not authored; see
+`PROVENANCE.md`.
+
+| Pair | Fill light | Ink light | Fill dark | Ink dark |
+| --- | --- | --- | --- | --- |
+| `cobalt` | `#dde3ff` | `#1636b8` | `#1d2c62` | `#c7d3ff` |
+| `sunset` | `#ffdcd0` | `#9c3418` | `#5b2416` | `#ffcbb8` |
+| `amber` | `#ffe5b3` | `#744c00` | `#4d3200` | `#ffd591` |
+| `clay` | `#ffd9de` | `#9d2f48` | `#5c1f2c` | `#ffc9d1` |
+| `lagoon` | `#c9e7f5` | `#0d4f6c` | `#0d3c51` | `#b6dff2` |
+| `moss` | `#dcecc4` | `#3e5a1e` | `#2c3d16` | `#cfe3b3` |
+
+Rules:
+
+- **No purple, no violet, no mint.** Purple is banned outright; mint is `tertiary` and belongs to
+  reading progress alone, so it cannot also be decoration.
+- An accent is **always the whole pair.** Ink never appears on a surface that is not its own fill.
+- A pair is **picked from content, never chosen by hand** — hash the book title, the club name,
+  the reader's name. The same book is the same colour on every screen and after every launch, so
+  the hash must not be `String.hashValue` (seeded per process on Apple platforms).
+- Accents **never carry meaning.** Status is `primary` / `error` / `tertiary`; an accent says
+  "this is a different thing", never "this is a good thing".
+- Where a surface sits **behind** a typeset cover of the same book, it takes the *next* pair
+  rather than the same one — otherwise the cover dissolves into the card.
+
+---
+
 ## Type
+
+Two families, both variable, both bundled from `/assets/fonts`:
+
+- **Fraunces** — display and headlines only. A weight is a coordinate on `wght`; `opsz`
+  always tracks the point size, `SOFT` is held at 22 (the unsoftened face is a sharp
+  Victorian serif and this is a reading app for teenagers), and `WONK` is on at
+  `display-lg` alone — its angled terminals are charm at 48pt and noise at 24.
+- **Plus Jakarta Sans** — body, labels and every control. `wght` only.
 
 | Token | Size / line | Family & weight | Tracking |
 | --- | --- | --- | --- |
-| `display-lg` | 48 / 56 | Montserrat 900 | `-0.02em` |
-| `headline-lg` | 32 / 40 (28 / 34 mobile) | Montserrat 800 | `-0.01em` |
-| `headline-md` | 24 / 32 | Montserrat 700 | — |
-| `body-lg` | 18 / 28 | Be Vietnam Pro 400 | — |
-| `body-md` | 16 / 24 | Be Vietnam Pro 400 | — |
-| `label-bold` | 14 / 20 | Be Vietnam Pro 700 | — |
-| `label-sm` | 12 / 16 | Be Vietnam Pro 500 | — |
+| `display-lg` | 48 / 56 | Fraunces 900, `WONK 1` | `-0.02em` |
+| `headline-lg` | 32 / 40 (28 / 34 mobile) | Fraunces 800 | `-0.01em` |
+| `headline-md` | 24 / 32 | Fraunces 700 | — |
+| `headline-sm` | 20 / 28 | Fraunces 700 | — |
+| `body-lg` | 18 / 28 | Plus Jakarta Sans 400 | — |
+| `body-md` | 16 / 24 | Plus Jakarta Sans 400 | — |
+| `label-bold` | 14 / 20 | Plus Jakarta Sans 700 | — |
+| `label-sm` | 12 / 16 | Plus Jakarta Sans 500 | — |
+
+- `headline-sm` is the card and row title. `headline-md` is a screen-level heading inside a
+  sheet; `headline-lg` is the screen title. Three headline sizes on one screen is one too many.
 
 - Body text never goes below 16 on a control — smaller text zooms the viewport on iOS Safari and
   reads as dense on a phone.

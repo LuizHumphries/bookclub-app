@@ -14,6 +14,14 @@ struct AuthUser: Decodable, Equatable {
     }
 }
 
+/// `sign-in`, `sign-up` and `auth/me` all wrap the reader under a `user` key. Every
+/// `AuthUser` field is optional, so decoding the envelope *as* the user succeeds and
+/// yields nothing but nils — a signed-in reader with no name, no address and no
+/// verification flag. Hence the wrapper.
+private struct AuthUserEnvelope: Decodable {
+    let user: AuthUser
+}
+
 private struct SignInRequest: Encodable {
     let email: String
     let password: String
@@ -32,6 +40,10 @@ private struct SignOutRequest: Encodable {
 
 private struct DeleteAccountRequest: Encodable {
     let password: String
+}
+
+private struct PasswordResetRequest: Encodable {
+    let email: String
 }
 
 /// `POST /v1/auth/sign-out` takes `this` or `all`. The account screen only ever ends
@@ -61,6 +73,11 @@ final class AuthService {
         currentUser != nil
     }
 
+    /// The app's one configured client. Other services borrow it rather than building
+    /// their own: a second client would carry a second token store, and in the keychain
+    /// fallback case that store is empty.
+    var apiClient: APIClient { client }
+
     init(
         configuration: AppConfiguration,
         session: URLSession = .shared,
@@ -78,12 +95,12 @@ final class AuthService {
         let response = try await client.post(
             path: "v1/auth/sign-in",
             body: SignInRequest(email: email, password: password),
-            response: AuthUser.self
+            response: AuthUserEnvelope.self
         )
 
         try persistSessionToken(from: response.response)
-        currentUser = response.value
-        return response.value
+        currentUser = response.value.user
+        return response.value.user
     }
 
     func signUp(
@@ -100,12 +117,12 @@ final class AuthService {
                 password: password,
                 confirmPassword: confirmPassword
             ),
-            response: AuthUser.self
+            response: AuthUserEnvelope.self
         )
 
         try persistSessionToken(from: response.response)
-        currentUser = response.value
-        return response.value
+        currentUser = response.value.user
+        return response.value.user
     }
 
     func signOut(scope: SignOutScope = .this) async throws {
@@ -135,6 +152,22 @@ final class AuthService {
         try clearLocalSession()
     }
 
+    /// `POST /v1/auth/password-reset` mails a link. Unauthenticated on purpose — a
+    /// reader who cannot log in still needs it — and it answers the same way whether or
+    /// not the address has an account, so nothing here reveals who is registered.
+    func requestPasswordReset(email: String) async throws {
+        try await client.post(
+            path: "v1/auth/password-reset",
+            body: PasswordResetRequest(email: email)
+        )
+    }
+
+    /// `POST /v1/auth/email-verification` mails a fresh confirmation link to whichever
+    /// address the session belongs to — bearer-only, so there is no address to get wrong.
+    func requestEmailVerification() async throws {
+        try await client.post(path: "v1/auth/email-verification", authenticated: true)
+    }
+
     func restoreSession() async throws {
         isRestoringSession = true
         defer { isRestoringSession = false }
@@ -147,9 +180,9 @@ final class AuthService {
         do {
             currentUser = try await client.get(
                 path: "v1/auth/me",
-                response: AuthUser.self,
+                response: AuthUserEnvelope.self,
                 authenticated: true
-            ).value
+            ).value.user
         } catch let error as APIClientError where error.isUnauthorized {
             try? tokenStore.delete()
             currentUser = nil

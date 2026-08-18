@@ -12,6 +12,8 @@
 		A10000000000000000000003 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* ContentView.swift */; };
 		A10000000000000000000004 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* Assets.xcassets */; };
 		A10000000000000000000005 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000005 /* PrivacyInfo.xcprivacy */; };
+		A10000000000000000000030 /* Fraunces-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000030 /* Fraunces-Variable.ttf */; };
+		A10000000000000000000031 /* PlusJakartaSans-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000031 /* PlusJakartaSans-Variable.ttf */; };
 		A10000000000000000000006 /* BookclubTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000006 /* BookclubTests.swift */; };
 		A10000000000000000000007 /* XCTest.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A20000000000000000000007 /* XCTest.framework */; };
 		A10000000000000000000008 /* BookclubTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000014 /* BookclubTheme.swift */; };
@@ -22,6 +24,11 @@
 		A10000000000000000000013 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000019 /* APIClient.swift */; };
 		A10000000000000000000014 /* AuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000020 /* AuthService.swift */; };
 		A10000000000000000000015 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000021 /* HomeView.swift */; };
+		A10000000000000000000035 /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000035 /* SearchView.swift */; };
+		A10000000000000000000036 /* BookSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000036 /* BookSearch.swift */; };
+		A10000000000000000000034 /* ClubsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000034 /* ClubsView.swift */; };
+		A10000000000000000000033 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000033 /* LibraryView.swift */; };
+		A10000000000000000000032 /* LibraryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000032 /* LibraryModels.swift */; };
 		A10000000000000000000018 /* AccountTabViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000024 /* AccountTabViewModel.swift */; };
 		A10000000000000000000017 /* AccountTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000023 /* AccountTabView.swift */; };
 		A10000000000000000000016 /* AppShellView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000022 /* AppShellView.swift */; };
@@ -42,6 +49,8 @@
 		A20000000000000000000002 /* AppConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfiguration.swift; sourceTree = "<group>"; };
 		A20000000000000000000003 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		A20000000000000000000004 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A20000000000000000000030 /* Fraunces-Variable.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Fraunces-Variable.ttf; path = Fonts/Fraunces-Variable.ttf; sourceTree = "<group>"; };
+		A20000000000000000000031 /* PlusJakartaSans-Variable.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = PlusJakartaSans-Variable.ttf; path = Fonts/PlusJakartaSans-Variable.ttf; sourceTree = "<group>"; };
 		A20000000000000000000025 /* Bookclub.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Bookclub.entitlements; sourceTree = "<group>"; };
 		A20000000000000000000005 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A20000000000000000000006 /* BookclubTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookclubTests.swift; sourceTree = "<group>"; };
@@ -60,6 +69,11 @@
 		A20000000000000000000019 /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
 		A20000000000000000000020 /* AuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthService.swift; sourceTree = "<group>"; };
 		A20000000000000000000021 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		A20000000000000000000035 /* SearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
+		A20000000000000000000036 /* BookSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookSearch.swift; sourceTree = "<group>"; };
+		A20000000000000000000034 /* ClubsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubsView.swift; sourceTree = "<group>"; };
+		A20000000000000000000033 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
+		A20000000000000000000032 /* LibraryModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryModels.swift; sourceTree = "<group>"; };
 		A20000000000000000000024 /* AccountTabViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountTabViewModel.swift; sourceTree = "<group>"; };
 		A20000000000000000000023 /* AccountTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountTabView.swift; sourceTree = "<group>"; };
 		A20000000000000000000022 /* AppShellView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShellView.swift; sourceTree = "<group>"; };
@@ -119,6 +133,11 @@
 				A20000000000000000000019 /* APIClient.swift */,
 				A20000000000000000000020 /* AuthService.swift */,
 				A20000000000000000000021 /* HomeView.swift */,
+				A20000000000000000000035 /* SearchView.swift */,
+				A20000000000000000000036 /* BookSearch.swift */,
+				A20000000000000000000034 /* ClubsView.swift */,
+				A20000000000000000000033 /* LibraryView.swift */,
+				A20000000000000000000032 /* LibraryModels.swift */,
 				A20000000000000000000024 /* AccountTabViewModel.swift */,
 				A20000000000000000000023 /* AccountTabView.swift */,
 				A20000000000000000000022 /* AppShellView.swift */,
@@ -159,6 +178,8 @@
 				A20000000000000000000004 /* Assets.xcassets */,
 				A20000000000000000000013 /* Debug-Info.plist */,
 				A20000000000000000000005 /* PrivacyInfo.xcprivacy */,
+				A20000000000000000000030 /* Fraunces-Variable.ttf */,
+				A20000000000000000000031 /* PlusJakartaSans-Variable.ttf */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -245,6 +266,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000004 /* Assets.xcassets in Resources */,
+				A10000000000000000000030 /* Fraunces-Variable.ttf in Resources */,
+				A10000000000000000000031 /* PlusJakartaSans-Variable.ttf in Resources */,
 				A10000000000000000000005 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -274,6 +297,11 @@
 				A10000000000000000000013 /* APIClient.swift in Sources */,
 				A10000000000000000000014 /* AuthService.swift in Sources */,
 				A10000000000000000000015 /* HomeView.swift in Sources */,
+				A10000000000000000000035 /* SearchView.swift in Sources */,
+				A10000000000000000000036 /* BookSearch.swift in Sources */,
+				A10000000000000000000034 /* ClubsView.swift in Sources */,
+				A10000000000000000000033 /* LibraryView.swift in Sources */,
+				A10000000000000000000032 /* LibraryModels.swift in Sources */,
 				A10000000000000000000018 /* AccountTabViewModel.swift in Sources */,
 				A10000000000000000000017 /* AccountTabView.swift in Sources */,
 				A10000000000000000000016 /* AppShellView.swift in Sources */,

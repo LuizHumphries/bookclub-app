@@ -46,11 +46,16 @@ tables; each platform mirrors them in exactly one file, and that mirror is revie
 | Gap | What happens today | What would close it |
 | --- | --- | --- |
 | **No icon set.** The brief substituted Lucide; nothing was ever delivered. | iOS draws SF Symbols. | An SVG set in `assets/icons/`, generated into platform families. |
-| **No brand fonts bundled.** Montserrat and Be Vietnam Pro are the real families, but neither ships in the app. | iOS falls back to the system face at the correct sizes, weights and tracking. | Bundle the woff2/ttf files; `BookclubTextStyle.font` is the one swap point. |
 | **No cover art, no photography.** | Book covers render as typeset placeholders. | Cover images from the API, plus a real placeholder treatment. |
 | **No dark theme was authored.** The brief defined none and said not to invent one; the product owner asked for one anyway. | iOS ships a **derived** dark ramp — see `platforms/ios.md`. | The design owner authoring the real dark ramp. |
 | **The reading-room artwork is a 1320px re-export**, not the original. | Used near full-bleed on auth, where the softness is visible. | The original at 2048px or wider in `assets/illustration/`, then re-run the generator. |
 | **No logo file.** | The product owner's illustrated artwork stands in as `BrandMark`. | A real mark, or a decision that the artwork *is* the mark. |
+
+## Closed gaps
+
+| Was | Now |
+| --- | --- |
+| **No brand fonts bundled** — Montserrat and Be Vietnam Pro were named but never shipped, so every style fell back to the system face. | Neither family was ever supplied. The families were replaced with **Fraunces** (display) and **Plus Jakarta Sans** (body), both OFL, both bundled as variable TTFs in `/assets/fonts` and registered through `UIAppFonts`. `foundations.md` states the axes; `BookclubTextStyle` is the single mirror. |
 
 ## Changing this system
 

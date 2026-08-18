@@ -183,7 +183,7 @@ final class BookclubTests: XCTestCase {
         sessionConfiguration.protocolClasses = [MockURLProtocol.self]
         let session = URLSession(configuration: sessionConfiguration)
         let userJSON = Data("""
-        {"id":"user-1","name":"Alex Reader","email":"reader@example.com","emailVerified":false}
+        {"user":{"id":"user-1","name":"Alex Reader","email":"reader@example.com","emailVerified":false,"image":null}}
         """.utf8)
 
         MockURLProtocol.requestHandler = { request in
@@ -257,7 +257,7 @@ final class BookclubTests: XCTestCase {
         sessionConfiguration.protocolClasses = [MockURLProtocol.self]
         let session = URLSession(configuration: sessionConfiguration)
         let userJSON = Data("""
-        {"id":"user-2","name":"New Reader","email":"new@example.com","emailVerified":false}
+        {"user":{"id":"user-2","name":"New Reader","email":"new@example.com","emailVerified":false,"image":null}}
         """.utf8)
 
         MockURLProtocol.requestHandler = { request in
@@ -470,7 +470,7 @@ final class BookclubTests: XCTestCase {
                     httpVersion: nil,
                     headerFields: ["set-auth-token": "session-token-9"]
                 )),
-                Data(#"{"id":"user-9","name":"Alex Reader","email":"reader@example.com","emailVerified":true,"image":null}"#.utf8)
+                Data(#"{"user":{"id":"user-9","name":"Alex Reader","email":"reader@example.com","emailVerified":true,"image":null}}"#.utf8)
             )
         }
 

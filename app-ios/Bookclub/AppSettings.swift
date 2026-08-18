@@ -338,43 +338,205 @@ struct BookclubCopy {
 
     // MARK: Home
 
+    /// Split so the name can be set in cobalt while the greeting stays ink. Portuguese
+    /// keeps the comma with the prefix for the same reason.
+    var homeGreetingPrefix: String { localized("Hi, ", "Oi, ") }
+
     func homeGreeting(_ name: String) -> String {
-        localized("Hi, \(name)", "Oi, \(name)")
+        homeGreetingPrefix + name
     }
-    var homeWelcomeTitle: String {
-        localized("Your library is empty.", "Sua biblioteca está vazia.")
+
+    var homeReadingSection: String { localized("Reading now", "Lendo agora") }
+    var homeClubSection: String { localized("Your club", "Seu clube") }
+
+    func homePageOf(_ page: Int, _ total: Int) -> String {
+        localized("Page \(page) of \(total)", "Página \(page) de \(total)")
     }
-    var homeWelcomeSubtitle: String {
+    func homePagesLeft(_ pages: Int) -> String {
+        if pages == 1 {
+            return localized("1 page to go", "falta 1 página")
+        }
+        return localized("\(pages) pages to go", "faltam \(pages) páginas")
+    }
+    var homeUpdatePage: String { localized("Update page", "Atualizar página") }
+
+    var homeNoReadingTitle: String {
+        localized("Nothing on the go", "Nada em andamento")
+    }
+    var homeNoReadingBody: String {
         localized(
-            "Add what you're reading now. Bookclub keeps the page you're on and the notes you take.",
-            "Adicione o que você está lendo agora. O Bookclub guarda a página em que você parou e as suas anotações."
+            "Add the book you're reading and Bookclub keeps the page you stopped on.",
+            "Adicione o livro que você está lendo e o Bookclub guarda a página em que você parou."
         )
     }
     var addFirstBook: String { localized("Add a book", "Adicionar livro") }
-    var browseClubs: String { localized("Browse clubs", "Ver clubes") }
 
-    var clubsSection: String { localized("Your clubs", "Seus clubes") }
+    func clubMemberCount(_ count: Int) -> String {
+        if count == 1 {
+            return localized("1 member", "1 integrante")
+        }
+        return localized("\(count) members", "\(count) integrantes")
+    }
+    var clubOnPace: String { localized("You're on pace", "Você está no ritmo") }
+    func clubBehind(_ pages: Int) -> String {
+        if pages == 1 {
+            return localized("1 page behind", "1 página atrás")
+        }
+        return localized("\(pages) pages behind", "\(pages) páginas atrás")
+    }
+    func clubTargetPage(_ page: Int) -> String {
+        localized("This week: page \(page)", "Nesta semana: página \(page)")
+    }
+    var clubNoBookYet: String {
+        localized("No book chosen yet", "Nenhum livro escolhido ainda")
+    }
 
+    // MARK: Clubs
+    //
+    // A club is created or joined with an invite. There is no directory to browse and
+    // no public search — never offer one.
+
+    var clubsTitle: String { localized("Clubs", "Clubes") }
+    var clubsCreateAction: String { localized("Create a club", "Criar clube") }
     var noClubsTitle: String { localized("No clubs yet", "Nenhum clube ainda") }
     var noClubsBody: String {
         localized(
-            "A club is a few people reading the same book at the same pace.",
-            "Um clube é um grupo lendo o mesmo livro no mesmo ritmo."
+            "A club is a few people reading the same book at the same pace. Start one and invite whoever you want in it.",
+            "Um clube é um grupo lendo o mesmo livro no mesmo ritmo. Crie o seu e convide quem você quiser."
+        )
+    }
+    var clubOwnerBadge: String { localized("You started it", "Você criou") }
+
+    // MARK: Library
+
+    var libraryTitle: String { localized("Library", "Biblioteca") }
+    var libraryFilterReading: String { localized("Reading", "Lendo") }
+    var libraryFilterFinished: String { localized("Finished", "Concluídos") }
+    var libraryFilterAll: String { localized("All", "Todos") }
+    var libraryEmptyTitle: String {
+        localized("Your library is empty", "Sua biblioteca está vazia")
+    }
+    var libraryEmptyBody: String {
+        localized(
+            "Every book you add lands here, with the page you're on and the notes you took.",
+            "Todo livro que você adiciona fica aqui, com a página atual e as suas anotações."
+        )
+    }
+    var libraryFilterEmpty: String {
+        localized("Nothing here yet.", "Nada aqui ainda.")
+    }
+    var libraryFinishedBadge: String { localized("Finished", "Concluído") }
+
+    // MARK: Search
+
+    var searchTitle: String { localized("Search", "Buscar") }
+    var searchPlaceholder: String {
+        localized("Title or author", "Título ou autor")
+    }
+    var searchIdleTitle: String { localized("Find a book", "Encontre um livro") }
+    var searchIdleBody: String {
+        localized(
+            "Search by title or author to add it to your library.",
+            "Busque por título ou autor para adicionar à sua biblioteca."
+        )
+    }
+    func searchNoResults(_ term: String) -> String {
+        localized("Nothing for “\(term)”.", "Nada para “\(term)”.")
+    }
+    var searchClear: String { localized("Clear search", "Limpar busca") }
+    var searchAddAction: String { localized("Add", "Adicionar") }
+    var searchAdded: String { localized("In your library", "Na sua biblioteca") }
+    var searchLoadMore: String { localized("Show more", "Mostrar mais") }
+
+    func searchPageCount(_ pages: Int) -> String {
+        localized("\(pages) pages", "\(pages) páginas")
+    }
+
+    var searchNotAddable: String {
+        localized("Can't be added yet", "Ainda não pode ser adicionado")
+    }
+    var searchFailed: String {
+        localized(
+            "The search didn't go through. Try again.",
+            "A busca não funcionou. Tente de novo."
+        )
+    }
+    var searchProviderDown: String {
+        localized(
+            "The book catalogue isn't answering right now. Try again in a minute.",
+            "O catálogo de livros não está respondendo agora. Tente de novo em um minuto."
+        )
+    }
+    var searchNoPageCount: String {
+        localized(
+            "This edition has no page count, so there's nothing to track. Try another one.",
+            "Esta edição não tem número de páginas, então não há o que acompanhar. Tente outra."
+        )
+    }
+    var searchAddFailed: String {
+        localized(
+            "We couldn't add that book. Try again.",
+            "Não foi possível adicionar esse livro. Tente de novo."
         )
     }
 
     // MARK: Tabs
 
     var tabHome: String { localized("Home", "Início") }
+    var tabLibrary: String { localized("Library", "Biblioteca") }
+    var tabClubs: String { localized("Clubs", "Clubes") }
+    var tabSearch: String { localized("Search", "Buscar") }
     var tabAccount: String { localized("Account", "Conta") }
 
     // MARK: Account
 
     var accountTitle: String { localized("Account", "Conta") }
-    var accountSubtitle: String {
-        localized("You're signed in as:", "Você está conectado como:")
-    }
     var signOutAction: String { localized("Log out", "Sair da conta") }
+
+    var accountSectionProfile: String { localized("Profile", "Perfil") }
+    var accountSectionSecurity: String { localized("Security", "Segurança") }
+    var accountSectionPreferences: String { localized("Preferences", "Preferências") }
+    var accountSectionDanger: String { localized("Account", "Conta") }
+
+    var accountNameRow: String { localized("Name", "Nome") }
+    var accountEmailRow: String { localized("Email", "E-mail") }
+    var accountEmailVerified: String { localized("Verified", "Verificado") }
+    var accountEmailUnverified: String { localized("Not verified", "Não verificado") }
+
+    var verifyEmailRow: String { localized("Confirm your email", "Confirmar seu e-mail") }
+    var verifyEmailSent: String {
+        localized(
+            "Confirmation sent. Open the link in your inbox.",
+            "Confirmação enviada. Abra o link na sua caixa de entrada."
+        )
+    }
+    var sendingValue: String { localized("Sending…", "Enviando…") }
+
+    var changePasswordRow: String { localized("Password", "Senha") }
+    var changePasswordNeedsEmail: String {
+        localized(
+            "Confirm your email first — that's where the link goes.",
+            "Confirme seu e-mail primeiro — é para lá que o link vai."
+        )
+    }
+    var changePasswordTitle: String { localized("Change your password", "Trocar sua senha") }
+    func changePasswordBody(_ email: String) -> String {
+        localized(
+            "We'll email a link to \(email). Open it to set a new password.",
+            "Vamos enviar um link para \(email). Abra o link para definir uma nova senha."
+        )
+    }
+    var changePasswordSend: String { localized("Send link", "Enviar link") }
+    var changePasswordSent: String {
+        localized(
+            "Link sent. Check your inbox.",
+            "Link enviado. Confira sua caixa de entrada."
+        )
+    }
+    var twoFactorRow: String {
+        localized("Two-factor authentication (2FA)", "Autenticação de 2 fatores (2FA)")
+    }
+    var comingSoonValue: String { localized("Soon", "Em breve") }
 
     var deleteAccountTitle: String { localized("Delete account", "Excluir conta") }
     var deleteAccountBody: String {
@@ -407,8 +569,6 @@ struct BookclubCopy {
 
     // MARK: Account settings
 
-    var preferencesTitle: String { localized("Preferences", "Preferências") }
-
     var languageLabel: String { localized("Language", "Idioma") }
     var languageNote: String {
         localized(
@@ -422,26 +582,10 @@ struct BookclubCopy {
     var themeLight: String { localized("Light", "Claro") }
     var themeDark: String { localized("Dark", "Escuro") }
 
-    var appIconLabel: String { localized("App icon", "Ícone do app") }
-    var appIconReader: String { localized("Reader", "Leitora") }
-    var appIconRoom: String { localized("Reading room", "Sala de leitura") }
-    var appIconUnavailable: String {
-        localized(
-            "This device can't change the app icon.",
-            "Este aparelho não permite trocar o ícone do app."
-        )
-    }
-
-    var photoTitle: String { localized("Your photo", "Sua foto") }
+    var photoLabel: String { localized("Photo", "Foto") }
     var photoAdd: String { localized("Choose photo", "Escolher foto") }
     var photoChange: String { localized("Change photo", "Trocar foto") }
     var photoRemove: String { localized("Remove photo", "Remover foto") }
-    var photoLocalNote: String {
-        localized(
-            "Your photo stays on this phone — we can't sync it to your account yet.",
-            "Sua foto fica só neste celular — ainda não dá para sincronizar com sua conta."
-        )
-    }
     var photoFailed: String {
         localized(
             "We couldn't save that photo. Pick another one.",

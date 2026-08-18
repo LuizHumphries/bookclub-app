@@ -6,6 +6,7 @@ web all generate their own copies from here — nobody edits a platform asset by
 ```
 assets/
   brand/         app icons and marks
+  fonts/         the two brand families, variable TTFs, with their licences
   illustration/  artwork used inside the product
   scripts/       the generator
 ```
@@ -18,8 +19,9 @@ From the repo root:
 swift assets/scripts/build-app-assets.swift
 ```
 
-That rewrites `app-ios/.../Assets.xcassets` (icons, marks, artwork at 1x/2x/3x) and, once the
-Android project exists, `app-android/app/src/main/res/drawable-*`. Generated files are committed
+That rewrites `app-ios/.../Assets.xcassets` (icons, marks, artwork at 1x/2x/3x), copies the
+fonts into `app-ios/Bookclub/Resources/Fonts/`, and, once the Android project exists,
+`app-android/app/src/main/res/drawable-*`. Generated files are committed
 so a clean checkout builds without running anything — but they are **outputs**. Change a master,
 re-run, commit the result. If a platform asset and a master disagree, the master is right.
 
@@ -30,6 +32,8 @@ re-run, commit the result. If a platform asset and a master disagree, the master
 | `brand/app-icon-reader.png` | 1024² | Default app icon and the `BrandMark` source. A reader on a beanbag. |
 | `brand/app-icon-room.png` | 1024² | Alternate app icon and the `RoomMark` source. The reading room, close-cropped. |
 | `illustration/reading-room.png` | 1320 × 1056 | The isometric reading room. The only artwork in the product. |
+| `fonts/Fraunces-Variable.ttf` | — | Display and headlines. Variable: `wght` 100–900, `opsz` 9–144, `SOFT` 0–100, `WONK` 0–1. OFL, licence beside it. |
+| `fonts/PlusJakartaSans-Variable.ttf` | — | Body, labels and controls. Variable: `wght` 200–800. OFL, licence beside it. |
 
 Rules for a master: **square for icons**, no alpha (the App Store rejects transparent icons),
 no baked-in text — copy is localized and cannot live inside a picture — and no platform
