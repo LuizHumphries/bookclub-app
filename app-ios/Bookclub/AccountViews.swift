@@ -11,100 +11,28 @@ struct AccountLandingView: View {
     }
 
     var body: some View {
-        ZStack {
-            Color.bookclubParchment
-                .ignoresSafeArea()
+        BookclubAuthScrollView(topPadding: BookclubSpace.s6) {
+            BookclubBrandTile(size: 112)
+                .frame(maxWidth: .infinity)
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack {
-                        Text("BOOKCLUB")
-                            .font(.bookclubLabel)
-                            .tracking(2.4)
-                            .foregroundStyle(Color.bookclubInk)
+            BookclubAuthHeader(
+                title: copy.landingTitle,
+                subtitle: copy.landingSubtitle
+            )
 
-                        Spacer()
-
-                        Text(copy.landingContext)
-                            .font(.bookclubLabel)
-                            .tracking(1.1)
-                            .foregroundStyle(Color.bookclubInkSoft)
-                            .multilineTextAlignment(.trailing)
-                    }
-
-                    Rectangle()
-                        .fill(Color.bookclubInk.opacity(0.18))
-                        .frame(height: 1)
-                        .padding(.top, 16)
-
-                    VStack(alignment: .center, spacing: 24) {
-                        ArchiveMark()
-                            .padding(.top, 72)
-
-                        VStack(spacing: 14) {
-                            Text(copy.landingTitle)
-                                .font(.bookclubDisplay)
-                                .foregroundStyle(Color.bookclubInk)
-                                .multilineTextAlignment(.center)
-
-                            Text(copy.landingSubtitle)
-                                .font(.bookclubBody)
-                                .foregroundStyle(Color.bookclubInkSoft)
-                                .multilineTextAlignment(.center)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .frame(maxWidth: 340)
-
-                        VStack(spacing: 12) {
-                            Button(copy.signInAction) {
-                                onNavigate(.signIn)
-                            }
-                            .buttonStyle(ArchivalPrimaryButtonStyle())
-
-                            Button(copy.createAccountAction) {
-                                onNavigate(.createAccount)
-                            }
-                            .buttonStyle(ArchivalSecondaryButtonStyle())
-                        }
-                        .padding(.top, 16)
-                        .frame(maxWidth: 340)
-                    }
-                    .frame(maxWidth: .infinity)
-
-                    VStack(spacing: 8) {
-                        Rectangle()
-                            .fill(Color.bookclubBrass.opacity(0.5))
-                            .frame(width: 42, height: 1)
-
-                        Text(copy.landingFooterTitle)
-                            .font(.bookclubLabel)
-                            .tracking(1.7)
-                            .foregroundStyle(Color.bookclubBrass)
-
-                        Text(copy.landingFooterSubtitle)
-                            .font(.bookclubBodySmall)
-                            .foregroundStyle(Color.bookclubInkSoft)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 68)
-                    .padding(.bottom, 24)
+            VStack(spacing: BookclubSpace.stackSm) {
+                // One gradient surface per viewport — this is it.
+                Button(copy.createAccountAction) {
+                    onNavigate(.createAccount)
                 }
-                .padding(.horizontal, 24)
+                .buttonStyle(BookclubButtonStyle(variant: .primary, size: .lg))
+
+                Button(copy.signInAction) {
+                    onNavigate(.signIn)
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .lg))
             }
-        }
-        .overlay(alignment: .topTrailing) {
-            Button {
-                onNavigate(.settings)
-            } label: {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 16, weight: .regular))
-                    .foregroundStyle(Color.bookclubInkSoft)
-                    .frame(width: 40, height: 40)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel(copy.settingsTitle)
-            .padding(.top, 54)
-            .padding(.trailing, 18)
+            .padding(.top, BookclubSpace.s1)
         }
         .toolbar(.hidden, for: .navigationBar)
     }
@@ -117,99 +45,115 @@ struct SignInView: View {
 
     @Environment(AppSettings.self) private var settings
 
-    @FocusState private var focusedField: Field?
-
-    private enum Field {
-        case email
-        case password
-    }
+    @FocusState private var focusedField: AccountField?
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
     }
 
+    /// An error belongs next to the input that caused it, not in one notice at the
+    /// bottom that the reader has to map back onto a field themselves.
+    private func message(for field: AccountField) -> String? {
+        model.invalidField == field ? model.validationMessage : nil
+    }
+
+    private func submit() {
+        focusedField = nil
+        Task { await model.signIn(language: settings.language) }
+    }
+
     var body: some View {
-        AccountScrollView {
-            AccountHeader(
-                eyebrow: copy.signInSection,
+        BookclubAuthScrollView {
+            BookclubBrandTile()
+                .frame(maxWidth: .infinity)
+
+            BookclubAuthHeader(
                 title: copy.signInTitle,
                 subtitle: copy.signInSubtitle
             )
 
-            VStack(spacing: 24) {
-                LedgerField(
+            BookclubCard {
+                BookclubField(
                     label: copy.emailLabel,
                     placeholder: copy.emailPlaceholder,
                     text: $model.email,
+                    isFocused: focusedField == .email,
+                    errorMessage: message(for: .email),
                     keyboardType: .emailAddress,
-                    isFocused: focusedField == .email
+                    textContentType: .username,
+                    submitLabel: .next,
+                    onSubmit: { focusedField = .password }
                 )
                 .focused($focusedField, equals: .email)
+                .onChange(of: model.email) { model.fieldDidChange(.email) }
 
-                LedgerField(
+                BookclubField(
                     label: copy.passwordLabel,
-                    placeholder: copy.passwordPlaceholder,
+                    placeholder: "",
                     text: $model.password,
+                    isFocused: focusedField == .password,
+                    errorMessage: message(for: .password),
                     isSecure: true,
                     isRevealed: $model.isPasswordRevealed,
                     showsVisibilityToggle: true,
-                    isFocused: focusedField == .password
+                    showsSeparator: false,
+                    textContentType: .password,
+                    submitLabel: .go,
+                    revealLabel: copy.showPassword,
+                    hideLabel: copy.hidePassword,
+                    onSubmit: submit
                 )
                 .focused($focusedField, equals: .password)
+                .onChange(of: model.password) { model.fieldDidChange(.password) }
             }
-            .padding(.top, 10)
-
-            if let validationMessage = model.validationMessage {
-                AccountNotice(text: validationMessage, isError: true)
-            }
-
-            if let infoMessage = model.infoMessage {
-                AccountNotice(text: infoMessage, isError: false)
-            }
-
-            Button {
-                focusedField = nil
-                Task {
-                    await model.signIn(language: settings.language)
-                }
-            } label: {
-                if model.isSubmitting {
-                    ProgressView()
-                        .tint(Color.bookclubParchment)
-                } else {
-                    Text(copy.signInAction)
-                }
-            }
-            .buttonStyle(ArchivalPrimaryButtonStyle())
-            .disabled(model.isSubmitting)
-            .padding(.top, 8)
 
             Button(copy.signInForgotPassword) {
                 onNavigate(.forgotPassword)
             }
-            .font(.bookclubBodySmall.weight(.semibold))
-            .foregroundStyle(Color.bookclubInk)
-            .frame(maxWidth: .infinity)
             .buttonStyle(.plain)
+            .bookclubText(.labelBold)
+            .foregroundStyle(BookclubColor.primary)
+            .frame(maxWidth: .infinity, minHeight: BookclubSpace.tapTarget, alignment: .trailing)
 
-            AccountDivider(title: settings.language == .englishUS ? "OR" : "OU")
+            // Only failures that belong to no single field surface here.
+            if model.invalidField == nil, let validationMessage = model.validationMessage {
+                BookclubNotice(text: validationMessage, isError: true)
+            }
 
-            VStack(spacing: 8) {
+            if let infoMessage = model.infoMessage {
+                BookclubNotice(text: infoMessage, isError: false)
+            }
+
+            Button(action: submit) {
+                if model.isSubmitting {
+                    ProgressView()
+                        .tint(BookclubColor.onGradient)
+                } else {
+                    Text(copy.signInAction)
+                }
+            }
+            .buttonStyle(
+                BookclubButtonStyle(variant: .primary, size: .lg, isEnabled: !model.isSubmitting)
+            )
+            .disabled(model.isSubmitting)
+
+            HStack(spacing: 5) {
                 Text(copy.newToBookclub)
-                    .font(.bookclubLabel)
-                    .tracking(1.4)
-                    .foregroundStyle(Color.bookclubInkSoft)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
 
                 Button(copy.createAccountLink) {
                     onNavigate(.createAccount)
                 }
-                .font(.bookclubBody.weight(.semibold))
-                .foregroundStyle(Color.bookclubInk)
                 .buttonStyle(.plain)
+                .foregroundStyle(BookclubColor.primary)
+                .fontWeight(.bold)
             }
+            .bookclubText(.labelBold)
+            .fontWeight(.regular)
             .frame(maxWidth: .infinity)
         }
-        .navigationTitle(copy.signInNavigationTitle)
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button {
@@ -229,109 +173,139 @@ struct CreateAccountView: View {
 
     @Environment(AppSettings.self) private var settings
 
-    @FocusState private var focusedField: Field?
-
-    private enum Field {
-        case name
-        case email
-        case password
-        case confirmPassword
-    }
+    @FocusState private var focusedField: AccountField?
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
     }
 
+    private func message(for field: AccountField) -> String? {
+        model.invalidField == field ? model.validationMessage : nil
+    }
+
+    private func submit() {
+        focusedField = nil
+        Task {
+            if await model.createAccount(language: settings.language) {
+                onNavigate(.verifyEmail)
+            }
+        }
+    }
+
     var body: some View {
-        AccountScrollView {
-            AccountHeader(
-                eyebrow: copy.createSection,
+        BookclubAuthScrollView {
+            BookclubAuthHeader(
                 title: copy.createTitle,
-                subtitle: copy.createSubtitle
+                subtitle: copy.createSubtitle,
+                centered: false
             )
 
-            VStack(spacing: 24) {
-                LedgerField(
+            BookclubCard {
+                BookclubField(
                     label: copy.nameLabel,
                     placeholder: copy.namePlaceholder,
                     text: $model.name,
-                    isFocused: focusedField == .name
+                    isFocused: focusedField == .name,
+                    errorMessage: message(for: .name),
+                    textContentType: .name,
+                    submitLabel: .next,
+                    inputAutocapitalization: .words,
+                    onSubmit: { focusedField = .email }
                 )
                 .focused($focusedField, equals: .name)
+                .onChange(of: model.name) { model.fieldDidChange(.name) }
 
-                LedgerField(
+                BookclubField(
                     label: copy.emailLabel,
                     placeholder: copy.emailPlaceholder,
                     text: $model.email,
+                    isFocused: focusedField == .email,
+                    errorMessage: message(for: .email),
                     keyboardType: .emailAddress,
-                    isFocused: focusedField == .email
+                    textContentType: .username,
+                    submitLabel: .next,
+                    onSubmit: { focusedField = .password }
                 )
                 .focused($focusedField, equals: .email)
+                .onChange(of: model.email) { model.fieldDidChange(.email) }
 
-                LedgerField(
+                BookclubField(
                     label: copy.passwordLabel,
                     placeholder: copy.passwordMinimumPlaceholder,
                     text: $model.password,
+                    isFocused: focusedField == .password,
+                    errorMessage: message(for: .password),
                     isSecure: true,
                     isRevealed: $model.isPasswordRevealed,
                     showsVisibilityToggle: true,
-                    isFocused: focusedField == .password
+                    textContentType: .newPassword,
+                    submitLabel: .next,
+                    revealLabel: copy.showPassword,
+                    hideLabel: copy.hidePassword,
+                    onSubmit: { focusedField = .confirmPassword }
                 )
                 .focused($focusedField, equals: .password)
+                .onChange(of: model.password) { model.fieldDidChange(.password) }
 
-                LedgerField(
+                BookclubField(
                     label: copy.confirmPasswordLabel,
                     placeholder: copy.confirmPasswordPlaceholder,
                     text: $model.confirmPassword,
+                    isFocused: focusedField == .confirmPassword,
+                    errorMessage: message(for: .confirmPassword),
                     isSecure: true,
                     isRevealed: $model.isPasswordRevealed,
-                    isFocused: focusedField == .confirmPassword
+                    showsVisibilityToggle: true,
+                    showsSeparator: false,
+                    textContentType: .newPassword,
+                    submitLabel: .go,
+                    revealLabel: copy.showPassword,
+                    hideLabel: copy.hidePassword,
+                    onSubmit: submit
                 )
                 .focused($focusedField, equals: .confirmPassword)
-            }
-            .padding(.top, 10)
-
-            if let validationMessage = model.validationMessage {
-                AccountNotice(text: validationMessage, isError: true)
+                .onChange(of: model.confirmPassword) { model.fieldDidChange(.confirmPassword) }
             }
 
-            Button {
-                focusedField = nil
-                Task {
-                    if await model.createAccount(language: settings.language) {
-                        onNavigate(.verifyEmail)
-                    }
-                }
-            } label: {
+            if model.invalidField == nil, let validationMessage = model.validationMessage {
+                BookclubNotice(text: validationMessage, isError: true)
+            }
+
+            Button(action: submit) {
                 if model.isSubmitting {
                     ProgressView()
-                        .tint(Color.bookclubParchment)
+                        .tint(BookclubColor.onGradient)
                 } else {
                     Text(copy.createAccountAction)
                 }
             }
-            .buttonStyle(ArchivalPrimaryButtonStyle())
+            .buttonStyle(
+                BookclubButtonStyle(variant: .primary, size: .lg, isEnabled: !model.isSubmitting)
+            )
             .disabled(model.isSubmitting)
-            .padding(.top, 8)
 
             Text(copy.createTerms)
-                .font(.bookclubBodySmall)
-                .foregroundStyle(Color.bookclubInkSoft)
+                .bookclubText(.labelSm)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
-                .padding(.top, 4)
 
-            AccountDivider(title: copy.alreadyHaveAccount)
+            HStack(spacing: 5) {
+                Text(copy.alreadyHaveAccount)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
 
-            Button(copy.signInInstead) {
-                onNavigate(.signIn)
+                Button(copy.signInInstead) {
+                    onNavigate(.signIn)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(BookclubColor.primary)
+                .fontWeight(.bold)
             }
-            .font(.bookclubBody.weight(.semibold))
-            .foregroundStyle(Color.bookclubInk)
+            .bookclubText(.labelBold)
+            .fontWeight(.regular)
             .frame(maxWidth: .infinity)
-            .buttonStyle(.plain)
         }
-        .navigationTitle(copy.createNavigationTitle)
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -346,47 +320,50 @@ struct PasswordResetView: View {
         BookclubCopy(language: settings.language)
     }
 
+    private func submit() {
+        isFocused = false
+        _ = model.validatePasswordReset(language: settings.language)
+    }
+
     var body: some View {
-        AccountScrollView {
-            AccountHeader(
-                eyebrow: copy.resetSection,
+        BookclubAuthScrollView {
+            BookclubAuthHeader(
                 title: copy.resetTitle,
-                subtitle: copy.resetSubtitle
+                subtitle: copy.resetSubtitle,
+                centered: false
             )
 
-            LedgerField(
-                label: copy.emailLabel,
-                placeholder: copy.emailPlaceholder,
-                text: $model.email,
-                keyboardType: .emailAddress,
-                isFocused: isFocused
-            )
-            .focused($isFocused)
-            .padding(.top, 16)
-
-            if let validationMessage = model.validationMessage {
-                AccountNotice(text: validationMessage, isError: true)
+            BookclubCard {
+                BookclubField(
+                    label: copy.emailLabel,
+                    placeholder: copy.emailPlaceholder,
+                    text: $model.email,
+                    isFocused: isFocused,
+                    errorMessage: model.invalidField == .email ? model.validationMessage : nil,
+                    showsSeparator: false,
+                    keyboardType: .emailAddress,
+                    textContentType: .username,
+                    submitLabel: .go,
+                    onSubmit: submit
+                )
+                .focused($isFocused)
+                .onChange(of: model.email) { model.fieldDidChange(.email) }
             }
 
             if let infoMessage = model.infoMessage {
-                AccountNotice(text: infoMessage, isError: false)
+                BookclubNotice(text: infoMessage, isError: false)
             }
 
-            Button("SEND RESET LINK") {
-                isFocused = false
-                _ = model.validatePasswordReset(language: settings.language)
-            }
-            .buttonStyle(ArchivalPrimaryButtonStyle())
-            .padding(.top, 8)
+            Button(copy.sendResetLink, action: submit)
+                .buttonStyle(BookclubButtonStyle(variant: .primary, size: .lg))
 
             Text(copy.resetSecurityNote)
-                .font(.bookclubBodySmall)
-                .foregroundStyle(Color.bookclubInkSoft)
+                .bookclubText(.labelSm)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
-                .padding(.top, 4)
         }
-        .navigationTitle(copy.resetNavigationTitle)
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -401,152 +378,40 @@ struct EmailVerificationView: View {
     }
 
     var body: some View {
-        AccountScrollView {
-            VStack(alignment: .center, spacing: 24) {
-                Image(systemName: "envelope.open")
-                    .font(.system(size: 42, weight: .light))
-                    .foregroundStyle(Color.bookclubInk)
-                    .accessibilityHidden(true)
+        BookclubAuthScrollView(topPadding: BookclubSpace.s5) {
+            Image(systemName: "envelope.open")
+                .font(.system(size: 40, weight: .medium))
+                .foregroundStyle(BookclubColor.primary)
+                .frame(maxWidth: .infinity)
+                .accessibilityHidden(true)
 
-                AccountHeader(
-                    eyebrow: copy.verificationSection,
-                    title: copy.verificationTitle,
-                    subtitle: copy.verificationSubtitle
-                )
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                if !model.email.isEmpty {
-                    Text(model.email)
-                        .font(.bookclubBody.weight(.semibold))
-                        .foregroundStyle(Color.bookclubInk)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
-                        .background(Color.bookclubParchmentHigh.opacity(0.7))
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                }
-
-                Text(copy.verificationNote)
-                    .font(.bookclubBodySmall)
-                    .foregroundStyle(Color.bookclubInkSoft)
-                    .multilineTextAlignment(.center)
-
-                Button(copy.returnToSignIn) {
-                    onReturnToSignIn()
-                }
-                .buttonStyle(ArchivalPrimaryButtonStyle())
-                .padding(.top, 8)
-            }
-            .frame(maxWidth: .infinity)
-        }
-        .navigationTitle(copy.verificationNavigationTitle)
-    }
-}
-
-struct SettingsView: View {
-    @Bindable var settings: AppSettings
-
-    private var copy: BookclubCopy {
-        BookclubCopy(language: settings.language)
-    }
-
-    var body: some View {
-        AccountScrollView {
-            AccountHeader(
-                eyebrow: copy.settingsSection,
-                title: copy.settingsTitle,
-                subtitle: copy.settingsSubtitle
+            BookclubAuthHeader(
+                title: copy.verificationTitle,
+                subtitle: copy.verificationSubtitle
             )
 
-            VStack(alignment: .leading, spacing: 14) {
-                Text(copy.languageLabel)
-                    .font(.bookclubLabel)
-                    .tracking(1.2)
-                    .foregroundStyle(Color.bookclubInkSoft)
-
-                ForEach(AppLanguage.allCases) { language in
-                    Button {
-                        settings.language = language
-                    } label: {
-                        HStack(spacing: 14) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(language.displayName)
-                                    .font(.bookclubBody.weight(.semibold))
-                                    .foregroundStyle(Color.bookclubInk)
-
-                                Text(language == .englishUS ? "English" : "Português")
-                                    .font(.bookclubBodySmall)
-                                    .foregroundStyle(Color.bookclubInkSoft)
-                            }
-
-                            Spacer()
-
-                            Image(systemName: settings.language == language ? "checkmark.circle.fill" : "circle")
-                                .font(.system(size: 21, weight: .regular))
-                                .foregroundStyle(settings.language == language ? Color.bookclubBrass : Color.bookclubOutline)
-                        }
-                        .padding(16)
-                        .background(settings.language == language ? Color.bookclubParchmentHigh : Color.bookclubParchmentBright)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(
-                                    settings.language == language ? Color.bookclubInk : Color.bookclubOutlineSoft,
-                                    lineWidth: 1
-                                )
-                        }
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                Text(copy.languageDescription)
-                    .font(.bookclubBodySmall)
-                    .foregroundStyle(Color.bookclubInkSoft)
-                    .padding(.top, 4)
+            if !model.email.isEmpty {
+                Text(model.email)
+                    .bookclubText(.labelBold)
+                    .foregroundStyle(BookclubColor.onPrimaryFixedVariant)
+                    .padding(.horizontal, BookclubSpace.cardPadding)
+                    .padding(.vertical, BookclubSpace.stackSm)
+                    .background(BookclubColor.primaryFixed)
+                    .clipShape(Capsule())
+                    .frame(maxWidth: .infinity)
             }
-            .padding(.top, 8)
-        }
-        .navigationTitle(copy.settingsTitle)
-    }
-}
 
-struct AccountScrollView<Content: View>: View {
-    @ViewBuilder let content: () -> Content
+            Text(copy.verificationNote)
+                .bookclubText(.labelSm)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
 
-    var body: some View {
-        ZStack {
-            Color.bookclubParchment
-                .ignoresSafeArea()
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24, content: content)
-                    .padding(.horizontal, 24)
-                    .padding(.top, 24)
-                    .padding(.bottom, 32)
+            Button(copy.returnToSignIn) {
+                onReturnToSignIn()
             }
-            .scrollDismissesKeyboard(.interactively)
+            .buttonStyle(BookclubButtonStyle(variant: .primary, size: .lg))
         }
-    }
-}
-
-struct AccountDivider: View {
-    let title: String
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Rectangle()
-                .fill(Color.bookclubOutlineSoft)
-                .frame(height: 1)
-
-            Text(title)
-                .font(.bookclubLabel)
-                .tracking(1.2)
-                .foregroundStyle(Color.bookclubInkSoft)
-                .fixedSize()
-
-            Rectangle()
-                .fill(Color.bookclubOutlineSoft)
-                .frame(height: 1)
-        }
-        .padding(.vertical, 8)
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

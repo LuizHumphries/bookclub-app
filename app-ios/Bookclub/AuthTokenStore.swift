@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import Security
 
 protocol AuthTokenStore {
@@ -37,7 +38,7 @@ final class KeychainTokenStore: AuthTokenStore {
         }
 
         guard status == errSecSuccess else {
-            throw AuthTokenStoreError.unexpectedStatus(status)
+            throw Self.failure("read", status)
         }
 
         guard let data = result as? Data,
@@ -66,7 +67,7 @@ final class KeychainTokenStore: AuthTokenStore {
         }
 
         guard updateStatus == errSecItemNotFound else {
-            throw AuthTokenStoreError.unexpectedStatus(updateStatus)
+            throw Self.failure("update", updateStatus)
         }
 
         updateQuery[kSecValueData as String] = data
@@ -74,15 +75,24 @@ final class KeychainTokenStore: AuthTokenStore {
 
         let addStatus = SecItemAdd(updateQuery as CFDictionary, nil)
         guard addStatus == errSecSuccess else {
-            throw AuthTokenStoreError.unexpectedStatus(addStatus)
+            throw Self.failure("add", addStatus)
         }
     }
 
     func delete() throws {
         let status = SecItemDelete(baseQuery as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
-            throw AuthTokenStoreError.unexpectedStatus(status)
+            throw Self.failure("delete", status)
         }
+    }
+
+    /// The status code is the only thing that tells these failures apart in the
+    /// field — `-34018` is a missing entitlement, `-25308` a locked device — so it
+    /// is logged. The token never is.
+    private static func failure(_ operation: String, _ status: OSStatus) -> AuthTokenStoreError {
+        Logger(subsystem: "com.bookclub.app", category: "keychain")
+            .error("Keychain \(operation, privacy: .public) failed with status \(status, privacy: .public)")
+        return .unexpectedStatus(status)
     }
 
     private var baseQuery: [String: Any] {
@@ -91,5 +101,58 @@ final class KeychainTokenStore: AuthTokenStore {
             kSecAttrService as String: service,
             kSecAttrAccount as String: account
         ]
+    }
+}
+
+/// Keeps the reader signed in for this launch even when the keychain refuses.
+///
+/// Without it a successful sign-in becomes a failed one: the server made a session
+/// and the reader cannot use it. The token then lives in memory only — never written
+/// anywhere, gone when the process ends — and `isMemoryOnly` says so, so the UI can
+/// warn instead of silently forgetting them at the next launch.
+final class ResilientTokenStore: AuthTokenStore, @unchecked Sendable {
+    private let persistent: any AuthTokenStore
+    private let lock = NSLock()
+    private var memoryToken: String?
+    private var memoryOnly = false
+
+    var isMemoryOnly: Bool {
+        lock.withLock { memoryOnly }
+    }
+
+    init(persistent: any AuthTokenStore = KeychainTokenStore()) {
+        self.persistent = persistent
+    }
+
+    func read() throws -> String? {
+        if let token = lock.withLock({ memoryToken }) {
+            return token
+        }
+
+        // An unreadable keychain is, from the reader's side, an empty one.
+        return try? persistent.read()
+    }
+
+    func save(_ token: String) throws {
+        do {
+            try persistent.save(token)
+            lock.withLock {
+                memoryToken = nil
+                memoryOnly = false
+            }
+        } catch is AuthTokenStoreError {
+            lock.withLock {
+                memoryToken = token
+                memoryOnly = true
+            }
+        }
+    }
+
+    func delete() throws {
+        lock.withLock {
+            memoryToken = nil
+            memoryOnly = false
+        }
+        try persistent.delete()
     }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import XCTest
 @testable import Bookclub
 
@@ -33,16 +34,18 @@ final class BookclubTests: XCTestCase {
         let model = AccountViewModel()
 
         XCTAssertFalse(model.validateSignIn())
-        XCTAssertEqual(model.validationMessage, "Enter a valid email address.")
+        XCTAssertEqual(model.validationMessage, "Enter a valid email, like you@example.com.")
+        XCTAssertEqual(model.invalidField, .email)
 
         model.email = "reader@example.com"
         XCTAssertFalse(model.validateSignIn())
         XCTAssertEqual(model.validationMessage, "Enter your password.")
+        XCTAssertEqual(model.invalidField, .password)
 
         model.password = "correct-horse"
         XCTAssertTrue(model.validateSignIn())
         XCTAssertNil(model.validationMessage)
-        XCTAssertNotNil(model.infoMessage)
+        XCTAssertNil(model.invalidField)
     }
 
     func testCreateAccountValidationChecksMatchingPassword() {
@@ -53,7 +56,8 @@ final class BookclubTests: XCTestCase {
         model.confirmPassword = "different-password"
 
         XCTAssertFalse(model.validateCreateAccount())
-        XCTAssertEqual(model.validationMessage, "Passwords do not match.")
+        XCTAssertEqual(model.validationMessage, "The passwords don't match.")
+        XCTAssertEqual(model.invalidField, .confirmPassword)
 
         model.confirmPassword = model.password
         XCTAssertTrue(model.validateCreateAccount())
@@ -66,7 +70,7 @@ final class BookclubTests: XCTestCase {
         XCTAssertTrue(model.validatePasswordReset())
         XCTAssertEqual(
             model.infoMessage,
-            "If an account exists for this address, a reset link will be sent."
+            "If an account exists for this address, a reset link is on its way."
         )
     }
 
@@ -74,30 +78,99 @@ final class BookclubTests: XCTestCase {
         let model = AccountViewModel()
 
         XCTAssertFalse(model.validateSignIn(language: .portugueseBR))
-        XCTAssertEqual(model.validationMessage, "Digite um endereço de e-mail válido.")
+        XCTAssertEqual(
+            model.validationMessage,
+            "Digite um e-mail válido, como voce@exemplo.com."
+        )
 
         model.email = "leitor@exemplo.com"
         model.password = "senha-correta"
 
         XCTAssertTrue(model.validateSignIn(language: .portugueseBR))
-        XCTAssertEqual(
-            model.infoMessage,
-            "Seus dados parecem corretos."
-        )
+        XCTAssertNil(model.validationMessage)
     }
 
-    func testSettingsPersistsSelectedLanguage() {
-        let suiteName = "BookclubTests.settings"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defaults.removePersistentDomain(forName: suiteName)
+    func testEditingAFieldClearsOnlyItsOwnError() {
+        let model = AccountViewModel()
 
-        let settings = AppSettings(defaults: defaults)
-        settings.language = .portugueseBR
+        XCTAssertFalse(model.validateSignIn())
+        XCTAssertEqual(model.invalidField, .email)
 
-        let restoredSettings = AppSettings(defaults: defaults)
-        XCTAssertEqual(restoredSettings.language, .portugueseBR)
+        // A different field being edited must not wipe the message the reader
+        // still needs to see.
+        model.fieldDidChange(.password)
+        XCTAssertEqual(model.invalidField, .email)
 
-        defaults.removePersistentDomain(forName: suiteName)
+        model.fieldDidChange(.email)
+        XCTAssertNil(model.invalidField)
+        XCTAssertNil(model.validationMessage)
+    }
+
+    func testLanguageMapsFromRegion() {
+        XCTAssertEqual(AppLanguage.forRegion("BR"), .portugueseBR)
+        XCTAssertEqual(AppLanguage.forRegion("br"), .portugueseBR)
+        XCTAssertEqual(AppLanguage.forRegion("US"), .englishUS)
+        XCTAssertEqual(AppLanguage.forRegion("PT"), .englishUS)
+        XCTAssertEqual(AppLanguage.forRegion(nil), .englishUS)
+    }
+
+    func testSettingsAdoptsLanguageFromResolvedRegion() async {
+        let settings = makeSettings(region: "BR")
+        await settings.refreshLanguage()
+
+        XCTAssertEqual(settings.language, .portugueseBR)
+    }
+
+    func testSettingsFallsBackToEnglishWhenRegionIsUnknown() async {
+        let settings = makeSettings(region: nil)
+        await settings.refreshLanguage()
+
+        XCTAssertEqual(settings.language, .englishUS)
+    }
+
+    func testChosenLanguageSurvivesTheRegionRefresh() async {
+        let defaults = makeDefaults()
+        let settings = makeSettings(region: "BR", defaults: defaults)
+
+        settings.setLanguage(.englishUS)
+        await settings.refreshLanguage()
+
+        XCTAssertEqual(settings.language, .englishUS)
+        XCTAssertEqual(makeSettings(region: "BR", defaults: defaults).language, .englishUS)
+    }
+
+    func testThemeDefaultsToSystemAndIsRemembered() {
+        let defaults = makeDefaults()
+        let settings = makeSettings(region: "US", defaults: defaults)
+        XCTAssertEqual(settings.theme, .system)
+
+        settings.theme = .dark
+
+        XCTAssertEqual(makeSettings(region: "US", defaults: defaults).theme, .dark)
+    }
+
+    func testProfileImageIsStoredSquareAndCanBeCleared() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        let settings = makeSettings(
+            region: "US",
+            profileImages: ProfileImageStore(directory: directory)
+        )
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        try settings.setProfileImage(XCTUnwrap(makeImageData(width: 400, height: 200)))
+
+        let stored = try XCTUnwrap(settings.profileImage)
+        XCTAssertEqual(stored.size.width, stored.size.height)
+
+        settings.clearProfileImage()
+        XCTAssertNil(settings.profileImage)
+    }
+
+    func testAppIconMapsBackFromItsAlternateName() {
+        XCTAssertEqual(AppIcon.forAlternateName(nil), .reader)
+        XCTAssertEqual(AppIcon.forAlternateName("AppIconRoom"), .room)
+        XCTAssertEqual(AppIcon.forAlternateName("Something else"), .reader)
     }
 
     func testAuthServiceCapturesTokenAndRestoresSession() async throws {
@@ -228,9 +301,222 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(try tokenStore.read(), "session-token-2")
         MockURLProtocol.requestHandler = nil
     }
+
+    func testSignOutEndsThisSessionAndClearsTheDevice() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-1")
+        let service = try makeAuthService(tokenStore: tokenStore)
+        service.currentUser = AuthUser(
+            id: "user-1",
+            name: "Alex Reader",
+            email: "reader@example.com",
+            emailVerified: true,
+            image: nil
+        )
+
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(request.url?.path, "/v1/auth/sign-out")
+            XCTAssertEqual(
+                request.value(forHTTPHeaderField: "Authorization"),
+                "Bearer session-token-1"
+            )
+
+            let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+            let json = try XCTUnwrap(
+                JSONSerialization.jsonObject(with: body) as? [String: String]
+            )
+            XCTAssertEqual(json["session"], "this")
+
+            return (try Self.emptyResponse(for: request, status: 200), Data())
+        }
+
+        try await service.signOut()
+
+        XCTAssertNil(service.currentUser)
+        XCTAssertNil(try tokenStore.read())
+        MockURLProtocol.requestHandler = nil
+    }
+
+    func testSignOutStillClearsTheDeviceWhenTheSessionIsAlreadyGone() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("expired-token")
+        let service = try makeAuthService(tokenStore: tokenStore)
+
+        MockURLProtocol.requestHandler = { request in
+            (
+                try Self.emptyResponse(for: request, status: 401),
+                Data(#"{"code":"UNAUTHORIZED","message":"Session expired."}"#.utf8)
+            )
+        }
+
+        // Refusing to sign out because the server already did would strand the reader
+        // on a screen no request can serve.
+        try await service.signOut()
+
+        XCTAssertNil(service.currentUser)
+        XCTAssertNil(try tokenStore.read())
+        MockURLProtocol.requestHandler = nil
+    }
+
+    func testDeleteAccountSendsThePasswordAndClearsTheSession() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-1")
+        let service = try makeAuthService(tokenStore: tokenStore)
+
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.httpMethod, "DELETE")
+            XCTAssertEqual(request.url?.path, "/v1/auth/account")
+            XCTAssertEqual(
+                request.value(forHTTPHeaderField: "Authorization"),
+                "Bearer session-token-1"
+            )
+
+            let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+            let json = try XCTUnwrap(
+                JSONSerialization.jsonObject(with: body) as? [String: String]
+            )
+            XCTAssertEqual(json["password"], "correct-horse")
+
+            return (try Self.emptyResponse(for: request, status: 204), Data())
+        }
+
+        try await service.deleteAccount(password: "correct-horse")
+
+        XCTAssertNil(service.currentUser)
+        XCTAssertNil(try tokenStore.read())
+        MockURLProtocol.requestHandler = nil
+    }
+
+    func testDeleteAccountExplainsAWrongPasswordInsteadOfEchoingTheServer() async throws {
+        let model = AccountTabViewModel(authService: try makeAuthService())
+        model.startDelete()
+        model.deletePassword = "wrong-password"
+
+        MockURLProtocol.requestHandler = { request in
+            (
+                try Self.emptyResponse(for: request, status: 401),
+                Data(#"{"code":"INVALID_PASSWORD","message":"invalid password"}"#.utf8)
+            )
+        }
+
+        await model.deleteAccount(language: .portugueseBR)
+
+        XCTAssertEqual(model.deleteErrorMessage, "Essa senha não confere.")
+        // The sheet stays open so the reader can correct the password in place.
+        XCTAssertTrue(model.isConfirmingDelete)
+        MockURLProtocol.requestHandler = nil
+    }
+
+    func testDeleteAccountExplainsClubOwnershipBeforeItCanProceed() async throws {
+        let model = AccountTabViewModel(authService: try makeAuthService())
+        model.deletePassword = "correct-horse"
+
+        MockURLProtocol.requestHandler = { request in
+            (
+                try Self.emptyResponse(for: request, status: 409),
+                Data(#"{"code":"OWNERSHIP_TRANSFER_REQUIRED","message":"transfer required"}"#.utf8)
+            )
+        }
+
+        await model.deleteAccount()
+
+        XCTAssertEqual(
+            model.deleteErrorMessage,
+            "You still own a club. Hand it to another member or delete the club first."
+        )
+        MockURLProtocol.requestHandler = nil
+    }
+
+    func testDeleteAccountRefusesAnEmptyPasswordWithoutCallingTheServer() async {
+        let model = AccountTabViewModel()
+        MockURLProtocol.requestHandler = { _ in
+            XCTFail("An empty password must never reach the network.")
+            throw URLError(.badServerResponse)
+        }
+
+        await model.deleteAccount()
+
+        XCTAssertEqual(model.deleteErrorMessage, "Enter your password.")
+        MockURLProtocol.requestHandler = nil
+    }
+
+    // MARK: Helpers
+
+    func testResilientStoreKeepsTheSessionInMemoryWhenTheKeychainRefuses() throws {
+        let store = ResilientTokenStore(persistent: RefusingTokenStore())
+
+        // A keychain that will not take the token must not turn a good sign-in into
+        // a failed one.
+        try store.save("session-token-9")
+
+        XCTAssertEqual(try store.read(), "session-token-9")
+        XCTAssertTrue(store.isMemoryOnly)
+
+        XCTAssertThrowsError(try store.delete())
+        XCTAssertFalse(store.isMemoryOnly)
+        XCTAssertNil(try store.read())
+    }
+
+    func testSignInSurvivesAKeychainThatRefusesAndSaysTheSessionIsMemoryOnly() async throws {
+        let store = ResilientTokenStore(persistent: RefusingTokenStore())
+        let service = try makeAuthService(tokenStore: store)
+
+        MockURLProtocol.requestHandler = { request in
+            (
+                try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 200,
+                    httpVersion: nil,
+                    headerFields: ["set-auth-token": "session-token-9"]
+                )),
+                Data(#"{"id":"user-9","name":"Alex Reader","email":"reader@example.com","emailVerified":true,"image":null}"#.utf8)
+            )
+        }
+
+        let user = try await service.signIn(
+            email: "reader@example.com",
+            password: "correct-horse"
+        )
+
+        XCTAssertEqual(user.email, "reader@example.com")
+        XCTAssertTrue(service.isAuthenticated)
+        // The reader gets in, and the account tab tells them the session ends with
+        // this launch.
+        XCTAssertTrue(service.sessionIsMemoryOnly)
+        MockURLProtocol.requestHandler = nil
+    }
+
+    private func makeAuthService(
+        tokenStore: any AuthTokenStore = InMemoryTokenStore()
+    ) throws -> AuthService {
+        let configuration = try AppConfiguration(infoDictionary: [
+            "API_BASE_URL": "https://bookclub-api-staging.vercel.app"
+        ])
+        let sessionConfiguration = URLSessionConfiguration.ephemeral
+        sessionConfiguration.protocolClasses = [MockURLProtocol.self]
+
+        return AuthService(
+            configuration: configuration,
+            session: URLSession(configuration: sessionConfiguration),
+            tokenStore: tokenStore
+        )
+    }
+
+    private static func emptyResponse(
+        for request: URLRequest,
+        status: Int
+    ) throws -> HTTPURLResponse {
+        try XCTUnwrap(HTTPURLResponse(
+            url: try XCTUnwrap(request.url),
+            statusCode: status,
+            httpVersion: nil,
+            headerFields: nil
+        ))
+    }
 }
 
-private final class InMemoryTokenStore: AuthTokenStore {
+final class InMemoryTokenStore: AuthTokenStore {
     private var token: String?
 
     func read() throws -> String? {
@@ -246,7 +532,23 @@ private final class InMemoryTokenStore: AuthTokenStore {
     }
 }
 
-private final class MockURLProtocol: URLProtocol, @unchecked Sendable {
+/// Stands in for a device whose keychain is unavailable — a missing entitlement
+/// reads exactly like this.
+final class RefusingTokenStore: AuthTokenStore {
+    func read() throws -> String? {
+        throw AuthTokenStoreError.unexpectedStatus(-34018)
+    }
+
+    func save(_ token: String) throws {
+        throw AuthTokenStoreError.unexpectedStatus(-34018)
+    }
+
+    func delete() throws {
+        throw AuthTokenStoreError.unexpectedStatus(-34018)
+    }
+}
+
+final class MockURLProtocol: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var requestHandler: ((URLRequest) throws -> (HTTPURLResponse, Data))?
 
     static func bodyData(for request: URLRequest) -> Data? {
@@ -298,4 +600,43 @@ private final class MockURLProtocol: URLProtocol, @unchecked Sendable {
     }
 
     override func stopLoading() {}
+}
+
+@MainActor
+private func makeDefaults() -> UserDefaults {
+    UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
+}
+
+@MainActor
+private func makeSettings(
+    region: String?,
+    defaults: UserDefaults? = nil,
+    profileImages: ProfileImageStore? = nil
+) -> AppSettings {
+    AppSettings(
+        regionProvider: StubRegionProvider(regionCode: region),
+        defaults: defaults ?? makeDefaults(),
+        profileImages: profileImages
+            ?? ProfileImageStore(
+                directory: FileManager.default.temporaryDirectory
+                    .appendingPathComponent(UUID().uuidString)
+            )
+    )
+}
+
+private func makeImageData(width: CGFloat, height: CGFloat) -> Data? {
+    UIGraphicsImageRenderer(size: CGSize(width: width, height: height))
+        .image { context in
+            UIColor.systemBlue.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        .pngData()
+}
+
+private struct StubRegionProvider: RegionProviding {
+    let regionCode: String?
+
+    func currentRegionCode() async -> String? {
+        regionCode
+    }
 }

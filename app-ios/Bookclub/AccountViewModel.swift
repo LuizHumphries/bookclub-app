@@ -1,12 +1,20 @@
 import Foundation
 import Observation
 
+/// Which field an error belongs to, so the message renders next to the input that
+/// caused it rather than in a single notice the reader has to hunt through.
+enum AccountField: Hashable {
+    case name
+    case email
+    case password
+    case confirmPassword
+}
+
 enum AccountRoute: Hashable {
     case signIn
     case createAccount
     case forgotPassword
     case verifyEmail
-    case settings
 }
 
 @MainActor
@@ -20,6 +28,7 @@ final class AccountViewModel {
     var confirmPassword = ""
     var isPasswordRevealed = false
     var validationMessage: String?
+    var invalidField: AccountField?
     var infoMessage: String?
     var isSubmitting = false
 
@@ -32,16 +41,15 @@ final class AccountViewModel {
         clearFeedback()
 
         guard isValidEmail(email) else {
-            validationMessage = copy.enterValidEmail
+            fail(copy.enterValidEmail, on: .email)
             return false
         }
 
         guard !password.isEmpty else {
-            validationMessage = copy.enterPassword
+            fail(copy.enterPassword, on: .password)
             return false
         }
 
-        infoMessage = copy.signInReady
         return true
     }
 
@@ -50,22 +58,22 @@ final class AccountViewModel {
         clearFeedback()
 
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            validationMessage = copy.enterName
+            fail(copy.enterName, on: .name)
             return false
         }
 
         guard isValidEmail(email) else {
-            validationMessage = copy.enterValidEmail
+            fail(copy.enterValidEmail, on: .email)
             return false
         }
 
         guard password.count >= 8 else {
-            validationMessage = copy.passwordTooShort
+            fail(copy.passwordTooShort, on: .password)
             return false
         }
 
         guard password == confirmPassword else {
-            validationMessage = copy.passwordsDoNotMatch
+            fail(copy.passwordsDoNotMatch, on: .confirmPassword)
             return false
         }
 
@@ -77,7 +85,7 @@ final class AccountViewModel {
         clearFeedback()
 
         guard isValidEmail(email) else {
-            validationMessage = copy.enterValidEmail
+            fail(copy.enterValidEmail, on: .email)
             return false
         }
 
@@ -100,13 +108,16 @@ final class AccountViewModel {
         defer { isSubmitting = false }
 
         do {
-            let user = try await authService.signIn(
+            _ = try await authService.signIn(
                 email: normalizedEmail,
                 password: password
             )
-            infoMessage = copy.signedIn(user.displayName)
+            // Success needs no message: the reader lands on the home screen, and the
+            // credentials should not outlive the form.
+            reset()
         } catch {
             validationMessage = message(for: error, fallback: copy)
+            invalidField = nil
             infoMessage = nil
         }
     }
@@ -139,7 +150,16 @@ final class AccountViewModel {
 
     func resetFeedback() {
         validationMessage = nil
+        invalidField = nil
         infoMessage = nil
+    }
+
+    /// Clears the error as soon as the reader edits the field it belongs to — the
+    /// message has served its purpose the moment they act on it.
+    func fieldDidChange(_ field: AccountField) {
+        guard invalidField == field else { return }
+        validationMessage = nil
+        invalidField = nil
     }
 
     func reset() {
@@ -157,6 +177,20 @@ final class AccountViewModel {
     }
 
     private func message(for error: Error, fallback copy: BookclubCopy) -> String {
+        // The API answers in English. Codes we know get the reader's own language;
+        // anything else falls through to the server's wording, which beats a generic
+        // failure.
+        switch (error as? APIClientError)?.errorCode?.rawValue {
+        case "INVALID_EMAIL_OR_PASSWORD", "INVALID_PASSWORD":
+            return copy.invalidCredentials
+        case "EMAIL_ALREADY_EXISTS", "EMAIL_TAKEN", "USER_ALREADY_EXISTS":
+            return copy.emailAlreadyRegistered
+        case "EMAIL_NOT_VERIFIED":
+            return copy.emailNotVerified
+        default:
+            break
+        }
+
         if let apiError = error as? APIClientError,
            let serverMessage = apiError.serverMessage,
            !serverMessage.isEmpty {
@@ -167,11 +201,21 @@ final class AccountViewModel {
             return copy.sessionTokenMissing
         }
 
+        if error is AuthTokenStoreError {
+            return copy.authStorageUnavailable
+        }
+
         return copy.authRequestFailed
+    }
+
+    private func fail(_ message: String, on field: AccountField) {
+        validationMessage = message
+        invalidField = field
     }
 
     private func clearFeedback() {
         validationMessage = nil
+        invalidField = nil
         infoMessage = nil
     }
 

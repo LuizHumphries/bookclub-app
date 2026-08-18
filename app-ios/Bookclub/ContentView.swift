@@ -15,17 +15,30 @@ struct ContentView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $navigationPath) {
-            AccountLandingView(
-                model: accountModel,
-                onNavigate: navigate
-            )
-            .navigationDestination(for: AccountRoute.self) { route in
-                destination(for: route)
+        Group {
+            if authService.isAuthenticated {
+                AppShellView(authService: authService)
+            } else {
+                NavigationStack(path: $navigationPath) {
+                    AccountLandingView(
+                        model: accountModel,
+                        onNavigate: navigate
+                    )
+                    .navigationDestination(for: AccountRoute.self) { route in
+                        destination(for: route)
+                    }
+                }
             }
         }
-        .tint(.bookclubInk)
+        .tint(BookclubColor.primary)
+        .preferredColorScheme(settings.theme.colorScheme)
+        .onChange(of: authService.isAuthenticated) { _, isAuthenticated in
+            // Signing out must not drop the reader back onto a stale form.
+            guard !isAuthenticated else { return }
+            resetToLanding()
+        }
         .task {
+            await settings.refreshLanguage()
             try? await authService.restoreSession()
         }
     }
@@ -51,8 +64,6 @@ struct ContentView: View {
                 model: accountModel,
                 onReturnToSignIn: showSignIn
             )
-        case .settings:
-            SettingsView(settings: settings)
         }
     }
 

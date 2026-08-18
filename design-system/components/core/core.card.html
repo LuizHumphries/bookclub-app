@@ -1,0 +1,22 @@
+<!-- @dsCard group="Components" viewport="700x330" name="Core — buttons, chips, avatars, tabs" subtitle="Pill actions, status pills, story rings and segmented tabs" -->
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/lucide@0.451.0/dist/umd/lucide.min.js"></script>
+<script src="../../_ds_bundle.js"></script>
+<style>body{margin:0;padding:20px;background:var(--surface);font-family:var(--font-body);color:var(--on-surface)}a{color:var(--primary)}a:hover{color:var(--primary-container)}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.col{display:flex;flex-direction:column;gap:16px}.lbl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--on-surface-variant)}</style></head><body><div id="root"></div>
+<script type="text/babel">
+const {Button,IconButton,Badge,Chip,Avatar,Tabs,Card}=window.VividSocialLibraryDesignSystem_958712;
+function Demo(){const[t,setT]=React.useState('you');const[sel,setSel]=React.useState('Fantasy');
+return <div className="col">
+<div className="row"><Button variant="primary" iconLeft="sparkles">Start a sprint</Button><Button variant="solid">Follow</Button><Button variant="ghost">Maybe later</Button><Button variant="tonal" size="sm">Shelf</Button><Button variant="text" size="sm">Skip</Button><Button variant="solid" size="sm" disabled>Disabled</Button></div>
+<div className="row"><IconButton icon="bookmark" label="Save"/><IconButton icon="plus" label="Add" variant="primary"/><IconButton icon="timer" label="Sprint" variant="ghost"/><IconButton icon="more-horizontal" label="More" variant="plain"/>
+<span style={{width:16}}/><Badge tone="secondary" icon="flame">TRENDING</Badge><Badge tone="primary">NEW</Badge><Badge tone="tertiary" icon="trending-up">+18%</Badge><Badge tone="gradient" icon="radio">LIVE</Badge><Badge tone="neutral">Draft</Badge><Badge tone="error">3</Badge></div>
+<div className="row">{['Fantasy','Romantasy','YALit','Horror'].map(g=><Chip key={g} selected={sel===g} icon="hash" onClick={()=>setSel(g)}>{g}</Chip>)}<Chip size="sm" onDismiss={()=>{}}>#Booktok</Chip></div>
+<div className="row"><Avatar name="Mira Okafor" live/><Avatar name="Jae Lin"/><Avatar name="Tomas R" size={36}/><Avatar name="Priya S" size={56} live/>
+<span style={{width:16}}/><Tabs items={[{id:'you',label:'For You'},{id:'friends',label:'Friends'},{id:'clubs',label:'Clubs'}]} value={t} onChange={setT}/></div>
+<Card interactive style={{maxWidth:280}}><div style={{fontFamily:'var(--font-display)',fontWeight:700,fontSize:16}}>Card, level 1</div><div style={{fontSize:14,color:'var(--on-surface-variant)'}}>White on surface, 24px radius, cobalt ambient shadow.</div></Card>
+</div>}
+ReactDOM.createRoot(document.getElementById('root')).render(<Demo/>);
+</script></body></html>
