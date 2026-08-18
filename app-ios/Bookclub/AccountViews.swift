@@ -78,7 +78,7 @@ struct SignInView: View {
     }
 
     var body: some View {
-        BookclubAuthScrollView(topPadding: BookclubSpace.s2) {
+        BookclubPage(topPadding: BookclubSpace.s2) {
             BookclubAuthHeader(
                 title: copy.signInTitle,
                 subtitle: copy.signInSubtitle
@@ -192,7 +192,7 @@ struct CreateAccountView: View {
     }
 
     var body: some View {
-        BookclubAuthScrollView(topPadding: BookclubSpace.s2) {
+        BookclubPage(topPadding: BookclubSpace.s2) {
             BookclubAuthHeader(
                 title: copy.createTitle,
                 subtitle: copy.createSubtitle
@@ -314,7 +314,7 @@ struct PasswordResetView: View {
     }
 
     var body: some View {
-        BookclubAuthScrollView(topPadding: BookclubSpace.s2) {
+        BookclubPage(topPadding: BookclubSpace.s2) {
             BookclubAuthHeader(
                 title: copy.resetTitle,
                 subtitle: copy.resetSubtitle
@@ -361,7 +361,7 @@ struct EmailVerificationView: View {
     }
 
     var body: some View {
-        BookclubAuthScrollView(topPadding: BookclubSpace.s2) {
+        BookclubPage(topPadding: BookclubSpace.s2) {
             BookclubAuthHeader(
                 title: copy.verificationTitle,
                 subtitle: copy.verificationSubtitle

@@ -139,12 +139,14 @@ struct APIClient {
 
     func get<Response: Decodable>(
         path: String,
+        query: [URLQueryItem] = [],
         response: Response.Type,
         authenticated: Bool = false
     ) async throws -> APIResponse<Response> {
         try await send(
             method: "GET",
             path: path,
+            query: query,
             body: nil,
             response: response,
             authenticated: authenticated
@@ -167,6 +169,18 @@ struct APIClient {
         ).response
     }
 
+    /// A POST with nothing to say: the path and the session are the whole request.
+    /// `email-verification` works this way — the address comes from the token.
+    @discardableResult
+    func post(path: String, authenticated: Bool = false) async throws -> HTTPURLResponse {
+        try await perform(
+            method: "POST",
+            path: path,
+            body: nil,
+            authenticated: authenticated
+        ).response
+    }
+
     @discardableResult
     func delete<Body: Encodable>(
         path: String,
@@ -184,6 +198,7 @@ struct APIClient {
     private func send<Response: Decodable>(
         method: String,
         path: String,
+        query: [URLQueryItem] = [],
         body: Data?,
         response: Response.Type,
         authenticated: Bool
@@ -191,6 +206,7 @@ struct APIClient {
         let (data, httpResponse) = try await perform(
             method: method,
             path: path,
+            query: query,
             body: body,
             authenticated: authenticated
         )
@@ -214,10 +230,25 @@ struct APIClient {
     private func perform(
         method: String,
         path: String,
+        query: [URLQueryItem] = [],
         body: Data?,
         authenticated: Bool
     ) async throws -> (data: Data, response: HTTPURLResponse) {
-        let url = baseURL.appendingPathComponent(path)
+        var url = baseURL.appendingPathComponent(path)
+
+        // `URLComponents` is what percent-encodes a reader's search term; building the
+        // string by hand is how "brave new world" becomes a malformed URL.
+        if !query.isEmpty {
+            guard var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+                throw APIClientError.invalidURL
+            }
+            components.queryItems = query
+            guard let composed = components.url else {
+                throw APIClientError.invalidURL
+            }
+            url = composed
+        }
+
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")

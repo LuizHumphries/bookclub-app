@@ -24,6 +24,9 @@ let androidRes = repoRoot.appendingPathComponent("app-android/app/src/main/res")
 let readerIcon = assets.appendingPathComponent("brand/app-icon-reader.png")
 let roomIcon = assets.appendingPathComponent("brand/app-icon-room.png")
 let readingRoom = assets.appendingPathComponent("illustration/reading-room.png")
+let fontsMaster = assets.appendingPathComponent("fonts")
+let iosFonts = repoRoot.appendingPathComponent("app-ios/Bookclub/Resources/Fonts")
+let androidFonts = androidRes.appendingPathComponent("font")
 
 // MARK: - Image helpers
 
@@ -165,6 +168,36 @@ func iosAppIcon(_ name: String, _ image: NSImage) {
     )
 }
 
+// MARK: - Fonts
+//
+// Fonts are copied byte for byte: unlike images there is no per-platform size to
+// render. Android lowercases and underscores resource names, so the same file lands
+// under two names.
+
+let fontFiles = ["Fraunces-Variable.ttf", "PlusJakartaSans-Variable.ttf"]
+
+func copyFonts() {
+    for name in fontFiles {
+        let source = fontsMaster.appendingPathComponent(name)
+        guard let data = try? Data(contentsOf: source) else {
+            fatalError("missing font master: \(source.path)")
+        }
+        write(data, to: iosFonts.appendingPathComponent(name))
+
+        if FileManager.default.fileExists(atPath: androidRes.deletingLastPathComponent().path) {
+            let androidName = name
+                .replacingOccurrences(of: "-Variable", with: "")
+                .replacingOccurrences(of: ".ttf", with: "")
+            var snake = ""
+            for character in androidName {
+                if character.isUppercase, !snake.isEmpty { snake.append("_") }
+                snake.append(Character(character.lowercased()))
+            }
+            write(data, to: androidFonts.appendingPathComponent("\(snake).ttf"))
+        }
+    }
+}
+
 // MARK: - Android
 
 /// Android has no `@2x` convention: density lives in the directory name.
@@ -189,6 +222,8 @@ func androidDrawable(_ name: String, _ image: NSImage, base: CGSize) {
 let reader = load(readerIcon)
 let room = load(roomIcon)
 let illustration = load(readingRoom)
+
+copyFonts()
 
 // 1024 is the only size Xcode still needs; it downsamples the rest at build time.
 iosAppIcon("AppIcon", reader)

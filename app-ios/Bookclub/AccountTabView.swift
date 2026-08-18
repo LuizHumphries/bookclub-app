@@ -1,11 +1,13 @@
 import PhotosUI
 import SwiftUI
 
-/// The account tab: who you are, how the app looks, the way out, and the way to
-/// leave for good.
+/// The account tab: who you are, how you get in, how the app looks, and the two ways
+/// out.
 ///
-/// Deleting is separated from everything else — its own card, its own colour, and a
-/// confirmation step that states what disappears before it asks for the password.
+/// Grouped rows rather than a stack of cards — a settings screen is a list of facts and
+/// switches, and drawing each one as its own panel makes finding anything harder.
+/// Deleting keeps its own group at the bottom, its own colour, and a confirmation that
+/// says what disappears before it asks for the password.
 struct AccountTabView: View {
     let user: AuthUser?
     var sessionIsMemoryOnly = false
@@ -18,12 +20,10 @@ struct AccountTabView: View {
     }
 
     var body: some View {
-        BookclubAuthScrollView(showsPattern: false) {
-            Text(copy.accountTitle)
-                .bookclubText(.headlineLg)
-                .foregroundStyle(BookclubColor.onSurface)
-
-            ProfileCard(user: user, copy: copy)
+        BookclubPage(showsPattern: false) {
+            // No "Account" title above this: the tab bar already says where you are,
+            // and the answer to "whose account is this" deserves the display slot.
+            IdentityHeader(user: user, copy: copy)
 
             // A session that will not survive the next launch is a fault, not a
             // confirmation — it takes the alert hue rather than the mint one.
@@ -35,112 +35,181 @@ struct AccountTabView: View {
                 BookclubNotice(text: errorMessage, isError: true)
             }
 
-            PreferencesCard(copy: copy)
+            ProfileGroup(user: user, copy: copy, model: model)
 
-            Button {
-                Task { await model.signOut(language: settings.language) }
-            } label: {
-                if model.isSigningOut {
-                    ProgressView().tint(BookclubColor.primary)
-                } else {
-                    Text(copy.signOutAction)
-                }
-            }
-            .buttonStyle(
-                BookclubButtonStyle(variant: .ghost, size: .lg, isEnabled: !model.isSigningOut)
+            SecurityGroup(
+                copy: copy,
+                model: model,
+                isEmailVerified: user?.emailVerified == true
             )
-            .disabled(model.isSigningOut)
 
-            BookclubCard(padding: BookclubSpace.cardPaddingLg) {
-                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                    Text(copy.deleteAccountTitle)
-                        .bookclubText(.headlineMd)
-                        .foregroundStyle(BookclubColor.onSurface)
+            PreferencesGroup(copy: copy)
 
-                    Text(copy.deleteAccountBody)
-                        .bookclubText(.bodyMd)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Button(copy.deleteAccountAction) {
-                        model.startDelete()
+            BookclubSettingsGroup(title: copy.accountSectionDanger) {
+                BookclubSettingsRow(
+                    title: copy.signOutAction,
+                    role: .action,
+                    action: { Task { await model.signOut(language: settings.language) } }
+                ) {
+                    if model.isSigningOut {
+                        ProgressView().tint(BookclubColor.primary)
                     }
-                    .buttonStyle(
-                        BookclubButtonStyle(variant: .danger, size: .md, fullWidth: false)
-                    )
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+
+                BookclubRowDivider()
+
+                BookclubSettingsRow(
+                    title: copy.deleteAccountAction,
+                    note: copy.deleteAccountBody,
+                    role: .destructive,
+                    action: { model.startDelete() }
+                )
             }
-            .padding(.top, BookclubSpace.s1)
         }
         .sheet(isPresented: $model.isConfirmingDelete, onDismiss: { model.cancelDelete() }) {
             DeleteAccountSheet(model: model)
         }
+        .sheet(isPresented: $model.isChangingPassword, onDismiss: { model.cancelPasswordChange() }) {
+            ChangePasswordSheet(email: user?.email ?? "", model: model)
+        }
+    }
+}
+
+// MARK: - Identity
+
+/// Avatar, name, email, and whether the address is confirmed. This is the screen's
+/// heading, so the name is set in display type and the avatar carries the reader's
+/// accent colour rather than one shared pale blue.
+private struct IdentityHeader: View {
+    let user: AuthUser?
+    let copy: BookclubCopy
+
+    @Environment(AppSettings.self) private var settings
+
+    var body: some View {
+        HStack(alignment: .top, spacing: BookclubSpace.gutter) {
+            BookclubAvatar(image: settings.profileImage, name: user?.displayName ?? "", size: 84)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(user?.displayName ?? "")
+                    .bookclubText(.headlineLg)
+                    .foregroundStyle(BookclubColor.onSurface)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if let email = user?.email, !email.isEmpty, email != user?.displayName {
+                    Text(email)
+                        .bookclubText(.bodyMd)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+
+                VerificationBadge(isVerified: user?.emailVerified == true, copy: copy)
+                    .padding(.top, 2)
+            }
+
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+/// Confirmed reads calm, unconfirmed reads warm — sunset, not the error hue: nothing
+/// has gone wrong, there is just one step left.
+private struct VerificationBadge: View {
+    let isVerified: Bool
+    let copy: BookclubCopy
+
+    private var accent: Color {
+        isVerified ? BookclubColor.primary : BookclubColor.secondary
+    }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: isVerified ? "checkmark.seal.fill" : "envelope.badge")
+                .font(.system(size: 11, weight: .semibold))
+
+            Text(isVerified ? copy.accountEmailVerified : copy.accountEmailUnverified)
+                .bookclubText(.labelSm)
+        }
+        .foregroundStyle(accent)
+        .padding(.horizontal, 10)
+        .frame(height: 24)
+        .background(accent.opacity(0.10))
+        .clipShape(Capsule())
     }
 }
 
 // MARK: - Profile
 
-private struct ProfileCard: View {
+private struct ProfileGroup: View {
     let user: AuthUser?
     let copy: BookclubCopy
+    let model: AccountTabViewModel
 
     @Environment(AppSettings.self) private var settings
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var photoErrorMessage: String?
 
     var body: some View {
-        BookclubCard(padding: BookclubSpace.cardPaddingLg) {
-            VStack(alignment: .leading, spacing: BookclubSpace.gutter) {
-                HStack(spacing: BookclubSpace.gutter) {
-                    BookclubAvatar(
-                        image: settings.profileImage,
-                        name: user?.displayName ?? "",
-                        size: 72
-                    )
+        // Resolved out here on purpose: the picker's label closure is Sendable, so it
+        // cannot read `settings` itself.
+        let hasPhoto = settings.profileImage != nil
+        let pickerTitle = hasPhoto ? copy.photoChange : copy.photoAdd
 
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(copy.accountSubtitle)
-                            .bookclubText(.labelSm)
-                            .foregroundStyle(BookclubColor.onSurfaceVariant)
-
-                        Text(user?.displayName ?? "")
-                            .bookclubText(.headlineMd)
-                            .foregroundStyle(BookclubColor.onSurface)
-
-                        if let email = user?.email, email != user?.displayName {
-                            Text(email)
-                                .bookclubText(.bodyMd)
-                                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
+        return BookclubSettingsGroup(title: copy.accountSectionProfile) {
+            BookclubSettingsRow(title: copy.photoLabel, note: photoErrorMessage) {
                 HStack(spacing: BookclubSpace.stackSm) {
-                    PhotosPicker(selection: $pickedPhoto, matching: .images, photoLibrary: .shared()) {
-                        PhotoPickerLabel(
-                            title: settings.profileImage == nil ? copy.photoAdd : copy.photoChange
-                        )
-                    }
-
-                    if settings.profileImage != nil {
-                        Button(copy.photoRemove) {
+                    // Removing is the quieter of the two: cobalt is spent on the
+                    // action people actually came for.
+                    if hasPhoto {
+                        Button {
                             photoErrorMessage = nil
                             settings.clearProfileImage()
+                        } label: {
+                            Text(copy.photoRemove)
+                                .bookclubText(.labelBold)
+                                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                .frame(minHeight: BookclubSpace.tapTarget)
+                                .contentShape(Rectangle())
                         }
-                        .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                        .buttonStyle(.plain)
                     }
 
-                    Spacer(minLength: 0)
+                    PhotosPicker(selection: $pickedPhoto, matching: .images, photoLibrary: .shared()) {
+                        PhotoPickerLabel(title: pickerTitle)
+                    }
                 }
+            }
 
-                Text(photoErrorMessage ?? copy.photoLocalNote)
-                    .bookclubText(.labelSm)
-                    .foregroundStyle(
-                        photoErrorMessage == nil ? BookclubColor.onSurfaceVariant : BookclubColor.error
-                    )
-                    .fixedSize(horizontal: false, vertical: true)
+            BookclubRowDivider()
+
+            BookclubSettingsRow(title: copy.accountNameRow) {
+                BookclubSettingsValue(text: user?.displayName ?? "")
+            }
+
+            BookclubRowDivider()
+
+            BookclubSettingsRow(title: copy.accountEmailRow) {
+                BookclubSettingsValue(text: user?.email ?? "")
+            }
+
+            // Unconfirmed addresses get the one action that fixes them, next to the
+            // address itself. Confirmed ones get no row at all.
+            if user?.emailVerified != true {
+                BookclubRowDivider()
+
+                BookclubSettingsRow(
+                    title: copy.verifyEmailRow,
+                    note: model.verificationMessage,
+                    role: .action,
+                    action: model.isSendingVerification
+                        ? nil
+                        : { model.sendVerificationEmail(language: settings.language) }
+                ) {
+                    if model.isSendingVerification {
+                        BookclubSettingsValue(text: copy.sendingValue)
+                    }
+                }
             }
         }
         .onChange(of: pickedPhoto) { _, item in
@@ -178,9 +247,93 @@ private struct PhotoPickerLabel: View {
     }
 }
 
+// MARK: - Security
+
+private struct SecurityGroup: View {
+    let copy: BookclubCopy
+    let model: AccountTabViewModel
+    let isEmailVerified: Bool
+
+    var body: some View {
+        BookclubSettingsGroup(title: copy.accountSectionSecurity) {
+            // A new password arrives as an emailed link, so an unconfirmed address has
+            // nowhere to send it. The row says that instead of failing after the tap.
+            BookclubSettingsRow(
+                title: copy.changePasswordRow,
+                note: isEmailVerified ? nil : copy.changePasswordNeedsEmail,
+                action: isEmailVerified ? { model.startPasswordChange() } : nil
+            )
+
+            BookclubRowDivider()
+
+            BookclubSettingsRow(title: copy.twoFactorRow) {
+                BookclubSettingsValue(text: copy.comingSoonValue)
+            }
+        }
+    }
+}
+
+private struct ChangePasswordSheet: View {
+    let email: String
+    @Bindable var model: AccountTabViewModel
+
+    @Environment(AppSettings.self) private var settings
+
+    private var copy: BookclubCopy {
+        BookclubCopy(language: settings.language)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(copy.changePasswordTitle)
+                    .bookclubText(.headlineMd)
+                    .foregroundStyle(BookclubColor.onSurface)
+
+                Text(copy.changePasswordBody(email))
+                    .bookclubText(.bodyMd)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if let message = model.resetLinkMessage {
+                BookclubNotice(text: message, isError: model.resetLinkFailed)
+            }
+
+            Spacer(minLength: 0)
+
+            VStack(spacing: BookclubSpace.stackSm) {
+                Button {
+                    Task { await model.sendPasswordResetLink(email: email, language: settings.language) }
+                } label: {
+                    if model.isSendingResetLink {
+                        ProgressView().tint(BookclubColor.onPrimary)
+                    } else {
+                        Text(copy.changePasswordSend)
+                    }
+                }
+                .buttonStyle(
+                    BookclubButtonStyle(variant: .solid, size: .lg, isEnabled: !model.isSendingResetLink)
+                )
+                .disabled(model.isSendingResetLink)
+
+                Button(copy.cancelAction) { model.cancelPasswordChange() }
+                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .lg))
+            }
+        }
+        .padding(.horizontal, BookclubSpace.containerMargin)
+        .padding(.top, BookclubSpace.stackMd)
+        .padding(.bottom, BookclubSpace.stackMd)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(BookclubColor.surface)
+        .presentationDetents([.height(340)])
+        .presentationDragIndicator(.visible)
+    }
+}
+
 // MARK: - Preferences
 
-private struct PreferencesCard: View {
+private struct PreferencesGroup: View {
     let copy: BookclubCopy
 
     @Environment(AppSettings.self) private var settings
@@ -189,132 +342,64 @@ private struct PreferencesCard: View {
         [(.system, copy.themeSystem), (.light, copy.themeLight), (.dark, copy.themeDark)]
     }
 
-    private var iconLabels: [(AppIcon, String)] {
-        [(.reader, copy.appIconReader), (.room, copy.appIconRoom)]
-    }
-
     var body: some View {
-        BookclubCard(padding: BookclubSpace.cardPaddingLg) {
-            VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
-                Text(copy.preferencesTitle)
-                    .bookclubText(.headlineMd)
-                    .foregroundStyle(BookclubColor.onSurface)
-
-                SettingRow(title: copy.languageLabel, note: copy.languageNote) {
-                    ForEach(AppLanguage.allCases) { language in
-                        BookclubChip(
-                            label: language.displayName,
-                            isSelected: settings.language == language
-                        ) {
-                            settings.setLanguage(language)
-                        }
-                    }
-                }
-
-                SettingRow(title: copy.themeLabel) {
-                    ForEach(themeLabels, id: \.0) { theme, label in
-                        BookclubChip(label: label, isSelected: settings.theme == theme) {
-                            settings.theme = theme
-                        }
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                    Text(copy.appIconLabel)
-                        .bookclubText(.labelBold)
-                        .foregroundStyle(BookclubColor.onSurface)
-
-                    if UIApplication.shared.supportsAlternateIcons {
-                        HStack(spacing: BookclubSpace.gutter) {
-                            ForEach(iconLabels, id: \.0) { icon, label in
-                                IconOption(
-                                    icon: icon,
-                                    label: label,
-                                    isSelected: settings.icon == icon
-                                ) {
-                                    Task { await settings.setIcon(icon) }
-                                }
-                            }
-                            Spacer(minLength: 0)
-                        }
-                    } else {
-                        Text(copy.appIconUnavailable)
-                            .bookclubText(.labelSm)
-                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+        BookclubSettingsGroup(title: copy.accountSectionPreferences) {
+            ChoiceRow(title: copy.languageLabel, note: copy.languageNote) {
+                ForEach(AppLanguage.allCases) { language in
+                    BookclubChip(
+                        label: language.displayName,
+                        isSelected: settings.language == language
+                    ) {
+                        settings.setLanguage(language)
                     }
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+
+            BookclubRowDivider()
+
+            ChoiceRow(title: copy.themeLabel) {
+                ForEach(themeLabels, id: \.0) { theme, label in
+                    BookclubChip(label: label, isSelected: settings.theme == theme) {
+                        settings.theme = theme
+                    }
+                }
+            }
+
         }
     }
 }
 
-private struct SettingRow<Options: View>: View {
+/// A settings row whose value is a choice rather than a fact, so the options sit under
+/// the title instead of squeezing onto the trailing edge.
+private struct ChoiceRow<Options: View>: View {
     let title: String
     var note: String?
     @ViewBuilder let options: () -> Options
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .bookclubText(.labelBold)
-                .foregroundStyle(BookclubColor.onSurface)
+        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .bookclubText(.bodyMd)
+                    .fontWeight(.medium)
+                    .foregroundStyle(BookclubColor.onSurface)
 
-            if let note {
-                Text(note)
-                    .bookclubText(.labelSm)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.bottom, 4)
+                if let note {
+                    Text(note)
+                        .bookclubText(.labelSm)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
 
-            HStack(spacing: BookclubSpace.s1) {
+            HStack(alignment: .top, spacing: BookclubSpace.s1) {
                 options()
                 Spacer(minLength: 0)
             }
         }
-    }
-}
-
-private struct IconOption: View {
-    let icon: AppIcon
-    let label: String
-    let isSelected: Bool
-    let action: () -> Void
-
-    private let side: CGFloat = 64
-
-    var body: some View {
-        Button(action: action) {
-            VStack(spacing: 6) {
-                Image(icon.previewAsset)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: side, height: side)
-                    .clipShape(RoundedRectangle(cornerRadius: side * 0.25, style: .continuous))
-                    // The ring is an overlay, so selecting never resizes the tile.
-                    .overlay {
-                        RoundedRectangle(cornerRadius: side * 0.25, style: .continuous)
-                            .stroke(
-                                isSelected ? BookclubColor.primary : BookclubColor.outlineVariant,
-                                lineWidth: isSelected ? 3 : BookclubRadius.hairline
-                            )
-                    }
-
-                Label {
-                    Text(label)
-                } icon: {
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                }
-                .bookclubText(.labelSm)
-                .foregroundStyle(isSelected ? BookclubColor.primary : BookclubColor.onSurfaceVariant)
-            }
-            .frame(minHeight: BookclubSpace.tapTarget)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .animation(BookclubMotion.press, value: isSelected)
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .padding(.horizontal, BookclubSpace.cardPadding)
+        .padding(.vertical, BookclubSpace.stackSm)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
