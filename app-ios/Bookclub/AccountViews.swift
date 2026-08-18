@@ -1,5 +1,8 @@
 import SwiftUI
 
+/// The first thing anyone sees. The artwork is the screen — it fills the top and
+/// dissolves into the page, with the copy and the two actions weighted to the bottom
+/// where a thumb already is.
 struct AccountLandingView: View {
     @Bindable var model: AccountViewModel
     let onNavigate: (AccountRoute) -> Void
@@ -11,28 +14,40 @@ struct AccountLandingView: View {
     }
 
     var body: some View {
-        BookclubAuthScrollView(topPadding: BookclubSpace.s6) {
-            BookclubBrandTile(size: 112)
-                .frame(maxWidth: .infinity)
+        ZStack(alignment: .bottom) {
+            BookclubColor.surface
+                .ignoresSafeArea()
 
-            BookclubAuthHeader(
-                title: copy.landingTitle,
-                subtitle: copy.landingSubtitle
-            )
+            BookclubHeroArtwork(heightFraction: 0.58)
 
-            VStack(spacing: BookclubSpace.stackSm) {
-                // One gradient surface per viewport — this is it.
-                Button(copy.createAccountAction) {
-                    onNavigate(.createAccount)
+            VStack(alignment: .leading, spacing: BookclubSpace.stackLg) {
+                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    Text(copy.landingTitle)
+                        .bookclubText(.displayLg)
+                        .foregroundStyle(BookclubColor.onSurface)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text(copy.landingSubtitle)
+                        .bookclubText(.bodyLg)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .buttonStyle(BookclubButtonStyle(variant: .primary, size: .lg))
 
-                Button(copy.signInAction) {
-                    onNavigate(.signIn)
+                VStack(spacing: 4) {
+                    Button(copy.createAccountAction) {
+                        onNavigate(.createAccount)
+                    }
+                    .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
+
+                    Button(copy.signInAction) {
+                        onNavigate(.signIn)
+                    }
+                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .lg))
                 }
-                .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .lg))
             }
-            .padding(.top, BookclubSpace.s1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, BookclubSpace.containerMargin)
+            .padding(.bottom, BookclubSpace.s1)
         }
         .toolbar(.hidden, for: .navigationBar)
     }
@@ -63,16 +78,13 @@ struct SignInView: View {
     }
 
     var body: some View {
-        BookclubAuthScrollView {
-            BookclubBrandTile()
-                .frame(maxWidth: .infinity)
-
+        BookclubAuthScrollView(topPadding: BookclubSpace.s2) {
             BookclubAuthHeader(
                 title: copy.signInTitle,
                 subtitle: copy.signInSubtitle
             )
 
-            BookclubCard {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                 BookclubField(
                     label: copy.emailLabel,
                     placeholder: copy.emailPlaceholder,
@@ -96,7 +108,6 @@ struct SignInView: View {
                     isSecure: true,
                     isRevealed: $model.isPasswordRevealed,
                     showsVisibilityToggle: true,
-                    showsSeparator: false,
                     textContentType: .password,
                     submitLabel: .go,
                     revealLabel: copy.showPassword,
@@ -105,15 +116,11 @@ struct SignInView: View {
                 )
                 .focused($focusedField, equals: .password)
                 .onChange(of: model.password) { model.fieldDidChange(.password) }
-            }
 
-            Button(copy.signInForgotPassword) {
-                onNavigate(.forgotPassword)
+                AccountInlineLink(title: copy.signInForgotPassword) {
+                    onNavigate(.forgotPassword)
+                }
             }
-            .buttonStyle(.plain)
-            .bookclubText(.labelBold)
-            .foregroundStyle(BookclubColor.primary)
-            .frame(maxWidth: .infinity, minHeight: BookclubSpace.tapTarget, alignment: .trailing)
 
             // Only failures that belong to no single field surface here.
             if model.invalidField == nil, let validationMessage = model.validationMessage {
@@ -127,30 +134,22 @@ struct SignInView: View {
             Button(action: submit) {
                 if model.isSubmitting {
                     ProgressView()
-                        .tint(BookclubColor.onGradient)
+                        .tint(BookclubColor.onPrimary)
                 } else {
                     Text(copy.signInAction)
                 }
             }
             .buttonStyle(
-                BookclubButtonStyle(variant: .primary, size: .lg, isEnabled: !model.isSubmitting)
+                BookclubButtonStyle(variant: .solid, size: .lg, isEnabled: !model.isSubmitting)
             )
             .disabled(model.isSubmitting)
 
-            HStack(spacing: 5) {
-                Text(copy.newToBookclub)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-
-                Button(copy.createAccountLink) {
-                    onNavigate(.createAccount)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(BookclubColor.primary)
-                .fontWeight(.bold)
+            AccountFooterLink(
+                prompt: copy.newToBookclub,
+                action: copy.createAccountLink
+            ) {
+                onNavigate(.createAccount)
             }
-            .bookclubText(.labelBold)
-            .fontWeight(.regular)
-            .frame(maxWidth: .infinity)
         }
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
@@ -193,14 +192,13 @@ struct CreateAccountView: View {
     }
 
     var body: some View {
-        BookclubAuthScrollView {
+        BookclubAuthScrollView(topPadding: BookclubSpace.s2) {
             BookclubAuthHeader(
                 title: copy.createTitle,
-                subtitle: copy.createSubtitle,
-                centered: false
+                subtitle: copy.createSubtitle
             )
 
-            BookclubCard {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                 BookclubField(
                     label: copy.nameLabel,
                     placeholder: copy.namePlaceholder,
@@ -256,7 +254,6 @@ struct CreateAccountView: View {
                     isSecure: true,
                     isRevealed: $model.isPasswordRevealed,
                     showsVisibilityToggle: true,
-                    showsSeparator: false,
                     textContentType: .newPassword,
                     submitLabel: .go,
                     revealLabel: copy.showPassword,
@@ -274,36 +271,27 @@ struct CreateAccountView: View {
             Button(action: submit) {
                 if model.isSubmitting {
                     ProgressView()
-                        .tint(BookclubColor.onGradient)
+                        .tint(BookclubColor.onPrimary)
                 } else {
                     Text(copy.createAccountAction)
                 }
             }
             .buttonStyle(
-                BookclubButtonStyle(variant: .primary, size: .lg, isEnabled: !model.isSubmitting)
+                BookclubButtonStyle(variant: .solid, size: .lg, isEnabled: !model.isSubmitting)
             )
             .disabled(model.isSubmitting)
 
             Text(copy.createTerms)
                 .bookclubText(.labelSm)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
+                .fixedSize(horizontal: false, vertical: true)
 
-            HStack(spacing: 5) {
-                Text(copy.alreadyHaveAccount)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-
-                Button(copy.signInInstead) {
-                    onNavigate(.signIn)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(BookclubColor.primary)
-                .fontWeight(.bold)
+            AccountFooterLink(
+                prompt: copy.alreadyHaveAccount,
+                action: copy.signInInstead
+            ) {
+                onNavigate(.signIn)
             }
-            .bookclubText(.labelBold)
-            .fontWeight(.regular)
-            .frame(maxWidth: .infinity)
         }
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -326,42 +314,37 @@ struct PasswordResetView: View {
     }
 
     var body: some View {
-        BookclubAuthScrollView {
+        BookclubAuthScrollView(topPadding: BookclubSpace.s2) {
             BookclubAuthHeader(
                 title: copy.resetTitle,
-                subtitle: copy.resetSubtitle,
-                centered: false
+                subtitle: copy.resetSubtitle
             )
 
-            BookclubCard {
-                BookclubField(
-                    label: copy.emailLabel,
-                    placeholder: copy.emailPlaceholder,
-                    text: $model.email,
-                    isFocused: isFocused,
-                    errorMessage: model.invalidField == .email ? model.validationMessage : nil,
-                    showsSeparator: false,
-                    keyboardType: .emailAddress,
-                    textContentType: .username,
-                    submitLabel: .go,
-                    onSubmit: submit
-                )
-                .focused($isFocused)
-                .onChange(of: model.email) { model.fieldDidChange(.email) }
-            }
+            BookclubField(
+                label: copy.emailLabel,
+                placeholder: copy.emailPlaceholder,
+                text: $model.email,
+                isFocused: isFocused,
+                errorMessage: model.invalidField == .email ? model.validationMessage : nil,
+                keyboardType: .emailAddress,
+                textContentType: .username,
+                submitLabel: .go,
+                onSubmit: submit
+            )
+            .focused($isFocused)
+            .onChange(of: model.email) { model.fieldDidChange(.email) }
 
             if let infoMessage = model.infoMessage {
                 BookclubNotice(text: infoMessage, isError: false)
             }
 
             Button(copy.sendResetLink, action: submit)
-                .buttonStyle(BookclubButtonStyle(variant: .primary, size: .lg))
+                .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
 
             Text(copy.resetSecurityNote)
                 .bookclubText(.labelSm)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -378,13 +361,7 @@ struct EmailVerificationView: View {
     }
 
     var body: some View {
-        BookclubAuthScrollView(topPadding: BookclubSpace.s5) {
-            Image(systemName: "envelope.open")
-                .font(.system(size: 40, weight: .medium))
-                .foregroundStyle(BookclubColor.primary)
-                .frame(maxWidth: .infinity)
-                .accessibilityHidden(true)
-
+        BookclubAuthScrollView(topPadding: BookclubSpace.s2) {
             BookclubAuthHeader(
                 title: copy.verificationTitle,
                 subtitle: copy.verificationSubtitle
@@ -398,20 +375,55 @@ struct EmailVerificationView: View {
                     .padding(.vertical, BookclubSpace.stackSm)
                     .background(BookclubColor.primaryFixed)
                     .clipShape(Capsule())
-                    .frame(maxWidth: .infinity)
             }
 
             Text(copy.verificationNote)
                 .bookclubText(.labelSm)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
+                .fixedSize(horizontal: false, vertical: true)
 
             Button(copy.returnToSignIn) {
                 onReturnToSignIn()
             }
-            .buttonStyle(BookclubButtonStyle(variant: .primary, size: .lg))
+            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
         }
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// A quiet link on the page. `BookclubButtonStyle` pads a `text` button so it reads as a
+/// control; a link inside a form has to line up with the leading edge instead.
+private struct AccountInlineLink: View {
+    let title: String
+    let onTap: () -> Void
+
+    var body: some View {
+        Button(title, action: onTap)
+            .buttonStyle(.plain)
+            .bookclubText(.labelBold)
+            .foregroundStyle(BookclubColor.primary)
+            .frame(minHeight: BookclubSpace.tapTarget, alignment: .leading)
+    }
+}
+
+/// "Novo por aqui? Criar conta" — one sentence with the second half tappable, sitting
+/// against the leading edge like everything else on the screen.
+private struct AccountFooterLink: View {
+    let prompt: String
+    let action: String
+    let onTap: () -> Void
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Text(prompt)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+
+            Button(action, action: onTap)
+                .buttonStyle(.plain)
+                .foregroundStyle(BookclubColor.primary)
+                .fontWeight(.bold)
+        }
+        .bookclubText(.labelBold)
+        .fontWeight(.regular)
     }
 }

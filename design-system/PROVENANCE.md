@@ -1,0 +1,63 @@
+# Provenance
+
+Where this system came from, what was removed from it, what is still missing, and how to change
+it.
+
+## Origin
+
+| | |
+| --- | --- |
+| Source | `https://claude.ai/design/p/958712cd-05c0-4236-b038-cf3839c390f7` |
+| Project name | Vivid Social Library Design System |
+| Imported | 2026-08-17, 125 files, byte-identical to the remote project |
+| Restructured | 2026-08-18 — **this directory is now repo-owned** |
+
+The original brief was a written brand + style document pasted into chat. **There was no codebase,
+no Figma file, no logo, no cover art and no icon set** — everything in the import was derived from
+that one document.
+
+## What was cut, and why
+
+The import described a **Gen Z social reading feed** plus a marketing website. The product owner
+cancelled that product: Bookclub is clubs and a personal library, with no feed, no messaging and
+no follower graph. Most of the import was therefore spec for software nobody is building.
+
+| Removed | Why |
+| --- | --- |
+| `ui_kits/website/` | No marketing site in scope. |
+| `ui_kits/mobile_app/` | A React prototype of the cancelled feed product, including a Feed / Discover / Reading / You tab bar that was never adopted. |
+| `components/**/*.jsx`, `*.d.ts`, `*.card.html` | A React reference implementation for a product that ships SwiftUI and Compose. The contracts survive in `components.md`. |
+| `guidelines/*.html` | 19 rendered specimen cards. Their content is the tables in `foundations.md`. |
+| `tokens/*.css` | Web custom properties nothing consumed. `foundations.md` is now canonical; each platform mirrors it in one file. |
+| `styles.css`, `_ds_bundle.js`, `_ds_manifest.json`, `_adherence.oxlintrc.json`, `thumbnail.html`, `.thumbnail` | Web delivery and Claude Design tooling. |
+| `uploads/` (2.2 MB) | Reference screenshots of the cancelled product. |
+| `SKILL.md` | Superseded by `.claude/skills/bookclub-design/`. |
+| `INTEGRATION.md` | Absorbed into `platforms/ios.md` and this file. |
+| `InteractionCard` | A feed post. |
+| `Tooltip`, `Select`, `Dialog`, `Tabs`, `IconButton`, `Icon` | Pointer and web patterns, or wrappers around things a native platform already has. See "Removed" in `components.md`. |
+| Hashtag genres, social-proof counts, Sprints, streaks, Squad / Nook / Shelf vocabulary | Voice and features belonging to the cancelled product. |
+
+**There is no `tokens.json`.** A machine-readable token file that no build step reads is exactly
+the kind of dead weight this restructure removed. Canonical values live in the `foundations.md`
+tables; each platform mirrors them in exactly one file, and that mirror is reviewable.
+
+## Known gaps — ask, do not invent
+
+| Gap | What happens today | What would close it |
+| --- | --- | --- |
+| **No icon set.** The brief substituted Lucide; nothing was ever delivered. | iOS draws SF Symbols. | An SVG set in `assets/icons/`, generated into platform families. |
+| **No brand fonts bundled.** Montserrat and Be Vietnam Pro are the real families, but neither ships in the app. | iOS falls back to the system face at the correct sizes, weights and tracking. | Bundle the woff2/ttf files; `BookclubTextStyle.font` is the one swap point. |
+| **No cover art, no photography.** | Book covers render as typeset placeholders. | Cover images from the API, plus a real placeholder treatment. |
+| **No dark theme was authored.** The brief defined none and said not to invent one; the product owner asked for one anyway. | iOS ships a **derived** dark ramp — see `platforms/ios.md`. | The design owner authoring the real dark ramp. |
+| **The reading-room artwork is a 1320px re-export**, not the original. | Used near full-bleed on auth, where the softness is visible. | The original at 2048px or wider in `assets/illustration/`, then re-run the generator. |
+| **No logo file.** | The product owner's illustrated artwork stands in as `BrandMark`. | A real mark, or a decision that the artwork *is* the mark. |
+
+## Changing this system
+
+This is no longer a vendored mirror. **Edit these files directly**; there is nothing upstream to
+round-trip to, and re-importing the Claude Design project would restore the cancelled feed
+product. If a design decision changes, change the file that states it — `foundations.md` for a
+value, `components.md` for a contract, `platforms/*.md` for an implementation note — and update
+the platform mirror in the same commit.
+
+A deviation is only a deviation once it is written down. `platforms/ios.md` carries the table.

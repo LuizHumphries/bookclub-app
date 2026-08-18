@@ -235,7 +235,7 @@ final class AppSettings {
 
 /// Every user-facing string in the app.
 ///
-/// Rules, from `design-system/readme.md` and the copy pass:
+/// Rules, from `design-system/foundations.md` and the copy pass:
 /// - Sentence case. Second person. Buttons name the action in 1–3 words.
 /// - Errors say what to do next, never just what failed.
 /// - A field's label is persistent; the placeholder is an example, never a repeat
@@ -258,9 +258,14 @@ struct BookclubCopy {
 
     // MARK: Sign in
 
-    var signInTitle: String { localized("Welcome back", "Bem-vindo de volta") }
-    var signInSubtitle: String {
+    var signInTitle: String {
         localized("Pick up where you left off.", "Continue de onde você parou.")
+    }
+    var signInSubtitle: String {
+        localized(
+            "Use the email you signed up with.",
+            "Entre com o e-mail que você usou para criar a conta."
+        )
     }
     var signInForgotPassword: String { localized("Forgot my password", "Esqueci a senha") }
     var newToBookclub: String { localized("New here?", "Novo por aqui?") }
@@ -288,7 +293,7 @@ struct BookclubCopy {
     // MARK: Fields
 
     var nameLabel: String { localized("Name", "Nome") }
-    var namePlaceholder: String { localized("What should we call you?", "Como quer ser chamado?") }
+    var namePlaceholder: String { localized("Your first name", "Seu primeiro nome") }
     var emailLabel: String { localized("Email", "E-mail") }
     var emailPlaceholder: String { localized("you@example.com", "voce@exemplo.com") }
     var passwordLabel: String { localized("Password", "Senha") }
@@ -337,7 +342,7 @@ struct BookclubCopy {
         localized("Hi, \(name)", "Oi, \(name)")
     }
     var homeWelcomeTitle: String {
-        localized("It starts with one book.", "Tudo começa com um livro.")
+        localized("Your library is empty.", "Sua biblioteca está vazia.")
     }
     var homeWelcomeSubtitle: String {
         localized(

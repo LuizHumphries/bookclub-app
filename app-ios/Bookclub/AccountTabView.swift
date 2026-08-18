@@ -18,7 +18,7 @@ struct AccountTabView: View {
     }
 
     var body: some View {
-        BookclubAuthScrollView {
+        BookclubAuthScrollView(showsPattern: false) {
             Text(copy.accountTitle)
                 .bookclubText(.headlineLg)
                 .foregroundStyle(BookclubColor.onSurface)
@@ -344,26 +344,23 @@ private struct DeleteAccountSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                BookclubCard {
-                    BookclubField(
-                        label: copy.currentPasswordLabel,
-                        placeholder: "",
-                        text: $model.deletePassword,
-                        isFocused: isPasswordFocused,
-                        errorMessage: model.deleteErrorMessage,
-                        isSecure: true,
-                        isRevealed: $model.isDeletePasswordRevealed,
-                        showsVisibilityToggle: true,
-                        showsSeparator: false,
-                        textContentType: .password,
-                        submitLabel: .go,
-                        revealLabel: copy.showPassword,
-                        hideLabel: copy.hidePassword,
-                        onSubmit: submit
-                    )
-                    .focused($isPasswordFocused)
-                    .onChange(of: model.deletePassword) { model.deletePasswordDidChange() }
-                }
+                BookclubField(
+                    label: copy.currentPasswordLabel,
+                    placeholder: "",
+                    text: $model.deletePassword,
+                    isFocused: isPasswordFocused,
+                    errorMessage: model.deleteErrorMessage,
+                    isSecure: true,
+                    isRevealed: $model.isDeletePasswordRevealed,
+                    showsVisibilityToggle: true,
+                    textContentType: .password,
+                    submitLabel: .go,
+                    revealLabel: copy.showPassword,
+                    hideLabel: copy.hidePassword,
+                    onSubmit: submit
+                )
+                .focused($isPasswordFocused)
+                .onChange(of: model.deletePassword) { model.deletePasswordDidChange() }
 
                 VStack(spacing: BookclubSpace.stackSm) {
                     Button(action: submit) {

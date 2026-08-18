@@ -3,12 +3,12 @@ import UIKit
 
 // MARK: - Tokens
 //
-// Mirrors `design-system/tokens/*.css`. Values are literal on purpose: they are
+// Mirrors `design-system/foundations.md`. Values are literal on purpose: they are
 // auditable line by line against the CSS. Nothing outside this file may hardcode a
 // colour, radius, spacing, shadow, or type size.
 
 extension Color {
-    /// Hex as written in `tokens/colors.css`, so the two can be diffed by eye.
+    /// Hex as written in `foundations.md`, so the two can be diffed by eye.
     fileprivate init(hex: UInt32) {
         self.init(
             red: Double((hex >> 16) & 0xff) / 255,
@@ -26,11 +26,11 @@ extension Color {
     }
 }
 
-/// `design-system/tokens/colors.css`
+/// `design-system/foundations.md` — Colour.
 ///
 /// The light column is the token file, hex for hex. The dark column is a Bookclub
 /// addition — the design system has no dark theme (`readme.md`, "Gaps"), and the
-/// deviation is recorded in `design-system/INTEGRATION.md`. Brand hues keep their
+/// deviation is recorded in `design-system/platforms/ios.md`. Brand hues keep their
 /// identity and gain lightness so they clear 4.5:1 on a dark surface; the fixed
 /// roles stay literally fixed, as Material 3 intends.
 enum BookclubColor {
@@ -91,7 +91,7 @@ extension LinearGradient {
     )
 }
 
-/// `design-system/tokens/spacing.css` — 8px base.
+/// `design-system/foundations.md` — Space. 8pt base.
 enum BookclubSpace {
     static let s1: CGFloat = 8
     static let s2: CGFloat = 16
@@ -118,7 +118,7 @@ enum BookclubSpace {
     static let tapTarget: CGFloat = 44
 }
 
-/// `design-system/tokens/shape.css`
+/// `design-system/foundations.md` — Shape.
 enum BookclubRadius {
     /// Checkbox — the single non-pill control.
     static let sm: CGFloat = 8
@@ -133,7 +133,7 @@ enum BookclubRadius {
     static let avatarRing: CGFloat = 2
 }
 
-/// `design-system/tokens/elevation.css`
+/// `design-system/foundations.md` — Elevation.
 ///
 /// Shadows are cobalt-tinted, never neutral black — that tint is what keeps them
 /// "vibrant". CSS blur maps to roughly half its value as a SwiftUI shadow radius.
@@ -164,7 +164,7 @@ extension View {
     }
 }
 
-/// `design-system/tokens/motion.css` — fast and springy, never floaty.
+/// `design-system/foundations.md` — Motion. Fast and springy, never floaty.
 enum BookclubMotion {
     static let durationFast: Double = 0.120
     static let durationBase: Double = 0.200
@@ -185,9 +185,9 @@ enum BookclubMotion {
 
 // MARK: - Typography
 //
-// `design-system/tokens/typography.css`.
+// `design-system/foundations.md` — Type.
 //
-// The brand faces are NOT bundled yet — see `design-system/INTEGRATION.md`. Until the
+// The brand faces are NOT bundled yet — see `design-system/PROVENANCE.md`. Until the
 // woff2/ttf files are added to the target and declared in `UIAppFonts`, every style
 // falls back to the system face at the correct size, weight, tracking and line height,
 // so layout is already right and only the letterforms change on swap. `brandFont` is
@@ -297,24 +297,23 @@ extension View {
 
 // MARK: - Components
 //
-// Native equivalents of `design-system/components/`. Geometry and states match the
-// reference implementation; the code does not.
+// The contracts in `design-system/components.md`, drawn natively. Geometry and
+// states are binding; the code is ours.
 
-/// `components/core/Button.jsx`.
+/// The only action affordance. Pill, always.
 ///
-/// `primary` carries the brand gradient and the heavy CTA shadow — one per screen.
-/// Press scales to 98% and drops shadow blur.
+/// `solid` is the default and carries the main action. The brand gradient lives on
+/// `hype` alone — see rule 4 in `design-system/CLAUDE.md`.
 struct BookclubButtonStyle: ButtonStyle {
     enum Variant {
-        case primary
         case solid
         case ghost
         case tonal
         case text
-        /// Not in `Button.d.ts`: the error tokens applied to the tonal geometry, so a
-        /// destructive confirmation never wears the brand gradient. See
-        /// `design-system/INTEGRATION.md`.
+        /// The error roles on tonal geometry: sign out, leave a club, delete an account.
         case danger
+        /// The one gradient surface in the system. Not yet used — the Hype action is unbuilt.
+        case hype
     }
 
     enum Size {
@@ -328,7 +327,7 @@ struct BookclubButtonStyle: ButtonStyle {
             }
         }
 
-        /// `components/core/Button.jsx` pads inline buttons rather than stretching them.
+        /// Inline buttons pad instead of stretching.
         var horizontalPadding: CGFloat {
             switch self {
             case .lg: return 28
@@ -338,7 +337,7 @@ struct BookclubButtonStyle: ButtonStyle {
         }
     }
 
-    var variant: Variant = .primary
+    var variant: Variant = .solid
     var size: Size = .lg
     var isEnabled: Bool = true
     var fullWidth: Bool = true
@@ -347,7 +346,7 @@ struct BookclubButtonStyle: ButtonStyle {
         let pressed = configuration.isPressed && isEnabled
 
         configuration.label
-            .bookclubText(variant == .primary || size == .lg ? .bodyMd : .labelBold)
+            .bookclubText(size == .lg ? .bodyMd : .labelBold)
             .fontWeight(.bold)
             .foregroundStyle(foreground)
             .padding(.horizontal, fullWidth ? 0 : size.horizontalPadding)
@@ -369,34 +368,35 @@ struct BookclubButtonStyle: ButtonStyle {
     @ViewBuilder
     private var background: some View {
         switch variant {
-        case .primary: LinearGradient.bookclubHype
         case .solid: BookclubColor.primary
         case .tonal: BookclubColor.primaryFixed
         case .danger: BookclubColor.errorContainer
+        case .hype: LinearGradient.bookclubHype
         case .ghost, .text: Color.clear
         }
     }
 
     private var foreground: Color {
         switch variant {
-        case .primary: return BookclubColor.onGradient
         case .solid: return BookclubColor.onPrimary
         case .tonal: return BookclubColor.onPrimaryFixedVariant
         case .danger: return BookclubColor.onErrorContainer
+        case .hype: return BookclubColor.onGradient
         case .ghost, .text: return BookclubColor.primary
         }
     }
 
     private var restingShadow: BookclubShadow {
         switch variant {
-        case .primary: return .cta
         case .solid: return .level1
+        case .hype: return .cta
         case .ghost, .tonal, .text, .danger: return BookclubShadow(color: .clear, radius: 0, y: 0)
         }
     }
 }
 
-/// `components/core/Card.jsx` — 24px radius, no border, cobalt ambient shadow.
+/// A group of things that belong together and are separable from the page.
+/// 24pt radius, no border, cobalt ambient shadow.
 struct BookclubCard<Content: View>: View {
     var padding: CGFloat = 0
     @ViewBuilder let content: () -> Content
@@ -410,11 +410,11 @@ struct BookclubCard<Content: View>: View {
     }
 }
 
-/// `components/forms/Input.jsx`, in the stacked-card arrangement the auth kit uses
-/// (`ui_kits/mobile_app/AuthScreens.jsx`): rows inside one card, hairline separators.
+/// Text input, standing on the page rather than inside a card.
 ///
-/// Labels are persistent — a placeholder vanishes exactly when the reader still
-/// needs it — and each error sits next to the input that caused it.
+/// Persistent label above, one hairline box, one helper line that is always present
+/// so validating never shifts the layout. The hairline is the only border allowed:
+/// no leading accent stripe, no coloured left edge.
 struct BookclubField: View {
     let label: String
     let placeholder: String
@@ -424,7 +424,6 @@ struct BookclubField: View {
     var isSecure = false
     var isRevealed: Binding<Bool> = .constant(false)
     var showsVisibilityToggle = false
-    var showsSeparator = true
     var keyboardType: UIKeyboardType = .default
     var textContentType: UITextContentType?
     var submitLabel: SubmitLabel = .next
@@ -435,24 +434,20 @@ struct BookclubField: View {
 
     private var hasError: Bool { errorMessage != nil }
 
-    /// Focus and error read as a tint plus a thicker underline. Both are overlays on
-    /// a fixed-height row, so nothing around the field moves.
-    private var accent: Color {
+    private var border: Color {
         if hasError { return BookclubColor.error }
-        return isFocused ? BookclubColor.primary : .clear
+        return isFocused ? BookclubColor.primary : BookclubColor.outlineVariant
     }
 
-    private var tint: Color {
-        if hasError { return BookclubColor.error.opacity(0.06) }
-        return isFocused ? BookclubColor.primaryTint08 : .clear
+    private var borderWidth: CGFloat {
+        hasError || isFocused ? BookclubRadius.ghostBorder : BookclubRadius.hairline
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 6) {
             Text(label)
-                .bookclubText(.labelSm)
-                .fontWeight(.bold)
-                .foregroundStyle(hasError ? BookclubColor.error : BookclubColor.onSurfaceVariant)
+                .bookclubText(.labelBold)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
 
             HStack(spacing: BookclubSpace.stackSm) {
                 Group {
@@ -485,42 +480,37 @@ struct BookclubField: View {
                     .accessibilityLabel(isRevealed.wrappedValue ? hideLabel : revealLabel)
                 }
             }
-            .frame(minHeight: BookclubSpace.tapTarget)
+            .padding(.leading, 20)
+            .padding(.trailing, showsVisibilityToggle ? 6 : 20)
+            .frame(height: BookclubSpace.controlHeight)
+            .background(BookclubColor.surfaceContainerLowest)
+            .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.input, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: BookclubRadius.input, style: .continuous)
+                    .stroke(border, lineWidth: borderWidth)
+            }
 
-            if let errorMessage {
-                // Colour alone is invisible to colourblind readers — the icon and the
-                // sentence carry the same information.
-                Label {
-                    Text(errorMessage)
-                } icon: {
-                    Image(systemName: "exclamationmark.circle.fill")
-                }
-                .bookclubText(.labelSm)
-                .foregroundStyle(BookclubColor.error)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.bottom, 4)
-                .transition(.opacity)
+            // Always drawn, so appearing does not push the next field down. Colour
+            // alone is invisible to colourblind readers — the icon and the sentence
+            // carry the same information.
+            Label {
+                Text(errorMessage ?? " ")
+            } icon: {
+                Image(systemName: "exclamationmark.circle.fill")
             }
-        }
-        .padding(.leading, 18)
-        .padding(.trailing, showsVisibilityToggle ? 6 : 18)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(tint)
-        .overlay(alignment: .bottom) {
-            if showsSeparator || accent != .clear {
-                Rectangle()
-                    .fill(accent == .clear ? BookclubColor.surfaceContainerHigh : accent)
-                    .frame(height: accent == .clear ? BookclubRadius.hairline : 2)
-            }
+            .bookclubText(.labelSm)
+            .foregroundStyle(BookclubColor.error)
+            .opacity(hasError ? 1 : 0)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityHidden(!hasError)
         }
         .animation(BookclubMotion.press, value: isFocused)
         .animation(BookclubMotion.press, value: hasError)
     }
 }
 
-/// Inline validation / confirmation. Error uses the one alert hue; success borrows
-/// Neon Mint, per `readme.md`.
+/// An inline message that stays on screen. Error uses the one alert hue; success
+/// borrows mint.
 struct BookclubNotice: View {
     let text: String
     let isError: Bool
@@ -548,8 +538,7 @@ struct BookclubNotice: View {
     }
 }
 
-/// `components/core/Avatar.jsx` — always circular; initials stand in until there is
-/// a picture.
+/// Always circular; initials stand in until there is a picture.
 struct BookclubAvatar: View {
     var image: UIImage?
     var name: String = ""
@@ -582,7 +571,7 @@ struct BookclubAvatar: View {
     }
 }
 
-/// `components/core/Chip.jsx`, used here as a single-choice option rather than a
+/// A chip used as a single-choice option rather than a
 /// filter.
 ///
 /// The pill paints at the spec's 36pt but takes a 44pt hit area, and the label keeps
@@ -619,45 +608,8 @@ struct BookclubChip: View {
     }
 }
 
-/// The app mark, in the tile geometry from `ui_kits/mobile_app/AuthScreens.jsx`.
-/// Falls back to a type-and-glyph tile so the build never depends on the artwork.
-struct BookclubBrandTile: View {
-    var size: CGFloat = 96
-
-    private static let hasArtwork = UIImage(named: "BrandMark") != nil
-
-    var body: some View {
-        Group {
-            if Self.hasArtwork {
-                Image("BrandMark")
-                    .resizable()
-                    .scaledToFit()
-                    .padding(size * 0.04)
-                    .frame(width: size, height: size)
-                    .background(BookclubColor.surfaceContainerLowest)
-            } else {
-                VStack(spacing: 4) {
-                    Image(systemName: "book.closed")
-                        .font(.system(size: size * 0.35, weight: .medium))
-                    Text("Bookclub")
-                        .bookclubText(.labelSm)
-                        .fontWeight(.bold)
-                }
-                .foregroundStyle(BookclubColor.primary)
-                .frame(width: size, height: size)
-                .background(BookclubColor.surfaceContainerLowest)
-            }
-        }
-        .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: size * 0.25, style: .continuous))
-        .bookclubShadow(.level1)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Bookclub")
-    }
-}
-
-/// `ui_kits/mobile_app/AppShell.jsx` — `BottomNav`. The selected item is marked by
-/// colour *and* weight, never colour alone.
+/// Pinned bottom chrome. The selected item is marked by colour *and* weight, never
+/// colour alone.
 struct BookclubTabBar<Tab: Hashable>: View {
     struct Item: Identifiable {
         let tab: Tab
@@ -715,27 +667,75 @@ struct BookclubTabBar<Tab: Hashable>: View {
     }
 }
 
-/// Centred title + subtitle block used by every auth screen.
+/// Title + subtitle block used by every auth screen.
+///
+/// Left-aligned, always: a centred logo-over-title-over-subtitle stack is the single
+/// most recognisable template layout there is.
 struct BookclubAuthHeader: View {
     let title: String
     let subtitle: String
-    var centered = true
 
     var body: some View {
-        VStack(alignment: centered ? .center : .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .bookclubText(.headlineLg)
                 .foregroundStyle(BookclubColor.onSurface)
-                .multilineTextAlignment(centered ? .center : .leading)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(subtitle)
                 .bookclubText(.bodyMd)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
-                .multilineTextAlignment(centered ? .center : .leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The reading-room artwork used as an image rather than as wallpaper: it fills the
+/// top of the screen and dissolves into `--surface` so the type below sits on paper,
+/// not on a photograph.
+///
+/// `heightFraction` is of the whole screen, so the crop is the same shape on every
+/// device instead of stretching with the safe area.
+struct BookclubHeroArtwork: View {
+    var heightFraction: CGFloat = 0.5
+
+    var body: some View {
+        GeometryReader { proxy in
+            let height = proxy.size.height * heightFraction
+            // The illustration sits on a black ground, so its top band is empty. Crop it
+            // off rather than fading a black edge into a paper-white page.
+            let topCrop = height * 0.16
+
+            Image("ReadingRoom")
+                .resizable()
+                .scaledToFill()
+                .frame(width: proxy.size.width, height: height + topCrop)
+                .offset(y: -topCrop)
+                .frame(width: proxy.size.width, height: height)
+                .clipped()
+                .overlay(alignment: .bottom) {
+                    LinearGradient(
+                        stops: [
+                            .init(color: BookclubColor.surface.opacity(0), location: 0),
+                            .init(color: BookclubColor.surface.opacity(0.9), location: 0.55),
+                            // Opaque well before the bottom, so the image's own edge never
+                            // shows as a seam against the page.
+                            .init(color: BookclubColor.surface, location: 0.8),
+                            .init(color: BookclubColor.surface, location: 1)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: height * 0.68)
+                }
+                .frame(maxHeight: .infinity, alignment: .top)
+        }
+        // Horizontal bleed only. The artwork is dark at the top, and running it under the
+        // status bar leaves the clock unreadable.
+        .ignoresSafeArea(edges: .horizontal)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
