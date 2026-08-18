@@ -1,29 +1,43 @@
-# Bookclub / Vivid Social Library — design system rules
+# Bookclub design system — the non-negotiables
 
-This project **is** the design system. Anything built here or against it must follow these rules.
+Short on purpose. Read it every time. Detail lives in `foundations.md` and `components.md`.
 
-## Non-negotiables
-- **No purple or violet anywhere.** Primary is **Electric Cobalt `#2447e0`** (`--primary`). Gradients are 45° cobalt → sunset orange (`--gradient-hype`).
-- **Never hardcode colours, radii, spacing, shadows or type sizes.** Use the CSS custom properties from `styles.css` (`var(--primary)`, `var(--radius-card)`, `var(--stack-md)`, `var(--elevation-1)`, …).
-- **Fonts:** Montserrat (700/800/900) for headings, Be Vietnam Pro (400/500/700) for body and UI. Nothing else.
-- **Icons:** Lucide only, stroke width 2, via the `Icon` component. Never hand-roll SVG paths.
-- **Shapes:** pills for controls and chips, 24px cards, 4px book covers (deliberately sharp). No borders on cards — depth comes from cobalt-tinted ambient shadows.
-- **Press = scale 98% + reduced shadow blur.** Hover changes colour/tint only, never layout.
-- **Emoji:** allowed sparingly in chips, genre labels and playful headings (🔥 ✨ 🚀), matching the product screens. Never in errors, settings or legal copy.
-- **Brand vocabulary is fixed:** Hype (never "Like"), Discuss, Share, Sprint, Shelf, Squad, Nook, Club.
-- Copy is sentence case, second person, short. UPPERCASE only for badges (`TRENDING`, `LIVE`) and eyebrows.
+## What this system is for
 
-## Where things live
-- `styles.css` — the only stylesheet to link. It `@import`s everything in `tokens/`.
-- `components/{core,forms,feedback,social}/` — the 21 React primitives. Read the matching `<Name>.prompt.md` before using one.
-- `ui_kits/mobile_app/` — Bookclub app screens (login, signup, home, discover, library, clubs, account).
-- `ui_kits/website/` — marketing site.
-- `guidelines/*.html` — foundation specimen cards.
-- `readme.md` — full brand guide: content fundamentals, visual foundations, iconography, gaps.
-- `SKILL.md` — Agent Skills wrapper for Claude Code.
+A **native reading app for teenagers** — iOS and Android. A personal library, reading progress,
+notes, and clubs reading the same book at the same pace. There is no feed, no messaging, no
+follower graph. If a rule here only makes sense for a social feed or a marketing site, it is not
+part of this system.
 
-## Building new surfaces
-Compose from the existing components; do not re-implement Button, Card, Chip, ProgressBar etc. New screens should mirror the app kit's structure and density. If a needed component does not exist, ask before inventing one.
+## The ten rules
 
-## Known gaps — ask, don't invent
-No logo file (wordmark is set in Montserrat 900), no real cover art (`BookCover` renders a gradient placeholder), no dark theme, no photography.
+1. **No purple, no violet.** Primary is Electric Cobalt `#2447e0`.
+2. **One accent.** Cobalt carries every action. Sunset orange is reserved (see rule 4); mint is
+   reserved for reading progress. A screen does not introduce a fourth hue.
+3. **Never hardcode** a colour, radius, spacing, shadow, duration or type size in a screen.
+   Each platform mirrors `foundations.md` in exactly one file and everything else resolves from it.
+4. **The gradient is not decoration.** `gradient-hype` (45°, cobalt → sunset) belongs to the Hype
+   action and nothing else. Primary buttons are **solid cobalt**. A gradient button is the single
+   fastest way to make this app look generated.
+5. **Type is the design.** Montserrat 700/800/900 for headings, Be Vietnam Pro 400/500/700 for
+   body and UI. Nothing else. Display sizes go Black at `-0.02em`.
+6. **Depth is shadow, not borders.** Cobalt-tinted ambient shadow. Cards never get a border.
+   Hairlines exist only on inputs, chips and list separators.
+7. **Press = scale 98% + less shadow blur.** 120ms. No other feedback on tap.
+8. **Left-aligned and native.** Content stacks against the leading edge. Centred logo-over-title-
+   over-subtitle layouts, floating hero cards and full-width gradient pills are template tells.
+9. **No emoji in product chrome.** Not in buttons, labels, empty states, settings or errors.
+10. **Fixed vocabulary:** Club, Discuss, Share, Story, Hype. The reader's own collection is a
+    **library** (`biblioteca`) — never "shelf" or "estante".
+
+## Copy
+
+Sentence case everywhere. Second person. Buttons 1–3 words. One sentence per idea. Errors say
+what to do next and never blame the reader. Portuguese and English are written side by side in
+one place per platform — no literal strings in a screen.
+
+## When something is missing
+
+**Ask. Do not invent.** No icon set, no cover art and no photography were ever supplied — see
+`PROVENANCE.md` for the full list of gaps and what each platform substitutes today. Inventing an
+asset hides the gap; naming it gets it filled.

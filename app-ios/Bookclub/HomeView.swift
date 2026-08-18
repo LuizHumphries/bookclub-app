@@ -19,7 +19,7 @@ struct HomeView: View {
     }
 
     var body: some View {
-        BookclubAuthScrollView(topPadding: BookclubSpace.stackMd) {
+        BookclubAuthScrollView(topPadding: BookclubSpace.stackMd, showsPattern: false) {
             Text(copy.homeGreeting(userName))
                 .bookclubText(.labelBold)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
@@ -36,18 +36,15 @@ struct HomeView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            // The one gradient surface this viewport gets.
             Button(copy.addFirstBook) {
                 onNavigate(.addBook)
             }
-            .buttonStyle(BookclubButtonStyle(variant: .primary, size: .lg))
+            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
 
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                 Text(copy.clubsSection)
-                    .bookclubText(.labelSm)
-                    .fontWeight(.bold)
+                    .bookclubText(.labelBold)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    .textCase(.uppercase)
 
                 BookclubCard(padding: BookclubSpace.cardPaddingLg) {
                     VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
