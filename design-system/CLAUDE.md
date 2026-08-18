@@ -12,8 +12,13 @@ part of this system.
 ## The ten rules
 
 1. **No purple, no violet.** Primary is Electric Cobalt `#2447e0`.
-2. **One accent.** Cobalt carries every action. Sunset orange is reserved (see rule 4); mint is
-   reserved for reading progress. A screen does not introduce a fourth hue.
+2. **One action colour, six content colours.** Cobalt carries every action — full stop. Sunset is
+   reserved (rule 4) and mint belongs to reading progress. Colour that is about *content* comes
+   from the six accent pairs in `foundations.md`: a typeset cover, an avatar's initials, an
+   empty-state glyph, the one card that *is* a single book. Always the whole fill/ink pair, always
+   picked from the content itself so it never changes between launches, and **never** to mean
+   something — a colour that carries meaning is a role, not an accent. This is a reading app for
+   teenagers: an all-cobalt screen is not restraint, it is a bank.
 3. **Never hardcode** a colour, radius, spacing, shadow, duration or type size in a screen.
    Each platform mirrors `foundations.md` in exactly one file and everything else resolves from it.
 4. **The gradient is not decoration.** `gradient-hype` (45°, cobalt → sunset) belongs to the Hype
@@ -34,7 +39,11 @@ part of this system.
 ## Copy
 
 Sentence case everywhere. Second person. Buttons 1–3 words. One sentence per idea. Errors say
-what to do next and never blame the reader. Portuguese and English are written side by side in
+what to do next and never blame the reader. **Never explain our own gaps to the reader**: "editing
+this needs a server change", "this only lives on your phone", "coming in a later version" are
+notes about the build, not about their account. If a thing cannot be done yet, the UI does not
+offer it and says nothing. The one exception is a condition the reader can actually clear — "confirm
+your email first" is a next step, not an apology. Portuguese and English are written side by side in
 one place per platform — no literal strings in a screen.
 
 ## When something is missing
