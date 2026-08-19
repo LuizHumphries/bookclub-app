@@ -31,6 +31,11 @@ final class AccountViewModel {
     var invalidField: AccountField?
     var infoMessage: String?
     var isSubmitting = false
+    var isResettingPassword = false
+    var resetPasswordSucceeded = false
+    var isConfirmingEmail = false
+    var emailConfirmationMessage: String?
+    var emailConfirmationSucceeded = false
 
     init(authService: AuthService? = nil) {
         self.authService = authService
@@ -91,6 +96,78 @@ final class AccountViewModel {
 
         infoMessage = copy.resetRequested
         return true
+    }
+
+    func resetPassword(token: String, language: AppLanguage = .englishUS) async -> Bool {
+        let copy = BookclubCopy(language: language)
+        clearFeedback()
+        resetPasswordSucceeded = false
+
+        guard password.count >= 8 else {
+            fail(copy.passwordTooShort, on: .password)
+            return false
+        }
+
+        guard password == confirmPassword else {
+            fail(copy.passwordsDoNotMatch, on: .confirmPassword)
+            return false
+        }
+
+        guard let authService else {
+            validationMessage = copy.authRequestFailed
+            return false
+        }
+
+        isResettingPassword = true
+        defer { isResettingPassword = false }
+
+        do {
+            try await authService.resetPassword(
+                token: token,
+                newPassword: password,
+                confirmPassword: confirmPassword
+            )
+            password = ""
+            confirmPassword = ""
+            resetPasswordSucceeded = true
+            infoMessage = copy.resetPasswordSuccess
+            return true
+        } catch {
+            validationMessage = message(for: error, fallback: copy)
+            invalidField = nil
+            return false
+        }
+    }
+
+    func confirmEmailVerification(token: String, language: AppLanguage = .englishUS) async {
+        let copy = BookclubCopy(language: language)
+        guard let authService else {
+            emailConfirmationMessage = copy.authRequestFailed
+            emailConfirmationSucceeded = false
+            return
+        }
+
+        isConfirmingEmail = true
+        emailConfirmationMessage = nil
+        emailConfirmationSucceeded = false
+        defer { isConfirmingEmail = false }
+
+        do {
+            try await authService.confirmEmailVerification(token: token)
+            emailConfirmationSucceeded = true
+            emailConfirmationMessage = copy.verificationConfirmedBody
+            if authService.isAuthenticated {
+                try? await authService.restoreSession()
+            }
+        } catch {
+            emailConfirmationMessage = verificationMessage(for: error, fallback: copy)
+        }
+    }
+
+    func resetConfirmationState() {
+        isConfirmingEmail = false
+        emailConfirmationMessage = nil
+        emailConfirmationSucceeded = false
     }
 
     func signIn(language: AppLanguage = .englishUS) async {
@@ -169,6 +246,9 @@ final class AccountViewModel {
         confirmPassword = ""
         isPasswordRevealed = false
         isSubmitting = false
+        isResettingPassword = false
+        resetPasswordSucceeded = false
+        resetConfirmationState()
         resetFeedback()
     }
 
@@ -211,6 +291,15 @@ final class AccountViewModel {
     private func fail(_ message: String, on field: AccountField) {
         validationMessage = message
         invalidField = field
+    }
+
+    private func verificationMessage(for error: Error, fallback copy: BookclubCopy) -> String {
+        switch (error as? APIClientError)?.errorCode?.rawValue {
+        case "INVALID_TOKEN", "TOKEN_EXPIRED":
+            return copy.verificationLinkExpired
+        default:
+            return message(for: error, fallback: copy)
+        }
     }
 
     private func clearFeedback() {

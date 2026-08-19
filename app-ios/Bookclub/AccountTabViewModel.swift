@@ -20,6 +20,15 @@ final class AccountTabViewModel {
     /// Shown under the row that sent it, so the answer stays where the tap was.
     var verificationMessage: String?
 
+    var isEditingName = false
+    var draftName = ""
+    var isUpdatingProfile = false
+    var profileErrorMessage: String?
+
+    var isConfirmingEmail = false
+    var emailConfirmationMessage: String?
+    var emailConfirmationSucceeded = false
+
     var isConfirmingDelete = false
     var deletePassword = ""
     var isDeletePasswordRevealed = false
@@ -50,8 +59,7 @@ final class AccountTabViewModel {
     }
 
     /// The address on the session is the only one the server will mail, so this takes
-    /// no argument. A reader who mistyped their address signs up again; there is no
-    /// account PATCH to correct it with.
+    /// no argument.
     func sendVerificationEmail(language: AppLanguage = .englishUS) {
         let copy = BookclubCopy(language: language)
 
@@ -111,6 +119,100 @@ final class AccountTabViewModel {
             resetLinkMessage = message(for: error, fallback: copy)
             resetLinkFailed = true
         }
+    }
+
+    func startNameEdit(currentName: String) {
+        draftName = currentName
+        profileErrorMessage = nil
+        isEditingName = true
+    }
+
+    func cancelNameEdit() {
+        isEditingName = false
+        draftName = ""
+        profileErrorMessage = nil
+    }
+
+    func saveName(language: AppLanguage = .englishUS) async -> Bool {
+        let copy = BookclubCopy(language: language)
+        let name = draftName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else {
+            profileErrorMessage = copy.enterName
+            return false
+        }
+
+        guard let authService else {
+            profileErrorMessage = copy.authRequestFailed
+            return false
+        }
+
+        isUpdatingProfile = true
+        profileErrorMessage = nil
+        defer { isUpdatingProfile = false }
+
+        do {
+            _ = try await authService.updateAccount(name: name)
+            isEditingName = false
+            draftName = ""
+            return true
+        } catch {
+            profileErrorMessage = profileMessage(for: error, fallback: copy)
+            return false
+        }
+    }
+
+    /// Sends the API's string image reference. The view keeps the local thumbnail only
+    /// after this succeeds, so a failed patch never makes the device disagree with the
+    /// account returned by the server.
+    func saveImage(reference: String?, language: AppLanguage = .englishUS) async -> Bool {
+        let copy = BookclubCopy(language: language)
+        guard let authService else {
+            profileErrorMessage = copy.authRequestFailed
+            return false
+        }
+
+        isUpdatingProfile = true
+        profileErrorMessage = nil
+        defer { isUpdatingProfile = false }
+
+        do {
+            _ = try await authService.updateAccount(image: .some(reference))
+            return true
+        } catch {
+            profileErrorMessage = profileMessage(for: error, fallback: copy)
+            return false
+        }
+    }
+
+    func confirmEmailVerification(token: String, language: AppLanguage = .englishUS) async {
+        let copy = BookclubCopy(language: language)
+        guard let authService else {
+            emailConfirmationMessage = copy.authRequestFailed
+            emailConfirmationSucceeded = false
+            return
+        }
+
+        isConfirmingEmail = true
+        emailConfirmationMessage = nil
+        emailConfirmationSucceeded = false
+        defer { isConfirmingEmail = false }
+
+        do {
+            try await authService.confirmEmailVerification(token: token)
+            emailConfirmationSucceeded = true
+            emailConfirmationMessage = copy.verificationConfirmedBody
+            if authService.isAuthenticated {
+                try? await authService.restoreSession()
+            }
+        } catch {
+            emailConfirmationMessage = verificationMessage(for: error, fallback: copy)
+        }
+    }
+
+    func resetConfirmationState() {
+        isConfirmingEmail = false
+        emailConfirmationMessage = nil
+        emailConfirmationSucceeded = false
     }
 
     func startDelete() {
@@ -181,5 +283,26 @@ final class AccountTabViewModel {
         }
 
         return copy.authRequestFailed
+    }
+
+    private func verificationMessage(for error: Error, fallback copy: BookclubCopy) -> String {
+        switch (error as? APIClientError)?.errorCode?.rawValue {
+        case "INVALID_TOKEN", "TOKEN_EXPIRED":
+            return copy.verificationLinkExpired
+        default:
+            return message(for: error, fallback: copy)
+        }
+    }
+
+    private func profileMessage(for error: Error, fallback copy: BookclubCopy) -> String {
+        if let apiError = error as? APIClientError,
+           let serverMessage = apiError.serverMessage,
+           !serverMessage.isEmpty {
+            return serverMessage
+        }
+        if error is AuthTokenStoreError {
+            return copy.authStorageUnavailable
+        }
+        return copy.profileUpdateFailed
     }
 }

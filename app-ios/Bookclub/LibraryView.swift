@@ -1,17 +1,18 @@
 import SwiftUI
 
-/// Every book the reader has added, filtered by the state its reading record is in.
+/// Every book the reader has added, filtered by its reading state or want-to-read state.
 ///
 /// A grid of covers, because the cover is how a teenager finds a book again — the
 /// filter chips are the only chrome.
 struct LibraryView: View {
     let store: LibraryStore
     var namespace: Namespace.ID?
+    @Binding var filter: LibraryFilter
     let onNavigate: (HomeRoute) -> Void
     let onOpenBook: (String) -> Void
 
     @Environment(AppSettings.self) private var settings
-    @State private var filter: LibraryFilter = .reading
+    @State private var hasResolvedInitialFilter = false
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
@@ -20,6 +21,7 @@ struct LibraryView: View {
     private func label(for filter: LibraryFilter) -> String {
         switch filter {
         case .reading: return copy.libraryFilterReading
+        case .wantToRead: return copy.libraryFilterWantToRead
         case .finished: return copy.libraryFilterFinished
         case .all: return copy.libraryFilterAll
         }
@@ -52,10 +54,7 @@ struct LibraryView: View {
                 }
             } else if store.books.isEmpty {
                 if store.isLoading {
-                    ProgressView()
-                        .tint(BookclubColor.primary)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.top, BookclubSpace.stackLg)
+                    LibraryLoadingState(label: copy.libraryLoading)
                 } else {
                     BookclubEmptyState(
                         title: copy.libraryEmptyTitle,
@@ -84,10 +83,9 @@ struct LibraryView: View {
                 let entries = store.entries(for: filter)
 
                 if entries.isEmpty {
-                    Text(copy.libraryFilterEmpty)
-                        .bookclubText(.bodyMd)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        .padding(.top, BookclubSpace.s1)
+                    LibraryFilterEmptyState(copy: copy, filter: filter) {
+                        onNavigate(.search)
+                    }
                 } else {
                     LazyVGrid(
                         columns: columns,
@@ -108,8 +106,107 @@ struct LibraryView: View {
                 }
             }
         }
-        .task { await store.loadIfNeeded() }
+        .task {
+            await store.loadIfNeeded()
+            resolveInitialFilterIfNeeded()
+        }
+        .onChange(of: store.books.map(\.id)) { _, _ in
+            resolveInitialFilterIfNeeded()
+        }
         .refreshable { await store.reload() }
+    }
+
+    private func resolveInitialFilterIfNeeded() {
+        guard !hasResolvedInitialFilter, !store.isLoading, !store.loadFailed else { return }
+        if store.entries(for: filter).isEmpty {
+            filter = store.preferredLibraryFilter
+        }
+        hasResolvedInitialFilter = true
+    }
+}
+
+private struct LibraryLoadingState: View {
+    let label: String
+    private let columns = [
+        GridItem(.flexible(), spacing: BookclubSpace.stackSm, alignment: .top),
+        GridItem(.flexible(), spacing: BookclubSpace.stackSm, alignment: .top)
+    ]
+
+    var body: some View {
+        LazyVGrid(columns: columns, alignment: .leading, spacing: BookclubSpace.stackSm) {
+            ForEach(0..<4, id: \.self) { _ in
+                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    RoundedRectangle(cornerRadius: BookclubRadius.cover, style: .continuous)
+                        .fill(BookclubColor.surfaceContainerHigh)
+                        .aspectRatio(1 / 1.5, contentMode: .fit)
+
+                    RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
+                        .fill(BookclubColor.surfaceContainerHigh)
+                        .frame(height: BookclubSpace.stackSm)
+
+                    RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
+                        .fill(BookclubColor.surfaceContainerHigh)
+                        .frame(width: BookclubSpace.s6, height: BookclubSpace.s1)
+                }
+                .padding(BookclubSpace.stackSm)
+                .background(BookclubColor.surfaceContainerLowest)
+                .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
+                .accessibilityHidden(true)
+            }
+        }
+        .redacted(reason: .placeholder)
+        .accessibilityLabel(label)
+    }
+}
+
+private struct LibraryFilterEmptyState: View {
+    let copy: BookclubCopy
+    let filter: LibraryFilter
+    let onSearch: () -> Void
+
+    private var title: String {
+        switch filter {
+        case .reading: return copy.libraryReadingEmptyTitle
+        case .wantToRead: return copy.libraryWantToReadEmptyTitle
+        case .finished: return copy.libraryFinishedEmptyTitle
+        case .all: return copy.libraryEmptyTitle
+        }
+    }
+
+    var body: some View {
+        BookclubCard(padding: BookclubSpace.cardPaddingLg) {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+                HStack(alignment: .top, spacing: BookclubSpace.gutter) {
+                    Image(systemName: "books.vertical")
+                        .font(.system(size: 22, weight: .medium))
+                        .foregroundStyle(BookclubAccent.cobalt.ink)
+                        .frame(
+                            width: BookclubSpace.controlHeightSm,
+                            height: BookclubSpace.controlHeightSm + BookclubSpace.s1
+                        )
+                        .background(BookclubAccent.cobalt.fill)
+                        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+
+                    VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                        Text(title)
+                            .bookclubText(.headlineSm)
+                            .foregroundStyle(BookclubColor.onSurface)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        Text(copy.libraryFilterEmptyBody)
+                            .bookclubText(.bodyMd)
+                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
+                Button(action: onSearch) {
+                    Label(copy.libraryFilterSearchAction, systemImage: "magnifyingglass")
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md, fullWidth: false))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }
 
@@ -169,7 +266,7 @@ private struct LibraryTile: View {
     }
 
     /// One line, always present: a finished book says so, an open one shows the mint
-    /// line it has filled, and an unopened one waits to be started.
+    /// line it has filled, and a want-to-read book names the next action.
     @ViewBuilder
     private var footer: some View {
         if entry.isFinished {
@@ -186,7 +283,7 @@ private struct LibraryTile: View {
             BookclubProgressBar(fraction: entry.fraction, showsPercent: false)
                 .frame(height: 18)
         } else {
-            Text(copy.bookStatusNotStarted)
+            Text(copy.bookStatusWantToRead)
                 .bookclubText(.labelSm)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
                 .frame(height: 18)

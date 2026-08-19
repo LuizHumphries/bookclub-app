@@ -3,7 +3,7 @@ import SwiftUI
 /// Routing lives in the shell, so this view stays presentational.
 enum HomeRoute: Hashable {
     case search
-    case library
+    case library(filter: LibraryFilter)
     case createClub
     case club(String)
 }
@@ -18,6 +18,9 @@ struct HomeView: View {
     let onOpenBook: (String) -> Void
 
     @Environment(AppSettings.self) private var settings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @State private var isShowingFinishCelebration = false
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
@@ -32,7 +35,9 @@ struct HomeView: View {
             greeting
                 .bookclubEntrance(0)
 
-            ReadingStats(store: store, copy: copy)
+            ReadingStats(store: store, copy: copy) {
+                onNavigate(.library(filter: .all))
+            }
                 .bookclubEntrance(1)
 
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
@@ -44,7 +49,8 @@ struct HomeView: View {
                         store: store,
                         copy: copy,
                         namespace: namespace,
-                        onOpen: { onOpenBook(reading.id) }
+                        onOpen: { onOpenBook(reading.id) },
+                        onFinish: { isShowingFinishCelebration = true }
                     )
                 } else {
                     BookclubEmptyState(
@@ -85,6 +91,20 @@ struct HomeView: View {
             }
             .bookclubEntrance(3)
         }
+        .overlay {
+            if isShowingFinishCelebration {
+                BookclubFinishCelebration(copy: copy) {
+                    withAnimation(reduceMotion ? nil : BookclubMotion.standard) {
+                        isShowingFinishCelebration = false
+                    }
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(
+            reduceMotion ? nil : BookclubMotion.standard,
+            value: isShowingFinishCelebration
+        )
         .toolbar(.hidden, for: .navigationBar)
         .task { await store.loadIfNeeded() }
     }
@@ -124,6 +144,7 @@ private struct ReadingCard: View {
     let copy: BookclubCopy
     var namespace: Namespace.ID?
     let onOpen: () -> Void
+    let onFinish: () -> Void
 
     @Environment(BookclubToastCenter.self) private var toasts
 
@@ -149,13 +170,6 @@ private struct ReadingCard: View {
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
 
-                        if reading.hasStarted {
-                            Text(copy.homePagesLeft(reading.pagesLeft))
-                                .bookclubText(.labelSm)
-                                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                .contentTransition(.numericText(value: Double(reading.pagesLeft)))
-                                .padding(.top, 2)
-                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -191,11 +205,15 @@ private struct ReadingCard: View {
     private func save(page: Int, finishing: Bool) async {
         errorMessage = nil
         do {
-            try await store.setPage(page, for: reading.id)
-            if finishing {
-                try await store.transition(id: reading.id, to: .complete)
+            var updated = try await store.setPage(page, for: reading.id)
+            if finishing, updated?.isFinished != true {
+                updated = try await store.transition(id: reading.id, to: .complete)
             }
-            toasts.show(copy.savedToast)
+            if updated?.isFinished == true {
+                onFinish()
+            } else {
+                toasts.show(copy.savedToast)
+            }
         } catch {
             errorMessage = copy.bookUpdateFailed
         }
@@ -241,7 +259,8 @@ private struct ReadingCard: View {
                     page: reading.hasStarted ? reading.currentPage : nil,
                     pageCount: reading.pageCount,
                     diameter: 56,
-                    label: copy.bookUpdatePrompt
+                    label: copy.bookUpdatePrompt,
+                    showsPercent: true
                 )
             }
             .padding(.horizontal, BookclubSpace.cardPadding)
@@ -255,22 +274,25 @@ private struct ReadingCard: View {
 
 // MARK: - Stats
 
-/// Three numbers the reader earned, above the book they are earning them in.
+/// Four numbers the reader earned, above the book they are earning them in.
 ///
 /// Every one of them is counted from the library already on this device. The API has no
-/// streaks, badges or reading history to draw on — `/v1/reading-records` carries a
-/// current page and nothing about the days behind it — so nothing here is invented to
-/// fill the row.
+/// aggregate stats, streaks or badges, so nothing here is invented to fill the row.
 private struct ReadingStats: View {
     let store: LibraryStore
     let copy: BookclubCopy
+    let onOpenLibrary: () -> Void
 
     private var onTheGo: Int {
-        store.books.filter { $0.status == .reading }.count
+        store.books.filter { $0.status == .reading || $0.status == .paused }.count
     }
 
     private var finished: Int {
         store.books.filter(\.isFinished).count
+    }
+
+    private var wantToRead: Int {
+        store.books.filter { !$0.hasStarted }.count
     }
 
     private var pagesRead: Int {
@@ -278,14 +300,18 @@ private struct ReadingStats: View {
     }
 
     var body: some View {
-        BookclubCard(padding: BookclubSpace.cardPadding) {
-            HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
-                tile(onTheGo, copy.homeStatsReading, ink: BookclubColor.onSurface)
-                tile(finished, copy.homeStatsFinished, ink: BookclubColor.onSurface)
-                tile(pagesRead, copy.homeStatsPages, ink: BookclubColor.tertiary)
+        Button(action: onOpenLibrary) {
+            BookclubCard(padding: BookclubSpace.cardPadding) {
+                HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
+                    tile(onTheGo, copy.homeStatsReading, ink: BookclubColor.onSurface)
+                    tile(wantToRead, copy.homeStatsWantToRead, ink: BookclubColor.onSurface)
+                    tile(finished, copy.homeStatsFinished, ink: BookclubColor.onSurface)
+                    tile(pagesRead, copy.homeStatsPages, ink: BookclubColor.tertiary)
+                }
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity)
         }
+        .buttonStyle(BookclubPressStyle())
         .animation(BookclubMotion.expressive, value: pagesRead)
     }
 
