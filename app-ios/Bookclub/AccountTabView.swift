@@ -88,7 +88,13 @@ private struct IdentityHeader: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: BookclubSpace.gutter) {
-            BookclubAvatar(image: settings.profileImage, name: user?.displayName ?? "", size: 84)
+            BookclubAvatar(
+                image: settings.profileImage,
+                remoteImage: user?.image?.bookclubImage,
+                remoteURL: user?.image?.bookclubImageURL,
+                name: user?.displayName ?? "",
+                size: 84
+            )
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(user?.displayName ?? "")
@@ -144,7 +150,7 @@ private struct VerificationBadge: View {
 private struct ProfileGroup: View {
     let user: AuthUser?
     let copy: BookclubCopy
-    let model: AccountTabViewModel
+    @Bindable var model: AccountTabViewModel
 
     @Environment(AppSettings.self) private var settings
     @Environment(BookclubToastCenter.self) private var toasts
@@ -154,8 +160,9 @@ private struct ProfileGroup: View {
     var body: some View {
         // Resolved out here on purpose: the picker's label closure is Sendable, so it
         // cannot read `settings` itself.
-        let hasPhoto = settings.profileImage != nil
+        let hasPhoto = settings.profileImage != nil || !(user?.image ?? "").isEmpty
         let pickerTitle = hasPhoto ? copy.photoChange : copy.photoAdd
+        let isUpdatingProfile = model.isUpdatingProfile
 
         return BookclubSettingsGroup(title: copy.accountSectionProfile) {
             BookclubSettingsRow(title: copy.photoLabel, note: photoErrorMessage) {
@@ -164,9 +171,7 @@ private struct ProfileGroup: View {
                     // action people actually came for.
                     if hasPhoto {
                         Button {
-                            photoErrorMessage = nil
-                            settings.clearProfileImage()
-                            toasts.show(copy.savedToast)
+                            Task { await removePhoto() }
                         } label: {
                             Text(copy.photoRemove)
                                 .bookclubText(.labelBold)
@@ -175,17 +180,27 @@ private struct ProfileGroup: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .disabled(model.isUpdatingProfile)
                     }
 
                     PhotosPicker(selection: $pickedPhoto, matching: .images, photoLibrary: .shared()) {
-                        PhotoPickerLabel(title: pickerTitle)
+                        if isUpdatingProfile {
+                            ProgressView().tint(BookclubColor.primary)
+                                .frame(minHeight: BookclubSpace.tapTarget)
+                        } else {
+                            PhotoPickerLabel(title: pickerTitle)
+                        }
                     }
+                    .disabled(model.isUpdatingProfile)
                 }
             }
 
             BookclubRowDivider()
 
-            BookclubSettingsRow(title: copy.accountNameRow) {
+            BookclubSettingsRow(
+                title: copy.accountNameRow,
+                action: { model.startNameEdit(currentName: user?.displayName ?? "") }
+            ) {
                 BookclubSettingsValue(text: user?.displayName ?? "")
             }
 
@@ -218,6 +233,9 @@ private struct ProfileGroup: View {
             guard let item else { return }
             Task { await store(item) }
         }
+        .sheet(isPresented: $model.isEditingName, onDismiss: { model.cancelNameEdit() }) {
+            EditNameSheet(model: model)
+        }
     }
 
     private func store(_ item: PhotosPickerItem) async {
@@ -227,12 +245,34 @@ private struct ProfileGroup: View {
                 photoErrorMessage = copy.photoFailed
                 return
             }
+            let reference = try settings.profileImageReference(data)
+            guard await model.saveImage(reference: reference, language: settings.language) else {
+                photoErrorMessage = model.profileErrorMessage ?? copy.profileUpdateFailed
+                return
+            }
             try settings.setProfileImage(data)
             photoErrorMessage = nil
             toasts.show(copy.savedToast)
+        } catch let error as ProfileImageError {
+            switch error {
+            case .tooLarge:
+                photoErrorMessage = copy.photoTooLarge
+            case .unreadable:
+                photoErrorMessage = copy.photoFailed
+            }
         } catch {
             photoErrorMessage = copy.photoFailed
         }
+    }
+
+    private func removePhoto() async {
+        photoErrorMessage = nil
+        guard await model.saveImage(reference: nil, language: settings.language) else {
+            photoErrorMessage = model.profileErrorMessage ?? copy.profileUpdateFailed
+            return
+        }
+        settings.clearProfileImage()
+        toasts.show(copy.savedToast)
     }
 }
 
@@ -247,6 +287,82 @@ private struct PhotoPickerLabel: View {
             .foregroundStyle(BookclubColor.primary)
             .frame(minHeight: BookclubSpace.tapTarget)
             .contentShape(Rectangle())
+    }
+}
+
+private struct EditNameSheet: View {
+    @Bindable var model: AccountTabViewModel
+
+    @Environment(AppSettings.self) private var settings
+    @Environment(\.dismiss) private var dismiss
+    @FocusState private var isFocused: Bool
+
+    private var copy: BookclubCopy {
+        BookclubCopy(language: settings.language)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                Text(copy.editName)
+                    .bookclubText(.headlineMd)
+                    .foregroundStyle(BookclubColor.onSurface)
+
+                BookclubField(
+                    label: copy.nameLabel,
+                    placeholder: copy.namePlaceholder,
+                    text: $model.draftName,
+                    isFocused: isFocused,
+                    errorMessage: model.profileErrorMessage,
+                    textContentType: .name,
+                    submitLabel: .done,
+                    inputAutocapitalization: .words,
+                    onSubmit: submit
+                )
+                .focused($isFocused)
+            }
+
+            Spacer(minLength: 0)
+
+            VStack(spacing: BookclubSpace.stackSm) {
+                Button {
+                    submit()
+                } label: {
+                    if model.isUpdatingProfile {
+                        ProgressView().tint(BookclubColor.onPrimary)
+                    } else {
+                        Text(copy.saveChanges)
+                    }
+                }
+                .buttonStyle(
+                    BookclubButtonStyle(
+                        variant: .solid,
+                        size: .lg,
+                        isEnabled: !model.isUpdatingProfile
+                    )
+                )
+                .disabled(model.isUpdatingProfile)
+
+                Button(copy.cancelAction) { dismiss() }
+                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .lg))
+            }
+        }
+        .padding(.horizontal, BookclubSpace.containerMargin)
+        .padding(.top, BookclubSpace.stackMd)
+        .padding(.bottom, BookclubSpace.stackMd)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(BookclubColor.surface)
+        .presentationDetents([.height(300)])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func submit() {
+        isFocused = false
+        Task {
+            if await model.saveName(language: settings.language) {
+                dismiss()
+            }
+        }
     }
 }
 
@@ -288,7 +404,7 @@ private struct ChangePasswordSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: BookclubSpace.s1) {
                 Text(copy.changePasswordTitle)
                     .bookclubText(.headlineMd)
                     .foregroundStyle(BookclubColor.onSurface)

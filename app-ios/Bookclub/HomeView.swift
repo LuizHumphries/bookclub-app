@@ -284,7 +284,7 @@ private struct ReadingStats: View {
     let onOpenLibrary: () -> Void
 
     private var onTheGo: Int {
-        store.books.filter { $0.status == .reading }.count
+        store.books.filter { $0.status == .reading || $0.status == .paused }.count
     }
 
     private var finished: Int {
