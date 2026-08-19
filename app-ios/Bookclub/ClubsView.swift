@@ -25,8 +25,8 @@ struct ClubsView: View {
                 BookclubEmptyState(
                     title: copy.noClubsTitle,
                     message: copy.noClubsBody,
-                    glyph: "person.2.fill",
-                    accent: .clay
+                    glyph: "person.2",
+                    accent: .lagoon
                 ) {
                     Button(copy.clubsCreateAction) { onNavigate(.createClub) }
                         .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))

@@ -5,7 +5,6 @@ enum HomeRoute: Hashable {
     case search
     case library
     case createClub
-    case updatePage
     case club(String)
 }
 
@@ -14,7 +13,9 @@ enum HomeRoute: Hashable {
 struct HomeView: View {
     let userName: String
     let store: LibraryStore
+    var namespace: Namespace.ID?
     let onNavigate: (HomeRoute) -> Void
+    let onOpenBook: (String) -> Void
 
     @Environment(AppSettings.self) private var settings
 
@@ -22,32 +23,35 @@ struct HomeView: View {
         BookclubCopy(language: settings.language)
     }
 
+    private var hour: Int {
+        Calendar.current.component(.hour, from: Date())
+    }
+
     var body: some View {
         BookclubPage(showsPattern: false) {
-            // The name is the one word on the screen that is about *this* reader, so it
-            // is the one word that gets the brand colour.
-            (
-                Text(copy.homeGreetingPrefix)
-                    .foregroundStyle(BookclubColor.onSurface)
-                    + Text(userName)
-                    .foregroundStyle(BookclubColor.primary)
-            )
-            .bookclubText(.headlineLg)
-            .fixedSize(horizontal: false, vertical: true)
+            greeting
+                .bookclubEntrance(0)
+
+            ReadingStats(store: store, copy: copy)
+                .bookclubEntrance(1)
 
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                 BookclubSectionHeader(title: copy.homeReadingSection)
 
                 if let reading = store.activeReading {
-                    ReadingCard(reading: reading, copy: copy) {
-                        onNavigate(.updatePage)
-                    }
+                    ReadingCard(
+                        reading: reading,
+                        store: store,
+                        copy: copy,
+                        namespace: namespace,
+                        onOpen: { onOpenBook(reading.id) }
+                    )
                 } else {
                     BookclubEmptyState(
                         title: copy.homeNoReadingTitle,
                         message: copy.homeNoReadingBody,
-                        glyph: "books.vertical.fill",
-                        accent: .amber
+                        glyph: "book.closed",
+                        accent: .cobalt
                     ) {
                         Button(copy.addFirstBook) { onNavigate(.search) }
                             .buttonStyle(
@@ -56,6 +60,7 @@ struct HomeView: View {
                     }
                 }
             }
+            .bookclubEntrance(2)
 
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                 BookclubSectionHeader(title: copy.homeClubSection)
@@ -68,8 +73,8 @@ struct HomeView: View {
                     BookclubEmptyState(
                         title: copy.noClubsTitle,
                         message: copy.noClubsBody,
-                        glyph: "person.2.fill",
-                        accent: .clay
+                        glyph: "person.2",
+                        accent: .lagoon
                     ) {
                         Button(copy.clubsCreateAction) { onNavigate(.createClub) }
                             .buttonStyle(
@@ -78,59 +83,227 @@ struct HomeView: View {
                     }
                 }
             }
+            .bookclubEntrance(3)
         }
         .toolbar(.hidden, for: .navigationBar)
+        .task { await store.loadIfNeeded() }
+    }
+
+    /// Two lines: the hour talks first, quietly, and the reader's own name is the
+    /// headline. One name in cobalt is the whole masthead of this app.
+    private var greeting: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(copy.homeGreeting(at: hour))
+                .bookclubText(.bodyLg)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+
+            Text(userName)
+                .bookclubText(.displayLg)
+                .foregroundStyle(BookclubColor.primary)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 // MARK: - Reading
 
-/// The one card on Home that gets the full width and the big cover. Everything else on
-/// the screen is sized to lose to it.
+/// The book being read, kept short enough that the rest of Home fits under it.
+///
+/// It is two things stacked: the book, which opens it, and a mint strip along the
+/// bottom carrying the dial. Splitting them is what keeps "open this book" and "I read
+/// twelve more pages" from being the same tap.
+///
+/// The dial is the only place the page count is drawn. A bar above it saying the same
+/// thing in a second shape was two answers to one question.
 private struct ReadingCard: View {
-    let reading: ActiveReading
+    let reading: LibraryBook
+    let store: LibraryStore
     let copy: BookclubCopy
-    let onUpdate: () -> Void
+    var namespace: Namespace.ID?
+    let onOpen: () -> Void
 
-    /// Coloured from the book, so the card reads as belonging to this reading rather
-    /// than to the app — one step off the cover's own pair, which sits on top of it.
-    private var accent: BookclubAccent { BookclubAccent.behind(reading.book.title) }
+    @Environment(BookclubToastCenter.self) private var toasts
+
+    @State private var isEditingPage = false
+    @State private var errorMessage: String?
 
     var body: some View {
-        BookclubCard(padding: BookclubSpace.cardPaddingLg, fill: accent.fill) {
-            VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+        VStack(spacing: 0) {
+            Button(action: onOpen) {
                 HStack(alignment: .top, spacing: BookclubSpace.gutter) {
-                    BookclubCover(title: reading.book.title, url: reading.book.coverURL, size: .hero)
+                    cover
 
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(reading.book.title)
+                        Text(reading.title)
                             .bookclubText(.headlineSm)
                             .foregroundStyle(BookclubColor.onSurface)
+                            .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
 
-                        Text(reading.book.author)
+                        Text(reading.author)
                             .bookclubText(.bodyMd)
                             .foregroundStyle(BookclubColor.onSurfaceVariant)
+                            .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
 
-                        Text(copy.homePagesLeft(reading.pagesLeft))
-                            .bookclubText(.labelSm)
-                            .foregroundStyle(BookclubColor.onSurfaceVariant)
-                            .padding(.top, 2)
+                        if reading.hasStarted {
+                            Text(copy.homePagesLeft(reading.pagesLeft))
+                                .bookclubText(.labelSm)
+                                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                .contentTransition(.numericText(value: Double(reading.pagesLeft)))
+                                .padding(.top, 2)
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-
-                BookclubProgressBar(
-                    fraction: reading.fraction,
-                    label: copy.homePageOf(reading.currentPage, reading.pageCount)
-                )
-
-                Button(copy.homeUpdatePage, action: onUpdate)
-                    .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md, fullWidth: false))
+                .padding(BookclubSpace.cardPadding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(BookclubColor.surfaceContainerLowest)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .buttonStyle(BookclubPressStyle())
+
+            updateStrip
+
+            if let errorMessage {
+                Text(errorMessage)
+                    .bookclubText(.labelSm)
+                    .foregroundStyle(BookclubColor.error)
+                    .padding(.horizontal, BookclubSpace.cardPadding)
+                    .padding(.bottom, BookclubSpace.stackSm)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(BookclubColor.tertiaryTint16)
+            }
         }
+        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
+        .bookclubShadow(.level2)
+        .sheet(isPresented: $isEditingPage) {
+            BookPageSheet(entry: reading, copy: copy) { page, finish in
+                await save(page: page, finishing: finish)
+            }
+            .presentationDetents([.height(420)])
+            .presentationDragIndicator(.visible)
+        }
+    }
+
+    private func save(page: Int, finishing: Bool) async {
+        errorMessage = nil
+        do {
+            try await store.setPage(page, for: reading.id)
+            if finishing {
+                try await store.transition(id: reading.id, to: .complete)
+            }
+            toasts.show(copy.savedToast)
+        } catch {
+            errorMessage = copy.bookUpdateFailed
+        }
+    }
+
+    @ViewBuilder
+    private var cover: some View {
+        let art = BookclubCover(title: reading.title, url: reading.coverURL, size: .md)
+
+        if let namespace {
+            art.bookclubZoomSource(id: reading.id, in: namespace)
+        } else {
+            art
+        }
+    }
+
+    /// Mint, because everything about a page count is reading progress. The dial is the
+    /// tap; the sentence beside it is what the tap is for.
+    private var updateStrip: some View {
+        Button {
+            isEditingPage = true
+        } label: {
+            HStack(spacing: BookclubSpace.gutter) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(reading.hasStarted ? copy.bookUpdatePrompt : copy.bookStartPrompt)
+                        .bookclubText(.headlineSm)
+                        .foregroundStyle(BookclubColor.onSurface)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text(
+                        reading.hasStarted
+                            ? copy.homePageOf(reading.currentPage, reading.pageCount)
+                            : copy.searchPageCount(reading.pageCount)
+                    )
+                    .bookclubText(.labelSm)
+                    .monospacedDigit()
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                BookclubReadingDial(
+                    page: reading.hasStarted ? reading.currentPage : nil,
+                    pageCount: reading.pageCount,
+                    diameter: 56,
+                    label: copy.bookUpdatePrompt
+                )
+            }
+            .padding(.horizontal, BookclubSpace.cardPadding)
+            .padding(.vertical, BookclubSpace.stackSm)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(BookclubColor.tertiaryTint16)
+        }
+        .buttonStyle(BookclubPressStyle())
+    }
+}
+
+// MARK: - Stats
+
+/// Three numbers the reader earned, above the book they are earning them in.
+///
+/// Every one of them is counted from the library already on this device. The API has no
+/// streaks, badges or reading history to draw on — `/v1/reading-records` carries a
+/// current page and nothing about the days behind it — so nothing here is invented to
+/// fill the row.
+private struct ReadingStats: View {
+    let store: LibraryStore
+    let copy: BookclubCopy
+
+    private var onTheGo: Int {
+        store.books.filter { $0.status == .reading }.count
+    }
+
+    private var finished: Int {
+        store.books.filter(\.isFinished).count
+    }
+
+    private var pagesRead: Int {
+        store.books.reduce(0) { $0 + max(0, $1.currentPage) }
+    }
+
+    var body: some View {
+        BookclubCard(padding: BookclubSpace.cardPadding) {
+            HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
+                tile(onTheGo, copy.homeStatsReading, ink: BookclubColor.onSurface)
+                tile(finished, copy.homeStatsFinished, ink: BookclubColor.onSurface)
+                tile(pagesRead, copy.homeStatsPages, ink: BookclubColor.tertiary)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .animation(BookclubMotion.expressive, value: pagesRead)
+    }
+
+    private func tile(_ value: Int, _ label: String, ink: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value.formatted())
+                .bookclubText(.headlineMd)
+                .foregroundStyle(ink)
+                .monospacedDigit()
+                .contentTransition(.numericText(value: Double(value)))
+
+            Text(label)
+                .bookclubText(.labelSm)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -156,6 +329,7 @@ private struct ClubPaceCard: View {
                         Text(club.name)
                             .bookclubText(.headlineSm)
                             .foregroundStyle(BookclubColor.onSurface)
+                            .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
 
                         Text(copy.clubMemberCount(club.memberCount))
@@ -180,6 +354,7 @@ private struct ClubPaceCard: View {
                             Text(copy.clubNoBookYet)
                                 .bookclubText(.bodyMd)
                                 .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                .multilineTextAlignment(.leading)
                                 .padding(.top, 2)
                         }
                     }
@@ -188,6 +363,6 @@ private struct ClubPaceCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(BookclubPressStyle())
     }
 }

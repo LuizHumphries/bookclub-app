@@ -338,16 +338,28 @@ struct BookclubCopy {
 
     // MARK: Home
 
-    /// Split so the name can be set in cobalt while the greeting stays ink. Portuguese
-    /// keeps the comma with the prefix for the same reason.
-    var homeGreetingPrefix: String { localized("Hi, ", "Oi, ") }
-
-    func homeGreeting(_ name: String) -> String {
-        homeGreetingPrefix + name
+    /// The greeting sits on its own line above the name, so it carries no punctuation
+    /// and no name — the name is the headline underneath it.
+    func homeGreeting(at hour: Int) -> String {
+        switch hour {
+        case 5..<12:
+            return localized("Good morning", "Bom dia")
+        case 12..<18:
+            return localized("Good afternoon", "Boa tarde")
+        default:
+            return localized("Good evening", "Boa noite")
+        }
     }
 
     var homeReadingSection: String { localized("Reading now", "Lendo agora") }
     var homeClubSection: String { localized("Your club", "Seu clube") }
+    var homeStatsSection: String { localized("Your reading", "Sua leitura") }
+    var homeStatsReading: String { localized("On the go", "Em andamento") }
+    var homeStatsFinished: String { localized("Finished", "Concluídos") }
+    var homeStatsPages: String { localized("Pages read", "Páginas lidas") }
+
+    /// One word, because a toast is read on the way past it.
+    var savedToast: String { localized("Saved", "Salvo") }
 
     func homePageOf(_ page: Int, _ total: Int) -> String {
         localized("Page \(page) of \(total)", "Página \(page) de \(total)")
@@ -358,7 +370,6 @@ struct BookclubCopy {
         }
         return localized("\(pages) pages to go", "faltam \(pages) páginas")
     }
-    var homeUpdatePage: String { localized("Update page", "Atualizar página") }
 
     var homeNoReadingTitle: String {
         localized("Nothing on the go", "Nada em andamento")
@@ -426,6 +437,73 @@ struct BookclubCopy {
         localized("Nothing here yet.", "Nada aqui ainda.")
     }
     var libraryFinishedBadge: String { localized("Finished", "Concluído") }
+    var libraryLoadFailed: String {
+        localized(
+            "Your library didn't load. Pull to try again.",
+            "Sua biblioteca não carregou. Puxe para tentar de novo."
+        )
+    }
+    var libraryRetry: String { localized("Try again", "Tentar de novo") }
+
+    // MARK: Book
+
+    var bookUpdatePrompt: String { localized("Where did you stop?", "Onde você parou?") }
+    var bookStartPrompt: String { localized("Start reading", "Começar a ler") }
+    var bookSavePage: String { localized("Save", "Salvar") }
+    var bookFinishAction: String { localized("I finished it", "Terminei") }
+    func bookPageField(_ total: Int) -> String {
+        localized("Page, out of \(total)", "Página, de \(total)")
+    }
+
+    var bookRatingTitle: String { localized("Your rating", "Sua nota") }
+    var bookRatingEmpty: String { localized("Not rated", "Sem nota") }
+    var bookNotesTitle: String { localized("Your notes", "Suas anotações") }
+    var bookNotesEmpty: String {
+        localized(
+            "What do you have to say about this book?",
+            "O que você tem a dizer sobre este livro?"
+        )
+    }
+    var bookNotePlaceholder: String { localized("Write a note", "Escreva uma anotação") }
+    var bookAddNote: String { localized("Add note", "Adicionar anotação") }
+    var bookDeleteNote: String { localized("Delete note", "Excluir anotação") }
+
+    var bookStatusReading: String { localized("Reading", "Lendo") }
+    var bookStatusPaused: String { localized("Paused", "Pausado") }
+    var bookStatusFinished: String { localized("Finished", "Concluído") }
+    var bookStatusAbandoned: String { localized("Dropped", "Abandonado") }
+    var bookStatusNotStarted: String { localized("Not started", "Não iniciado") }
+
+    var bookPause: String { localized("Pause", "Pausar") }
+    var bookResume: String { localized("Pick it back up", "Voltar a ler") }
+    var bookAbandon: String { localized("Drop it", "Abandonar") }
+    var bookRestart: String { localized("Start over", "Começar de novo") }
+    var bookRemove: String { localized("Remove from library", "Remover da biblioteca") }
+    var bookRemoveTitle: String { localized("Remove this book?", "Remover este livro?") }
+    var bookRemoveBody: String {
+        localized(
+            "Your rating, notes and progress go with it.",
+            "Sua nota, suas anotações e seu progresso vão junto."
+        )
+    }
+    var bookRemoveConfirm: String { localized("Remove", "Remover") }
+    var bookCancel: String { localized("Cancel", "Cancelar") }
+    var bookMoreActions: String { localized("More", "Mais") }
+    var backAction: String { localized("Back", "Voltar") }
+
+
+    var bookUpdateFailed: String {
+        localized(
+            "That didn't save. Try again.",
+            "Isso não foi salvo. Tente de novo."
+        )
+    }
+    var bookLoadFailed: String {
+        localized(
+            "We couldn't load this book. Try again.",
+            "Não foi possível carregar este livro. Tente de novo."
+        )
+    }
 
     // MARK: Search
 
@@ -514,10 +592,7 @@ struct BookclubCopy {
 
     var changePasswordRow: String { localized("Password", "Senha") }
     var changePasswordNeedsEmail: String {
-        localized(
-            "Confirm your email first — that's where the link goes.",
-            "Confirme seu e-mail primeiro — é para lá que o link vai."
-        )
+        localized("Confirm your email first.", "Confirme seu e-mail primeiro.")
     }
     var changePasswordTitle: String { localized("Change your password", "Trocar sua senha") }
     func changePasswordBody(_ email: String) -> String {
@@ -534,7 +609,7 @@ struct BookclubCopy {
         )
     }
     var twoFactorRow: String {
-        localized("Two-factor authentication (2FA)", "Autenticação de 2 fatores (2FA)")
+        localized("Two-factor (2FA)", "Autenticação 2FA")
     }
     var comingSoonValue: String { localized("Soon", "Em breve") }
 
