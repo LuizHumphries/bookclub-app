@@ -21,6 +21,7 @@ struct AppShellView: View {
     @State private var accountModel: AccountTabViewModel
     @State private var searchModel: SearchViewModel
     @State private var store: LibraryStore
+    @State private var libraryFilter: LibraryFilter = .reading
     /// One book id deep, at most. There is nothing below a book.
     @State private var path: [String] = []
     /// A safe-area inset applied outside a `NavigationStack` never reaches the screens
@@ -72,6 +73,7 @@ struct AppShellView: View {
                     LibraryView(
                         store: store,
                         namespace: covers,
+                        filter: $libraryFilter,
                         onNavigate: navigate,
                         onOpenBook: open
                     )
@@ -98,12 +100,13 @@ struct AppShellView: View {
         .onChange(of: tab) { _, _ in
             path.removeAll()
         }
-        // Adding a book is a decision about that book, so the book is where it lands.
+        // Adding a book is a decision about that book, so open its edit screen directly;
+        // the search tab remains underneath instead of sending the reader through Library.
         .onChange(of: searchModel.addedBook) { _, added in
             guard let added else { return }
             let entry = store.insert(added)
             searchModel.addedBook = nil
-            tab = .library
+            tab = .search
             path = [entry.id]
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -144,7 +147,8 @@ struct AppShellView: View {
         switch route {
         case .search:
             tab = .search
-        case .library:
+        case let .library(filter):
+            libraryFilter = filter
             tab = .library
         case .createClub, .club:
             tab = .clubs

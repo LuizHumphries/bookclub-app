@@ -139,14 +139,47 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(makeSettings(region: "BR", defaults: defaults).language, .englishUS)
     }
 
-    func testThemeDefaultsToSystemAndIsRemembered() {
+    func testThemeDefaultsToLightAndIsRemembered() {
         let defaults = makeDefaults()
         let settings = makeSettings(region: "US", defaults: defaults)
-        XCTAssertEqual(settings.theme, .system)
+        XCTAssertEqual(settings.theme, .light)
 
         settings.theme = .dark
 
         XCTAssertEqual(makeSettings(region: "US", defaults: defaults).theme, .dark)
+    }
+
+    func testReadingHistoryKeepsEarlierPassesAndCalculatesDuration() throws {
+        let book = APIBook(
+            id: "book-1", source: "google_books", externalId: "book-1",
+            title: "A book", subtitle: nil, description: nil, authors: ["A reader"],
+            pageCount: 100, publisher: "Publisher", publishedDate: nil,
+            mainCategory: nil, categories: [], coverImageUrl: nil, language: "en",
+            averageRating: nil, ratingsCount: nil
+        )
+        let previous = APIReadingRecord(
+            id: "reading-1", userBookId: "user-book-1", status: .completed,
+            currentPage: 100, totalPagesSnapshot: 100,
+            startedAt: "2026-08-01T00:00:00Z", completedAt: "2026-08-03T00:00:00Z",
+            updatedAt: "2026-08-03T00:00:00Z", book: book
+        )
+        let current = APIReadingRecord(
+            id: "reading-2", userBookId: "user-book-1", status: .reading,
+            currentPage: 12, totalPagesSnapshot: 100,
+            startedAt: "2026-08-04T00:00:00Z", completedAt: nil,
+            updatedAt: "2026-08-04T00:00:00Z", book: book
+        )
+        let entry = LibraryBook(
+            userBook: APIUserBook(
+                id: "user-book-1", origin: "personal", rating: nil, notes: [],
+                createdAt: "2026-08-01T00:00:00Z", updatedAt: "2026-08-04T00:00:00Z", book: book
+            ),
+            record: current,
+            history: [current, previous]
+        )
+
+        XCTAssertEqual(entry.previousReadings.map(\.id), ["reading-1"])
+        XCTAssertEqual(try XCTUnwrap(previous.elapsedDuration), 172_800, accuracy: 0.1)
     }
 
     func testProfileImageIsStoredSquareAndCanBeCleared() throws {

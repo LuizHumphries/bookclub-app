@@ -342,12 +342,12 @@ private struct PreferencesGroup: View {
     @Environment(AppSettings.self) private var settings
 
     private var themeLabels: [(AppTheme, String)] {
-        [(.system, copy.themeSystem), (.light, copy.themeLight), (.dark, copy.themeDark)]
+        [(.light, copy.themeLight), (.dark, copy.themeDark)]
     }
 
     var body: some View {
         BookclubSettingsGroup(title: copy.accountSectionPreferences) {
-            ChoiceRow(title: copy.languageLabel, note: copy.languageNote) {
+            ChoiceRow(title: copy.languageLabel) {
                 ForEach(AppLanguage.allCases) { language in
                     BookclubChip(
                         label: language.displayName,

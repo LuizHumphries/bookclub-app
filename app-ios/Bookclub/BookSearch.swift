@@ -159,14 +159,17 @@ final class SearchViewModel {
     @ObservationIgnored private var hasNextPage = false
     @ObservationIgnored private var searchTask: Task<Void, Never>?
 
+    private static let debounce: Duration = .seconds(1)
+
     var canLoadMore: Bool { hasNextPage && !isSearching && !isLoadingMore }
 
     init(service: BookSearchService? = nil) {
         self.service = service
     }
 
-    /// Every keystroke restarts a 400ms timer, so a reader typing a title makes one
-    /// request instead of one per letter — the external provider is metered.
+    /// Every keystroke restarts a one-second timer, so a reader typing a title makes one
+    /// request instead of one per letter — the external provider is metered. Enter still
+    /// submits immediately.
     func termChanged(language: AppLanguage) {
         let trimmed = term.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -181,7 +184,7 @@ final class SearchViewModel {
         }
 
         searchTask = Task {
-            try? await Task.sleep(for: .milliseconds(400))
+            try? await Task.sleep(for: Self.debounce)
             guard !Task.isCancelled else { return }
             await run(query: trimmed, language: language)
         }
