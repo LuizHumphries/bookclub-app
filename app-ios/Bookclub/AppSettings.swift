@@ -48,15 +48,13 @@ struct DeviceRegionProvider: RegionProviding {
 }
 
 enum AppTheme: String, CaseIterable, Identifiable, Sendable {
-    case system
     case light
     case dark
 
     var id: String { rawValue }
 
-    var colorScheme: ColorScheme? {
+    var colorScheme: ColorScheme {
         switch self {
-        case .system: return nil
         case .light: return .light
         case .dark: return .dark
         }
@@ -188,7 +186,7 @@ final class AppSettings {
         let stored = defaults.string(forKey: Key.language).flatMap(AppLanguage.init(rawValue:))
         hasChosenLanguage = stored != nil
         language = stored ?? .forRegion(Locale.current.region?.identifier)
-        theme = defaults.string(forKey: Key.theme).flatMap(AppTheme.init(rawValue:)) ?? .system
+        theme = defaults.string(forKey: Key.theme).flatMap(AppTheme.init(rawValue:)) ?? .light
         icon = .forAlternateName(UIApplication.shared.alternateIconName)
         profileImage = profileImages.load().flatMap(UIImage.init(data:))
     }
@@ -355,6 +353,7 @@ struct BookclubCopy {
     var homeClubSection: String { localized("Your club", "Seu clube") }
     var homeStatsSection: String { localized("Your reading", "Sua leitura") }
     var homeStatsReading: String { localized("On the go", "Em andamento") }
+    var homeStatsWantToRead: String { localized("Want to read", "Quero ler") }
     var homeStatsFinished: String { localized("Finished", "Concluídos") }
     var homeStatsPages: String { localized("Pages read", "Páginas lidas") }
 
@@ -364,13 +363,6 @@ struct BookclubCopy {
     func homePageOf(_ page: Int, _ total: Int) -> String {
         localized("Page \(page) of \(total)", "Página \(page) de \(total)")
     }
-    func homePagesLeft(_ pages: Int) -> String {
-        if pages == 1 {
-            return localized("1 page to go", "falta 1 página")
-        }
-        return localized("\(pages) pages to go", "faltam \(pages) páginas")
-    }
-
     var homeNoReadingTitle: String {
         localized("Nothing on the go", "Nada em andamento")
     }
@@ -422,6 +414,7 @@ struct BookclubCopy {
 
     var libraryTitle: String { localized("Library", "Biblioteca") }
     var libraryFilterReading: String { localized("Reading", "Lendo") }
+    var libraryFilterWantToRead: String { localized("Want to read", "Quero ler") }
     var libraryFilterFinished: String { localized("Finished", "Concluídos") }
     var libraryFilterAll: String { localized("All", "Todos") }
     var libraryEmptyTitle: String {
@@ -451,6 +444,41 @@ struct BookclubCopy {
     var bookStartPrompt: String { localized("Start reading", "Começar a ler") }
     var bookSavePage: String { localized("Save", "Salvar") }
     var bookFinishAction: String { localized("I finished it", "Terminei") }
+    var bookFinishedTitle: String { localized("You finished this book", "Você terminou este livro") }
+    func bookFinishedIn(_ duration: String) -> String {
+        localized("Read in \(duration)", "Lido em \(duration)")
+    }
+    var bookFinishedNoDuration: String { localized("Finished", "Concluído") }
+    var bookCelebrationTitle: String {
+        localized("That was a good one.", "Essa foi boa.")
+    }
+    var bookCelebrationBody: String {
+        localized(
+            "Your finished books are waiting in the library.",
+            "Seus livros concluídos estão esperando na biblioteca."
+        )
+    }
+    var bookCelebrationDone: String { localized("Done", "Pronto") }
+    var bookFinishedEditable: String {
+        localized(
+            "Your rating and notes are still editable.",
+            "Sua nota e suas anotações continuam editáveis."
+        )
+    }
+    var bookStartAgain: String { localized("Start again", "Começar de novo") }
+    var bookReadingHistoryTitle: String { localized("Reading history", "Histórico de leitura") }
+    func bookPreviousReading(_ number: Int) -> String {
+        localized("Previous reading \(number)", "Leitura anterior \(number)")
+    }
+    func bookDurationMinutes(_ count: Int) -> String {
+        localized("\(count) min", "\(count) min")
+    }
+    func bookDurationHours(_ count: Int) -> String {
+        localized("\(count) hr", "\(count) h")
+    }
+    func bookDurationDays(_ count: Int) -> String {
+        localized("\(count) days", "\(count) dias")
+    }
     func bookPageField(_ total: Int) -> String {
         localized("Page, out of \(total)", "Página, de \(total)")
     }
@@ -472,13 +500,14 @@ struct BookclubCopy {
     var bookStatusPaused: String { localized("Paused", "Pausado") }
     var bookStatusFinished: String { localized("Finished", "Concluído") }
     var bookStatusAbandoned: String { localized("Dropped", "Abandonado") }
+    var bookStatusWantToRead: String { localized("Want to read", "Quero ler") }
     var bookStatusNotStarted: String { localized("Not started", "Não iniciado") }
 
     var bookPause: String { localized("Pause", "Pausar") }
     var bookResume: String { localized("Pick it back up", "Voltar a ler") }
     var bookAbandon: String { localized("Drop it", "Abandonar") }
     var bookRestart: String { localized("Start over", "Começar de novo") }
-    var bookRemove: String { localized("Remove from library", "Remover da biblioteca") }
+    var bookRemove: String { localized("Remove", "Remover") }
     var bookRemoveTitle: String { localized("Remove this book?", "Remover este livro?") }
     var bookRemoveBody: String {
         localized(
@@ -645,15 +674,7 @@ struct BookclubCopy {
     // MARK: Account settings
 
     var languageLabel: String { localized("Language", "Idioma") }
-    var languageNote: String {
-        localized(
-            "Starts from where you are. Change it whenever you like.",
-            "Começa pelo seu país. Você pode mudar quando quiser."
-        )
-    }
-
     var themeLabel: String { localized("Theme", "Tema") }
-    var themeSystem: String { localized("System", "Sistema") }
     var themeLight: String { localized("Light", "Claro") }
     var themeDark: String { localized("Dark", "Escuro") }
 

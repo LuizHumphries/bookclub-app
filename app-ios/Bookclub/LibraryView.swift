@@ -7,11 +7,11 @@ import SwiftUI
 struct LibraryView: View {
     let store: LibraryStore
     var namespace: Namespace.ID?
+    @Binding var filter: LibraryFilter
     let onNavigate: (HomeRoute) -> Void
     let onOpenBook: (String) -> Void
 
     @Environment(AppSettings.self) private var settings
-    @State private var filter: LibraryFilter = .reading
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
@@ -20,6 +20,7 @@ struct LibraryView: View {
     private func label(for filter: LibraryFilter) -> String {
         switch filter {
         case .reading: return copy.libraryFilterReading
+        case .wantToRead: return copy.libraryFilterWantToRead
         case .finished: return copy.libraryFilterFinished
         case .all: return copy.libraryFilterAll
         }
@@ -186,7 +187,7 @@ private struct LibraryTile: View {
             BookclubProgressBar(fraction: entry.fraction, showsPercent: false)
                 .frame(height: 18)
         } else {
-            Text(copy.bookStatusNotStarted)
+            Text(copy.bookStatusWantToRead)
                 .bookclubText(.labelSm)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
                 .frame(height: 18)

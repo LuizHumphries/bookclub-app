@@ -168,23 +168,22 @@ enum BookclubGrade {
     static let goldDeep = Color.bookclub(light: 0xc98f00, dark: 0xf5c020)
     static let goldLight = Color.bookclub(light: 0xf3c53f, dark: 0xffe392)
 
-    static func flat(_ value: Int) -> Color {
-        switch value {
-        case ...1: one
-        case 2: two
-        case 3: three
-        case 4: four
-        default: goldDeep
+    /// Each star gets its own warm gradient. The first star stays earthy; only the fifth
+    /// reaches the gold end of the scale.
+    static func style(forStar star: Int) -> AnyShapeStyle {
+        switch star {
+        case 1: ramp(from: one, to: two)
+        case 2: ramp(from: two, to: three)
+        case 3: ramp(from: three, to: four)
+        case 4: ramp(from: four, to: goldDeep)
+        default: ramp(from: goldLight, to: goldDeep)
         }
     }
 
-    /// Every rung is a solid fill except the fifth, which runs the sheen diagonally.
-    static func style(_ value: Int) -> AnyShapeStyle {
-        guard value >= 5 else { return AnyShapeStyle(flat(value)) }
-
-        return AnyShapeStyle(
+    private static func ramp(from start: Color, to end: Color) -> AnyShapeStyle {
+        AnyShapeStyle(
             LinearGradient(
-                colors: [goldLight, goldDeep],
+                colors: [start, end],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
@@ -217,6 +216,7 @@ enum BookclubSpace {
     static let controlHeight: CGFloat = 56
     static let controlHeightSm: CGFloat = 40
     static let tapTarget: CGFloat = 44
+    static let actionMenuWidth: CGFloat = 208
 }
 
 /// `design-system/foundations.md` — Shape.
@@ -1593,13 +1593,21 @@ struct BookclubReadingDial: View {
     let pageCount: Int
     var diameter: CGFloat = 76
     var label: String?
+    /// Home uses the dial for the percentage because the page number is already beside it.
+    var showsPercent = false
     /// Nil when something larger around the dial owns the tap — a whole panel is an
     /// easier target than a circle, and two nested buttons is one too many.
     var action: (() -> Void)?
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     private var fraction: Double {
         guard let page, pageCount > 0 else { return 0 }
         return min(1, max(0, Double(page) / Double(pageCount)))
+    }
+
+    private var percent: Int {
+        Int((fraction * 100).rounded())
     }
 
     private var stroke: CGFloat { (diameter * 0.08).rounded() }
@@ -1609,7 +1617,7 @@ struct BookclubReadingDial: View {
             Button(action: action) { ring }
                 .buttonStyle(BookclubPressStyle(scale: 0.94))
                 .accessibilityLabel(label ?? "")
-                .accessibilityValue(page.map { "\($0)" } ?? "")
+                .accessibilityValue(accessibilityValue)
         } else {
             ring
         }
@@ -1627,14 +1635,19 @@ struct BookclubReadingDial: View {
                     style: StrokeStyle(lineWidth: stroke, lineCap: .round)
                 )
                 .rotationEffect(.degrees(-90))
-                .animation(BookclubMotion.expressive, value: fraction)
+                .animation(reduceMotion ? nil : BookclubMotion.expressive, value: fraction)
 
             if let page {
-                Text(page.formatted())
+                Text(showsPercent ? "\(percent)%" : page.formatted())
                     .bookclubText(diameter >= 76 ? .headlineSm : .labelBold)
                     .monospacedDigit()
-                    .contentTransition(.numericText(value: Double(page)))
-                    .animation(BookclubMotion.spring, value: page)
+                    .contentTransition(
+                        .numericText(value: Double(showsPercent ? percent : page))
+                    )
+                    .animation(
+                        reduceMotion ? nil : BookclubMotion.spring,
+                        value: showsPercent ? percent : page
+                    )
                     .foregroundStyle(BookclubColor.onSurface)
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
@@ -1648,10 +1661,15 @@ struct BookclubReadingDial: View {
         .frame(width: diameter, height: diameter)
         .contentShape(Circle())
     }
+
+    private var accessibilityValue: String {
+        guard let page else { return "" }
+        return showsPercent ? "\(percent)%" : "\(page)"
+    }
 }
 
-/// The reader's own rating, across the full width of the page — five taps that are the
-/// easiest thing on the screen to hit.
+/// The reader's own rating, across the full width of the page. Each star has a left and
+/// right half so the rating can land on 0.5 steps without shrinking the tap targets.
 ///
 /// The fill climbs with the grade, from a flat clay at one to gold at five, so the
 /// number reads before it is counted. Shape carries it too: a rating is never colour
@@ -1664,35 +1682,76 @@ struct BookclubRatingStars: View {
     var size: CGFloat = 30
     /// Nil leaves the stars read-only.
     var onChange: ((Double?) -> Void)?
+    /// VoiceOver can move through the same half-step scale as touch input.
+    var accessibilityLabel: String? = nil
 
-    private var value: Int { Int((rating ?? 0).rounded()) }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var currentRating: Double { rating ?? 0 }
 
     var body: some View {
+        if let accessibilityLabel {
+            stars
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(accessibilityLabel)
+                .accessibilityValue(rating.map { $0.formatted() } ?? "")
+                .accessibilityAdjustableAction { direction in
+                    let next: Double
+                    switch direction {
+                    case .increment: next = min(5, currentRating + 0.5)
+                    case .decrement: next = max(0, currentRating - 0.5)
+                    @unknown default: return
+                    }
+                    onChange?(next == 0 ? nil : next)
+                }
+        } else {
+            stars
+        }
+    }
+
+    private var stars: some View {
         HStack(spacing: 0) {
             ForEach(1...5, id: \.self) { star in
-                let filled = star <= value
-
-                Button {
-                    onChange?(rating == Double(star) ? nil : Double(star))
-                } label: {
-                    Image(systemName: filled ? "star.fill" : "star")
-                        .font(.system(size: size, weight: .medium))
-                        .foregroundStyle(
-                            filled
-                                ? BookclubGrade.style(value)
-                                : AnyShapeStyle(BookclubColor.outline)
-                        )
-                        .symbolEffect(.bounce, value: filled)
-                        .frame(maxWidth: .infinity, minHeight: BookclubSpace.tapTarget)
-                        .contentShape(Rectangle())
+                GeometryReader { proxy in
+                    Button(action: {}) {
+                        starView(star)
+                    }
+                    .buttonStyle(BookclubPressStyle())
+                    .simultaneousGesture(
+                        SpatialTapGesture().onEnded { event in
+                            let half = event.location.x < proxy.size.width / 2
+                            let next = Double(star) - (half ? 0.5 : 0)
+                            onChange?(rating == next ? nil : next)
+                        }
+                    )
                 }
-                .buttonStyle(BookclubPressStyle(scale: 0.9))
-                .disabled(onChange == nil)
-                .accessibilityLabel("\(star)")
+                .frame(maxWidth: .infinity, minHeight: BookclubSpace.tapTarget)
+                .accessibilityHidden(accessibilityLabel != nil)
             }
         }
         .frame(maxWidth: .infinity)
-        .animation(BookclubMotion.spring, value: rating)
+        .allowsHitTesting(onChange != nil)
+        .animation(reduceMotion ? nil : BookclubMotion.standard, value: rating)
+    }
+
+    private func starView(_ star: Int) -> some View {
+        let fillAmount = min(1, max(0, currentRating - Double(star - 1)))
+        let symbol: String
+        switch fillAmount {
+        case 1: symbol = "star.fill"
+        case 0.5: symbol = "star.leadinghalf.filled"
+        default: symbol = "star"
+        }
+
+        return Image(systemName: symbol)
+            .font(.system(size: size, weight: .medium))
+            .foregroundStyle(
+                fillAmount > 0
+                    ? BookclubGrade.style(forStar: star)
+                    : AnyShapeStyle(BookclubColor.outline)
+            )
+            .frame(maxWidth: .infinity, minHeight: BookclubSpace.tapTarget)
+            .contentShape(Rectangle())
     }
 }
 
