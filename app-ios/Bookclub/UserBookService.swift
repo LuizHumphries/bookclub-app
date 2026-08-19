@@ -100,6 +100,17 @@ struct APIReadingRecord: Decodable, Hashable, Sendable, Identifiable {
     var pageCount: Int {
         totalPagesSnapshot > 0 ? totalPagesSnapshot : book.pageCount
     }
+
+    /// Elapsed calendar time for a completed pass. The API exposes the two timestamps but
+    /// does not persist a separate duration field.
+    var elapsedDuration: TimeInterval? {
+        guard status == .completed,
+              let started = APITimestamp.parse(startedAt),
+              let completed = APITimestamp.parse(completedAt) else {
+            return nil
+        }
+        return max(0, completed.timeIntervalSince(started))
+    }
 }
 
 struct APIPage<Item: Decodable & Sendable>: Decodable, Sendable {
@@ -291,9 +302,9 @@ final class UserBookService {
         ).value
     }
 
-    /// `complete`, `pause`, `resume` and `abandon` are the whole state machine, and the
-    /// server rejects an illegal move with `INVALID_READING_RECORD_TRANSITION` — which is
-    /// why the screen offers only the moves the current status allows.
+    /// `complete`, `pause`, `resume`, `abandon` and `reset` paths are the whole state machine.
+    /// Completed records can be reset after a mistaken completion; abandoned records remain
+    /// immutable, and the screen offers only the moves the current status allows.
     func transition(recordId: String, to transition: ReadingTransition) async throws -> APIReadingRecord {
         try await client.post(
             path: "v1/reading-records/\(recordId)/\(transition.rawValue)",
@@ -304,11 +315,12 @@ final class UserBookService {
     }
 }
 
-enum ReadingTransition: String, Sendable {
+enum ReadingTransition: String, Hashable, Sendable {
     case complete
     case pause
     case resume
     case abandon
-    /// Back to page zero, status reading. The reader is starting the book over.
+    /// Returns a completed record to an active page-zero reading state. The server does not
+    /// expose this transition for abandoned records.
     case reset
 }

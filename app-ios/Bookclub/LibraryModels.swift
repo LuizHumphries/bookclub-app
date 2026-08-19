@@ -42,6 +42,9 @@ struct BookSummary: Identifiable, Hashable, Sendable {
 struct LibraryBook: Identifiable, Hashable, Sendable {
     var userBook: APIUserBook
     var record: APIReadingRecord?
+    /// All passes returned by the API, including the current one. A completed pass stays
+    /// here when a reader starts another pass of the same book.
+    var history: [APIReadingRecord] = []
 
     var id: String { userBook.id }
     var book: APIBook { userBook.book }
@@ -57,15 +60,31 @@ struct LibraryBook: Identifiable, Hashable, Sendable {
     var currentPage: Int { record?.currentPage ?? 0 }
     var status: ReadingStatus? { record?.status }
     var hasStarted: Bool { record != nil }
+    /// The API represents a book that has not been opened with no reading record. The
+    /// product names that state explicitly so it can be filtered and shown consistently.
+    var isWantToRead: Bool { record == nil }
     var isFinished: Bool { record?.status == .completed }
+
+    var previousReadings: [APIReadingRecord] {
+        readingRecords.filter { $0.id != record?.id }
+    }
+
+    private var readingRecords: [APIReadingRecord] {
+        var records = history
+        if let record, !records.contains(where: { $0.id == record.id }) {
+            records.append(record)
+        }
+        return records.sorted {
+            (APITimestamp.parse($0.updatedAt) ?? .distantPast)
+                > (APITimestamp.parse($1.updatedAt) ?? .distantPast)
+        }
+    }
 
     /// Clamped, because a corrected page count can leave a record past its own end.
     var fraction: Double {
         guard pageCount > 0 else { return 0 }
         return min(1, max(0, Double(currentPage) / Double(pageCount)))
     }
-
-    var pagesLeft: Int { max(0, pageCount - currentPage) }
 
     /// When this book last moved, for ordering the shelf. Progress is newer news than
     /// the copy itself, so the record wins when there is one.
@@ -106,12 +125,41 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
     let isOwner: Bool
     /// Nil while a club exists but has not started a book.
     let reading: ClubReading?
+    let state: ClubState
+
+    init(
+        id: String,
+        name: String,
+        memberCount: Int,
+        isOwner: Bool,
+        reading: ClubReading?,
+        state: ClubState = .open
+    ) {
+        self.id = id
+        self.name = name
+        self.memberCount = memberCount
+        self.isOwner = isOwner
+        self.reading = reading
+        self.state = state
+    }
+
+    init(apiClub: APIClub) {
+        self.init(
+            id: apiClub.id,
+            name: apiClub.name,
+            memberCount: 0,
+            isOwner: apiClub.viewerMembership?.role == "owner",
+            reading: nil,
+            state: apiClub.state
+        )
+    }
 }
 
-/// The library filter. These mirror ReadingRecord status rather than inventing shelves
-/// the backend cannot store — there is no "want to read" state in the API.
-enum LibraryFilter: String, CaseIterable, Identifiable, Sendable {
+/// The library filter. Want-to-read is the API's no-record state: adding a UserBook puts it
+/// here until the reader opens a first reading record.
+enum LibraryFilter: String, CaseIterable, Hashable, Identifiable, Sendable {
     case reading
+    case wantToRead = "want_to_read"
     case finished
     case all
 
@@ -127,7 +175,8 @@ enum LibraryFilter: String, CaseIterable, Identifiable, Sendable {
 /// on the book screen moves the Home card and the shelf without either of them
 /// refetching.
 ///
-/// Clubs are still sample-only: no club endpoint is called yet.
+/// Clubs and books share one session-owned store so a club created from its screen is
+/// immediately visible on Home and in the Clubs tab.
 @MainActor
 @Observable
 final class LibraryStore {
@@ -138,14 +187,17 @@ final class LibraryStore {
     var loadFailed = false
 
     private let service: UserBookService?
+    private let clubService: ClubService?
     private var hasLoaded = false
 
     init(
         service: UserBookService? = nil,
+        clubService: ClubService? = nil,
         books: [LibraryBook] = [],
         clubs: [ClubSummary] = []
     ) {
         self.service = service
+        self.clubService = clubService
         self.books = books
         self.clubs = clubs
     }
@@ -153,12 +205,12 @@ final class LibraryStore {
     // MARK: Reading the shelf
 
     /// The book Home offers to continue: the one most recently touched that is still
-    /// open. A book added a minute ago and never started counts — it is the likeliest
-    /// thing the reader came back for.
+    /// open. If there is no active pass, a want-to-read book keeps the section useful
+    /// instead of showing an empty state while the shelf already has a next book.
     var activeReading: LibraryBook? {
         books.first { $0.status == .reading }
             ?? books.first { $0.status == .paused }
-            ?? books.first { !$0.hasStarted }
+            ?? books.first(where: \.isWantToRead)
     }
 
     /// The club whose book the reader is behind on, else the first one. Home shows one
@@ -170,9 +222,22 @@ final class LibraryStore {
     func entries(for filter: LibraryFilter) -> [LibraryBook] {
         switch filter {
         case .all: books
-        case .reading: books.filter { !$0.isFinished }
+        case .reading:
+            books.filter { $0.hasStarted && !$0.isFinished }
+        case .wantToRead: books.filter(\.isWantToRead)
         case .finished: books.filter(\.isFinished)
         }
+    }
+
+    /// The first useful view of the library. Reading is the reader's primary place,
+    /// but opening an empty filter is a dead end when another part of the library is
+    /// ready to be picked up.
+    var preferredLibraryFilter: LibraryFilter {
+        for candidate in [LibraryFilter.reading, .wantToRead, .finished, .all]
+        where !entries(for: candidate).isEmpty {
+            return candidate
+        }
+        return .reading
     }
 
     func book(id: String) -> LibraryBook? {
@@ -196,6 +261,9 @@ final class LibraryStore {
             async let userBooks = service.listUserBooks()
             async let records = service.listReadingRecords()
             books = Self.join(userBooks: try await userBooks, records: try await records)
+            if let clubService {
+                clubs = try await clubService.listClubs().map(ClubSummary.init(apiClub:))
+            }
             loadFailed = false
             hasLoaded = true
         } catch is CancellationError {
@@ -207,32 +275,37 @@ final class LibraryStore {
         isLoading = false
     }
 
-    /// One record per user-book: the newest, so a reread supersedes the pass before it.
+    /// The newest record drives the current card; older records remain available for the
+    /// book screen's reading history.
     private static func join(
         userBooks: [APIUserBook],
         records: [APIReadingRecord]
     ) -> [LibraryBook] {
-        var newest: [String: APIReadingRecord] = [:]
+        var grouped: [String: [APIReadingRecord]] = [:]
         for record in records {
-            guard let existing = newest[record.userBookId] else {
-                newest[record.userBookId] = record
-                continue
-            }
-            let candidate = APITimestamp.parse(record.updatedAt) ?? .distantPast
-            let incumbent = APITimestamp.parse(existing.updatedAt) ?? .distantPast
-            if candidate > incumbent { newest[record.userBookId] = record }
+            grouped[record.userBookId, default: []].append(record)
         }
 
         return userBooks
-            .map { LibraryBook(userBook: $0, record: newest[$0.id]) }
+            .map { userBook in
+                let history = (grouped[userBook.id] ?? []).sorted {
+                    (APITimestamp.parse($0.updatedAt) ?? .distantPast)
+                        > (APITimestamp.parse($1.updatedAt) ?? .distantPast)
+                }
+                return LibraryBook(
+                    userBook: userBook,
+                    record: history.first,
+                    history: history
+                )
+            }
             .sorted { ($0.lastActivity ?? .distantPast) > ($1.lastActivity ?? .distantPast) }
     }
 
     // MARK: Writing
 
     /// Puts a freshly added book at the top of the shelf and hands it back, so the
-    /// caller can open it. Adding is the one mutation that happens elsewhere — Search
-    /// owns `POST /v1/user-books` — and this is where the result lands.
+    /// caller can open it. A new UserBook has no reading record yet, so this is the
+    /// want-to-read state until the reader starts a first pass.
     @discardableResult
     func insert(_ userBook: APIUserBook) -> LibraryBook {
         let entry = LibraryBook(userBook: userBook, record: nil)
@@ -261,17 +334,55 @@ final class LibraryStore {
     @discardableResult
     func startReading(id: String) async throws -> LibraryBook? {
         guard let service, let entry = book(id: id) else { return nil }
-        if let record = entry.record, record.status == .paused {
-            return apply(record: try await service.transition(recordId: record.id, to: .resume))
+        if let record = entry.record {
+            switch record.status {
+            case .paused:
+                return apply(record: try await service.transition(recordId: record.id, to: .resume))
+            case .reading:
+                return entry
+            case .completed:
+                // A mistaken completion is reversible without opening a second pass.
+                return try await transition(id: id, to: .reset)
+            case .abandoned, .unknown:
+                break
+            }
         }
-        guard entry.record == nil else { return entry }
+        // Abandoned is the one immutable lifecycle state. Starting again is a new pass,
+        // while a completed pass uses reset above and keeps its history.
         return apply(record: try await service.startReading(userBookId: id))
     }
 
     @discardableResult
     func transition(id: String, to transition: ReadingTransition) async throws -> LibraryBook? {
         guard let service, let record = book(id: id)?.record else { return nil }
-        return apply(record: try await service.transition(recordId: record.id, to: transition))
+        let updated = try await service.transition(recordId: record.id, to: transition)
+        let shouldKeepCompletedHistory = transition == .reset && record.status == .completed
+        return apply(
+            record: updated,
+            removingRecordID: shouldKeepCompletedHistory ? nil : (transition == .reset ? record.id : nil)
+        )
+    }
+
+    @discardableResult
+    func createClub(
+        name: String,
+        description: String?,
+        importCountingPolicy: ClubImportCountingPolicy? = nil,
+        importedReadingPointPolicy: ClubImportedReadingPointPolicy? = nil
+    ) async throws -> ClubSummary? {
+        guard let clubService else { return nil }
+        var club = try await clubService.createClub(name: name, description: description)
+        if importCountingPolicy != nil || importedReadingPointPolicy != nil {
+            club = try await clubService.updateClub(
+                id: club.id,
+                importCountingPolicy: importCountingPolicy,
+                importedReadingPointPolicy: importedReadingPointPolicy
+            )
+        }
+        let summary = ClubSummary(apiClub: club)
+        clubs.removeAll { $0.id == summary.id }
+        clubs.insert(summary, at: 0)
+        return summary
     }
 
     @discardableResult
@@ -295,10 +406,17 @@ final class LibraryStore {
     /// The server's answer is the truth. Nothing here is optimistic: a page that did not
     /// land must not look like it did.
     @discardableResult
-    private func apply(record: APIReadingRecord) -> LibraryBook? {
+    private func apply(
+        record: APIReadingRecord,
+        removingRecordID: String? = nil
+    ) -> LibraryBook? {
         guard let index = books.firstIndex(where: { $0.id == record.userBookId }) else {
             return nil
         }
+        books[index].history.removeAll { item in
+            item.id == record.id || (removingRecordID.map { item.id == $0 } ?? false)
+        }
+        books[index].history.append(record)
         books[index].record = record
         promote(index)
         return books.first { $0.id == record.userBookId }

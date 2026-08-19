@@ -8,6 +8,12 @@ enum AppTab: Hashable {
     case account
 }
 
+enum AppRoute: Hashable {
+    case book(String)
+    case createClub
+    case club(String)
+}
+
 /// The authenticated shell. The tab bar is a safe-area inset rather than an overlay,
 /// so scrolling content ends above it instead of underneath.
 ///
@@ -15,14 +21,20 @@ enum AppTab: Hashable {
 /// link, so there is nothing to browse, and search covers books only.
 struct AppShellView: View {
     let authService: AuthService
+    let clubService: ClubService
+    let bookSearchService: BookSearchService
 
     @Environment(AppSettings.self) private var settings
     @State private var tab: AppTab = .home
     @State private var accountModel: AccountTabViewModel
     @State private var searchModel: SearchViewModel
     @State private var store: LibraryStore
+    @State private var libraryFilter: LibraryFilter = .reading
     /// One book id deep, at most. There is nothing below a book.
-    @State private var path: [String] = []
+    @State private var path: [AppRoute] = []
+    /// A Home action can change tabs and push in the same event. Hold the push until the
+    /// tab transition has cleared the old stack.
+    @State private var pendingRouteAfterTabChange: AppRoute?
     /// A safe-area inset applied outside a `NavigationStack` never reaches the screens
     /// inside it, so the bar's height is measured here and reserved again within.
     @State private var tabBarHeight: CGFloat = 0
@@ -33,6 +45,9 @@ struct AppShellView: View {
 
     init(authService: AuthService) {
         self.authService = authService
+        let clubService = ClubService(client: authService.apiClient)
+        self.clubService = clubService
+        self.bookSearchService = BookSearchService(client: authService.apiClient)
         _accountModel = State(initialValue: AccountTabViewModel(authService: authService))
         // Built from the service's own client so search sends the same session token the
         // sign-in wrote — a second client would carry its own, empty, store.
@@ -42,7 +57,10 @@ struct AppShellView: View {
             )
         )
         // Same client again, so the shelf is loaded with the session the sign-in wrote.
-        let library = LibraryStore(service: UserBookService(client: authService.apiClient))
+        let library = LibraryStore(
+            service: UserBookService(client: authService.apiClient),
+            clubService: clubService
+        )
         #if DEBUG
         _store = State(initialValue: LibraryStore.launchOverride ?? library)
         #else
@@ -72,11 +90,12 @@ struct AppShellView: View {
                     LibraryView(
                         store: store,
                         namespace: covers,
+                        filter: $libraryFilter,
                         onNavigate: navigate,
                         onOpenBook: open
                     )
                 case .clubs:
-                    ClubsView(store: store, onNavigate: navigate)
+                    ClubsView(store: store)
                 case .search:
                     SearchView(model: searchModel)
                 case .account:
@@ -88,23 +107,47 @@ struct AppShellView: View {
                 }
             }
             .bookclubTabBarInset(tabBarHeight)
-            .navigationDestination(for: String.self) { id in
-                UserBookView(bookID: id, store: store, namespace: covers)
-                    .bookclubZoomDestination(id: id, in: covers)
+            .navigationDestination(for: AppRoute.self) { route in
+                switch route {
+                case let .book(id):
+                    UserBookView(bookID: id, store: store, namespace: covers)
+                        .bookclubZoomDestination(id: id, in: covers)
+                        .bookclubTabBarInset(tabBarHeight)
+                case .createClub:
+                    CreateClubView(store: store) { id in
+                        path = [.club(id)]
+                    }
                     .bookclubTabBarInset(tabBarHeight)
+                case let .club(id):
+                    ClubDetailView(
+                        clubID: id,
+                        service: clubService,
+                        bookSearchService: bookSearchService
+                    )
+                        .bookclubTabBarInset(tabBarHeight)
+                }
             }
         }
         // A tab is a change of subject; leaving a book behind is part of that.
         .onChange(of: tab) { _, _ in
             path.removeAll()
+            if let pendingRouteAfterTabChange {
+                path = [pendingRouteAfterTabChange]
+                self.pendingRouteAfterTabChange = nil
+            }
         }
-        // Adding a book is a decision about that book, so the book is where it lands.
+        // Adding a book is a decision about that book, so open its edit screen directly;
+        // the search tab remains underneath instead of sending the reader through Library.
         .onChange(of: searchModel.addedBook) { _, added in
             guard let added else { return }
             let entry = store.insert(added)
             searchModel.addedBook = nil
-            tab = .library
-            path = [entry.id]
+            if tab == .search {
+                path = [.book(entry.id)]
+            } else {
+                pendingRouteAfterTabChange = .book(entry.id)
+                tab = .search
+            }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             BookclubTabBar(
@@ -138,22 +181,33 @@ struct AppShellView: View {
         .bookclubToast(toasts, bottomInset: tabBarHeight)
     }
 
-    /// Cross-tab routes are the only ones that resolve today; club detail is a screen
-    /// that does not exist yet.
     private func navigate(_ route: HomeRoute) {
         switch route {
         case .search:
             tab = .search
-        case .library:
+        case let .library(filter):
+            libraryFilter = filter
             tab = .library
-        case .createClub, .club:
-            tab = .clubs
+        case .createClub:
+            if tab == .clubs {
+                path = [.createClub]
+            } else {
+                pendingRouteAfterTabChange = .createClub
+                tab = .clubs
+            }
+        case let .club(id):
+            if tab == .clubs {
+                path = [.club(id)]
+            } else {
+                pendingRouteAfterTabChange = .club(id)
+                tab = .clubs
+            }
         }
     }
 
     private func open(bookID: String) {
-        guard path.last != bookID else { return }
-        path = [bookID]
+        guard path.last != .book(bookID) else { return }
+        path = [.book(bookID)]
     }
 }
 

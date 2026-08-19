@@ -12,10 +12,14 @@ link tokens.
 
 `design-system/` is the design source of truth for every surface — iOS,
 Android, and web. Before changing anything a user sees, read
-`design-system/CLAUDE.md` for the non-negotiables and
-`design-system/INTEGRATION.md` for the token-to-platform mapping and the
-recorded drift. When product code and the design system disagree, the design
-system wins and the product code is the defect. Never hardcode a colour,
-radius, spacing, shadow, or type size; resolve it from `design-system/tokens/`.
-The directory is a mirror of an upstream Claude Design project — do not
-hand-edit anything in it except `INTEGRATION.md`.
+`design-system/CLAUDE.md` for the non-negotiables,
+`design-system/foundations.md` for the canonical values, and the relevant
+`design-system/platforms/*.md` for that platform's mirror, its recorded
+deviations and its substitutions. When product code and the design system
+disagree, the design system wins and the product code is the defect. Never
+hardcode a colour, radius, spacing, shadow, duration, or type size; each
+platform mirrors `foundations.md` in exactly one file and everything else
+resolves from that file. The directory is repo-owned: edit it directly when a
+design decision changes, and update the platform mirror in the same commit.
+`design-system/PROVENANCE.md` records where the system came from and which
+gaps to ask about rather than invent.
