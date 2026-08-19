@@ -21,6 +21,15 @@ struct AppShellView: View {
     @State private var accountModel: AccountTabViewModel
     @State private var searchModel: SearchViewModel
     @State private var store: LibraryStore
+    /// One book id deep, at most. There is nothing below a book.
+    @State private var path: [String] = []
+    /// A safe-area inset applied outside a `NavigationStack` never reaches the screens
+    /// inside it, so the bar's height is measured here and reserved again within.
+    @State private var tabBarHeight: CGFloat = 0
+    /// One place for every "that worked" in the app. Screens ask for a line; the shell
+    /// is the only thing wide enough to draw it over the tab bar.
+    @State private var toasts = BookclubToastCenter()
+    @Namespace private var covers
 
     init(authService: AuthService) {
         self.authService = authService
@@ -32,10 +41,12 @@ struct AppShellView: View {
                 service: BookSearchService(client: authService.apiClient)
             )
         )
+        // Same client again, so the shelf is loaded with the session the sign-in wrote.
+        let library = LibraryStore(service: UserBookService(client: authService.apiClient))
         #if DEBUG
-        _store = State(initialValue: LibraryStore.launchOverride ?? LibraryStore())
+        _store = State(initialValue: LibraryStore.launchOverride ?? library)
         #else
-        _store = State(initialValue: LibraryStore())
+        _store = State(initialValue: library)
         #endif
     }
 
@@ -44,27 +55,56 @@ struct AppShellView: View {
     }
 
     var body: some View {
-        ZStack {
-            switch tab {
-            case .home:
-                HomeView(
-                    userName: authService.currentUser?.displayName ?? "",
-                    store: store,
-                    onNavigate: navigate
-                )
-            case .library:
-                LibraryView(store: store, onNavigate: navigate)
-            case .clubs:
-                ClubsView(store: store, onNavigate: navigate)
-            case .search:
-                SearchView(model: searchModel)
-            case .account:
-                AccountTabView(
-                    user: authService.currentUser,
-                    sessionIsMemoryOnly: authService.sessionIsMemoryOnly,
-                    model: accountModel
-                )
+        // The stack is inside the shell and the tab bar is outside it, so pushing a book
+        // slides the screen while the bar stays where the reader left it.
+        NavigationStack(path: $path) {
+            ZStack {
+                switch tab {
+                case .home:
+                    HomeView(
+                        userName: authService.currentUser?.displayName ?? "",
+                        store: store,
+                        namespace: covers,
+                        onNavigate: navigate,
+                        onOpenBook: open
+                    )
+                case .library:
+                    LibraryView(
+                        store: store,
+                        namespace: covers,
+                        onNavigate: navigate,
+                        onOpenBook: open
+                    )
+                case .clubs:
+                    ClubsView(store: store, onNavigate: navigate)
+                case .search:
+                    SearchView(model: searchModel)
+                case .account:
+                    AccountTabView(
+                        user: authService.currentUser,
+                        sessionIsMemoryOnly: authService.sessionIsMemoryOnly,
+                        model: accountModel
+                    )
+                }
             }
+            .bookclubTabBarInset(tabBarHeight)
+            .navigationDestination(for: String.self) { id in
+                UserBookView(bookID: id, store: store, namespace: covers)
+                    .bookclubZoomDestination(id: id, in: covers)
+                    .bookclubTabBarInset(tabBarHeight)
+            }
+        }
+        // A tab is a change of subject; leaving a book behind is part of that.
+        .onChange(of: tab) { _, _ in
+            path.removeAll()
+        }
+        // Adding a book is a decision about that book, so the book is where it lands.
+        .onChange(of: searchModel.addedBook) { _, added in
+            guard let added else { return }
+            let entry = store.insert(added)
+            searchModel.addedBook = nil
+            tab = .library
+            path = [entry.id]
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             BookclubTabBar(
@@ -92,11 +132,14 @@ struct AppShellView: View {
                 ],
                 selection: $tab
             )
+            .onPreferenceChange(BookclubTabBarHeightKey.self) { tabBarHeight = $0 }
         }
+        .environment(toasts)
+        .bookclubToast(toasts, bottomInset: tabBarHeight)
     }
 
-    /// Cross-tab routes are the only ones that resolve today; the club detail and the
-    /// page editor are screens that do not exist yet.
+    /// Cross-tab routes are the only ones that resolve today; club detail is a screen
+    /// that does not exist yet.
     private func navigate(_ route: HomeRoute) {
         switch route {
         case .search:
@@ -105,8 +148,20 @@ struct AppShellView: View {
             tab = .library
         case .createClub, .club:
             tab = .clubs
-        case .updatePage:
-            break
+        }
+    }
+
+    private func open(bookID: String) {
+        guard path.last != bookID else { return }
+        path = [bookID]
+    }
+}
+
+private extension View {
+    /// Reserves room for the tab bar without letting it slide away with a push.
+    func bookclubTabBarInset(_ height: CGFloat) -> some View {
+        safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear.frame(height: height)
         }
     }
 }

@@ -1,0 +1,314 @@
+import Foundation
+
+// MARK: - Transport
+//
+// The API keeps a book, the reader's copy of it, and the reader's progress through it in
+// three separate places:
+//
+//   Book           the catalogue entry — title, cover, page count. Shared by everyone.
+//   UserBook       the reader's copy. Holds the rating and the notes, and nothing else.
+//   ReadingRecord  one pass through the book. Holds the status and the current page.
+//
+// Nothing here flattens them; that is the store's job. What matters is which one a given
+// mutation belongs to: a rating is a PATCH on the UserBook, a page is a POST on the
+// ReadingRecord, and confusing the two is the easiest mistake to make in this file.
+
+/// A catalogue book. The same shape arrives inside a `UserBook` and inside a
+/// `ReadingRecord`, so it is decoded once.
+struct APIBook: Decodable, Hashable, Sendable {
+    let id: String
+    let source: String
+    let externalId: String?
+    let title: String
+    let subtitle: String?
+    let description: String?
+    let authors: [String]
+    let pageCount: Int
+    let publisher: String
+    let publishedDate: String?
+    let mainCategory: String?
+    let categories: [String]
+    let coverImageUrl: String?
+    let language: String?
+    let averageRating: BookSearchItem.Rating?
+    let ratingsCount: Int?
+
+    var authorLine: String {
+        authors.isEmpty ? publisher : authors.joined(separator: ", ")
+    }
+
+    /// Google serves some rows over http, which App Transport Security drops. Same
+    /// upgrade the search rows do — without it a book loses its art on the way in.
+    var coverURL: URL? {
+        guard let coverImageUrl, !coverImageUrl.isEmpty else { return nil }
+        if coverImageUrl.hasPrefix("http://") {
+            return URL(string: "https://" + coverImageUrl.dropFirst("http://".count))
+        }
+        return URL(string: coverImageUrl)
+    }
+
+    /// The year alone. `publishedDate` arrives as `2019`, `2019-04` or `2019-04-23`
+    /// depending on what Google knows, and no screen here shows more than the year.
+    var publishedYear: String? {
+        guard let publishedDate, publishedDate.count >= 4 else { return nil }
+        return String(publishedDate.prefix(4))
+    }
+}
+
+struct APIUserBook: Decodable, Hashable, Sendable, Identifiable {
+    let id: String
+    let origin: String
+    let rating: Double?
+    let notes: [String]
+    let createdAt: String
+    let updatedAt: String
+    let book: APIBook
+}
+
+/// Where the reader is in one pass through a book.
+enum ReadingStatus: String, Hashable, Sendable {
+    case reading
+    case paused
+    case completed
+    case abandoned
+    /// A status this build does not know. The server may grow one; a shelf that fails to
+    /// decode because of it would be a worse outcome than a row with no badge.
+    case unknown
+}
+
+extension ReadingStatus: Decodable {
+    init(from decoder: any Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = ReadingStatus(rawValue: raw) ?? .unknown
+    }
+}
+
+struct APIReadingRecord: Decodable, Hashable, Sendable, Identifiable {
+    let id: String
+    let userBookId: String
+    let status: ReadingStatus
+    let currentPage: Int
+    /// The page count as it was when the record was opened. A catalogue correction later
+    /// must not move the finish line the reader has been counting towards.
+    let totalPagesSnapshot: Int
+    let startedAt: String?
+    let completedAt: String?
+    let updatedAt: String
+    let book: APIBook
+
+    /// The page count to measure against: the snapshot, unless it is missing.
+    var pageCount: Int {
+        totalPagesSnapshot > 0 ? totalPagesSnapshot : book.pageCount
+    }
+}
+
+struct APIPage<Item: Decodable & Sendable>: Decodable, Sendable {
+    let items: [Item]
+    let page: Int
+    let hasNextPage: Bool
+}
+
+/// The API sends timestamps with or without fractional seconds. One formatter handles
+/// only one of those, so both are kept.
+enum APITimestamp {
+    /// Formatters are read-only after this closure and `ISO8601DateFormatter` parses on
+    /// the calling thread, so sharing one is safe — the compiler cannot see that.
+    nonisolated(unsafe) private static let withFraction: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }()
+
+    nonisolated(unsafe) private static let plain = ISO8601DateFormatter()
+
+    static func parse(_ text: String?) -> Date? {
+        guard let text else { return nil }
+        return withFraction.date(from: text) ?? plain.date(from: text)
+    }
+}
+
+// MARK: - Requests
+
+private struct MutationRequest: Encodable {
+    let clientMutationId: String
+}
+
+private struct ProgressRequest: Encodable {
+    let page: Int
+    let clientMutationId: String
+}
+
+/// Both fields are optional on the wire, and omitting one leaves it alone. Sending
+/// `rating: nil` explicitly is how a reader takes a rating back off, so the encoder has
+/// to tell "absent" and "null" apart — which `encodeIfPresent` cannot.
+private struct UpdateUserBookRequest: Encodable {
+    let rating: Double??
+    let notes: [String]?
+    let clientMutationId: String
+
+    private enum CodingKeys: String, CodingKey {
+        case rating, notes, clientMutationId
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(clientMutationId, forKey: .clientMutationId)
+        try container.encodeIfPresent(notes, forKey: .notes)
+        if let rating {
+            try container.encode(rating, forKey: .rating)
+        }
+    }
+}
+
+private struct StartReadingRequest: Encodable {
+    /// `live` means the reader is starting the book now. `historical` is for a book they
+    /// finished before the app existed, which nothing here offers yet.
+    let entryMode = "live"
+    let clientMutationId: String
+}
+
+// MARK: - Service
+
+/// The reader's own books and their progress. Every call is bearer-only.
+///
+/// `clientMutationId` is a fresh UUID per attempt everywhere: the server answers a
+/// repeat with `409 IDEMPOTENCY_KEY_REUSED`, so reusing one turns a retry into an error.
+@MainActor
+final class UserBookService {
+    private let client: APIClient
+
+    init(client: APIClient) {
+        self.client = client
+    }
+
+    // MARK: Reading
+
+    /// Every book on the reader's shelf. Followed to the end of the pagination, because
+    /// a library is a set the reader expects to be whole — capped so a runaway
+    /// `hasNextPage` cannot spin forever.
+    func listUserBooks(pageLimit: Int = 10) async throws -> [APIUserBook] {
+        try await allPages(path: "v1/user-books", pageLimit: pageLimit)
+    }
+
+    /// Progress for every book that has been opened at least once. A book added and
+    /// never started has no record here, which is exactly how "not started" is stored.
+    func listReadingRecords(pageLimit: Int = 10) async throws -> [APIReadingRecord] {
+        try await allPages(path: "v1/reading-records", pageLimit: pageLimit)
+    }
+
+    func userBook(id: String) async throws -> APIUserBook {
+        try await client.get(
+            path: "v1/user-books/\(id)",
+            response: APIUserBook.self,
+            authenticated: true
+        ).value
+    }
+
+    private func allPages<Item: Decodable & Sendable>(
+        path: String,
+        pageLimit: Int
+    ) async throws -> [Item] {
+        var collected: [Item] = []
+        var page = 1
+
+        while page <= pageLimit {
+            let result: APIPage<Item> = try await client.get(
+                path: path,
+                query: [
+                    URLQueryItem(name: "page", value: String(page)),
+                    URLQueryItem(name: "limit", value: "100")
+                ],
+                response: APIPage<Item>.self,
+                authenticated: true
+            ).value
+
+            collected.append(contentsOf: result.items)
+            guard result.hasNextPage else { break }
+            page += 1
+        }
+
+        return collected
+    }
+
+    // MARK: Writing
+
+    /// The reader's own rating, 0…5. `nil` clears it.
+    func updateRating(userBookId: String, rating: Double?) async throws -> APIUserBook {
+        try await client.patch(
+            path: "v1/user-books/\(userBookId)",
+            body: UpdateUserBookRequest(
+                rating: .some(rating),
+                notes: nil,
+                clientMutationId: UUID().uuidString
+            ),
+            response: APIUserBook.self,
+            authenticated: true
+        ).value
+    }
+
+    /// Notes are stored as a whole array, so adding or deleting one means sending all of
+    /// them. The caller owns the list; this only puts it on the wire.
+    func updateNotes(userBookId: String, notes: [String]) async throws -> APIUserBook {
+        try await client.patch(
+            path: "v1/user-books/\(userBookId)",
+            body: UpdateUserBookRequest(
+                rating: nil,
+                notes: notes,
+                clientMutationId: UUID().uuidString
+            ),
+            response: APIUserBook.self,
+            authenticated: true
+        ).value
+    }
+
+    func removeFromLibrary(userBookId: String) async throws {
+        try await client.delete(
+            path: "v1/user-books/\(userBookId)",
+            body: MutationRequest(clientMutationId: UUID().uuidString),
+            authenticated: true
+        )
+    }
+
+    // MARK: Progress
+
+    /// Opens a reading record: the reader has started the book. There is no page on this
+    /// call — a new record starts at zero and moves with `setPage`.
+    func startReading(userBookId: String) async throws -> APIReadingRecord {
+        try await client.post(
+            path: "v1/user-books/\(userBookId)/reading-records",
+            body: StartReadingRequest(clientMutationId: UUID().uuidString),
+            response: APIReadingRecord.self,
+            authenticated: true
+        ).value
+    }
+
+    func setPage(recordId: String, page: Int) async throws -> APIReadingRecord {
+        try await client.post(
+            path: "v1/reading-records/\(recordId)/progress",
+            body: ProgressRequest(page: page, clientMutationId: UUID().uuidString),
+            response: APIReadingRecord.self,
+            authenticated: true
+        ).value
+    }
+
+    /// `complete`, `pause`, `resume` and `abandon` are the whole state machine, and the
+    /// server rejects an illegal move with `INVALID_READING_RECORD_TRANSITION` — which is
+    /// why the screen offers only the moves the current status allows.
+    func transition(recordId: String, to transition: ReadingTransition) async throws -> APIReadingRecord {
+        try await client.post(
+            path: "v1/reading-records/\(recordId)/\(transition.rawValue)",
+            body: MutationRequest(clientMutationId: UUID().uuidString),
+            response: APIReadingRecord.self,
+            authenticated: true
+        ).value
+    }
+}
+
+enum ReadingTransition: String, Sendable {
+    case complete
+    case pause
+    case resume
+    case abandon
+    /// Back to page zero, status reading. The reader is starting the book over.
+    case reset
+}

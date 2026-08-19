@@ -50,7 +50,7 @@ struct BookSearchItem: Identifiable, Equatable, Sendable, Decodable {
     }
 
     /// The API sends this as a number for its own rows and as a string for Google's.
-    struct Rating: Equatable, Sendable, Decodable {
+    struct Rating: Hashable, Sendable, Decodable {
         let value: Double
 
         init(from decoder: any Decoder) throws {
@@ -120,14 +120,15 @@ final class BookSearchService {
         ).value
     }
 
-    /// `200` means the reader already had it, `201` that it was just created. Neither is
-    /// a failure, so both return normally.
-    func addToLibrary(externalId: String, mutationID: String) async throws {
+    /// `200` means the reader already had it, `201` that it was just created. Both answer
+    /// with the user-book, which is what the shelf and the book screen need.
+    func addToLibrary(externalId: String, mutationID: String) async throws -> APIUserBook {
         try await client.post(
             path: "v1/user-books",
             body: AddUserBookRequest(externalId: externalId, clientMutationId: mutationID),
+            response: APIUserBook.self,
             authenticated: true
-        )
+        ).value
     }
 }
 
@@ -150,6 +151,9 @@ final class SearchViewModel {
     var addedIDs: Set<String> = []
     var addingID: String?
     var addErrorMessage: String?
+    /// The book the reader just added. The shell watches this and opens the book —
+    /// adding is a decision, and the screen that follows it is the book itself.
+    var addedBook: APIUserBook?
 
     @ObservationIgnored private var page = 1
     @ObservationIgnored private var hasNextPage = false
@@ -230,11 +234,12 @@ final class SearchViewModel {
             defer { addingID = nil }
             do {
                 // A fresh id per attempt: the server answers 409 to a repeated one.
-                try await service.addToLibrary(
+                let added = try await service.addToLibrary(
                     externalId: externalId,
                     mutationID: UUID().uuidString
                 )
                 addedIDs.insert(item.id)
+                addedBook = added
             } catch {
                 addErrorMessage = message(for: error, copy: copy)
             }

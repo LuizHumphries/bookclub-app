@@ -137,6 +137,21 @@ struct APIClient {
         )
     }
 
+    func patch<Body: Encodable, Response: Decodable>(
+        path: String,
+        body: Body,
+        response: Response.Type,
+        authenticated: Bool = false
+    ) async throws -> APIResponse<Response> {
+        try await send(
+            method: "PATCH",
+            path: path,
+            body: try JSONEncoder().encode(body),
+            response: response,
+            authenticated: authenticated
+        )
+    }
+
     func get<Response: Decodable>(
         path: String,
         query: [URLQueryItem] = [],

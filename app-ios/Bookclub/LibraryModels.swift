@@ -3,27 +3,61 @@ import Observation
 
 // MARK: - Presentation models
 //
-// What the screens draw. These are deliberately *not* the transport types: the API
-// returns UserBook, ReadingRecord and Club separately, and every screen here wants one
-// flattened thing. Mapping belongs in the store, not in a view.
+// What the screens draw. The API keeps a reader's copy of a book (rating, notes) apart
+// from their progress through it (status, page); every screen here wants one thing. The
+// join happens once, in the store, and `LibraryBook` is the result.
 
 struct BookSummary: Identifiable, Hashable, Sendable {
     let id: String
     let title: String
     let author: String
-    /// Google Books supplies these. Nil until a book is searched for, and nil forever
-    /// for a book Google has no art for — `BookclubCover` typesets a fallback.
+    /// Google Books supplies these. Nil forever for a book Google has no art for —
+    /// `BookclubCover` typesets a fallback.
     let coverURL: URL?
     let pageCount: Int?
+
+    init(id: String, title: String, author: String, coverURL: URL?, pageCount: Int?) {
+        self.id = id
+        self.title = title
+        self.author = author
+        self.coverURL = coverURL
+        self.pageCount = pageCount
+    }
+
+    init(_ book: APIBook) {
+        self.init(
+            id: book.id,
+            title: book.title,
+            author: book.authorLine,
+            coverURL: book.coverURL,
+            pageCount: book.pageCount > 0 ? book.pageCount : nil
+        )
+    }
 }
 
-/// A book being read right now, with the page the reader stopped on.
-struct ActiveReading: Identifiable, Hashable, Sendable {
-    let id: String
-    let book: BookSummary
-    let currentPage: Int
-    let pageCount: Int
-    let lastReadAt: Date?
+/// One book on the reader's shelf, with whatever progress it has.
+///
+/// `record` is nil for a book that was added and never opened. That is a real state, not
+/// missing data: the API only creates a reading record when the reader starts reading.
+struct LibraryBook: Identifiable, Hashable, Sendable {
+    var userBook: APIUserBook
+    var record: APIReadingRecord?
+
+    var id: String { userBook.id }
+    var book: APIBook { userBook.book }
+    var title: String { book.title }
+    var author: String { book.authorLine }
+    var coverURL: URL? { book.coverURL }
+    var rating: Double? { userBook.rating }
+    var notes: [String] { userBook.notes }
+
+    /// The record's snapshot wins: a catalogue correction must not move the finish line
+    /// out from under a reader who has been counting towards it.
+    var pageCount: Int { record?.pageCount ?? book.pageCount }
+    var currentPage: Int { record?.currentPage ?? 0 }
+    var status: ReadingStatus? { record?.status }
+    var hasStarted: Bool { record != nil }
+    var isFinished: Bool { record?.status == .completed }
 
     /// Clamped, because a corrected page count can leave a record past its own end.
     var fraction: Double {
@@ -32,6 +66,21 @@ struct ActiveReading: Identifiable, Hashable, Sendable {
     }
 
     var pagesLeft: Int { max(0, pageCount - currentPage) }
+
+    /// When this book last moved, for ordering the shelf. Progress is newer news than
+    /// the copy itself, so the record wins when there is one.
+    var lastActivity: Date? {
+        APITimestamp.parse(record?.updatedAt) ?? APITimestamp.parse(userBook.updatedAt)
+    }
+
+    /// Ready to be picked up: reading, paused, or never opened. Finished and abandoned
+    /// books are done — Home does not offer them back.
+    var isOpen: Bool {
+        switch status {
+        case .none, .reading, .paused, .unknown: true
+        case .completed, .abandoned: false
+        }
+    }
 }
 
 /// Where a club is in the book it is reading together.
@@ -69,37 +118,47 @@ enum LibraryFilter: String, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
 }
 
-struct LibraryEntry: Identifiable, Hashable, Sendable {
-    let id: String
-    let book: BookSummary
-    let isFinished: Bool
-    /// Nil for a book in the library that was never opened.
-    let progress: Double?
-}
-
 // MARK: - Store
 
 /// The single seam between the product screens and the API.
 ///
-/// Every list starts empty and stays empty: `listUserBooks`, `listReadingRecords` and
-/// `listClubs` are not called yet. When they are, they land here and no view changes —
-/// each screen already draws both the populated and the empty case.
+/// Books are loaded from two endpoints and joined by `userBookId`. Mutations go through
+/// here too, and each one writes the server's answer back into `books` — so a page bump
+/// on the book screen moves the Home card and the shelf without either of them
+/// refetching.
+///
+/// Clubs are still sample-only: no club endpoint is called yet.
 @MainActor
 @Observable
 final class LibraryStore {
-    var activeReading: ActiveReading?
+    var books: [LibraryBook] = []
     var clubs: [ClubSummary] = []
-    var library: [LibraryEntry] = []
     var isLoading = false
+    /// Set when a load fails, so the shelf can say so instead of looking empty.
+    var loadFailed = false
+
+    private let service: UserBookService?
+    private var hasLoaded = false
 
     init(
-        activeReading: ActiveReading? = nil,
-        clubs: [ClubSummary] = [],
-        library: [LibraryEntry] = []
+        service: UserBookService? = nil,
+        books: [LibraryBook] = [],
+        clubs: [ClubSummary] = []
     ) {
-        self.activeReading = activeReading
+        self.service = service
+        self.books = books
         self.clubs = clubs
-        self.library = library
+    }
+
+    // MARK: Reading the shelf
+
+    /// The book Home offers to continue: the one most recently touched that is still
+    /// open. A book added a minute ago and never started counts — it is the likeliest
+    /// thing the reader came back for.
+    var activeReading: LibraryBook? {
+        books.first { $0.status == .reading }
+            ?? books.first { $0.status == .paused }
+            ?? books.first { !$0.hasStarted }
     }
 
     /// The club whose book the reader is behind on, else the first one. Home shows one
@@ -108,18 +167,162 @@ final class LibraryStore {
         clubs.first { $0.reading?.isOnPace == false } ?? clubs.first
     }
 
-    func entries(for filter: LibraryFilter) -> [LibraryEntry] {
+    func entries(for filter: LibraryFilter) -> [LibraryBook] {
         switch filter {
-        case .all: return library
-        case .reading: return library.filter { !$0.isFinished }
-        case .finished: return library.filter(\.isFinished)
+        case .all: books
+        case .reading: books.filter { !$0.isFinished }
+        case .finished: books.filter(\.isFinished)
         }
     }
 
-    #if DEBUG
+    func book(id: String) -> LibraryBook? {
+        books.first { $0.id == id }
+    }
+
+    // MARK: Loading
+
+    /// Loads once per session. Screens can call this in `.task` without coordinating.
+    func loadIfNeeded() async {
+        guard !hasLoaded else { return }
+        await reload()
+    }
+
+    func reload() async {
+        guard let service else { return }
+        isLoading = true
+
+        do {
+            // Two independent GETs — no reason to wait for one before starting the other.
+            async let userBooks = service.listUserBooks()
+            async let records = service.listReadingRecords()
+            books = Self.join(userBooks: try await userBooks, records: try await records)
+            loadFailed = false
+            hasLoaded = true
+        } catch is CancellationError {
+            // Leaving the screen is not a failure.
+        } catch {
+            loadFailed = true
+        }
+
+        isLoading = false
+    }
+
+    /// One record per user-book: the newest, so a reread supersedes the pass before it.
+    private static func join(
+        userBooks: [APIUserBook],
+        records: [APIReadingRecord]
+    ) -> [LibraryBook] {
+        var newest: [String: APIReadingRecord] = [:]
+        for record in records {
+            guard let existing = newest[record.userBookId] else {
+                newest[record.userBookId] = record
+                continue
+            }
+            let candidate = APITimestamp.parse(record.updatedAt) ?? .distantPast
+            let incumbent = APITimestamp.parse(existing.updatedAt) ?? .distantPast
+            if candidate > incumbent { newest[record.userBookId] = record }
+        }
+
+        return userBooks
+            .map { LibraryBook(userBook: $0, record: newest[$0.id]) }
+            .sorted { ($0.lastActivity ?? .distantPast) > ($1.lastActivity ?? .distantPast) }
+    }
+
+    // MARK: Writing
+
+    /// Puts a freshly added book at the top of the shelf and hands it back, so the
+    /// caller can open it. Adding is the one mutation that happens elsewhere — Search
+    /// owns `POST /v1/user-books` — and this is where the result lands.
+    @discardableResult
+    func insert(_ userBook: APIUserBook) -> LibraryBook {
+        let entry = LibraryBook(userBook: userBook, record: nil)
+        if let index = books.firstIndex(where: { $0.id == entry.id }) {
+            books[index].userBook = userBook
+            return books[index]
+        }
+        books.insert(entry, at: 0)
+        return entry
+    }
+
+    /// Starts the book if it was never opened, then moves it to `page`. The two-step is
+    /// the API's shape: a page belongs to a reading record, and an unopened book has none.
+    @discardableResult
+    func setPage(_ page: Int, for id: String) async throws -> LibraryBook? {
+        guard let service, let entry = book(id: id) else { return nil }
+        let record: APIReadingRecord
+        if let existing = entry.record {
+            record = existing
+        } else {
+            record = try await service.startReading(userBookId: id)
+        }
+        return apply(record: try await service.setPage(recordId: record.id, page: page))
+    }
+
+    @discardableResult
+    func startReading(id: String) async throws -> LibraryBook? {
+        guard let service, let entry = book(id: id) else { return nil }
+        if let record = entry.record, record.status == .paused {
+            return apply(record: try await service.transition(recordId: record.id, to: .resume))
+        }
+        guard entry.record == nil else { return entry }
+        return apply(record: try await service.startReading(userBookId: id))
+    }
+
+    @discardableResult
+    func transition(id: String, to transition: ReadingTransition) async throws -> LibraryBook? {
+        guard let service, let record = book(id: id)?.record else { return nil }
+        return apply(record: try await service.transition(recordId: record.id, to: transition))
+    }
+
+    @discardableResult
+    func setRating(_ rating: Double?, for id: String) async throws -> LibraryBook? {
+        guard let service else { return nil }
+        return apply(userBook: try await service.updateRating(userBookId: id, rating: rating))
+    }
+
+    @discardableResult
+    func setNotes(_ notes: [String], for id: String) async throws -> LibraryBook? {
+        guard let service else { return nil }
+        return apply(userBook: try await service.updateNotes(userBookId: id, notes: notes))
+    }
+
+    func remove(id: String) async throws {
+        guard let service else { return }
+        try await service.removeFromLibrary(userBookId: id)
+        books.removeAll { $0.id == id }
+    }
+
+    /// The server's answer is the truth. Nothing here is optimistic: a page that did not
+    /// land must not look like it did.
+    @discardableResult
+    private func apply(record: APIReadingRecord) -> LibraryBook? {
+        guard let index = books.firstIndex(where: { $0.id == record.userBookId }) else {
+            return nil
+        }
+        books[index].record = record
+        promote(index)
+        return books.first { $0.id == record.userBookId }
+    }
+
+    @discardableResult
+    private func apply(userBook: APIUserBook) -> LibraryBook? {
+        guard let index = books.firstIndex(where: { $0.id == userBook.id }) else { return nil }
+        books[index].userBook = userBook
+        return books[index]
+    }
+
+    /// Touching a book makes it the most recent one. Re-sorting the whole shelf would
+    /// reorder rows the reader is looking at.
+    private func promote(_ index: Int) {
+        guard index > 0 else { return }
+        books.insert(books.remove(at: index), at: 0)
+    }
+}
+
+#if DEBUG
+extension LibraryStore {
     /// Sample content for design work. Launch with `BOOKCLUB_SAMPLE_DATA=1` to render
-    /// the populated states — the only way to review them before the endpoints are
-    /// wired. Compiled out of release entirely.
+    /// the populated states without a signed-in session. Compiled out of release.
     static var launchOverride: LibraryStore? {
         guard ProcessInfo.processInfo.environment["BOOKCLUB_SAMPLE_DATA"] == "1" else {
             return nil
@@ -128,40 +331,82 @@ final class LibraryStore {
     }
 
     static var sample: LibraryStore {
-        // Only one cover URL, and one that was checked by eye: the rest fall back to the
-        // typeset cover, which is what every book shows until search supplies art.
-        let orgulho = BookSummary(
-            id: "1", title: "Orgulho e preconceito", author: "Jane Austen",
-            coverURL: URL(string: "https://books.google.com/books/content"
-                + "?printsec=frontcover&img=1&zoom=3&id=s1gVAAAAYAAJ"),
-            pageCount: 424
+        // One real cover URL, checked by eye. The rest fall back to the typeset cover,
+        // which is what a book with no art shows anyway.
+        let orgulho = debugBook(
+            id: "b1", title: "Orgulho e preconceito", author: "Jane Austen", pages: 424,
+            cover: "https://books.google.com/books/content"
+                + "?printsec=frontcover&img=1&zoom=3&id=s1gVAAAAYAAJ"
         )
-        let dorian = BookSummary(
-            id: "2", title: "O retrato de Dorian Gray", author: "Oscar Wilde",
-            coverURL: nil, pageCount: 288
+        let dorian = debugBook(
+            id: "b2", title: "O retrato de Dorian Gray", author: "Oscar Wilde", pages: 288
         )
-        let frankenstein = BookSummary(
-            id: "3", title: "Frankenstein", author: "Mary Shelley",
-            coverURL: nil, pageCount: 280
+        let frankenstein = debugBook(
+            id: "b3", title: "Frankenstein", author: "Mary Shelley", pages: 280
         )
+        let bailarina = debugBook(
+            id: "b4", title: "A bailarina e o mar", author: "Clarice Lispector", pages: 192
+        )
+
         return LibraryStore(
-            activeReading: ActiveReading(
-                id: "r1", book: orgulho, currentPage: 132, pageCount: 424,
-                lastReadAt: Date(timeIntervalSinceReferenceDate: 782_000_000)
-            ),
+            books: [
+                debugEntry(
+                    id: "u1", book: orgulho, page: 132, status: .reading, rating: 4,
+                    notes: ["Elizabeth diz o que pensa e isso muda tudo.", "Cap. 34 relido duas vezes."]
+                ),
+                debugEntry(id: "u2", book: dorian, page: 96, status: .reading),
+                debugEntry(id: "u3", book: frankenstein, page: 280, status: .completed, rating: 5),
+                debugEntry(id: "u4", book: bailarina, page: 0, status: nil)
+            ],
             clubs: [
                 ClubSummary(
                     id: "c1", name: "Clássicos às quintas", memberCount: 7, isOwner: true,
-                    reading: ClubReading(book: dorian, targetPage: 180, readerPage: 96)
+                    reading: ClubReading(book: BookSummary(dorian), targetPage: 180, readerPage: 96)
                 ),
                 ClubSummary(id: "c2", name: "Turma da tarde", memberCount: 4, isOwner: false, reading: nil)
-            ],
-            library: [
-                LibraryEntry(id: "l1", book: orgulho, isFinished: false, progress: 132.0 / 424),
-                LibraryEntry(id: "l2", book: dorian, isFinished: false, progress: 96.0 / 288),
-                LibraryEntry(id: "l3", book: frankenstein, isFinished: true, progress: 1)
             ]
         )
     }
-    #endif
+
+    private static let debugTimestamp = "2026-08-16T19:30:00Z"
+
+    private static func debugBook(
+        id: String,
+        title: String,
+        author: String,
+        pages: Int,
+        cover: String? = nil
+    ) -> APIBook {
+        APIBook(
+            id: id, source: "google_books", externalId: id, title: title, subtitle: nil,
+            description: nil, authors: [author], pageCount: pages, publisher: "Companhia",
+            publishedDate: "1913", mainCategory: nil, categories: [], coverImageUrl: cover,
+            language: "pt", averageRating: nil, ratingsCount: nil
+        )
+    }
+
+    private static func debugEntry(
+        id: String,
+        book: APIBook,
+        page: Int,
+        status: ReadingStatus?,
+        rating: Double? = nil,
+        notes: [String] = []
+    ) -> LibraryBook {
+        LibraryBook(
+            userBook: APIUserBook(
+                id: id, origin: "personal", rating: rating, notes: notes,
+                createdAt: debugTimestamp, updatedAt: debugTimestamp, book: book
+            ),
+            record: status.map { status in
+                APIReadingRecord(
+                    id: "r-" + id, userBookId: id, status: status, currentPage: page,
+                    totalPagesSnapshot: book.pageCount, startedAt: debugTimestamp,
+                    completedAt: status == .completed ? debugTimestamp : nil,
+                    updatedAt: debugTimestamp, book: book
+                )
+            }
+        )
+    }
 }
+#endif

@@ -147,6 +147,7 @@ private struct ProfileGroup: View {
     let model: AccountTabViewModel
 
     @Environment(AppSettings.self) private var settings
+    @Environment(BookclubToastCenter.self) private var toasts
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var photoErrorMessage: String?
 
@@ -165,6 +166,7 @@ private struct ProfileGroup: View {
                         Button {
                             photoErrorMessage = nil
                             settings.clearProfileImage()
+                            toasts.show(copy.savedToast)
                         } label: {
                             Text(copy.photoRemove)
                                 .bookclubText(.labelBold)
@@ -227,6 +229,7 @@ private struct ProfileGroup: View {
             }
             try settings.setProfileImage(data)
             photoErrorMessage = nil
+            toasts.show(copy.savedToast)
         } catch {
             photoErrorMessage = copy.photoFailed
         }

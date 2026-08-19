@@ -1,0 +1,541 @@
+import SwiftUI
+
+/// One book, as the reader owns it: the cover at size, where they are in it, what they
+/// gave it and what they wrote about it.
+///
+/// Everything writable here is writable at the API: `rating` and `notes` are a PATCH on
+/// the user-book, the page and the status are POSTs on the reading record. The screen
+/// offers only the moves the current status allows, because the server rejects the rest.
+struct UserBookView: View {
+    let bookID: String
+    let store: LibraryStore
+    var namespace: Namespace.ID?
+
+    @Environment(AppSettings.self) private var settings
+    @Environment(BookclubToastCenter.self) private var toasts
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var isEditingPage = false
+    @State private var isConfirmingRemove = false
+    @State private var draftNote = ""
+    @State private var errorMessage: String?
+    @State private var isWorking = false
+
+    private var copy: BookclubCopy {
+        BookclubCopy(language: settings.language)
+    }
+
+    private var entry: LibraryBook? { store.book(id: bookID) }
+
+    var body: some View {
+        Group {
+            if let entry {
+                content(entry)
+            } else {
+                BookclubPage(showsPattern: false) {
+                    BookclubNotice(text: copy.bookLoadFailed, isError: true)
+                }
+            }
+        }
+        .toolbar(.hidden, for: .navigationBar)
+        .sheet(isPresented: $isEditingPage) {
+            if let entry {
+                BookPageSheet(entry: entry, copy: copy) { page, finish in
+                    await save(page: page, finishing: finish)
+                }
+                .presentationDetents([.height(420)])
+                .presentationDragIndicator(.visible)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func content(_ entry: LibraryBook) -> some View {
+        BookclubPage(topPadding: BookclubSpace.stackSm, showsPattern: false) {
+            header(entry)
+                .bookclubEntrance(0)
+
+            progressPanel(entry)
+                .bookclubEntrance(1)
+
+            ratingSection(entry)
+                .bookclubEntrance(2)
+
+            notesSection(entry)
+                .bookclubEntrance(3)
+
+            if let errorMessage {
+                BookclubNotice(text: errorMessage, isError: true)
+            }
+        }
+    }
+
+    // MARK: Header
+
+    @ViewBuilder
+    private func header(_ entry: LibraryBook) -> some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            HStack(spacing: 0) {
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(BookclubColor.onSurface)
+                        .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(BookclubPressStyle(scale: 0.9))
+                .accessibilityLabel(copy.backAction)
+
+                Spacer(minLength: 0)
+
+                Menu {
+                    ForEach(moves(for: entry), id: \.self) { move in
+                        Button(label(for: move)) {
+                            run(confirming: true) { try await store.transition(id: bookID, to: move) }
+                        }
+                    }
+
+                    Button(copy.bookRemove, role: .destructive) { isConfirmingRemove = true }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(BookclubColor.onSurface)
+                        .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(copy.bookMoreActions)
+            }
+            // The two glyphs are 44pt targets around 17pt marks; pulling the row out by
+            // the difference lands the marks on the page margin instead of inside it.
+            .padding(.horizontal, -13)
+
+            HStack(alignment: .top, spacing: BookclubSpace.stackMd) {
+                coverArt(entry)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(entry.title)
+                        .bookclubText(.headlineMd)
+                        .foregroundStyle(BookclubColor.onSurface)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text(entry.author)
+                        .bookclubText(.bodyMd)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if !entry.book.publisher.isEmpty {
+                        Text(entry.book.publisher)
+                            .bookclubText(.labelSm)
+                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+                            .padding(.top, 2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    HStack(spacing: BookclubSpace.s1) {
+                        statusPill(entry)
+
+                        if let category = category(entry) {
+                            categoryBadge(category)
+                        }
+                    }
+                    .padding(.top, BookclubSpace.s1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .confirmationDialog(
+            copy.bookRemoveTitle,
+            isPresented: $isConfirmingRemove,
+            titleVisibility: .visible
+        ) {
+            Button(copy.bookRemoveConfirm, role: .destructive) {
+                run {
+                    try await store.remove(id: bookID)
+                    dismiss()
+                }
+            }
+            Button(copy.bookCancel, role: .cancel) {}
+        } message: {
+            Text(copy.bookRemoveBody)
+        }
+    }
+
+    @ViewBuilder
+    private func coverArt(_ entry: LibraryBook) -> some View {
+        let cover = BookclubCover(title: entry.title, url: entry.coverURL, size: .lg)
+
+        if let namespace {
+            cover.bookclubZoomSource(id: entry.id, in: namespace)
+        } else {
+            cover
+        }
+    }
+
+    private func category(_ entry: LibraryBook) -> String? {
+        let name = entry.book.mainCategory ?? entry.book.categories.first
+        guard let name, !name.isEmpty else { return nil }
+        // Google hands these over as a path — "Fiction / Fantasy / Epic". The leaf is the
+        // part that says something, and it is the only part that fits on one badge.
+        let leaf = name.split(separator: "/").last.map { $0.trimmingCharacters(in: .whitespaces) }
+        return (leaf?.isEmpty == false ? leaf : name)
+    }
+
+    /// Outlined and square-cornered against the status pill's filled capsule. What the
+    /// book *is* and where the reader *is in it* are different kinds of fact, and two
+    /// capsules side by side would read as one row of the same thing.
+    private func categoryBadge(_ name: String) -> some View {
+        Text(name)
+            .bookclubText(.labelSm)
+            .foregroundStyle(BookclubColor.onSurfaceVariant)
+            .lineLimit(1)
+            .padding(.horizontal, 8)
+            .frame(height: 26)
+            .overlay(
+                RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
+                    .stroke(BookclubColor.outlineVariant, lineWidth: BookclubRadius.hairline)
+            )
+    }
+
+    @ViewBuilder
+    private func statusPill(_ entry: LibraryBook) -> some View {
+        let mint = entry.status == .reading || entry.status == .completed
+
+        Text(statusLabel(entry))
+            .bookclubText(.labelSm)
+            .foregroundStyle(mint ? BookclubColor.tertiary : BookclubColor.onSurfaceVariant)
+            .padding(.horizontal, 10)
+            .frame(height: 26)
+            .background(mint ? BookclubColor.tertiaryTint10 : BookclubColor.surfaceContainerHigh)
+            .clipShape(Capsule())
+    }
+
+    private func statusLabel(_ entry: LibraryBook) -> String {
+        switch entry.status {
+        case .reading: copy.bookStatusReading
+        case .paused: copy.bookStatusPaused
+        case .completed: copy.bookStatusFinished
+        case .abandoned: copy.bookStatusAbandoned
+        case .none, .unknown: copy.bookStatusNotStarted
+        }
+    }
+
+    // MARK: Progress
+
+    /// The dial and the sentence beside it. Mint, full width, and the only thing on the
+    /// screen that is a call to action — so the whole panel takes the tap, not the circle.
+    ///
+    /// The dial carries the progress on its own. A bar under it drew the same fraction a
+    /// second time, which read as two different measurements of one book.
+    @ViewBuilder
+    private func progressPanel(_ entry: LibraryBook) -> some View {
+        Button {
+            isEditingPage = true
+        } label: {
+            BookclubCard(padding: BookclubSpace.cardPadding, fill: BookclubColor.tertiaryTint10) {
+                HStack(spacing: BookclubSpace.gutter) {
+                    BookclubReadingDial(
+                        page: entry.hasStarted ? entry.currentPage : nil,
+                        pageCount: entry.pageCount,
+                        label: copy.bookUpdatePrompt
+                    )
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(entry.hasStarted ? copy.bookUpdatePrompt : copy.bookStartPrompt)
+                            .bookclubText(.headlineSm)
+                            .foregroundStyle(BookclubColor.onSurface)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        if entry.hasStarted {
+                            Text(copy.homePageOf(entry.currentPage, entry.pageCount))
+                                .bookclubText(.bodyMd)
+                                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                .monospacedDigit()
+                                .contentTransition(.numericText(value: Double(entry.currentPage)))
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(BookclubColor.tertiary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .buttonStyle(BookclubPressStyle())
+        .opacity(isWorking ? 0.6 : 1)
+        .animation(BookclubMotion.standard, value: isWorking)
+    }
+
+    /// Only the moves the server accepts from here. A finished book can be started over;
+    /// an abandoned one can be picked back up.
+    private func moves(for entry: LibraryBook) -> [ReadingTransition] {
+        switch entry.status {
+        case .reading: [.pause, .complete, .abandon]
+        case .paused: [.resume, .complete, .abandon]
+        case .completed: [.reset]
+        case .abandoned: [.resume, .reset]
+        case .none, .unknown: []
+        }
+    }
+
+    private func label(for move: ReadingTransition) -> String {
+        switch move {
+        case .complete: copy.bookFinishAction
+        case .pause: copy.bookPause
+        case .resume: copy.bookResume
+        case .abandon: copy.bookAbandon
+        case .reset: copy.bookRestart
+        }
+    }
+
+    // MARK: Rating
+
+    @ViewBuilder
+    private func ratingSection(_ entry: LibraryBook) -> some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            BookclubSectionHeader(title: copy.bookRatingTitle)
+
+            BookclubRatingStars(rating: entry.rating) { value in
+                run(confirming: true) { try await store.setRating(value, for: bookID) }
+            }
+        }
+    }
+
+    // MARK: Notes
+
+    @ViewBuilder
+    private func notesSection(_ entry: LibraryBook) -> some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            BookclubSectionHeader(title: copy.bookNotesTitle)
+
+            BookclubCard(padding: BookclubSpace.cardPadding) {
+                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    if entry.notes.isEmpty {
+                        Text(copy.bookNotesEmpty)
+                            .bookclubText(.bodyMd)
+                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        ForEach(Array(entry.notes.enumerated()), id: \.offset) { index, note in
+                            noteRow(note, index: index, in: entry)
+
+                            if index < entry.notes.count - 1 {
+                                Rectangle()
+                                    .fill(BookclubColor.outlineVariant)
+                                    .frame(height: BookclubRadius.hairline)
+                            }
+                        }
+                    }
+
+                    HStack(spacing: BookclubSpace.stackSm) {
+                        TextField(copy.bookNotePlaceholder, text: $draftNote, axis: .vertical)
+                            .bookclubText(.bodyMd)
+                            .foregroundStyle(BookclubColor.onSurface)
+                            .lineLimit(1...4)
+                            .submitLabel(.done)
+
+                        let ready = !trimmedDraft.isEmpty
+
+                        Button {
+                            addNote(to: entry)
+                        } label: {
+                            // Waiting for text, the button goes neutral rather than faint:
+                            // cobalt at a low opacity turns violet over the card.
+                            Image(systemName: "arrow.up")
+                                .font(.system(size: 15, weight: .bold))
+                                .foregroundStyle(ready ? BookclubColor.onPrimary : BookclubColor.onSurfaceVariant)
+                                .frame(width: 36, height: 36)
+                                .background(ready ? BookclubColor.primary : BookclubColor.surfaceContainerHigh)
+                                .clipShape(Circle())
+                                .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(BookclubPressStyle(scale: 0.9))
+                        .disabled(!ready)
+                        .animation(BookclubMotion.standard, value: ready)
+                        .accessibilityLabel(copy.bookAddNote)
+                    }
+                    .padding(.top, entry.notes.isEmpty ? 0 : 4)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func noteRow(_ note: String, index: Int, in entry: LibraryBook) -> some View {
+        HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
+            Text(note)
+                .bookclubText(.bodyMd)
+                .foregroundStyle(BookclubColor.onSurface)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Button {
+                var notes = entry.notes
+                notes.remove(at: index)
+                run { try await store.setNotes(notes, for: bookID) }
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .frame(width: 32, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(BookclubPressStyle(scale: 0.9))
+            .accessibilityLabel(copy.bookDeleteNote)
+        }
+    }
+
+    private var trimmedDraft: String {
+        draftNote.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func addNote(to entry: LibraryBook) {
+        let note = trimmedDraft
+        guard !note.isEmpty else { return }
+        draftNote = ""
+        run { try await store.setNotes(entry.notes + [note], for: bookID) }
+    }
+
+    // MARK: Writing
+
+    private func save(page: Int, finishing: Bool) async {
+        errorMessage = nil
+        do {
+            try await store.setPage(page, for: bookID)
+            if finishing {
+                try await store.transition(id: bookID, to: .complete)
+            }
+            toasts.show(copy.savedToast)
+        } catch {
+            errorMessage = copy.bookUpdateFailed
+        }
+    }
+
+    /// Every mutation on this screen fails the same way: nothing changed, and the reader
+    /// is told to try again. The store already holds the server's answer on success — a
+    /// star fills, a note appears — so only the moves that leave no trace say so.
+    private func run(confirming: Bool = false, _ work: @escaping () async throws -> Void) {
+        errorMessage = nil
+        isWorking = true
+
+        Task {
+            defer { isWorking = false }
+            do {
+                try await work()
+                if confirming { toasts.show(copy.savedToast) }
+            } catch {
+                errorMessage = copy.bookUpdateFailed
+            }
+        }
+    }
+}
+
+// MARK: - Page sheet
+
+/// Where the page actually gets set. A number the size of a headline, a track wide
+/// enough to drag with a thumb, and three jumps for the common case — a reader who read
+/// a chapter, not a reader who wants a keypad.
+///
+/// Home presents this too: updating a page is the one thing worth doing without first
+/// going somewhere to do it.
+struct BookPageSheet: View {
+    let entry: LibraryBook
+    let copy: BookclubCopy
+    let onSave: (Int, Bool) async -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var page: Double
+    @State private var isSaving = false
+
+    init(entry: LibraryBook, copy: BookclubCopy, onSave: @escaping (Int, Bool) async -> Void) {
+        self.entry = entry
+        self.copy = copy
+        self.onSave = onSave
+        _page = State(initialValue: Double(entry.currentPage))
+    }
+
+    private var pageCount: Double { Double(max(entry.pageCount, 1)) }
+    private var current: Int { Int(page.rounded()) }
+    private var fraction: Double { min(1, max(0, page / pageCount)) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.hasStarted ? copy.bookUpdatePrompt : copy.bookStartPrompt)
+                    .bookclubText(.headlineSm)
+                    .foregroundStyle(BookclubColor.onSurface)
+
+                Text(entry.title)
+                    .bookclubText(.labelSm)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .lineLimit(1)
+            }
+
+            HStack(alignment: .lastTextBaseline, spacing: BookclubSpace.s1) {
+                Text(current.formatted())
+                    .bookclubText(.displayLg)
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: page))
+                    .foregroundStyle(BookclubColor.onSurface)
+
+                Text("/ \(entry.pageCount.formatted())")
+                    .bookclubText(.bodyMd)
+                    .monospacedDigit()
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+            }
+            .animation(BookclubMotion.spring, value: current)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(copy.bookPageField(entry.pageCount))
+            .accessibilityValue(current.formatted())
+
+            Slider(value: $page, in: 0...pageCount, step: 1)
+                .tint(BookclubColor.tertiary)
+                .sensoryFeedback(.selection, trigger: current)
+
+            HStack(spacing: BookclubSpace.s1) {
+                ForEach([5, 10, 25], id: \.self) { jump in
+                    Button("+\(jump)") {
+                        page = min(pageCount, page + Double(jump))
+                    }
+                    .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .sm, fullWidth: false))
+                }
+
+                Spacer(minLength: 0)
+
+                Button(copy.bookFinishAction) {
+                    save(page: entry.pageCount, finishing: true)
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                .disabled(entry.isFinished)
+            }
+
+            Spacer(minLength: 0)
+
+            Button(isSaving ? copy.sendingValue : copy.bookSavePage) {
+                save(page: current, finishing: false)
+            }
+            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg, fullWidth: true))
+            .disabled(isSaving)
+        }
+        .padding(BookclubSpace.containerMargin)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(BookclubColor.surface)
+    }
+
+    private func save(page target: Int, finishing: Bool) {
+        guard !isSaving else { return }
+        isSaving = true
+
+        Task {
+            await onSave(target, finishing)
+            isSaving = false
+            dismiss()
+        }
+    }
+}

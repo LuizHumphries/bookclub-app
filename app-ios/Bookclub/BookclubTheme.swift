@@ -26,31 +26,31 @@ extension Color {
     }
 }
 
-/// `design-system/foundations.md` — Colour.
+/// `design-system/foundations.md` — Colour. Both columns, hex for hex: that file is
+/// canonical, and a platform that disagrees with it is the defect.
 ///
-/// The light column is the token file, hex for hex. The dark column is a Bookclub
-/// addition — the design system has no dark theme (`readme.md`, "Gaps"), and the
-/// deviation is recorded in `design-system/platforms/ios.md`. Brand hues keep their
-/// identity and gain lightness so they clear 4.5:1 on a dark surface; the fixed
-/// roles stay literally fixed, as Material 3 intends.
+/// Only the roles it names are mirrored here. `onTertiary`, `tertiaryContainer`,
+/// `surfaceContainerLow`, `surfaceContainer` and `outline` are the ramp this app needed
+/// and the file does not carry; they are the one place to look when a colour is absent
+/// from foundations.
 enum BookclubColor {
     // Semantic roles
     static let primary = Color.bookclub(light: 0x2447e0, dark: 0xb3c5ff)   // Electric Cobalt
-    static let onPrimary = Color.bookclub(light: 0xffffff, dark: 0x002a77)
-    static let primaryContainer = Color.bookclub(light: 0x3f63ff, dark: 0x3f63ff)
-    static let primaryFixed = Color.bookclub(light: 0xdde3ff, dark: 0xdde3ff)
-    static let onPrimaryFixedVariant = Color.bookclub(light: 0x1636b8, dark: 0x1636b8)
+    static let onPrimary = Color.bookclub(light: 0xffffff, dark: 0x00256e)
+    static let primaryContainer = Color.bookclub(light: 0x3f63ff, dark: 0x0d3392)
+    static let primaryFixed = Color.bookclub(light: 0xdde1ff, dark: 0x28324a)
+    static let onPrimaryFixedVariant = Color.bookclub(light: 0x0a2bb3, dark: 0xc8d3ff)
 
     static let secondary = Color.bookclub(light: 0xa53b22, dark: 0xffb59f)  // Sunset Orange
-    static let secondaryContainer = Color.bookclub(light: 0xfe7d5e, dark: 0xfe7d5e)
+    static let secondaryContainer = Color.bookclub(light: 0xfe7d5e, dark: 0x7a2c14)
 
-    static let tertiary = Color.bookclub(light: 0x00685c, dark: 0x55dbc7)   // Neon Mint
+    static let tertiary = Color.bookclub(light: 0x00685c, dark: 0x62fae3)   // Neon Mint
     static let onTertiary = Color.bookclub(light: 0xffffff, dark: 0x003731)
     static let tertiaryContainer = Color.bookclub(light: 0x008375, dark: 0x008375)
 
     static let error = Color.bookclub(light: 0xba1a1a, dark: 0xffb4ab)
-    static let errorContainer = Color.bookclub(light: 0xffdad6, dark: 0x93000a)
-    static let onErrorContainer = Color.bookclub(light: 0x93000a, dark: 0xffdad6)
+    static let errorContainer = Color.bookclub(light: 0xffdad6, dark: 0x5c0f0c)
+    static let onErrorContainer = Color.bookclub(light: 0x410002, dark: 0xffdad6)
 
     // Surfaces
     //
@@ -62,10 +62,10 @@ enum BookclubColor {
     static let surfaceContainerLowest = Color.bookclub(light: 0xffffff, dark: 0x1c1f21)
     static let surfaceContainerLow = Color.bookclub(light: 0xf3f4f5, dark: 0x17191b)
     static let surfaceContainer = Color.bookclub(light: 0xedeeef, dark: 0x212426)
-    static let surfaceContainerHigh = Color.bookclub(light: 0xe7e8e9, dark: 0x2b2e30)
+    static let surfaceContainerHigh = Color.bookclub(light: 0xe1e3e4, dark: 0x2b2f31)
 
     static let onSurface = Color.bookclub(light: 0x191c1d, dark: 0xe3e2e6)
-    static let onSurfaceVariant = Color.bookclub(light: 0x414755, dark: 0xc3c7d4)
+    static let onSurfaceVariant = Color.bookclub(light: 0x414755, dark: 0xc3c7cf)
     static let outline = Color.bookclub(light: 0x757a8a, dark: 0x8d91a0)
     static let outlineVariant = Color.bookclub(light: 0xc6cad8, dark: 0x43474e)
 
@@ -79,6 +79,10 @@ enum BookclubColor {
     static let primaryTint08 = primary.opacity(0.08)
     static let primaryTint10 = primary.opacity(0.10)
     static let primaryTint16 = primary.opacity(0.16)
+    /// Mint grounds. Mint is reserved for reading progress, so these are too: the row
+    /// that asks for a page, and the track behind a progress ring.
+    static let tertiaryTint10 = tertiary.opacity(0.10)
+    static let tertiaryTint16 = tertiary.opacity(0.16)
 }
 
 extension LinearGradient {
@@ -148,6 +152,43 @@ struct BookclubAccent: Hashable, Sendable {
             hash = (hash &* 33) &+ UInt64(scalar.value)
         }
         return Int(hash % UInt64(all.count))
+    }
+}
+
+/// The five rungs a rating can land on. Warm the whole way up and unmistakably gold at
+/// the top: a five is the loudest thing a reader ever says about a book, and it should
+/// look like it. Not in `foundations.md` — the file has no rating scale — so it lives
+/// here with the accents it is derived from.
+enum BookclubGrade {
+    static let one = Color.bookclub(light: 0x8f6b52, dark: 0xd2ab8d)
+    static let two = Color.bookclub(light: 0xa87a2c, dark: 0xe2b76a)
+    static let three = Color.bookclub(light: 0xbb8a12, dark: 0xf0c64a)
+    static let four = Color.bookclub(light: 0xc99404, dark: 0xf8d045)
+    /// Five gets a sheen rather than a flat fill.
+    static let goldDeep = Color.bookclub(light: 0xc98f00, dark: 0xf5c020)
+    static let goldLight = Color.bookclub(light: 0xf3c53f, dark: 0xffe392)
+
+    static func flat(_ value: Int) -> Color {
+        switch value {
+        case ...1: one
+        case 2: two
+        case 3: three
+        case 4: four
+        default: goldDeep
+        }
+    }
+
+    /// Every rung is a solid fill except the fifth, which runs the sheen diagonally.
+    static func style(_ value: Int) -> AnyShapeStyle {
+        guard value >= 5 else { return AnyShapeStyle(flat(value)) }
+
+        return AnyShapeStyle(
+            LinearGradient(
+                colors: [goldLight, goldDeep],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
     }
 }
 
@@ -754,8 +795,21 @@ struct BookclubChip: View {
     }
 }
 
-/// Pinned bottom chrome. The selected item is marked by colour *and* weight, never
-/// colour alone.
+/// Pinned bottom chrome. The selected item is marked by colour, by a filled glyph *and*
+/// by the indicator that slides to it — never by colour alone.
+///
+/// The label keeps one weight in both states on purpose: bolding the selected item
+/// re-lays out the row every time a reader changes tabs.
+/// The height of `BookclubTabBar`, measured rather than assumed: it grows with Dynamic
+/// Type, and the pages behind it have to reserve exactly as much as it takes.
+struct BookclubTabBarHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
 struct BookclubTabBar<Tab: Hashable>: View {
     struct Item: Identifiable {
         let tab: Tab
@@ -771,6 +825,9 @@ struct BookclubTabBar<Tab: Hashable>: View {
     let items: [Item]
     @Binding var selection: Tab
 
+    @Namespace private var indicator
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         HStack(spacing: 2) {
             ForEach(items) { item in
@@ -784,23 +841,39 @@ struct BookclubTabBar<Tab: Hashable>: View {
                         Image(systemName: isSelected ? (item.selectedIcon ?? item.icon) : item.icon)
                             .font(.system(size: 22, weight: .medium))
                             .frame(height: 24)
+                            .symbolEffect(.bounce, options: .speed(1.6), value: isSelected)
 
                         Text(item.label)
                             .bookclubText(.labelSm)
-                            .fontWeight(isSelected ? .bold : .medium)
                     }
                     .foregroundStyle(isSelected ? BookclubColor.primary : BookclubColor.onSurfaceVariant)
+                    .padding(.vertical, 6)
                     .frame(maxWidth: .infinity, minHeight: BookclubSpace.tapTarget)
+                    .background {
+                        // One capsule for the whole bar, handed from item to item — so it
+                        // travels instead of blinking out and back in somewhere else.
+                        if isSelected {
+                            Capsule()
+                                .fill(BookclubColor.primaryTint10)
+                                .matchedGeometryEffect(id: "selection", in: indicator)
+                        }
+                    }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             }
         }
-        .animation(BookclubMotion.press, value: selection)
+        .animation(reduceMotion ? nil : BookclubMotion.spring, value: selection)
+        .sensoryFeedback(.selection, trigger: selection)
         .padding(.horizontal, BookclubSpace.s1)
         .padding(.top, 10)
         .padding(.bottom, 6)
+        .background {
+            GeometryReader { proxy in
+                Color.clear.preference(key: BookclubTabBarHeightKey.self, value: proxy.size.height)
+            }
+        }
         .background(alignment: .top) {
             BookclubColor.surfaceContainerLowest
                 .ignoresSafeArea(edges: .bottom)
@@ -948,6 +1021,20 @@ struct BookclubPatternBackground: View {
     }
 }
 
+/// The safe area as the window reports it. A scroll view hands its own reader an inset of
+/// zero — it spends the inset on content rather than on its bounds — so anything drawn over
+/// the status bar has to ask the window instead.
+@MainActor
+enum BookclubWindow {
+    static var topInset: CGFloat {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive }?
+            .windows.first(where: \.isKeyWindow)?
+            .safeAreaInsets.top ?? 0
+    }
+}
+
 /// Page scaffold — flat `--surface`, 20px mobile margins, 24px rhythm. Every screen
 /// sits in one of these; the pattern is opt-in and only the auth screens take it.
 struct BookclubPage<Content: View>: View {
@@ -955,24 +1042,58 @@ struct BookclubPage<Content: View>: View {
     var showsPattern = true
     @ViewBuilder let content: () -> Content
 
+    @State private var topInset: CGFloat = 0
+
     var body: some View {
-        ZStack {
-            BookclubColor.surface
-                .ignoresSafeArea()
-
-            if showsPattern {
-                BookclubPatternBackground()
-                    .ignoresSafeArea()
-            }
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: BookclubSpace.stackMd, content: content)
-                    .padding(.horizontal, BookclubSpace.containerMargin)
-                    .padding(.top, topPadding)
-                    .padding(.bottom, BookclubSpace.stackLg)
-            }
-            .scrollDismissesKeyboard(.interactively)
+        // The background is painted behind the scroll view rather than beside it in a
+        // stack: a sibling that ignores the safe area drags the whole stack past it, and
+        // the last card on every page ends up parked under the tab bar, unreachable.
+        ScrollView {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackMd, content: content)
+                .padding(.horizontal, BookclubSpace.containerMargin)
+                .padding(.top, topPadding)
+                .padding(.bottom, BookclubSpace.s6)
         }
+        .scrollDismissesKeyboard(.interactively)
+        // A scroll view takes the top inset as a content inset rather than a bound, so
+        // whatever is scrolling passes straight under the clock and the island. The band
+        // covers that strip and fades out below it — nothing is pushed down, so no page
+        // loses a screenful of room to a status bar.
+        .overlay(alignment: .top) { topScrim }
+        .background {
+            ZStack {
+                BookclubColor.surface
+
+                if showsPattern {
+                    BookclubPatternBackground()
+                }
+            }
+            // Only the top and sides: letting the paint through the bottom inset would
+            // pull the scroll view itself down behind the tab bar, and a page whose
+            // content is barely taller than the screen would stop scrolling entirely.
+            .ignoresSafeArea(.container, edges: [.top, .horizontal])
+        }
+        .onAppear { topInset = BookclubWindow.topInset }
+    }
+
+    /// The band is the device's own inset plus a short fade, so nothing here guesses at a
+    /// status bar height. The pattern is left out of it: it is faint enough that a flat
+    /// strip of surface over the top of it reads as the same paint.
+    private var topScrim: some View {
+        VStack(spacing: 0) {
+            BookclubColor.surface
+                .frame(height: topInset)
+
+            LinearGradient(
+                colors: [BookclubColor.surface, BookclubColor.surface.opacity(0)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: BookclubSpace.stackSm)
+        }
+        .ignoresSafeArea(.container, edges: .top)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -1075,6 +1196,8 @@ struct BookclubCoverPlaceholder: View {
 
 struct BookclubCover: View {
     enum Size {
+        /// The book's own screen, where the cover is the largest thing on it.
+        case lg
         /// The focused reading card.
         case hero
         /// Library grid and club rows.
@@ -1084,6 +1207,7 @@ struct BookclubCover: View {
 
         var width: CGFloat {
             switch self {
+            case .lg: return 136
             case .hero: return 116
             case .md: return 84
             case .sm: return 56
@@ -1092,6 +1216,7 @@ struct BookclubCover: View {
 
         var titleStyle: BookclubTextStyle {
             switch self {
+            case .lg: return .headlineSm
             case .hero, .md: return .labelBold
             case .sm: return .labelSm
             }
@@ -1101,12 +1226,48 @@ struct BookclubCover: View {
     let title: String
     var url: URL?
     var size: Size = .md
+    /// Grid tiles let the column decide the width; the 1.5 ratio still decides the
+    /// height. `size` then only chooses how a typeset fallback is set.
+    var fillsWidth = false
 
     private var width: CGFloat { size.width }
     /// `foundations.md` — covers are 1.5.
     private var height: CGFloat { (width * 1.5).rounded() }
 
     var body: some View {
+        art
+            .modifier(Chrome())
+    }
+
+    @ViewBuilder
+    private var art: some View {
+        if fillsWidth {
+            picture
+                .aspectRatio(1 / 1.5, contentMode: .fit)
+        } else {
+            picture
+                .frame(width: width, height: height)
+        }
+    }
+
+    /// The clip, the edge hairline and the shadow — the same in both width modes.
+    private struct Chrome: ViewModifier {
+        func body(content: Content) -> some View {
+            content
+                .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.cover, style: .continuous))
+                // Cover art runs to its own edge and a pale cover would otherwise
+                // dissolve into the card. This hairline is the exception rule 6 allows
+                // for art, not a border.
+                .overlay {
+                    RoundedRectangle(cornerRadius: BookclubRadius.cover, style: .continuous)
+                        .strokeBorder(BookclubColor.onSurface.opacity(0.10), lineWidth: 0.5)
+                }
+                .bookclubShadow(.level1)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var picture: some View {
         Group {
             if let url {
                 AsyncImage(url: url, transaction: Transaction(animation: BookclubMotion.standard)) { phase in
@@ -1125,16 +1286,6 @@ struct BookclubCover: View {
                 typeset
             }
         }
-        .frame(width: width, height: height)
-        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.cover, style: .continuous))
-        // Cover art runs to its own edge and a pale cover would otherwise dissolve into
-        // the card. This hairline is the exception rule 6 allows for art, not a border.
-        .overlay {
-            RoundedRectangle(cornerRadius: BookclubRadius.cover, style: .continuous)
-                .strokeBorder(BookclubColor.onSurface.opacity(0.10), lineWidth: 0.5)
-        }
-        .bookclubShadow(.level1)
-        .accessibilityHidden(true)
     }
 
     /// Picked from the title, so a book without art still looks like *that* book —
@@ -1154,8 +1305,10 @@ struct BookclubCover: View {
 }
 
 /// What a screen shows when it has nothing yet: one line saying what is missing, one
-/// saying what it will hold, and the actions that fill it. No illustration, no emoji —
-/// but one glyph on a tinted tile, so an empty screen is not an empty grey card.
+/// saying what it will hold, and the actions that fill it.
+///
+/// One mark is allowed here and nowhere else: a glyph on a tinted tile, naming what the
+/// screen will hold once it holds something.
 struct BookclubEmptyState<Actions: View>: View {
     let title: String
     let message: String
@@ -1358,5 +1511,270 @@ struct BookclubSearchField: View {
             Capsule().stroke(BookclubColor.outlineVariant, lineWidth: BookclubRadius.hairline)
         }
         .clipShape(Capsule())
+    }
+}
+
+// MARK: - Motion helpers
+
+/// Press feedback for the things that are not buttons but behave like them: a card, a
+/// grid tile, a dial. Rule 7 and nothing else — scale down, and let the shadow follow.
+struct BookclubPressStyle: ButtonStyle {
+    var scale: CGFloat = BookclubMotion.pressScale
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? scale : 1)
+            .animation(BookclubMotion.press, value: configuration.isPressed)
+    }
+}
+
+/// Content arriving on screen: up 14pt and into view, staggered by position so a list
+/// reads as one movement rather than fifteen. Off entirely under Reduce Motion — this
+/// is decoration, and decoration is exactly what that setting is about.
+private struct BookclubEntrance: ViewModifier {
+    let index: Int
+
+    @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Six steps is the whole stagger. Past that a reader is waiting on an animation
+    /// instead of watching one.
+    private var delay: Double { min(Double(index), 6) * 0.06 }
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .offset(y: shown ? 0 : 14)
+            .onAppear {
+                guard !shown else { return }
+                guard !reduceMotion else { shown = true; return }
+                withAnimation(BookclubMotion.expressive.delay(delay)) { shown = true }
+            }
+    }
+}
+
+extension View {
+    func bookclubEntrance(_ index: Int = 0) -> some View {
+        modifier(BookclubEntrance(index: index))
+    }
+
+    /// The cover a push grows out of. iOS 18 zooms from this exact frame; 17 pushes,
+    /// which is the platform's own answer and needs nothing here.
+    @ViewBuilder
+    func bookclubZoomSource(id: String, in namespace: Namespace.ID) -> some View {
+        if #available(iOS 18.0, *) {
+            matchedTransitionSource(id: id, in: namespace)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func bookclubZoomDestination(id: String, in namespace: Namespace.ID) -> some View {
+        if #available(iOS 18.0, *) {
+            navigationTransition(.zoom(sourceID: id, in: namespace))
+        } else {
+            self
+        }
+    }
+}
+
+// MARK: - Reading
+
+/// The page a reader is on, as a ring around the number itself.
+///
+/// This is the app's one recurring call to action, so it is deliberately an object and
+/// not a button: a round mint thing with your own number in it, big enough to hit
+/// without looking. Mint because it is reading progress, and mint is only ever that.
+struct BookclubReadingDial: View {
+    /// Nil for a book that was never opened — the ring is empty and the dial offers a
+    /// start rather than a page nobody is on.
+    let page: Int?
+    let pageCount: Int
+    var diameter: CGFloat = 76
+    var label: String?
+    /// Nil when something larger around the dial owns the tap — a whole panel is an
+    /// easier target than a circle, and two nested buttons is one too many.
+    var action: (() -> Void)?
+
+    private var fraction: Double {
+        guard let page, pageCount > 0 else { return 0 }
+        return min(1, max(0, Double(page) / Double(pageCount)))
+    }
+
+    private var stroke: CGFloat { (diameter * 0.08).rounded() }
+
+    var body: some View {
+        if let action {
+            Button(action: action) { ring }
+                .buttonStyle(BookclubPressStyle(scale: 0.94))
+                .accessibilityLabel(label ?? "")
+                .accessibilityValue(page.map { "\($0)" } ?? "")
+        } else {
+            ring
+        }
+    }
+
+    private var ring: some View {
+        ZStack {
+            Circle()
+                .stroke(BookclubColor.tertiaryTint16, lineWidth: stroke)
+
+            Circle()
+                .trim(from: 0, to: fraction)
+                .stroke(
+                    BookclubColor.tertiary,
+                    style: StrokeStyle(lineWidth: stroke, lineCap: .round)
+                )
+                .rotationEffect(.degrees(-90))
+                .animation(BookclubMotion.expressive, value: fraction)
+
+            if let page {
+                Text(page.formatted())
+                    .bookclubText(diameter >= 76 ? .headlineSm : .labelBold)
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(page)))
+                    .animation(BookclubMotion.spring, value: page)
+                    .foregroundStyle(BookclubColor.onSurface)
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+                    .padding(.horizontal, stroke * 2)
+            } else {
+                Image(systemName: "book.fill")
+                    .font(.system(size: diameter * 0.3, weight: .semibold))
+                    .foregroundStyle(BookclubColor.tertiary)
+            }
+        }
+        .frame(width: diameter, height: diameter)
+        .contentShape(Circle())
+    }
+}
+
+/// The reader's own rating, across the full width of the page — five taps that are the
+/// easiest thing on the screen to hit.
+///
+/// The fill climbs with the grade, from a flat clay at one to gold at five, so the
+/// number reads before it is counted. Shape carries it too: a rating is never colour
+/// alone.
+///
+/// Tapping the star a book already has takes the rating back off — there is no other
+/// way to clear one.
+struct BookclubRatingStars: View {
+    let rating: Double?
+    var size: CGFloat = 30
+    /// Nil leaves the stars read-only.
+    var onChange: ((Double?) -> Void)?
+
+    private var value: Int { Int((rating ?? 0).rounded()) }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(1...5, id: \.self) { star in
+                let filled = star <= value
+
+                Button {
+                    onChange?(rating == Double(star) ? nil : Double(star))
+                } label: {
+                    Image(systemName: filled ? "star.fill" : "star")
+                        .font(.system(size: size, weight: .medium))
+                        .foregroundStyle(
+                            filled
+                                ? BookclubGrade.style(value)
+                                : AnyShapeStyle(BookclubColor.outline)
+                        )
+                        .symbolEffect(.bounce, value: filled)
+                        .frame(maxWidth: .infinity, minHeight: BookclubSpace.tapTarget)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(BookclubPressStyle(scale: 0.9))
+                .disabled(onChange == nil)
+                .accessibilityLabel("\(star)")
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .animation(BookclubMotion.spring, value: rating)
+    }
+}
+
+// MARK: - Toast
+
+/// Confirmation for work the reader cannot see finish. A rating writes to the server;
+/// a photo goes somewhere. One line, then gone — nothing here is ever waiting to be
+/// dismissed, and nothing that already shows its own result gets one.
+@MainActor
+@Observable
+final class BookclubToastCenter {
+    private(set) var message: String?
+    /// Each show invalidates the one before it, so a burst of saves leaves one line.
+    private var generation = 0
+
+    func show(_ message: String) {
+        self.message = message
+        generation += 1
+        let current = generation
+
+        Task {
+            try? await Task.sleep(for: .seconds(2.2))
+            guard current == generation else { return }
+            self.message = nil
+        }
+    }
+}
+
+struct BookclubToast: View {
+    let message: String
+
+    var body: some View {
+        HStack(spacing: BookclubSpace.stackSm) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(BookclubColor.tertiary)
+
+            Text(message)
+                .bookclubText(.labelBold)
+                .foregroundStyle(BookclubColor.onSurface)
+                .multilineTextAlignment(.leading)
+        }
+        .padding(.horizontal, BookclubSpace.gutter)
+        .padding(.vertical, BookclubSpace.stackSm)
+        .background(BookclubColor.surfaceContainerLowest)
+        .clipShape(Capsule())
+        .bookclubShadow(.level2)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isStaticText)
+    }
+}
+
+/// Sits above the tab bar rather than under the clock: the bottom of the screen is
+/// where the thumb already is, and the top belongs to the system.
+private struct BookclubToastLayer: ViewModifier {
+    let center: BookclubToastCenter
+    let bottomInset: CGFloat
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .bottom) {
+                if let message = center.message {
+                    BookclubToast(message: message)
+                        .padding(.bottom, bottomInset + BookclubSpace.stackSm)
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .move(edge: .bottom).combined(with: .opacity)
+                        )
+                }
+            }
+            .animation(
+                reduceMotion ? .linear(duration: BookclubMotion.durationFast) : BookclubMotion.expressive,
+                value: center.message
+            )
+    }
+}
+
+extension View {
+    func bookclubToast(_ center: BookclubToastCenter, bottomInset: CGFloat) -> some View {
+        modifier(BookclubToastLayer(center: center, bottomInset: bottomInset))
     }
 }

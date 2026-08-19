@@ -68,7 +68,7 @@ struct SearchView: View {
                     title: copy.searchIdleTitle,
                     message: copy.searchIdleBody,
                     glyph: "magnifyingglass",
-                    accent: .lagoon
+                    accent: .amber
                 ) { EmptyView() }
             } else {
                 Text(copy.searchNoResults(model.submittedTerm))

@@ -24,6 +24,12 @@ let androidRes = repoRoot.appendingPathComponent("app-android/app/src/main/res")
 let readerIcon = assets.appendingPathComponent("brand/app-icon-reader.png")
 let roomIcon = assets.appendingPathComponent("brand/app-icon-room.png")
 let readingRoom = assets.appendingPathComponent("illustration/reading-room.png")
+/// The four reading scenes, in the order the app names them. Each is a hexagonal room on
+/// a black ground, so they ship as opaque squares and the app frames them as panels
+/// rather than trying to knock the ground out.
+let readingScenes = (1...4).map {
+    assets.appendingPathComponent("illustration/reading_\($0).png")
+}
 let fontsMaster = assets.appendingPathComponent("fonts")
 let iosFonts = repoRoot.appendingPathComponent("app-ios/Bookclub/Resources/Fonts")
 let androidFonts = androidRes.appendingPathComponent("font")
@@ -233,6 +239,12 @@ iosAppIcon("AppIconRoom", room)
 iosImageSet("BrandMark", reader, base: CGSize(width: 128, height: 128))
 iosImageSet("RoomMark", room, base: CGSize(width: 128, height: 128))
 
+// The reading scenes. 180pt square: the masters are 512px, so @3x asks for 540 and
+// upscales by 5% — anything larger starts to look soft.
+for (index, scene) in readingScenes.enumerated() {
+    iosImageSet("Reading\(index + 1)", load(scene), base: CGSize(width: 180, height: 180))
+}
+
 // The auth artwork. 440pt wide covers the widest iPhone at @3x.
 iosImageSet(
     "ReadingRoom",
@@ -248,6 +260,9 @@ if FileManager.default.fileExists(atPath: androidRes.deletingLastPathComponent()
         illustration,
         base: CGSize(width: 440, height: 440 * illustration.size.height / illustration.size.width)
     )
+    for (index, scene) in readingScenes.enumerated() {
+        androidDrawable("reading_\(index + 1)", load(scene), base: CGSize(width: 180, height: 180))
+    }
 } else {
     print("skipped Android: \(androidRes.path) has no project yet\n")
 }
