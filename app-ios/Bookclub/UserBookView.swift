@@ -366,12 +366,12 @@ struct UserBookView: View {
 
                 Button {
                     run(confirming: true) {
-                        try await store.startReading(id: bookID)
+                        try await store.transition(id: bookID, to: .reset)
                     }
                 } label: {
                     HStack(spacing: BookclubSpace.s1) {
                         Image(systemName: "book.closed")
-                        Text(copy.bookStartAgain)
+                        Text(copy.bookReturnToReading)
                     }
                 }
                 .buttonStyle(
@@ -495,13 +495,14 @@ struct UserBookView: View {
         .animation(BookclubMotion.standard, value: isWorking)
     }
 
-    /// Only actions the current record can accept. Completed and abandoned records are
-    /// final, so their action creates a new pass rather than calling an invalid transition.
+    /// Completed can be corrected in place through reset. Abandoned is the one immutable
+    /// state, so its only option is a distinct new pass.
     private func actions(for entry: LibraryBook) -> [BookMenuAction] {
         switch entry.status {
         case .reading: [.transition(.pause), .transition(.complete), .transition(.abandon)]
         case .paused: [.transition(.resume), .transition(.complete), .transition(.abandon)]
-        case .completed, .abandoned: [.startAgain]
+        case .completed: [.transition(.reset)]
+        case .abandoned: [.startAgain]
         case .none, .unknown: []
         }
     }
@@ -533,7 +534,7 @@ struct UserBookView: View {
         case .pause: copy.bookPause
         case .resume: copy.bookResume
         case .abandon: copy.bookAbandon
-        case .reset: copy.bookRestart
+        case .reset: copy.bookReturnToReading
         }
     }
 

@@ -46,6 +46,35 @@ private struct PasswordResetRequest: Encodable {
     let email: String
 }
 
+private struct ConfirmEmailVerificationRequest: Encodable {
+    let token: String
+}
+
+private struct PasswordResetConfirmationRequest: Encodable {
+    let token: String
+    let newPassword: String
+    let confirmPassword: String
+}
+
+/// `name` is omitted when only the photo changes. `image` is double-optional so a
+/// `nil` value can be sent deliberately to remove the current profile image.
+private struct UpdateAccountRequest: Encodable {
+    let name: String?
+    let image: String??
+
+    private enum CodingKeys: String, CodingKey {
+        case name, image
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(name, forKey: .name)
+        if let image {
+            try container.encode(image, forKey: .image)
+        }
+    }
+}
+
 /// `POST /v1/auth/sign-out` takes `this` or `all`. The account screen only ever ends
 /// the session on this device; `all` exists for a future "sign out everywhere".
 enum SignOutScope: String {
@@ -166,6 +195,43 @@ final class AuthService {
     /// address the session belongs to — bearer-only, so there is no address to get wrong.
     func requestEmailVerification() async throws {
         try await client.post(path: "v1/auth/email-verification", authenticated: true)
+    }
+
+    /// Confirms the address encoded in a one-time link. This endpoint is token-only,
+    /// so it also works when the reader opens the link before signing in.
+    func confirmEmailVerification(token: String) async throws {
+        try await client.post(
+            path: "v1/auth/email-verification/confirm",
+            body: ConfirmEmailVerificationRequest(token: token)
+        )
+    }
+
+    /// Consumes the one-time password link and revokes every existing session.
+    func resetPassword(token: String, newPassword: String, confirmPassword: String) async throws {
+        try await client.post(
+            path: "v1/auth/password-reset/confirm",
+            body: PasswordResetConfirmationRequest(
+                token: token,
+                newPassword: newPassword,
+                confirmPassword: confirmPassword
+            )
+        )
+        currentUser = nil
+        try? tokenStore.delete()
+    }
+
+    /// Updates the authenticated profile and replaces the local safe user projection
+    /// with the server's response so every visible surface changes together.
+    @discardableResult
+    func updateAccount(name: String? = nil, image: String?? = nil) async throws -> AuthUser {
+        let updated = try await client.patch(
+            path: "v1/auth/account",
+            body: UpdateAccountRequest(name: name, image: image),
+            response: AuthUserEnvelope.self,
+            authenticated: true
+        ).value.user
+        currentUser = updated
+        return updated
     }
 
     func restoreSession() async throws {

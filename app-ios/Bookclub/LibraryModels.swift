@@ -125,13 +125,41 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
     let isOwner: Bool
     /// Nil while a club exists but has not started a book.
     let reading: ClubReading?
+    let state: ClubState
+
+    init(
+        id: String,
+        name: String,
+        memberCount: Int,
+        isOwner: Bool,
+        reading: ClubReading?,
+        state: ClubState = .open
+    ) {
+        self.id = id
+        self.name = name
+        self.memberCount = memberCount
+        self.isOwner = isOwner
+        self.reading = reading
+        self.state = state
+    }
+
+    init(apiClub: APIClub) {
+        self.init(
+            id: apiClub.id,
+            name: apiClub.name,
+            memberCount: 0,
+            isOwner: apiClub.viewerMembership?.role == "owner",
+            reading: nil,
+            state: apiClub.state
+        )
+    }
 }
 
 /// The library filter. Want-to-read is the API's no-record state: adding a UserBook puts it
 /// here until the reader opens a first reading record.
 enum LibraryFilter: String, CaseIterable, Hashable, Identifiable, Sendable {
     case reading
-    case wantToRead
+    case wantToRead = "want_to_read"
     case finished
     case all
 
@@ -147,7 +175,8 @@ enum LibraryFilter: String, CaseIterable, Hashable, Identifiable, Sendable {
 /// on the book screen moves the Home card and the shelf without either of them
 /// refetching.
 ///
-/// Clubs are still sample-only: no club endpoint is called yet.
+/// Clubs and books share one session-owned store so a club created from its screen is
+/// immediately visible on Home and in the Clubs tab.
 @MainActor
 @Observable
 final class LibraryStore {
@@ -158,14 +187,17 @@ final class LibraryStore {
     var loadFailed = false
 
     private let service: UserBookService?
+    private let clubService: ClubService?
     private var hasLoaded = false
 
     init(
         service: UserBookService? = nil,
+        clubService: ClubService? = nil,
         books: [LibraryBook] = [],
         clubs: [ClubSummary] = []
     ) {
         self.service = service
+        self.clubService = clubService
         self.books = books
         self.clubs = clubs
     }
@@ -190,10 +222,22 @@ final class LibraryStore {
     func entries(for filter: LibraryFilter) -> [LibraryBook] {
         switch filter {
         case .all: books
-        case .reading: books.filter { !$0.isFinished }
+        case .reading:
+            books.filter { $0.hasStarted && !$0.isFinished }
         case .wantToRead: books.filter(\.isWantToRead)
         case .finished: books.filter(\.isFinished)
         }
+    }
+
+    /// The first useful view of the library. Reading is the reader's primary place,
+    /// but opening an empty filter is a dead end when another part of the library is
+    /// ready to be picked up.
+    var preferredLibraryFilter: LibraryFilter {
+        for candidate in [LibraryFilter.reading, .wantToRead, .finished, .all]
+        where !entries(for: candidate).isEmpty {
+            return candidate
+        }
+        return .reading
     }
 
     func book(id: String) -> LibraryBook? {
@@ -217,6 +261,9 @@ final class LibraryStore {
             async let userBooks = service.listUserBooks()
             async let records = service.listReadingRecords()
             books = Self.join(userBooks: try await userBooks, records: try await records)
+            if let clubService {
+                clubs = try await clubService.listClubs().map(ClubSummary.init(apiClub:))
+            }
             loadFailed = false
             hasLoaded = true
         } catch is CancellationError {
@@ -257,8 +304,8 @@ final class LibraryStore {
     // MARK: Writing
 
     /// Puts a freshly added book at the top of the shelf and hands it back, so the
-    /// caller can open it. Adding is the one mutation that happens elsewhere — Search
-    /// owns `POST /v1/user-books` — and this is where the result lands.
+    /// caller can open it. A new UserBook has no reading record yet, so this is the
+    /// want-to-read state until the reader starts a first pass.
     @discardableResult
     func insert(_ userBook: APIUserBook) -> LibraryBook {
         let entry = LibraryBook(userBook: userBook, record: nil)
@@ -287,14 +334,21 @@ final class LibraryStore {
     @discardableResult
     func startReading(id: String) async throws -> LibraryBook? {
         guard let service, let entry = book(id: id) else { return nil }
-        if let record = entry.record, record.status == .paused {
-            return apply(record: try await service.transition(recordId: record.id, to: .resume))
+        if let record = entry.record {
+            switch record.status {
+            case .paused:
+                return apply(record: try await service.transition(recordId: record.id, to: .resume))
+            case .reading:
+                return entry
+            case .completed:
+                // A mistaken completion is reversible without opening a second pass.
+                return try await transition(id: id, to: .reset)
+            case .abandoned, .unknown:
+                break
+            }
         }
-        if let record = entry.record, record.status == .reading {
-            return entry
-        }
-        // Completed and abandoned records are final. Starting again creates a new pass,
-        // preserving the finished record as history instead of pretending to undo it.
+        // Abandoned is the one immutable lifecycle state. Starting again is a new pass,
+        // while a completed pass uses reset above and keeps its history.
         return apply(record: try await service.startReading(userBookId: id))
     }
 
@@ -302,7 +356,33 @@ final class LibraryStore {
     func transition(id: String, to transition: ReadingTransition) async throws -> LibraryBook? {
         guard let service, let record = book(id: id)?.record else { return nil }
         let updated = try await service.transition(recordId: record.id, to: transition)
-        return apply(record: updated, removingRecordID: transition == .reset ? record.id : nil)
+        let shouldKeepCompletedHistory = transition == .reset && record.status == .completed
+        return apply(
+            record: updated,
+            removingRecordID: shouldKeepCompletedHistory ? nil : (transition == .reset ? record.id : nil)
+        )
+    }
+
+    @discardableResult
+    func createClub(
+        name: String,
+        description: String?,
+        importCountingPolicy: ClubImportCountingPolicy? = nil,
+        importedReadingPointPolicy: ClubImportedReadingPointPolicy? = nil
+    ) async throws -> ClubSummary? {
+        guard let clubService else { return nil }
+        var club = try await clubService.createClub(name: name, description: description)
+        if importCountingPolicy != nil || importedReadingPointPolicy != nil {
+            club = try await clubService.updateClub(
+                id: club.id,
+                importCountingPolicy: importCountingPolicy,
+                importedReadingPointPolicy: importedReadingPointPolicy
+            )
+        }
+        let summary = ClubSummary(apiClub: club)
+        clubs.removeAll { $0.id == summary.id }
+        clubs.insert(summary, at: 0)
+        return summary
     }
 
     @discardableResult

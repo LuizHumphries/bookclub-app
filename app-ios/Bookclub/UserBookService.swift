@@ -302,9 +302,9 @@ final class UserBookService {
         ).value
     }
 
-    /// `complete`, `pause`, `resume`, `abandon` and `reset` paths are the whole state machine, and the
-    /// server rejects an illegal move with `INVALID_READING_RECORD_TRANSITION` — which is
-    /// why the screen offers only the moves the current status allows.
+    /// `complete`, `pause`, `resume`, `abandon` and `reset` paths are the whole state machine.
+    /// Completed records can be reset after a mistaken completion; abandoned records remain
+    /// immutable, and the screen offers only the moves the current status allows.
     func transition(recordId: String, to transition: ReadingTransition) async throws -> APIReadingRecord {
         try await client.post(
             path: "v1/reading-records/\(recordId)/\(transition.rawValue)",
@@ -320,7 +320,7 @@ enum ReadingTransition: String, Hashable, Sendable {
     case pause
     case resume
     case abandon
-    /// Replaces an active record with a fresh page-zero record. Completed records are final;
-    /// rereading one uses the create-reading-record endpoint instead.
+    /// Returns a completed record to an active page-zero reading state. The server does not
+    /// expose this transition for abandoned records.
     case reset
 }

@@ -726,6 +726,8 @@ struct BookclubNotice: View {
 /// Always circular; initials stand in until there is a picture.
 struct BookclubAvatar: View {
     var image: UIImage?
+    var remoteImage: UIImage? = nil
+    var remoteURL: URL? = nil
     var name: String = ""
     var size: CGFloat = 44
 
@@ -744,17 +746,33 @@ struct BookclubAvatar: View {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFill()
+            } else if let remoteImage {
+                Image(uiImage: remoteImage)
+                    .resizable()
+                    .scaledToFill()
+            } else if let remoteURL {
+                AsyncImage(url: remoteURL, transaction: Transaction(animation: BookclubMotion.standard)) { phase in
+                    if case let .success(image) = phase {
+                        image.resizable().scaledToFill()
+                    } else {
+                        initialsView
+                    }
+                }
             } else {
-                Text(initials)
-                    .font(.system(size: size * 0.36, weight: .heavy))
-                    .foregroundStyle(accent.ink)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(accent.fill)
+                initialsView
             }
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
         .accessibilityHidden(true)
+    }
+
+    private var initialsView: some View {
+        Text(initials)
+            .font(.system(size: size * 0.36, weight: .heavy))
+            .foregroundStyle(accent.ink)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(accent.fill)
     }
 }
 

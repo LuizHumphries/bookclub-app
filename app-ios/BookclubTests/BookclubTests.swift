@@ -180,6 +180,55 @@ final class BookclubTests: XCTestCase {
 
         XCTAssertEqual(entry.previousReadings.map(\.id), ["reading-1"])
         XCTAssertEqual(try XCTUnwrap(previous.elapsedDuration), 172_800, accuracy: 0.1)
+
+        let wantToRead = LibraryBook(
+            userBook: APIUserBook(
+                id: "user-book-2", origin: "personal", rating: nil, notes: [],
+                createdAt: "2026-08-05T00:00:00Z", updatedAt: "2026-08-05T00:00:00Z", book: book
+            ),
+            record: nil
+        )
+        let store = LibraryStore(books: [wantToRead])
+
+        XCTAssertTrue(wantToRead.isWantToRead)
+        XCTAssertEqual(store.entries(for: .wantToRead).map(\.id), ["user-book-2"])
+        XCTAssertEqual(store.activeReading?.id, "user-book-2")
+    }
+
+    func testLibraryPreferredFilterFollowsReadingPriority() {
+        let finished = makeLibraryEntry(id: "finished", status: .completed)
+        let wantToRead = makeLibraryEntry(id: "want", status: nil)
+        let store = LibraryStore(books: [finished, wantToRead])
+
+        XCTAssertEqual(store.preferredLibraryFilter, .wantToRead)
+
+        store.books.insert(makeLibraryEntry(id: "reading", status: .reading), at: 0)
+        XCTAssertEqual(store.preferredLibraryFilter, .reading)
+    }
+
+    private func makeLibraryEntry(id: String, status: ReadingStatus?) -> LibraryBook {
+        let book = APIBook(
+            id: "book-\(id)", source: "google_books", externalId: id,
+            title: "A book", subtitle: nil, description: nil, authors: ["An author"],
+            pageCount: 100, publisher: "Publisher", publishedDate: nil,
+            mainCategory: nil, categories: [], coverImageUrl: nil,
+            language: "en", averageRating: nil, ratingsCount: nil
+        )
+        let record = status.map { status in
+            APIReadingRecord(
+                id: "record-\(id)", userBookId: id, status: status, currentPage: status == .completed ? 100 : 12,
+                totalPagesSnapshot: 100, startedAt: "2026-08-01T00:00:00Z",
+                completedAt: status == .completed ? "2026-08-02T00:00:00Z" : nil,
+                updatedAt: "2026-08-02T00:00:00Z", book: book
+            )
+        }
+        return LibraryBook(
+            userBook: APIUserBook(
+                id: id, origin: "personal", rating: nil, notes: [],
+                createdAt: "2026-08-01T00:00:00Z", updatedAt: "2026-08-01T00:00:00Z", book: book
+            ),
+            record: record
+        )
     }
 
     func testProfileImageIsStoredSquareAndCanBeCleared() throws {
@@ -198,6 +247,29 @@ final class BookclubTests: XCTestCase {
 
         settings.clearProfileImage()
         XCTAssertNil(settings.profileImage)
+    }
+
+    func testProfileImageReferenceIsCompactAndPortable() throws {
+        let settings = makeSettings(region: "US")
+        let reference = try settings.profileImageReference(
+            XCTUnwrap(makeImageData(width: 400, height: 200))
+        )
+
+        XCTAssertTrue(reference.hasPrefix("data:image/jpeg;base64,"))
+        XCTAssertLessThanOrEqual(reference.utf8.count, 1_900)
+        XCTAssertNotNil(reference.bookclubImage)
+    }
+
+    func testAuthDeepLinkParsesVerificationAndPasswordResetLinks() {
+        XCTAssertEqual(
+            AuthDeepLink(url: URL(string: "bookclub://auth/verify-email?token=verify-token")!),
+            .verifyEmail(token: "verify-token")
+        )
+        XCTAssertEqual(
+            AuthDeepLink(url: URL(string: "bookclub://auth/password-reset?token=reset-token")!),
+            .passwordReset(token: "reset-token")
+        )
+        XCTAssertNil(AuthDeepLink(url: URL(string: "bookclub://auth/verify-email")!))
     }
 
     func testAppIconMapsBackFromItsAlternateName() {
@@ -332,6 +404,147 @@ final class BookclubTests: XCTestCase {
 
         XCTAssertEqual(createdUser.email, "new@example.com")
         XCTAssertEqual(try tokenStore.read(), "session-token-2")
+        MockURLProtocol.requestHandler = nil
+    }
+
+    func testAuthServicePatchesNameAndImageAndRefreshesTheUser() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-3")
+        let service = try makeAuthService(tokenStore: tokenStore)
+        let userJSON = Data(#"{"user":{"id":"user-3","name":"New Name","email":"reader@example.com","emailVerified":true,"image":"data:image/jpeg;base64,abc"}}"#.utf8)
+
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.httpMethod, "PATCH")
+            XCTAssertEqual(request.url?.path, "/v1/auth/account")
+            XCTAssertEqual(
+                request.value(forHTTPHeaderField: "Authorization"),
+                "Bearer session-token-3"
+            )
+
+            let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+            XCTAssertEqual(json["name"] as? String, "New Name")
+            XCTAssertEqual(json["image"] as? String, "data:image/jpeg;base64,abc")
+
+            return (
+                try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 200,
+                    httpVersion: nil,
+                    headerFields: nil
+                )),
+                userJSON
+            )
+        }
+
+        let user = try await service.updateAccount(
+            name: "New Name",
+            image: .some("data:image/jpeg;base64,abc")
+        )
+
+        XCTAssertEqual(user.name, "New Name")
+        XCTAssertEqual(service.currentUser?.image, "data:image/jpeg;base64,abc")
+        MockURLProtocol.requestHandler = nil
+    }
+
+    func testAuthServiceConfirmsEmailWithTokenOnly() async throws {
+        let service = try makeAuthService()
+
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(request.url?.path, "/v1/auth/email-verification/confirm")
+            XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
+
+            let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+            let json = try XCTUnwrap(
+                JSONSerialization.jsonObject(with: body) as? [String: String]
+            )
+            XCTAssertEqual(json["token"], "verification-token")
+            return (try Self.emptyResponse(for: request, status: 204), Data())
+        }
+
+        try await service.confirmEmailVerification(token: "verification-token")
+        MockURLProtocol.requestHandler = nil
+    }
+
+    func testClubServiceCreatesClubWithTheUpdatedContract() async throws {
+        let service = try makeAuthService()
+        let clubService = ClubService(client: service.apiClient)
+        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":"A shared room","state":"open","importCountingPolicy":"eligible","importedReadingPointPolicy":"tracked","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z","viewerMembership":{"id":"membership-1","role":"owner","state":"active","joinedAt":"2026-08-19T00:00:00Z","blockedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z","user":{"id":"user-1","name":"Alex Reader","image":null}},"availableActions":["close"]}"#.utf8)
+
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(request.url?.path, "/v1/clubs")
+            XCTAssertEqual(
+                request.value(forHTTPHeaderField: "Authorization"),
+                "Bearer session-token-1"
+            )
+
+            let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+            XCTAssertEqual(json["name"] as? String, "Thursday readers")
+            XCTAssertEqual(json["description"] as? String, "A shared room")
+            XCTAssertNotNil(json["clientMutationId"] as? String)
+
+            return (
+                try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 201,
+                    httpVersion: nil,
+                    headerFields: nil
+                )),
+                clubJSON
+            )
+        }
+
+        try service.apiClient.tokenStore.save("session-token-1")
+        let club = try await clubService.createClub(
+            name: "Thursday readers",
+            description: "A shared room"
+        )
+
+        XCTAssertEqual(club.id, "club-1")
+        XCTAssertEqual(club.viewerMembership?.role, "owner")
+        MockURLProtocol.requestHandler = nil
+    }
+
+    func testClubServiceUpdatesAdvancedRulesWithoutNullFields() async throws {
+        let service = try makeAuthService()
+        let clubService = ClubService(client: service.apiClient)
+        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":null,"state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"not_eligible","closedAt":null,"createdAt":null,"updatedAt":null,"viewerMembership":null,"availableActions":[]}"#.utf8)
+
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.httpMethod, "PATCH")
+            XCTAssertEqual(request.url?.path, "/v1/clubs/club-1")
+
+            let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+            XCTAssertNil(json["name"])
+            XCTAssertNil(json["description"])
+            XCTAssertEqual(json["importCountingPolicy"] as? String, "after_import")
+            XCTAssertEqual(json["importedReadingPointPolicy"] as? String, "not_eligible")
+            XCTAssertNotNil(json["clientMutationId"] as? String)
+
+            return (
+                try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 200,
+                    httpVersion: nil,
+                    headerFields: nil
+                )),
+                clubJSON
+            )
+        }
+
+        try service.apiClient.tokenStore.save("session-token-1")
+        let club = try await clubService.updateClub(
+            id: "club-1",
+            importCountingPolicy: .afterImport,
+            importedReadingPointPolicy: .notEligible
+        )
+
+        XCTAssertEqual(club.importCountingPolicy, "after_import")
+        XCTAssertEqual(club.importedReadingPointPolicy, "not_eligible")
         MockURLProtocol.requestHandler = nil
     }
 

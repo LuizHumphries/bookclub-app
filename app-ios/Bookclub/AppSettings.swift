@@ -93,6 +93,28 @@ enum AppIcon: String, CaseIterable, Identifiable, Sendable {
 
 enum ProfileImageError: Error {
     case unreadable
+    case tooLarge
+}
+
+extension String {
+    /// Account images are either compact data references written by this app or a URL
+    /// returned by a future image host. Keeping the decoding here lets every surface use
+    /// the same server value without copying transport details into views.
+    var bookclubImage: UIImage? {
+        guard hasPrefix("data:image/"),
+              let separator = firstIndex(of: ",") else { return nil }
+        let encoded = String(self[index(after: separator)...])
+        guard let data = Data(base64Encoded: encoded) else { return nil }
+        return UIImage(data: data)
+    }
+
+    var bookclubImageURL: URL? {
+        guard !hasPrefix("data:") else { return nil }
+        if hasPrefix("http://") {
+            return URL(string: "https://" + dropFirst("http://".count))
+        }
+        return URL(string: self)
+    }
 }
 
 extension UIImage {
@@ -119,11 +141,8 @@ extension UIImage {
     }
 }
 
-/// The reader's profile picture, on this device only.
-///
-/// The API has no avatar or profile endpoint (see `CONTEXT.md`), so the picture
-/// cannot follow the account to another device. When an upload endpoint lands, this
-/// becomes its local cache instead of its only home.
+/// The reader's profile picture cache. The account owns the image reference now; this
+/// file keeps a local thumbnail so the Account tab never waits on the network.
 struct ProfileImageStore: Sendable {
     private let fileURL: URL
 
@@ -225,6 +244,26 @@ final class AppSettings {
         profileImage = square
     }
 
+    /// The account endpoint stores a string reference. Until the API exposes a media
+    /// upload, a compact data URL keeps the selected photo portable between devices.
+    /// The payload stays below the server's 2048-character limit.
+    func profileImageReference(_ data: Data) throws -> String {
+        guard let image = UIImage(data: data) else { throw ProfileImageError.unreadable }
+
+        for side in [64.0, 48.0, 32.0] {
+            let square = image.squareThumbnail(side: side)
+            for quality in [0.55, 0.35, 0.2] {
+                guard let jpeg = square.jpegData(compressionQuality: quality) else { continue }
+                let reference = "data:image/jpeg;base64,\(jpeg.base64EncodedString())"
+                if reference.utf8.count <= 1_900 {
+                    return reference
+                }
+            }
+        }
+
+        throw ProfileImageError.tooLarge
+    }
+
     func clearProfileImage() {
         profileImages.clear()
         profileImage = nil
@@ -319,6 +358,19 @@ struct BookclubCopy {
             "Por segurança, nunca informamos se existe conta para um e-mail."
         )
     }
+    var resetPasswordTitle: String { localized("Choose a new password", "Escolha uma nova senha") }
+    var resetPasswordSubtitle: String {
+        localized(
+            "Set a new password for your Bookclub account.",
+            "Defina uma nova senha para sua conta do Bookclub."
+        )
+    }
+    var resetPasswordSuccess: String {
+        localized(
+            "Your password was changed. Log in with the new one.",
+            "Sua senha mudou. Entre com a nova senha."
+        )
+    }
 
     // MARK: Email verification
 
@@ -333,6 +385,21 @@ struct BookclubCopy {
         )
     }
     var returnToSignIn: String { localized("Back to log in", "Voltar ao login") }
+    var verificationConfirmedTitle: String {
+        localized("Email verified", "E-mail confirmado")
+    }
+    var verificationConfirmedBody: String {
+        localized(
+            "Your address is confirmed. You can go back to Bookclub.",
+            "Seu endereço foi confirmado. Você já pode voltar ao Bookclub."
+        )
+    }
+    var verificationLinkExpired: String {
+        localized(
+            "This link has expired or was already used. Request a new one from Account.",
+            "Este link expirou ou já foi usado. Peça um novo em Conta."
+        )
+    }
 
     // MARK: Home
 
@@ -401,6 +468,205 @@ struct BookclubCopy {
 
     var clubsTitle: String { localized("Clubs", "Clubes") }
     var clubsCreateAction: String { localized("Create a club", "Criar clube") }
+    var clubCreateTitle: String { localized("Create a club", "Criar clube") }
+    var clubCreateSubtitle: String {
+        localized(
+            "Choose a name now. You can add the book and invite people next.",
+            "Escolha um nome agora. Depois você adiciona o livro e convida as pessoas."
+        )
+    }
+    var clubNameLabel: String { localized("Club name", "Nome do clube") }
+    var clubNamePlaceholder: String { localized("Thursday readers", "Leitores de quinta") }
+    var clubDescriptionLabel: String { localized("Description", "Descrição") }
+    var clubDescriptionPlaceholder: String {
+        localized("What are you reading together?", "O que vocês vão ler juntos?")
+    }
+    var clubCreateSubmit: String { localized("Create club", "Criar clube") }
+    var clubRulesTitle: String { localized("Advanced rules", "Regras avançadas") }
+    var clubRulesInfoTitle: String { localized("How club rules work", "Como funcionam as regras") }
+    var clubRulesInfoIntro: String {
+        localized(
+            "These choices shape shared progress. They never change your personal reading history.",
+            "Estas escolhas definem o progresso compartilhado. Elas nunca mudam seu histórico pessoal."
+        )
+    }
+    var clubRulesOptional: String { localized("Optional", "Opcional") }
+    var clubRulesSubtitle: String {
+        localized(
+            "Fine-tune how past reading counts for this club.",
+            "Ajuste como leituras anteriores contam para este clube."
+        )
+    }
+    var clubRulesUseDefault: String { localized("Use club defaults", "Usar padrão do clube") }
+    var clubRuleImportLabel: String { localized("Past reading", "Leitura anterior") }
+    var clubRuleImportForbidden: String { localized("Start from zero", "Começar do zero") }
+    var clubRuleImportAfterImport: String { localized("Count from import", "Contar da importação") }
+    var clubRuleImportFullRecord: String { localized("Count the full record", "Contar o registro completo") }
+    var clubRulePointsLabel: String { localized("Past reading points", "Pontos de leitura anterior") }
+    var clubRulePointsEligible: String { localized("Counts for the club", "Conta para o clube") }
+    var clubRulePointsNotEligible: String { localized("Does not count", "Não conta") }
+    var clubRuleImportInfoTitle: String { localized("Past reading", "Leitura anterior") }
+    var clubRuleImportInfoBody: String {
+        localized(
+            "Choose where a reading brought into the club begins. This keeps everyone's progress clear when they join at different pages.",
+            "Escolha onde começa uma leitura trazida para o clube. Assim, o progresso fica claro mesmo quando cada pessoa entra em uma página diferente."
+        )
+    }
+    var clubRuleImportForbiddenInfo: String {
+        localized(
+            "Start from zero means only pages read after joining count for the club.",
+            "Começar do zero significa que só as páginas lidas depois da entrada contam para o clube."
+        )
+    }
+    var clubRuleImportAfterImportInfo: String {
+        localized(
+            "Count from import means the club starts counting at the page you bring in.",
+            "Contar da importação significa que o clube começa a contar na página que você trouxer."
+        )
+    }
+    var clubRuleImportFullRecordInfo: String {
+        localized(
+            "Count the full record means the club includes the reading history you already have.",
+            "Contar o registro completo significa que o clube inclui o histórico de leitura que você já tem."
+        )
+    }
+    var clubRulePointsInfoTitle: String { localized("Past reading points", "Pontos de leitura anterior") }
+    var clubRulePointsInfoBody: String {
+        localized(
+            "Choose whether an imported reading can earn points for the club. Your personal history stays yours either way.",
+            "Escolha se uma leitura importada pode ganhar pontos para o clube. Seu histórico pessoal continua sendo seu de qualquer forma."
+        )
+    }
+    var clubRulePointsEligibleInfo: String {
+        localized(
+            "Counts for the club lets imported reading contribute to shared points.",
+            "Conta para o clube permite que a leitura importada contribua para os pontos compartilhados."
+        )
+    }
+    var clubRulePointsNotEligibleInfo: String {
+        localized(
+            "Does not count keeps imported reading out of shared points.",
+            "Não conta mantém a leitura importada fora dos pontos compartilhados."
+        )
+    }
+    var clubRulesSaveFailed: String {
+        localized(
+            "The club was created, but its advanced rules could not be saved. Try again from the club.",
+            "O clube foi criado, mas não foi possível salvar as regras avançadas. Tente de novo no clube."
+        )
+    }
+    var clubCreateFailed: String {
+        localized(
+            "We couldn't create the club. Check your connection and try again.",
+            "Não foi possível criar o clube. Confira sua conexão e tente de novo."
+        )
+    }
+    var clubLoadFailed: String {
+        localized(
+            "We couldn't load this club. Try again.",
+            "Não foi possível carregar este clube. Tente de novo."
+        )
+    }
+    var clubLoadFailedTitle: String {
+        localized("This club is out of reach", "Este clube está indisponível")
+    }
+    var clubsLoadFailed: String {
+        localized("Your clubs didn't load. Try again.", "Seus clubes não carregaram. Tente de novo.")
+    }
+    var clubRetry: String { localized("Try again", "Tentar de novo") }
+    var clubOpen: String { localized("Open", "Aberto") }
+    var clubClosed: String { localized("Closed", "Fechado") }
+    var clubMembersTitle: String { localized("Members", "Integrantes") }
+    var clubNoMembers: String { localized("No members yet.", "Nenhum integrante ainda.") }
+    var clubMemberFallback: String { localized("Bookclub member", "Integrante do clube") }
+    var clubMemberBlocked: String { localized("Blocked", "Bloqueado") }
+    var clubBooksTitle: String { localized("Books", "Livros") }
+    var clubAddBookAction: String { localized("Add book", "Adicionar livro") }
+    var clubAddBookTitle: String { localized("Add a club book", "Adicionar livro ao clube") }
+    var clubAddBookSubtitle: String {
+        localized(
+            "Find the next book your club will read together.",
+            "Encontre o próximo livro que o clube vai ler junto."
+        )
+    }
+    var clubBookSearchPlaceholder: String { localized("Title or author", "Título ou autor") }
+    var clubBookSearchEmpty: String {
+        localized("Search for a title to give the club a shared next chapter.", "Busque um título para escolher o próximo capítulo do clube.")
+    }
+    var clubBookSearchNoResults: String {
+        localized("No books found. Try a different title.", "Nenhum livro encontrado. Tente outro título.")
+    }
+    var clubBookSearchFailed: String {
+        localized("Book search is unavailable. Check your connection and try again.", "A busca de livros está indisponível. Confira sua conexão e tente de novo.")
+    }
+    var clubBookAddFailed: String {
+        localized("That book could not be added. Try again.", "Não foi possível adicionar esse livro. Tente de novo.")
+    }
+    var clubBookAdded: String { localized("Added", "Adicionado") }
+    var clubBookAlreadyAdded: String { localized("Already in club", "Já está no clube") }
+    var clubBookNotAddable: String { localized("Can't add this title", "Não é possível adicionar este título") }
+    var clubNoBooks: String { localized("Choose the first book together.", "Escolham o primeiro livro juntos.") }
+    var clubReadingsTitle: String { localized("Reading history", "Histórico de leitura") }
+    var clubNoReadings: String { localized("No shared reading yet.", "Nenhuma leitura compartilhada ainda.") }
+    var clubPulseTitle: String { localized("Club pulse", "Pulso do clube") }
+    var clubPulseSubtitle: String {
+        localized("A quick read on how the club is moving together.", "Uma leitura rápida de como o clube está avançando junto.")
+    }
+    var clubStatsMembers: String { localized("Members", "Integrantes") }
+    var clubStatsBooks: String { localized("Books", "Livros") }
+    var clubStatsReading: String { localized("Reading now", "Lendo agora") }
+    var clubStatsPages: String { localized("Pages tracked", "Páginas acompanhadas") }
+    var clubPulseEmpty: String {
+        localized("Add a book to give the club something to move through.", "Adicione um livro para o clube ter um caminho para percorrer.")
+    }
+    var clubInviteAction: String { localized("Invite", "Convidar") }
+    var clubInviteTitle: String { localized("Invite someone", "Convidar alguém") }
+    var clubInviteSubtitle: String {
+        localized(
+            "Create a one-time invite for this club. It expires in seven days.",
+            "Crie um convite de uso único para este clube. Ele expira em sete dias."
+        )
+    }
+    var clubInviteCreate: String { localized("Create invite", "Criar convite") }
+    var clubInviteCreating: String { localized("Creating invite", "Criando convite") }
+    var clubInviteShare: String { localized("Share invite", "Compartilhar convite") }
+    var clubInviteCopy: String { localized("Copy invite", "Copiar convite") }
+    var clubInviteCopied: String { localized("Invite copied", "Convite copiado") }
+    var clubInviteTokenLabel: String { localized("Invite token", "Token do convite") }
+    var clubInviteTokenBody: String {
+        localized(
+            "Share this token with the person you want to invite. It can be used once.",
+            "Compartilhe este token com a pessoa que você quer convidar. Ele pode ser usado uma vez."
+        )
+    }
+    var clubInviteReady: String {
+        localized("Your invite is ready.", "Seu convite está pronto.")
+    }
+    var clubInviteFailed: String {
+        localized("We couldn't create an invite. Check your connection and try again.", "Não foi possível criar um convite. Confira sua conexão e tente de novo.")
+    }
+    var clubReading: String { localized("Reading", "Lendo") }
+    var clubReadingRead: String { localized("Read", "Lido") }
+    var clubReadingAbandoned: String { localized("Dropped", "Abandonado") }
+    var clubReadingWithdrawn: String { localized("Withdrawn", "Retirado") }
+    func clubReadingOutcome(_ outcome: String?) -> String {
+        switch outcome {
+        case "read": return clubReadingRead
+        case "abandoned": return clubReadingAbandoned
+        case "withdrawn": return clubReadingWithdrawn
+        default: return clubReading
+        }
+    }
+    func clubPages(_ pages: Int) -> String {
+        localized("\(pages) pages", "\(pages) páginas")
+    }
+    func clubMemberRole(_ role: String) -> String {
+        switch role {
+        case "owner": return localized("Owner", "Dono")
+        case "admin": return localized("Admin", "Admin")
+        default: return localized("Member", "Integrante")
+        }
+    }
     var noClubsTitle: String { localized("No clubs yet", "Nenhum clube ainda") }
     var noClubsBody: String {
         localized(
@@ -426,8 +692,23 @@ struct BookclubCopy {
             "Todo livro que você adiciona fica aqui, com a página atual e as suas anotações."
         )
     }
-    var libraryFilterEmpty: String {
-        localized("Nothing here yet.", "Nada aqui ainda.")
+    var libraryReadingEmptyTitle: String {
+        localized("Your next chapter is waiting", "Seu próximo capítulo está esperando")
+    }
+    var libraryWantToReadEmptyTitle: String {
+        localized("Make room for a maybe", "Abra espaço para um talvez")
+    }
+    var libraryFinishedEmptyTitle: String {
+        localized("The finished pages will land here", "As páginas concluídas vão ficar aqui")
+    }
+    var libraryFilterEmptyBody: String {
+        localized(
+            "Search by title or author to add a book. When it belongs here, it will appear in this view.",
+            "Busque por título ou autor para adicionar um livro. Quando ele combinar com esta visão, aparecerá aqui."
+        )
+    }
+    var libraryFilterSearchAction: String {
+        localized("Search for a book", "Buscar um livro")
     }
     var libraryFinishedBadge: String { localized("Finished", "Concluído") }
     var libraryLoadFailed: String {
@@ -437,6 +718,9 @@ struct BookclubCopy {
         )
     }
     var libraryRetry: String { localized("Try again", "Tentar de novo") }
+    var libraryLoading: String { localized("Loading library", "Carregando biblioteca") }
+    var clubsLoading: String { localized("Loading clubs", "Carregando clubes") }
+    var clubLoading: String { localized("Loading club", "Carregando clube") }
 
     // MARK: Book
 
@@ -466,6 +750,7 @@ struct BookclubCopy {
         )
     }
     var bookStartAgain: String { localized("Start again", "Começar de novo") }
+    var bookReturnToReading: String { localized("Return to reading", "Voltar a ler") }
     var bookReadingHistoryTitle: String { localized("Reading history", "Histórico de leitura") }
     func bookPreviousReading(_ number: Int) -> String {
         localized("Previous reading \(number)", "Leitura anterior \(number)")
@@ -688,6 +973,30 @@ struct BookclubCopy {
             "Não foi possível salvar essa foto. Escolha outra."
         )
     }
+    var photoTooLarge: String {
+        localized(
+            "That photo is too large. Choose a simpler image.",
+            "Essa foto é grande demais. Escolha uma imagem mais simples."
+        )
+    }
+    var editName: String { localized("Edit name", "Editar nome") }
+    var saveChanges: String { localized("Save changes", "Salvar alterações") }
+    var profileUpdateFailed: String {
+        localized(
+            "We couldn't update your profile. Try again.",
+            "Não foi possível atualizar seu perfil. Tente de novo."
+        )
+    }
+    var profileUpdated: String { localized("Profile updated", "Perfil atualizado") }
+
+    // MARK: Launch
+
+    var launchTitle: String {
+        localized("A room for your next chapter.", "Um espaço para o próximo capítulo.")
+    }
+    var launchSubtitle: String {
+        localized("Your library is getting ready.", "Sua biblioteca está preparando tudo.")
+    }
 
     // MARK: Feedback
 
@@ -722,8 +1031,8 @@ struct BookclubCopy {
     }
     var emailNotVerified: String {
         localized(
-            "Confirm your email first — check the link we sent you.",
-            "Confirme seu e-mail primeiro — abra o link que enviamos."
+            "Confirm your email first. Check the link we sent you.",
+            "Confirme seu e-mail primeiro. Abra o link que enviamos."
         )
     }
     var authRequestFailed: String {
