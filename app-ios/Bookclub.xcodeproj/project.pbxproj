@@ -29,6 +29,7 @@
 		A100000000000000000000038 /* UserBookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000038 /* UserBookView.swift */; };
 		A100000000000000000000037 /* UserBookService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000037 /* UserBookService.swift */; };
 		A10000000000000000000034 /* ClubsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000034 /* ClubsView.swift */; };
+		A10000000000000000000037 /* ClubVaultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000037 /* ClubVaultView.swift */; };
 		A10000000000000000000033 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000033 /* LibraryView.swift */; };
 		A10000000000000000000032 /* LibraryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000032 /* LibraryModels.swift */; };
 		A10000000000000000000018 /* AccountTabViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000024 /* AccountTabViewModel.swift */; };
@@ -76,6 +77,7 @@
 		A200000000000000000000038 /* UserBookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserBookView.swift; sourceTree = "<group>"; };
 		A200000000000000000000037 /* UserBookService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserBookService.swift; sourceTree = "<group>"; };
 		A20000000000000000000034 /* ClubsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubsView.swift; sourceTree = "<group>"; };
+		A20000000000000000000037 /* ClubVaultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubVaultView.swift; sourceTree = "<group>"; };
 		A20000000000000000000033 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 		A20000000000000000000032 /* LibraryModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryModels.swift; sourceTree = "<group>"; };
 		A20000000000000000000024 /* AccountTabViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountTabViewModel.swift; sourceTree = "<group>"; };
@@ -142,6 +144,7 @@
 				A200000000000000000000038 /* UserBookView.swift */,
 				A200000000000000000000037 /* UserBookService.swift */,
 				A20000000000000000000034 /* ClubsView.swift */,
+				A20000000000000000000037 /* ClubVaultView.swift */,
 				A20000000000000000000033 /* LibraryView.swift */,
 				A20000000000000000000032 /* LibraryModels.swift */,
 				A20000000000000000000024 /* AccountTabViewModel.swift */,
@@ -308,6 +311,7 @@
 				A100000000000000000000038 /* UserBookView.swift in Sources */,
 				A100000000000000000000037 /* UserBookService.swift in Sources */,
 				A10000000000000000000034 /* ClubsView.swift in Sources */,
+				A10000000000000000000037 /* ClubVaultView.swift in Sources */,
 				A10000000000000000000033 /* LibraryView.swift in Sources */,
 				A10000000000000000000032 /* LibraryModels.swift in Sources */,
 				A10000000000000000000018 /* AccountTabViewModel.swift in Sources */,

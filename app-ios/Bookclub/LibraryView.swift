@@ -21,6 +21,7 @@ struct LibraryView: View {
     private func label(for filter: LibraryFilter) -> String {
         switch filter {
         case .reading: return copy.libraryFilterReading
+        case .paused: return copy.libraryFilterPaused
         case .wantToRead: return copy.libraryFilterWantToRead
         case .finished: return copy.libraryFilterFinished
         case .all: return copy.libraryFilterAll
@@ -166,6 +167,7 @@ private struct LibraryFilterEmptyState: View {
     private var title: String {
         switch filter {
         case .reading: return copy.libraryReadingEmptyTitle
+        case .paused: return copy.libraryPausedEmptyTitle
         case .wantToRead: return copy.libraryWantToReadEmptyTitle
         case .finished: return copy.libraryFinishedEmptyTitle
         case .all: return copy.libraryEmptyTitle
