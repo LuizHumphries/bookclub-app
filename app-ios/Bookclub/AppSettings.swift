@@ -623,7 +623,9 @@ struct BookclubCopy {
     var clubStartReading: String { localized("Start reading", "Começar a ler") }
     var clubReadAgain: String { localized("Read again", "Ler de novo") }
     var clubReadingNow: String { localized("Reading now", "Lendo agora") }
-    var clubYouAreReading: String { localized("You're reading this", "Você está lendo este") }
+    /// A club reading the server has left open while its *reading record* is paused —
+    /// which is what happens to every other club book the moment the reader starts one.
+    var clubReadingPaused: String { localized("Paused", "Pausado") }
     var clubOpenBookHint: String { localized("Opens your notes and progress", "Abre suas notas e seu progresso") }
     var clubMostReaders: String { localized("Most active", "Mais ativo") }
     var clubBookNotStarted: String { localized("Not started", "Ainda não começou") }
@@ -705,6 +707,17 @@ struct BookclubCopy {
     var clubRemoveMemberBody: String {
         localized("Their club reading activity will be removed from this club.", "A atividade de leitura deste integrante será removida deste clube.")
     }
+    var clubBlockMember: String { localized("Block member", "Bloquear integrante") }
+    var clubUnblockMember: String { localized("Unblock member", "Desbloquear integrante") }
+    var clubBlockMemberTitle: String { localized("Block this member?", "Bloquear este integrante?") }
+    var clubBlockMemberBody: String {
+        localized(
+            "They stay on the roster, but their club readings close and any invite they sent stops working. You can unblock them later.",
+            "Continua na lista de integrantes, mas as leituras no clube são encerradas e os convites enviados param de funcionar. Você pode desbloquear depois."
+        )
+    }
+    var clubMemberBlockedToast: String { localized("Member blocked", "Integrante bloqueado") }
+    var clubMemberUnblockedToast: String { localized("Member unblocked", "Integrante desbloqueado") }
     var clubMemberActionFailed: String {
         localized("That member change could not be saved. Try again.", "Não foi possível salvar essa mudança de integrante. Tente de novo.")
     }
@@ -756,6 +769,100 @@ struct BookclubCopy {
         default: return localized("Member", "Integrante")
         }
     }
+    /// The club's side of one book: every *other* member's stars and notes for it, from
+    /// `GET /v1/clubs/{clubId}/club-books/{clubBookId}/shared`. The reader's own verdict
+    /// is not on that wire, so the screen draws it from the library and calls it "you".
+    var clubVaultTitle: String { localized("The vault", "O cofre") }
+    var clubVaultOpenHint: String {
+        localized(
+            "Opens what the club said about this book",
+            "Abre o que o clube disse sobre este livro"
+        )
+    }
+    var clubVaultLoading: String { localized("Opening the vault", "Abrindo o cofre") }
+    var clubVaultVerdictTitle: String { localized("What the club said", "O que o clube disse") }
+    var clubVaultOutOfFive: String { localized("out of 5", "de 5") }
+    var clubVaultUnrated: String { localized("No stars yet", "Sem estrelas ainda") }
+    func clubVaultVerdicts(_ count: Int) -> String {
+        count == 1
+            ? localized("1 verdict", "1 veredito")
+            : localized("\(count) verdicts", "\(count) vereditos")
+    }
+    var clubVaultYou: String { localized("You", "Você") }
+    var clubVaultYouEmpty: String {
+        localized("You haven't left anything here yet.", "Você ainda não deixou nada aqui.")
+    }
+    var clubVaultYourNotes: String { localized("Your notes", "Suas notas") }
+    var clubVaultNotesOnly: String { localized("Notes, no stars", "Anotações, sem estrelas") }
+    var clubVaultStillReading: String { localized("Still reading", "Ainda lendo") }
+    var clubVaultEmptyTitle: String { localized("Nothing in the vault yet", "Nada no cofre ainda") }
+    var clubVaultEmptyBody: String {
+        localized(
+            "Nobody else in the club has read this one. Whatever you write about it lands here first.",
+            "Ninguém mais do clube leu este livro. O que você escrever sobre ele chega aqui primeiro."
+        )
+    }
+    /// The spread rail says how many readers landed on each rung. The bars carry that
+    /// visually; this is the same fact for VoiceOver, which cannot read a bar's height.
+    func clubVaultStarCount(_ star: Int, _ count: Int) -> String {
+        count == 1
+            ? localized("1 reader gave it \(star)", "1 leitor deu \(star)")
+            : localized("\(count) readers gave it \(star)", "\(count) leitores deram \(star)")
+    }
+    func clubVaultRatingValue(_ name: String, _ rating: Double) -> String {
+        localized(
+            "\(name) gave it \(rating.formatted()) out of 5",
+            "\(name) deu \(rating.formatted()) de 5"
+        )
+    }
+    /// One dry line about where the club landed. The spread is what makes it worth
+    /// saying: a club that agrees and a club that has split are two different pieces of
+    /// news, and neither is arithmetic the reader should have to do themselves.
+    func clubVaultMood(count: Int, average: Double, spread: Double) -> String {
+        if count == 0 {
+            return localized(
+                "The notes are in. Nobody has committed to a number.",
+                "As anotações chegaram. Ninguém se comprometeu com uma nota."
+            )
+        }
+        if count == 1 {
+            return localized(
+                "One verdict. It counts double until somebody disagrees.",
+                "Um veredito. Vale em dobro até alguém discordar."
+            )
+        }
+        if spread == 0 {
+            return localized(
+                "Everyone landed on the same number. Suspicious.",
+                "Todo mundo chegou no mesmo número. Suspeito."
+            )
+        }
+        if spread >= 2.5 {
+            return localized(
+                "This one split the club down the middle.",
+                "Este livro dividiu o clube ao meio."
+            )
+        }
+        if average >= 4.5 {
+            return localized(
+                "The club would defend this one in public.",
+                "O clube defenderia este livro em público."
+            )
+        }
+        if average >= 3.5 {
+            return localized("The club approves, with notes.", "O clube aprova, com ressalvas.")
+        }
+        if average >= 2.5 {
+            return localized(
+                "The club is being polite about this one.",
+                "O clube está sendo educado com este livro."
+            )
+        }
+        return localized(
+            "The club would like a word with whoever picked this.",
+            "O clube quer uma conversa com quem escolheu este livro."
+        )
+    }
     var noClubsTitle: String { localized("No clubs yet", "Nenhum clube ainda") }
     var noClubsBody: String {
         localized(
@@ -769,6 +876,7 @@ struct BookclubCopy {
 
     var libraryTitle: String { localized("Library", "Biblioteca") }
     var libraryFilterReading: String { localized("Reading", "Lendo") }
+    var libraryFilterPaused: String { localized("Paused", "Pausados") }
     var libraryFilterWantToRead: String { localized("Want to read", "Quero ler") }
     var libraryFilterFinished: String { localized("Finished", "Concluídos") }
     var libraryFilterAll: String { localized("All", "Todos") }
@@ -783,6 +891,9 @@ struct BookclubCopy {
     }
     var libraryReadingEmptyTitle: String {
         localized("Your next chapter is waiting", "Seu próximo capítulo está esperando")
+    }
+    var libraryPausedEmptyTitle: String {
+        localized("Nothing is on hold", "Nada está em espera")
     }
     var libraryWantToReadEmptyTitle: String {
         localized("Make room for a maybe", "Abra espaço para um talvez")
@@ -954,7 +1065,9 @@ struct BookclubCopy {
     var searchLanguageLabel: String { localized("Language", "Idioma") }
     var searchCategoryLabel: String { localized("Category", "Categoria") }
     func searchRatingCount(_ count: Int) -> String {
-        localized("(count) ratings", "(count) avaliações")
+        count == 1
+            ? localized("1 rating", "1 avaliação")
+            : localized("\(count) ratings", "\(count) avaliações")
     }
 
     func searchPageCount(_ pages: Int) -> String {

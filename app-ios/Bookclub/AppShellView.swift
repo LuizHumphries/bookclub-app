@@ -12,6 +12,10 @@ enum AppRoute: Hashable {
     case book(String)
     case createClub
     case club(String)
+    /// A club book's vault: what the club said about one of its books. Carries the club
+    /// id as well as the club book's, because the shared read is scoped to the club and a
+    /// club book id alone cannot address it.
+    case clubBook(club: String, book: String)
 }
 
 /// The authenticated shell. The tab bar is a safe-area inset rather than an overlay,
@@ -30,7 +34,8 @@ struct AppShellView: View {
     @State private var searchModel: SearchViewModel
     @State private var store: LibraryStore
     @State private var libraryFilter: LibraryFilter = .reading
-    /// One book id deep, at most. There is nothing below a book.
+    /// Shallow: a club, a club book's vault, a book. A book is still the floor — there
+    /// is nothing below one — and the vault is the only screen that sits between.
     @State private var path: [AppRoute] = []
     /// A Home action can change tabs and push in the same event. Hold the push until the
     /// tab transition has cleared the old stack.
@@ -124,6 +129,14 @@ struct AppShellView: View {
                         store: store,
                         service: clubService,
                         bookSearchService: bookSearchService
+                    )
+                        .bookclubTabBarInset(tabBarHeight)
+                case let .clubBook(clubID, bookID):
+                    ClubVaultView(
+                        clubID: clubID,
+                        clubBookID: bookID,
+                        store: store,
+                        service: clubService
                     )
                         .bookclubTabBarInset(tabBarHeight)
                 }

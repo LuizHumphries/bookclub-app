@@ -161,8 +161,13 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
 
 /// The library filter. Want-to-read is the API's no-record state: adding a UserBook puts it
 /// here until the reader opens a first reading record.
+///
+/// The case order is the chip order, and it is the order a book moves through: not opened
+/// yet is behind the two live states because a reader comes here to find what they were
+/// already reading.
 enum LibraryFilter: String, CaseIterable, Hashable, Identifiable, Sendable {
     case reading
+    case paused
     case wantToRead = "want_to_read"
     case finished
     case all
@@ -231,11 +236,19 @@ final class LibraryStore {
         clubs.first { $0.reading?.isOnPace == false } ?? clubs.first
     }
 
+    /// Reading now means the record says `reading`. It used to mean "started and not
+    /// finished", which put a paused book and an abandoned one in the same list as the
+    /// book the reader is actually holding — and the server now pauses records on its
+    /// own, whenever a club reading starts on another book, so that list would fill up
+    /// with books nobody had touched. An unknown status stays here rather than falling
+    /// out of every filter but All: a status this build has never heard of is more
+    /// likely to be a live one than a spent one.
     func entries(for filter: LibraryFilter) -> [LibraryBook] {
         switch filter {
         case .all: books
         case .reading:
-            books.filter { $0.hasStarted && !$0.isFinished }
+            books.filter { $0.status == .reading || $0.status == .unknown }
+        case .paused: books.filter { $0.status == .paused }
         case .wantToRead: books.filter(\.isWantToRead)
         case .finished: books.filter(\.isFinished)
         }
@@ -245,7 +258,7 @@ final class LibraryStore {
     /// but opening an empty filter is a dead end when another part of the library is
     /// ready to be picked up.
     var preferredLibraryFilter: LibraryFilter {
-        for candidate in [LibraryFilter.reading, .wantToRead, .finished, .all]
+        for candidate in [LibraryFilter.reading, .paused, .wantToRead, .finished, .all]
         where !entries(for: candidate).isEmpty {
             return candidate
         }

@@ -95,6 +95,32 @@ struct ClubBookPolicy: Decodable, Sendable {
     let availableClubBooks: Int?
 }
 
+/// One member's public verdict on a club book: their stars, their notes, how far they
+/// have got. `GET /v1/clubs/{clubId}/club-books/{clubBookId}/shared`.
+///
+/// Three things the shape does not say and the screen depends on:
+///
+/// - The response is a **bare top-level array**, not an object with a key. Every other
+///   club list arrives wrapped; this one does not, so it decodes as `[Self]`.
+/// - **The viewer is not in it.** The endpoint answers what the *rest* of the club said,
+///   so the reader's own rating and notes have to come from the library.
+/// - Only members with a club reading of this book appear. A member who never opened it
+///   is absent rather than present with nothing, and `[]` means "nobody else has read
+///   this" rather than "no data".
+///
+/// It is ordered by the member's join date, which is stable across refreshes — a vault
+/// that re-sorted itself by rating on every load would move a member's card out from
+/// under a reader mid-scroll.
+struct APIClubBookShared: Decodable, Hashable, Sendable, Identifiable {
+    let membershipId: String
+    let user: APIClubUser
+    let rating: Double?
+    let notes: [String]
+    let trackedPages: Int
+
+    var id: String { membershipId }
+}
+
 struct APIClubReading: Decodable, Hashable, Sendable, Identifiable {
     let id: String
     let clubMembershipId: String
@@ -417,6 +443,19 @@ final class ClubService {
         ).value.clubBooks
     }
 
+    /// What the rest of the club said about one of its books.
+    ///
+    /// A read, so it goes straight through: `command(_:_:)` gates mutations only, and a
+    /// reader who pulls to refresh twice is asking for the newest answer, not repeating
+    /// a decision.
+    func shared(clubID: String, clubBookID: String) async throws -> [APIClubBookShared] {
+        try await client.get(
+            path: "v1/clubs/\(clubID)/club-books/\(clubBookID)/shared",
+            response: [APIClubBookShared].self,
+            authenticated: true
+        ).value
+    }
+
     func createClubBook(clubID: String, externalID: String) async throws -> APIClubBook {
         try await command("createClubBook:\(clubID):\(externalID)") {
             try await client.post(
@@ -473,6 +512,25 @@ final class ClubService {
             clubID: clubID,
             membershipID: membershipID,
             action: "demote"
+        )
+    }
+
+    /// Blocking keeps the seat. The server withdraws the member's open club readings and
+    /// closes any invite they sent, then hands back the same membership with `state`
+    /// flipped — which is why this returns a row and `removeMembership` does not.
+    func blockMembership(clubID: String, membershipID: String) async throws -> APIClubMembership {
+        try await changeMembership(
+            clubID: clubID,
+            membershipID: membershipID,
+            action: "block"
+        )
+    }
+
+    func unblockMembership(clubID: String, membershipID: String) async throws -> APIClubMembership {
+        try await changeMembership(
+            clubID: clubID,
+            membershipID: membershipID,
+            action: "unblock"
         )
     }
 
@@ -1555,6 +1613,11 @@ struct ClubDetailView: View {
                 readings.removeAll { $0.id == reading.id }
                 readings.insert(reading, at: 0)
                 toasts.show(copy.clubReadingStartedToast)
+                // Starting this reading changed records the club endpoint never mentions:
+                // it opened one for this book and **paused** the ones behind every other
+                // open club reading of the reader's. Without a reload the shelf still
+                // reports them as being read, and so does every other row in this list.
+                Task { await store.reload() }
             }
         }
         .sheet(item: $selectedMembership) { membership in
@@ -1568,13 +1631,20 @@ struct ClubDetailView: View {
                     if let index = self.memberships.firstIndex(where: { $0.id == updatedMembership.id }) {
                         self.memberships[index] = updatedMembership
                     }
-                    // Promote and demote come back through one callback, and the new role
-                    // is the only thing that says which one the reader tapped.
+                    // Four actions come back through one callback, and the row itself is
+                    // the only thing that says which one the reader tapped: promote and
+                    // demote move the role, block and unblock move the state.
                     if updatedMembership.role != membership.role {
                         toasts.show(
                             ClubAccess.canManage(role: updatedMembership.role)
                                 ? copy.clubMemberPromotedToast
                                 : copy.clubMemberDemotedToast
+                        )
+                    } else if updatedMembership.state != membership.state {
+                        toasts.show(
+                            updatedMembership.state == "blocked"
+                                ? copy.clubMemberBlockedToast
+                                : copy.clubMemberUnblockedToast
                         )
                     }
                 } else {
@@ -1823,6 +1893,42 @@ private struct ClubBooks: View {
     let copy: BookclubCopy
     let onStartReading: (APIClubBook) -> Void
 
+    /// The reader's own status for each club book, keyed by club book id.
+    ///
+    /// The club readings endpoint cannot answer this and is not meant to: it reports
+    /// `outcome`, which stays null for as long as a reading is open, and the server
+    /// presents club progress "without private ReadingRecord data". But starting a club
+    /// reading pauses the *reading records* behind the reader's other open club readings
+    /// — their `outcome` is untouched — so every other club book arrived here
+    /// indistinguishable from the one actually being read, and a club with four books
+    /// claimed the reader was reading all four.
+    ///
+    /// The fact lives in the reader's own records, which the library already holds. Two
+    /// dictionaries and one pass: matching by catalogue id, or by external id for a book
+    /// the shelf picked up from search rather than from the club. Resolved here rather
+    /// than per row, because the per-row version scanned the whole library once per book.
+    private var viewerStatuses: [String: ReadingStatus] {
+        var byBookID: [String: ReadingStatus] = [:]
+        var byExternalID: [String: ReadingStatus] = [:]
+        for entry in store.books {
+            guard let status = entry.status else { continue }
+            byBookID[entry.book.id] = status
+            if let external = entry.book.externalId, !external.isEmpty {
+                byExternalID[external] = status
+            }
+        }
+
+        var result: [String: ReadingStatus] = [:]
+        for book in books {
+            if let status = byBookID[book.book.id] {
+                result[book.id] = status
+            } else if let external = book.book.externalId, let status = byExternalID[external] {
+                result[book.id] = status
+            }
+        }
+        return result
+    }
+
     private var orderedBooks: [APIClubBook] {
         books.sorted { left, right in
             bookRank(left) < bookRank(right)
@@ -1839,6 +1945,7 @@ private struct ClubBooks: View {
             // ten-book club built twenty dictionaries per pass.
             let counts = activeReaderCounts
             let leader = leadingBookID(in: counts)
+            let statuses = viewerStatuses
 
             VStack(spacing: BookclubSpace.gutter) {
                 ForEach(orderedBooks) { book in
@@ -1846,7 +1953,7 @@ private struct ClubBooks: View {
                         club: club,
                         book: book,
                         readings: readings,
-                        store: store,
+                        viewerStatus: statuses[book.id],
                         copy: copy,
                         activeReaderCount: counts[book.id] ?? 0,
                         isMostRead: leader == book.id,
@@ -1903,7 +2010,8 @@ private struct ClubBookRow: View {
     let club: APIClub
     let book: APIClubBook
     let readings: [APIClubReading]
-    let store: LibraryStore
+    /// Where the reader's own reading record for this book stands, when they have one.
+    let viewerStatus: ReadingStatus?
     let copy: BookclubCopy
     let activeReaderCount: Int
     let isMostRead: Bool
@@ -1937,23 +2045,25 @@ private struct ClubBookRow: View {
         return result
     }
 
-    private var localBook: LibraryBook? {
-        store.books.first {
-            $0.book.id == book.book.id ||
-                ($0.book.externalId != nil && $0.book.externalId == book.book.externalId)
-        }
-    }
-
-    /// Four states, and the tone is what tells them apart. They were all drawn as bare
+    /// Five states, and the tone is what tells them apart. They were all drawn as bare
     /// `label-bold` in `primary`, so "Reading now" and "Not started" were the same
     /// colour at the same weight and the row said nothing at a glance. Mint is reading
-    /// progress, the cobalt container is a finished book, and neither started nor
-    /// archived earns emphasis.
+    /// progress, the cobalt container is a finished book, and neither paused, started
+    /// nor archived earns emphasis.
+    ///
+    /// An open club reading is not the same as a book the reader is turning pages in.
+    /// Starting one club book pauses the reading records behind all the others while
+    /// their club readings stay open, so "is it open" comes from the club and "is it
+    /// moving" comes from the reader's own record. Paused takes the neutral tone, not
+    /// mint: mint is progress, and a paused book is the absence of it.
     private func statusBadge(_ viewer: ViewerReadings) -> BookclubBadge {
         if book.state == "archived" {
             return BookclubBadge(label: copy.clubArchivedBook, tone: .neutral)
         }
         if viewer.active != nil {
+            if viewerStatus == .paused {
+                return BookclubBadge(label: copy.clubReadingPaused, tone: .neutral)
+            }
             return BookclubBadge(label: copy.clubReadingNow, tone: .progress)
         }
         if let latest = viewer.latest, latest.outcome != nil {
@@ -1965,20 +2075,31 @@ private struct ClubBookRow: View {
     var body: some View {
         let viewer = viewerReadings
 
-        // Owning the book is enough to open it. The tap used to also require an open
-        // reading, so a club book you had finished — or paused — went dead in the list:
-        // the one screen holding your notes, your rating and your history for it became
-        // unreachable from the club exactly when you had the most written down about it.
-        if let localBook {
-            NavigationLink(value: AppRoute.book(localBook.id)) {
-                cardContent(viewer)
-            }
-            .buttonStyle(BookclubPressStyle())
-            .accessibilityHint(
-                viewer.active != nil ? copy.clubYouAreReading : copy.clubOpenBookHint
-            )
-        } else {
+        // Every row opens, and every row opens the same screen: the club's side of this
+        // book. It used to push the reader's *own* book screen, and only when they owned
+        // the book — so a title nobody had added yet was a dead card, and a club book you
+        // had finished sent you somewhere with nothing about the club on it.
+        //
+        // The vault carries a link back to the reader's own book screen, so nothing that
+        // used to be reachable from here stopped being reachable; it is one tap further
+        // on, behind the screen that is actually about the club.
+        NavigationLink(value: AppRoute.clubBook(club: club.id, book: book.id)) {
             cardContent(viewer)
+        }
+        .buttonStyle(BookclubPressStyle())
+        .accessibilityHint(copy.clubVaultOpenHint)
+    }
+
+    @ViewBuilder
+    private func inlineSignals(_ viewer: ViewerReadings) -> some View {
+        statusBadge(viewer)
+
+        if activeReaderCount > 0 {
+            ClubBookSignal(
+                text: copy.clubReadingNowCount(activeReaderCount),
+                systemImage: "person.2",
+                tint: BookclubColor.onSurfaceVariant
+            )
         }
     }
 
@@ -1999,19 +2120,28 @@ private struct ClubBookRow: View {
                             .foregroundStyle(BookclubColor.onSurfaceVariant)
                             .lineLimit(2)
 
-                        statusBadge(viewer)
-                            .padding(.top, BookclubSpace.s1)
+                        // The badge and the head count are one line under the author
+                        // rather than a second row of their own. They used to sit in a
+                        // signal strip below the cover, which gave the card three
+                        // stacked bands and put "Reading now" and "You're reading this"
+                        // — the same fact, twice — next to each other. The badge is that
+                        // fact; the count is the only thing the strip added.
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: BookclubSpace.stackSm) { inlineSignals(viewer) }
+
+                            VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                                inlineSignals(viewer)
+                            }
+                        }
+                        .padding(.top, BookclubSpace.s1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                }
 
-                if activeReaderCount > 0 || viewer.active != nil || isMostRead {
-                    ClubBookSignals(
-                        copy: copy,
-                        activeReaderCount: activeReaderCount,
-                        isReading: viewer.active != nil,
-                        isMostRead: isMostRead
-                    )
+                    // Top right, above everything, for the one book in the club that has
+                    // it. A mark rather than a sentence — see `BookclubFlameMark`.
+                    if isMostRead {
+                        BookclubFlameMark(accessibilityLabel: copy.clubMostReaders)
+                    }
                 }
 
                 if viewer.active == nil, book.state != "archived" {
@@ -2029,53 +2159,6 @@ private struct ClubBookRow: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-}
-
-private struct ClubBookSignals: View {
-    let copy: BookclubCopy
-    let activeReaderCount: Int
-    let isReading: Bool
-    let isMostRead: Bool
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: BookclubSpace.stackMd) {
-                signals
-            }
-
-            VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                signals
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    @ViewBuilder
-    private var signals: some View {
-        if isReading {
-            ClubBookSignal(
-                text: copy.clubYouAreReading,
-                systemImage: "book.pages",
-                tint: BookclubColor.primary
-            )
-        }
-
-        if activeReaderCount > 0 {
-            ClubBookSignal(
-                text: copy.clubReadingNowCount(activeReaderCount),
-                systemImage: "person.2",
-                tint: BookclubColor.onSurfaceVariant
-            )
-        }
-
-        if isMostRead {
-            ClubBookSignal(
-                text: copy.clubMostReaders,
-                systemImage: "flame.fill",
-                tint: BookclubColor.primary
-            )
         }
     }
 }
@@ -2847,8 +2930,13 @@ private struct ClubMetric: View {
     let label: String
     var ink: Color = BookclubColor.onSurface
 
+    // Centred, which the rest of the app is not. Four columns of a fixed width each
+    // with a number of a different length in it read as ragged when they are flushed
+    // left: "128" and "4" start together and end nowhere near each other, and the label
+    // under each one is wider than most of the numbers. Centring the pair puts each
+    // number over its own label, which is the only alignment the column has.
     var body: some View {
-        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+        VStack(alignment: .center, spacing: BookclubSpace.s1) {
             // Four metrics share the card and pages can reach five digits, so the
             // number shrinks a little rather than becoming "12,4…".
             Text(value.formatted())
@@ -2861,9 +2949,10 @@ private struct ClubMetric: View {
             Text(label)
                 .bookclubText(.labelSm)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .center)
         .accessibilityElement(children: .combine)
     }
 }
@@ -3303,7 +3392,7 @@ private struct ClubMemberRow: View {
     private var hasActions: Bool {
         guard isManageable else { return false }
         let actions = Set(membership.availableActions ?? [])
-        return !actions.isDisjoint(with: ["promote", "demote", "remove"])
+        return !actions.isDisjoint(with: ["promote", "demote", "block", "unblock", "remove"])
     }
 
     var body: some View {
@@ -3366,7 +3455,7 @@ private struct ClubMemberActionsSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var isSaving = false
-    @State private var isShowingRemoveConfirmation = false
+    @State private var confirmation: ClubMemberConfirmSheet.Action?
     @State private var errorMessage: String?
 
     private var memberName: String {
@@ -3396,12 +3485,23 @@ private struct ClubMemberActionsSheet: View {
                     actionButton(copy.clubDemoteMember) { await demote() }
                 }
 
+                if membership.availableActions?.contains("unblock") == true {
+                    actionButton(copy.clubUnblockMember) { await unblock() }
+                }
+
+                // Tonal, not danger: blocking is the one action here that a tap can
+                // undo, and two red buttons in one sheet would say removing a member
+                // and pausing one weigh the same. The confirmation carries the weight.
+                if membership.availableActions?.contains("block") == true {
+                    Button(copy.clubBlockMember) { confirmation = .block }
+                        .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md))
+                        .disabled(isSaving)
+                }
+
                 if membership.availableActions?.contains("remove") == true {
-                    Button(copy.clubRemoveMember) {
-                        isShowingRemoveConfirmation = true
-                    }
-                    .buttonStyle(BookclubButtonStyle(variant: .danger, size: .md))
-                    .disabled(isSaving)
+                    Button(copy.clubRemoveMember) { confirmation = .remove }
+                        .buttonStyle(BookclubButtonStyle(variant: .danger, size: .md))
+                        .disabled(isSaving)
                 }
 
                 Button(copy.cancelAction) { dismiss() }
@@ -3409,17 +3509,20 @@ private struct ClubMemberActionsSheet: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .presentationDetents([.height(390)])
+        // Room for three actions and a cancel: an owner looking at a member now sees
+        // promote, block and remove at once.
+        .presentationDetents([.height(454)])
         .presentationDragIndicator(.visible)
-        .sheet(isPresented: $isShowingRemoveConfirmation) {
-            ClubRemoveMemberSheet(
+        .sheet(item: $confirmation) { action in
+            ClubMemberConfirmSheet(
+                action: action,
                 memberName: memberName,
                 service: service,
                 clubID: clubID,
                 membershipID: membership.id,
                 copy: copy
-            ) {
-                onChanged(nil)
+            ) { changed in
+                onChanged(changed)
                 dismiss()
             }
         }
@@ -3440,14 +3543,18 @@ private struct ClubMemberActionsSheet: View {
     }
 
     private func promote() async {
-        await saveRole { try await service.promoteMembership(clubID: clubID, membershipID: membership.id) }
+        await saveMembership { try await service.promoteMembership(clubID: clubID, membershipID: membership.id) }
     }
 
     private func demote() async {
-        await saveRole { try await service.demoteMembership(clubID: clubID, membershipID: membership.id) }
+        await saveMembership { try await service.demoteMembership(clubID: clubID, membershipID: membership.id) }
     }
 
-    private func saveRole(
+    private func unblock() async {
+        await saveMembership { try await service.unblockMembership(clubID: clubID, membershipID: membership.id) }
+    }
+
+    private func saveMembership(
         _ operation: @escaping () async throws -> APIClubMembership
     ) async {
         guard !isSaving else { return }
@@ -3466,22 +3573,56 @@ private struct ClubMemberActionsSheet: View {
     }
 }
 
-private struct ClubRemoveMemberSheet: View {
+/// One confirmation for the two member actions that close a member's club readings:
+/// blocking a seat and removing it. They differ in their words and in what comes back —
+/// blocking returns the same membership with a new `state`, removing returns nothing
+/// because the row is gone — so the two live in one sheet rather than two near-copies.
+private struct ClubMemberConfirmSheet: View {
+    enum Action: Identifiable, Hashable {
+        case block
+        case remove
+
+        var id: Self { self }
+    }
+
+    let action: Action
     let memberName: String
     let service: ClubService
     let clubID: String
     let membershipID: String
     let copy: BookclubCopy
-    let onRemoved: () -> Void
+    /// The membership as the server left it, or `nil` when the seat is gone.
+    let onConfirmed: (APIClubMembership?) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var isRemoving = false
+    @State private var isWorking = false
     @State private var errorMessage: String?
+
+    private var title: String {
+        switch action {
+        case .block: copy.clubBlockMemberTitle
+        case .remove: copy.clubRemoveMemberTitle
+        }
+    }
+
+    private var message: String {
+        switch action {
+        case .block: copy.clubBlockMemberBody
+        case .remove: copy.clubRemoveMemberBody
+        }
+    }
+
+    private var confirmLabel: String {
+        switch action {
+        case .block: copy.clubBlockMember
+        case .remove: copy.clubRemoveMember
+        }
+    }
 
     var body: some View {
         BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
             VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
-                Text(copy.clubRemoveMemberTitle)
+                Text(title)
                     .bookclubText(.headlineMd)
                     .foregroundStyle(BookclubColor.onSurface)
 
@@ -3489,46 +3630,58 @@ private struct ClubRemoveMemberSheet: View {
                     .bookclubText(.bodyLg)
                     .foregroundStyle(BookclubColor.onSurface)
 
-                Text(copy.clubRemoveMemberBody)
+                Text(message)
                     .bookclubText(.bodyMd)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 if let errorMessage {
                     BookclubNotice(text: errorMessage, isError: true)
                 }
 
                 Button {
-                    Task { await remove() }
+                    Task { await confirm() }
                 } label: {
                     ZStack {
-                        Text(copy.clubRemoveMember).opacity(isRemoving ? 0 : 1)
-                        if isRemoving {
+                        Text(confirmLabel).opacity(isWorking ? 0 : 1)
+                        if isWorking {
                             ProgressView()
                                 .tint(BookclubColor.onErrorContainer)
                         }
                     }
                 }
-                .buttonStyle(BookclubButtonStyle(variant: .danger, size: .lg, isEnabled: !isRemoving))
-                .disabled(isRemoving)
+                .buttonStyle(BookclubButtonStyle(variant: .danger, size: .lg, isEnabled: !isWorking))
+                .disabled(isWorking)
 
                 Button(copy.cancelAction) { dismiss() }
                     .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .presentationDetents([.height(360)])
+        .presentationDetents([.height(408)])
         .presentationDragIndicator(.visible)
     }
 
-    private func remove() async {
-        isRemoving = true
+    private func confirm() async {
+        guard !isWorking else { return }
+        isWorking = true
         errorMessage = nil
-        defer { isRemoving = false }
+        defer { isWorking = false }
 
         do {
-            try await service.removeMembership(clubID: clubID, membershipID: membershipID)
-            dismiss()
-            onRemoved()
+            switch action {
+            case .block:
+                let blocked = try await service.blockMembership(
+                    clubID: clubID,
+                    membershipID: membershipID
+                )
+                dismiss()
+                onConfirmed(blocked)
+            case .remove:
+                try await service.removeMembership(clubID: clubID, membershipID: membershipID)
+                dismiss()
+                onConfirmed(nil)
+            }
         } catch is CancellationError {
             return
         } catch {

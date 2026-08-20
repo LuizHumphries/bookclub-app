@@ -1914,6 +1914,106 @@ struct BookclubRatingStars: View {
     }
 }
 
+/// The same graded gold, read-only and sized to a row.
+///
+/// `BookclubRatingStars` is a *control*: each star takes a fifth of the row at a 44pt
+/// target, which is exactly right while a reader is setting their own rating and wrong
+/// everywhere a rating is only being reported. Dropped into a member's row it would push
+/// the name off the card. This draws the same five rungs at their intrinsic width, with
+/// no hit area and no gesture — a mark, not an input.
+///
+/// It reads as one element to VoiceOver, because five separate stars is five swipes to
+/// learn one number.
+struct BookclubRatingMark: View {
+    let rating: Double
+    var size: CGFloat = BookclubIcon.md
+    var accessibilityLabel: String
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(1...5, id: \.self) { star in
+                starView(star)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+    }
+
+    private func starView(_ star: Int) -> some View {
+        let fillAmount = min(1, max(0, rating - Double(star - 1)))
+        let symbol: String
+        switch fillAmount {
+        case 1: symbol = "star.fill"
+        case 0.5..<1: symbol = "star.leadinghalf.filled"
+        default: symbol = "star"
+        }
+
+        return Image(systemName: symbol)
+            .font(.system(size: size, weight: .medium))
+            .foregroundStyle(
+                fillAmount > 0
+                    ? BookclubGrade.style(forStar: star)
+                    : AnyShapeStyle(BookclubColor.outlineVariant)
+            )
+    }
+}
+
+/// A rating large enough to be the point of the screen: the number itself, typeset at
+/// `display-lg` and painted with the rung it lands on.
+///
+/// `BookclubGrade` was written for a star's fill, and a five-star average being the same
+/// gold as a five-star rating is the whole reason it can be read at a glance. Nothing
+/// else in the app paints type with the grade ramp — a number this size is the one place
+/// where the value *is* the illustration.
+struct BookclubGradeNumeral: View {
+    let value: Double
+
+    var body: some View {
+        Text(value.formatted(.number.precision(.fractionLength(0...1))))
+            .bookclubText(.displayLg)
+            .foregroundStyle(BookclubGrade.style(forStar: min(5, max(1, Int(value.rounded())))))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+    }
+}
+
+/// The mark a club's most-read book wears, in the corner of its card.
+///
+/// A sentence saying "Most active" in a row of other sentences is the same weight as
+/// every other fact on the card, and this one is about a single book in the whole club.
+/// A corner mark is read before any of the words are.
+///
+/// It breathes, and it is the **only** looping animation in the app. `foundations.md`
+/// forbids entrance animation on product screens, which this is not: nothing is arriving,
+/// and a flame that holds perfectly still is a fire icon rather than a fire. Cobalt, not
+/// an accent — "the club is on this one" is a fact the colour carries, and rule 2 keeps
+/// meaning out of the accent pairs. The card underneath it is a link, so cobalt is not
+/// promising an action that is not there.
+///
+/// Under Reduce Motion the mark stays and only the breathing stops.
+struct BookclubFlameMark: View {
+    var accessibilityLabel: String
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let flame = Image(systemName: "flame.fill")
+            .bookclubIcon(BookclubIcon.lg)
+            .foregroundStyle(BookclubColor.primary)
+            .accessibilityLabel(accessibilityLabel)
+
+        // Branching rather than passing `.nonRepeating`: that still plays the pulse once,
+        // which is an entrance animation on a product screen — exactly what the reader
+        // asking for less motion is asking not to see.
+        if reduceMotion {
+            flame
+        } else {
+            flame.symbolEffect(.pulse, options: .repeating)
+        }
+    }
+}
+
 // MARK: - Toast
 
 /// Confirmation for work the reader cannot see finish. A rating writes to the server;
