@@ -21,6 +21,14 @@ struct BookSearchItem: Identifiable, Equatable, Sendable, Decodable {
     let publisher: String
     let coverImageUrl: String?
     let averageRating: Rating?
+    let ratingsCount: Int?
+    let description: String?
+    let publishedDate: String?
+    let mainCategory: String?
+    let categories: [String]
+    let language: String?
+    let isbn10: String?
+    let isbn13: String?
 
     enum Source: String, Decodable, Sendable {
         case googleBooks = "google_books"
@@ -31,6 +39,16 @@ struct BookSearchItem: Identifiable, Equatable, Sendable, Decodable {
 
     var authorLine: String {
         authors.isEmpty ? publisher : authors.joined(separator: ", ")
+    }
+
+    var publishedYear: String? {
+        guard let publishedDate, publishedDate.count >= 4 else { return nil }
+        return String(publishedDate.prefix(4))
+    }
+
+    var isbnLine: String? {
+        let values = [isbn13, isbn10].compactMap { $0 }.filter { !$0.isEmpty }
+        return values.isEmpty ? nil : values.joined(separator: " / ")
     }
 
     /// Google serves cover art over http on some rows, which App Transport Security
@@ -79,6 +97,36 @@ struct BookSearchItem: Identifiable, Equatable, Sendable, Decodable {
         case publisher
         case coverImageUrl
         case averageRating
+        case ratingsCount
+        case description
+        case publishedDate
+        case mainCategory
+        case categories
+        case language
+        case isbn10
+        case isbn13
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        bookID = try container.decodeIfPresent(String.self, forKey: .bookID)
+        source = try container.decode(Source.self, forKey: .source)
+        externalId = try container.decodeIfPresent(String.self, forKey: .externalId)
+        title = try container.decode(String.self, forKey: .title)
+        subtitle = try container.decodeIfPresent(String.self, forKey: .subtitle)
+        authors = try container.decodeIfPresent([String].self, forKey: .authors) ?? []
+        pageCount = try container.decodeIfPresent(Int.self, forKey: .pageCount)
+        publisher = try container.decodeIfPresent(String.self, forKey: .publisher) ?? ""
+        coverImageUrl = try container.decodeIfPresent(String.self, forKey: .coverImageUrl)
+        averageRating = try container.decodeIfPresent(Rating.self, forKey: .averageRating)
+        ratingsCount = try container.decodeIfPresent(Int.self, forKey: .ratingsCount)
+        description = try container.decodeIfPresent(String.self, forKey: .description)
+        publishedDate = try container.decodeIfPresent(String.self, forKey: .publishedDate)
+        mainCategory = try container.decodeIfPresent(String.self, forKey: .mainCategory)
+        categories = try container.decodeIfPresent([String].self, forKey: .categories) ?? []
+        language = try container.decodeIfPresent(String.self, forKey: .language)
+        isbn10 = try container.decodeIfPresent(String.self, forKey: .isbn10)
+        isbn13 = try container.decodeIfPresent(String.self, forKey: .isbn13)
     }
 }
 
@@ -159,7 +207,10 @@ final class SearchViewModel {
     @ObservationIgnored private var hasNextPage = false
     @ObservationIgnored private var searchTask: Task<Void, Never>?
 
-    private static let debounce: Duration = .seconds(1)
+    private static let debounce: Duration = .milliseconds(400)
+
+    @ObservationIgnored private var cachedPages: [String: [Int: BookSearchPage]] = [:]
+    @ObservationIgnored private var searchGeneration = UUID()
 
     var canLoadMore: Bool { hasNextPage && !isSearching && !isLoadingMore }
 
@@ -174,6 +225,8 @@ final class SearchViewModel {
         let trimmed = term.trimmingCharacters(in: .whitespacesAndNewlines)
 
         searchTask?.cancel()
+        let generation = UUID()
+        searchGeneration = generation
 
         guard trimmed.count >= 2 else {
             submittedTerm = ""
@@ -186,7 +239,7 @@ final class SearchViewModel {
         searchTask = Task {
             try? await Task.sleep(for: Self.debounce)
             guard !Task.isCancelled else { return }
-            await run(query: trimmed, language: language)
+            await run(query: trimmed, language: language, generation: generation)
         }
     }
 
@@ -196,13 +249,16 @@ final class SearchViewModel {
         guard !trimmed.isEmpty else { return }
 
         searchTask?.cancel()
-        searchTask = Task { await run(query: trimmed, language: language) }
+        let generation = UUID()
+        searchGeneration = generation
+        searchTask = Task { await run(query: trimmed, language: language, generation: generation) }
     }
 
     func loadMore(language: AppLanguage) {
         guard canLoadMore, let service, !submittedTerm.isEmpty else { return }
         let copy = BookclubCopy(language: language)
         let nextPage = page + 1
+        let query = submittedTerm
 
         isLoadingMore = true
         errorMessage = nil
@@ -210,10 +266,16 @@ final class SearchViewModel {
         Task {
             defer { isLoadingMore = false }
             do {
-                let result = try await service.search(query: submittedTerm, page: nextPage)
+                let result: BookSearchPage
+                if let cached = cachedPages[query]?[nextPage] {
+                    result = cached
+                } else {
+                    result = try await service.search(query: query, page: nextPage)
+                    cachedPages[query, default: [:]][nextPage] = result
+                }
                 // A term the reader has since changed must not get its second page
                 // appended to a different search's results.
-                guard submittedTerm.isEmpty == false else { return }
+                guard submittedTerm == query else { return }
                 results.append(contentsOf: result.items)
                 page = result.page
                 hasNextPage = result.hasNextPage
@@ -249,12 +311,22 @@ final class SearchViewModel {
         }
     }
 
-    private func run(query: String, language: AppLanguage) async {
+    private func run(query: String, language: AppLanguage, generation: UUID) async {
         let copy = BookclubCopy(language: language)
         guard let service else {
             submittedTerm = query
             results = []
             errorMessage = copy.searchFailed
+            return
+        }
+
+        if let cached = cachedPages[query]?[1] {
+            guard generation == searchGeneration else { return }
+            submittedTerm = query
+            results = cached.items
+            page = cached.page
+            hasNextPage = cached.hasNextPage
+            isSearching = false
             return
         }
 
@@ -264,7 +336,8 @@ final class SearchViewModel {
 
         do {
             let result = try await service.search(query: query, page: 1)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, generation == searchGeneration else { return }
+            cachedPages[query, default: [:]][1] = result
             submittedTerm = query
             results = result.items
             page = result.page

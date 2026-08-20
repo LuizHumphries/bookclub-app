@@ -121,6 +121,7 @@ struct AppShellView: View {
                 case let .club(id):
                     ClubDetailView(
                         clubID: id,
+                        store: store,
                         service: clubService,
                         bookSearchService: bookSearchService
                     )
@@ -196,12 +197,10 @@ struct AppShellView: View {
                 tab = .clubs
             }
         case let .club(id):
-            if tab == .clubs {
-                path = [.club(id)]
-            } else {
-                pendingRouteAfterTabChange = .club(id)
-                tab = .clubs
-            }
+            // A Home club card already has a precise destination. Pushing it directly
+            // keeps the Home screen underneath the detail instead of showing the Clubs
+            // list as an accidental intermediate screen.
+            path = [.club(id)]
         }
     }
 
