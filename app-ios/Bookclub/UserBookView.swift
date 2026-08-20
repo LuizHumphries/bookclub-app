@@ -168,11 +168,16 @@ struct UserBookView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    HStack(spacing: BookclubSpace.s1) {
-                        statusPill(entry)
+                    // Three marks next to a large cover run out of room quickly — a
+                    // club's name can be as long as the book's. They wrap rather than
+                    // all three truncating to ellipses.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: BookclubSpace.s1) {
+                            badges(entry)
+                        }
 
-                        if let category = category(entry) {
-                            categoryBadge(category)
+                        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                            badges(entry)
                         }
                     }
                     .padding(.top, BookclubSpace.s1)
@@ -302,16 +307,44 @@ struct UserBookView: View {
     }
 
     @ViewBuilder
+    private func badges(_ entry: LibraryBook) -> some View {
+        statusPill(entry)
+
+        readingWithBadge(entry)
+
+        if let category = category(entry) {
+            categoryBadge(category)
+        }
+    }
+
+    /// The shared Badge, not a capsule typeset here. This screen used to draw its own at
+    /// 26pt while the club member row drew one at 40pt and the club book row drew none at
+    /// all — three surfaces, three answers.
     private func statusPill(_ entry: LibraryBook) -> some View {
         let mint = entry.status == .reading || entry.status == .completed
 
-        Text(statusLabel(entry))
-            .bookclubText(.labelSm)
-            .foregroundStyle(mint ? BookclubColor.tertiary : BookclubColor.onSurfaceVariant)
-            .padding(.horizontal, 10)
-            .frame(height: 26)
-            .background(mint ? BookclubColor.tertiaryTint10 : BookclubColor.surfaceContainerHigh)
-            .clipShape(Capsule())
+        return BookclubBadge(label: statusLabel(entry), tone: mint ? .progress : .neutral)
+    }
+
+    /// Who this reading belongs to.
+    ///
+    /// The screen said nothing about it: a book being read to a club's pace and a book
+    /// being read alone looked identical, and the club is the whole reason the page
+    /// target moves. The club it belongs to is the one whose current reading is this
+    /// book, and it wears that club's own accent pair — the same colour the club wears
+    /// on the clubs screen, hashed from its name — because "which club" is a fact about
+    /// content, not a status.
+    @ViewBuilder
+    private func readingWithBadge(_ entry: LibraryBook) -> some View {
+        if let club = store.clubs.first(where: { $0.reading?.book.id == entry.book.id }) {
+            BookclubBadge(label: copy.bookReadingWithClub(club.name), tone: .accent(BookclubAccent.forKey(club.name)))
+                .accessibilityLabel(copy.bookReadingWithClubAccessibility(club.name))
+        } else if entry.status == .reading {
+            // Only worth saying while a reading is open. On a book the reader has not
+            // started, "Personal" is a label on nothing.
+            BookclubBadge(label: copy.bookReadingPersonal, tone: .neutral)
+                .accessibilityLabel(copy.bookReadingPersonalAccessibility)
+        }
     }
 
     private func statusLabel(_ entry: LibraryBook) -> String {

@@ -615,13 +615,16 @@ struct BookclubCopy {
         localized("That image is too large. Choose a simpler image.", "Essa imagem é grande demais. Escolha uma imagem mais simples.")
     }
     var clubCompetitionTitle: String { localized("Reading leaderboard", "Ranking de leitura") }
+    var clubLeaderboardAll: String { localized("All books", "Todos os livros") }
+    var clubLeaderboardScope: String { localized("Leaderboard book", "Livro do ranking") }
     var clubCompetitionEmpty: String {
         localized("Start the club reading to build the leaderboard.", "Comecem a leitura do clube para montar o ranking.")
     }
-    var clubStartReading: String { localized("Read this", "Ler este") }
+    var clubStartReading: String { localized("Start reading", "Começar a ler") }
     var clubReadAgain: String { localized("Read again", "Ler de novo") }
     var clubReadingNow: String { localized("Reading now", "Lendo agora") }
     var clubYouAreReading: String { localized("You're reading this", "Você está lendo este") }
+    var clubOpenBookHint: String { localized("Opens your notes and progress", "Abre suas notas e seu progresso") }
     var clubMostReaders: String { localized("Most active", "Mais ativo") }
     var clubBookNotStarted: String { localized("Not started", "Ainda não começou") }
     func clubReadingNowCount(_ count: Int) -> String {
@@ -640,8 +643,8 @@ struct BookclubCopy {
     var clubNoReadings: String { localized("No shared reading yet.", "Nenhuma leitura compartilhada ainda.") }
     var clubStatsMembers: String { localized("Members", "Integrantes") }
     var clubStatsBooks: String { localized("Books", "Livros") }
-    var clubStatsReading: String { localized("Reading now", "Lendo agora") }
-    var clubStatsPages: String { localized("Pages tracked", "Páginas acompanhadas") }
+    var clubStatsPages: String { localized("Pages", "Páginas") }
+    var clubStatsDays: String { localized("Days", "Dias") }
     var clubSettingsAction: String { localized("Club settings", "Configurações do clube") }
     var clubSettingsTitle: String { localized("Club settings", "Configurações do clube") }
     var clubSettingsSave: String { localized("Save changes", "Salvar alterações") }
@@ -653,11 +656,24 @@ struct BookclubCopy {
     var clubSettingsDescriptionLabel: String { localized("Description", "Descrição") }
     var clubSettingsDescriptionPlaceholder: String { localized("What are you reading together?", "O que vocês estão lendo juntos?") }
     var clubReadingSetupTitle: String { localized("Start this book", "Começar este livro") }
-    var clubReadingSetupSubtitle: String {
-        localized("Choose how this book should enter your club reading.", "Escolha como este livro deve entrar na sua leitura do clube.")
+    /// One line per case, because the sheet now offers one move. It used to say "choose
+    /// how" and put both moves up whatever the reader already held.
+    var clubReadingSetupImportSubtitle: String {
+        localized(
+            "You are already reading this. That reading joins the club.",
+            "Você já está lendo este livro. Essa leitura entra no clube."
+        )
+    }
+    var clubReadingSetupFreshSubtitle: String {
+        localized(
+            "This starts a new reading in the club.",
+            "Isso começa uma leitura nova no clube."
+        )
     }
     var clubStartFresh: String { localized("Start a new reading", "Começar uma leitura nova") }
     var clubUseCurrentReading: String { localized("Use current reading", "Usar leitura atual") }
+    var clubReadingStartedToast: String { localized("Reading started", "Leitura iniciada") }
+    var clubBookAddedToast: String { localized("Book added to the club", "Livro adicionado ao clube") }
     var clubReadingSetupFailed: String {
         localized("This book could not be added to your reading. Try again.", "Não foi possível adicionar este livro à sua leitura. Tente de novo.")
     }
@@ -679,8 +695,11 @@ struct BookclubCopy {
         localized("This club could not be deleted. Review the club requirements and try again.", "Não foi possível excluir este clube. Revise os requisitos do clube e tente de novo.")
     }
     var clubMemberActions: String { localized("Member actions", "Ações do integrante") }
-    var clubPromoteMember: String { localized("Make admin", "Tornar admin") }
-    var clubDemoteMember: String { localized("Make member", "Tornar integrante") }
+    var clubPromoteMember: String { localized("Promote to admin", "Promover a admin") }
+    var clubDemoteMember: String { localized("Demote to member", "Rebaixar a integrante") }
+    var clubMemberPromotedToast: String { localized("Now an admin", "Agora é admin") }
+    var clubMemberDemotedToast: String { localized("Now a member", "Agora é integrante") }
+    var clubMemberRemovedToast: String { localized("Member removed", "Integrante removido") }
     var clubRemoveMember: String { localized("Remove member", "Remover integrante") }
     var clubRemoveMemberTitle: String { localized("Remove this member?", "Remover este integrante?") }
     var clubRemoveMemberBody: String {
@@ -853,6 +872,18 @@ struct BookclubCopy {
     var bookDeleteNote: String { localized("Delete note", "Excluir anotação") }
 
     var bookStatusReading: String { localized("Reading", "Lendo") }
+    /// Which reading this copy belongs to. A book read with a club and a book read alone
+    /// are different commitments, and the screen said nothing about which one this was.
+    func bookReadingWithClub(_ clubName: String) -> String {
+        localized("With \(clubName)", "Com \(clubName)")
+    }
+    func bookReadingWithClubAccessibility(_ clubName: String) -> String {
+        localized("Reading with \(clubName)", "Lendo com \(clubName)")
+    }
+    var bookReadingPersonal: String { localized("Personal", "Pessoal") }
+    var bookReadingPersonalAccessibility: String {
+        localized("Personal reading", "Leitura pessoal")
+    }
     var bookStatusPaused: String { localized("Paused", "Pausado") }
     var bookStatusFinished: String { localized("Finished", "Concluído") }
     var bookStatusAbandoned: String { localized("Dropped", "Abandonado") }

@@ -197,10 +197,26 @@ struct AppShellView: View {
                 tab = .clubs
             }
         case let .club(id):
-            // A Home club card already has a precise destination. Pushing it directly
-            // keeps the Home screen underneath the detail instead of showing the Clubs
-            // list as an accidental intermediate screen.
-            path = [.club(id)]
+            // A club lives in the Clubs tab, so that tab is lit while one is open and
+            // back lands on the clubs list. Pushing onto Home instead left the Home tab
+            // selected under a club screen — and `createClub`, directly above, already
+            // switched tabs, so starting a club and opening one disagreed about where a
+            // club belongs.
+            //
+            // This is not the usual "a push stays in the tab it started from": a book has
+            // no tab of its own, but a club does, and a tab bar pointing at Home while
+            // the screen is a club is the bar telling the reader they are somewhere they
+            // are not.
+            //
+            // The clubs list does not flash past on the way: `onChange(of: tab)` clears
+            // the stack and pushes in the same event, so the list is the root the detail
+            // sits on rather than a screen the reader travels through.
+            if tab == .clubs {
+                path = [.club(id)]
+            } else {
+                pendingRouteAfterTabChange = .club(id)
+                tab = .clubs
+            }
         }
     }
 

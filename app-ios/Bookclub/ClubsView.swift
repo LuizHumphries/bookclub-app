@@ -253,9 +253,47 @@ final class ClubService {
     private let client: APIClient
     /// Keyed by club id. Written by `listClubSummaries`, read by the detail screen.
     private var snapshots: [String: ClubSnapshot] = [:]
+    /// Commands in flight, and commands that have just landed, keyed by what they do to
+    /// what. See `command(_:_:)`.
+    private var inFlight: Set<String> = []
+    private var settled: [String: Date] = [:]
+    /// Long enough to cover a double tap and a refresh landing under the thumb, short
+    /// enough that a reader who genuinely meant it twice is not told no.
+    private static let commandCooldown: TimeInterval = 1.2
 
     init(client: APIClient) {
         self.client = client
+    }
+
+    /// Every mutation runs through here.
+    ///
+    /// Nothing debounced these: "Promote to admin" had no in-flight guard at all, so two
+    /// taps were two POSTs, and a reader taps again when a button has not visibly moved
+    /// yet. A key already in flight — or one that landed a moment ago — is dropped
+    /// instead of sent.
+    ///
+    /// Dropped throws `CancellationError`, which every club call site already swallows in
+    /// silence. That is deliberate: a repeat the app chose not to send is not a failure
+    /// and must not raise a notice, and it must not fire a success toast either.
+    private func command<Value>(
+        _ key: String,
+        _ work: () async throws -> Value
+    ) async throws -> Value {
+        guard !inFlight.contains(key) else { throw CancellationError() }
+        if let landed = settled[key], Date().timeIntervalSince(landed) < Self.commandCooldown {
+            throw CancellationError()
+        }
+
+        inFlight.insert(key)
+        defer {
+            inFlight.remove(key)
+            let now = Date()
+            // A cooldown, not a history: anything past it is dropped on the way through.
+            settled = settled.filter { now.timeIntervalSince($0.value) < Self.commandCooldown }
+            settled[key] = now
+        }
+
+        return try await work()
     }
 
     func listClubs() async throws -> [APIClub] {
@@ -315,17 +353,19 @@ final class ClubService {
     func forgetSnapshot(for clubID: String) { snapshots[clubID] = nil }
 
     func createClub(name: String, description: String?, image: String? = nil) async throws -> APIClub {
-        try await client.post(
-            path: "v1/clubs",
-            body: ClubMutationRequest(
-                name: name,
-                description: description,
-                image: image,
-                clientMutationId: UUID().uuidString
-            ),
-            response: APIClub.self,
-            authenticated: true
-        ).value
+        try await command("createClub:\(name)") {
+            try await client.post(
+                path: "v1/clubs",
+                body: ClubMutationRequest(
+                    name: name,
+                    description: description,
+                    image: image,
+                    clientMutationId: UUID().uuidString
+                ),
+                response: APIClub.self,
+                authenticated: true
+            ).value
+        }
     }
 
     func updateClub(
@@ -336,19 +376,21 @@ final class ClubService {
         importCountingPolicy: ClubImportCountingPolicy?,
         importedReadingPointPolicy: ClubImportedReadingPointPolicy?
     ) async throws -> APIClub {
-        try await client.patch(
-            path: "v1/clubs/\(id)",
-            body: ClubUpdateRequest(
-                name: name,
-                description: description,
-                image: image,
-                importCountingPolicy: importCountingPolicy,
-                importedReadingPointPolicy: importedReadingPointPolicy,
-                clientMutationId: UUID().uuidString
-            ),
-            response: APIClub.self,
-            authenticated: true
-        ).value
+        try await command("updateClub:\(id)") {
+            try await client.patch(
+                path: "v1/clubs/\(id)",
+                body: ClubUpdateRequest(
+                    name: name,
+                    description: description,
+                    image: image,
+                    importCountingPolicy: importCountingPolicy,
+                    importedReadingPointPolicy: importedReadingPointPolicy,
+                    clientMutationId: UUID().uuidString
+                ),
+                response: APIClub.self,
+                authenticated: true
+            ).value
+        }
     }
 
     func club(id: String) async throws -> APIClub {
@@ -376,24 +418,28 @@ final class ClubService {
     }
 
     func createClubBook(clubID: String, externalID: String) async throws -> APIClubBook {
-        try await client.post(
-            path: "v1/clubs/\(clubID)/club-books",
-            body: ClubBookMutationRequest(
-                externalId: externalID,
-                clientMutationId: UUID().uuidString
-            ),
-            response: APIClubBook.self,
-            authenticated: true
-        ).value
+        try await command("createClubBook:\(clubID):\(externalID)") {
+            try await client.post(
+                path: "v1/clubs/\(clubID)/club-books",
+                body: ClubBookMutationRequest(
+                    externalId: externalID,
+                    clientMutationId: UUID().uuidString
+                ),
+                response: APIClubBook.self,
+                authenticated: true
+            ).value
+        }
     }
 
     func createInvitation(clubID: String) async throws -> APIClubInvitation {
-        try await client.post(
-            path: "v1/clubs/\(clubID)/invitations",
-            body: ClubInvitationRequest(clientMutationId: UUID().uuidString),
-            response: APIClubInvitation.self,
-            authenticated: true
-        ).value
+        try await command("createInvitation:\(clubID)") {
+            try await client.post(
+                path: "v1/clubs/\(clubID)/invitations",
+                body: ClubInvitationRequest(clientMutationId: UUID().uuidString),
+                response: APIClubInvitation.self,
+                authenticated: true
+            ).value
+        }
     }
 
     func readings(clubID: String) async throws -> [APIClubReading] {
@@ -405,11 +451,13 @@ final class ClubService {
     }
 
     func deleteClub(id: String) async throws {
-        try await client.delete(
-            path: "v1/clubs/\(id)",
-            body: ClubCommandRequest(clientMutationId: UUID().uuidString),
-            authenticated: true
-        )
+        try await command("deleteClub:\(id)") {
+            _ = try await client.delete(
+                path: "v1/clubs/\(id)",
+                body: ClubCommandRequest(clientMutationId: UUID().uuidString),
+                authenticated: true
+            )
+        }
     }
 
     func promoteMembership(clubID: String, membershipID: String) async throws -> APIClubMembership {
@@ -429,11 +477,13 @@ final class ClubService {
     }
 
     func removeMembership(clubID: String, membershipID: String) async throws {
-        try await client.post(
-            path: "v1/clubs/\(clubID)/memberships/\(membershipID)/remove",
-            body: ClubCommandRequest(clientMutationId: UUID().uuidString),
-            authenticated: true
-        )
+        try await command("membership:remove:\(clubID):\(membershipID)") {
+            _ = try await client.post(
+                path: "v1/clubs/\(clubID)/memberships/\(membershipID)/remove",
+                body: ClubCommandRequest(clientMutationId: UUID().uuidString),
+                authenticated: true
+            )
+        }
     }
 
     private func changeMembership(
@@ -441,12 +491,14 @@ final class ClubService {
         membershipID: String,
         action: String
     ) async throws -> APIClubMembership {
-        try await client.post(
-            path: "v1/clubs/\(clubID)/memberships/\(membershipID)/\(action)",
-            body: ClubCommandRequest(clientMutationId: UUID().uuidString),
-            response: APIClubMembership.self,
-            authenticated: true
-        ).value
+        try await command("membership:\(action):\(clubID):\(membershipID)") {
+            try await client.post(
+                path: "v1/clubs/\(clubID)/memberships/\(membershipID)/\(action)",
+                body: ClubCommandRequest(clientMutationId: UUID().uuidString),
+                response: APIClubMembership.self,
+                authenticated: true
+            ).value
+        }
     }
 
     func createClubReading(
@@ -455,17 +507,19 @@ final class ClubService {
         selection: ClubReadingSelection,
         readingRecordID: String? = nil
     ) async throws -> APIClubReading {
-        try await client.post(
-            path: "v1/clubs/\(clubID)/readings",
-            body: ClubReadingRequest(
-                selection: selection.rawValue,
-                clubBookId: clubBookID,
-                readingRecordId: readingRecordID,
-                clientMutationId: UUID().uuidString
-            ),
-            response: APIClubReading.self,
-            authenticated: true
-        ).value
+        try await command("createClubReading:\(clubID):\(clubBookID)") {
+            try await client.post(
+                path: "v1/clubs/\(clubID)/readings",
+                body: ClubReadingRequest(
+                    selection: selection.rawValue,
+                    clubBookId: clubBookID,
+                    readingRecordId: readingRecordID,
+                    clientMutationId: UUID().uuidString
+                ),
+                response: APIClubReading.self,
+                authenticated: true
+            ).value
+        }
     }
 }
 
@@ -1237,6 +1291,10 @@ struct ClubDetailView: View {
     let bookSearchService: BookSearchService
 
     @Environment(AppSettings.self) private var settings
+    /// Held by the shell, so a toast outlives the sheet that earned it — and it is fired
+    /// from here, on the screen that stays, rather than from inside a sheet where the
+    /// toast layer sits underneath the presentation and never appears.
+    @Environment(BookclubToastCenter.self) private var toasts
     @Environment(\.dismiss) private var dismiss
     @State private var club: APIClub?
     @State private var memberships: [APIClubMembership] = []
@@ -1323,15 +1381,40 @@ struct ClubDetailView: View {
         }
     }
 
+    /// Every page the club has read together, across all its books and members.
+    ///
+    /// The leaderboard counts open readings only, because a standing is about who is
+    /// ahead right now. A stats card is the opposite: it is the club's record, so a
+    /// finished book keeps its pages. Only `withdrawn` is dropped — withdrawing "ends
+    /// only the Club context", so those pages leave the club's ledger and stay in the
+    /// member's own.
+    private var clubPages: Int {
+        readings.reduce(into: 0) { total, reading in
+            guard reading.outcome != "withdrawn" else { return }
+            total += reading.trackedPages ?? 0
+        }
+    }
+
+    /// How long the club has existed, in calendar days.
+    ///
+    /// Calendar days rather than 24-hour blocks: a club started last night is on its
+    /// second day this morning, which is how a reader counts. A club is on day one the
+    /// moment it exists, so this floors at 1 — "0 days" next to three members and a
+    /// book reads as a broken number, not a new club.
+    private func clubDays(since createdAt: String?) -> Int {
+        guard let created = APITimestamp.parse(createdAt) else { return 1 }
+        let calendar = Calendar.current
+        let elapsed = calendar.dateComponents(
+            [.day],
+            from: calendar.startOfDay(for: created),
+            to: calendar.startOfDay(for: Date())
+        ).day ?? 0
+        return max(1, elapsed + 1)
+    }
+
     @ViewBuilder
     private func detailContent(_ club: APIClub) -> some View {
         let activeMembers = memberships.lazy.filter { $0.state == "active" }.count
-        // Distinct *people*, not open reading rows. Counting rows reported "10 reading
-        // now" in a four-member club, because one member reading three books counted
-        // three times — a number the label ("Reading now") cannot mean.
-        let readingNow = Set(
-            readings.lazy.filter { $0.outcome == nil }.map(\.clubMembershipId)
-        ).count
 
         VStack(alignment: .leading, spacing: BookclubSpace.stackLg) {
             VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
@@ -1340,7 +1423,8 @@ struct ClubDetailView: View {
                 ClubStatsStrip(
                     memberCount: activeMembers,
                     bookCount: books.count,
-                    activeReadingCount: readingNow,
+                    pageCount: clubPages,
+                    dayCount: clubDays(since: club.createdAt),
                     copy: copy
                 )
             }
@@ -1443,6 +1527,7 @@ struct ClubDetailView: View {
                 existingBookIDs: Set(books.map { $0.book.id })
             ) { book in
                 books.insert(book, at: 0)
+                toasts.show(copy.clubBookAddedToast)
             }
         }
         .sheet(isPresented: $isShowingInvite) {
@@ -1451,6 +1536,7 @@ struct ClubDetailView: View {
         .sheet(isPresented: $isShowingSettings) {
             ClubSettingsView(club: club, service: service) { updated in
                 self.club = updated
+                toasts.show(copy.clubSettingsSaved)
             } onDeleted: {
                 service.forgetSnapshot(for: club.id)
                 store.removeClub(id: club.id)
@@ -1468,6 +1554,7 @@ struct ClubDetailView: View {
             ) { reading in
                 readings.removeAll { $0.id == reading.id }
                 readings.insert(reading, at: 0)
+                toasts.show(copy.clubReadingStartedToast)
             }
         }
         .sheet(item: $selectedMembership) { membership in
@@ -1481,8 +1568,18 @@ struct ClubDetailView: View {
                     if let index = self.memberships.firstIndex(where: { $0.id == updatedMembership.id }) {
                         self.memberships[index] = updatedMembership
                     }
+                    // Promote and demote come back through one callback, and the new role
+                    // is the only thing that says which one the reader tapped.
+                    if updatedMembership.role != membership.role {
+                        toasts.show(
+                            ClubAccess.canManage(role: updatedMembership.role)
+                                ? copy.clubMemberPromotedToast
+                                : copy.clubMemberDemotedToast
+                        )
+                    }
                 } else {
                     self.memberships.removeAll { $0.id == membership.id }
+                    toasts.show(copy.clubMemberRemovedToast)
                 }
             }
         }
@@ -1684,10 +1781,19 @@ struct ClubMark: View {
 /// three. The club's data had no home before this: it was written as `ClubPulseCard`
 /// and never rendered, so member and book counts were scattered through the header and
 /// the section rows instead.
+/// Members, books, pages, days.
+///
+/// "Reading now" used to hold the fourth slot and it was the wrong number for a stats
+/// card: it counts people mid-book, so it falls as the club finishes things. A club that
+/// read four books together and is between books reported nought — the strip said the
+/// club was empty at its best moment. Pages and days only ever go up, which is what a
+/// stats card is for; who is reading right now is already on every book row and in the
+/// leaderboard.
 private struct ClubStatsStrip: View {
     let memberCount: Int
     let bookCount: Int
-    let activeReadingCount: Int
+    let pageCount: Int
+    let dayCount: Int
     let copy: BookclubCopy
 
     var body: some View {
@@ -1695,11 +1801,14 @@ private struct ClubStatsStrip: View {
             HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
                 ClubMetric(value: memberCount, label: copy.clubStatsMembers)
                 ClubMetric(value: bookCount, label: copy.clubStatsBooks)
+                // Pages are the club's own progress, so mint — the same ink that draws
+                // reading progress everywhere else. Days are context, not achievement.
                 ClubMetric(
-                    value: activeReadingCount,
-                    label: copy.clubStatsReading,
+                    value: pageCount,
+                    label: copy.clubStatsPages,
                     ink: BookclubColor.tertiary
                 )
+                ClubMetric(value: dayCount, label: copy.clubStatsDays)
             }
             .frame(maxWidth: .infinity)
         }
@@ -1757,9 +1866,25 @@ private struct ClubBooks: View {
         }
     }
 
+    /// A member counts once, on the book they are actually on.
+    ///
+    /// This used to add up every open reading, so a member who had ever started three
+    /// books was three readers and every book in the club claimed readers — while the
+    /// stats strip directly above counted *people* and reported a smaller number. Two
+    /// answers to the same question, 200pt apart. A club member reads one book at a
+    /// time, so each member is attributed to their most recently started open reading
+    /// and to nothing else; the per-book counts now sum to the strip.
     private var activeReaderCounts: [String: Int] {
-        var counts: [String: Int] = [:]
+        var currentByMember: [String: APIClubReading] = [:]
         for reading in readings where reading.outcome == nil {
+            let held = currentByMember[reading.clubMembershipId]
+            if held == nil || (reading.startedAt ?? "") > (held?.startedAt ?? "") {
+                currentByMember[reading.clubMembershipId] = reading
+            }
+        }
+
+        var counts: [String: Int] = [:]
+        for reading in currentByMember.values {
             counts[reading.clubBookId, default: 0] += 1
         }
         return counts
@@ -1819,22 +1944,39 @@ private struct ClubBookRow: View {
         }
     }
 
-    private func statusLabel(_ viewer: ViewerReadings) -> String {
-        if book.state == "archived" { return copy.clubArchivedBook }
-        if viewer.active != nil { return copy.clubReadingNow }
-        if let latest = viewer.latest, latest.outcome != nil { return copy.clubReadingFinished }
-        return copy.clubBookNotStarted
+    /// Four states, and the tone is what tells them apart. They were all drawn as bare
+    /// `label-bold` in `primary`, so "Reading now" and "Not started" were the same
+    /// colour at the same weight and the row said nothing at a glance. Mint is reading
+    /// progress, the cobalt container is a finished book, and neither started nor
+    /// archived earns emphasis.
+    private func statusBadge(_ viewer: ViewerReadings) -> BookclubBadge {
+        if book.state == "archived" {
+            return BookclubBadge(label: copy.clubArchivedBook, tone: .neutral)
+        }
+        if viewer.active != nil {
+            return BookclubBadge(label: copy.clubReadingNow, tone: .progress)
+        }
+        if let latest = viewer.latest, latest.outcome != nil {
+            return BookclubBadge(label: copy.clubReadingFinished, tone: .primary)
+        }
+        return BookclubBadge(label: copy.clubBookNotStarted, tone: .neutral)
     }
 
     var body: some View {
         let viewer = viewerReadings
 
-        if let localBook, viewer.active != nil {
+        // Owning the book is enough to open it. The tap used to also require an open
+        // reading, so a club book you had finished — or paused — went dead in the list:
+        // the one screen holding your notes, your rating and your history for it became
+        // unreachable from the club exactly when you had the most written down about it.
+        if let localBook {
             NavigationLink(value: AppRoute.book(localBook.id)) {
                 cardContent(viewer)
             }
             .buttonStyle(BookclubPressStyle())
-            .accessibilityHint(copy.clubYouAreReading)
+            .accessibilityHint(
+                viewer.active != nil ? copy.clubYouAreReading : copy.clubOpenBookHint
+            )
         } else {
             cardContent(viewer)
         }
@@ -1857,9 +1999,7 @@ private struct ClubBookRow: View {
                             .foregroundStyle(BookclubColor.onSurfaceVariant)
                             .lineLimit(2)
 
-                        Text(statusLabel(viewer))
-                            .bookclubText(.labelBold)
-                            .foregroundStyle(BookclubColor.primary)
+                        statusBadge(viewer)
                             .padding(.top, BookclubSpace.s1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -1875,15 +2015,17 @@ private struct ClubBookRow: View {
                 }
 
                 if viewer.active == nil, book.state != "archived" {
+                    // Ghost, not filled. A solid cobalt block on every unread book turned
+                    // the list into a column of buttons with the books behind them, and the
+                    // `book.closed` glyph next to the words "Start reading" was decoration
+                    // repeating the label — `foundations.md`: an icon earns its place by
+                    // saying something the words do not.
                     Button {
                         onStartReading(book)
                     } label: {
-                        Label(
-                            viewer.latest == nil ? copy.clubStartReading : copy.clubReadAgain,
-                            systemImage: "book.closed"
-                        )
+                        Text(viewer.latest == nil ? copy.clubStartReading : copy.clubReadAgain)
                     }
-                    .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .sm, fullWidth: false))
+                    .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .sm, fullWidth: false))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1952,88 +2094,148 @@ private struct ClubBookSignal: View {
     }
 }
 
-/// The leaderboard on the club's most-read book.
+/// The reading leaderboard, scoped by book.
 ///
-/// Everything it needs is derived **once**, in `standings`. The previous version had
-/// `activeReadings` call `leadingBookID`, and `leadingBookID` build a grouping
-/// dictionary over every reading in the club; `body` then read `activeReadings` four
-/// times and `leadingBookTitle` once, so a single render rebuilt that dictionary five
-/// times and re-sorted the rows four. SwiftUI does not memoise computed properties —
-/// each access is a fresh evaluation.
+/// It used to show exactly one board — the club's most-read book — titled with that
+/// book's own name, so the standings for every other book in the club were unreachable
+/// and the section header above it promised a leaderboard for the club. The scope is
+/// now the reader's: everyone's pages added up, or one book at a time.
+///
+/// A swipeable carousel was the ask. `components.md` has no paged container and `Select`
+/// is on the removed list, so neither a carousel nor a dropdown is available without
+/// adding a component — a chip row is how this system already filters a list in place.
 private struct ClubCompetition: View {
     let books: [APIClubBook]
     let readings: [APIClubReading]
     let memberships: [APIClubMembership]
     let copy: BookclubCopy
 
-    private struct Standings {
-        var leadingBookID: String?
-        var rows: [APIClubReading] = []
-        /// Name lookup for the rows, so a leaderboard of *n* members is one pass over
-        /// the roster instead of a linear scan per row.
-        var membersByID: [String: APIClubMembership] = [:]
+    /// `nil` is every book at once.
+    @State private var scope: String?
+
+    private struct Row: Identifiable {
+        /// The membership, because a row is a person — in the "all books" scope one
+        /// person's several readings collapse into one row.
+        let id: String
+        let pages: Int
+        let membership: APIClubMembership?
     }
 
+    private struct Standings {
+        var scopes: [APIClubBook] = []
+        var rows: [Row] = []
+    }
+
+    /// Derived once per render. SwiftUI does not memoise a computed property, and the
+    /// version this replaced had `body` read one four times over.
     private var standings: Standings {
-        var byBook: [String: [APIClubReading]] = [:]
+        var open: [APIClubReading] = []
+        var readBookIDs: Set<String> = []
         for reading in readings where reading.outcome == nil {
-            byBook[reading.clubBookId, default: []].append(reading)
+            open.append(reading)
+            readBookIDs.insert(reading.clubBookId)
         }
 
-        // Most active readers wins; the book id breaks a tie so the order is stable
-        // across launches rather than dependent on dictionary iteration.
-        let leader = byBook.max {
-            $0.value.count == $1.value.count ? $0.key > $1.key : $0.value.count < $1.value.count
+        guard !open.isEmpty else { return Standings() }
+
+        // Pages per person over the readings this scope covers. "All books" adds a
+        // member's books together, which is the only honest way to rank people across
+        // boards of different lengths.
+        var pagesByMember: [String: Int] = [:]
+        for reading in open where scope == nil || reading.clubBookId == scope {
+            pagesByMember[reading.clubMembershipId, default: 0] += reading.trackedPages ?? 0
         }
 
-        guard let leader else { return Standings(leadingBookID: nil) }
+        let membersByID = Dictionary(
+            memberships.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
 
         return Standings(
-            leadingBookID: leader.key,
-            rows: leader.value.sorted { ($0.trackedPages ?? 0) > ($1.trackedPages ?? 0) },
-            membersByID: Dictionary(memberships.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            // Club order, not reading order, and only books someone is actually on.
+            scopes: books.filter { readBookIDs.contains($0.id) },
+            rows: pagesByMember
+                .map { Row(id: $0.key, pages: $0.value, membership: membersByID[$0.key]) }
+                // The membership breaks a tie, so two members on nought pages hold
+                // their places instead of trading them between renders.
+                .sorted { $0.pages == $1.pages ? $0.id < $1.id : $0.pages > $1.pages }
         )
     }
 
     var body: some View {
         let standings = standings
 
-        if standings.rows.isEmpty {
-            ClubDetailEmptyRow(glyph: "trophy", text: copy.clubCompetitionEmpty)
-        } else {
-            BookclubCard(padding: 0) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(title(for: standings))
-                        .bookclubText(.headlineSm)
-                        .foregroundStyle(BookclubColor.onSurface)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(BookclubSpace.cardPaddingLg)
+        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            if standings.scopes.count > 1 {
+                scopePicker(standings.scopes)
+            }
 
-                    ForEach(Array(standings.rows.enumerated()), id: \.element.id) { index, reading in
-                        ClubCompetitionRow(
-                            rank: index + 1,
-                            reading: reading,
-                            membership: standings.membersByID[reading.clubMembershipId],
-                            copy: copy
-                        )
-                        if index < standings.rows.count - 1 {
-                            BookclubRowDivider()
+            if standings.rows.isEmpty {
+                ClubDetailEmptyRow(glyph: "trophy", text: copy.clubCompetitionEmpty)
+            } else {
+                BookclubCard(padding: 0) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        // One book and therefore no chips: the card names the board
+                        // itself. With chips above it, the selected one already does —
+                        // printing it twice is the same words 40pt apart.
+                        if standings.scopes.count == 1, let only = standings.scopes.first {
+                            Text(only.book.title)
+                                .bookclubText(.headlineSm)
+                                .foregroundStyle(BookclubColor.onSurface)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(BookclubSpace.cardPaddingLg)
+                        }
+
+                        ForEach(Array(standings.rows.enumerated()), id: \.element.id) { index, row in
+                            ClubCompetitionRow(
+                                rank: index + 1,
+                                pages: row.pages,
+                                membership: row.membership,
+                                copy: copy
+                            )
+                            if index < standings.rows.count - 1 {
+                                BookclubRowDivider()
+                            }
                         }
                     }
                 }
             }
         }
+        // A book can be archived, removed, or finished by its last reader while this is
+        // on screen. The scope falls back to every book rather than to an empty card
+        // whose chip is gone.
+        .onChange(of: standings.scopes.map(\.id)) { _, ids in
+            if let scope, !ids.contains(scope) { self.scope = nil }
+        }
     }
 
-    private func title(for standings: Standings) -> String {
-        books.first { $0.id == standings.leadingBookID }?.book.title ?? copy.clubCompetitionTitle
+    private func scopePicker(_ scopes: [APIClubBook]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: BookclubSpace.s1) {
+                BookclubChip(label: copy.clubLeaderboardAll, isSelected: scope == nil) {
+                    scope = nil
+                }
+
+                ForEach(scopes) { book in
+                    BookclubChip(label: book.book.title, isSelected: scope == book.id) {
+                        scope = book.id
+                    }
+                }
+            }
+            .padding(.horizontal, BookclubSpace.containerMargin)
+        }
+        // The row scrolls the full width of the screen and re-applies the page's own
+        // margin inside, so the first chip lines up with the cards under it and the
+        // last one runs off the edge instead of stopping short of it.
+        .padding(.horizontal, -BookclubSpace.containerMargin)
+        .accessibilityLabel(copy.clubLeaderboardScope)
     }
 }
 
 private struct ClubCompetitionRow: View {
     let rank: Int
-    let reading: APIClubReading
+    let pages: Int
     let membership: APIClubMembership?
     let copy: BookclubCopy
 
@@ -2056,14 +2258,12 @@ private struct ClubCompetitionRow: View {
                 size: BookclubSpace.tapTarget
             )
 
-            VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                Text(memberName)
-                    .bookclubText(.bodyMd)
-                    .foregroundStyle(BookclubColor.onSurface)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(memberName)
+                .bookclubText(.bodyMd)
+                .foregroundStyle(BookclubColor.onSurface)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-            Text(copy.clubPages(reading.trackedPages ?? 0))
+            Text(copy.clubPages(pages))
                 .bookclubText(.labelBold)
                 .foregroundStyle(BookclubColor.onSurface)
                 .monospacedDigit()
@@ -2093,6 +2293,25 @@ private struct ClubReadingSetupSheet: View {
         }
     }
 
+    /// The reader's pass that the server still holds **open**, if there is one.
+    ///
+    /// This is the whole reason "Start reading" failed. Both moves were offered
+    /// unconditionally: "Start a new reading" stayed enabled while a live
+    /// `ReadingRecord` existed — asking the server to open a second pass over a
+    /// connected record, which is exactly what `READING_RECORD_CONNECTED`,
+    /// `USER_BOOK_CONNECTED` and `INVALID_READING_RECORD_TRANSITION` exist to
+    /// refuse — and "Use current reading" was offered for *any* record, including a
+    /// finished or abandoned one, which is a record there is nothing left to import.
+    /// `reading` and `paused` are open; `completed` and `abandoned` are spent.
+    private var openRecordID: String? {
+        guard let record = currentBook?.record else { return nil }
+
+        switch record.status {
+        case .reading, .paused: return record.id
+        case .completed, .abandoned, .unknown: return nil
+        }
+    }
+
     var body: some View {
         NavigationStack {
             BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
@@ -2112,7 +2331,9 @@ private struct ClubReadingSetupSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
-                Text(copy.clubReadingSetupSubtitle)
+                Text(openRecordID == nil
+                    ? copy.clubReadingSetupFreshSubtitle
+                    : copy.clubReadingSetupImportSubtitle)
                     .bookclubText(.bodyLg)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
                     .fixedSize(horizontal: false, vertical: true)
@@ -2121,24 +2342,25 @@ private struct ClubReadingSetupSheet: View {
                     BookclubNotice(text: errorMessage, isError: true)
                 }
 
-                VStack(spacing: BookclubSpace.stackSm) {
+                // One move, and the reader's own record decides which one it is. The
+                // other is not offered and is not explained — `CLAUDE.md`: a thing that
+                // cannot be done is absent, not disabled with a note.
+                if let openRecordID {
                     Button {
-                        Task { await start(selection: .startNew, readingRecordID: nil) }
+                        Task { await start(selection: .importExisting, readingRecordID: openRecordID) }
                     } label: {
-                        Label(copy.clubStartFresh, systemImage: "sparkles")
+                        Text(copy.clubUseCurrentReading)
                     }
                     .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
                     .disabled(isSaving)
-
-                    if let recordID = currentBook?.record?.id {
-                        Button {
-                            Task { await start(selection: .importExisting, readingRecordID: recordID) }
-                        } label: {
-                            Label(copy.clubUseCurrentReading, systemImage: "arrow.down.to.line")
-                        }
-                        .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .lg))
-                        .disabled(isSaving)
+                } else {
+                    Button {
+                        Task { await start(selection: .startNew, readingRecordID: nil) }
+                    } label: {
+                        Text(copy.clubStartFresh)
                     }
+                    .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
+                    .disabled(isSaving)
                 }
             }
             .navigationTitle(copy.clubReadingSetupTitle)
@@ -2151,7 +2373,7 @@ private struct ClubReadingSetupSheet: View {
                 }
             }
         }
-        .presentationDetents([.height(470)])
+        .presentationDetents([.height(410)])
         .presentationDragIndicator(.visible)
     }
 
@@ -2162,15 +2384,25 @@ private struct ClubReadingSetupSheet: View {
         defer { isSaving = false }
 
         do {
+            // Best-effort, deliberately. The reading POST is the request that matters;
+            // this one only makes sure the book is in the reader's library first. It
+            // fails when the library is stale and the reader already owns the book — and
+            // reporting *that* meant the sheet blamed a book the reader already had,
+            // while the reading was never even attempted. If the club reading genuinely
+            // needs the user-book, the POST below fails on its own and says why.
             if currentBook == nil,
                selection == .startNew,
                let externalID = book.book.externalId,
                !externalID.isEmpty {
-                let userBook = try await bookSearchService.addToLibrary(
-                    externalId: externalID,
-                    mutationID: UUID().uuidString
-                )
-                store.insert(userBook)
+                do {
+                    let userBook = try await bookSearchService.addToLibrary(
+                        externalId: externalID,
+                        mutationID: UUID().uuidString
+                    )
+                    store.insert(userBook)
+                } catch is CancellationError {
+                    return
+                } catch {}
             }
 
             let reading = try await service.createClubReading(
@@ -2185,6 +2417,16 @@ private struct ClubReadingSetupSheet: View {
             return
         } catch {
             errorMessage = copy.clubReadingSetupFailed
+            #if DEBUG
+            // One sentence for the reader, the server's own verdict for whoever is
+            // debugging. Every failure on this path looked identical before, so
+            // "start reading is broken" could not be told apart from "this reader
+            // already has an open reading of this book".
+            if let apiError = error as? APIClientError, let code = apiError.errorCode {
+                let detail = apiError.serverMessage ?? ""
+                errorMessage = "\(copy.clubReadingSetupFailed) [\(code.rawValue)] \(detail)"
+            }
+            #endif
         }
     }
 }
@@ -2607,10 +2849,14 @@ private struct ClubMetric: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+            // Four metrics share the card and pages can reach five digits, so the
+            // number shrinks a little rather than becoming "12,4…".
             Text(value.formatted())
                 .bookclubText(.headlineMd)
                 .foregroundStyle(ink)
                 .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
 
             Text(label)
                 .bookclubText(.labelSm)
@@ -3095,7 +3341,7 @@ private struct ClubMemberRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            ClubRoleBadge(label: copy.clubMemberRole(membership.role))
+            BookclubBadge(label: copy.clubMemberRole(membership.role), tone: .primary)
 
             if hasActions {
                 Image(systemName: "chevron.right")
@@ -3143,15 +3389,11 @@ private struct ClubMemberActionsSheet: View {
                 }
 
                 if membership.availableActions?.contains("promote") == true {
-                    actionButton(copy.clubPromoteMember, systemImage: "person.badge.plus") {
-                        await promote()
-                    }
+                    actionButton(copy.clubPromoteMember) { await promote() }
                 }
 
                 if membership.availableActions?.contains("demote") == true {
-                    actionButton(copy.clubDemoteMember, systemImage: "person.badge.minus") {
-                        await demote()
-                    }
+                    actionButton(copy.clubDemoteMember) { await demote() }
                 }
 
                 if membership.availableActions?.contains("remove") == true {
@@ -3186,13 +3428,12 @@ private struct ClubMemberActionsSheet: View {
     @ViewBuilder
     private func actionButton(
         _ label: String,
-        systemImage: String,
         action: @escaping () async -> Void
     ) -> some View {
         Button {
             Task { await action() }
         } label: {
-            Label(label, systemImage: systemImage)
+            Text(label)
         }
         .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md))
         .disabled(isSaving)
@@ -3209,6 +3450,7 @@ private struct ClubMemberActionsSheet: View {
     private func saveRole(
         _ operation: @escaping () async throws -> APIClubMembership
     ) async {
+        guard !isSaving else { return }
         isSaving = true
         errorMessage = nil
         defer { isSaving = false }
@@ -3292,20 +3534,6 @@ private struct ClubRemoveMemberSheet: View {
         } catch {
             errorMessage = copy.clubMemberActionFailed
         }
-    }
-}
-
-private struct ClubRoleBadge: View {
-    let label: String
-
-    var body: some View {
-        Text(label)
-            .bookclubText(.labelSm)
-            .foregroundStyle(BookclubColor.onPrimaryFixedVariant)
-            .padding(.horizontal, BookclubSpace.stackSm)
-            .frame(minHeight: BookclubSpace.controlHeightSm)
-            .background(BookclubColor.primaryFixed)
-            .clipShape(Capsule())
     }
 }
 
