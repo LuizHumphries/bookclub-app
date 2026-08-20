@@ -1,6 +1,6 @@
 # Components
 
-Eighteen. Every screen is built from these — if a screen needs a nineteenth, that is a
+Nineteen. Every screen is built from these — if a screen needs a twentieth, that is a
 conversation, not a local decision.
 
 Each entry is a **contract**, not an implementation. Geometry, states and token usage are binding;
@@ -109,6 +109,14 @@ is ink on its own fill at 100%, never a role colour at low opacity.
 
 Badges state facts ("3 capítulos", "Lido"). They do not count other people's attention.
 A warning that something is *wrong* is `error`; "one thing left to do" is not an error.
+
+## Club reading tape
+
+A full-width, non-interactive strip at the top of a book screen when that book is connected
+to a Club reading. It uses the Club's content accent pair, repeats the Club name with small
+star marks, and moves horizontally as a live identity cue. It is not a status badge and it
+does not carry page progress. The loop is transform-only, stops under Reduce Motion, and is
+the one persistent motion allowed on the book screen.
 
 ## Club book activity signals
 

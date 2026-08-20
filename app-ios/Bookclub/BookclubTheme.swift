@@ -312,6 +312,9 @@ enum BookclubMotion {
     static let expressive = Animation.timingCurve(0.05, 0.7, 0.1, 1, duration: durationSlow)
     /// `cubic-bezier(.34,1.56,.64,1)` — toggles and thumbs.
     static let spring = Animation.timingCurve(0.34, 1.56, 0.64, 1, duration: durationBase)
+    /// A deliberately slow tape pass. The repeated content makes the reset invisible.
+    static let tape = Animation.timingCurve(0.37, 0, 0.63, 1, duration: 18)
+        .repeatForever(autoreverses: false)
     /// Press feedback.
     static let press = Animation.timingCurve(0.2, 0, 0, 1, duration: durationFast)
 }
@@ -983,6 +986,92 @@ struct BookclubBadge: View {
             .background(tone.fill)
             .clipShape(Capsule())
             .accessibilityAddTraits(.isStaticText)
+    }
+}
+
+private struct BookclubTapeWidthKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
+/// A club connection marker for the book screen. It behaves like a physical strip of
+/// tape across the top of the page: the club identity repeats with small star marks,
+/// and the strip moves only to keep a live shared reading visible at a glance.
+struct BookclubClubTape: View {
+    let clubName: String
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var offset: CGFloat = 0
+    @State private var segmentWidth: CGFloat = 0
+
+    private var accent: BookclubAccent {
+        BookclubAccent.forKey(clubName)
+    }
+
+    var body: some View {
+        GeometryReader { _ in
+            HStack(spacing: 0) {
+                ForEach(0..<4, id: \.self) { _ in
+                    tapeSegment
+                }
+            }
+            .offset(x: reduceMotion ? 0 : offset)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .clipped()
+            .background(accent.fill)
+            .clipShape(Capsule())
+            .onPreferenceChange(BookclubTapeWidthKey.self) { width in
+                guard width > 0, abs(width - segmentWidth) > 0.5 else { return }
+                segmentWidth = width
+                offset = 0
+
+                guard !reduceMotion else { return }
+                withAnimation(BookclubMotion.tape) {
+                    offset = -width
+                }
+            }
+            .onChange(of: reduceMotion) { _, isReduced in
+                guard segmentWidth > 0 else { return }
+                if isReduced {
+                    withAnimation(nil) { offset = 0 }
+                } else {
+                    offset = 0
+                    withAnimation(BookclubMotion.tape) {
+                        offset = -segmentWidth
+                    }
+                }
+            }
+        }
+        .frame(height: BookclubSpace.controlHeightSm)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var tapeSegment: some View {
+        HStack(spacing: BookclubSpace.stackMd) {
+            ForEach(0..<3, id: \.self) { _ in
+                HStack(spacing: BookclubSpace.stackSm) {
+                    Text(clubName)
+                        .bookclubText(.labelBold)
+                        .foregroundStyle(accent.ink)
+                        .lineLimit(1)
+
+                    Image(systemName: "star.fill")
+                        .bookclubIcon(BookclubIcon.xs)
+                        .foregroundStyle(accent.ink)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .padding(.horizontal, BookclubSpace.stackMd)
+        .fixedSize(horizontal: true, vertical: false)
+        .background {
+            GeometryReader { proxy in
+                Color.clear.preference(key: BookclubTapeWidthKey.self, value: proxy.size.width)
+            }
+        }
     }
 }
 

@@ -747,6 +747,32 @@ struct BookclubCopy {
     var clubInviteFailed: String {
         localized("We couldn't create an invite. Check your connection and try again.", "Não foi possível criar um convite. Confira sua conexão e tente de novo.")
     }
+    var clubsCreateAccessibility: String { localized("Create a club", "Criar um clube") }
+    var clubsEnterAccessibility: String { localized("Enter a club", "Entrar em um clube") }
+    var clubEnterTitle: String { localized("Enter a club", "Entrar em um clube") }
+    var clubEnterSubtitle: String {
+        localized(
+            "Paste the invite token someone shared with you.",
+            "Cole o token do convite que alguém compartilhou com você."
+        )
+    }
+    var clubEnterTokenLabel: String { localized("Invite token", "Token do convite") }
+    var clubEnterTokenPlaceholder: String { localized("Paste your token", "Cole seu token") }
+    var clubEnterAction: String { localized("Enter club", "Entrar no clube") }
+    var clubEntering: String { localized("Entering club", "Entrando no clube") }
+    var clubEnteredNotice: String { localized("You joined the club.", "Você entrou no clube.") }
+    func clubEnterFailed(code: String?) -> String {
+        switch code {
+        case "INVITATION_EXPIRED", "TOKEN_EXPIRED":
+            return localized("This invite has expired. Ask for a new one.", "Este convite expirou. Peça um novo.")
+        case "INVITATION_REVOKED":
+            return localized("This invite is no longer active. Ask for a new one.", "Este convite não está mais ativo. Peça um novo.")
+        case "INVITATION_ALREADY_ACCEPTED", "MEMBERSHIP_ALREADY_EXISTS":
+            return localized("You are already in this club.", "Você já está neste clube.")
+        default:
+            return localized("That invite could not be used. Check the token and try again.", "Não foi possível usar esse convite. Confira o token e tente de novo.")
+        }
+    }
     var clubReading: String { localized("Reading", "Lendo") }
     var clubReadingRead: String { localized("Read", "Lido") }
     var clubReadingAbandoned: String { localized("Dropped", "Abandonado") }

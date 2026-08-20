@@ -421,9 +421,9 @@ private struct ClubPaceCard: View {
 
                     HStack(alignment: .top, spacing: BookclubSpace.gutter) {
                         if let reading = club.reading {
-                            BookclubCover(title: reading.book.title, url: reading.book.coverURL, size: .md)
+                            BookclubCover(title: reading.book.title, url: reading.book.coverURL, size: .hero)
                         } else {
-                            BookclubCoverPlaceholder(size: .md)
+                            BookclubCoverPlaceholder(size: .hero)
                         }
 
                         VStack(alignment: .leading, spacing: BookclubSpace.s1) {
@@ -434,19 +434,13 @@ private struct ClubPaceCard: View {
                                     .lineLimit(2)
                                     .fixedSize(horizontal: false, vertical: true)
 
-                                Text(copy.homePageOf(reading.readerPage, reading.targetPage))
-                                    .bookclubText(.labelSm)
-                                    .monospacedDigit()
-                                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                Spacer(minLength: 0)
 
                                 BookclubProgressBar(
                                     fraction: reading.fraction,
-                                    label: reading.isOnPace
-                                        ? copy.clubBookFinished
-                                        : copy.clubPagesLeft(max(0, reading.targetPage - reading.readerPage)),
+                                    label: copy.homePageOf(reading.readerPage, reading.targetPage),
                                     showsPercent: false
                                 )
-                                .padding(.top, BookclubSpace.s1)
                             } else {
                                 Text(copy.clubNoBookYet)
                                     .bookclubText(.bodyMd)
@@ -454,6 +448,10 @@ private struct ClubPaceCard: View {
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         }
+                        .frame(
+                            minHeight: (BookclubCover.Size.hero.width * 1.5).rounded(),
+                            alignment: .top
+                        )
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .padding(.horizontal, BookclubSpace.cardPaddingLg)
