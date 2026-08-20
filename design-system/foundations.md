@@ -118,6 +118,7 @@ Two families, both variable, both bundled from `/assets/fonts`:
 | `stack-md` | 24 | Inside cards, between form fields. |
 | `stack-lg` | 40 | Between content blocks. |
 | `container-margin` | 20 | Page margin on mobile. |
+| `club-artwork-width` | 180 | Trailing illustration slot on the most active Club book card. |
 | `tap-target` | 44 | Minimum. Applies to the hit area, not the paint. |
 
 Control heights 56 / 48 / 40. Card padding never below 16. A screen breathes at `stack-lg`

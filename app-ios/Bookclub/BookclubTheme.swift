@@ -83,6 +83,8 @@ enum BookclubColor {
     /// that asks for a page, and the track behind a progress ring.
     static let tertiaryTint10 = tertiary.opacity(0.10)
     static let tertiaryTint16 = tertiary.opacity(0.16)
+    /// A leaderboard rank is structural, not a status. It stays behind the avatar at low contrast.
+    static let leaderboardRank = onSurfaceVariant.opacity(0.18)
 }
 
 extension LinearGradient {
@@ -213,6 +215,8 @@ enum BookclubSpace {
 
     static let cardPadding: CGFloat = 16
     static let cardPaddingLg: CGFloat = 24
+    /// Width of the atmospheric illustration that sits at the trailing edge of a Club book card.
+    static let clubArtworkWidth: CGFloat = 180
     static let controlHeight: CGFloat = 56
     static let controlHeightSm: CGFloat = 40
     /// `components.md` — Chip is 32/28 and a Badge borrows the short one. It is not a
@@ -1238,6 +1242,35 @@ struct BookclubHeroArtwork: View {
     }
 }
 
+/// A quiet illustration treatment for the Club's most active book.
+///
+/// The artwork lives at the trailing edge and fades in from the leading edge so the
+/// book title, author, and activity signals stay primary. It is decorative, not a
+/// replacement for the actual cover art.
+struct BookclubClubBookArtwork: View {
+    var body: some View {
+        Image("ClubReadingBook")
+            .resizable()
+            .scaledToFill()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
+            .mask {
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0),
+                        .init(color: .black, location: 0.34),
+                        .init(color: .black, location: 1)
+                    ],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+            }
+            .opacity(0.24)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 /// The reading-room artwork, drifting upward behind the auth screens at a few
 /// percent opacity.
 ///
@@ -1494,6 +1527,8 @@ struct BookclubCover: View {
             }
         }
 
+        var height: CGFloat { (width * 1.5).rounded() }
+
         var titleStyle: BookclubTextStyle {
             switch self {
             case .lg: return .headlineSm
@@ -1512,7 +1547,7 @@ struct BookclubCover: View {
 
     private var width: CGFloat { size.width }
     /// `foundations.md` — covers are 1.5.
-    private var height: CGFloat { (width * 1.5).rounded() }
+    private var height: CGFloat { size.height }
 
     var body: some View {
         art

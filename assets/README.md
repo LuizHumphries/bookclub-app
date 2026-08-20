@@ -31,7 +31,8 @@ re-run, commit the result. If a platform asset and a master disagree, the master
 | --- | --- | --- |
 | `brand/app-icon-reader.png` | 1024² | Default app icon and the `BrandMark` source. A reader on a beanbag. |
 | `brand/app-icon-room.png` | 1024² | Alternate app icon and the `RoomMark` source. The reading room, close-cropped. |
-| `illustration/reading-room.png` | 1320 × 1056 | The isometric reading room. The only artwork in the product. |
+| `illustration/reading-room.png` | 1320 × 1056 | The isometric reading room. The auth artwork. |
+| `illustration/club-reading-book.png` | 1698 × 926 | A text-free cosmic open book used as a quiet Club book-card treatment. |
 | `fonts/Fraunces-Variable.ttf` | — | Display and headlines. Variable: `wght` 100–900, `opsz` 9–144, `SOFT` 0–100, `WONK` 0–1. OFL, licence beside it. |
 | `fonts/PlusJakartaSans-Variable.ttf` | — | Body, labels and controls. Variable: `wght` 200–800. OFL, licence beside it. |
 

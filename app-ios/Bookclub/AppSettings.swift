@@ -617,6 +617,9 @@ struct BookclubCopy {
     var clubCompetitionTitle: String { localized("Reading leaderboard", "Ranking de leitura") }
     var clubLeaderboardAll: String { localized("All books", "Todos os livros") }
     var clubLeaderboardScope: String { localized("Leaderboard book", "Livro do ranking") }
+    func clubLeaderboardRank(_ rank: Int) -> String {
+        localized("Rank \(rank)", "Posição \(rank)")
+    }
     var clubCompetitionEmpty: String {
         localized("Start the club reading to build the leaderboard.", "Comecem a leitura do clube para montar o ranking.")
     }
