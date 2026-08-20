@@ -215,6 +215,9 @@ enum BookclubSpace {
     static let cardPaddingLg: CGFloat = 24
     static let controlHeight: CGFloat = 56
     static let controlHeightSm: CGFloat = 40
+    /// `components.md` — Chip is 32/28 and a Badge borrows the short one. It is not a
+    /// control height: a badge is never tappable, so it is not held to `tapTarget`.
+    static let badgeHeight: CGFloat = 28
     static let tapTarget: CGFloat = 44
     static let actionMenuWidth: CGFloat = 208
 }
@@ -918,6 +921,68 @@ struct BookclubChip: View {
         .buttonStyle(.plain)
         .animation(BookclubMotion.press, value: isSelected)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// `design-system/components.md` — Badge.
+///
+/// A non-interactive status mark: pill, `label-sm`, and **the tone carries the meaning**.
+/// It exists because three surfaces were each drawing their own and none of them agreed:
+/// the book screen typeset a 26pt capsule inline, the club member row typeset a 40pt one
+/// at `controlHeightSm` — a control height on something that is not a control — and the
+/// club book row drew its status as bare `label-bold` in `primary`, which gave "Reading
+/// now" and "Not started" the same colour and the same weight. A reader could not tell
+/// the two apart at a glance, which is the entire job of a status mark.
+struct BookclubBadge: View {
+    /// `components.md`: tones map to the colour **roles**, or to an accent pair for a
+    /// fact that is not a status. Nothing here is free to pick a colour by hand.
+    enum Tone {
+        /// A settled fact with no state in it. The quietest badge there is.
+        case neutral
+        /// Cobalt. A role or a permission — something acted on somewhere else.
+        case primary
+        /// Mint, and only ever reading progress. `tertiaryContainer` is a mid-tone rather
+        /// than a pale ground, so the 10% tint is the one quiet mint surface the ramp has.
+        case progress
+        case error
+        /// A fact that is **not** a status: which club a book is being read with. Ink on
+        /// its own fill at 100%, never a role colour at low opacity.
+        case accent(BookclubAccent)
+
+        var fill: Color {
+            switch self {
+            case .neutral: return BookclubColor.surfaceContainerHigh
+            case .primary: return BookclubColor.primaryFixed
+            case .progress: return BookclubColor.tertiaryTint10
+            case .error: return BookclubColor.errorContainer
+            case let .accent(accent): return accent.fill
+            }
+        }
+
+        var ink: Color {
+            switch self {
+            case .neutral: return BookclubColor.onSurfaceVariant
+            case .primary: return BookclubColor.onPrimaryFixedVariant
+            case .progress: return BookclubColor.tertiary
+            case .error: return BookclubColor.onErrorContainer
+            case let .accent(accent): return accent.ink
+            }
+        }
+    }
+
+    let label: String
+    var tone: Tone = .neutral
+
+    var body: some View {
+        Text(label)
+            .bookclubText(.labelSm)
+            .foregroundStyle(tone.ink)
+            .lineLimit(1)
+            .padding(.horizontal, BookclubSpace.stackSm)
+            .frame(minHeight: BookclubSpace.badgeHeight)
+            .background(tone.fill)
+            .clipShape(Capsule())
+            .accessibilityAddTraits(.isStaticText)
     }
 }
 
