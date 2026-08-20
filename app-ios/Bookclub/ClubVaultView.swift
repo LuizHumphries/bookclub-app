@@ -21,6 +21,7 @@ struct ClubVaultView: View {
     let service: ClubService
 
     @Environment(AppSettings.self) private var settings
+    @Environment(BookclubToastCenter.self) private var toasts
 
     @State private var book: APIClubBook?
     @State private var entries: [APIClubBookShared] = []
@@ -30,6 +31,8 @@ struct ClubVaultView: View {
     @State private var isInitialLoad = true
     @State private var loadError: String?
     @State private var vaultError: String?
+    @State private var pageError: String?
+    @State private var isEditingPage = false
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
@@ -70,6 +73,19 @@ struct ClubVaultView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task(id: clubBookID) { await load() }
         .refreshable { await load() }
+        .onAppear {
+            guard book != nil else { return }
+            Task { await load() }
+        }
+        .sheet(isPresented: $isEditingPage) {
+            if let entry = localBook {
+                BookPageSheet(entry: entry, copy: copy) { page, finish in
+                    await savePage(page, finishing: finish, for: entry.id)
+                }
+                .presentationDetents([.height(420)])
+                .presentationDragIndicator(.visible)
+            }
+        }
     }
 
     @ViewBuilder
@@ -78,6 +94,17 @@ struct ClubVaultView: View {
 
         VStack(alignment: .leading, spacing: BookclubSpace.stackLg) {
             header(book)
+
+            if let localBook {
+                ClubVaultProgress(entry: localBook, copy: copy) {
+                    pageError = nil
+                    isEditingPage = true
+                }
+            }
+
+            if let pageError {
+                BookclubNotice(text: pageError, isError: true)
+            }
 
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                 BookclubSectionHeader(title: copy.clubVaultVerdictTitle)
@@ -113,6 +140,21 @@ struct ClubVaultView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func savePage(_ page: Int, finishing: Bool, for bookID: String) async {
+        pageError = nil
+
+        do {
+            let updated = try await store.setPage(page, for: bookID)
+            if finishing, updated?.isFinished != true {
+                _ = try await store.transition(id: bookID, to: .complete)
+            }
+            await store.reload()
+            toasts.show(copy.savedToast)
+        } catch {
+            pageError = copy.bookUpdateFailed
         }
     }
 
@@ -366,6 +408,55 @@ private struct ClubVaultYours: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+}
+
+/// The viewer's progress stays at the top of the vault, before the club's verdicts.
+/// It is the same control as the personal book screen: a mint dial, one page readout,
+/// and a single tap target that opens the page sheet. The vault still owns the notes and
+/// rating below, so adding this does not move or duplicate any of that club data.
+private struct ClubVaultProgress: View {
+    let entry: LibraryBook
+    let copy: BookclubCopy
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            BookclubCard(padding: BookclubSpace.cardPadding, fill: BookclubColor.tertiaryTint10) {
+                HStack(spacing: BookclubSpace.gutter) {
+                    BookclubReadingDial(
+                        page: entry.hasStarted ? entry.currentPage : nil,
+                        pageCount: entry.pageCount,
+                        label: copy.bookUpdatePrompt,
+                        showsPercent: true
+                    )
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(entry.hasStarted ? copy.bookUpdatePrompt : copy.bookStartPrompt)
+                            .bookclubText(.headlineSm)
+                            .foregroundStyle(BookclubColor.onSurface)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        if entry.hasStarted {
+                            Text(copy.homePageOf(entry.currentPage, entry.pageCount))
+                                .bookclubText(.bodyMd)
+                                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                .monospacedDigit()
+                                .contentTransition(.numericText(value: Double(entry.currentPage)))
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(BookclubColor.tertiary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .buttonStyle(BookclubPressStyle())
+        .accessibilityHint(copy.bookUpdatePrompt)
     }
 }
 

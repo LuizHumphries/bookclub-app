@@ -1558,6 +1558,13 @@ struct ClubDetailView: View {
         .toolbar { clubToolbar }
         .task(id: clubID) { await load() }
         .refreshable { await load() }
+        .onAppear {
+            // Returning from a club book can have changed the viewer's tracked pages.
+            // The first appearance is already covered by `.task`; later appearances
+            // refresh the detail without replacing its cached content first.
+            guard club != nil else { return }
+            Task { await load() }
+        }
     }
 
     /// The header used to carry three 44pt circles in its top-trailing corner, filled
@@ -2258,60 +2265,68 @@ private struct ClubBookRow: View {
 
     private func cardContent(_ viewer: ViewerReadings) -> some View {
         BookclubCard(padding: BookclubSpace.cardPadding) {
-            VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
-                HStack(alignment: .top, spacing: BookclubSpace.gutter) {
-                    BookclubCover(title: book.book.title, url: book.book.coverURL, size: .md)
+            ZStack(alignment: .leading) {
+                if isMostRead {
+                    BookclubClubBookArtwork()
+                        .frame(width: BookclubSpace.clubArtworkWidth)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                }
 
-                    VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                        Text(book.book.title)
-                            .bookclubText(.headlineSm)
-                            .foregroundStyle(BookclubColor.onSurface)
-                            .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+                    HStack(alignment: .top, spacing: BookclubSpace.gutter) {
+                        BookclubCover(title: book.book.title, url: book.book.coverURL, size: .md)
 
-                        Text(book.book.authorLine)
-                            .bookclubText(.labelSm)
-                            .foregroundStyle(BookclubColor.onSurfaceVariant)
-                            .lineLimit(2)
+                        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                            Text(book.book.title)
+                                .bookclubText(.headlineSm)
+                                .foregroundStyle(BookclubColor.onSurface)
+                                .fixedSize(horizontal: false, vertical: true)
 
-                        // The badge and the head count are one line under the author
-                        // rather than a second row of their own. They used to sit in a
-                        // signal strip below the cover, which gave the card three
-                        // stacked bands and put "Reading now" and "You're reading this"
-                        // — the same fact, twice — next to each other. The badge is that
-                        // fact; the count is the only thing the strip added.
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: BookclubSpace.stackSm) { inlineSignals(viewer) }
+                            Text(book.book.authorLine)
+                                .bookclubText(.labelSm)
+                                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                .lineLimit(2)
 
-                            VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                                inlineSignals(viewer)
+                            Spacer(minLength: 0)
+
+                            // The activity row belongs to the cover's baseline, not to the
+                            // title's last line. The spacer keeps a one-line title from
+                            // leaving the badge stranded in the middle of the card.
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: BookclubSpace.stackSm) { inlineSignals(viewer) }
+
+                                VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                                    inlineSignals(viewer)
+                                }
                             }
+                            .padding(.top, BookclubSpace.s1)
                         }
-                        .padding(.top, BookclubSpace.s1)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(minHeight: BookclubCover.Size.md.height, alignment: .top)
+                        .frame(maxWidth: .infinity, alignment: .leading)
 
-                    // Top right, above everything, for the one book in the club that has
-                    // it. A mark rather than a sentence — see `BookclubFlameMark`.
-                    if isMostRead {
-                        BookclubFlameMark(accessibilityLabel: copy.clubMostReaders)
+                        // Top right, above everything, for the one book in the club that has
+                        // it. A mark rather than a sentence — see `BookclubFlameMark`.
+                        if isMostRead {
+                            BookclubFlameMark(accessibilityLabel: copy.clubMostReaders)
+                        }
+                    }
+
+                    if viewer.active == nil, book.state != "archived" {
+                        // Ghost, not filled. A solid cobalt block on every unread book turned
+                        // the list into a column of buttons with the books behind them, and the
+                        // `book.closed` glyph next to the words "Start reading" was decoration
+                        // repeating the label — `foundations.md`: an icon earns its place by
+                        // saying something the words do not.
+                        Button {
+                            onStartReading(book)
+                        } label: {
+                            Text(viewer.latest == nil ? copy.clubStartReading : copy.clubReadAgain)
+                        }
+                        .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .sm, fullWidth: false))
                     }
                 }
-
-                if viewer.active == nil, book.state != "archived" {
-                    // Ghost, not filled. A solid cobalt block on every unread book turned
-                    // the list into a column of buttons with the books behind them, and the
-                    // `book.closed` glyph next to the words "Start reading" was decoration
-                    // repeating the label — `foundations.md`: an icon earns its place by
-                    // saying something the words do not.
-                    Button {
-                        onStartReading(book)
-                    } label: {
-                        Text(viewer.latest == nil ? copy.clubStartReading : copy.clubReadAgain)
-                    }
-                    .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .sm, fullWidth: false))
-                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
@@ -2481,31 +2496,60 @@ private struct ClubCompetitionRow: View {
 
     var body: some View {
         HStack(spacing: BookclubSpace.gutter) {
-            Text(rank.formatted())
-                .bookclubText(.labelBold)
-                .foregroundStyle(rank == 1 ? BookclubColor.primary : BookclubColor.onSurfaceVariant)
-                .frame(width: BookclubSpace.stackMd, alignment: .leading)
-
-            BookclubAvatar(
+            ClubAvatarSlot(
+                rank: rank,
                 image: nil,
                 remoteImage: membership?.user?.image?.bookclubImage,
                 remoteURL: membership?.user?.image?.bookclubImageURL,
                 name: memberName,
-                size: BookclubSpace.tapTarget
+                rankLabel: copy.clubLeaderboardRank(rank)
             )
 
             Text(memberName)
                 .bookclubText(.bodyMd)
-                .foregroundStyle(BookclubColor.onSurface)
+                .foregroundStyle(rank == 1 ? BookclubGrade.goldDeep : BookclubColor.onSurface)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             Text(copy.clubPages(pages))
                 .bookclubText(.labelBold)
-                .foregroundStyle(BookclubColor.onSurface)
+                .foregroundStyle(rank == 1 ? BookclubGrade.goldDeep : BookclubColor.onSurface)
                 .monospacedDigit()
         }
         .padding(.horizontal, BookclubSpace.cardPaddingLg)
         .padding(.vertical, BookclubSpace.stackSm)
+    }
+}
+
+/// The rank belongs to the avatar's visual field, never a separate column that
+/// shifts the leaderboard circle away from the Members roster. Rank one is carried
+/// by gold text; later ranks remain as low-contrast numerals tucked behind the avatar.
+private struct ClubAvatarSlot: View {
+    let rank: Int?
+    let image: UIImage?
+    let remoteImage: UIImage?
+    let remoteURL: URL?
+    let name: String
+    let rankLabel: String?
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            if let rank, rank > 1 {
+                Text(rank.formatted())
+                    .bookclubText(.headlineLg)
+                    .foregroundStyle(BookclubColor.leaderboardRank)
+                    .offset(x: -BookclubSpace.s1)
+                    .accessibilityLabel(rankLabel ?? "")
+            }
+
+            BookclubAvatar(
+                image: image,
+                remoteImage: remoteImage,
+                remoteURL: remoteURL,
+                name: name,
+                size: BookclubSpace.tapTarget
+            )
+        }
+        .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
     }
 }
 
@@ -3563,12 +3607,13 @@ private struct ClubMemberRow: View {
 
     private var rowContent: some View {
         HStack(alignment: .center, spacing: BookclubSpace.gutter) {
-            BookclubAvatar(
+            ClubAvatarSlot(
+                rank: nil,
                 image: nil,
                 remoteImage: membership.user?.image?.bookclubImage,
                 remoteURL: membership.user?.image?.bookclubImageURL,
                 name: name,
-                size: BookclubSpace.tapTarget
+                rankLabel: nil
             )
             VStack(alignment: .leading, spacing: BookclubSpace.s1) {
                 Text(name)

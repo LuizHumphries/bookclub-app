@@ -1,6 +1,6 @@
 # Components
 
-Nineteen. Every screen is built from these — if a screen needs a twentieth, that is a
+Twenty. Every screen is built from these — if a screen needs a twenty-first, that is a
 conversation, not a local decision.
 
 Each entry is a **contract**, not an implementation. Geometry, states and token usage are binding;
@@ -126,6 +126,13 @@ reader's own active reading, the number of readers currently on the book, and th
 fall back from one horizontal row to a short vertical stack when the language needs more room.
 They communicate shared activity, never a private score or a page target. The signals stay still
 on product screens. If a future live-momentum treatment is restored, it must stop under Reduce Motion.
+
+## Club book illustration
+
+A non-interactive trailing background treatment for the most active Club book. It uses the
+text-free `club-reading-book` illustration at low opacity, fades in from the leading edge,
+and never competes with the actual cover, title, author, or activity signals. It is used once
+per Club detail surface, not as a repeated decoration on every book.
 
 ---
 

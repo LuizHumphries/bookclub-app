@@ -421,9 +421,9 @@ private struct ClubPaceCard: View {
 
                     HStack(alignment: .top, spacing: BookclubSpace.gutter) {
                         if let reading = club.reading {
-                            BookclubCover(title: reading.book.title, url: reading.book.coverURL, size: .hero)
+                            BookclubCover(title: reading.book.title, url: reading.book.coverURL, size: .md)
                         } else {
-                            BookclubCoverPlaceholder(size: .hero)
+                            BookclubCoverPlaceholder(size: .md)
                         }
 
                         VStack(alignment: .leading, spacing: BookclubSpace.s1) {
@@ -449,7 +449,7 @@ private struct ClubPaceCard: View {
                             }
                         }
                         .frame(
-                            minHeight: (BookclubCover.Size.hero.width * 1.5).rounded(),
+                            minHeight: BookclubCover.Size.md.height,
                             alignment: .top
                         )
                         .frame(maxWidth: .infinity, alignment: .leading)

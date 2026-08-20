@@ -24,11 +24,13 @@ let androidRes = repoRoot.appendingPathComponent("app-android/app/src/main/res")
 let readerIcon = assets.appendingPathComponent("brand/app-icon-reader.png")
 let roomIcon = assets.appendingPathComponent("brand/app-icon-room.png")
 let readingRoom = assets.appendingPathComponent("illustration/reading-room.png")
+let clubReadingBook = assets.appendingPathComponent("illustration/club-reading-book.png")
 /// The four reading scenes, in the order the app names them. Each is a hexagonal room on
 /// a black ground, so they ship as opaque squares and the app frames them as panels
 /// rather than trying to knock the ground out.
-let readingScenes = (1...4).map {
-    assets.appendingPathComponent("illustration/reading_\($0).png")
+let readingScenes = (1...4).compactMap { index -> URL? in
+    let url = assets.appendingPathComponent("illustration/reading_\(index).png")
+    return FileManager.default.fileExists(atPath: url.path) ? url : nil
 }
 let fontsMaster = assets.appendingPathComponent("fonts")
 let iosFonts = repoRoot.appendingPathComponent("app-ios/Bookclub/Resources/Fonts")
@@ -252,6 +254,16 @@ iosImageSet(
     base: CGSize(width: 440, height: 440 * illustration.size.height / illustration.size.width)
 )
 
+// A wide, text-free illustration used as a quiet right-edge treatment on the
+// most active book in a Club. It is intentionally wide so the crop keeps the
+// open book readable while leaving darker negative space for the card content.
+let clubBook = load(clubReadingBook)
+iosImageSet(
+    "ClubReadingBook",
+    clubBook,
+    base: CGSize(width: 360, height: 360 * clubBook.size.height / clubBook.size.width)
+)
+
 if FileManager.default.fileExists(atPath: androidRes.deletingLastPathComponent().path) {
     androidDrawable("brand_mark", reader, base: CGSize(width: 128, height: 128))
     androidDrawable("room_mark", room, base: CGSize(width: 128, height: 128))
@@ -259,6 +271,11 @@ if FileManager.default.fileExists(atPath: androidRes.deletingLastPathComponent()
         "reading_room",
         illustration,
         base: CGSize(width: 440, height: 440 * illustration.size.height / illustration.size.width)
+    )
+    androidDrawable(
+        "club_reading_book",
+        clubBook,
+        base: CGSize(width: 360, height: 360 * clubBook.size.height / clubBook.size.width)
     )
     for (index, scene) in readingScenes.enumerated() {
         androidDrawable("reading_\(index + 1)", load(scene), base: CGSize(width: 180, height: 180))
