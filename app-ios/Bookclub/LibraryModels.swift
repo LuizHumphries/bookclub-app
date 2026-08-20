@@ -426,6 +426,14 @@ final class LibraryStore {
         return summary
     }
 
+    @discardableResult
+    func acceptClubInvitation(token: String) async throws -> APIClubMembership {
+        guard let clubService else { throw ClubServiceError.unavailable }
+        let membership = try await clubService.acceptInvitation(token: token)
+        await reload()
+        return membership
+    }
+
     func removeClub(id: String) {
         clubs.removeAll { $0.id == id }
     }

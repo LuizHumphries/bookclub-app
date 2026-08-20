@@ -72,6 +72,11 @@ struct UserBookView: View {
     @ViewBuilder
     private func content(_ entry: LibraryBook) -> some View {
         BookclubPage(topPadding: BookclubSpace.stackSm, showsPattern: false) {
+            if let club = connectedClub(for: entry) {
+                BookclubClubTape(clubName: club.name)
+                    .accessibilityLabel(copy.bookReadingWithClubAccessibility(club.name))
+            }
+
             header(entry)
 
             if entry.isFinished {
@@ -310,8 +315,6 @@ struct UserBookView: View {
     private func badges(_ entry: LibraryBook) -> some View {
         statusPill(entry)
 
-        readingWithBadge(entry)
-
         if let category = category(entry) {
             categoryBadge(category)
         }
@@ -326,25 +329,8 @@ struct UserBookView: View {
         return BookclubBadge(label: statusLabel(entry), tone: mint ? .progress : .neutral)
     }
 
-    /// Who this reading belongs to.
-    ///
-    /// The screen said nothing about it: a book being read to a club's pace and a book
-    /// being read alone looked identical, and the club is the whole reason the page
-    /// target moves. The club it belongs to is the one whose current reading is this
-    /// book, and it wears that club's own accent pair — the same colour the club wears
-    /// on the clubs screen, hashed from its name — because "which club" is a fact about
-    /// content, not a status.
-    @ViewBuilder
-    private func readingWithBadge(_ entry: LibraryBook) -> some View {
-        if let club = store.clubs.first(where: { $0.reading?.book.id == entry.book.id }) {
-            BookclubBadge(label: copy.bookReadingWithClub(club.name), tone: .accent(BookclubAccent.forKey(club.name)))
-                .accessibilityLabel(copy.bookReadingWithClubAccessibility(club.name))
-        } else if entry.status == .reading {
-            // Only worth saying while a reading is open. On a book the reader has not
-            // started, "Personal" is a label on nothing.
-            BookclubBadge(label: copy.bookReadingPersonal, tone: .neutral)
-                .accessibilityLabel(copy.bookReadingPersonalAccessibility)
-        }
+    private func connectedClub(for entry: LibraryBook) -> ClubSummary? {
+        store.clubs.first { $0.reading?.book.id == entry.book.id }
     }
 
     private func statusLabel(_ entry: LibraryBook) -> String {

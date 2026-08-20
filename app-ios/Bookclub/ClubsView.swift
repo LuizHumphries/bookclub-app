@@ -23,6 +23,11 @@ enum ClubAccess {
     }
 }
 
+enum ClubServiceError: Error {
+    case emptyInvitationToken
+    case unavailable
+}
+
 extension ClubState: Decodable {
     init(from decoder: any Decoder) throws {
         let raw = try decoder.singleValueContainer().decode(String.self)
@@ -481,6 +486,20 @@ final class ClubService {
         }
     }
 
+    func acceptInvitation(token: String) async throws -> APIClubMembership {
+        let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !token.isEmpty else { throw ClubServiceError.emptyInvitationToken }
+
+        return try await command("acceptInvitation") {
+            try await client.post(
+                path: "v1/club-invitations/\(token)/accept",
+                body: ClubCommandRequest(clientMutationId: UUID().uuidString),
+                response: APIClubMembership.self,
+                authenticated: true
+            ).value
+        }
+    }
+
     func readings(clubID: String) async throws -> [APIClubReading] {
         try await client.get(
             path: "v1/clubs/\(clubID)/readings",
@@ -613,6 +632,8 @@ struct ClubsView: View {
     let store: LibraryStore
 
     @Environment(AppSettings.self) private var settings
+    @State private var isShowingEnterClub = false
+    @State private var joinNotice: String?
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
@@ -620,9 +641,34 @@ struct ClubsView: View {
 
     var body: some View {
         BookclubPage(topPadding: 0, showsPattern: false) {
-            Text(copy.clubsTitle)
-                .bookclubText(.headlineLg)
-                .foregroundStyle(BookclubColor.onSurface)
+            HStack(alignment: .center, spacing: BookclubSpace.stackSm) {
+                Text(copy.clubsTitle)
+                    .bookclubText(.headlineLg)
+                    .foregroundStyle(BookclubColor.onSurface)
+
+                Spacer(minLength: 0)
+
+                HStack(spacing: BookclubSpace.s1) {
+                    NavigationLink(value: AppRoute.createClub) {
+                        ClubsHeaderIcon(symbol: "plus", label: copy.clubsCreateAccessibility)
+                    }
+                    .buttonStyle(.plain)
+
+                    Button {
+                        isShowingEnterClub = true
+                    } label: {
+                        ClubsHeaderIcon(
+                            symbol: "person.2.badge.plus",
+                            label: copy.clubsEnterAccessibility
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            if let joinNotice {
+                BookclubNotice(text: joinNotice, isError: false)
+            }
 
             if store.clubs.isEmpty && (store.isInitialLoad || store.isLoading) {
                 ClubsLoadingState(label: copy.clubsLoading)
@@ -642,12 +688,7 @@ struct ClubsView: View {
                     message: copy.noClubsBody,
                     glyph: "person.2",
                     accent: .lagoon
-                ) {
-                    NavigationLink(value: AppRoute.createClub) {
-                        Text(copy.clubsCreateAction)
-                    }
-                    .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
-                }
+                ) { EmptyView() }
             } else {
                 VStack(spacing: BookclubSpace.gutter) {
                     ForEach(store.clubs) { club in
@@ -657,17 +698,129 @@ struct ClubsView: View {
                         .buttonStyle(.plain)
                     }
                 }
-
-                NavigationLink(value: AppRoute.createClub) {
-                    Text(copy.clubsCreateAction)
-                }
-                .buttonStyle(
-                    BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false)
-                )
-                .padding(.top, BookclubSpace.s1)
+            }
+        }
+        .sheet(isPresented: $isShowingEnterClub) {
+            EnterClubView(store: store) {
+                joinNotice = copy.clubEnteredNotice
             }
         }
         .task { await store.loadIfNeeded() }
+    }
+}
+
+private struct ClubsHeaderIcon: View {
+    let symbol: String
+    let label: String
+
+    var body: some View {
+        Image(systemName: symbol)
+            .bookclubIcon(BookclubIcon.md)
+            .foregroundStyle(BookclubColor.onPrimaryFixedVariant)
+            .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+            .background(BookclubColor.primaryFixed)
+            .clipShape(Capsule())
+            .contentShape(Capsule())
+            .accessibilityLabel(label)
+    }
+}
+
+private struct EnterClubView: View {
+    let store: LibraryStore
+    let onEntered: () -> Void
+
+    @Environment(AppSettings.self) private var settings
+    @Environment(\.dismiss) private var dismiss
+    @FocusState private var tokenIsFocused: Bool
+    @State private var token = ""
+    @State private var isEntering = false
+    @State private var errorMessage: String?
+
+    private var copy: BookclubCopy {
+        BookclubCopy(language: settings.language)
+    }
+
+    private var trimmedToken: String {
+        token.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var canEnter: Bool {
+        !trimmedToken.isEmpty && !isEntering
+    }
+
+    var body: some View {
+        NavigationStack {
+            BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                Text(copy.clubEnterTitle)
+                    .bookclubText(.headlineLg)
+                    .foregroundStyle(BookclubColor.onSurface)
+
+                Text(copy.clubEnterSubtitle)
+                    .bookclubText(.bodyLg)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                BookclubField(
+                    label: copy.clubEnterTokenLabel,
+                    placeholder: copy.clubEnterTokenPlaceholder,
+                    text: $token,
+                    isFocused: tokenIsFocused,
+                    errorMessage: errorMessage,
+                    keyboardType: .asciiCapable,
+                    submitLabel: .go,
+                    inputAutocapitalization: .never,
+                    onSubmit: { Task { await enterClub() } }
+                )
+                .focused($tokenIsFocused)
+
+                Button {
+                    Task { await enterClub() }
+                } label: {
+                    ZStack {
+                        Text(copy.clubEnterAction)
+                            .opacity(isEntering ? 0 : 1)
+
+                        if isEntering {
+                            ProgressView()
+                                .tint(BookclubColor.onPrimary)
+                                .accessibilityLabel(copy.clubEntering)
+                        }
+                    }
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
+                .disabled(!canEnter)
+            }
+            .navigationTitle(copy.clubEnterTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(copy.cancelAction) { dismiss() }
+                        .bookclubText(.labelBold)
+                        .foregroundStyle(BookclubColor.primary)
+                }
+            }
+        }
+        .onAppear { tokenIsFocused = true }
+    }
+
+    private func enterClub() async {
+        guard canEnter else { return }
+
+        isEntering = true
+        errorMessage = nil
+        defer { isEntering = false }
+
+        do {
+            _ = try await store.acceptClubInvitation(token: trimmedToken)
+            onEntered()
+            dismiss()
+        } catch is CancellationError {
+            // A repeated tap is intentionally ignored by ClubService.
+        } catch let error as APIClientError {
+            errorMessage = copy.clubEnterFailed(code: error.errorCode?.rawValue)
+        } catch {
+            errorMessage = copy.clubEnterFailed(code: nil)
+        }
     }
 }
 

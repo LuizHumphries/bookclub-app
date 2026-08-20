@@ -518,6 +518,44 @@ final class BookclubTests: XCTestCase {
         MockURLProtocol.requestHandler = nil
     }
 
+    func testClubServiceAcceptsInvitationTokenWithoutPuttingItInTheBody() async throws {
+        let service = try makeAuthService()
+        let clubService = ClubService(client: service.apiClient)
+        try service.apiClient.tokenStore.save("session-token-1")
+
+        let membershipJSON = Data(#"{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","user":null,"availableActions":[]}"#.utf8)
+
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(request.url?.path, "/v1/club-invitations/invite-token/accept")
+            XCTAssertEqual(
+                request.value(forHTTPHeaderField: "Authorization"),
+                "Bearer session-token-1"
+            )
+
+            let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+            XCTAssertNil(json["token"])
+            XCTAssertNotNil(json["clientMutationId"] as? String)
+
+            return (
+                try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 200,
+                    httpVersion: nil,
+                    headerFields: nil
+                )),
+                membershipJSON
+            )
+        }
+
+        let membership = try await clubService.acceptInvitation(token: "  invite-token  ")
+
+        XCTAssertEqual(membership.id, "membership-2")
+        XCTAssertEqual(membership.role, "member")
+        MockURLProtocol.requestHandler = nil
+    }
+
     func testClubServiceUpdatesAdvancedRulesWithoutNullFields() async throws {
         let service = try makeAuthService()
         let clubService = ClubService(client: service.apiClient)

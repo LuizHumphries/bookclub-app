@@ -168,9 +168,10 @@ frosted card, never blurred body text. On iOS that is `.ultraThinMaterial`.
 
 - **Press is scale `.98` plus reduced shadow blur.** That is the whole tactile vocabulary.
 - Animate **transform and opacity only**. Never height, width, or position.
-- Nothing loops except the auth backdrop, and that is one 48s linear drift. The one product
-  exception is the small fire mark on the club book with the most active readers; it is a
-  restrained symbol pulse that communicates live club momentum, and it stops under Reduce Motion.
+- Nothing loops except the auth backdrop, and that is one 48s linear drift. Product screens have
+  two explicit exceptions: the small fire mark on the Club book with the most active readers,
+  which is a restrained symbol pulse for live Club momentum, and the Club reading tape on the
+  book screen, which keeps the shared reading identity visible. Both stop under Reduce Motion.
 - Every animation respects **reduce motion**: the state still changes, it just arrives instantly.
 - No entrance animation on product screens. A reader who opens the library forty times a day does
   not want it staged for them each time.
