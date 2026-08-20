@@ -193,6 +193,14 @@ final class LibraryStore {
     private let service: UserBookService?
     private let clubService: ClubService?
     private var hasLoaded = false
+    /// Held so two screens asking at once share one load instead of each starting their own.
+    private var loadTask: Task<Void, Never>?
+
+    /// True until the first load lands. `isLoading` alone cannot drive a skeleton: `.task`
+    /// runs *after* the first render, so a screen keyed on it paints one frame of "you have
+    /// nothing yet" before the skeleton ever appears. A store built without a service —
+    /// previews, sample data, tests — has nothing to wait for and is never in this state.
+    var isInitialLoad: Bool { service != nil && !hasLoaded && !loadFailed }
 
     init(
         service: UserBookService? = nil,
@@ -251,9 +259,22 @@ final class LibraryStore {
     // MARK: Loading
 
     /// Loads once per session. Screens can call this in `.task` without coordinating.
+    ///
+    /// `hasLoaded` is only set when a load *succeeds*, so it cannot guard re-entry on its
+    /// own: a tab switch mid-flight would start a second full fan-out. Callers arriving
+    /// while one is running wait on it instead.
     func loadIfNeeded() async {
         guard !hasLoaded else { return }
-        await reload()
+
+        if let loadTask {
+            await loadTask.value
+            return
+        }
+
+        let task = Task { await self.reload() }
+        loadTask = task
+        await task.value
+        loadTask = nil
     }
 
     func reload() async {
@@ -261,13 +282,15 @@ final class LibraryStore {
         isLoading = true
 
         do {
-            // Two independent GETs — no reason to wait for one before starting the other.
+            // Three independent reads — none waits on another. The clubs call used to start
+            // only after both book GETs had landed, which put its own fan-out entirely
+            // behind them instead of alongside.
             async let userBooks = service.listUserBooks()
             async let records = service.listReadingRecords()
+            async let clubSummaries = clubService?.listClubSummaries()
+
             books = Self.join(userBooks: try await userBooks, records: try await records)
-            if let clubService {
-                clubs = try await clubService.listClubSummaries()
-            }
+            clubs = try await clubSummaries ?? []
             loadFailed = false
             hasLoaded = true
         } catch is CancellationError {

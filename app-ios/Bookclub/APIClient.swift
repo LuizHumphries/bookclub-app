@@ -107,6 +107,13 @@ extension APIClientError {
 
 @MainActor
 struct APIClient {
+    /// One coder each, for the whole app. `JSONEncoder()`/`JSONDecoder()` were being
+    /// allocated inside six request paths, so every call built and threw away a coder —
+    /// and the club screen alone fires four of those at once. Both are value types with
+    /// no shared mutable state once configured, so a `static let` is safe to share.
+    private static let encoder = JSONEncoder()
+    private static let decoder = JSONDecoder()
+
     let baseURL: URL
     let session: URLSession
     let tokenStore: any AuthTokenStore
@@ -127,7 +134,7 @@ struct APIClient {
         response: Response.Type,
         authenticated: Bool = false
     ) async throws -> APIResponse<Response> {
-        let bodyData = try JSONEncoder().encode(body)
+        let bodyData = try Self.encoder.encode(body)
         return try await send(
             method: "POST",
             path: path,
@@ -146,7 +153,7 @@ struct APIClient {
         try await send(
             method: "PATCH",
             path: path,
-            body: try JSONEncoder().encode(body),
+            body: try Self.encoder.encode(body),
             response: response,
             authenticated: authenticated
         )
@@ -179,7 +186,7 @@ struct APIClient {
         try await perform(
             method: "POST",
             path: path,
-            body: try JSONEncoder().encode(body),
+            body: try Self.encoder.encode(body),
             authenticated: authenticated
         ).response
     }
@@ -205,7 +212,7 @@ struct APIClient {
         try await perform(
             method: "DELETE",
             path: path,
-            body: try JSONEncoder().encode(body),
+            body: try Self.encoder.encode(body),
             authenticated: authenticated
         ).response
     }
@@ -232,7 +239,7 @@ struct APIClient {
 
         do {
             return APIResponse(
-                value: try JSONDecoder().decode(Response.self, from: data),
+                value: try Self.decoder.decode(Response.self, from: data),
                 response: httpResponse
             )
         } catch {
@@ -291,7 +298,7 @@ struct APIClient {
         }
 
         guard (200...299).contains(httpResponse.statusCode) else {
-            if let envelope = try? JSONDecoder().decode(APIErrorEnvelope.self, from: data) {
+            if let envelope = try? Self.decoder.decode(APIErrorEnvelope.self, from: data) {
                 throw APIClientError.http(
                     status: httpResponse.statusCode,
                     code: APIErrorCode(rawValue: envelope.code),

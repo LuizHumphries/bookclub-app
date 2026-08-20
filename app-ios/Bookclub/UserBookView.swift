@@ -73,26 +73,20 @@ struct UserBookView: View {
     private func content(_ entry: LibraryBook) -> some View {
         BookclubPage(topPadding: BookclubSpace.stackSm, showsPattern: false) {
             header(entry)
-                .bookclubEntrance(0)
 
             if entry.isFinished {
                 finishedPanel(entry)
-                    .bookclubEntrance(1)
             } else {
                 progressPanel(entry)
-                    .bookclubEntrance(1)
             }
 
             if !entry.previousReadings.isEmpty {
                 readingHistorySection(entry)
-                    .bookclubEntrance(2)
             }
 
             ratingSection(entry)
-                .bookclubEntrance(3)
 
             notesSection(entry)
-                .bookclubEntrance(4)
 
             if let errorMessage {
                 BookclubNotice(text: errorMessage, isError: true)

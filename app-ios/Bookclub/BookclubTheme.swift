@@ -234,6 +234,35 @@ enum BookclubRadius {
     static let avatarRing: CGFloat = 2
 }
 
+/// `design-system/foundations.md` — Icons.
+///
+/// The ramp is 12 / 14 / 18 / 20 / 24 and nothing else. It exists because rule 3 covers
+/// type size and a glyph size is a type size: SF Symbols are drawn by `Font`, so every
+/// `.font(.system(size:))` on an icon was a hardcoded value in a screen.
+///
+/// SF Symbols themselves remain a **substitution** — no icon set was ever delivered.
+/// See `PROVENANCE.md`.
+enum BookclubIcon {
+    /// Inside a label or a chip.
+    static let xs: CGFloat = 12
+    /// Beside body text.
+    static let sm: CGFloat = 14
+    /// The default: a glyph standing on its own in a row.
+    static let md: CGFloat = 18
+    /// Inside a tile or an avatar-sized mark.
+    static let lg: CGFloat = 20
+    /// An empty-state or hero glyph.
+    static let xl: CGFloat = 24
+}
+
+extension View {
+    /// Icons are outline-only and inherit their colour, so weight is the only other
+    /// axis and it is fixed globally — `foundations.md` pins stroke width for the set.
+    func bookclubIcon(_ size: CGFloat = BookclubIcon.md) -> some View {
+        font(.system(size: size, weight: .medium))
+    }
+}
+
 /// `design-system/foundations.md` — Elevation.
 ///
 /// Shadows are cobalt-tinted, never neutral black — that tint is what keeps them
@@ -1622,36 +1651,7 @@ struct BookclubPressStyle: ButtonStyle {
     }
 }
 
-/// Content arriving on screen: up 14pt and into view, staggered by position so a list
-/// reads as one movement rather than fifteen. Off entirely under Reduce Motion — this
-/// is decoration, and decoration is exactly what that setting is about.
-private struct BookclubEntrance: ViewModifier {
-    let index: Int
-
-    @State private var shown = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    /// Six steps is the whole stagger. Past that a reader is waiting on an animation
-    /// instead of watching one.
-    private var delay: Double { min(Double(index), 6) * 0.06 }
-
-    func body(content: Content) -> some View {
-        content
-            .opacity(shown ? 1 : 0)
-            .offset(y: shown ? 0 : 14)
-            .onAppear {
-                guard !shown else { return }
-                guard !reduceMotion else { shown = true; return }
-                withAnimation(BookclubMotion.expressive.delay(delay)) { shown = true }
-            }
-    }
-}
-
 extension View {
-    func bookclubEntrance(_ index: Int = 0) -> some View {
-        modifier(BookclubEntrance(index: index))
-    }
-
     /// The cover a push grows out of. iOS 18 zooms from this exact frame; 17 pushes,
     /// which is the platform's own answer and needs nothing here.
     @ViewBuilder

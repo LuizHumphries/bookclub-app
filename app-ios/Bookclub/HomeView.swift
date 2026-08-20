@@ -22,74 +22,28 @@ struct HomeView: View {
 
     @State private var isShowingFinishCelebration = false
 
+    /// Read once when the screen appears rather than inside `body`. `Calendar.current`
+    /// copies the current calendar on every access, and the greeting cannot change
+    /// between two passes of the same render anyway.
+    @State private var hour = Calendar.current.component(.hour, from: Date())
+
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
-    }
-
-    private var hour: Int {
-        Calendar.current.component(.hour, from: Date())
     }
 
     var body: some View {
         BookclubPage(showsPattern: false) {
             greeting
-                .bookclubEntrance(0)
 
-            ReadingStats(store: store, copy: copy) {
-                onNavigate(.library(filter: .all))
+            // The skeleton has to be keyed on "has the first load landed", not on
+            // "is a request in flight": `.task` runs *after* the first render, so a
+            // screen keyed on `isLoading` paints one frame of zeroed stats and two
+            // "you have nothing yet" empty states before the skeleton appears.
+            if store.isInitialLoad {
+                HomeLoadingState(label: copy.homeLoading)
+            } else {
+                loaded
             }
-                .bookclubEntrance(1)
-
-            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                BookclubSectionHeader(title: copy.homeReadingSection)
-
-                if let reading = store.activeReading {
-                    ReadingCard(
-                        reading: reading,
-                        store: store,
-                        copy: copy,
-                        namespace: namespace,
-                        onOpen: { onOpenBook(reading.id) },
-                        onFinish: { isShowingFinishCelebration = true }
-                    )
-                } else {
-                    BookclubEmptyState(
-                        title: copy.homeNoReadingTitle,
-                        message: copy.homeNoReadingBody,
-                        glyph: "book.closed",
-                        accent: .cobalt
-                    ) {
-                        Button(copy.addFirstBook) { onNavigate(.search) }
-                            .buttonStyle(
-                                BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false)
-                            )
-                    }
-                }
-            }
-            .bookclubEntrance(2)
-
-            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                BookclubSectionHeader(title: copy.homeClubSection)
-
-                if let club = store.focusClub {
-                    ClubPaceCard(club: club, copy: copy) {
-                        onNavigate(.club(club.id))
-                    }
-                } else {
-                    BookclubEmptyState(
-                        title: copy.noClubsTitle,
-                        message: copy.noClubsBody,
-                        glyph: "person.2",
-                        accent: .lagoon
-                    ) {
-                        Button(copy.clubsCreateAction) { onNavigate(.createClub) }
-                            .buttonStyle(
-                                BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false)
-                            )
-                    }
-                }
-            }
-            .bookclubEntrance(3)
         }
         .overlay {
             if isShowingFinishCelebration {
@@ -107,6 +61,62 @@ struct HomeView: View {
         )
         .toolbar(.hidden, for: .navigationBar)
         .task { await store.loadIfNeeded() }
+    }
+
+    @ViewBuilder
+    private var loaded: some View {
+        ReadingStats(store: store, copy: copy) {
+            onNavigate(.library(filter: .all))
+        }
+
+        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            BookclubSectionHeader(title: copy.homeReadingSection)
+
+            if let reading = store.activeReading {
+                ReadingCard(
+                    reading: reading,
+                    store: store,
+                    copy: copy,
+                    namespace: namespace,
+                    onOpen: { onOpenBook(reading.id) },
+                    onFinish: { isShowingFinishCelebration = true }
+                )
+            } else {
+                BookclubEmptyState(
+                    title: copy.homeNoReadingTitle,
+                    message: copy.homeNoReadingBody,
+                    glyph: "book.closed",
+                    accent: .cobalt
+                ) {
+                    Button(copy.addFirstBook) { onNavigate(.search) }
+                        .buttonStyle(
+                            BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false)
+                        )
+                }
+            }
+        }
+
+        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            BookclubSectionHeader(title: copy.homeClubSection)
+
+            if let club = store.focusClub {
+                ClubPaceCard(club: club, copy: copy) {
+                    onNavigate(.club(club.id))
+                }
+            } else {
+                BookclubEmptyState(
+                    title: copy.noClubsTitle,
+                    message: copy.noClubsBody,
+                    glyph: "person.2",
+                    accent: .lagoon
+                ) {
+                    Button(copy.clubsCreateAction) { onNavigate(.createClub) }
+                        .buttonStyle(
+                            BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false)
+                        )
+                }
+            }
+        }
     }
 
     /// Two lines: the hour talks first, quietly, and the reader's own name is the
@@ -283,40 +293,48 @@ private struct ReadingStats: View {
     let copy: BookclubCopy
     let onOpenLibrary: () -> Void
 
-    private var onTheGo: Int {
-        store.books.filter { $0.status == .reading || $0.status == .paused }.count
+    /// Counted in one pass. These were four computed properties plus a fifth read by
+    /// `.animation(value:)`, so every render walked the whole library five times and
+    /// allocated four intermediate arrays doing it — `filter { }.count` builds the array
+    /// before it counts it.
+    private struct Counts: Equatable {
+        var onTheGo = 0
+        var wantToRead = 0
+        var finished = 0
+        var pages = 0
     }
 
-    private var finished: Int {
-        store.books.filter(\.isFinished).count
-    }
-
-    private var wantToRead: Int {
-        store.books.filter { !$0.hasStarted }.count
-    }
-
-    private var pagesRead: Int {
-        store.books.reduce(0) { $0 + max(0, $1.currentPage) }
+    private var counts: Counts {
+        var counts = Counts()
+        for book in store.books {
+            if book.status == .reading || book.status == .paused { counts.onTheGo += 1 }
+            if book.isFinished { counts.finished += 1 }
+            if !book.hasStarted { counts.wantToRead += 1 }
+            counts.pages += max(0, book.currentPage)
+        }
+        return counts
     }
 
     var body: some View {
+        let counts = counts
+
         Button(action: onOpenLibrary) {
             BookclubCard(padding: BookclubSpace.cardPadding) {
                 HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
-                    tile(onTheGo, copy.homeStatsReading, ink: BookclubColor.onSurface)
-                    tile(wantToRead, copy.homeStatsWantToRead, ink: BookclubColor.onSurface)
-                    tile(finished, copy.homeStatsFinished, ink: BookclubColor.onSurface)
-                    tile(pagesRead, copy.homeStatsPages, ink: BookclubColor.tertiary)
+                    tile(counts.onTheGo, copy.homeStatsReading, ink: BookclubColor.onSurface)
+                    tile(counts.wantToRead, copy.homeStatsWantToRead, ink: BookclubColor.onSurface)
+                    tile(counts.finished, copy.homeStatsFinished, ink: BookclubColor.onSurface)
+                    tile(counts.pages, copy.homeStatsPages, ink: BookclubColor.tertiary)
                 }
                 .frame(maxWidth: .infinity)
             }
         }
         .buttonStyle(BookclubPressStyle())
-        .animation(BookclubMotion.expressive, value: pagesRead)
+        .animation(BookclubMotion.expressive, value: counts)
     }
 
     private func tile(_ value: Int, _ label: String, ink: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 0) {
             Text(value.formatted())
                 .bookclubText(.headlineMd)
                 .foregroundStyle(ink)
@@ -333,6 +351,33 @@ private struct ReadingStats: View {
     }
 }
 
+/// What Home looks like before the first load lands: the shape of the answer, in grey.
+///
+/// It mirrors the real layout — a four-number strip, the reading card, the club card —
+/// because a skeleton that does not match what replaces it is just a different wrong
+/// screen. `.redacted(.placeholder)` is the platform's own treatment for exactly this.
+private struct HomeLoadingState: View {
+    let label: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackLg) {
+            block(height: BookclubSpace.s6 + BookclubSpace.stackSm)
+            block(height: BookclubSpace.s6 * 2 + BookclubSpace.stackMd)
+            block(height: BookclubSpace.s6 * 3)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .redacted(reason: .placeholder)
+        .accessibilityElement()
+        .accessibilityLabel(label)
+    }
+
+    private func block(height: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous)
+            .fill(BookclubColor.surfaceContainerHigh)
+            .frame(height: height)
+    }
+}
+
 // MARK: - Club
 
 /// Home shows one club — the one you are behind on, if any. The list is the Clubs tab.
@@ -341,38 +386,36 @@ private struct ClubPaceCard: View {
     let copy: BookclubCopy
     let onOpen: () -> Void
 
-    private var accent: BookclubAccent { BookclubAccent.forKey(club.name) }
-
     var body: some View {
         Button(action: onOpen) {
             BookclubCard(padding: 0) {
                 VStack(spacing: 0) {
-                    HStack(alignment: .top, spacing: BookclubSpace.gutter) {
-                        Image(systemName: "person.3.fill")
-                            .font(.system(size: 17, weight: .medium))
-                            .foregroundStyle(accent.ink)
-                            .frame(width: BookclubSpace.s6, height: BookclubSpace.s6)
-                            .background(accent.fill)
-                            .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+                    HStack(alignment: .center, spacing: BookclubSpace.gutter) {
+                        // The club's own mark, the same one its screen leads with, so
+                        // tapping this lands somewhere that looks like where you were.
+                        // It replaced a generic `person.3.fill` in a cobalt tile, which
+                        // said "club" on a card under a heading that already said it.
+                        ClubMark(name: club.name, size: .md)
 
                         VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                            Text(copy.homeClubRoomLabel)
-                                .bookclubText(.labelSm)
-                                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                .tracking(1.1)
-
+                            // There was an all-caps tracked-out "READING ROOM" label
+                            // above this name. `foundations.md` bans the device outright
+                            // and rule 10 fixes the word: it is a Club.
                             Text(club.name)
-                                .bookclubText(.headlineMd)
+                                .bookclubText(.headlineSm)
                                 .foregroundStyle(BookclubColor.onSurface)
                                 .multilineTextAlignment(.leading)
                                 .fixedSize(horizontal: false, vertical: true)
+
+                            Text(copy.clubMemberCount(club.memberCount))
+                                .bookclubText(.labelSm)
+                                .foregroundStyle(BookclubColor.onSurfaceVariant)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
 
-                        Image(systemName: "arrow.up.right")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(BookclubColor.primary)
-                            .padding(.top, BookclubSpace.s1)
+                        Image(systemName: "chevron.right")
+                            .bookclubIcon(BookclubIcon.sm)
+                            .foregroundStyle(BookclubColor.outline)
                     }
                     .padding(BookclubSpace.cardPaddingLg)
 
@@ -384,20 +427,17 @@ private struct ClubPaceCard: View {
                         }
 
                         VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                            Text(copy.clubMemberCount(club.memberCount))
-                                .bookclubText(.labelSm)
-                                .foregroundStyle(BookclubColor.onSurfaceVariant)
-
                             if let reading = club.reading {
                                 Text(reading.book.title)
                                     .bookclubText(.bodyMd)
                                     .foregroundStyle(BookclubColor.onSurface)
                                     .lineLimit(2)
+                                    .fixedSize(horizontal: false, vertical: true)
 
                                 Text(copy.homePageOf(reading.readerPage, reading.targetPage))
                                     .bookclubText(.labelSm)
+                                    .monospacedDigit()
                                     .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                    .padding(.top, BookclubSpace.s1)
 
                                 BookclubProgressBar(
                                     fraction: reading.fraction,
