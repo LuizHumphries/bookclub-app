@@ -132,7 +132,7 @@ private struct VerificationBadge: View {
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: isVerified ? "checkmark.seal.fill" : "envelope.badge")
-                .font(.system(size: 11, weight: .semibold))
+                .bookclubIcon(BookclubIcon.xs)
 
             Text(isVerified ? copy.accountEmailVerified : copy.accountEmailUnverified)
                 .bookclubText(.labelSm)

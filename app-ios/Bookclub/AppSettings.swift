@@ -421,8 +421,7 @@ struct BookclubCopy {
     }
 
     var homeReadingSection: String { localized("Reading now", "Lendo agora") }
-    var homeClubSection: String { localized("Your reading room", "Sua sala de leitura") }
-    var homeClubRoomLabel: String { localized("READING ROOM", "SALA DE LEITURA") }
+    var homeClubSection: String { localized("Your club", "Seu clube") }
     var homeStatsSection: String { localized("Your reading", "Sua leitura") }
     var homeStatsReading: String { localized("On the go", "Em andamento") }
     var homeStatsWantToRead: String { localized("Want to read", "Quero ler") }
@@ -573,7 +572,7 @@ struct BookclubCopy {
         )
     }
     var clubLoadFailedTitle: String {
-        localized("This club is out of reach", "Este clube está indisponível")
+        localized("This club didn't load", "Este clube não carregou")
     }
     var clubsLoadFailed: String {
         localized("Your clubs didn't load. Try again.", "Seus clubes não carregaram. Tente de novo.")
@@ -588,15 +587,9 @@ struct BookclubCopy {
     var clubBooksTitle: String { localized("Books", "Livros") }
     var clubAddBookAction: String { localized("Add book", "Adicionar livro") }
     var clubAddBookTitle: String { localized("Add a club book", "Adicionar livro ao clube") }
-    var clubAddBookSubtitle: String {
-        localized(
-            "Find the next book your club will read together.",
-            "Encontre o próximo livro que o clube vai ler junto."
-        )
-    }
     var clubBookSearchPlaceholder: String { localized("Title or author", "Título ou autor") }
     var clubBookSearchEmpty: String {
-        localized("Search for a title to give the club a shared next chapter.", "Busque um título para escolher o próximo capítulo do clube.")
+        localized("Search for a title to add.", "Busque um título para adicionar.")
     }
     var clubBookSearchNoResults: String {
         localized("No books found. Try a different title.", "Nenhum livro encontrado. Tente outro título.")
@@ -612,9 +605,6 @@ struct BookclubCopy {
     var clubBookNotAddable: String { localized("Can't add this title", "Não é possível adicionar este título") }
     var clubNoBooks: String { localized("Choose the first book together.", "Escolham o primeiro livro juntos.") }
     var clubImageLabel: String { localized("Club image", "Imagem do clube") }
-    var clubImageSubtitle: String {
-        localized("Set the mood for this reading room.", "Defina o clima desta sala de leitura.")
-    }
     var clubImageAdd: String { localized("Add image", "Adicionar imagem") }
     var clubImageChange: String { localized("Change image", "Trocar imagem") }
     var clubImageRemove: String { localized("Remove image", "Remover imagem") }
@@ -625,9 +615,6 @@ struct BookclubCopy {
         localized("That image is too large. Choose a simpler image.", "Essa imagem é grande demais. Escolha uma imagem mais simples.")
     }
     var clubCompetitionTitle: String { localized("Reading leaderboard", "Ranking de leitura") }
-    var clubCompetitionSubtitle: String {
-        localized("Ranked by pages read in the current book.", "Ordenado pelas páginas lidas no livro atual.")
-    }
     var clubCompetitionEmpty: String {
         localized("Start the club reading to build the leaderboard.", "Comecem a leitura do clube para montar o ranking.")
     }
@@ -647,26 +634,16 @@ struct BookclubCopy {
     var clubBookFinished: String { localized("Book finished", "Livro concluído") }
     var clubArchivedBook: String { localized("Archived", "Arquivado") }
     func clubPagesLeft(_ pages: Int) -> String {
-        localized("(pages) pages left", "Faltam (pages) páginas")
+        localized("\(pages) pages left", "Faltam \(pages) páginas")
     }
     var clubReadingsTitle: String { localized("Reading history", "Histórico de leitura") }
     var clubNoReadings: String { localized("No shared reading yet.", "Nenhuma leitura compartilhada ainda.") }
-    var clubPulseTitle: String { localized("Club pulse", "Pulso do clube") }
-    var clubPulseSubtitle: String {
-        localized("A quick read on how the club is moving together.", "Uma leitura rápida de como o clube está avançando junto.")
-    }
     var clubStatsMembers: String { localized("Members", "Integrantes") }
     var clubStatsBooks: String { localized("Books", "Livros") }
     var clubStatsReading: String { localized("Reading now", "Lendo agora") }
     var clubStatsPages: String { localized("Pages tracked", "Páginas acompanhadas") }
-    var clubPulseEmpty: String {
-        localized("Add a book to give the club something to move through.", "Adicione um livro para o clube ter um caminho para percorrer.")
-    }
     var clubSettingsAction: String { localized("Club settings", "Configurações do clube") }
     var clubSettingsTitle: String { localized("Club settings", "Configurações do clube") }
-    var clubSettingsSubtitle: String {
-        localized("Keep the room's name, description and reading rules current.", "Mantenha o nome, a descrição e as regras de leitura do clube atualizados.")
-    }
     var clubSettingsSave: String { localized("Save changes", "Salvar alterações") }
     var clubSettingsSaved: String { localized("Club settings saved", "Configurações salvas") }
     var clubSettingsFailed: String {
@@ -675,7 +652,7 @@ struct BookclubCopy {
     var clubSettingsNameLabel: String { localized("Club name", "Nome do clube") }
     var clubSettingsDescriptionLabel: String { localized("Description", "Descrição") }
     var clubSettingsDescriptionPlaceholder: String { localized("What are you reading together?", "O que vocês estão lendo juntos?") }
-    var clubReadingSetupTitle: String { localized("Make it yours", "Faça sua") }
+    var clubReadingSetupTitle: String { localized("Start this book", "Começar este livro") }
     var clubReadingSetupSubtitle: String {
         localized("Choose how this book should enter your club reading.", "Escolha como este livro deve entrar na sua leitura do clube.")
     }
@@ -811,6 +788,7 @@ struct BookclubCopy {
         )
     }
     var libraryRetry: String { localized("Try again", "Tentar de novo") }
+    var homeLoading: String { localized("Loading your reading", "Carregando suas leituras") }
     var libraryLoading: String { localized("Loading library", "Carregando biblioteca") }
     var clubsLoading: String { localized("Loading clubs", "Carregando clubes") }
     var clubLoading: String { localized("Loading club", "Carregando clube") }

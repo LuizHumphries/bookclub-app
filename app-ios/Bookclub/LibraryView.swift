@@ -53,7 +53,7 @@ struct LibraryView: View {
                     .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false))
                 }
             } else if store.books.isEmpty {
-                if store.isLoading {
+                if store.isInitialLoad || store.isLoading {
                     LibraryLoadingState(label: copy.libraryLoading)
                 } else {
                     BookclubEmptyState(
@@ -92,14 +92,13 @@ struct LibraryView: View {
                         alignment: .leading,
                         spacing: BookclubSpace.stackSm
                     ) {
-                        ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                        ForEach(entries) { entry in
                             LibraryTile(
                                 entry: entry,
                                 copy: copy,
                                 namespace: namespace,
                                 onOpen: { onOpenBook(entry.id) }
                             )
-                            .bookclubEntrance(index)
                         }
                     }
                     .animation(BookclubMotion.standard, value: entries.map(\.id))
@@ -178,7 +177,7 @@ private struct LibraryFilterEmptyState: View {
             VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
                 HStack(alignment: .top, spacing: BookclubSpace.gutter) {
                     Image(systemName: "books.vertical")
-                        .font(.system(size: 22, weight: .medium))
+                        .bookclubIcon(BookclubIcon.lg)
                         .foregroundStyle(BookclubAccent.cobalt.ink)
                         .frame(
                             width: BookclubSpace.controlHeightSm,
@@ -272,7 +271,7 @@ private struct LibraryTile: View {
         if entry.isFinished {
             HStack(spacing: 4) {
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 12, weight: .semibold))
+                    .bookclubIcon(BookclubIcon.xs)
 
                 Text(copy.libraryFinishedBadge)
                     .bookclubText(.labelSm)

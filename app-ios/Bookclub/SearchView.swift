@@ -165,7 +165,7 @@ private struct SearchResultRow: View {
         if isAdded {
             HStack(spacing: 4) {
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 12, weight: .semibold))
+                    .bookclubIcon(BookclubIcon.xs)
 
                 Text(copy.searchAdded)
                     .bookclubText(.labelBold)
@@ -364,7 +364,7 @@ private struct RatingBadge: View {
     var body: some View {
         HStack(spacing: 3) {
             Image(systemName: "star.fill")
-                .font(.system(size: 10, weight: .semibold))
+                .bookclubIcon(BookclubIcon.xs)
 
             Text(value.formatted(.number.precision(.fractionLength(0...1))))
                 .bookclubText(.labelSm)
