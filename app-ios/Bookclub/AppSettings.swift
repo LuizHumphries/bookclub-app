@@ -244,10 +244,10 @@ final class AppSettings {
         profileImage = square
     }
 
-    /// The account endpoint stores a string reference. Until the API exposes a media
-    /// upload, a compact data URL keeps the selected photo portable between devices.
+    /// The API stores a string reference. A compact data URL keeps a selected image
+    /// portable between devices while the media host remains outside the client.
     /// The payload stays below the server's 2048-character limit.
-    func profileImageReference(_ data: Data) throws -> String {
+    func imageReference(_ data: Data) throws -> String {
         guard let image = UIImage(data: data) else { throw ProfileImageError.unreadable }
 
         for side in [64.0, 48.0, 32.0] {
@@ -262,6 +262,10 @@ final class AppSettings {
         }
 
         throw ProfileImageError.tooLarge
+    }
+
+    func profileImageReference(_ data: Data) throws -> String {
+        try imageReference(data)
     }
 
     func clearProfileImage() {
@@ -417,7 +421,8 @@ struct BookclubCopy {
     }
 
     var homeReadingSection: String { localized("Reading now", "Lendo agora") }
-    var homeClubSection: String { localized("Your club", "Seu clube") }
+    var homeClubSection: String { localized("Your reading room", "Sua sala de leitura") }
+    var homeClubRoomLabel: String { localized("READING ROOM", "SALA DE LEITURA") }
     var homeStatsSection: String { localized("Your reading", "Sua leitura") }
     var homeStatsReading: String { localized("On the go", "Em andamento") }
     var homeStatsWantToRead: String { localized("Want to read", "Quero ler") }
@@ -606,6 +611,44 @@ struct BookclubCopy {
     var clubBookAlreadyAdded: String { localized("Already in club", "Já está no clube") }
     var clubBookNotAddable: String { localized("Can't add this title", "Não é possível adicionar este título") }
     var clubNoBooks: String { localized("Choose the first book together.", "Escolham o primeiro livro juntos.") }
+    var clubImageLabel: String { localized("Club image", "Imagem do clube") }
+    var clubImageSubtitle: String {
+        localized("Set the mood for this reading room.", "Defina o clima desta sala de leitura.")
+    }
+    var clubImageAdd: String { localized("Add image", "Adicionar imagem") }
+    var clubImageChange: String { localized("Change image", "Trocar imagem") }
+    var clubImageRemove: String { localized("Remove image", "Remover imagem") }
+    var clubImageFailed: String {
+        localized("That image could not be used. Try another one.", "Não foi possível usar essa imagem. Tente outra.")
+    }
+    var clubImageTooLarge: String {
+        localized("That image is too large. Choose a simpler image.", "Essa imagem é grande demais. Escolha uma imagem mais simples.")
+    }
+    var clubCompetitionTitle: String { localized("Reading leaderboard", "Ranking de leitura") }
+    var clubCompetitionSubtitle: String {
+        localized("Ranked by pages read in the current book.", "Ordenado pelas páginas lidas no livro atual.")
+    }
+    var clubCompetitionEmpty: String {
+        localized("Start the club reading to build the leaderboard.", "Comecem a leitura do clube para montar o ranking.")
+    }
+    var clubStartReading: String { localized("Read this", "Ler este") }
+    var clubReadAgain: String { localized("Read again", "Ler de novo") }
+    var clubReadingNow: String { localized("Reading now", "Lendo agora") }
+    var clubYouAreReading: String { localized("You're reading this", "Você está lendo este") }
+    var clubMostReaders: String { localized("Most active", "Mais ativo") }
+    var clubBookNotStarted: String { localized("Not started", "Ainda não começou") }
+    func clubReadingNowCount(_ count: Int) -> String {
+        if count == 1 {
+            return localized("1 reader now", "1 pessoa lendo agora")
+        }
+        return localized("\(count) readers now", "\(count) pessoas lendo agora")
+    }
+    var clubReadingFinished: String { localized("Finished", "Concluído") }
+    var clubBookFinished: String { localized("Book finished", "Livro concluído") }
+    var clubArchivedBook: String { localized("Archived", "Arquivado") }
+    func clubPagesLeft(_ pages: Int) -> String {
+        localized("(pages) pages left", "Faltam (pages) páginas")
+    }
     var clubReadingsTitle: String { localized("Reading history", "Histórico de leitura") }
     var clubNoReadings: String { localized("No shared reading yet.", "Nenhuma leitura compartilhada ainda.") }
     var clubPulseTitle: String { localized("Club pulse", "Pulso do clube") }
@@ -618,6 +661,56 @@ struct BookclubCopy {
     var clubStatsPages: String { localized("Pages tracked", "Páginas acompanhadas") }
     var clubPulseEmpty: String {
         localized("Add a book to give the club something to move through.", "Adicione um livro para o clube ter um caminho para percorrer.")
+    }
+    var clubSettingsAction: String { localized("Club settings", "Configurações do clube") }
+    var clubSettingsTitle: String { localized("Club settings", "Configurações do clube") }
+    var clubSettingsSubtitle: String {
+        localized("Keep the room's name, description and reading rules current.", "Mantenha o nome, a descrição e as regras de leitura do clube atualizados.")
+    }
+    var clubSettingsSave: String { localized("Save changes", "Salvar alterações") }
+    var clubSettingsSaved: String { localized("Club settings saved", "Configurações salvas") }
+    var clubSettingsFailed: String {
+        localized("Those changes could not be saved. Try again.", "Não foi possível salvar essas alterações. Tente de novo.")
+    }
+    var clubSettingsNameLabel: String { localized("Club name", "Nome do clube") }
+    var clubSettingsDescriptionLabel: String { localized("Description", "Descrição") }
+    var clubSettingsDescriptionPlaceholder: String { localized("What are you reading together?", "O que vocês estão lendo juntos?") }
+    var clubReadingSetupTitle: String { localized("Make it yours", "Faça sua") }
+    var clubReadingSetupSubtitle: String {
+        localized("Choose how this book should enter your club reading.", "Escolha como este livro deve entrar na sua leitura do clube.")
+    }
+    var clubStartFresh: String { localized("Start a new reading", "Começar uma leitura nova") }
+    var clubUseCurrentReading: String { localized("Use current reading", "Usar leitura atual") }
+    var clubReadingSetupFailed: String {
+        localized("This book could not be added to your reading. Try again.", "Não foi possível adicionar este livro à sua leitura. Tente de novo.")
+    }
+    var clubDeleteAction: String { localized("Delete club", "Excluir clube") }
+    var clubDeleteTitle: String { localized("Delete this club?", "Excluir este clube?") }
+    var clubDeleteBody: String {
+        localized(
+            "This permanently removes the club and its shared reading activity.",
+            "Isso remove permanentemente o clube e sua atividade de leitura compartilhada."
+        )
+    }
+    var clubDeleteUnavailable: String {
+        localized(
+            "Deletion is not available for this club yet. Finish the required club changes first.",
+            "A exclusão ainda não está disponível para este clube. Conclua as mudanças necessárias primeiro."
+        )
+    }
+    var clubDeleteFailed: String {
+        localized("This club could not be deleted. Review the club requirements and try again.", "Não foi possível excluir este clube. Revise os requisitos do clube e tente de novo.")
+    }
+    var clubMemberActions: String { localized("Member actions", "Ações do integrante") }
+    var clubPromoteMember: String { localized("Make admin", "Tornar admin") }
+    var clubDemoteMember: String { localized("Make member", "Tornar integrante") }
+    var clubRemoveMember: String { localized("Remove member", "Remover integrante") }
+    var clubRemoveMemberTitle: String { localized("Remove this member?", "Remover este integrante?") }
+    var clubRemoveMemberBody: String {
+        localized("Their club reading activity will be removed from this club.", "A atividade de leitura deste integrante será removida deste clube.")
+    }
+    var clubMemberActionFailed: String {
+        localized("That member change could not be saved. Try again.", "Não foi possível salvar essa mudança de integrante. Tente de novo.")
     }
     var clubInviteAction: String { localized("Invite", "Convidar") }
     var clubInviteTitle: String { localized("Invite someone", "Convidar alguém") }
@@ -822,9 +915,12 @@ struct BookclubCopy {
     // MARK: Search
 
     var searchTitle: String { localized("Search", "Buscar") }
+    var searchDetailsTitle: String { localized("Book details", "Detalhes do livro") }
+    var searchDetailsAction: String { localized("More details", "Mais detalhes") }
     var searchPlaceholder: String {
         localized("Title or author", "Título ou autor")
     }
+    var searchLoading: String { localized("Searching books", "Buscando livros") }
     var searchIdleTitle: String { localized("Find a book", "Encontre um livro") }
     var searchIdleBody: String {
         localized(
@@ -837,8 +933,20 @@ struct BookclubCopy {
     }
     var searchClear: String { localized("Clear search", "Limpar busca") }
     var searchAddAction: String { localized("Add", "Adicionar") }
+    var searchAdding: String { localized("Adding", "Adicionando") }
     var searchAdded: String { localized("In your library", "Na sua biblioteca") }
     var searchLoadMore: String { localized("Show more", "Mostrar mais") }
+
+    var searchPublisherLabel: String { localized("Publisher", "Editora") }
+    var searchPublishedLabel: String { localized("Published", "Publicado") }
+    var searchPagesLabel: String { localized("Pages", "Páginas") }
+    var searchDescriptionTitle: String { localized("About this book", "Sobre este livro") }
+    var searchIsbnLabel: String { localized("ISBN", "ISBN") }
+    var searchLanguageLabel: String { localized("Language", "Idioma") }
+    var searchCategoryLabel: String { localized("Category", "Categoria") }
+    func searchRatingCount(_ count: Int) -> String {
+        localized("(count) ratings", "(count) avaliações")
+    }
 
     func searchPageCount(_ pages: Int) -> String {
         localized("\(pages) pages", "\(pages) páginas")

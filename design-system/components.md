@@ -1,6 +1,6 @@
 # Components
 
-Seventeen. Every screen is built from these — if a screen needs an eighteenth, that is a
+Eighteen. Every screen is built from these — if a screen needs a nineteenth, that is a
 conversation, not a local decision.
 
 Each entry is a **contract**, not an implementation. Geometry, states and token usage are binding;
@@ -107,8 +107,17 @@ roles — `primary`, `tertiary` (progress), `error`, `neutral` — or to an acce
 that is not a status: a rating is `amber`, a step still to be taken is `sunset`. An accent badge
 is ink on its own fill at 100%, never a role colour at low opacity.
 
-Badges state facts ("3 capítulos", "Lido"). They never count other people's attention.
+Badges state facts ("3 capítulos", "Lido"). They do not count other people's attention.
 A warning that something is *wrong* is `error`; "one thing left to do" is not an error.
+
+## Club book activity signals
+
+Club book activity is a compact inline metadata row, not a stack of badges. It may show the
+reader's own active reading, the number of readers currently on the book, and the single
+`flame.fill` signal for the most active book. Signals use `label-sm`, no filled background, and
+fall back from one horizontal row to a short vertical stack when the language needs more room.
+They communicate shared activity, never a private score or a page target. The signals stay still
+on product screens. If a future live-momentum treatment is restored, it must stop under Reduce Motion.
 
 ---
 

@@ -751,12 +751,14 @@ struct BookclubAvatar: View {
                     .resizable()
                     .scaledToFill()
             } else if let remoteURL {
-                AsyncImage(url: remoteURL, transaction: Transaction(animation: BookclubMotion.standard)) { phase in
-                    if case let .success(image) = phase {
-                        image.resizable().scaledToFill()
-                    } else {
-                        initialsView
-                    }
+                BookclubCachedRemoteImage(url: remoteURL) { image in
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                } placeholder: {
+                    initialsView
+                } failure: {
+                    initialsView
                 }
             } else {
                 initialsView
@@ -773,6 +775,83 @@ struct BookclubAvatar: View {
             .foregroundStyle(accent.ink)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(accent.fill)
+    }
+}
+
+/// A small in-memory image pipeline for repeated book covers and avatars.
+///
+/// `AsyncImage` owns a task per view identity. Product screens redraw often enough that
+/// this can briefly show its empty phase again, even when the same URL was just visible.
+/// The cache keeps the fixed image slot populated across redraws and across screens in
+/// the same launch. It deliberately stays in memory: the API has no cache invalidation
+/// contract for image URLs yet.
+@MainActor
+final class BookclubImageCache {
+    static let shared = BookclubImageCache()
+
+    private let storage = NSCache<NSURL, UIImage>()
+
+    private init() {
+        storage.countLimit = 80
+    }
+
+    func image(for url: URL) -> UIImage? {
+        storage.object(forKey: url as NSURL)
+    }
+
+    func insert(_ image: UIImage, for url: URL) {
+        storage.setObject(image, forKey: url as NSURL)
+    }
+}
+
+@MainActor
+struct BookclubCachedRemoteImage<Content: View, Placeholder: View, Failure: View>: View {
+    let url: URL
+    @ViewBuilder let content: (UIImage) -> Content
+    @ViewBuilder let placeholder: () -> Placeholder
+    @ViewBuilder let failure: () -> Failure
+
+    @State private var image: UIImage?
+    @State private var hasFailed = false
+
+    var body: some View {
+        Group {
+            if let image {
+                content(image)
+            } else if hasFailed {
+                failure()
+            } else {
+                placeholder()
+            }
+        }
+        .task(id: url) {
+            await load()
+        }
+    }
+
+    private func load() async {
+        if let cached = BookclubImageCache.shared.image(for: url) {
+            image = cached
+            return
+        }
+
+        do {
+            let (data, response) = try await URLSession.shared.data(from: url)
+            guard !Task.isCancelled,
+                  let http = response as? HTTPURLResponse,
+                  200..<300 ~= http.statusCode,
+                  let decoded = UIImage(data: data) else {
+                hasFailed = true
+                return
+            }
+
+            BookclubImageCache.shared.insert(decoded, for: url)
+            image = decoded
+        } catch is CancellationError {
+            return
+        } catch {
+            hasFailed = true
+        }
     }
 }
 
@@ -1288,17 +1367,14 @@ struct BookclubCover: View {
     private var picture: some View {
         Group {
             if let url {
-                AsyncImage(url: url, transaction: Transaction(animation: BookclubMotion.standard)) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image.resizable().scaledToFill()
-                    case .failure:
-                        typeset
-                    case .empty:
-                        BookclubColor.surfaceContainerHigh
-                    @unknown default:
-                        typeset
-                    }
+                BookclubCachedRemoteImage(url: url) { image in
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                } placeholder: {
+                    BookclubColor.surfaceContainerHigh
+                } failure: {
+                    typeset
                 }
             } else {
                 typeset

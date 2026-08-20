@@ -8,6 +8,7 @@ struct SearchView: View {
     let model: SearchViewModel
 
     @Environment(AppSettings.self) private var settings
+    @State private var selectedBook: BookSearchItem?
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
@@ -37,10 +38,7 @@ struct SearchView: View {
             } else if model.isSearching && model.results.isEmpty {
                 // Only for the first page: a spinner replacing results the reader is
                 // already reading would be a worse answer than stale ones.
-                ProgressView()
-                    .tint(BookclubColor.primary)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.vertical, BookclubSpace.stackLg)
+                SearchLoadingState(label: copy.searchLoading)
             } else if !model.results.isEmpty {
                 VStack(spacing: BookclubSpace.gutter) {
                     ForEach(model.results) { item in
@@ -48,7 +46,8 @@ struct SearchView: View {
                             item: item,
                             copy: copy,
                             isAdded: model.addedIDs.contains(item.id),
-                            isAdding: model.addingID == item.id
+                            isAdding: model.addingID == item.id,
+                            onOpen: { selectedBook = item }
                         ) {
                             model.add(item, language: settings.language)
                         }
@@ -79,6 +78,28 @@ struct SearchView: View {
         .onChange(of: model.term) { _, _ in
             model.termChanged(language: settings.language)
         }
+        .sheet(item: $selectedBook) { item in
+            NavigationStack {
+                BookSearchDetailView(
+                    item: item,
+                    copy: copy,
+                    isAdded: model.addedIDs.contains(item.id),
+                    isAdding: model.addingID == item.id,
+                    onAdd: {
+                        selectedBook = nil
+                        model.add(item, language: settings.language)
+                    }
+                )
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(copy.cancelAction) { selectedBook = nil }
+                            .bookclubText(.labelBold)
+                            .foregroundStyle(BookclubColor.primary)
+                    }
+                }
+            }
+            .presentationDetents([.large])
+        }
     }
 }
 
@@ -87,43 +108,55 @@ private struct SearchResultRow: View {
     let copy: BookclubCopy
     let isAdded: Bool
     let isAdding: Bool
+    let onOpen: () -> Void
     let onAdd: () -> Void
 
     var body: some View {
         BookclubCard(padding: BookclubSpace.cardPadding) {
-            HStack(alignment: .top, spacing: BookclubSpace.gutter) {
-                BookclubCover(title: item.title, url: item.coverURL, size: .sm)
+            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                Button(action: onOpen) {
+                    HStack(alignment: .top, spacing: BookclubSpace.gutter) {
+                        BookclubCover(title: item.title, url: item.coverURL, size: .sm)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(item.title)
-                        .bookclubText(.headlineSm)
-                        .foregroundStyle(BookclubColor.onSurface)
-                        .fixedSize(horizontal: false, vertical: true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.title)
+                                .bookclubText(.headlineSm)
+                                .foregroundStyle(BookclubColor.onSurface)
+                                .fixedSize(horizontal: false, vertical: true)
 
-                    Text(item.authorLine)
-                        .bookclubText(.labelSm)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        .lineLimit(2)
-
-                    HStack(spacing: BookclubSpace.s1) {
-                        if let pageCount = item.pageCount, pageCount > 0 {
-                            Text(copy.searchPageCount(pageCount))
+                            Text(item.authorLine)
                                 .bookclubText(.labelSm)
                                 .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        }
+                                .lineLimit(2)
 
-                        if let rating = item.averageRating {
-                            RatingBadge(value: rating.value)
+                            HStack(spacing: BookclubSpace.s1) {
+                                if let pageCount = item.pageCount, pageCount > 0 {
+                                    Text(copy.searchPageCount(pageCount))
+                                        .bookclubText(.labelSm)
+                                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                }
+
+                                if let rating = item.averageRating {
+                                    RatingBadge(value: rating.value)
+                                }
+                            }
+                            .padding(.top, 2)
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .padding(.top, 2)
-
-                    addControl
-                        .padding(.top, BookclubSpace.s1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .buttonStyle(.plain)
+
+                HStack(spacing: BookclubSpace.stackSm) {
+                    Button(copy.searchDetailsAction, action: onOpen)
+                        .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+
+                    Spacer(minLength: 0)
+                    addControl
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -149,6 +182,177 @@ private struct SearchResultRow: View {
                 .bookclubText(.labelSm)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
         }
+    }
+}
+
+private struct SearchLoadingState: View {
+    let label: String
+
+    var body: some View {
+        VStack(spacing: BookclubSpace.gutter) {
+            ForEach(0..<3, id: \.self) { _ in
+                HStack(spacing: BookclubSpace.gutter) {
+                    RoundedRectangle(cornerRadius: BookclubRadius.cover, style: .continuous)
+                        .fill(BookclubColor.surfaceContainerHigh)
+                        .frame(width: BookclubCover.Size.sm.width, height: BookclubCover.Size.sm.width * 1.5)
+
+                    VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                        RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
+                            .fill(BookclubColor.surfaceContainerHigh)
+                            .frame(width: BookclubSpace.s6 * 2, height: BookclubSpace.stackSm)
+                        RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
+                            .fill(BookclubColor.surfaceContainerHigh)
+                            .frame(width: BookclubSpace.s6 * 3, height: BookclubSpace.s1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(BookclubSpace.cardPadding)
+                .background(BookclubColor.surfaceContainerLowest)
+                .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
+            }
+        }
+        .redacted(reason: .placeholder)
+        .accessibilityLabel(label)
+    }
+}
+
+private struct BookSearchDetailView: View {
+    let item: BookSearchItem
+    let copy: BookclubCopy
+    let isAdded: Bool
+    let isAdding: Bool
+    let onAdd: () -> Void
+
+    var body: some View {
+        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+            HStack(alignment: .top, spacing: BookclubSpace.gutter) {
+                BookclubCover(title: item.title, url: item.coverURL, size: .lg)
+
+                VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                    Text(item.title)
+                        .bookclubText(.headlineLg)
+                        .foregroundStyle(BookclubColor.onSurface)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if let subtitle = item.subtitle, !subtitle.isEmpty {
+                        Text(subtitle)
+                            .bookclubText(.bodyMd)
+                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    Text(item.authorLine)
+                        .bookclubText(.labelBold)
+                        .foregroundStyle(BookclubColor.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            HStack(spacing: BookclubSpace.gutter) {
+                if let publisher = item.publisher.nilIfEmpty {
+                    detailFact(title: copy.searchPublisherLabel, value: publisher)
+                }
+                if let year = item.publishedYear {
+                    detailFact(title: copy.searchPublishedLabel, value: year)
+                }
+                if let pageCount = item.pageCount, pageCount > 0 {
+                    detailFact(title: copy.searchPagesLabel, value: copy.searchPageCount(pageCount))
+                }
+            }
+
+            if let description = item.description?.trimmingCharacters(in: .whitespacesAndNewlines), !description.isEmpty {
+                BookclubSectionHeader(title: copy.searchDescriptionTitle)
+                Text(description)
+                    .bookclubText(.bodyMd)
+                    .foregroundStyle(BookclubColor.onSurface)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if let isbn = item.isbnLine {
+                detailLine(title: copy.searchIsbnLabel, value: isbn)
+            }
+            if let language = item.language?.nilIfEmpty {
+                detailLine(title: copy.searchLanguageLabel, value: language.uppercased())
+            }
+            if let category = item.mainCategory?.nilIfEmpty ?? item.categories.first?.nilIfEmpty {
+                detailLine(title: copy.searchCategoryLabel, value: category)
+            }
+
+            if !item.categories.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: BookclubSpace.s1) {
+                        ForEach(item.categories, id: \.self) { category in
+                            BookclubChip(label: category, isSelected: false) {}
+                        }
+                    }
+                }
+                .scrollClipDisabled()
+            }
+
+            if let rating = item.averageRating {
+                HStack(spacing: BookclubSpace.s1) {
+                    RatingBadge(value: rating.value)
+                    if let ratingsCount = item.ratingsCount, ratingsCount > 0 {
+                        Text(copy.searchRatingCount(ratingsCount))
+                            .bookclubText(.labelSm)
+                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    }
+                }
+            }
+
+            Button {
+                onAdd()
+            } label: {
+                HStack {
+                    if isAdded {
+                        Image(systemName: "checkmark.circle.fill")
+                        Text(copy.searchAdded)
+                    } else if isAdding {
+                        ProgressView().tint(BookclubColor.onPrimary)
+                        Text(copy.searchAdding)
+                    } else {
+                        Text(copy.searchAddAction)
+                    }
+                }
+            }
+            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
+            .disabled(isAdded || isAdding || !item.isAddable)
+        }
+        .navigationTitle(copy.searchDetailsTitle)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func detailFact(title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .bookclubText(.labelSm)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+            Text(value)
+                .bookclubText(.labelBold)
+                .foregroundStyle(BookclubColor.onSurface)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func detailLine(title: String, value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: BookclubSpace.stackSm) {
+            Text(title)
+                .bookclubText(.labelBold)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+            Text(value)
+                .bookclubText(.bodyMd)
+                .foregroundStyle(BookclubColor.onSurface)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private extension String {
+    var nilIfEmpty: String? {
+        isEmpty ? nil : self
     }
 }
 

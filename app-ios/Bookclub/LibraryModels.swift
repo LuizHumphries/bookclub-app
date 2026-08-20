@@ -144,12 +144,16 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
     }
 
     init(apiClub: APIClub) {
+        self.init(apiClub: apiClub, memberCount: 0, reading: nil)
+    }
+
+    init(apiClub: APIClub, memberCount: Int, reading: ClubReading?) {
         self.init(
             id: apiClub.id,
             name: apiClub.name,
-            memberCount: 0,
+            memberCount: memberCount,
             isOwner: apiClub.viewerMembership?.role == "owner",
-            reading: nil,
+            reading: reading,
             state: apiClub.state
         )
     }
@@ -262,7 +266,7 @@ final class LibraryStore {
             async let records = service.listReadingRecords()
             books = Self.join(userBooks: try await userBooks, records: try await records)
             if let clubService {
-                clubs = try await clubService.listClubs().map(ClubSummary.init(apiClub:))
+                clubs = try await clubService.listClubSummaries()
             }
             loadFailed = false
             hasLoaded = true
@@ -367,11 +371,12 @@ final class LibraryStore {
     func createClub(
         name: String,
         description: String?,
+        image: String? = nil,
         importCountingPolicy: ClubImportCountingPolicy? = nil,
         importedReadingPointPolicy: ClubImportedReadingPointPolicy? = nil
     ) async throws -> ClubSummary? {
         guard let clubService else { return nil }
-        var club = try await clubService.createClub(name: name, description: description)
+        var club = try await clubService.createClub(name: name, description: description, image: image)
         if importCountingPolicy != nil || importedReadingPointPolicy != nil {
             club = try await clubService.updateClub(
                 id: club.id,
@@ -379,10 +384,14 @@ final class LibraryStore {
                 importedReadingPointPolicy: importedReadingPointPolicy
             )
         }
-        let summary = ClubSummary(apiClub: club)
+        let summary = ClubSummary(apiClub: club, memberCount: 1, reading: nil)
         clubs.removeAll { $0.id == summary.id }
         clubs.insert(summary, at: 0)
         return summary
+    }
+
+    func removeClub(id: String) {
+        clubs.removeAll { $0.id == id }
     }
 
     @discardableResult

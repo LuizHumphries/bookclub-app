@@ -206,6 +206,13 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(store.preferredLibraryFilter, .reading)
     }
 
+    func testClubReadingHistoryIsLimitedToOwnerAndAdmin() {
+        XCTAssertTrue(ClubAccess.canViewReadingHistory(role: "owner"))
+        XCTAssertTrue(ClubAccess.canViewReadingHistory(role: "admin"))
+        XCTAssertFalse(ClubAccess.canViewReadingHistory(role: "member"))
+        XCTAssertFalse(ClubAccess.canViewReadingHistory(role: nil))
+    }
+
     private func makeLibraryEntry(id: String, status: ReadingStatus?) -> LibraryBook {
         let book = APIBook(
             id: "book-\(id)", source: "google_books", externalId: id,
@@ -470,7 +477,7 @@ final class BookclubTests: XCTestCase {
     func testClubServiceCreatesClubWithTheUpdatedContract() async throws {
         let service = try makeAuthService()
         let clubService = ClubService(client: service.apiClient)
-        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":"A shared room","state":"open","importCountingPolicy":"eligible","importedReadingPointPolicy":"tracked","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z","viewerMembership":{"id":"membership-1","role":"owner","state":"active","joinedAt":"2026-08-19T00:00:00Z","blockedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z","user":{"id":"user-1","name":"Alex Reader","image":null}},"availableActions":["close"]}"#.utf8)
+        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":"A shared room","image":"data:image/jpeg;base64,abc","state":"open","importCountingPolicy":"eligible","importedReadingPointPolicy":"tracked","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z","viewerMembership":{"id":"membership-1","role":"owner","state":"active","joinedAt":"2026-08-19T00:00:00Z","blockedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z","user":{"id":"user-1","name":"Alex Reader","image":null}},"availableActions":["close"]}"#.utf8)
 
         MockURLProtocol.requestHandler = { request in
             XCTAssertEqual(request.httpMethod, "POST")
@@ -484,6 +491,7 @@ final class BookclubTests: XCTestCase {
             let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
             XCTAssertEqual(json["name"] as? String, "Thursday readers")
             XCTAssertEqual(json["description"] as? String, "A shared room")
+            XCTAssertEqual(json["image"] as? String, "data:image/jpeg;base64,abc")
             XCTAssertNotNil(json["clientMutationId"] as? String)
 
             return (
@@ -500,10 +508,12 @@ final class BookclubTests: XCTestCase {
         try service.apiClient.tokenStore.save("session-token-1")
         let club = try await clubService.createClub(
             name: "Thursday readers",
-            description: "A shared room"
+            description: "A shared room",
+            image: "data:image/jpeg;base64,abc"
         )
 
         XCTAssertEqual(club.id, "club-1")
+        XCTAssertEqual(club.image, "data:image/jpeg;base64,abc")
         XCTAssertEqual(club.viewerMembership?.role, "owner")
         MockURLProtocol.requestHandler = nil
     }

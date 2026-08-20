@@ -341,52 +341,84 @@ private struct ClubPaceCard: View {
     let copy: BookclubCopy
     let onOpen: () -> Void
 
+    private var accent: BookclubAccent { BookclubAccent.forKey(club.name) }
+
     var body: some View {
         Button(action: onOpen) {
-            BookclubCard(padding: BookclubSpace.cardPadding) {
-                HStack(alignment: .top, spacing: BookclubSpace.gutter) {
-                    if let reading = club.reading {
-                        BookclubCover(title: reading.book.title, url: reading.book.coverURL, size: .md)
-                    } else {
-                        BookclubCoverPlaceholder(size: .md)
-                    }
+            BookclubCard(padding: 0) {
+                VStack(spacing: 0) {
+                    HStack(alignment: .top, spacing: BookclubSpace.gutter) {
+                        Image(systemName: "person.3.fill")
+                            .font(.system(size: 17, weight: .medium))
+                            .foregroundStyle(accent.ink)
+                            .frame(width: BookclubSpace.s6, height: BookclubSpace.s6)
+                            .background(accent.fill)
+                            .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
 
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(club.name)
-                            .bookclubText(.headlineSm)
-                            .foregroundStyle(BookclubColor.onSurface)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-
-                        Text(copy.clubMemberCount(club.memberCount))
-                            .bookclubText(.labelSm)
-                            .foregroundStyle(BookclubColor.onSurfaceVariant)
-
-                        if let reading = club.reading {
-                            Text(copy.clubTargetPage(reading.targetPage))
+                        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                            Text(copy.homeClubRoomLabel)
                                 .bookclubText(.labelSm)
                                 .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                .padding(.top, 2)
+                                .tracking(1.1)
 
-                            BookclubProgressBar(
-                                fraction: reading.fraction,
-                                label: reading.isOnPace
-                                    ? copy.clubOnPace
-                                    : copy.clubBehind(reading.targetPage - reading.readerPage),
-                                showsPercent: false
-                            )
-                            .padding(.top, BookclubSpace.s1)
-                        } else {
-                            Text(copy.clubNoBookYet)
-                                .bookclubText(.bodyMd)
-                                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                            Text(club.name)
+                                .bookclubText(.headlineMd)
+                                .foregroundStyle(BookclubColor.onSurface)
                                 .multilineTextAlignment(.leading)
-                                .padding(.top, 2)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(BookclubColor.primary)
+                            .padding(.top, BookclubSpace.s1)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(BookclubSpace.cardPaddingLg)
+
+                    HStack(alignment: .top, spacing: BookclubSpace.gutter) {
+                        if let reading = club.reading {
+                            BookclubCover(title: reading.book.title, url: reading.book.coverURL, size: .md)
+                        } else {
+                            BookclubCoverPlaceholder(size: .md)
+                        }
+
+                        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                            Text(copy.clubMemberCount(club.memberCount))
+                                .bookclubText(.labelSm)
+                                .foregroundStyle(BookclubColor.onSurfaceVariant)
+
+                            if let reading = club.reading {
+                                Text(reading.book.title)
+                                    .bookclubText(.bodyMd)
+                                    .foregroundStyle(BookclubColor.onSurface)
+                                    .lineLimit(2)
+
+                                Text(copy.homePageOf(reading.readerPage, reading.targetPage))
+                                    .bookclubText(.labelSm)
+                                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                    .padding(.top, BookclubSpace.s1)
+
+                                BookclubProgressBar(
+                                    fraction: reading.fraction,
+                                    label: reading.isOnPace
+                                        ? copy.clubBookFinished
+                                        : copy.clubPagesLeft(max(0, reading.targetPage - reading.readerPage)),
+                                    showsPercent: false
+                                )
+                                .padding(.top, BookclubSpace.s1)
+                            } else {
+                                Text(copy.clubNoBookYet)
+                                    .bookclubText(.bodyMd)
+                                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.horizontal, BookclubSpace.cardPaddingLg)
+                    .padding(.bottom, BookclubSpace.cardPaddingLg)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .buttonStyle(BookclubPressStyle())
