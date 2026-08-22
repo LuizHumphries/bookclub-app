@@ -28,6 +28,16 @@ is 38% opacity, no shadow.
 
 **Never** a full-width gradient pill. **Never** two solid buttons stacked.
 
+## Floating action
+
+A continuous-squircle, bottom-right action for the screen's primary creation or addition task. A
+compact secondary action is 50px with a 20px glyph, about 10% smaller than the standard 56px action; it
+uses the tonal primary-fixed fill so it does not carry the same weight as the main action. It may
+stack above the standard action when the two actions share one thumb zone. The prominent Create
+action is 64px. All use a 44px or larger hit area, level-2 ambient shadow, and a visible VoiceOver
+label. The standard action uses a 24px glyph. The prominent Create action uses a 30px glyph,
+exactly 25% larger. Press is the normal `.98` scale.
+
 ---
 
 ## Card
@@ -70,6 +80,16 @@ Pill, height 32/28, `label-sm`. Unselected: `surface-container-lowest` + hairlin
 
 Chips are for **filtering and single-choice selection**. Not decoration, not tags on a card, not
 hashtag genres.
+
+---
+
+## View mode toggle
+
+A compact pill with two icon-only buttons for switching between grid and list presentation. Each
+button keeps a 44pt hit area; the selected button uses `primary-fixed` with
+`on-primary-fixed-variant`, while the unselected button stays quiet on `surface-container-low`.
+The two buttons have distinct accessibility labels and expose selection to assistive technology.
+The toggle changes layout only and never changes the list's filter or sort.
 
 ---
 
@@ -129,10 +149,11 @@ on product screens. If a future live-momentum treatment is restored, it must sto
 
 ## Club book illustration
 
-A non-interactive trailing background treatment for the most active Club book. It uses the
-text-free `club-reading-book` illustration at low opacity, fades in from the leading edge,
-and never competes with the actual cover, title, author, or activity signals. It is used once
-per Club detail surface, not as a repeated decoration on every book.
+A non-interactive trailing background treatment for the first-place reading leaderboard row. It
+uses the text-free `club-reading-book` illustration at low opacity, stays behind the row's own
+padding and content, and is clipped to that row so it never crosses its separator. It never
+competes with the reader name, rank, avatar or page count. It is used once per Club detail
+surface, not as a repeated decoration on every book.
 
 ---
 

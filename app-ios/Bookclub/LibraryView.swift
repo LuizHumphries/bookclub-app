@@ -13,6 +13,7 @@ struct LibraryView: View {
 
     @Environment(AppSettings.self) private var settings
     @State private var hasResolvedInitialFilter = false
+    @State private var viewMode: BookclubViewMode = .grid
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
@@ -37,9 +38,19 @@ struct LibraryView: View {
 
     var body: some View {
         BookclubPage(showsPattern: false) {
-            Text(copy.libraryTitle)
-                .bookclubText(.headlineLg)
-                .foregroundStyle(BookclubColor.onSurface)
+            HStack(alignment: .center, spacing: BookclubSpace.gutter) {
+                Text(copy.libraryTitle)
+                    .bookclubText(.headlineLg)
+                    .foregroundStyle(BookclubColor.onSurface)
+
+                Spacer(minLength: 0)
+
+                BookclubViewModeToggle(
+                    mode: $viewMode,
+                    gridLabel: copy.libraryGridView,
+                    listLabel: copy.libraryListView
+                )
+            }
 
             if store.loadFailed {
                 BookclubEmptyState(
@@ -87,7 +98,7 @@ struct LibraryView: View {
                     LibraryFilterEmptyState(copy: copy, filter: filter) {
                         onNavigate(.search)
                     }
-                } else {
+                } else if viewMode == .grid {
                     LazyVGrid(
                         columns: columns,
                         alignment: .leading,
@@ -103,6 +114,13 @@ struct LibraryView: View {
                         }
                     }
                     .animation(BookclubMotion.standard, value: entries.map(\.id))
+                } else {
+                    LibraryList(
+                        entries: entries,
+                        copy: copy,
+                        namespace: namespace,
+                        onOpenBook: { onOpenBook($0) }
+                    )
                 }
             }
         }
@@ -207,6 +225,103 @@ private struct LibraryFilterEmptyState: View {
                 .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md, fullWidth: false))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+private struct LibraryList: View {
+    let entries: [LibraryBook]
+    let copy: BookclubCopy
+    var namespace: Namespace.ID?
+    let onOpenBook: (String) -> Void
+
+    var body: some View {
+        BookclubCard(padding: 0) {
+            VStack(spacing: 0) {
+                ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                    LibraryListRow(
+                        entry: entry,
+                        copy: copy,
+                        namespace: namespace,
+                        onOpenBook: { onOpenBook(entry.id) }
+                    )
+
+                    if index < entries.count - 1 {
+                        BookclubRowDivider()
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct LibraryListRow: View {
+    let entry: LibraryBook
+    let copy: BookclubCopy
+    var namespace: Namespace.ID?
+    let onOpenBook: () -> Void
+
+    var body: some View {
+        Button(action: onOpenBook) {
+            HStack(alignment: .center, spacing: BookclubSpace.gutter) {
+                cover
+
+                VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                    Text(entry.title)
+                        .bookclubText(.bodyMd)
+                        .foregroundStyle(BookclubColor.onSurface)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+
+                    Text(entry.author)
+                        .bookclubText(.labelSm)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .lineLimit(1)
+
+                    listStatus
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Image(systemName: "chevron.right")
+                    .bookclubIcon(BookclubIcon.sm)
+                    .foregroundStyle(BookclubColor.outline)
+            }
+            .padding(.horizontal, BookclubSpace.cardPaddingLg)
+            .padding(.vertical, BookclubSpace.stackSm)
+            .frame(minHeight: BookclubSpace.controlHeight)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(BookclubPressStyle())
+    }
+
+    @ViewBuilder
+    private var cover: some View {
+        let art = BookclubCover(
+            title: entry.title,
+            url: entry.coverURL,
+            size: .sm
+        )
+
+        if let namespace {
+            art.bookclubZoomSource(id: entry.id, in: namespace)
+        } else {
+            art
+        }
+    }
+
+    @ViewBuilder
+    private var listStatus: some View {
+        if entry.isFinished {
+            Label(copy.libraryFinishedBadge, systemImage: "checkmark.circle.fill")
+                .bookclubText(.labelSm)
+                .foregroundStyle(BookclubColor.tertiary)
+        } else if entry.hasStarted {
+            BookclubProgressBar(fraction: entry.fraction, showsPercent: false)
+                .frame(maxWidth: BookclubSpace.s6)
+        } else {
+            Text(copy.bookStatusWantToRead)
+                .bookclubText(.labelSm)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
         }
     }
 }

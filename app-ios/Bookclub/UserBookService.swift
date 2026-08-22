@@ -280,6 +280,14 @@ final class UserBookService {
         )
     }
 
+    func deleteReadingRecord(recordID: String) async throws {
+        try await client.delete(
+            path: "v1/reading-records/\(recordID)",
+            body: MutationRequest(clientMutationId: UUID().uuidString),
+            authenticated: true
+        )
+    }
+
     // MARK: Progress
 
     /// Opens a reading record: the reader has started the book. There is no page on this

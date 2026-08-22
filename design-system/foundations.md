@@ -102,6 +102,9 @@ Two families, both variable, both bundled from `/assets/fonts`:
   reads as dense on a phone.
 - Headlines balance; body text wraps pretty. Never centre a paragraph longer than one line.
 - **Emphasis inside a headline uses weight or italic of the same family.** Never a second family.
+- Leaderboard rank numerals are the one structural display exception: `headline-md` may render at
+  120% as a low-contrast background mark behind the avatar, matching the artwork's atmospheric
+  role rather than competing with the reader name.
 - **No all-caps eyebrow labels.** A tiny uppercase tracked-out label above a heading is a
   marketing-page device; on a native screen use a plain section header at `label-bold`.
 
@@ -118,7 +121,10 @@ Two families, both variable, both bundled from `/assets/fonts`:
 | `stack-md` | 24 | Inside cards, between form fields. |
 | `stack-lg` | 40 | Between content blocks. |
 | `container-margin` | 20 | Page margin on mobile. |
-| `club-artwork-width` | 180 | Trailing illustration slot on the most active Club book card. |
+| `club-artwork-width` | 180 | Trailing illustration slot on the first-place reading leaderboard row. |
+| `floating-action-compact` | 50 | Secondary bottom-right action, about 10% smaller than the standard action. |
+| `floating-action` | 56 | Standard bottom-right floating action. |
+| `floating-action-prominent` | 64 | Create action, with a 30px icon. |
 | `tap-target` | 44 | Minimum. Applies to the hit area, not the paint. |
 
 Control heights 56 / 48 / 40. Card padding never below 16. A screen breathes at `stack-lg`
@@ -133,6 +139,7 @@ between blocks — cramming blocks at `gutter` is what makes a layout look like 
 | `radius-pill` | 999 — controls, chips, buttons |
 | `radius-card` | 24 |
 | `radius-input` | 32 |
+| `radius-floating-action` | 20 — icon-only bottom-right actions, rendered as continuous squircles |
 | `radius-cover` | **4** — book covers stay sharp to protect the art |
 | `radius-sm` | 8 — checkbox, the one non-pill control |
 | `hairline` | 1 |
@@ -155,6 +162,9 @@ Ambient, cobalt-tinted, **never neutral black**. Cards get shadow, never a borde
 
 Glass is for pinned chrome only — tab bar, sheet scrims: 72% surface + 20px blur. Never a
 frosted card, never blurred body text. On iOS that is `.ultraThinMaterial`.
+
+The single most-active Club book may carry the `primary` role as a 2px outline, in addition to
+its ambient shadow. This is the one status-driven card outline; every other card remains borderless.
 
 ---
 
@@ -186,8 +196,10 @@ delivered, and iOS currently draws SF Symbols instead. Both are placeholders —
 `PROVENANCE.md`.
 
 Whatever set lands: outline only, one family across the whole product, stroke width fixed
-globally, sizes 12 / 14 / 18 / 20 / 24, `currentColor`. Never fill an outline glyph, never mix
-sets, never hand-draw an SVG path, never use an emoji or a unicode symbol as an icon.
+globally, sizes 12 / 14 / 18 / 20 / 24, `currentColor`. A floating Create action may use a 30px
+glyph, exactly 25% larger than the standard 24px floating action glyph. Never fill an outline
+glyph, never mix sets, never hand-draw an SVG path, never use an emoji or a unicode symbol as an
+icon.
 
 ---
 

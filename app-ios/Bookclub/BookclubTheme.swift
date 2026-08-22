@@ -85,6 +85,8 @@ enum BookclubColor {
     static let tertiaryTint16 = tertiary.opacity(0.16)
     /// A leaderboard rank is structural, not a status. It stays behind the avatar at low contrast.
     static let leaderboardRank = onSurfaceVariant.opacity(0.18)
+    /// First place is the same kind of atmospheric mark as the leaderboard artwork.
+    static let leaderboardFirstRank = primary.opacity(0.24)
 }
 
 extension LinearGradient {
@@ -215,8 +217,14 @@ enum BookclubSpace {
 
     static let cardPadding: CGFloat = 16
     static let cardPaddingLg: CGFloat = 24
-    /// Width of the atmospheric illustration that sits at the trailing edge of a Club book card.
+    /// Width of the atmospheric illustration that sits at the trailing edge of the first-place
+    /// leaderboard row.
     static let clubArtworkWidth: CGFloat = 180
+    /// Compact, standard and prominent bottom-right floating actions. Compact is about 10%
+    /// smaller than the 56pt standard action.
+    static let floatingActionCompact: CGFloat = 50
+    static let floatingAction: CGFloat = 56
+    static let floatingActionProminent: CGFloat = 64
     static let controlHeight: CGFloat = 56
     static let controlHeightSm: CGFloat = 40
     /// `components.md` — Chip is 32/28 and a Badge borrows the short one. It is not a
@@ -232,6 +240,8 @@ enum BookclubRadius {
     static let sm: CGFloat = 8
     static let card: CGFloat = 24
     static let input: CGFloat = 32
+    /// Icon-only floating actions use a continuous squircle rather than a circle.
+    static let floatingAction: CGFloat = 20
     /// Book covers stay deliberately sharp to protect cover art integrity.
     static let cover: CGFloat = 4
     static let pill: CGFloat = 9999
@@ -260,6 +270,13 @@ enum BookclubIcon {
     static let lg: CGFloat = 20
     /// An empty-state or hero glyph.
     static let xl: CGFloat = 24
+    /// The Create floating action glyph — 25% larger than the standard 24pt glyph.
+    static let floatingAction: CGFloat = 30
+}
+
+enum BookclubTypeScale {
+    /// Leaderboard numerals are oversized background marks, not foreground labels.
+    static let leaderboardRank: CGFloat = 1.20
 }
 
 extension View {
@@ -616,8 +633,101 @@ struct BookclubButtonStyle: ButtonStyle {
     }
 }
 
+/// A bottom-right creation or addition action. The squircle label is also exposed so a
+/// NavigationLink can use the same geometry without nesting a Button inside a link.
+struct BookclubFloatingActionLabel: View {
+    enum Size {
+        case compact
+        case standard
+        case prominent
+
+        var side: CGFloat {
+            switch self {
+            case .compact: return BookclubSpace.floatingActionCompact
+            case .standard: return BookclubSpace.floatingAction
+            case .prominent: return BookclubSpace.floatingActionProminent
+            }
+        }
+
+        var iconSize: CGFloat {
+            switch self {
+            case .compact: return BookclubIcon.lg
+            case .standard: return BookclubIcon.xl
+            case .prominent: return BookclubIcon.floatingAction
+            }
+        }
+    }
+
+    enum Tone {
+        case primary
+        case tonal
+
+        var fill: Color {
+            switch self {
+            case .primary: return BookclubColor.primary
+            case .tonal: return BookclubColor.primaryFixed
+            }
+        }
+
+        var icon: Color {
+            switch self {
+            case .primary: return BookclubColor.onPrimary
+            case .tonal: return BookclubColor.onPrimaryFixedVariant
+            }
+        }
+    }
+
+    let systemImage: String
+    var size: Size = .standard
+    var tone: Tone = .primary
+
+    private var actionShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: BookclubRadius.floatingAction, style: .continuous)
+    }
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .bookclubIcon(size.iconSize)
+            .foregroundStyle(tone.icon)
+            .frame(width: size.side, height: size.side)
+            .background { actionShape.fill(tone.fill) }
+            .clipShape(actionShape)
+            .contentShape(actionShape)
+            .accessibilityHidden(true)
+    }
+}
+
+struct BookclubFloatingActionStyle: ButtonStyle {
+    let size: BookclubFloatingActionLabel.Size
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(minWidth: size.side, minHeight: size.side)
+            .bookclubShadow(configuration.isPressed ? BookclubShadow.press : BookclubShadow.level2)
+            .scaleEffect(configuration.isPressed ? BookclubMotion.pressScale : 1)
+            .animation(BookclubMotion.press, value: configuration.isPressed)
+    }
+}
+
+struct BookclubFloatingAction: View {
+    let systemImage: String
+    let label: String
+    var size: BookclubFloatingActionLabel.Size = .standard
+    var tone: BookclubFloatingActionLabel.Tone = .primary
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            BookclubFloatingActionLabel(systemImage: systemImage, size: size, tone: tone)
+        }
+        .buttonStyle(BookclubFloatingActionStyle(size: size))
+        .accessibilityLabel(label)
+    }
+}
+
 /// A group of things that belong together and are separable from the page.
-/// 24pt radius, no border, cobalt ambient shadow.
+/// 24pt radius, no border by default, cobalt ambient shadow. A most-active Club book adds
+/// its one explicit status outline at the call site.
 struct BookclubCard<Content: View>: View {
     var padding: CGFloat = 0
     /// Almost always the default. One card is allowed to carry a `BookclubAccent.fill`:
@@ -931,6 +1041,69 @@ struct BookclubChip: View {
     }
 }
 
+/// A compact two-way layout switch. The selected state uses the tonal action
+/// treatment; the control changes presentation only and never changes a filter.
+enum BookclubViewMode: Hashable {
+    case grid
+    case list
+}
+
+struct BookclubViewModeToggle: View {
+    @Binding var mode: BookclubViewMode
+    let gridLabel: String
+    let listLabel: String
+
+    var body: some View {
+        HStack(spacing: BookclubRadius.hairline) {
+            button(
+                mode: .grid,
+                systemImage: "square.grid.2x2",
+                label: gridLabel
+            )
+
+            button(
+                mode: .list,
+                systemImage: "list.bullet",
+                label: listLabel
+            )
+        }
+        .padding(BookclubRadius.hairline)
+        .background(BookclubColor.surfaceContainerLow)
+        .clipShape(Capsule())
+        .animation(BookclubMotion.press, value: mode)
+        .accessibilityElement(children: .contain)
+    }
+
+    private func button(
+        mode buttonMode: BookclubViewMode,
+        systemImage: String,
+        label: String
+    ) -> some View {
+        Button {
+            mode = buttonMode
+        } label: {
+            Image(systemName: systemImage)
+                .bookclubIcon(BookclubIcon.md)
+                .foregroundStyle(
+                    mode == buttonMode
+                        ? BookclubColor.onPrimaryFixedVariant
+                        : BookclubColor.onSurfaceVariant
+                )
+                .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                .background(
+                    mode == buttonMode
+                        ? BookclubColor.primaryFixed
+                        : Color.clear
+                )
+                .clipShape(Capsule())
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(mode == buttonMode ? [.isSelected] : [])
+    }
+}
+
 /// `design-system/components.md` — Badge.
 ///
 /// A non-interactive status mark: pill, `label-sm`, and **the tone carries the meaning**.
@@ -1234,19 +1407,16 @@ struct BookclubHeroArtwork: View {
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
         }
-        // Horizontal bleed only. The artwork is dark at the top, and running it under the
-        // status bar leaves the clock unreadable.
-        .ignoresSafeArea(edges: .horizontal)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }
 
-/// A quiet illustration treatment for the Club's most active book.
+/// A quiet illustration treatment for the first-place reading leaderboard row.
 ///
 /// The artwork lives at the trailing edge and fades in from the leading edge so the
-/// book title, author, and activity signals stay primary. It is decorative, not a
-/// replacement for the actual cover art.
+/// reader name, rank, avatar and page count stay primary. It is decorative, not a
+/// replacement for book or avatar art.
 struct BookclubClubBookArtwork: View {
     var body: some View {
         Image("ClubReadingBook")
@@ -1352,6 +1522,7 @@ enum BookclubWindow {
 /// sits in one of these; the pattern is opt-in and only the auth screens take it.
 struct BookclubPage<Content: View>: View {
     var topPadding: CGFloat = BookclubSpace.stackMd
+    var bottomPadding: CGFloat = BookclubSpace.s6
     var showsPattern = true
     @ViewBuilder let content: () -> Content
 
@@ -1365,7 +1536,7 @@ struct BookclubPage<Content: View>: View {
             VStack(alignment: .leading, spacing: BookclubSpace.stackMd, content: content)
                 .padding(.horizontal, BookclubSpace.containerMargin)
                 .padding(.top, topPadding)
-                .padding(.bottom, BookclubSpace.s6)
+                .padding(.bottom, bottomPadding)
         }
         .scrollDismissesKeyboard(.interactively)
         // A scroll view takes the top inset as a content inset rather than a bound, so
@@ -1381,10 +1552,10 @@ struct BookclubPage<Content: View>: View {
                     BookclubPatternBackground()
                 }
             }
-            // Only the top and sides: letting the paint through the bottom inset would
-            // pull the scroll view itself down behind the tab bar, and a page whose
-            // content is barely taller than the screen would stop scrolling entirely.
-            .ignoresSafeArea(.container, edges: [.top, .horizontal])
+            // Paint through the bottom inset as well. This only extends the background
+            // layer; the measured clear tab-bar spacer still keeps the scroll content
+            // above the bar, so the page never exposes a system-white stripe at the end.
+            .ignoresSafeArea(.container, edges: [.top, .horizontal, .bottom])
         }
         .onAppear { topInset = BookclubWindow.topInset }
     }

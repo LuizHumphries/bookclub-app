@@ -109,6 +109,20 @@ struct ClubReading: Hashable, Sendable {
     let targetPage: Int
     /// The reader's own page in the club's book.
     let readerPage: Int
+    /// Club members whose latest open reading is this book.
+    let readerCount: Int
+
+    init(
+        book: BookSummary,
+        targetPage: Int,
+        readerPage: Int,
+        readerCount: Int = 1
+    ) {
+        self.book = book
+        self.targetPage = targetPage
+        self.readerPage = readerPage
+        self.readerCount = max(1, readerCount)
+    }
 
     var fraction: Double {
         guard targetPage > 0 else { return 0 }
@@ -121,7 +135,9 @@ struct ClubReading: Hashable, Sendable {
 struct ClubSummary: Identifiable, Hashable, Sendable {
     let id: String
     let name: String
+    let description: String?
     let memberCount: Int
+    let bookCount: Int
     let isOwner: Bool
     /// Nil while a club exists but has not started a book.
     let reading: ClubReading?
@@ -133,11 +149,15 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
         memberCount: Int,
         isOwner: Bool,
         reading: ClubReading?,
+        description: String? = nil,
+        bookCount: Int = 0,
         state: ClubState = .open
     ) {
         self.id = id
         self.name = name
+        self.description = description
         self.memberCount = memberCount
+        self.bookCount = bookCount
         self.isOwner = isOwner
         self.reading = reading
         self.state = state
@@ -147,13 +167,15 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
         self.init(apiClub: apiClub, memberCount: 0, reading: nil)
     }
 
-    init(apiClub: APIClub, memberCount: Int, reading: ClubReading?) {
+    init(apiClub: APIClub, memberCount: Int, reading: ClubReading?, bookCount: Int = 0) {
         self.init(
             id: apiClub.id,
             name: apiClub.name,
             memberCount: memberCount,
             isOwner: apiClub.viewerMembership?.role == "owner",
             reading: reading,
+            description: apiClub.description,
+            bookCount: bookCount,
             state: apiClub.state
         )
     }
@@ -456,6 +478,25 @@ final class LibraryStore {
         books.removeAll { $0.id == id }
     }
 
+    func deleteReadingRecord(recordID: String) async throws {
+        guard let service else { return }
+        guard let index = books.firstIndex(where: { entry in
+            entry.record?.id == recordID || entry.history.contains { $0.id == recordID }
+        }) else {
+            return
+        }
+
+        try await service.deleteReadingRecord(recordID: recordID)
+        books[index].history.removeAll { $0.id == recordID }
+
+        if books[index].record?.id == recordID {
+            books[index].record = books[index].history.max {
+                (APITimestamp.parse($0.updatedAt) ?? .distantPast)
+                    < (APITimestamp.parse($1.updatedAt) ?? .distantPast)
+            }
+        }
+    }
+
     /// The server's answer is the truth. Nothing here is optimistic: a page that did not
     /// land must not look like it did.
     @discardableResult
@@ -532,7 +573,10 @@ extension LibraryStore {
             clubs: [
                 ClubSummary(
                     id: "c1", name: "Clássicos às quintas", memberCount: 7, isOwner: true,
-                    reading: ClubReading(book: BookSummary(dorian), targetPage: 180, readerPage: 96)
+                    reading: ClubReading(
+                        book: BookSummary(dorian), targetPage: 180, readerPage: 96, readerCount: 3
+                    ),
+                    description: "Um capítulo por quinta-feira.", bookCount: 4
                 ),
                 ClubSummary(id: "c2", name: "Turma da tarde", memberCount: 4, isOwner: false, reading: nil)
             ]

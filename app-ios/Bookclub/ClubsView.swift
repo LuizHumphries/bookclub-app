@@ -79,6 +79,11 @@ struct ClubMembershipPolicy: Decodable, Sendable {
     let totalMemberships: Int?
 }
 
+struct ClubMembershipsResult: Sendable {
+    let memberships: [APIClubMembership]
+    let policy: ClubMembershipPolicy?
+}
+
 struct APIClubBook: Decodable, Hashable, Sendable, Identifiable {
     let id: String
     let clubId: String
@@ -175,6 +180,7 @@ struct APIClubReadingsResponse: Decodable, Sendable {
 struct ClubSnapshot: Sendable {
     let club: APIClub
     let memberships: [APIClubMembership]
+    let membershipPolicy: ClubMembershipPolicy?
     let books: [APIClubBook]
     let readings: [APIClubReading]
 
@@ -184,12 +190,30 @@ struct ClubSnapshot: Sendable {
 
     /// The club book the viewer is reading right now, if any.
     var viewerReading: APIClubReading? {
-        readings.first { $0.clubMembershipId == club.viewerMembership?.id && $0.outcome == nil }
+        guard let membershipID = club.viewerMembership?.id else { return nil }
+        return latestOpenReadingByMember[membershipID]
+    }
+
+    /// A member can have several unresolved club readings in the response while the
+    /// server is moving them between books. Attribute that member to their latest open
+    /// reading so the Home count matches the book rows in the club detail.
+    private var latestOpenReadingByMember: [String: APIClubReading] {
+        var latest: [String: APIClubReading] = [:]
+        for reading in readings where reading.outcome == nil {
+            let held = latest[reading.clubMembershipId]
+            if held == nil || (reading.startedAt ?? "") > (held?.startedAt ?? "") {
+                latest[reading.clubMembershipId] = reading
+            }
+        }
+        return latest
     }
 
     var summary: ClubSummary {
         let reading = viewerReading
         let book = reading.flatMap { reading in books.first { $0.id == reading.clubBookId } }
+        let activeReaderCount = book.map { book in
+            max(1, latestOpenReadingByMember.values.filter { $0.clubBookId == book.id }.count)
+        } ?? 1
 
         return ClubSummary(
             apiClub: club,
@@ -198,9 +222,11 @@ struct ClubSnapshot: Sendable {
                 ClubReading(
                     book: BookSummary($0.book),
                     targetPage: $0.book.pageCount,
-                    readerPage: reading?.trackedPages ?? 0
+                    readerPage: reading?.trackedPages ?? 0,
+                    readerCount: activeReaderCount
                 )
-            }
+            },
+            bookCount: books.count
         )
     }
 }
@@ -367,9 +393,12 @@ final class ClubService {
         async let booksRequest = books(clubID: club.id)
         async let readingsRequest = readings(clubID: club.id)
 
+        let membershipResult = try? await membershipRequest
+
         return ClubSnapshot(
             club: club,
-            memberships: (try? await membershipRequest) ?? [],
+            memberships: membershipResult?.memberships ?? [],
+            membershipPolicy: membershipResult?.policy,
             books: (try? await booksRequest) ?? [],
             readings: (try? await readingsRequest) ?? []
         )
@@ -432,12 +461,17 @@ final class ClubService {
         ).value
     }
 
-    func memberships(clubID: String) async throws -> [APIClubMembership] {
-        try await client.get(
+    func memberships(clubID: String) async throws -> ClubMembershipsResult {
+        let response = try await client.get(
             path: "v1/clubs/\(clubID)/memberships",
             response: APIClubMembershipsResponse.self,
             authenticated: true
-        ).value.memberships
+        ).value
+
+        return ClubMembershipsResult(
+            memberships: response.memberships,
+            policy: response.policy
+        )
     }
 
     func books(clubID: String) async throws -> [APIClubBook] {
@@ -647,23 +681,6 @@ struct ClubsView: View {
                     .foregroundStyle(BookclubColor.onSurface)
 
                 Spacer(minLength: 0)
-
-                HStack(spacing: BookclubSpace.s1) {
-                    NavigationLink(value: AppRoute.createClub) {
-                        ClubsHeaderIcon(symbol: "plus", label: copy.clubsCreateAccessibility)
-                    }
-                    .buttonStyle(.plain)
-
-                    Button {
-                        isShowingEnterClub = true
-                    } label: {
-                        ClubsHeaderIcon(
-                            symbol: "person.2.badge.plus",
-                            label: copy.clubsEnterAccessibility
-                        )
-                    }
-                    .buttonStyle(.plain)
-                }
             }
 
             if let joinNotice {
@@ -705,23 +722,39 @@ struct ClubsView: View {
                 joinNotice = copy.clubEnteredNotice
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            HStack(alignment: .bottom, spacing: BookclubSpace.stackSm) {
+                Spacer(minLength: 0)
+
+                VStack(alignment: .trailing, spacing: BookclubSpace.stackSm) {
+                    Button {
+                        isShowingEnterClub = true
+                    } label: {
+                        BookclubFloatingActionLabel(
+                            systemImage: "person.2.badge.plus",
+                            size: .compact,
+                            tone: .tonal
+                        )
+                    }
+                    .buttonStyle(BookclubFloatingActionStyle(size: .compact))
+                    .accessibilityLabel(copy.clubsEnterAccessibility)
+
+                    NavigationLink(value: AppRoute.createClub) {
+                        BookclubFloatingActionLabel(
+                            systemImage: "plus",
+                            size: .prominent
+                        )
+                    }
+                    .buttonStyle(BookclubFloatingActionStyle(size: .prominent))
+                    .accessibilityLabel(copy.clubsCreateAccessibility)
+                }
+                .zIndex(1)
+            }
+            .padding(.trailing, BookclubSpace.containerMargin)
+            .padding(.top, BookclubSpace.gutter)
+            .padding(.bottom, BookclubSpace.stackSm)
+        }
         .task { await store.loadIfNeeded() }
-    }
-}
-
-private struct ClubsHeaderIcon: View {
-    let symbol: String
-    let label: String
-
-    var body: some View {
-        Image(systemName: symbol)
-            .bookclubIcon(BookclubIcon.md)
-            .foregroundStyle(BookclubColor.onPrimaryFixedVariant)
-            .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
-            .background(BookclubColor.primaryFixed)
-            .clipShape(Capsule())
-            .contentShape(Capsule())
-            .accessibilityLabel(label)
     }
 }
 
@@ -975,49 +1008,51 @@ struct CreateClubView: View {
                 }
             )
 
-            BookclubField(
-                label: copy.clubNameLabel,
-                placeholder: copy.clubNamePlaceholder,
-                text: $name,
-                isFocused: focusedField == .name,
-                errorMessage: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                    && errorMessage != nil ? copy.enterName : nil,
-                textContentType: .name,
-                submitLabel: .next,
-                inputAutocapitalization: .sentences,
-                onSubmit: { focusedField = .description }
-            )
-            .focused($focusedField, equals: .name)
-
-            VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                Text(copy.clubDescriptionLabel)
-                    .bookclubText(.labelBold)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-
-                TextField(
-                    "",
-                    text: $description,
-                    prompt: Text(copy.clubDescriptionPlaceholder)
-                        .foregroundStyle(BookclubColor.outline),
-                    axis: .vertical
+            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                BookclubField(
+                    label: copy.clubNameLabel,
+                    placeholder: copy.clubNamePlaceholder,
+                    text: $name,
+                    isFocused: focusedField == .name,
+                    errorMessage: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        && errorMessage != nil ? copy.enterName : nil,
+                    textContentType: .name,
+                    submitLabel: .next,
+                    inputAutocapitalization: .sentences,
+                    onSubmit: { focusedField = .description }
                 )
-                    .bookclubText(.bodyMd)
-                    .foregroundStyle(BookclubColor.onSurface)
-                    .textInputAutocapitalization(.sentences)
-                    .autocorrectionDisabled()
-                    .lineLimit(4...6)
-                    .focused($focusedField, equals: .description)
-                    .submitLabel(.return)
-                    .accessibilityLabel(copy.clubDescriptionLabel)
-                    .padding(.horizontal, BookclubSpace.cardPadding)
-                    .padding(.vertical, BookclubSpace.stackMd)
-                    .frame(minHeight: BookclubSpace.controlHeight * 2, alignment: .topLeading)
-                    .background(BookclubColor.surfaceContainerLowest)
-                    .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.input, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: BookclubRadius.input, style: .continuous)
-                            .stroke(BookclubColor.outlineVariant, lineWidth: BookclubRadius.hairline)
-                    }
+                .focused($focusedField, equals: .name)
+
+                VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                    Text(copy.clubDescriptionLabel)
+                        .bookclubText(.labelBold)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+
+                    TextField(
+                        "",
+                        text: $description,
+                        prompt: Text(copy.clubDescriptionPlaceholder)
+                            .foregroundStyle(BookclubColor.outline),
+                        axis: .vertical
+                    )
+                        .bookclubText(.bodyMd)
+                        .foregroundStyle(BookclubColor.onSurface)
+                        .textInputAutocapitalization(.sentences)
+                        .autocorrectionDisabled()
+                        .lineLimit(4...6)
+                        .focused($focusedField, equals: .description)
+                        .submitLabel(.return)
+                        .accessibilityLabel(copy.clubDescriptionLabel)
+                        .padding(.horizontal, BookclubSpace.cardPadding)
+                        .padding(.vertical, BookclubSpace.stackMd)
+                        .frame(minHeight: BookclubSpace.controlHeight * 2, alignment: .topLeading)
+                        .background(BookclubColor.surfaceContainerLowest)
+                        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.input, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: BookclubRadius.input, style: .continuous)
+                                .stroke(BookclubColor.outlineVariant, lineWidth: BookclubRadius.hairline)
+                        }
+                }
             }
 
             advancedRules
@@ -1056,38 +1091,11 @@ struct CreateClubView: View {
 
     private var advancedRules: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: BookclubSpace.stackSm) {
-                Button {
-                    withAnimation(BookclubMotion.standard) {
-                        isShowingAdvancedRules.toggle()
-                    }
-                } label: {
-                    HStack(spacing: BookclubSpace.stackSm) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(copy.clubRulesTitle)
-                                .bookclubText(.labelBold)
-                                .foregroundStyle(BookclubColor.onSurface)
-
-                            Text(copy.clubRulesSubtitle)
-                                .bookclubText(.labelSm)
-                                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-
-                        Spacer(minLength: 0)
-
-                        Text(copy.clubRulesOptional)
-                            .bookclubText(.labelSm)
-                            .foregroundStyle(BookclubColor.onSurfaceVariant)
-
-                        Image(systemName: isShowingAdvancedRules ? "chevron.up" : "chevron.down")
-                            .bookclubIcon(BookclubIcon.sm)
-                            .foregroundStyle(BookclubColor.outline)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: BookclubSpace.tapTarget, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+            HStack(alignment: .center, spacing: BookclubSpace.stackSm) {
+                Text(copy.clubRulesTitle)
+                    .bookclubText(.labelBold)
+                    .foregroundStyle(BookclubColor.onSurface)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
                 Button {
                     isShowingRulesInfo = true
@@ -1100,6 +1108,26 @@ struct CreateClubView: View {
                 .buttonStyle(BookclubPressStyle())
                 .accessibilityLabel(copy.clubRulesInfoTitle)
             }
+
+            Text(copy.clubRulesSubtitle)
+                .bookclubText(.labelSm)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, BookclubSpace.s1)
+
+            Button {
+                withAnimation(BookclubMotion.standard) {
+                    isShowingAdvancedRules.toggle()
+                }
+            } label: {
+                Image(systemName: isShowingAdvancedRules ? "chevron.up" : "chevron.down")
+                    .bookclubIcon(BookclubIcon.sm)
+                    .foregroundStyle(BookclubColor.outline)
+                    .frame(maxWidth: .infinity, minHeight: BookclubSpace.tapTarget)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(copy.clubRulesTitle)
 
             if isShowingAdvancedRules {
                 Rectangle()
@@ -1509,6 +1537,7 @@ struct ClubDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var club: APIClub?
     @State private var memberships: [APIClubMembership] = []
+    @State private var membershipPolicy: ClubMembershipPolicy?
     @State private var books: [APIClubBook] = []
     @State private var readings: [APIClubReading] = []
     @State private var isLoading = false
@@ -1531,8 +1560,35 @@ struct ClubDetailView: View {
         ClubAccess.canViewReadingHistory(role: club?.viewerMembership?.role)
     }
 
+    /// Capacity comes from the memberships policy, not from the visible roster alone:
+    /// blocked memberships still hold a seat, and missing policy data is not proof that a
+    /// new invite can be accepted.
+    private var hasAvailableMembershipSpace: Bool {
+        guard canManage,
+              let maxMemberships = membershipPolicy?.maxMembershipsPerClub,
+              let totalMemberships = membershipPolicy?.totalMemberships else {
+            return false
+        }
+        return totalMemberships < maxMemberships
+    }
+
+    private func decrementMembershipCapacity() {
+        guard let policy = membershipPolicy,
+              let totalMemberships = policy.totalMemberships else {
+            return
+        }
+        membershipPolicy = ClubMembershipPolicy(
+            maxMembershipsPerClub: policy.maxMembershipsPerClub,
+            totalMemberships: max(0, totalMemberships - 1)
+        )
+    }
+
     var body: some View {
-        BookclubPage(topPadding: 0, showsPattern: false) {
+        BookclubPage(
+            topPadding: 0,
+            bottomPadding: BookclubSpace.s1,
+            showsPattern: false
+        ) {
             if club == nil && errorMessage == nil {
                 ClubDetailLoadingState(label: copy.clubLoading)
             } else if let club {
@@ -1558,6 +1614,35 @@ struct ClubDetailView: View {
         .toolbar { clubToolbar }
         .task(id: clubID) { await load() }
         .refreshable { await load() }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            HStack(alignment: .bottom, spacing: BookclubSpace.stackSm) {
+                Spacer(minLength: 0)
+
+                VStack(alignment: .trailing, spacing: BookclubSpace.stackSm) {
+                    if hasAvailableMembershipSpace {
+                        BookclubFloatingAction(
+                            systemImage: "person.badge.plus",
+                            label: copy.clubInviteAction,
+                            size: .compact,
+                            tone: .tonal
+                        ) {
+                            isShowingInvite = true
+                        }
+                    }
+
+                    BookclubFloatingAction(
+                        systemImage: "plus",
+                        label: copy.clubAddBookAction
+                    ) {
+                        isShowingBookPicker = true
+                    }
+                }
+                .zIndex(1)
+            }
+            .padding(.trailing, BookclubSpace.containerMargin)
+            .padding(.top, BookclubSpace.gutter)
+            .padding(.bottom, BookclubSpace.stackSm)
+        }
         .onAppear {
             // Returning from a club book can have changed the viewer's tracked pages.
             // The first appearance is already covered by `.task`; later appearances
@@ -1574,19 +1659,16 @@ struct ClubDetailView: View {
     @ToolbarContentBuilder
     private var clubToolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            if club != nil {
+            if canManage {
                 Menu {
-                    Button(copy.clubAddBookAction, systemImage: "plus") {
-                        isShowingBookPicker = true
-                    }
-
-                    if canManage {
+                    if hasAvailableMembershipSpace {
                         Button(copy.clubInviteAction, systemImage: "person.badge.plus") {
                             isShowingInvite = true
                         }
-                        Button(copy.clubSettingsAction, systemImage: "gearshape") {
-                            isShowingSettings = true
-                        }
+                    }
+
+                    Button(copy.clubSettingsAction, systemImage: "gearshape") {
+                        isShowingSettings = true
                     }
                 } label: {
                     Image(systemName: "ellipsis")
@@ -1594,7 +1676,8 @@ struct ClubDetailView: View {
                         .foregroundStyle(BookclubColor.primary)
                         .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
                 }
-                .accessibilityLabel(copy.clubsTitle)
+                .menuOrder(.fixed)
+                .accessibilityLabel(copy.clubMoreActions)
             }
         }
     }
@@ -1653,12 +1736,7 @@ struct ClubDetailView: View {
             // `foundations.md`: cramming blocks at gutter is what makes a layout look
             // like a form. Books had no header at all while Leaderboard and Members did.
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                ClubSectionHeader(
-                    title: copy.clubBooksTitle,
-                    actionLabel: copy.clubAddBookAction,
-                    actionIcon: "plus",
-                    action: { isShowingBookPicker = true }
-                )
+                ClubSectionHeader(title: copy.clubBooksTitle)
 
                 ClubBooks(
                     club: club,
@@ -1809,6 +1887,7 @@ struct ClubDetailView: View {
                     }
                 } else {
                     self.memberships.removeAll { $0.id == membership.id }
+                    decrementMembershipCapacity()
                     toasts.show(copy.clubMemberRemovedToast)
                 }
             }
@@ -1827,6 +1906,7 @@ struct ClubDetailView: View {
         if club == nil, let cached = service.snapshot(for: clubID) {
             club = cached.club
             memberships = cached.memberships
+            membershipPolicy = cached.membershipPolicy
             books = cached.books
             readings = cached.readings
         }
@@ -1837,15 +1917,18 @@ struct ClubDetailView: View {
             async let books = service.books(clubID: clubID)
             async let readings = service.readings(clubID: clubID)
 
+            let membershipResult = try await memberships
             let loaded = ClubSnapshot(
                 club: try await club,
-                memberships: try await memberships,
+                memberships: membershipResult.memberships,
+                membershipPolicy: membershipResult.policy,
                 books: try await books,
                 readings: try await readings
             )
 
             self.club = loaded.club
             self.memberships = loaded.memberships
+            self.membershipPolicy = loaded.membershipPolicy
             self.books = loaded.books
             self.readings = loaded.readings
             service.store(loaded)
@@ -2007,8 +2090,8 @@ struct ClubMark: View {
     }
 }
 
-/// Three numbers about the club, in the same shape Home uses for the reader's own
-/// three. The club's data had no home before this: it was written as `ClubPulseCard`
+/// Four numbers about the club, in the same shape Home uses for the reader's own
+/// strip. The club's data had no home before this: it was written as `ClubPulseCard`
 /// and never rendered, so member and book counts were scattered through the header and
 /// the section rows instead.
 /// Members, books, pages, days.
@@ -2265,67 +2348,75 @@ private struct ClubBookRow: View {
 
     private func cardContent(_ viewer: ViewerReadings) -> some View {
         BookclubCard(padding: BookclubSpace.cardPadding) {
-            ZStack(alignment: .leading) {
-                if isMostRead {
-                    BookclubClubBookArtwork()
-                        .frame(width: BookclubSpace.clubArtworkWidth)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-                }
+            VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+                HStack(alignment: .top, spacing: BookclubSpace.gutter) {
+                    BookclubCover(title: book.book.title, url: book.book.coverURL, size: .md)
 
-                VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
-                    HStack(alignment: .top, spacing: BookclubSpace.gutter) {
-                        BookclubCover(title: book.book.title, url: book.book.coverURL, size: .md)
+                    VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                        Text(book.book.title)
+                            .bookclubText(.headlineSm)
+                            .foregroundStyle(BookclubColor.onSurface)
+                            .fixedSize(horizontal: false, vertical: true)
 
-                        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                            Text(book.book.title)
-                                .bookclubText(.headlineSm)
-                                .foregroundStyle(BookclubColor.onSurface)
-                                .fixedSize(horizontal: false, vertical: true)
+                        Text(book.book.authorLine)
+                            .bookclubText(.labelSm)
+                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+                            .lineLimit(2)
 
-                            Text(book.book.authorLine)
-                                .bookclubText(.labelSm)
-                                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                .lineLimit(2)
+                        Spacer(minLength: 0)
 
-                            Spacer(minLength: 0)
+                        // The activity row belongs to the cover's baseline, not to the
+                        // title's last line. The spacer keeps a one-line title from
+                        // leaving the badge stranded in the middle of the card.
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: BookclubSpace.stackSm) { inlineSignals(viewer) }
 
-                            // The activity row belongs to the cover's baseline, not to the
-                            // title's last line. The spacer keeps a one-line title from
-                            // leaving the badge stranded in the middle of the card.
-                            ViewThatFits(in: .horizontal) {
-                                HStack(spacing: BookclubSpace.stackSm) { inlineSignals(viewer) }
-
-                                VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                                    inlineSignals(viewer)
-                                }
+                            VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                                inlineSignals(viewer)
                             }
-                            .padding(.top, BookclubSpace.s1)
                         }
-                        .frame(minHeight: BookclubCover.Size.md.height, alignment: .top)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-
-                        // Top right, above everything, for the one book in the club that has
-                        // it. A mark rather than a sentence — see `BookclubFlameMark`.
-                        if isMostRead {
-                            BookclubFlameMark(accessibilityLabel: copy.clubMostReaders)
-                        }
+                        .padding(.top, BookclubSpace.s1)
                     }
+                    .frame(minHeight: BookclubCover.Size.md.height, alignment: .top)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
-                    if viewer.active == nil, book.state != "archived" {
-                        // Ghost, not filled. A solid cobalt block on every unread book turned
-                        // the list into a column of buttons with the books behind them, and the
-                        // `book.closed` glyph next to the words "Start reading" was decoration
-                        // repeating the label — `foundations.md`: an icon earns its place by
-                        // saying something the words do not.
-                        Button {
-                            onStartReading(book)
-                        } label: {
-                            Text(viewer.latest == nil ? copy.clubStartReading : copy.clubReadAgain)
-                        }
-                        .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .sm, fullWidth: false))
+                    // The fire is the single status signal for this book, so keep it in the
+                    // card's corner and reinforce it with the outline below.
+                    if isMostRead {
+                        BookclubFlameMark(accessibilityLabel: copy.clubMostReaders)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+
+                if viewer.active == nil, book.state != "archived" {
+                    // Ghost, not filled. A solid cobalt block on every unread book turned
+                    // the list into a column of buttons with the books behind them, and the
+                    // `book.closed` glyph next to the words "Start reading" was decoration
+                    // repeating the label — `foundations.md`: an icon earns its place by
+                    // saying something the words do not.
+                    Button {
+                        onStartReading(book)
+                    } label: {
+                        Text(viewer.latest == nil ? copy.clubStartReading : copy.clubReadAgain)
+                    }
+                    .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .sm, fullWidth: false))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .overlay {
+            if isMostRead {
+                ZStack {
+                    RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous)
+                        .stroke(
+                            BookclubColor.primaryTint16,
+                            lineWidth: BookclubRadius.ghostBorder * 2
+                        )
+
+                    RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous)
+                        .inset(by: BookclubRadius.hairline)
+                        .stroke(BookclubColor.primary, lineWidth: BookclubRadius.ghostBorder)
+                }
+                .allowsHitTesting(false)
             }
         }
     }
@@ -2517,12 +2608,28 @@ private struct ClubCompetitionRow: View {
         }
         .padding(.horizontal, BookclubSpace.cardPaddingLg)
         .padding(.vertical, BookclubSpace.stackSm)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(alignment: .trailing) {
+            if rank == 1 {
+                // The illustration belongs to the leaderboard's first-place row, not to
+                // the most-active book card. It is attached after the row padding so the
+                // art can run to the card edge without sitting inside the content inset.
+                // GeometryReader gives the image exactly this row's height, so it cannot
+                // bleed through the divider into the next standing.
+                GeometryReader { proxy in
+                    BookclubClubBookArtwork()
+                        .frame(width: BookclubSpace.clubArtworkWidth, height: proxy.size.height)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+            }
+        }
+        .clipped()
     }
 }
 
 /// The rank belongs to the avatar's visual field, never a separate column that
-/// shifts the leaderboard circle away from the Members roster. Rank one is carried
-/// by gold text; later ranks remain as low-contrast numerals tucked behind the avatar.
+/// shifts the leaderboard circle away from the Members roster. Every rank stays visible
+/// close to the avatar, then recedes behind it as an atmospheric mark.
 private struct ClubAvatarSlot: View {
     let rank: Int?
     let image: UIImage?
@@ -2533,11 +2640,17 @@ private struct ClubAvatarSlot: View {
 
     var body: some View {
         ZStack(alignment: .leading) {
-            if let rank, rank > 1 {
+            if let rank {
+                // The numeral is an atmospheric corner mark. Draw it first so the avatar
+                // masks it, like the leaderboard artwork masks into the card behind it.
                 Text(rank.formatted())
-                    .bookclubText(.headlineLg)
-                    .foregroundStyle(BookclubColor.leaderboardRank)
-                    .offset(x: -BookclubSpace.s1)
+                    .bookclubText(.headlineMd)
+                    .foregroundStyle(rank == 1 ? BookclubColor.leaderboardFirstRank : BookclubColor.leaderboardRank)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .frame(width: BookclubSpace.stackMd, alignment: .leading)
+                    .scaleEffect(BookclubTypeScale.leaderboardRank, anchor: .leading)
+                    .offset(x: -BookclubSpace.stackSm)
                     .accessibilityLabel(rankLabel ?? "")
             }
 
@@ -3147,7 +3260,9 @@ private struct ClubMetric: View {
                 .bookclubText(.labelSm)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
                 .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .allowsTightening(true)
         }
         .frame(maxWidth: .infinity, alignment: .center)
         .accessibilityElement(children: .combine)
@@ -3656,13 +3771,32 @@ private struct ClubMemberActionsSheet: View {
     @State private var confirmation: ClubMemberConfirmSheet.Action?
     @State private var errorMessage: String?
 
+    private enum MemberAction: String, CaseIterable, Identifiable {
+        case promote
+        case demote
+        case unblock
+        case block
+
+        var id: String { rawValue }
+    }
+
     private var memberName: String {
         membership.user?.name ?? copy.clubMemberFallback
     }
 
+    private var availableMemberActions: [MemberAction] {
+        MemberAction.allCases.filter { action in
+            membership.availableActions?.contains(action.rawValue) == true
+        }
+    }
+
     var body: some View {
-        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
-            VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+        BookclubPage(
+            topPadding: BookclubSpace.stackSm,
+            bottomPadding: BookclubSpace.s2,
+            showsPattern: false
+        ) {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                 Text(copy.clubMemberActions)
                     .bookclubText(.headlineMd)
                     .foregroundStyle(BookclubColor.onSurface)
@@ -3675,41 +3809,38 @@ private struct ClubMemberActionsSheet: View {
                     BookclubNotice(text: errorMessage, isError: true)
                 }
 
-                if membership.availableActions?.contains("promote") == true {
-                    actionButton(copy.clubPromoteMember) { await promote() }
-                }
+                if !availableMemberActions.isEmpty {
+                    BookclubCard(padding: 0) {
+                        VStack(spacing: 0) {
+                            ForEach(Array(availableMemberActions.enumerated()), id: \.element.id) { index, action in
+                                memberActionRow(action)
 
-                if membership.availableActions?.contains("demote") == true {
-                    actionButton(copy.clubDemoteMember) { await demote() }
-                }
-
-                if membership.availableActions?.contains("unblock") == true {
-                    actionButton(copy.clubUnblockMember) { await unblock() }
-                }
-
-                // Tonal, not danger: blocking is the one action here that a tap can
-                // undo, and two red buttons in one sheet would say removing a member
-                // and pausing one weigh the same. The confirmation carries the weight.
-                if membership.availableActions?.contains("block") == true {
-                    Button(copy.clubBlockMember) { confirmation = .block }
-                        .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md))
-                        .disabled(isSaving)
+                                if index < availableMemberActions.count - 1 {
+                                    BookclubRowDivider()
+                                }
+                            }
+                        }
+                    }
                 }
 
                 if membership.availableActions?.contains("remove") == true {
-                    Button(copy.clubRemoveMember) { confirmation = .remove }
-                        .buttonStyle(BookclubButtonStyle(variant: .danger, size: .md))
+                    Button {
+                        confirmation = .remove
+                    } label: {
+                        Label(copy.clubRemoveMember, systemImage: "person.crop.circle.badge.minus")
+                    }
+                        .buttonStyle(
+                            BookclubButtonStyle(variant: .danger, size: .md, fullWidth: false)
+                        )
                         .disabled(isSaving)
                 }
 
                 Button(copy.cancelAction) { dismiss() }
-                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
+                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        // Room for three actions and a cancel: an owner looking at a member now sees
-        // promote, block and remove at once.
-        .presentationDetents([.height(454)])
+        .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
         .sheet(item: $confirmation) { action in
             ClubMemberConfirmSheet(
@@ -3726,18 +3857,51 @@ private struct ClubMemberActionsSheet: View {
         }
     }
 
-    @ViewBuilder
-    private func actionButton(
-        _ label: String,
-        action: @escaping () async -> Void
-    ) -> some View {
-        Button {
-            Task { await action() }
-        } label: {
-            Text(label)
+    private func memberActionRow(_ action: MemberAction) -> some View {
+        ClubMemberActionRow(
+            title: title(for: action),
+            systemImage: systemImage(for: action),
+            tint: tint(for: action),
+            titleColor: action == .block ? BookclubColor.error : BookclubColor.onSurface
+        ) {
+            switch action {
+            case .promote:
+                Task { await promote() }
+            case .demote:
+                Task { await demote() }
+            case .unblock:
+                Task { await unblock() }
+            case .block:
+                confirmation = .block
+            }
         }
-        .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md))
         .disabled(isSaving)
+    }
+
+    private func title(for action: MemberAction) -> String {
+        switch action {
+        case .promote: copy.clubPromoteMember
+        case .demote: copy.clubDemoteMember
+        case .unblock: copy.clubUnblockMember
+        case .block: copy.clubBlockMember
+        }
+    }
+
+    private func systemImage(for action: MemberAction) -> String {
+        switch action {
+        case .promote: "arrow.up.circle"
+        case .demote: "arrow.down.circle"
+        case .unblock: "lock.open"
+        case .block: "nosign"
+        }
+    }
+
+    private func tint(for action: MemberAction) -> Color {
+        switch action {
+        case .promote, .unblock: BookclubColor.primary
+        case .demote: BookclubColor.onSurfaceVariant
+        case .block: BookclubColor.error
+        }
     }
 
     private func promote() async {
@@ -3768,6 +3932,39 @@ private struct ClubMemberActionsSheet: View {
         } catch {
             errorMessage = copy.clubMemberActionFailed
         }
+    }
+}
+
+private struct ClubMemberActionRow: View {
+    let title: String
+    let systemImage: String
+    let tint: Color
+    let titleColor: Color
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: BookclubSpace.gutter) {
+                Image(systemName: systemImage)
+                    .bookclubIcon(BookclubIcon.md)
+                    .foregroundStyle(tint)
+                    .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+
+                Text(title)
+                    .bookclubText(.bodyMd)
+                    .foregroundStyle(titleColor)
+
+                Spacer(minLength: 0)
+
+                Image(systemName: "chevron.right")
+                    .bookclubIcon(BookclubIcon.sm)
+                    .foregroundStyle(BookclubColor.outline)
+            }
+            .padding(.horizontal, BookclubSpace.cardPaddingLg)
+            .frame(minHeight: BookclubSpace.controlHeight)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -3818,8 +4015,12 @@ private struct ClubMemberConfirmSheet: View {
     }
 
     var body: some View {
-        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
-            VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+        BookclubPage(
+            topPadding: BookclubSpace.stackSm,
+            bottomPadding: BookclubSpace.s2,
+            showsPattern: false
+        ) {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                 Text(title)
                     .bookclubText(.headlineMd)
                     .foregroundStyle(BookclubColor.onSurface)
@@ -3848,15 +4049,15 @@ private struct ClubMemberConfirmSheet: View {
                         }
                     }
                 }
-                .buttonStyle(BookclubButtonStyle(variant: .danger, size: .lg, isEnabled: !isWorking))
+                .buttonStyle(BookclubButtonStyle(variant: .danger, size: .md, isEnabled: !isWorking))
                 .disabled(isWorking)
 
                 Button(copy.cancelAction) { dismiss() }
-                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
+                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .presentationDetents([.height(408)])
+        .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
     }
 
