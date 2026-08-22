@@ -30,6 +30,14 @@ final class BookclubTests: XCTestCase {
         }
     }
 
+    func testBookSearchDescriptionRemovesHTMLMarkup() {
+        let description = BookDescriptionFormatter.plainText(
+            from: "<p>A <b>bold</b> idea.<br><i>Keep reading.</i></p>"
+        )
+
+        XCTAssertEqual(description, "A bold idea.\n\nKeep reading.")
+    }
+
     func testSignInValidationRequiresEmailAndPassword() {
         let model = AccountViewModel()
 
@@ -193,6 +201,42 @@ final class BookclubTests: XCTestCase {
         XCTAssertTrue(wantToRead.isWantToRead)
         XCTAssertEqual(store.entries(for: .wantToRead).map(\.id), ["user-book-2"])
         XCTAssertEqual(store.activeReading?.id, "user-book-2")
+    }
+
+    func testDeleteReadingRecordUsesAuthenticatedDeleteAndMutationID() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-1")
+        let configuration = try AppConfiguration(infoDictionary: [
+            "API_BASE_URL": "https://bookclub-api-staging.vercel.app"
+        ])
+        let sessionConfiguration = URLSessionConfiguration.ephemeral
+        sessionConfiguration.protocolClasses = [MockURLProtocol.self]
+        let client = APIClient(
+            baseURL: configuration.apiBaseURL,
+            session: URLSession(configuration: sessionConfiguration),
+            tokenStore: tokenStore
+        )
+        let service = UserBookService(client: client)
+        defer { MockURLProtocol.requestHandler = nil }
+
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.httpMethod, "DELETE")
+            XCTAssertEqual(request.url?.path, "/v1/reading-records/reading-1")
+            XCTAssertEqual(
+                request.value(forHTTPHeaderField: "Authorization"),
+                "Bearer session-token-1"
+            )
+
+            let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+            let json = try XCTUnwrap(
+                JSONSerialization.jsonObject(with: body) as? [String: String]
+            )
+            XCTAssertFalse(json["clientMutationId"]?.isEmpty ?? true)
+
+            return (try Self.emptyResponse(for: request, status: 204), Data())
+        }
+
+        try await service.deleteReadingRecord(recordID: "reading-1")
     }
 
     func testLibraryPreferredFilterFollowsReadingPriority() {

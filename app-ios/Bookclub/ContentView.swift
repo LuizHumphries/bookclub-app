@@ -284,13 +284,6 @@ struct BookclubLaunchView: View {
                 .opacity(isVisible ? 1 : 0)
 
             VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
-                Image("BrandMark")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: BookclubSpace.s6, height: BookclubSpace.s6)
-                    .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
-                    .scaleEffect(isVisible ? 1 : 0.92)
-
                 VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                     Text(copy.launchTitle)
                         .bookclubText(.displayLg)

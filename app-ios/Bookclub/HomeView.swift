@@ -390,7 +390,7 @@ private struct ClubPaceCard: View {
         Button(action: onOpen) {
             BookclubCard(padding: 0) {
                 VStack(spacing: 0) {
-                    HStack(alignment: .center, spacing: BookclubSpace.gutter) {
+                    HStack(alignment: .top, spacing: BookclubSpace.gutter) {
                         // The club's own mark, the same one its screen leads with, so
                         // tapping this lands somewhere that looks like where you were.
                         // It replaced a generic `person.3.fill` in a cobalt tile, which
@@ -407,9 +407,19 @@ private struct ClubPaceCard: View {
                                 .multilineTextAlignment(.leading)
                                 .fixedSize(horizontal: false, vertical: true)
 
-                            Text(copy.clubMemberCount(club.memberCount))
+                            Text(copy.clubSummary(club.memberCount, club.bookCount))
                                 .bookclubText(.labelSm)
                                 .foregroundStyle(BookclubColor.onSurfaceVariant)
+
+                            if let description = club.description?.trimmingCharacters(
+                                in: .whitespacesAndNewlines
+                            ), !description.isEmpty {
+                                Text(description)
+                                    .bookclubText(.labelSm)
+                                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                    .lineLimit(2)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -434,13 +444,28 @@ private struct ClubPaceCard: View {
                                     .lineLimit(2)
                                     .fixedSize(horizontal: false, vertical: true)
 
+                                Text(reading.book.author)
+                                    .bookclubText(.labelSm)
+                                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                    .lineLimit(1)
+
                                 Spacer(minLength: 0)
 
-                                BookclubProgressBar(
-                                    fraction: reading.fraction,
-                                    label: copy.homePageOf(reading.readerPage, reading.targetPage),
-                                    showsPercent: false
-                                )
+                                VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                                    Text(
+                                        reading.readerCount == 1
+                                            ? copy.clubYouAreReading
+                                            : copy.clubActiveReaderCount(reading.readerCount)
+                                    )
+                                        .bookclubText(.labelSm)
+                                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+
+                                    BookclubProgressBar(
+                                        fraction: reading.fraction,
+                                        label: copy.homePageOf(reading.readerPage, reading.targetPage),
+                                        showsPercent: false
+                                    )
+                                }
                             } else {
                                 Text(copy.clubNoBookYet)
                                     .bookclubText(.bodyMd)

@@ -8,7 +8,6 @@ struct SearchView: View {
     let model: SearchViewModel
 
     @Environment(AppSettings.self) private var settings
-    @State private var selectedBook: BookSearchItem?
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
@@ -47,7 +46,13 @@ struct SearchView: View {
                             copy: copy,
                             isAdded: model.addedIDs.contains(item.id),
                             isAdding: model.addingID == item.id,
-                            onOpen: { selectedBook = item }
+                            detail: BookSearchDetailView(
+                                item: item,
+                                copy: copy,
+                                isAdded: model.addedIDs.contains(item.id),
+                                isAdding: model.addingID == item.id,
+                                onAdd: { model.add(item, language: settings.language) }
+                            )
                         ) {
                             model.add(item, language: settings.language)
                         }
@@ -78,28 +83,6 @@ struct SearchView: View {
         .onChange(of: model.term) { _, _ in
             model.termChanged(language: settings.language)
         }
-        .sheet(item: $selectedBook) { item in
-            NavigationStack {
-                BookSearchDetailView(
-                    item: item,
-                    copy: copy,
-                    isAdded: model.addedIDs.contains(item.id),
-                    isAdding: model.addingID == item.id,
-                    onAdd: {
-                        selectedBook = nil
-                        model.add(item, language: settings.language)
-                    }
-                )
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button(copy.cancelAction) { selectedBook = nil }
-                            .bookclubText(.labelBold)
-                            .foregroundStyle(BookclubColor.primary)
-                    }
-                }
-            }
-            .presentationDetents([.large])
-        }
     }
 }
 
@@ -108,54 +91,69 @@ private struct SearchResultRow: View {
     let copy: BookclubCopy
     let isAdded: Bool
     let isAdding: Bool
-    let onOpen: () -> Void
+    let detail: BookSearchDetailView
     let onAdd: () -> Void
 
     var body: some View {
         BookclubCard(padding: BookclubSpace.cardPadding) {
-            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                Button(action: onOpen) {
-                    HStack(alignment: .top, spacing: BookclubSpace.gutter) {
-                        BookclubCover(title: item.title, url: item.coverURL, size: .sm)
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(item.title)
-                                .bookclubText(.headlineSm)
-                                .foregroundStyle(BookclubColor.onSurface)
-                                .fixedSize(horizontal: false, vertical: true)
-
-                            Text(item.authorLine)
-                                .bookclubText(.labelSm)
-                                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                .lineLimit(2)
-
-                            HStack(spacing: BookclubSpace.s1) {
-                                if let pageCount = item.pageCount, pageCount > 0 {
-                                    Text(copy.searchPageCount(pageCount))
-                                        .bookclubText(.labelSm)
-                                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                }
-
-                                if let rating = item.averageRating {
-                                    RatingBadge(value: rating.value)
-                                }
-                            }
-                            .padding(.top, 2)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
+            HStack(alignment: .top, spacing: BookclubSpace.gutter) {
+                NavigationLink(destination: detail) {
+                    BookclubCover(title: item.title, url: item.coverURL, size: .sm)
                 }
                 .buttonStyle(.plain)
 
-                HStack(spacing: BookclubSpace.stackSm) {
-                    Button(copy.searchDetailsAction, action: onOpen)
-                        .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                    HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
+                        NavigationLink(destination: detail) {
+                            VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                                Text(item.title)
+                                    .bookclubText(.headlineSm)
+                                    .foregroundStyle(BookclubColor.onSurface)
+                                    .fixedSize(horizontal: false, vertical: true)
 
-                    Spacer(minLength: 0)
-                    addControl
+                                Text(item.authorLine)
+                                    .bookclubText(.labelSm)
+                                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                    .lineLimit(2)
+
+                                HStack(spacing: BookclubSpace.s1) {
+                                    if let pageCount = item.pageCount, pageCount > 0 {
+                                        Text(copy.searchPageCount(pageCount))
+                                            .bookclubText(.labelSm)
+                                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                    }
+
+                                    if let rating = item.averageRating {
+                                        RatingBadge(value: rating.value)
+                                    }
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+
+                        NavigationLink(destination: detail) {
+                            Image(systemName: "info.circle")
+                                .bookclubIcon(BookclubIcon.md)
+                                .foregroundStyle(BookclubColor.primary)
+                                .frame(
+                                    width: BookclubSpace.tapTarget,
+                                    height: BookclubSpace.tapTarget,
+                                    alignment: .top
+                                )
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(BookclubPressStyle())
+                        .accessibilityLabel(copy.searchDetailsAction)
+                    }
+
+                    HStack(spacing: BookclubSpace.stackSm) {
+                        Spacer(minLength: 0)
+                        addControl
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -261,7 +259,7 @@ private struct BookSearchDetailView: View {
                 }
             }
 
-            if let description = item.description?.trimmingCharacters(in: .whitespacesAndNewlines), !description.isEmpty {
+            if let description = item.readableDescription {
                 BookclubSectionHeader(title: copy.searchDescriptionTitle)
                 Text(description)
                     .bookclubText(.bodyMd)

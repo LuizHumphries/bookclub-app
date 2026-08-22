@@ -18,6 +18,8 @@ struct UserBookView: View {
 
     @State private var isEditingPage = false
     @State private var isConfirmingRemove = false
+    @State private var isConfirmingReadingDelete = false
+    @State private var readingRecordToDelete: APIReadingRecord?
     @State private var isShowingActions = false
     @State private var draftNote = ""
     @State private var errorMessage: String?
@@ -66,6 +68,28 @@ struct UserBookView: View {
                 .presentationDetents([.height(420)])
                 .presentationDragIndicator(.visible)
             }
+        }
+        .confirmationDialog(
+            copy.bookDeleteReadingTitle(pendingReadingPeriod),
+            isPresented: $isConfirmingReadingDelete,
+            titleVisibility: .visible
+        ) {
+            if let record = readingRecordToDelete {
+                Button(copy.bookDeleteReadingConfirm, role: .destructive) {
+                    let recordID = record.id
+                    readingRecordToDelete = nil
+                    run(
+                        confirming: true,
+                        successMessage: copy.bookReadingDeleted,
+                        failureMessage: copy.bookReadingDeleteFailed
+                    ) {
+                        try await store.deleteReadingRecord(recordID: recordID)
+                    }
+                }
+            }
+            Button(copy.bookCancel, role: .cancel) {}
+        } message: {
+            Text(copy.bookDeleteReadingBody)
         }
     }
 
@@ -404,34 +428,36 @@ struct UserBookView: View {
             BookclubCard {
                 VStack(spacing: 0) {
                     ForEach(Array(entry.previousReadings.enumerated()), id: \.element.id) { index, record in
-                        HStack(spacing: BookclubSpace.stackSm) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(copy.bookPreviousReading(index + 1))
+                        let period = readingPeriod(for: record, fallbackIndex: index + 1)
+
+                        HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
+                            VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                                Text(period)
                                     .bookclubText(.labelBold)
                                     .foregroundStyle(BookclubColor.onSurface)
 
-                                if let duration = durationText(for: record) {
-                                    Text(copy.bookFinishedIn(duration))
-                                        .bookclubText(.labelSm)
-                                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                } else {
-                                    Text(copy.bookStatusAbandoned)
-                                        .bookclubText(.labelSm)
-                                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                }
+                                Text(readingHistoryDetail(for: record))
+                                    .bookclubText(.labelSm)
+                                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                    .lineLimit(2)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
 
-                            Image(systemName: record.status == .completed ? "checkmark" : "xmark")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(
-                                    record.status == .completed
-                                        ? BookclubColor.tertiary
-                                        : BookclubColor.onSurfaceVariant
-                                )
+                            Button {
+                                readingRecordToDelete = record
+                                isConfirmingReadingDelete = true
+                            } label: {
+                                Image(systemName: "xmark")
+                                    .bookclubIcon(BookclubIcon.sm)
+                                    .foregroundStyle(BookclubColor.error)
+                                    .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(BookclubPressStyle())
+                            .accessibilityLabel(copy.bookDeleteReadingAction(period))
                         }
                         .padding(.horizontal, BookclubSpace.cardPadding)
-                        .frame(minHeight: BookclubSpace.controlHeightSm)
+                        .padding(.vertical, BookclubSpace.stackSm)
 
                         if index < entry.previousReadings.count - 1 {
                             BookclubRowDivider()
@@ -439,6 +465,39 @@ struct UserBookView: View {
                     }
                 }
             }
+        }
+    }
+
+    private var pendingReadingPeriod: String {
+        guard let record = readingRecordToDelete else {
+            return copy.bookReadingHistoryTitle
+        }
+        return readingPeriod(for: record, fallbackIndex: 1)
+    }
+
+    private func readingPeriod(for record: APIReadingRecord, fallbackIndex: Int) -> String {
+        let date = APITimestamp.parse(record.startedAt)
+            ?? APITimestamp.parse(record.completedAt)
+            ?? APITimestamp.parse(record.updatedAt)
+        guard let date else { return copy.bookPreviousReading(fallbackIndex) }
+        return copy.bookReadingPeriod(date)
+    }
+
+    private func readingHistoryDetail(for record: APIReadingRecord) -> String {
+        copy.bookReadingDetail(
+            status: readingStatusLabel(for: record.status),
+            duration: durationText(for: record),
+            pages: copy.bookReadingPages(record.currentPage, record.pageCount)
+        )
+    }
+
+    private func readingStatusLabel(for status: ReadingStatus) -> String {
+        switch status {
+        case .reading: return copy.bookStatusReading
+        case .paused: return copy.bookStatusPaused
+        case .completed: return copy.bookStatusFinished
+        case .abandoned: return copy.bookStatusAbandoned
+        case .unknown: return copy.bookStatusNotStarted
         }
     }
 
@@ -690,7 +749,12 @@ struct UserBookView: View {
     /// Every mutation on this screen fails the same way: nothing changed, and the reader
     /// is told to try again. The store already holds the server's answer on success — a
     /// star fills, a note appears — so only the moves that leave no trace say so.
-    private func run(confirming: Bool = false, _ work: @escaping () async throws -> Void) {
+    private func run(
+        confirming: Bool = false,
+        successMessage: String? = nil,
+        failureMessage: String? = nil,
+        _ work: @escaping () async throws -> Void
+    ) {
         guard !isWorking else { return }
         errorMessage = nil
         isWorking = true
@@ -699,9 +763,9 @@ struct UserBookView: View {
             defer { isWorking = false }
             do {
                 try await work()
-                if confirming { toasts.show(copy.savedToast) }
+                if confirming { toasts.show(successMessage ?? copy.savedToast) }
             } catch {
-                errorMessage = copy.bookUpdateFailed
+                errorMessage = failureMessage ?? copy.bookUpdateFailed
             }
         }
     }

@@ -451,6 +451,25 @@ struct BookclubCopy {
         }
         return localized("\(count) members", "\(count) integrantes")
     }
+    func clubBookCount(_ count: Int) -> String {
+        if count == 1 {
+            return localized("1 book", "1 livro")
+        }
+        return localized("\(count) books", "\(count) livros")
+    }
+    func clubSummary(_ memberCount: Int, _ bookCount: Int) -> String {
+        localized(
+            "\(clubMemberCount(memberCount)) · \(clubBookCount(bookCount))",
+            "\(clubMemberCount(memberCount)) · \(clubBookCount(bookCount))"
+        )
+    }
+    func clubActiveReaderCount(_ count: Int) -> String {
+        if count == 1 {
+            return localized("1 reader now", "1 pessoa lendo")
+        }
+        return localized("\(count) readers now", "\(count) pessoas lendo")
+    }
+    var clubYouAreReading: String { localized("You are reading", "Você está lendo") }
     var clubOnPace: String { localized("You're on pace", "Você está no ritmo") }
     func clubBehind(_ pages: Int) -> String {
         if pages == 1 {
@@ -494,7 +513,6 @@ struct BookclubCopy {
             "Estas escolhas definem o progresso compartilhado. Elas nunca mudam seu histórico pessoal."
         )
     }
-    var clubRulesOptional: String { localized("Optional", "Opcional") }
     var clubRulesSubtitle: String {
         localized(
             "Fine-tune how past reading counts for this club.",
@@ -615,6 +633,7 @@ struct BookclubCopy {
         localized("That image is too large. Choose a simpler image.", "Essa imagem é grande demais. Escolha uma imagem mais simples.")
     }
     var clubCompetitionTitle: String { localized("Reading leaderboard", "Ranking de leitura") }
+    var clubMoreActions: String { localized("Club actions", "Ações do clube") }
     var clubLeaderboardAll: String { localized("All books", "Todos os livros") }
     var clubLeaderboardScope: String { localized("Leaderboard book", "Livro do ranking") }
     func clubLeaderboardRank(_ rank: Int) -> String {
@@ -646,7 +665,7 @@ struct BookclubCopy {
     }
     var clubReadingsTitle: String { localized("Reading history", "Histórico de leitura") }
     var clubNoReadings: String { localized("No shared reading yet.", "Nenhuma leitura compartilhada ainda.") }
-    var clubStatsMembers: String { localized("Members", "Integrantes") }
+    var clubStatsMembers: String { localized("Members", "Membros") }
     var clubStatsBooks: String { localized("Books", "Livros") }
     var clubStatsPages: String { localized("Pages", "Páginas") }
     var clubStatsDays: String { localized("Days", "Dias") }
@@ -904,6 +923,8 @@ struct BookclubCopy {
     // MARK: Library
 
     var libraryTitle: String { localized("Library", "Biblioteca") }
+    var libraryGridView: String { localized("Grid view", "Visualização em grade") }
+    var libraryListView: String { localized("List view", "Visualização em lista") }
     var libraryFilterReading: String { localized("Reading", "Lendo") }
     var libraryFilterPaused: String { localized("Paused", "Pausados") }
     var libraryFilterWantToRead: String { localized("Want to read", "Quero ler") }
@@ -985,6 +1006,19 @@ struct BookclubCopy {
     func bookPreviousReading(_ number: Int) -> String {
         localized("Previous reading \(number)", "Leitura anterior \(number)")
     }
+    func bookReadingPeriod(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = language.locale
+        formatter.setLocalizedDateFormatFromTemplate("MMMM yyyy")
+        return formatter.string(from: date)
+    }
+    func bookReadingPages(_ page: Int, _ total: Int) -> String {
+        localized("Page \(page) of \(total)", "Página \(page) de \(total)")
+    }
+    func bookReadingDetail(status: String, duration: String?, pages: String) -> String {
+        ([status] + (duration.map { [bookFinishedIn($0)] } ?? []) + [pages])
+            .joined(separator: " · ")
+    }
     func bookDurationMinutes(_ count: Int) -> String {
         localized("\(count) min", "\(count) min")
     }
@@ -1043,6 +1077,26 @@ struct BookclubCopy {
         )
     }
     var bookRemoveConfirm: String { localized("Remove", "Remover") }
+    func bookDeleteReadingTitle(_ period: String) -> String {
+        localized("Delete the \(period) reading?", "Excluir a leitura de \(period)?")
+    }
+    var bookDeleteReadingBody: String {
+        localized(
+            "The pages and time from this reading will be removed.",
+            "As páginas e o tempo dessa leitura serão removidos."
+        )
+    }
+    var bookDeleteReadingConfirm: String { localized("Delete", "Excluir") }
+    func bookDeleteReadingAction(_ period: String) -> String {
+        localized("Delete \(period) reading", "Excluir leitura de \(period)")
+    }
+    var bookReadingDeleted: String { localized("Reading deleted", "Leitura excluída") }
+    var bookReadingDeleteFailed: String {
+        localized(
+            "That reading could not be deleted. Try again.",
+            "Não foi possível excluir essa leitura. Tente de novo."
+        )
+    }
     var bookCancel: String { localized("Cancel", "Cancelar") }
     var bookMoreActions: String { localized("More", "Mais") }
     var backAction: String { localized("Back", "Voltar") }
