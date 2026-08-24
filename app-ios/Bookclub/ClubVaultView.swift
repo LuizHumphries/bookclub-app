@@ -24,6 +24,7 @@ struct ClubVaultView: View {
     @Environment(BookclubToastCenter.self) private var toasts
 
     @State private var book: APIClubBook?
+    @State private var clubSnapshot: ClubSnapshot?
     @State private var entries: [APIClubBookShared] = []
     /// `.task` runs after the first render, so a screen gated on "is a request in
     /// flight" paints one frame of "nobody has read this" before anything has been
@@ -33,6 +34,10 @@ struct ClubVaultView: View {
     @State private var vaultError: String?
     @State private var pageError: String?
     @State private var isEditingPage = false
+    @State private var withdrawalCoordinator: ClubReadingWithdrawalCoordinator?
+    @State private var isShowingWithdrawal = false
+    @State private var loadGeneration: UInt64 = 0
+    @AccessibilityFocusState private var accessibilityFocus: ClubVaultAccessibilityFocus?
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
@@ -47,6 +52,11 @@ struct ClubVaultView: View {
             $0.book.id == book.book.id ||
                 ($0.book.externalId != nil && $0.book.externalId == book.book.externalId)
         }
+    }
+
+    private var viewerActiveReading: APIClubReading? {
+        guard !isInitialLoad else { return nil }
+        return clubSnapshot?.viewerActiveReading(for: clubBookID)
     }
 
     var body: some View {
@@ -86,6 +96,59 @@ struct ClubVaultView: View {
                 .presentationDragIndicator(.visible)
             }
         }
+        .sheet(isPresented: $isShowingWithdrawal, onDismiss: {
+            guard let coordinator = withdrawalCoordinator else { return }
+            if coordinator.canDismiss {
+                coordinator.cancel()
+                withdrawalCoordinator = nil
+            } else {
+                isShowingWithdrawal = true
+            }
+        }) {
+            if let coordinator = withdrawalCoordinator,
+               let currentBook = book,
+               let currentClub = clubSnapshot?.club {
+                ClubReadingWithdrawalSheet(
+                    bookTitle: currentBook.book.title,
+                    clubName: currentClub.name,
+                    copy: copy,
+                    phase: coordinator.phase,
+                    failure: coordinator.failure,
+                    retryTarget: coordinator.retryTarget,
+                    requiresExplicitResolution: coordinator.requiresExplicitResolution,
+                    onConfirm: {
+                        await coordinator.confirm()
+                    },
+                    onRetry: {
+                        await coordinator.retry()
+                    },
+                    onCancel: {
+                        coordinator.cancel()
+                        isShowingWithdrawal = false
+                        withdrawalCoordinator = nil
+                    }
+                )
+            }
+        }
+        .onChange(of: withdrawalCoordinator?.phase) { _, phase in
+            guard phase == .succeeded,
+                  let coordinator = withdrawalCoordinator else { return }
+
+            switch coordinator.completionEvent {
+            case .succeeded:
+                toasts.show(copy.clubRemoveReadingSuccess)
+            case .converged:
+                toasts.show(copy.clubRemoveReadingConverged)
+            default:
+                break
+            }
+
+            isShowingWithdrawal = false
+            Task { @MainActor in
+                await Task.yield()
+                accessibilityFocus = .personalProgress
+            }
+        }
     }
 
     @ViewBuilder
@@ -100,6 +163,15 @@ struct ClubVaultView: View {
                     pageError = nil
                     isEditingPage = true
                 }
+                .accessibilityFocused($accessibilityFocus, equals: .personalProgress)
+            }
+
+            if viewerActiveReading != nil {
+                ClubReadingWithdrawalAction(
+                    bookTitle: book.book.title,
+                    copy: copy,
+                    action: beginWithdrawal
+                )
             }
 
             if let pageError {
@@ -188,42 +260,115 @@ struct ClubVaultView: View {
         }
     }
 
+    private func beginLoadGeneration() -> UInt64 {
+        loadGeneration &+= 1
+        return loadGeneration
+    }
+
+    /// The detail snapshot and shared vault are both fenced by one generation. A
+    /// response that began before a confirmed withdrawal cannot repaint the action
+    /// as active after the 200 response has been installed.
     private func load() async {
-        // The club screen's own load already paid for this shelf, so the book is on
-        // screen before the vault has been asked for.
-        if book == nil,
-           let cached = service.snapshot(for: clubID)?.books.first(where: { $0.id == clubBookID }) {
-            book = cached
-        }
+        let generation = beginLoadGeneration()
 
-        if book == nil {
-            do {
-                book = try await service.books(clubID: clubID).first { $0.id == clubBookID }
-            } catch is CancellationError {
-                return
-            } catch {
-                loadError = copy.clubLoadFailed
-                isInitialLoad = false
-                return
-            }
+        if let cached = service.snapshot(for: clubID) {
+            clubSnapshot = cached
+            book = cached.books.first { $0.id == clubBookID }
         }
-
-        loadError = book == nil ? copy.clubLoadFailed : nil
 
         do {
-            entries = try await service.shared(clubID: clubID, clubBookID: clubBookID)
-            vaultError = nil
+            let fetched = try await service.fetchSnapshot(for: clubID)
+            guard generation == loadGeneration, !Task.isCancelled else { return }
+            clubSnapshot = fetched
+            service.store(fetched)
+            book = fetched.books.first { $0.id == clubBookID }
+            loadError = book == nil ? copy.clubLoadFailed : nil
         } catch is CancellationError {
             return
         } catch {
+            guard generation == loadGeneration else { return }
+            loadError = book == nil ? copy.clubLoadFailed : nil
+        }
+
+        _ = await refreshShared()
+        isInitialLoad = false
+    }
+
+    @discardableResult
+    private func refreshShared() async -> Bool {
+        let generation = beginLoadGeneration()
+        do {
+            let refreshedEntries = try await service.shared(
+                clubID: clubID,
+                clubBookID: clubBookID
+            )
+            guard generation == loadGeneration, !Task.isCancelled else { return false }
+            entries = refreshedEntries
+            vaultError = nil
+            isInitialLoad = false
+            return true
+        } catch is CancellationError {
+            return false
+        } catch {
+            guard generation == loadGeneration else { return false }
             // A vault already on screen stays; only a first load that lands on nothing
             // is allowed to say so, because an empty vault and a failed one look
             // identical and only one of them is true.
             if entries.isEmpty { vaultError = copy.clubLoadFailed }
+            isInitialLoad = false
+            return false
+        }
+    }
+
+    private func beginWithdrawal() {
+        guard let snapshot = clubSnapshot,
+              snapshot.viewerActiveReading(for: clubBookID) != nil,
+              withdrawalCoordinator == nil else {
+            return
         }
 
-        isInitialLoad = false
+        let detailService = service
+        let detailStore = store
+        let detailClubID = clubID
+        let detailBookID = clubBookID
+
+        let coordinator = ClubReadingWithdrawalCoordinator(
+            snapshot: snapshot,
+            clubBookID: clubBookID,
+            withdraw: { clubID, readingID, mutationID in
+                try await detailService.withdrawReading(
+                    clubID: clubID,
+                    readingID: readingID,
+                    mutationID: mutationID
+                )
+            },
+            refresh: {
+                try await detailService.fetchSnapshot(for: detailClubID)
+            },
+            installSnapshot: { updated in
+                // This invalidates any older vault GET before publishing the response
+                // or refresh, while preserving personal LibraryStore data untouched.
+                _ = self.beginLoadGeneration()
+                self.clubSnapshot = updated
+                self.book = updated.books.first { $0.id == detailBookID }
+                detailService.store(updated)
+            },
+            reloadLibrary: {
+                await detailStore.reload()
+            },
+            refreshShared: {
+                await self.refreshShared()
+            }
+        )
+
+        guard coordinator.requestConfirmation() else { return }
+        withdrawalCoordinator = coordinator
+        isShowingWithdrawal = true
     }
+}
+
+private enum ClubVaultAccessibilityFocus: Hashable {
+    case personalProgress
 }
 
 /// Where the club landed, counted once.
