@@ -1,0 +1,395 @@
+import Foundation
+import XCTest
+@testable import Bookclub
+
+private struct ContractErrorProbeBody: Encodable {
+    let clientMutationId: String
+}
+
+@MainActor
+final class BookclubContractTests: XCTestCase {
+    private let mutationID = "mutation-fixture-1"
+
+    func testCreateClubInvitationEncodesMutationAndDecodesFixture() async throws {
+        let service = try makeService(status: 201, data: Self.issuedInvitationFixture) { request in
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(request.url?.path, "/v1/clubs/club-1/invitations")
+            XCTAssertEqual(try Self.body(request)["clientMutationId"] as? String, self.mutationID)
+        }
+
+        let issued = try await service.createClubInvitation(
+            clubID: "club-1",
+            clientMutationId: mutationID
+        )
+
+        XCTAssertEqual(issued.invitation.typedStatus, .open)
+        XCTAssertEqual(issued.shareUrl?.absoluteString, "https://example.com/invite")
+    }
+
+    func testListClubInvitationsDecodesFixtureWithoutToken() async throws {
+        let service = try makeService(status: 200, data: Self.invitationListFixture) { request in
+            XCTAssertEqual(request.httpMethod, "GET")
+            XCTAssertEqual(request.url?.path, "/v1/clubs/club-1/invitations")
+            XCTAssertNil(request.httpBody)
+        }
+
+        let invitations = try await service.listClubInvitations(clubID: "club-1")
+
+        XCTAssertEqual(invitations.map(\.typedStatus), [.open])
+    }
+
+    func testAcceptClubInvitationEncodesMutationAndDecodesClub() async throws {
+        let service = try makeService(status: 201, data: Self.clubFixture) { request in
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(request.url?.path, "/v1/club-invitations/fixture/accept")
+            XCTAssertEqual(try Self.body(request)["clientMutationId"] as? String, self.mutationID)
+        }
+
+        let club = try await service.acceptClubInvitation(
+            token: "fixture",
+            clientMutationId: mutationID
+        )
+
+        XCTAssertEqual(club.id, "club-1")
+        XCTAssertTrue(club.can(.close))
+    }
+
+    func testRevokeClubInvitationEncodesMutationAndDecodesStatus() async throws {
+        let service = try makeService(status: 200, data: Self.closedInvitationFixture) { request in
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(request.url?.path, "/v1/clubs/club-1/invitations/invitation-1/revoke")
+            XCTAssertEqual(try Self.body(request)["clientMutationId"] as? String, self.mutationID)
+        }
+
+        let invitation = try await service.revokeClubInvitation(
+            clubID: "club-1",
+            invitationID: "invitation-1",
+            clientMutationId: mutationID
+        )
+
+        XCTAssertEqual(invitation.typedStatus, .revoked)
+    }
+
+    func testCloseClubEncodesMutationAndDecodesClub() async throws {
+        let service = try makeService(status: 200, data: Self.clubFixture) { request in
+            try Self.assertClubMutation(request, path: "/v1/clubs/club-1/close", mutationID: self.mutationID)
+        }
+
+        let club = try await service.closeClub(clubID: "club-1", clientMutationId: mutationID)
+
+        XCTAssertEqual(club.id, "club-1")
+    }
+
+    func testReopenClubEncodesMutationAndDecodesClub() async throws {
+        let service = try makeService(status: 200, data: Self.clubFixture) { request in
+            try Self.assertClubMutation(request, path: "/v1/clubs/club-1/reopen", mutationID: self.mutationID)
+        }
+
+        let club = try await service.reopenClub(clubID: "club-1", clientMutationId: mutationID)
+
+        XCTAssertEqual(club.id, "club-1")
+    }
+
+    func testPreviewClubOwnershipTransferEncodesCandidateAndDecodesFixture() async throws {
+        let service = try makeService(status: 200, data: Self.transferPreviewFixture) { request in
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(request.url?.path, "/v1/clubs/club-1/ownership-transfer/preview")
+            XCTAssertEqual(try Self.body(request)["candidateMembershipId"] as? String, "membership-2")
+        }
+
+        let preview = try await service.previewClubOwnershipTransfer(
+            clubID: "club-1",
+            candidateMembershipID: "membership-2"
+        )
+
+        XCTAssertTrue(preview.eligible)
+        XCTAssertEqual(preview.candidateMembershipId, "membership-2")
+    }
+
+    func testTransferClubOwnershipEncodesBothRequestFieldsAndDecodesFixture() async throws {
+        let service = try makeService(status: 200, data: Self.transferResultFixture) { request in
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(request.url?.path, "/v1/clubs/club-1/ownership-transfer")
+            let body = try Self.body(request)
+            XCTAssertEqual(body["candidateMembershipId"] as? String, "membership-2")
+            XCTAssertEqual(body["clientMutationId"] as? String, self.mutationID)
+        }
+
+        let result = try await service.transferClubOwnership(
+            clubID: "club-1",
+            candidateMembershipID: "membership-2",
+            clientMutationId: mutationID
+        )
+
+        XCTAssertEqual(result.newOwnerMembership.id, "membership-2")
+        XCTAssertEqual(result.previousOwnerMembership.user?.id, "user-1")
+        XCTAssertEqual(result.newOwnerMembership.user?.id, "user-2")
+        XCTAssertEqual(result.previousOwnerMembership.typedAvailableActions, [.leaveClub])
+        XCTAssertEqual(result.newOwnerMembership.typedAvailableActions, [.transferOwnership])
+    }
+
+    func testLeaveClubEncodesMutationAndAcceptsEmpty204() async throws {
+        let service = try makeService(status: 204, data: Data()) { request in
+            try Self.assertClubMutation(request, path: "/v1/clubs/club-1/leave", mutationID: self.mutationID)
+        }
+
+        try await service.leaveClub(clubID: "club-1", clientMutationId: mutationID)
+    }
+
+    func testArchiveClubBookEncodesMutationAndDecodesFixture() async throws {
+        let service = try makeService(status: 200, data: Self.clubBookFixture) { request in
+            try Self.assertClubMutation(
+                request,
+                path: "/v1/clubs/club-1/club-books/book-1/archive",
+                mutationID: self.mutationID
+            )
+        }
+
+        let book = try await service.archiveClubBook(
+            clubID: "club-1",
+            clubBookID: "book-1",
+            clientMutationId: mutationID
+        )
+
+        XCTAssertEqual(book.state, "archived")
+    }
+
+    func testUnarchiveClubBookEncodesMutationAndDecodesFixture() async throws {
+        let service = try makeService(status: 200, data: Self.clubBookFixture) { request in
+            try Self.assertClubMutation(
+                request,
+                path: "/v1/clubs/club-1/club-books/book-1/unarchive",
+                mutationID: self.mutationID
+            )
+        }
+
+        let book = try await service.unarchiveClubBook(
+            clubID: "club-1",
+            clubBookID: "book-1",
+            clientMutationId: mutationID
+        )
+
+        XCTAssertEqual(book.state, "archived")
+    }
+
+    func testDeleteClubBookEncodesMutationAndAcceptsEmpty204() async throws {
+        let service = try makeService(status: 204, data: Data()) { request in
+            try Self.assertClubMutation(
+                request,
+                path: "/v1/clubs/club-1/club-books/book-1",
+                method: "DELETE",
+                mutationID: self.mutationID
+            )
+        }
+
+        try await service.deleteClubBook(
+            clubID: "club-1",
+            clubBookID: "book-1",
+            clientMutationId: mutationID
+        )
+    }
+
+    func testWithdrawClubReadingEncodesMutationAndDecodesOutcome() async throws {
+        let service = try makeService(status: 200, data: Self.readingFixture) { request in
+            try Self.assertClubMutation(
+                request,
+                path: "/v1/clubs/club-1/readings/reading-1/withdraw",
+                mutationID: self.mutationID
+            )
+        }
+
+        let reading = try await service.withdrawClubReading(
+            clubID: "club-1",
+            readingID: "reading-1",
+            clientMutationId: mutationID
+        )
+
+        XCTAssertEqual(reading.typedOutcome, .withdrawn)
+    }
+
+    func testUnknownContractValuesSurviveDecodingAndHelpersUseTypedActions() throws {
+        let club = try JSONDecoder().decode(APIClub.self, from: Self.clubWithUnknownActionFixture)
+        let membership = try JSONDecoder().decode(APIClubMembership.self, from: Self.membershipWithUnknownActionFixture)
+        let invitation = try JSONDecoder().decode(APIClubInvitation.self, from: Self.invitationWithUnknownStatusFixture)
+        let reading = try JSONDecoder().decode(APIClubReading.self, from: Self.readingWithUnknownOutcomeFixture)
+
+        XCTAssertEqual(club.typedAvailableActions, [.unknown("future_club_action")])
+        XCTAssertFalse(club.can(.delete))
+        XCTAssertEqual(membership.typedAvailableActions, [.unknown("future_membership_action")])
+        XCTAssertFalse(membership.can(.remove))
+        XCTAssertEqual(invitation.typedStatus, .unknown("future_status"))
+        XCTAssertEqual(invitation.typedCloseReason, .unknown("future_close_reason"))
+        XCTAssertEqual(reading.typedOutcome, .unknown("future_outcome"))
+
+        let encodedAction = try JSONEncoder().encode(ClubAction.unknown("future_club_action"))
+        XCTAssertEqual(String(data: encodedAction, encoding: .utf8), "\"future_club_action\"")
+    }
+
+    func testAPIClientPreservesUnknownErrorCodeFromTheStandardEnvelope() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [MockURLProtocol.self]
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-for-error-test")
+        let client = APIClient(
+            baseURL: URL(string: "https://example.com")!,
+            session: URLSession(configuration: configuration),
+            tokenStore: tokenStore
+        )
+
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Accept"), "application/json")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
+            XCTAssertEqual(
+                request.value(forHTTPHeaderField: "Authorization"),
+                "Bearer session-token-for-error-test"
+            )
+            return (
+                try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 409,
+                    httpVersion: nil,
+                    headerFields: nil
+                )),
+                Data(#"{"code":"FUTURE_CODE","message":"diagnostic text"}"#.utf8)
+            )
+        }
+
+        do {
+            _ = try await client.post(
+                path: "v1/future-operation",
+                body: ContractErrorProbeBody(clientMutationId: mutationID),
+                authenticated: true
+            )
+            XCTFail("The non-success response should throw.")
+        } catch let error as APIClientError {
+            XCTAssertEqual(error.errorCode, .unknown("FUTURE_CODE"))
+            XCTAssertEqual(error.serverMessage, "diagnostic text")
+        }
+
+        MockURLProtocol.requestHandler = nil
+    }
+
+    private func makeService(
+        status: Int,
+        data: Data,
+        validate: @escaping (URLRequest) throws -> Void
+    ) throws -> ClubContractService {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [MockURLProtocol.self]
+        MockURLProtocol.requestHandler = { request in
+            try validate(request)
+            return (
+                try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: status,
+                    httpVersion: nil,
+                    headerFields: nil
+                )),
+                data
+            )
+        }
+
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-for-contract-tests")
+        return ClubContractService(
+            client: APIClient(
+                baseURL: URL(string: "https://example.com")!,
+                session: URLSession(configuration: configuration),
+                tokenStore: tokenStore
+            )
+        )
+    }
+
+    private static func body(_ request: URLRequest) throws -> [String: Any] {
+        let data = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+        return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    }
+
+    private static func assertClubMutation(
+        _ request: URLRequest,
+        path: String,
+        method: String = "POST",
+        mutationID: String
+    ) throws {
+        XCTAssertEqual(request.httpMethod, method)
+        XCTAssertEqual(request.url?.path, path)
+        XCTAssertEqual(try body(request)["clientMutationId"] as? String, mutationID)
+    }
+
+    private static let issuedInvitationFixture = Data(#"""
+        {
+        "invitation":{"id":"invitation-1","clubId":"club-1","creatorMembershipId":"membership-1","acceptedMembershipId":null,"expiresAt":"2026-08-30T00:00:00Z","closedAt":null,"closeReason":null,"createdAt":"2026-08-23T00:00:00Z","status":"open"},
+        "token":"fixture","shareUrl":"https://example.com/invite"
+        }
+        """#.utf8)
+
+    private static let invitationListFixture = Data(#"""
+        [
+        {"id":"invitation-1","clubId":"club-1","creatorMembershipId":"membership-1","acceptedMembershipId":null,"expiresAt":"2026-08-30T00:00:00Z","closedAt":null,"closeReason":null,"createdAt":"2026-08-23T00:00:00Z","status":"open"}
+        ]
+        """#.utf8)
+
+    private static let closedInvitationFixture = Data(#"""
+        {
+        "id":"invitation-1","clubId":"club-1","creatorMembershipId":"membership-1","acceptedMembershipId":null,"expiresAt":"2026-08-30T00:00:00Z","closedAt":"2026-08-24T00:00:00Z","closeReason":"revoked","createdAt":"2026-08-23T00:00:00Z","status":"revoked"
+        }
+        """#.utf8)
+
+    private static let clubFixture = Data(#"""
+        {
+        "id":"club-1","name":"Readers","description":null,"image":null,"state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"not_eligible","closedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z","viewerMembership":{"id":"membership-1","role":"owner","state":"active","joinedAt":"2026-08-23T00:00:00Z","blockedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z"},"availableActions":["close_club"]
+        }
+        """#.utf8)
+
+    private static let transferPreviewFixture = Data(#"""
+        {
+        "candidateMembershipId":"membership-2","eligible":true,"rejectionReason":null,"policy":{"maxOpenOwnedClubs":5,"openOwnedClubs":1,"openOwnedClubsAfterTransfer":0}
+        }
+        """#.utf8)
+
+    private static let transferResultFixture = Data(#"""
+        {
+        "club":{
+            "id":"club-1","name":"Readers","description":null,"image":null,"state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"not_eligible","closedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z","viewerMembership":{"id":"membership-1","role":"member","state":"active","joinedAt":"2026-08-23T00:00:00Z","blockedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z"},"availableActions":["leave_club"]
+        },
+        "previousOwnerMembership":{"id":"membership-1","role":"member","state":"active","joinedAt":"2026-08-23T00:00:00Z","blockedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z","user":{"id":"user-1","name":"Previous owner","image":null},"availableActions":["leave_club"]},
+        "newOwnerMembership":{"id":"membership-2","role":"owner","state":"active","joinedAt":"2026-08-23T00:00:00Z","blockedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z","user":{"id":"user-2","name":"New owner","image":null},"availableActions":["transfer_ownership"]}
+        }
+        """#.utf8)
+
+    private static let clubBookFixture = Data(#"""
+        {
+        "id":"book-1","clubId":"club-1","state":"archived","registeredAt":"2026-08-23T00:00:00Z","archivedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z","book":{"id":"book-1","source":"google_books","externalId":"external-1","title":"A book","subtitle":null,"description":null,"authors":["An author"],"pageCount":100,"publisher":"Publisher","publishedDate":null,"mainCategory":null,"categories":[],"isbn10":null,"isbn13":null,"coverImageUrl":null,"language":null,"averageRating":null,"ratingsCount":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z"}
+        }
+        """#.utf8)
+
+    private static let readingFixture = Data(#"""
+        {
+        "id":"reading-1","clubMembershipId":"membership-1","clubBookId":"book-1","recordSelection":"start_new","importCountingPolicySnapshot":"after_import","pointEligible":false,"trackedPages":42,"outcome":"withdrawn","startedAt":"2026-08-23T00:00:00Z","resolvedAt":"2026-08-24T00:00:00Z"
+        }
+        """#.utf8)
+
+    private static let clubWithUnknownActionFixture = Data(#"""
+        {
+        "id":"club-1","name":"Readers","state":"open","availableActions":["future_club_action"]
+        }
+        """#.utf8)
+
+    private static let membershipWithUnknownActionFixture = Data(#"""
+        {
+        "id":"membership-1","role":"member","state":"active","createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z","availableActions":["future_membership_action"]
+        }
+        """#.utf8)
+
+    private static let invitationWithUnknownStatusFixture = Data(#"""
+        {
+        "id":"invitation-1","clubId":"club-1","creatorMembershipId":"membership-1","expiresAt":"2026-08-30T00:00:00Z","createdAt":"2026-08-23T00:00:00Z","status":"future_status","closeReason":"future_close_reason"
+        }
+        """#.utf8)
+
+    private static let readingWithUnknownOutcomeFixture = Data(#"""
+        {
+        "id":"reading-1","clubMembershipId":"membership-1","clubBookId":"book-1","outcome":"future_outcome"
+        }
+        """#.utf8)
+}

@@ -50,7 +50,7 @@ struct APIClubMembership: Decodable, Hashable, Sendable, Identifiable {
     let createdAt: String
     let updatedAt: String
     let user: APIClubUser?
-    let availableActions: [String]?
+    let availableActions: [MembershipAction]?
 }
 
 struct APIClub: Decodable, Hashable, Sendable, Identifiable {
@@ -66,7 +66,7 @@ struct APIClub: Decodable, Hashable, Sendable, Identifiable {
     let createdAt: String?
     let updatedAt: String?
     let viewerMembership: APIClubMembership?
-    let availableActions: [String]?
+    let availableActions: [ClubAction]?
 }
 
 struct APIClubMembershipsResponse: Decodable, Sendable {
@@ -556,7 +556,7 @@ final class ClubService {
         try await changeMembership(
             clubID: clubID,
             membershipID: membershipID,
-            action: "promote"
+            action: .promote
         )
     }
 
@@ -564,7 +564,7 @@ final class ClubService {
         try await changeMembership(
             clubID: clubID,
             membershipID: membershipID,
-            action: "demote"
+            action: .demote
         )
     }
 
@@ -575,7 +575,7 @@ final class ClubService {
         try await changeMembership(
             clubID: clubID,
             membershipID: membershipID,
-            action: "block"
+            action: .block
         )
     }
 
@@ -583,7 +583,7 @@ final class ClubService {
         try await changeMembership(
             clubID: clubID,
             membershipID: membershipID,
-            action: "unblock"
+            action: .unblock
         )
     }
 
@@ -600,11 +600,11 @@ final class ClubService {
     private func changeMembership(
         clubID: String,
         membershipID: String,
-        action: String
+        action: MembershipAction
     ) async throws -> APIClubMembership {
-        try await command("membership:\(action):\(clubID):\(membershipID)") {
+        try await command("membership:\(action.rawValue):\(clubID):\(membershipID)") {
             try await client.post(
-                path: "v1/clubs/\(clubID)/memberships/\(membershipID)/\(action)",
+                path: "v1/clubs/\(clubID)/memberships/\(membershipID)/\(action.rawValue)",
                 body: ClubCommandRequest(clientMutationId: UUID().uuidString),
                 response: APIClubMembership.self,
                 authenticated: true
@@ -3001,8 +3001,8 @@ private struct ClubSettingsView: View {
 
     private var deletionIsAvailable: Bool {
         guard club.viewerMembership?.role == "owner" else { return false }
-        guard let actions = club.availableActions else { return true }
-        return actions.contains("delete") || actions.contains("delete_club")
+        guard club.availableActions != nil else { return true }
+        return club.can(.delete)
     }
 
     private var policySection: some View {
@@ -3703,8 +3703,8 @@ private struct ClubMemberRow: View {
     }
     private var hasActions: Bool {
         guard isManageable else { return false }
-        let actions = Set(membership.availableActions ?? [])
-        return !actions.isDisjoint(with: ["promote", "demote", "block", "unblock", "remove"])
+        let actions = Set(membership.typedAvailableActions)
+        return !actions.isDisjoint(with: [.promote, .demote, .block, .unblock, .remove])
     }
 
     var body: some View {
@@ -3771,23 +3771,12 @@ private struct ClubMemberActionsSheet: View {
     @State private var confirmation: ClubMemberConfirmSheet.Action?
     @State private var errorMessage: String?
 
-    private enum MemberAction: String, CaseIterable, Identifiable {
-        case promote
-        case demote
-        case unblock
-        case block
-
-        var id: String { rawValue }
-    }
-
     private var memberName: String {
         membership.user?.name ?? copy.clubMemberFallback
     }
 
-    private var availableMemberActions: [MemberAction] {
-        MemberAction.allCases.filter { action in
-            membership.availableActions?.contains(action.rawValue) == true
-        }
+    private var availableMemberActions: [MembershipAction] {
+        [.promote, .demote, .unblock, .block].filter { membership.can($0) }
     }
 
     var body: some View {
@@ -3812,7 +3801,7 @@ private struct ClubMemberActionsSheet: View {
                 if !availableMemberActions.isEmpty {
                     BookclubCard(padding: 0) {
                         VStack(spacing: 0) {
-                            ForEach(Array(availableMemberActions.enumerated()), id: \.element.id) { index, action in
+                            ForEach(Array(availableMemberActions.enumerated()), id: \.element) { index, action in
                                 memberActionRow(action)
 
                                 if index < availableMemberActions.count - 1 {
@@ -3823,7 +3812,7 @@ private struct ClubMemberActionsSheet: View {
                     }
                 }
 
-                if membership.availableActions?.contains("remove") == true {
+                if membership.can(.remove) {
                     Button {
                         confirmation = .remove
                     } label: {
@@ -3857,7 +3846,7 @@ private struct ClubMemberActionsSheet: View {
         }
     }
 
-    private func memberActionRow(_ action: MemberAction) -> some View {
+    private func memberActionRow(_ action: MembershipAction) -> some View {
         ClubMemberActionRow(
             title: title(for: action),
             systemImage: systemImage(for: action),
@@ -3873,34 +3862,39 @@ private struct ClubMemberActionsSheet: View {
                 Task { await unblock() }
             case .block:
                 confirmation = .block
+            case .remove, .transferOwnership, .leaveClub, .unknown:
+                break
             }
         }
         .disabled(isSaving)
     }
 
-    private func title(for action: MemberAction) -> String {
+    private func title(for action: MembershipAction) -> String {
         switch action {
         case .promote: copy.clubPromoteMember
         case .demote: copy.clubDemoteMember
         case .unblock: copy.clubUnblockMember
         case .block: copy.clubBlockMember
+        case .remove, .transferOwnership, .leaveClub, .unknown: copy.clubMemberActions
         }
     }
 
-    private func systemImage(for action: MemberAction) -> String {
+    private func systemImage(for action: MembershipAction) -> String {
         switch action {
         case .promote: "arrow.up.circle"
         case .demote: "arrow.down.circle"
         case .unblock: "lock.open"
         case .block: "nosign"
+        case .remove, .transferOwnership, .leaveClub, .unknown: "ellipsis.circle"
         }
     }
 
-    private func tint(for action: MemberAction) -> Color {
+    private func tint(for action: MembershipAction) -> Color {
         switch action {
         case .promote, .unblock: BookclubColor.primary
         case .demote: BookclubColor.onSurfaceVariant
         case .block: BookclubColor.error
+        case .remove, .transferOwnership, .leaveClub, .unknown: BookclubColor.onSurfaceVariant
         }
     }
 
