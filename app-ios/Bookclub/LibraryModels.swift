@@ -211,6 +211,13 @@ enum LibraryFilter: String, CaseIterable, Hashable, Identifiable, Sendable {
 @MainActor
 @Observable
 final class LibraryStore {
+    private struct AcceptedClubOverlay {
+        let summary: ClubSummary
+        /// A clubs response that started before the acceptance cannot retire this
+        /// overlay, even when that stale response happens to contain the club.
+        let minimumReconcileGeneration: UInt64
+    }
+
     var books: [LibraryBook] = []
     var clubs: [ClubSummary] = []
     var isLoading = false
@@ -222,6 +229,21 @@ final class LibraryStore {
     private var hasLoaded = false
     /// Held so two screens asking at once share one load instead of each starting their own.
     private var loadTask: Task<Void, Never>?
+    /// Every full or club-only reload receives a monotonically increasing generation
+    /// before its first suspension. The same generation fences the list, load phase,
+    /// failure flag, loading flag, and detail snapshots. A response from an older
+    /// request is never allowed to publish any part of its result.
+    private var reloadGeneration: UInt64 = 0
+    /// IDs removed by leave/delete. The value is the generation at which the removal
+    /// happened; only a later, applicable list response that omits the ID may retire
+    /// the tombstone. An explicit rejoin is the other permitted retirement path.
+    private var clubRemovalTombstones: [String: UInt64] = [:]
+    /// An accepted Club response is stronger than an eventually consistent list. Keep it
+    /// until a later list response contains that same ID, then let the list projection win.
+    private var acceptedClubOverlays: [String: AcceptedClubOverlay] = [:]
+    /// Dictionary iteration is not an ordering contract. This keeps accepted overlays in
+    /// the same newest-first order in which they were published.
+    private var acceptedClubOverlayOrder: [String] = []
 
     /// True until the first load lands. `isLoading` alone cannot drive a skeleton: `.task`
     /// runs *after* the first render, so a screen keyed on it paints one frame of "you have
@@ -314,27 +336,101 @@ final class LibraryStore {
 
     func reload() async {
         guard let service else { return }
+        let generation = beginReload()
         isLoading = true
-
-        do {
-            // Three independent reads — none waits on another. The clubs call used to start
-            // only after both book GETs had landed, which put its own fan-out entirely
-            // behind them instead of alongside.
-            async let userBooks = service.listUserBooks()
-            async let records = service.listReadingRecords()
-            async let clubSummaries = clubService?.listClubSummaries()
-
-            books = Self.join(userBooks: try await userBooks, records: try await records)
-            clubs = try await clubSummaries ?? []
-            loadFailed = false
-            hasLoaded = true
-        } catch is CancellationError {
-            // Leaving the screen is not a failure.
-        } catch {
-            loadFailed = true
+        defer {
+            // An older reload must not turn off the spinner for a newer reload that is
+            // still in flight. The newest generation owns all terminal phase updates.
+            if generation == reloadGeneration {
+                isLoading = false
+            }
         }
 
-        isLoading = false
+        // Start the three domains together, then observe each one independently. A bad
+        // book/read response must not prevent a successful club response from becoming
+        // visible, especially immediately after accepting an invitation.
+        async let userBooks = service.listUserBooks()
+        async let records = service.listReadingRecords()
+        async let clubSummaries = clubService?.fetchClubSummaries()
+
+        var loadedUserBooks: [APIUserBook]?
+        var loadedRecords: [APIReadingRecord]?
+        var loadedClubFetch: ClubSummaryFetch?
+        var didFail = false
+        var wasCancelled = false
+
+        do {
+            loadedUserBooks = try await userBooks
+        } catch is CancellationError {
+            wasCancelled = true
+        } catch {
+            didFail = true
+        }
+
+        do {
+            loadedRecords = try await records
+        } catch is CancellationError {
+            wasCancelled = true
+        } catch {
+            didFail = true
+        }
+
+        do {
+            loadedClubFetch = try await clubSummaries
+        } catch is CancellationError {
+            wasCancelled = true
+        } catch {
+            didFail = true
+        }
+
+        guard !wasCancelled, generation == reloadGeneration else { return }
+
+        if let loadedUserBooks, let loadedRecords {
+            books = Self.join(userBooks: loadedUserBooks, records: loadedRecords)
+        }
+        if let loadedClubFetch {
+            applyClubSnapshot(
+                loadedClubFetch.summaries,
+                snapshots: loadedClubFetch.snapshots,
+                generation: generation
+            )
+        }
+        // These flags are terminal state for this reload, so they are published only
+        // after the generation guard above. An old success/error cannot restore an old
+        // phase while a newer request is in flight.
+        loadFailed = didFail
+        hasLoaded = !didFail
+    }
+
+    /// Refreshes only the club domain. A failed reconciliation deliberately leaves the
+    /// current list untouched: an accepted Club response is authoritative and must stay
+    /// visible even when the follow-up list request cannot reach the server.
+    @discardableResult
+    func reloadClubs() async -> Bool {
+        guard let clubService else { return false }
+        let generation = beginReload()
+        isLoading = true
+        defer {
+            if generation == reloadGeneration {
+                isLoading = false
+            }
+        }
+
+        do {
+            let loaded = try await clubService.fetchClubSummaries()
+            if generation == reloadGeneration {
+                applyClubSnapshot(
+                    loaded.summaries,
+                    snapshots: loaded.snapshots,
+                    generation: generation
+                )
+            }
+            return true
+        } catch is CancellationError {
+            return false
+        } catch {
+            return false
+        }
     }
 
     /// The newest record drives the current card; older records remain available for the
@@ -449,15 +545,132 @@ final class LibraryStore {
     }
 
     @discardableResult
-    func acceptClubInvitation(token: String) async throws -> APIClubMembership {
+    func acceptClubInvitation(
+        token: String,
+        clientMutationID: String? = nil
+    ) async throws -> APIClub {
         guard let clubService else { throw ClubServiceError.unavailable }
-        let membership = try await clubService.acceptInvitation(token: token)
-        await reload()
-        return membership
+        let club = try await clubService.acceptInvitation(
+            token: token,
+            clientMutationID: clientMutationID
+        )
+        // Transport is deliberately pure with respect to the store. The invitation gate
+        // must first prove that this response still belongs to the current intent before
+        // publishing it locally.
+        return club
+    }
+
+    /// Publishes the Club returned by an accepted invitation before any follow-up GET.
+    /// List-only fields are preserved when this is a replay of an already visible Club;
+    /// a new membership starts with the one member we know exists (the accepting user).
+    func upsertAcceptedClub(_ club: APIClub) {
+        // A successful explicit rejoin is the one response that is allowed to retire a
+        // removal tombstone immediately. Old list responses remain fenced by the
+        // accepted overlay until a later generation reconciles them.
+        clubRemovalTombstones.removeValue(forKey: club.id)
+        clubService?.allowSnapshot(for: club.id)
+        let existing = clubs.first { $0.id == club.id }
+        let summary = ClubSummary(
+            apiClub: club,
+            memberCount: existing?.memberCount ?? 1,
+            reading: existing?.reading,
+            bookCount: existing?.bookCount ?? 0
+        )
+
+        acceptedClubOverlays[club.id] = AcceptedClubOverlay(
+            summary: summary,
+            // The next list generation is the first response allowed to retire this
+            // acceptance. Any request already in flight began before the acceptance.
+            minimumReconcileGeneration: reloadGeneration &+ 1
+        )
+        acceptedClubOverlayOrder.removeAll { $0 == club.id }
+        acceptedClubOverlayOrder.insert(club.id, at: 0)
+
+        if let index = clubs.firstIndex(where: { $0.id == club.id }) {
+            clubs[index] = summary
+        } else {
+            clubs.insert(summary, at: 0)
+        }
     }
 
     func removeClub(id: String) {
+        let removalGeneration = beginReload()
+        clubRemovalTombstones[id] = removalGeneration
+        // Any reload that was in flight now belongs to an older generation and can no
+        // longer publish a terminal loading state. The removal itself is the terminal
+        // state for the invalidated request.
+        isLoading = false
+        acceptedClubOverlays.removeValue(forKey: id)
+        acceptedClubOverlayOrder.removeAll { $0 == id }
         clubs.removeAll { $0.id == id }
+        clubService?.forgetSnapshot(for: id)
+    }
+
+    private func beginReload() -> UInt64 {
+        reloadGeneration &+= 1
+        return reloadGeneration
+    }
+
+    /// Publishes one successful club-list response. A response from an older request is
+    /// ignored entirely, so it cannot erase a newer list or an accepted overlay.
+    private func applyClubSnapshot(
+        _ fetched: [ClubSummary],
+        snapshots: [String: ClubSnapshot] = [:],
+        generation: UInt64
+    ) {
+        guard generation == reloadGeneration else { return }
+
+        var summaries: [ClubSummary] = []
+        var seenIDs = Set<String>()
+        for summary in fetched where seenIDs.insert(summary.id).inserted {
+            // A removed club stays absent even when the first eventually-consistent
+            // response after removal still contains it. The tombstone is retired only
+            // by a later response that confirms absence, not by this filtered result.
+            if clubRemovalTombstones[summary.id] != nil { continue }
+            summaries.append(summary)
+        }
+
+        let fetchedIDs = Set(fetched.map(\.id))
+        let retiredTombstoneIDs = clubRemovalTombstones.compactMap { id, removalGeneration in
+            if generation > removalGeneration, !fetchedIDs.contains(id) {
+                // This response was initiated after the removal and confirms that the
+                // server no longer returns the club. It is now safe to forget the tombstone.
+                return id
+            }
+            return nil
+        }
+        for id in retiredTombstoneIDs {
+            clubRemovalTombstones.removeValue(forKey: id)
+        }
+
+        var overlaysMissingFromFetch: [ClubSummary] = []
+        let overlayIDs = acceptedClubOverlayOrder
+        for id in overlayIDs {
+            guard let overlay = acceptedClubOverlays[id] else { continue }
+
+            if let index = summaries.firstIndex(where: { $0.id == id }) {
+                if generation >= overlay.minimumReconcileGeneration {
+                    // This is a later, applicable response. The server projection now
+                    // contains the accepted club, so the local overlay can retire.
+                    acceptedClubOverlays.removeValue(forKey: id)
+                    acceptedClubOverlayOrder.removeAll { $0 == id }
+                } else {
+                    // The response began before acceptance. It cannot be trusted to
+                    // replace the authoritative acceptance, even though it contains X.
+                    summaries[index] = overlay.summary
+                }
+            } else {
+                // Eventual consistency: retain X exactly once while the list catches up.
+                overlaysMissingFromFetch.append(overlay.summary)
+            }
+        }
+
+        // Accepted overlays are newest-first and remain at the front when the list does
+        // not contain them yet. Fetched summaries retain their server ordering.
+        clubs = overlaysMissingFromFetch + summaries
+        // This is deliberately after the generation and tombstone checks. An old list
+        // cannot repopulate ClubService's detail cache after leave/delete.
+        clubService?.storeSnapshots(snapshots)
     }
 
     @discardableResult

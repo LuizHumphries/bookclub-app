@@ -3,14 +3,21 @@ import UIKit
 import XCTest
 @testable import Bookclub
 
+private func validInvitationToken(_ suffix: String = "fixture") -> String {
+    let prefixLength = max(0, InvitationTokenPolicy.minimumLength - suffix.count)
+    return String(repeating: "a", count: prefixLength) + suffix
+}
+
 @MainActor
 final class BookclubTests: XCTestCase {
     func testConfigurationReadsAPIBaseURL() throws {
         let configuration = try AppConfiguration(infoDictionary: [
-            "API_BASE_URL": "https://example.com"
+            "API_BASE_URL": "https://api.example.com",
+            "APP_LINK_BASE_URL": "https://links.example.com"
         ])
 
-        XCTAssertEqual(configuration.apiBaseURL.absoluteString, "https://example.com")
+        XCTAssertEqual(configuration.apiBaseURL.absoluteString, "https://api.example.com")
+        XCTAssertEqual(configuration.appLinkBaseURL.absoluteString, "https://links.example.com")
     }
 
     func testConfigurationRejectsMissingAPIBaseURL() {
@@ -21,13 +28,108 @@ final class BookclubTests: XCTestCase {
 
     func testConfigurationRejectsNonHTTPURL() {
         XCTAssertThrowsError(try AppConfiguration(infoDictionary: [
-            "API_BASE_URL": "ftp://example.com"
+            "API_BASE_URL": "ftp://example.com",
+            "APP_LINK_BASE_URL": "https://links.example.com"
         ])) { error in
             XCTAssertEqual(
                 error as? AppConfigurationError,
                 .invalidAPIBaseURL("ftp://example.com")
             )
         }
+    }
+
+    func testConfigurationRejectsMissingAppLinkBaseURL() {
+        XCTAssertThrowsError(try AppConfiguration(infoDictionary: [
+            "API_BASE_URL": "https://api.example.com"
+        ])) { error in
+            XCTAssertEqual(error as? AppConfigurationError, .missingAppLinkBaseURL)
+        }
+    }
+
+    func testConfigurationRejectsUntrustedAppLinkBaseURL() {
+        for value in [
+            "http://links.example.com",
+            "https:///invite",
+            "https://user:password@links.example.com",
+            "https://links.example.com/invite?token=secret",
+            "https://links.example.com/#fragment"
+        ] {
+            XCTAssertThrowsError(try AppConfiguration(infoDictionary: [
+                "API_BASE_URL": "https://api.example.com",
+                "APP_LINK_BASE_URL": value
+            ])) { error in
+                XCTAssertEqual(error as? AppConfigurationError, .invalidAppLinkBaseURL(value))
+            }
+        }
+    }
+
+    func testConfigurationAllowsAnAppLinkBasePathWhileTrustingItsAuthority() throws {
+        let configuration = try AppConfiguration(infoDictionary: [
+            "API_BASE_URL": "https://api.example.com",
+            "APP_LINK_BASE_URL": "https://links.example.com/auth"
+        ])
+
+        XCTAssertEqual(configuration.appLinkBaseURL.absoluteString, "https://links.example.com/auth")
+        XCTAssertEqual(
+            AppDeepLink(
+                url: URL(string: "https://links.example.com/invite?token=invite-token-aaaaaaaaaaaaaaaaaaaa")!,
+                allowedHTTPSBaseURL: configuration.appLinkBaseURL
+            ),
+            .clubInvitation(token: "invite-token-aaaaaaaaaaaaaaaaaaaa")
+        )
+    }
+
+    func testInvitationIssueCapabilityAllowsActiveOwnerWhenMembershipIsFull() {
+        let club = makeTestClub(
+            viewerMembership: makeTestMembership(role: "owner"),
+            availableActions: []
+        )
+        let fullPolicy = ClubMembershipPolicy(maxMembershipsPerClub: 5, totalMemberships: 5)
+        let snapshot = ClubSnapshot(
+            club: club,
+            memberships: [makeTestMembership(role: "owner")],
+            membershipPolicy: fullPolicy,
+            books: [],
+            readings: []
+        )
+
+        XCTAssertTrue(ClubAccess.canIssueInvitation(club: snapshot.club))
+    }
+
+    func testInvitationIssueCapabilityAllowsActiveAdminWithoutMembershipPolicy() {
+        let club = makeTestClub(viewerMembership: makeTestMembership(role: "admin"))
+
+        XCTAssertTrue(ClubAccess.canIssueInvitation(club: club))
+    }
+
+    func testInvitationIssueCapabilityRequiresActiveOwnerOrAdminInOpenClub() {
+        let member = makeTestMembership(role: "member")
+
+        XCTAssertFalse(
+            ClubAccess.canIssueInvitation(
+                club: makeTestClub(viewerMembership: member)
+            )
+        )
+        XCTAssertFalse(
+            ClubAccess.canIssueInvitation(
+                club: makeTestClub(viewerMembership: makeTestMembership(role: "owner", state: "blocked"))
+            )
+        )
+        XCTAssertFalse(
+            ClubAccess.canIssueInvitation(
+                club: makeTestClub(viewerMembership: makeTestMembership(role: "admin", state: "inactive"))
+            )
+        )
+        XCTAssertFalse(
+            ClubAccess.canIssueInvitation(
+                club: makeTestClub(state: .closed, viewerMembership: makeTestMembership(role: "owner"))
+            )
+        )
+    }
+
+    func testInvitationIssueCapabilityFailsClosedWithoutViewerMembership() {
+        XCTAssertFalse(ClubAccess.canIssueInvitation(club: makeTestClub()))
+        XCTAssertFalse(ClubAccess.canIssueInvitation(club: nil))
     }
 
     func testBookSearchDescriptionRemovesHTMLMarkup() {
@@ -207,7 +309,8 @@ final class BookclubTests: XCTestCase {
         let tokenStore = InMemoryTokenStore()
         try tokenStore.save("session-token-1")
         let configuration = try AppConfiguration(infoDictionary: [
-            "API_BASE_URL": "https://bookclub-api-staging.vercel.app"
+            "API_BASE_URL": "https://bookclub-api-staging.vercel.app",
+            "APP_LINK_BASE_URL": "https://bookclub-api-staging.vercel.app"
         ])
         let sessionConfiguration = URLSessionConfiguration.ephemeral
         sessionConfiguration.protocolClasses = [MockURLProtocol.self]
@@ -250,6 +353,527 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(store.preferredLibraryFilter, .reading)
     }
 
+    func testAcceptedClubRemainsVisibleAndRoutesWhenUnrelatedReloadsFail() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-accepted-club")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        let store = LibraryStore(
+            service: UserBookService(client: authService.apiClient),
+            clubService: ClubService(client: authService.apiClient)
+        )
+        let coordinator = AppLinkCoordinator()
+        let token = validInvitationToken("accepted-club")
+        let acceptedClub = Self.clubResponseJSON(id: "club-accepted")
+        var navigation = AppShellNavigationState()
+
+        MockURLProtocol.requestHandler = { request in
+            switch request.url?.path {
+            case "/v1/club-invitations/\(token)/accept":
+                return (
+                    try Self.emptyResponse(for: request, status: 200),
+                    acceptedClub
+                )
+            case "/v1/clubs", "/v1/user-books", "/v1/reading-records":
+                throw URLError(.notConnectedToInternet)
+            default:
+                XCTFail("Unexpected request: \(request.url?.path ?? "missing path")")
+                throw URLError(.badURL)
+            }
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        coordinator.stageInvitation(token: token)
+        let intentID = try XCTUnwrap(coordinator.pendingInvitationIntentID)
+        XCTAssertTrue(
+            coordinator.acceptCurrentInvitation(
+                expectedIntentID: intentID,
+                accept: { token, mutationID in
+                    try await store.acceptClubInvitation(
+                        token: token,
+                        clientMutationID: mutationID
+                    )
+                },
+                reload: {
+                    _ = await store.reloadClubs()
+                },
+                onRequiresAuthentication: {
+                    XCTFail("This fixture has an authenticated session")
+                },
+                onAccepted: { club in
+                    navigation.navigate(.club(club.id))
+                },
+                upsertAcceptedClub: { club in
+                    store.upsertAcceptedClub(club)
+                }
+            )
+        )
+
+        await waitForAcceptanceToSettle(coordinator)
+
+        XCTAssertEqual(store.clubs.map(\.id), ["club-accepted"])
+        XCTAssertEqual(navigation.selectedTab, .clubs)
+        XCTAssertEqual(navigation.path, [.club("club-accepted")])
+        XCTAssertNil(coordinator.pendingInvitationToken)
+
+        // The global reload observes all three failures, but its independent-domain
+        // policy must preserve the authoritative Club already published by acceptance.
+        await store.reload()
+        XCTAssertEqual(store.clubs.map(\.id), ["club-accepted"])
+        XCTAssertTrue(store.loadFailed)
+    }
+
+    func testObsoleteAcceptanceResponseCannotPublishIntoReplacementIntent() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-obsolete-accept")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        let store = LibraryStore(clubService: ClubService(client: authService.apiClient))
+        let coordinator = AppLinkCoordinator()
+        let firstToken = validInvitationToken("obsolete-first")
+        let secondToken = validInvitationToken("obsolete-second")
+        let firstResponseStarted = expectation(description: "first accept response held")
+        let firstResponseGate = InvitationAcceptanceGate()
+        var routedClubIDs: [String] = []
+
+        MockURLProtocol.asyncRequestHandler = { request in
+            let path = request.url?.path ?? ""
+            if path == "/v1/club-invitations/\(firstToken)/accept" {
+                firstResponseStarted.fulfill()
+                await firstResponseGate.wait()
+                return (try Self.emptyResponse(for: request, status: 200), Self.clubResponseJSON(id: "club-first"))
+            }
+            if path == "/v1/club-invitations/\(secondToken)/accept" {
+                return (try Self.emptyResponse(for: request, status: 200), Self.clubResponseJSON(id: "club-second"))
+            }
+            XCTFail("Unexpected request: \(path)")
+            throw URLError(.badURL)
+        }
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        coordinator.stageInvitation(token: firstToken)
+        let firstIntentID = try XCTUnwrap(coordinator.pendingInvitationIntentID)
+        XCTAssertTrue(
+            coordinator.acceptCurrentInvitation(
+                expectedIntentID: firstIntentID,
+                accept: { token, mutationID in
+                    try await store.acceptClubInvitation(token: token, clientMutationID: mutationID)
+                },
+                reload: {},
+                onRequiresAuthentication: { XCTFail("The authenticated fixture must not hand off") },
+                onAccepted: { routedClubIDs.append($0.id) },
+                upsertAcceptedClub: { store.upsertAcceptedClub($0) }
+            )
+        )
+        await fulfillment(of: [firstResponseStarted], timeout: 1)
+
+        coordinator.stageInvitation(token: secondToken)
+        let secondIntentID = try XCTUnwrap(coordinator.pendingInvitationIntentID)
+        await firstResponseGate.open()
+        await waitForAcceptanceToSettle(coordinator)
+
+        // A's 200 arrived after B replaced it. A pure transport cannot publish A, reload,
+        // clear B, report an error, or route to A.
+        XCTAssertEqual(store.clubs.map(\.id), [])
+        XCTAssertEqual(coordinator.pendingInvitationToken, secondToken)
+        XCTAssertEqual(coordinator.pendingInvitationIntentID, secondIntentID)
+        XCTAssertEqual(coordinator.acceptanceState, .pending)
+        XCTAssertNil(coordinator.invitationFailure)
+        XCTAssertEqual(routedClubIDs, [])
+
+        XCTAssertTrue(
+            coordinator.acceptCurrentInvitation(
+                expectedIntentID: secondIntentID,
+                accept: { token, mutationID in
+                    try await store.acceptClubInvitation(token: token, clientMutationID: mutationID)
+                },
+                reload: {},
+                onRequiresAuthentication: { XCTFail("The authenticated fixture must not hand off") },
+                onAccepted: { routedClubIDs.append($0.id) },
+                upsertAcceptedClub: { store.upsertAcceptedClub($0) }
+            )
+        )
+        await waitForAcceptanceToSettle(coordinator)
+
+        XCTAssertEqual(store.clubs.map(\.id), ["club-second"])
+        XCTAssertEqual(routedClubIDs, ["club-second"])
+        XCTAssertNil(coordinator.pendingInvitationToken)
+    }
+
+    func testReloadGenerationFencesOldSuccessWhileNewReloadIsLoading() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-reload-success-fence")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        let clubService = ClubService(client: authService.apiClient)
+        let store = LibraryStore(
+            service: UserBookService(client: authService.apiClient),
+            clubService: clubService
+        )
+        let oldStarted = expectation(description: "old reload started")
+        let newStarted = expectation(description: "new reload started")
+        let oldGate = InvitationAcceptanceGate()
+        let newGate = InvitationAcceptanceGate()
+        let requestCounter = RequestCounter()
+
+        MockURLProtocol.asyncRequestHandler = { request in
+            switch request.url?.path {
+            case "/v1/clubs":
+                let requestNumber = await requestCounter.next()
+
+                if requestNumber == 1 {
+                    oldStarted.fulfill()
+                    await oldGate.wait()
+                    let club = Self.clubResponseJSON(id: "club-old-z")
+                    return (
+                        try Self.emptyResponse(for: request, status: 200),
+                        Data("[\(String(decoding: club, as: UTF8.self))]".utf8)
+                    )
+                }
+
+                newStarted.fulfill()
+                await newGate.wait()
+                let club = Self.clubResponseJSON(id: "club-new-y")
+                return (
+                    try Self.emptyResponse(for: request, status: 200),
+                    Data("[\(String(decoding: club, as: UTF8.self))]".utf8)
+                )
+            case "/v1/user-books", "/v1/reading-records":
+                return (
+                    try Self.emptyResponse(for: request, status: 200),
+                    Data(#"{"items":[],"page":1,"hasNextPage":false}"#.utf8)
+                )
+            default:
+                return (try Self.emptyResponse(for: request, status: 500), Data())
+            }
+        }
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        let oldReload = Task { await store.reload() }
+        await fulfillment(of: [oldStarted], timeout: 1)
+        let newReload = Task { await store.reload() }
+        await fulfillment(of: [newStarted], timeout: 1)
+
+        // Z is the old response. It finishes first, but must not publish clubs, flags,
+        // or turn off the loading state owned by Y.
+        await oldGate.open()
+        await oldReload.value
+        XCTAssertTrue(store.isLoading)
+        XCTAssertEqual(store.clubs.map(\.id), [])
+        XCTAssertFalse(store.loadFailed)
+
+        await newGate.open()
+        await newReload.value
+        XCTAssertFalse(store.isLoading)
+        XCTAssertFalse(store.loadFailed)
+        XCTAssertEqual(store.clubs.map(\.id), ["club-new-y"])
+        XCTAssertNil(clubService.snapshot(for: "club-old-z"))
+        XCTAssertNotNil(clubService.snapshot(for: "club-new-y"))
+    }
+
+    func testReloadGenerationFencesOldSuccessAfterNewError() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-reload-error-fence")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        let clubService = ClubService(client: authService.apiClient)
+        let store = LibraryStore(
+            service: UserBookService(client: authService.apiClient),
+            clubService: clubService
+        )
+        let oldStarted = expectation(description: "old reload started")
+        let newStarted = expectation(description: "new reload started")
+        let oldGate = InvitationAcceptanceGate()
+        let requestCounter = RequestCounter()
+
+        MockURLProtocol.asyncRequestHandler = { request in
+            switch request.url?.path {
+            case "/v1/clubs":
+                let requestNumber = await requestCounter.next()
+
+                if requestNumber == 1 {
+                    oldStarted.fulfill()
+                    await oldGate.wait()
+                    let club = Self.clubResponseJSON(id: "club-old-z")
+                    return (
+                        try Self.emptyResponse(for: request, status: 200),
+                        Data("[\(String(decoding: club, as: UTF8.self))]".utf8)
+                    )
+                }
+
+                newStarted.fulfill()
+                throw URLError(.notConnectedToInternet)
+            case "/v1/user-books", "/v1/reading-records":
+                return (
+                    try Self.emptyResponse(for: request, status: 200),
+                    Data(#"{"items":[],"page":1,"hasNextPage":false}"#.utf8)
+                )
+            default:
+                return (try Self.emptyResponse(for: request, status: 500), Data())
+            }
+        }
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        let oldReload = Task { await store.reload() }
+        await fulfillment(of: [oldStarted], timeout: 1)
+        let newReload = Task { await store.reload() }
+        await fulfillment(of: [newStarted], timeout: 1)
+
+        // The current generation fails first. Its error is visible and its terminal
+        // phase owns isLoading; the older success is released only afterwards.
+        await newReload.value
+        XCTAssertFalse(store.isLoading)
+        XCTAssertTrue(store.loadFailed)
+        XCTAssertEqual(store.clubs.map(\.id), [])
+        XCTAssertNil(clubService.snapshot(for: "club-old-z"))
+
+        await oldGate.open()
+        await oldReload.value
+        XCTAssertFalse(store.isLoading)
+        XCTAssertTrue(store.loadFailed)
+        XCTAssertEqual(store.clubs.map(\.id), [])
+        XCTAssertNil(clubService.snapshot(for: "club-old-z"))
+    }
+
+    func testAcceptedOverlaySurvivesFirstReconciliationAndRetiresOnLaterResponse() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-overlay-reconcile")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        let store = LibraryStore(clubService: ClubService(client: authService.apiClient))
+        let requestCounter = RequestCounter()
+
+        MockURLProtocol.asyncRequestHandler = { request in
+            guard request.url?.path == "/v1/clubs" else {
+                return (try Self.emptyResponse(for: request, status: 500), Data())
+            }
+
+            let requestNumber = await requestCounter.next()
+
+            if requestNumber == 1 {
+                // The accepted Club is not visible in the eventually-consistent list yet.
+                return (try Self.emptyResponse(for: request, status: 200), Data("[]".utf8))
+            }
+
+            let club = Self.clubResponseJSON(id: "club-overlay-x")
+            return (
+                try Self.emptyResponse(for: request, status: 200),
+                Data("[\(String(decoding: club, as: UTF8.self))]".utf8)
+            )
+        }
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        store.upsertAcceptedClub(makeTestClub(id: "club-overlay-x"))
+        _ = await store.reloadClubs()
+        XCTAssertEqual(store.clubs.map(\.id), ["club-overlay-x"])
+
+        _ = await store.reloadClubs()
+        XCTAssertEqual(store.clubs.map(\.id), ["club-overlay-x"])
+        XCTAssertEqual(store.clubs.filter { $0.id == "club-overlay-x" }.count, 1)
+        XCTAssertEqual(store.clubs.first?.memberCount, 0)
+    }
+
+    func testClubReloadGenerationAndAcceptedOverlaySurviveOutOfOrderEventuallyConsistentResponses() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-club-generation")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        let store = LibraryStore(clubService: ClubService(client: authService.apiClient))
+        let firstListStarted = expectation(description: "old clubs list started")
+        let firstListGate = InvitationAcceptanceGate()
+        let requestCounter = RequestCounter()
+
+        MockURLProtocol.asyncRequestHandler = { request in
+            let path = request.url?.path ?? ""
+            if path == "/v1/clubs" {
+                let requestNumber = await requestCounter.next()
+
+                switch requestNumber {
+                case 1:
+                    firstListStarted.fulfill()
+                    await firstListGate.wait()
+                    return (try Self.emptyResponse(for: request, status: 200), Data("[]".utf8))
+                case 2:
+                    // The newer response still reflects eventual consistency and does
+                    // not contain the just-accepted club.
+                    return (try Self.emptyResponse(for: request, status: 200), Data("[]".utf8))
+                default:
+                    let club = Self.clubResponseJSON(id: "club-overlay")
+                    return (try Self.emptyResponse(for: request, status: 200), Data("[\(String(decoding: club, as: UTF8.self))]".utf8))
+                }
+            }
+
+            // The summary endpoint tolerates an unavailable detail projection. This
+            // keeps the test focused on list-generation ordering while still exercising
+            // ClubService.listClubSummaries rather than mutating arrays in the test.
+            return (try Self.emptyResponse(for: request, status: 500), Data())
+        }
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        let oldReload = Task { await store.reloadClubs() }
+        await fulfillment(of: [firstListStarted], timeout: 1)
+
+        store.upsertAcceptedClub(makeTestClub(id: "club-overlay"))
+
+        let newReload = Task { await store.reloadClubs() }
+        let newReloadSucceeded = await newReload.value
+        XCTAssertTrue(newReloadSucceeded)
+        XCTAssertEqual(store.clubs.map(\.id), ["club-overlay"])
+
+        // The old response lands last and must be fenced out by the newer generation.
+        await firstListGate.open()
+        let oldReloadSucceeded = await oldReload.value
+        XCTAssertTrue(oldReloadSucceeded)
+        XCTAssertEqual(store.clubs.map(\.id), ["club-overlay"])
+
+        // A later response that actually contains X is now applicable: retire the
+        // overlay and keep exactly one server projection, not a duplicate.
+        let finalReloadSucceeded = await store.reloadClubs()
+        XCTAssertTrue(finalReloadSucceeded)
+        XCTAssertEqual(store.clubs.map(\.id), ["club-overlay"])
+        XCTAssertEqual(store.clubs.filter { $0.id == "club-overlay" }.count, 1)
+        XCTAssertEqual(store.clubs.first?.memberCount, 0)
+    }
+
+    func testGlobalReloadAppliesClubsWhenLibraryDomainFails() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-club-reload")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        let store = LibraryStore(
+            service: UserBookService(client: authService.apiClient),
+            clubService: ClubService(client: authService.apiClient)
+        )
+        let clubJSON = Self.clubResponseJSON(id: "club-independent")
+        let clubListJSON = Data(
+            "[\(String(decoding: clubJSON, as: UTF8.self))]".utf8
+        )
+
+        MockURLProtocol.requestHandler = { request in
+            switch request.url?.path {
+            case "/v1/clubs":
+                return (
+                    try Self.emptyResponse(for: request, status: 200),
+                    clubListJSON
+                )
+            case "/v1/clubs/club-independent/memberships":
+                return (
+                    try Self.emptyResponse(for: request, status: 200),
+                    Data(#"{"memberships":[]}"#.utf8)
+                )
+            case "/v1/clubs/club-independent/club-books":
+                return (
+                    try Self.emptyResponse(for: request, status: 200),
+                    Data(#"{"clubBooks":[]}"#.utf8)
+                )
+            case "/v1/clubs/club-independent/readings":
+                return (
+                    try Self.emptyResponse(for: request, status: 200),
+                    Data(#"{"readings":[]}"#.utf8)
+                )
+            case "/v1/user-books", "/v1/reading-records":
+                throw URLError(.notConnectedToInternet)
+            default:
+                XCTFail("Unexpected request: \(request.url?.path ?? "missing path")")
+                throw URLError(.badURL)
+            }
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        await store.reload()
+
+        XCTAssertEqual(store.clubs.map(\.id), ["club-independent"])
+        XCTAssertTrue(store.loadFailed)
+    }
+
+    func testRemovingClubTombstonesOldResponsesAndFiltersFirstPostRemovalSnapshot() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-removal-tombstone")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        let clubService = ClubService(client: authService.apiClient)
+        let store = LibraryStore(
+            clubService: clubService,
+            clubs: [ClubSummary(apiClub: makeTestClub(id: "club-x"))]
+        )
+        let oldStarted = expectation(description: "old club response started")
+        let oldGate = InvitationAcceptanceGate()
+        let requestCounter = RequestCounter()
+
+        MockURLProtocol.asyncRequestHandler = { request in
+            guard request.url?.path == "/v1/clubs" else {
+                return (try Self.emptyResponse(for: request, status: 500), Data())
+            }
+
+            let requestNumber = await requestCounter.next()
+
+            switch requestNumber {
+            case 1:
+                oldStarted.fulfill()
+                await oldGate.wait()
+                let club = Self.clubResponseJSON(id: "club-x")
+                return (
+                    try Self.emptyResponse(for: request, status: 200),
+                    Data("[\(String(decoding: club, as: UTF8.self))]".utf8)
+                )
+            case 2:
+                // The first response after removal is stale on the server. The local
+                // tombstone must filter X and remain active.
+                let club = Self.clubResponseJSON(id: "club-x")
+                return (
+                    try Self.emptyResponse(for: request, status: 200),
+                    Data("[\(String(decoding: club, as: UTF8.self))]".utf8)
+                )
+            default:
+                return (
+                    try Self.emptyResponse(for: request, status: 200),
+                    Data("[]".utf8)
+                )
+            }
+        }
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        let oldReload = Task { await store.reloadClubs() }
+        await fulfillment(of: [oldStarted], timeout: 1)
+        store.removeClub(id: "club-x")
+        XCTAssertEqual(store.clubs.map(\.id), [])
+
+        await oldGate.open()
+        _ = await oldReload.value
+        XCTAssertEqual(store.clubs.map(\.id), [])
+        XCTAssertNil(clubService.snapshot(for: "club-x"))
+
+        _ = await store.reloadClubs()
+        XCTAssertEqual(store.clubs.map(\.id), [])
+        XCTAssertNil(clubService.snapshot(for: "club-x"))
+        _ = await store.reloadClubs()
+        XCTAssertEqual(store.clubs.map(\.id), [])
+    }
+
+    func testExplicitRejoinRetiresRemovalTombstoneExactlyOnce() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-removal-rejoin")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        let store = LibraryStore(
+            clubService: ClubService(client: authService.apiClient),
+            clubs: [ClubSummary(apiClub: makeTestClub(id: "club-x"))]
+        )
+
+        MockURLProtocol.asyncRequestHandler = { request in
+            guard request.url?.path == "/v1/clubs" else {
+                return (try Self.emptyResponse(for: request, status: 500), Data())
+            }
+            let club = Self.clubResponseJSON(id: "club-x")
+            return (
+                try Self.emptyResponse(for: request, status: 200),
+                Data("[\(String(decoding: club, as: UTF8.self))]".utf8)
+            )
+        }
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        store.removeClub(id: "club-x")
+        _ = await store.reloadClubs()
+        XCTAssertEqual(store.clubs.map(\.id), [])
+
+        store.upsertAcceptedClub(makeTestClub(id: "club-x"))
+        XCTAssertEqual(store.clubs.map(\.id), ["club-x"])
+        _ = await store.reloadClubs()
+        XCTAssertEqual(store.clubs.map(\.id), ["club-x"])
+        XCTAssertEqual(store.clubs.filter { $0.id == "club-x" }.count, 1)
+    }
+
     func testClubReadingHistoryIsLimitedToOwnerAndAdmin() {
         XCTAssertTrue(ClubAccess.canViewReadingHistory(role: "owner"))
         XCTAssertTrue(ClubAccess.canViewReadingHistory(role: "admin"))
@@ -282,6 +906,12 @@ final class BookclubTests: XCTestCase {
         )
     }
 
+    private static func clubResponseJSON(id: String) -> Data {
+        Data("""
+        {"id":"\(id)","name":"Thursday readers","description":null,"image":null,"state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"eligible","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-\(id)","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[]}
+        """.utf8)
+    }
+
     func testProfileImageIsStoredSquareAndCanBeCleared() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
@@ -311,16 +941,862 @@ final class BookclubTests: XCTestCase {
         XCTAssertNotNil(reference.bookclubImage)
     }
 
-    func testAuthDeepLinkParsesVerificationAndPasswordResetLinks() {
+    func testAppDeepLinkAcceptsBothSupportedFamiliesAndAuthLinks() {
+        let linkBaseURL = URL(string: "https://links.example.com")!
+
         XCTAssertEqual(
-            AuthDeepLink(url: URL(string: "bookclub://auth/verify-email?token=verify-token")!),
+            AppDeepLink(
+                url: URL(string: "bookclub://auth/verify-email?token=verify-token")!,
+                allowedHTTPSBaseURL: linkBaseURL
+            ),
             .verifyEmail(token: "verify-token")
         )
         XCTAssertEqual(
-            AuthDeepLink(url: URL(string: "bookclub://auth/password-reset?token=reset-token")!),
+            AppDeepLink(
+                url: URL(string: "https://links.example.com/password-reset?token=reset-token")!,
+                allowedHTTPSBaseURL: linkBaseURL
+            ),
             .passwordReset(token: "reset-token")
         )
-        XCTAssertNil(AuthDeepLink(url: URL(string: "bookclub://auth/verify-email")!))
+        XCTAssertEqual(
+            AppDeepLink(
+                url: URL(string: "https://links.example.com/verify-email?token=verify-token")!,
+                allowedHTTPSBaseURL: linkBaseURL
+            ),
+            .verifyEmail(token: "verify-token")
+        )
+        XCTAssertEqual(
+            AppDeepLink(
+                url: URL(string: "https://links.example.com/auth/verify-email?token=verify-token")!,
+                allowedHTTPSBaseURL: linkBaseURL
+            ),
+            .verifyEmail(token: "verify-token")
+        )
+        XCTAssertEqual(
+            AppDeepLink(
+                url: URL(string: "bookclub://invite?token=invite-token-aaaaaaaaaaaaaaaaaaaa")!,
+                allowedHTTPSBaseURL: linkBaseURL
+            ),
+            .clubInvitation(token: "invite-token-aaaaaaaaaaaaaaaaaaaa")
+        )
+        XCTAssertNil(
+            AppDeepLink(
+                url: URL(string: "https://attacker.example/auth/verify-email?token=verify-token")!,
+                allowedHTTPSBaseURL: linkBaseURL
+            )
+        )
+    }
+
+    func testAppDeepLinkRejectsHostileInvitationLinksAndUnrelatedQueries() {
+        let linkBaseURL = URL(string: "https://trusted.example")!
+        let rejected = [
+            "http://trusted.example/invite?token=secret",
+            "ftp://trusted.example/invite?token=secret",
+            "bookclubx://invite?token=secret",
+            "https://evil.example/invite?token=secret",
+            "https://trusted.example/invite/extra?token=secret",
+            "https://trusted.example/invite?token=",
+            "https://trusted.example/invite?token=one&token=two",
+            "https://trusted.example/invite?token=secret&source=mail",
+            "https://trusted.example:8443/invite?token=secret",
+            "https://trusted.example/invite?source=mail&token=secret",
+            "https://trusted.example/invite?token=secret#fragment",
+            "bookclub://other?token=secret",
+            "bookclub://invite/path?token=secret",
+            "bookclub://invite:8443?token=secret",
+            "bookclub://invite?token=secret&source=mail",
+            "bookclub://invite?token=%20",
+            "https://trusted.example/invite?token=secret%2Fextra",
+            "bookclub://invite?token=secret%3Fextra"
+        ]
+
+        for rawURL in rejected {
+            XCTAssertNil(
+                AppDeepLink(
+                    url: URL(string: rawURL)!,
+                    allowedHTTPSBaseURL: linkBaseURL
+                )
+            )
+        }
+    }
+
+    func testAppDeepLinkMatchesConfiguredPortExactly() {
+        let configured = URL(string: "https://trusted.example:8443")!
+
+        XCTAssertEqual(
+            AppDeepLink(
+                url: URL(string: "https://trusted.example:8443/invite?token=invite-token-aaaaaaaaaaaaaaaaaaaa")!,
+                allowedHTTPSBaseURL: configured
+            ),
+            .clubInvitation(token: "invite-token-aaaaaaaaaaaaaaaaaaaa")
+        )
+        XCTAssertNil(
+            AppDeepLink(
+                url: URL(string: "https://trusted.example/invite?token=invite-token-aaaaaaaaaaaaaaaaaaaa")!,
+                allowedHTTPSBaseURL: configured
+            )
+        )
+    }
+
+    func testAppDeepLinkRejectsMissingToken() {
+        XCTAssertNil(
+            AppDeepLink(
+                url: URL(string: "bookclub://auth/verify-email")!,
+                allowedHTTPSBaseURL: URL(string: "https://trusted.example")!
+            )
+        )
+    }
+
+    func testInvitationFailureCopyUsesStableCodesAndBothLanguages() {
+        let english = BookclubCopy(language: .englishUS)
+        let portuguese = BookclubCopy(language: .portugueseBR)
+
+        XCTAssertEqual(
+            english.clubEnterFailed(code: "INVITATION_ALREADY_ACCEPTED"),
+            "This invite has already been used. Ask for a new one."
+        )
+        XCTAssertEqual(
+            english.clubEnterFailed(code: "MEMBERSHIP_ALREADY_EXISTS"),
+            "You are already in this club."
+        )
+        XCTAssertEqual(
+            english.clubEnterFailed(code: "UNAUTHORIZED_AFTER_HANDOFF"),
+            "We couldn't confirm your session. Close this invite and try again."
+        )
+        XCTAssertEqual(
+            portuguese.clubEnterFailed(code: "INVITATION_REVOKED"),
+            "Quem enviou revogou este convite. Peça um novo."
+        )
+        XCTAssertFalse(
+            english.clubEnterFailed(code: "UNKNOWN")
+                .contains("backend")
+        )
+        let connectivity = InvitationFailure(
+            code: nil,
+            category: .connectivity,
+            isTerminal: false
+        )
+        let unexpected = InvitationFailure(
+            code: nil,
+            category: .unexpectedResponse,
+            isTerminal: false
+        )
+        XCTAssertFalse(invitationFailureMessage(connectivity, copy: english).isEmpty)
+        XCTAssertFalse(invitationFailureMessage(unexpected, copy: portuguese).isEmpty)
+    }
+
+    func testPendingInvitationCoordinatorReplacesDeduplicatesAndClearsInMemory() {
+        let coordinator = AppLinkCoordinator()
+
+        coordinator.stageInvitation(token: validInvitationToken("first-token"))
+        XCTAssertEqual(coordinator.pendingInvitationToken, validInvitationToken("first-token"))
+        let firstIntentID = coordinator.pendingInvitationIntentID
+        XCTAssertNotNil(firstIntentID)
+
+        coordinator.stageInvitation(token: validInvitationToken("first-token"))
+        XCTAssertEqual(coordinator.pendingInvitationToken, validInvitationToken("first-token"))
+        XCTAssertEqual(coordinator.pendingInvitationIntentID, firstIntentID)
+
+        coordinator.stageInvitation(token: validInvitationToken("second-token"))
+        XCTAssertEqual(coordinator.pendingInvitationToken, validInvitationToken("second-token"))
+        XCTAssertNotEqual(coordinator.pendingInvitationIntentID, firstIntentID)
+
+        coordinator.explicitSignOut()
+        XCTAssertNil(coordinator.pendingInvitationToken)
+        XCTAssertNil(coordinator.pendingInvitationIntentID)
+
+        coordinator.stageInvitation(token: validInvitationToken("first-token"))
+        XCTAssertNotEqual(coordinator.pendingInvitationIntentID, firstIntentID)
+    }
+
+    func testPendingInvitationCoordinatorPreservesOnlyOneAuthenticationBoundary() {
+        let coordinator = AppLinkCoordinator()
+        coordinator.stageInvitation(token: validInvitationToken("pending-token"))
+        coordinator.preserveInvitationForAuthentication()
+
+        XCTAssertTrue(coordinator.sessionDidSignOut())
+        XCTAssertEqual(coordinator.pendingInvitationToken, validInvitationToken("pending-token"))
+        coordinator.sessionDidBecomeAuthenticated()
+        XCTAssertEqual(coordinator.pendingInvitationToken, validInvitationToken("pending-token"))
+
+        coordinator.explicitSignOut()
+        XCTAssertNil(coordinator.pendingInvitationToken)
+    }
+
+    func testInvitationSheetDismissClearsRetryableFailureButNotReplacement() async throws {
+        let coordinator = AppLinkCoordinator()
+        let token = validInvitationToken("dismiss-retry")
+        coordinator.stageInvitation(token: token)
+        let intentID = try XCTUnwrap(coordinator.pendingInvitationIntentID)
+
+        XCTAssertTrue(
+            coordinator.acceptCurrentInvitation(
+                expectedIntentID: intentID,
+                accept: { _, _ in
+                    throw APIClientError.transport(URLError(.timedOut))
+                },
+                reload: {},
+                onRequiresAuthentication: {},
+                onAccepted: { _ in XCTFail("A transport failure cannot accept") }
+            )
+        )
+        await waitForAcceptanceToSettle(coordinator)
+
+        XCTAssertEqual(coordinator.acceptanceState, .failed(code: nil, retryKeepsMutationID: true))
+        XCTAssertTrue(coordinator.handleInvitationSheetDismiss(expectedIntentID: intentID))
+        XCTAssertNil(coordinator.pendingInvitationToken)
+        XCTAssertFalse(coordinator.shouldPresentRootInvitation)
+
+        coordinator.stageInvitation(token: validInvitationToken("dismiss-a"))
+        let firstIntentID = try XCTUnwrap(coordinator.pendingInvitationIntentID)
+        coordinator.stageInvitation(token: validInvitationToken("dismiss-b"))
+        let secondIntentID = try XCTUnwrap(coordinator.pendingInvitationIntentID)
+
+        XCTAssertFalse(coordinator.handleInvitationSheetDismiss(expectedIntentID: firstIntentID))
+        XCTAssertEqual(coordinator.pendingInvitationIntentID, secondIntentID)
+        XCTAssertEqual(coordinator.pendingInvitationToken, validInvitationToken("dismiss-b"))
+    }
+
+    func testInvitationSheetDismissPreservesAuthenticationHandoffAndCancelStillClears() throws {
+        let coordinator = AppLinkCoordinator()
+        let token = validInvitationToken("dismiss-auth")
+        coordinator.stageInvitation(token: token)
+        let intentID = try XCTUnwrap(coordinator.pendingInvitationIntentID)
+
+        coordinator.preserveInvitationForAuthentication()
+        XCTAssertFalse(coordinator.handleInvitationSheetDismiss(expectedIntentID: intentID))
+        XCTAssertEqual(coordinator.pendingInvitationToken, token)
+        XCTAssertEqual(coordinator.acceptanceState, .awaitingAuthentication)
+
+        coordinator.sessionDidBecomeAuthenticated()
+        XCTAssertEqual(coordinator.acceptanceState, .pending)
+        XCTAssertTrue(coordinator.cancelInvitation())
+        XCTAssertNil(coordinator.pendingInvitationToken)
+    }
+
+    func testInvitationAcceptanceCoordinatorSerializesRequestsAndDropsStaleCallbacks() async throws {
+        let coordinator = AppLinkCoordinator()
+        let firstToken = validInvitationToken("first")
+        let secondToken = validInvitationToken("second")
+        coordinator.stageInvitation(token: firstToken)
+        let firstIntentID = try XCTUnwrap(coordinator.pendingInvitationIntentID)
+        let firstRequestStarted = expectation(description: "first accept started")
+        let firstRequestGate = InvitationAcceptanceGate()
+        var requestedTokens: [String] = []
+        var acceptedClubIDs: [String] = []
+        var authenticationHandoffs = 0
+        var reloadCount = 0
+
+        let accept: (String, String) async throws -> APIClub = { token, _ in
+            requestedTokens.append(token)
+            if token == firstToken {
+                firstRequestStarted.fulfill()
+                await firstRequestGate.wait()
+                throw APIClientError.http(
+                    status: 401,
+                    code: APIErrorCode(rawValue: "UNAUTHORIZED"),
+                    message: "expired"
+                )
+            }
+            return self.makeTestClub(id: "club-second")
+        }
+
+        XCTAssertTrue(
+            coordinator.acceptCurrentInvitation(
+                expectedIntentID: firstIntentID,
+                accept: accept,
+                reload: { reloadCount += 1 },
+                onRequiresAuthentication: { authenticationHandoffs += 1 },
+                onAccepted: { acceptedClubIDs.append($0.id) }
+            )
+        )
+        await fulfillment(of: [firstRequestStarted], timeout: 1)
+
+        coordinator.stageInvitation(token: secondToken)
+        let secondIntentID = try XCTUnwrap(coordinator.pendingInvitationIntentID)
+        XCTAssertNotEqual(firstIntentID, secondIntentID)
+        XCTAssertFalse(
+            coordinator.acceptCurrentInvitation(
+                expectedIntentID: secondIntentID,
+                accept: accept,
+                reload: { reloadCount += 1 },
+                onRequiresAuthentication: { authenticationHandoffs += 1 },
+                onAccepted: { acceptedClubIDs.append($0.id) }
+            )
+        )
+
+        await firstRequestGate.open()
+        await waitForAcceptanceToSettle(coordinator)
+
+        // A's 401 was stale: it did not expire the session, report an error on B, or
+        // route to a club. B is still the one pending action and the gate is free.
+        XCTAssertEqual(authenticationHandoffs, 0)
+        XCTAssertEqual(acceptedClubIDs, [])
+        XCTAssertEqual(reloadCount, 0)
+        XCTAssertEqual(coordinator.pendingInvitationToken, secondToken)
+        XCTAssertEqual(coordinator.acceptanceState, .pending)
+        XCTAssertEqual(coordinator.maxConcurrentAccepts, 1)
+
+        let secondAccepted = expectation(description: "second accept routed")
+        XCTAssertTrue(
+            coordinator.acceptCurrentInvitation(
+                expectedIntentID: secondIntentID,
+                accept: accept,
+                reload: { reloadCount += 1 },
+                onRequiresAuthentication: { authenticationHandoffs += 1 },
+                onAccepted: {
+                    acceptedClubIDs.append($0.id)
+                    secondAccepted.fulfill()
+                }
+            )
+        )
+        await fulfillment(of: [secondAccepted], timeout: 1)
+        await waitForAcceptanceToSettle(coordinator)
+
+        XCTAssertEqual(requestedTokens, [firstToken, secondToken])
+        XCTAssertEqual(acceptedClubIDs, ["club-second"])
+        XCTAssertEqual(reloadCount, 1)
+        XCTAssertNil(coordinator.pendingInvitationToken)
+        XCTAssertEqual(coordinator.activeAcceptCount, 0)
+    }
+
+    func testInvitationAcceptanceUsesOneAuthenticationHandoffAndKeepsIntentOwnership() async throws {
+        let coordinator = AppLinkCoordinator()
+        let authToken = validInvitationToken("auth-required")
+        coordinator.stageInvitation(token: authToken)
+        let intentID = try XCTUnwrap(coordinator.pendingInvitationIntentID)
+        var mutationIDs: [String] = []
+        var handoffs = 0
+
+        let unauthorized: (String, String) async throws -> APIClub = { _, mutationID in
+            mutationIDs.append(mutationID)
+            throw APIClientError.http(
+                status: 401,
+                code: APIErrorCode(rawValue: "UNAUTHORIZED"),
+                message: "expired"
+            )
+        }
+
+        XCTAssertTrue(
+            coordinator.acceptCurrentInvitation(
+                expectedIntentID: intentID,
+                accept: unauthorized,
+                reload: {},
+                onRequiresAuthentication: {
+                    handoffs += 1
+                    coordinator.preserveInvitationForAuthentication()
+                },
+                onAccepted: { _ in XCTFail("Unauthorized acceptance cannot succeed") }
+            )
+        )
+        await waitForAcceptanceToSettle(coordinator)
+
+        XCTAssertEqual(handoffs, 1)
+        XCTAssertTrue(coordinator.authenticationHandoffAlreadyAttempted)
+        XCTAssertEqual(coordinator.acceptanceState, .awaitingAuthentication)
+        let firstMutationID = try XCTUnwrap(coordinator.pendingClientMutationID)
+        XCTAssertEqual(firstMutationID, intentID.uuidString)
+        XCTAssertFalse(coordinator.cancelInvitation())
+        XCTAssertEqual(coordinator.pendingInvitationToken, authToken)
+
+        XCTAssertTrue(coordinator.sessionDidSignOut())
+        coordinator.sessionDidBecomeAuthenticated()
+        XCTAssertEqual(coordinator.acceptanceState, .pending)
+        XCTAssertTrue(
+            coordinator.acceptCurrentInvitation(
+                expectedIntentID: intentID,
+                accept: unauthorized,
+                reload: {},
+                onRequiresAuthentication: { handoffs += 1 },
+                onAccepted: { _ in XCTFail("Unauthorized acceptance cannot succeed") }
+            )
+        )
+        await waitForAcceptanceToSettle(coordinator)
+
+        XCTAssertEqual(handoffs, 1)
+        XCTAssertEqual(mutationIDs, [firstMutationID, firstMutationID])
+        XCTAssertEqual(coordinator.acceptanceState, .terminal(code: "UNAUTHORIZED_AFTER_HANDOFF"))
+        XCTAssertNil(coordinator.pendingClientMutationID)
+        XCTAssertEqual(coordinator.pendingInvitationToken, authToken)
+        XCTAssertFalse(coordinator.canAcceptCurrentInvitation)
+        XCTAssertFalse(
+            coordinator.acceptCurrentInvitation(
+                expectedIntentID: intentID,
+                accept: unauthorized,
+                reload: {},
+                onRequiresAuthentication: { XCTFail("A second unauthorized result is terminal") },
+                onAccepted: { _ in XCTFail("A terminal invitation cannot route") }
+            )
+        )
+        XCTAssertEqual(mutationIDs, [firstMutationID, firstMutationID])
+    }
+
+    func testInvitationAcceptanceRetainsMutationOnlyForTransportAndRenewsAfterDeterministicFailure() async throws {
+        let coordinator = AppLinkCoordinator()
+        coordinator.stageInvitation(token: validInvitationToken("retry-policy"))
+        let intentID = try XCTUnwrap(coordinator.pendingInvitationIntentID)
+        var mutationIDs: [String] = []
+
+        let transportFailure: (String, String) async throws -> APIClub = { _, mutationID in
+            mutationIDs.append(mutationID)
+            throw APIClientError.transport(URLError(.timedOut))
+        }
+        XCTAssertTrue(
+            coordinator.acceptCurrentInvitation(
+                expectedIntentID: intentID,
+                accept: transportFailure,
+                reload: {},
+                onRequiresAuthentication: {},
+                onAccepted: { _ in XCTFail("Transport failure cannot succeed") }
+            )
+        )
+        await waitForAcceptanceToSettle(coordinator)
+
+        let transportMutationID = try XCTUnwrap(coordinator.pendingClientMutationID)
+        XCTAssertEqual(coordinator.acceptanceState, .failed(code: nil, retryKeepsMutationID: true))
+
+        let deterministicFailure: (String, String) async throws -> APIClub = { _, mutationID in
+            mutationIDs.append(mutationID)
+            throw APIClientError.http(
+                status: 410,
+                code: APIErrorCode(rawValue: "INVITATION_EXPIRED"),
+                message: "expired"
+            )
+        }
+        XCTAssertTrue(
+            coordinator.acceptCurrentInvitation(
+                expectedIntentID: intentID,
+                accept: deterministicFailure,
+                reload: {},
+                onRequiresAuthentication: {},
+                onAccepted: { _ in XCTFail("Expired invitation cannot succeed") }
+            )
+        )
+        await waitForAcceptanceToSettle(coordinator)
+
+        XCTAssertEqual(mutationIDs, [transportMutationID, transportMutationID])
+        XCTAssertNil(coordinator.pendingClientMutationID)
+        XCTAssertEqual(
+            coordinator.acceptanceState,
+            .terminal(code: "INVITATION_EXPIRED")
+        )
+        XCTAssertTrue(coordinator.invitationFailure?.isTerminal == true)
+        XCTAssertEqual(coordinator.invitationFailure?.category, .deterministic)
+        XCTAssertFalse(coordinator.canAcceptCurrentInvitation)
+
+        let replacementFailure: (String, String) async throws -> APIClub = { _, mutationID in
+            mutationIDs.append(mutationID)
+            throw APIClientError.decoding(URLError(.cannotDecodeContentData))
+        }
+        XCTAssertFalse(
+            coordinator.acceptCurrentInvitation(
+                expectedIntentID: intentID,
+                accept: replacementFailure,
+                reload: {},
+                onRequiresAuthentication: {},
+                onAccepted: { _ in XCTFail("Decoding failure cannot succeed") }
+            )
+        )
+        await waitForAcceptanceToSettle(coordinator)
+
+        XCTAssertEqual(mutationIDs.count, 2)
+        XCTAssertNil(coordinator.pendingClientMutationID)
+    }
+
+    func testManualInvitationUsesRootCoordinatorAcrossUnauthorizedHandoffAndLogin() async throws {
+        let coordinator = AppLinkCoordinator()
+        coordinator.beginManualPresentation()
+        let manualToken = validInvitationToken("manual-token")
+        let adopted = try XCTUnwrap(coordinator.adoptManualInvitation(token: manualToken))
+        let intentID = adopted.id
+        let mutationID = try XCTUnwrap(adopted.clientMutationID)
+        var requestMutationIDs: [String] = []
+        var handoffs = 0
+        var routedClubID: String?
+        var navigation = AppShellNavigationState()
+        var attempt = 0
+
+        let accept: (String, String) async throws -> APIClub = { token, requestID in
+            XCTAssertEqual(token, manualToken)
+            requestMutationIDs.append(requestID)
+            attempt += 1
+            if attempt == 1 {
+                throw APIClientError.http(
+                    status: 401,
+                    code: APIErrorCode(rawValue: "UNAUTHORIZED"),
+                    message: "expired"
+                )
+            }
+            return self.makeTestClub(id: "club-manual")
+        }
+
+        XCTAssertTrue(
+            coordinator.acceptCurrentInvitation(
+                expectedIntentID: intentID,
+                accept: accept,
+                reload: {},
+                onRequiresAuthentication: {
+                    handoffs += 1
+                    coordinator.preserveInvitationForAuthentication()
+                    coordinator.releaseManualPresentationForAuthentication()
+                    XCTAssertTrue(coordinator.sessionDidSignOut())
+                },
+                onAccepted: {
+                    routedClubID = $0.id
+                    navigation.navigate(.club($0.id))
+                }
+            )
+        )
+        await waitForAcceptanceToSettle(coordinator)
+
+        XCTAssertEqual(coordinator.acceptanceState, .awaitingAuthentication)
+        XCTAssertEqual(coordinator.pendingInvitationToken, manualToken)
+        XCTAssertEqual(coordinator.pendingClientMutationID, mutationID)
+        XCTAssertEqual(handoffs, 1)
+        XCTAssertFalse(coordinator.cancelInvitation())
+
+        // This is the production login/restore boundary. No setter or clear shortcut is
+        // used; the same in-memory intent becomes pending again for an explicit Join.
+        coordinator.sessionDidBecomeAuthenticated()
+        XCTAssertEqual(coordinator.pendingInvitationIntentID, intentID)
+        XCTAssertEqual(coordinator.pendingClientMutationID, mutationID)
+        XCTAssertEqual(coordinator.acceptanceState, .pending)
+
+        XCTAssertTrue(
+            coordinator.acceptCurrentInvitation(
+                expectedIntentID: intentID,
+                accept: accept,
+                reload: {},
+                onRequiresAuthentication: { XCTFail("The one handoff must not loop") },
+                onAccepted: {
+                    routedClubID = $0.id
+                    navigation.navigate(.club($0.id))
+                }
+            )
+        )
+        await waitForAcceptanceToSettle(coordinator)
+
+        XCTAssertEqual(requestMutationIDs, [mutationID, mutationID])
+        XCTAssertEqual(routedClubID, "club-manual")
+        XCTAssertEqual(navigation.selectedTab, .clubs)
+        XCTAssertEqual(navigation.path, [.club("club-manual")])
+        XCTAssertNil(coordinator.pendingInvitationToken)
+        XCTAssertEqual(coordinator.activeAcceptCount, 0)
+    }
+
+    func testManualInvitationRejectsContractInvalidTokensBeforeIntentOrPost() async throws {
+        let service = try makeAuthService()
+        let clubService = ClubService(client: service.apiClient)
+        try service.apiClient.tokenStore.save("session-token-1")
+        let coordinator = AppLinkCoordinator()
+        let tooShort = String(repeating: "a", count: InvitationTokenPolicy.minimumLength - 1)
+        let tooLong = String(repeating: "a", count: InvitationTokenPolicy.maximumLength + 1)
+        let forbiddenCharacter = String(repeating: "a", count: InvitationTokenPolicy.minimumLength - 1) + "!"
+        let invalidTokens = [tooShort, tooLong, forbiddenCharacter]
+        var postCount = 0
+
+        MockURLProtocol.requestHandler = { request in
+            postCount += 1
+            return (
+                try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 500,
+                    httpVersion: nil,
+                    headerFields: nil
+                )),
+                Data()
+            )
+        }
+
+        for token in invalidTokens {
+            XCTAssertNil(InvitationTokenPolicy.normalizedManualValue(token))
+            XCTAssertNil(coordinator.adoptManualInvitation(token: token))
+            do {
+                _ = try await clubService.acceptInvitation(
+                    token: token,
+                    clientMutationID: "must-not-be-created"
+                )
+                XCTFail("An invalid token must not be sent to the API.")
+            } catch ClubServiceError.emptyInvitationToken {
+                // The same production validation rejects before intent or UUID creation.
+            }
+        }
+
+        XCTAssertNil(coordinator.pendingInvitationIntentID)
+        XCTAssertNil(coordinator.pendingClientMutationID)
+        XCTAssertEqual(coordinator.activeAcceptCount, 0)
+        XCTAssertEqual(postCount, 0)
+        XCTAssertEqual(
+            BookclubCopy(language: .englishUS).clubEnterFailed(code: "INVALID_TOKEN"),
+            "This invite link is invalid. Ask for a new one."
+        )
+        XCTAssertEqual(
+            BookclubCopy(language: .portugueseBR).clubEnterFailed(code: "INVALID_TOKEN"),
+            "Este link de convite é inválido. Peça um novo."
+        )
+        MockURLProtocol.requestHandler = nil
+    }
+
+    func testAcceptanceGateStaysOccupiedThroughReloadAndDropsObsoleteRoute() async throws {
+        let coordinator = AppLinkCoordinator()
+        let firstReloadToken = validInvitationToken("first-reload")
+        let secondReloadToken = validInvitationToken("second-reload")
+        coordinator.stageInvitation(token: firstReloadToken)
+        let firstIntentID = try XCTUnwrap(coordinator.pendingInvitationIntentID)
+        let reloadStarted = expectation(description: "reload started")
+        let reloadGate = InvitationAcceptanceGate()
+        var routedClubIDs: [String] = []
+
+        XCTAssertTrue(
+            coordinator.acceptCurrentInvitation(
+                expectedIntentID: firstIntentID,
+                accept: { _, _ in self.makeTestClub(id: "club-first") },
+                reload: {
+                    reloadStarted.fulfill()
+                    await reloadGate.wait()
+                },
+                onRequiresAuthentication: {},
+                onAccepted: { routedClubIDs.append($0.id) }
+            )
+        )
+        await fulfillment(of: [reloadStarted], timeout: 1)
+
+        XCTAssertTrue(coordinator.isAccepting)
+        XCTAssertFalse(coordinator.cancelInvitation())
+        XCTAssertFalse(
+            coordinator.acceptCurrentInvitation(
+                expectedIntentID: firstIntentID,
+                accept: { _, _ in self.makeTestClub(id: "club-duplicate") },
+                reload: {},
+                onRequiresAuthentication: {},
+                onAccepted: { _ in XCTFail("A second acceptance cannot start during reload") }
+            )
+        )
+
+        // A new link can replace the visible intent while A is in its post-success work.
+        // A's callback must not clear or route B when the reload gate opens.
+        coordinator.stageInvitation(token: secondReloadToken)
+        await reloadGate.open()
+        await waitForAcceptanceToSettle(coordinator)
+
+        XCTAssertEqual(coordinator.pendingInvitationToken, secondReloadToken)
+        XCTAssertEqual(coordinator.acceptanceState, .pending)
+        XCTAssertEqual(routedClubIDs, [])
+        XCTAssertEqual(coordinator.activeAcceptCount, 0)
+        XCTAssertEqual(coordinator.maxConcurrentAccepts, 1)
+    }
+
+    func testIssueCoordinatorReleasesCancellationForSameMutationReplay() async throws {
+        let coordinator = InvitationIssueCoordinator()
+        let firstMutationID = try XCTUnwrap(coordinator.reserve())
+        XCTAssertNil(coordinator.reserve())
+        XCTAssertTrue(coordinator.isCreating)
+        XCTAssertFalse(coordinator.canDismiss)
+
+        let requestStarted = expectation(description: "issue request started")
+        let requestGate = InvitationAcceptanceGate()
+        var mutationIDs: [String] = []
+        var concurrent = 0
+        var maxConcurrent = 0
+
+        let request = Task {
+            try? await coordinator.execute { mutationID in
+                mutationIDs.append(mutationID)
+                concurrent += 1
+                maxConcurrent = max(maxConcurrent, concurrent)
+                requestStarted.fulfill()
+                await requestGate.wait()
+                concurrent -= 1
+                return "issued"
+            }
+        }
+        await fulfillment(of: [requestStarted], timeout: 1)
+
+        XCTAssertTrue(coordinator.isCreating)
+        XCTAssertNil(coordinator.reserve())
+        await requestGate.open()
+        _ = await request.value
+
+        XCTAssertEqual(mutationIDs, [firstMutationID])
+        XCTAssertEqual(maxConcurrent, 1)
+        XCTAssertFalse(coordinator.isCreating)
+        XCTAssertTrue(coordinator.canDismiss)
+        XCTAssertNil(coordinator.clientMutationID)
+
+        let cancellationMutationID = try XCTUnwrap(coordinator.reserve())
+        do {
+            _ = try await coordinator.execute { _ in
+                throw CancellationError()
+            }
+            XCTFail("Cancellation should be propagated")
+        } catch is CancellationError {
+            // The awaited operation has settled, so Cancel/Create are safe again while
+            // the same mutation ID remains available for replay.
+        }
+        XCTAssertEqual(coordinator.clientMutationID, cancellationMutationID)
+        XCTAssertFalse(coordinator.isCreating)
+        XCTAssertTrue(coordinator.canDismiss)
+
+        var replayIDs: [String] = []
+        let replayMutationID = try XCTUnwrap(coordinator.reserve())
+        XCTAssertEqual(replayMutationID, cancellationMutationID)
+        _ = try await coordinator.execute { mutationID in
+            replayIDs.append(mutationID)
+            return "replayed"
+        }
+        XCTAssertEqual(replayIDs, [cancellationMutationID])
+        XCTAssertFalse(coordinator.isCreating)
+        XCTAssertNil(coordinator.clientMutationID)
+    }
+
+    func testAcceptanceFailureProjectionAlwaysHasLocalizedCopyWithoutStableCode() async throws {
+        let cases: [(Error, InvitationFailureCategory, Bool)] = [
+            (APIClientError.transport(URLError(.timedOut)), .connectivity, true),
+            (APIClientError.emptyResponse, .unexpectedResponse, false),
+            (APIClientError.decoding(URLError(.cannotDecodeContentData)), .unexpectedResponse, false),
+            (APIClientError.invalidResponse, .unexpectedResponse, false),
+            (NSError(domain: "BookclubTests", code: 1), .unexpectedResponse, false)
+        ]
+
+        for (index, item) in cases.enumerated() {
+            let coordinator = AppLinkCoordinator()
+            coordinator.stageInvitation(token: validInvitationToken("failure-\(index)"))
+            let intentID = try XCTUnwrap(coordinator.pendingInvitationIntentID)
+            var requestMutationIDs: [String] = []
+            XCTAssertTrue(
+                coordinator.acceptCurrentInvitation(
+                    expectedIntentID: intentID,
+                    accept: { _, mutationID in
+                        requestMutationIDs.append(mutationID)
+                        throw item.0
+                    },
+                    reload: {},
+                    onRequiresAuthentication: {},
+                    onAccepted: { _ in XCTFail("A failure cannot route") }
+                )
+            )
+            await waitForAcceptanceToSettle(coordinator)
+
+            let failure = try XCTUnwrap(coordinator.invitationFailure)
+            XCTAssertEqual(failure.category, item.1)
+            XCTAssertEqual(
+                coordinator.acceptanceState,
+                .failed(code: failure.code, retryKeepsMutationID: item.2)
+            )
+            let englishMessage = invitationFailureMessage(
+                failure,
+                copy: BookclubCopy(language: .englishUS)
+            )
+            let portugueseMessage = invitationFailureMessage(
+                failure,
+                copy: BookclubCopy(language: .portugueseBR)
+            )
+            XCTAssertFalse(englishMessage.isEmpty)
+            XCTAssertFalse(portugueseMessage.isEmpty)
+
+            XCTAssertTrue(
+                coordinator.acceptCurrentInvitation(
+                    expectedIntentID: intentID,
+                    accept: { _, mutationID in
+                        requestMutationIDs.append(mutationID)
+                        throw item.0
+                    },
+                    reload: {},
+                    onRequiresAuthentication: {},
+                    onAccepted: { _ in XCTFail("A failure cannot route") }
+                )
+            )
+            await waitForAcceptanceToSettle(coordinator)
+            if item.1 == .connectivity {
+                XCTAssertEqual(requestMutationIDs[0], requestMutationIDs[1])
+            } else {
+                XCTAssertNotEqual(requestMutationIDs[0], requestMutationIDs[1])
+            }
+        }
+    }
+
+    func testTerminalAcceptanceCodesDisableJoinAndDoNotCreateAnotherPost() async throws {
+        let terminalCodes = [
+            "INVITATION_EXPIRED",
+            "TOKEN_EXPIRED",
+            "INVITATION_REVOKED",
+            "INVITATION_ALREADY_ACCEPTED",
+            "INVITATION_NOT_FOUND",
+            "INVALID_TOKEN",
+            "MEMBERSHIP_ALREADY_EXISTS",
+            "CLUB_CAPACITY_REACHED",
+            "CLUB_CLOSED",
+            "USER_CLUB_LIMIT_REACHED",
+            "FORBIDDEN",
+            "MEMBERSHIP_NOT_ACTIVE",
+            "MEMBERSHIP_NOT_FOUND",
+            "NOT_FOUND",
+            "BAD_REQUEST",
+            "INVALID_BODY",
+            "INVALID_PARAMS",
+            "UNPROCESSABLE_ENTITY"
+        ]
+
+        for code in terminalCodes {
+            let coordinator = AppLinkCoordinator()
+            coordinator.stageInvitation(token: validInvitationToken("terminal-token"))
+            let intentID = try XCTUnwrap(coordinator.pendingInvitationIntentID)
+            var postCount = 0
+            let failure: (String, String) async throws -> APIClub = { _, _ in
+                postCount += 1
+                throw APIClientError.http(
+                    status: code == "INVITATION_EXPIRED" ? 401 : 400,
+                    code: APIErrorCode(rawValue: code),
+                    message: "ignored"
+                )
+            }
+
+            XCTAssertTrue(
+                coordinator.acceptCurrentInvitation(
+                    expectedIntentID: intentID,
+                    accept: failure,
+                    reload: {},
+                    onRequiresAuthentication: {},
+                    onAccepted: { _ in XCTFail("Terminal acceptance cannot route") }
+                )
+            )
+            await waitForAcceptanceToSettle(coordinator)
+            XCTAssertEqual(coordinator.acceptanceState, .terminal(code: code))
+            XCTAssertTrue(coordinator.invitationFailure?.isTerminal == true)
+            XCTAssertFalse(coordinator.canAcceptCurrentInvitation)
+            XCTAssertFalse(
+                coordinator.acceptCurrentInvitation(
+                    expectedIntentID: intentID,
+                    accept: failure,
+                    reload: {},
+                    onRequiresAuthentication: {},
+                    onAccepted: { _ in XCTFail("Terminal acceptance cannot retry") }
+                )
+            )
+            XCTAssertEqual(postCount, 1)
+        }
+    }
+
+    func testInvitationLifecycleHooksRetainRestorePendingAndExplicitlyClearSignOut() {
+        let coordinator = AppLinkCoordinator()
+        coordinator.stageInvitation(token: validInvitationToken("restore-pending"))
+        let intentID = coordinator.pendingInvitationIntentID
+
+        coordinator.sessionDidBecomeAuthenticated()
+        XCTAssertEqual(coordinator.pendingInvitationIntentID, intentID)
+        XCTAssertEqual(coordinator.acceptanceState, .pending)
+
+        coordinator.explicitSignOut()
+        XCTAssertNil(coordinator.pendingInvitationToken)
+
+        let authHandoffToken = validInvitationToken("auth-handoff")
+        coordinator.stageInvitation(token: authHandoffToken)
+        coordinator.preserveInvitationForAuthentication()
+        XCTAssertTrue(coordinator.sessionDidSignOut())
+        XCTAssertEqual(coordinator.pendingInvitationToken, authHandoffToken)
+        coordinator.sessionDidBecomeAuthenticated()
+        XCTAssertEqual(coordinator.pendingInvitationToken, authHandoffToken)
+        XCTAssertEqual(coordinator.acceptanceState, .pending)
     }
 
     func testAppIconMapsBackFromItsAlternateName() {
@@ -331,7 +1807,8 @@ final class BookclubTests: XCTestCase {
 
     func testAuthServiceCapturesTokenAndRestoresSession() async throws {
         let configuration = try AppConfiguration(infoDictionary: [
-            "API_BASE_URL": "https://bookclub-api-staging.vercel.app"
+            "API_BASE_URL": "https://bookclub-api-staging.vercel.app",
+            "APP_LINK_BASE_URL": "https://bookclub-api-staging.vercel.app"
         ])
         let tokenStore = InMemoryTokenStore()
 
@@ -406,7 +1883,8 @@ final class BookclubTests: XCTestCase {
 
     func testAuthServiceCreatesAccountWithStagingContract() async throws {
         let configuration = try AppConfiguration(infoDictionary: [
-            "API_BASE_URL": "https://bookclub-api-staging.vercel.app"
+            "API_BASE_URL": "https://bookclub-api-staging.vercel.app",
+            "APP_LINK_BASE_URL": "https://bookclub-api-staging.vercel.app"
         ])
         let tokenStore = InMemoryTokenStore()
         let sessionConfiguration = URLSessionConfiguration.ephemeral
@@ -521,7 +1999,7 @@ final class BookclubTests: XCTestCase {
     func testClubServiceCreatesClubWithTheUpdatedContract() async throws {
         let service = try makeAuthService()
         let clubService = ClubService(client: service.apiClient)
-        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":"A shared room","image":"data:image/jpeg;base64,abc","state":"open","importCountingPolicy":"eligible","importedReadingPointPolicy":"tracked","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z","viewerMembership":{"id":"membership-1","role":"owner","state":"active","joinedAt":"2026-08-19T00:00:00Z","blockedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z","user":{"id":"user-1","name":"Alex Reader","image":null}},"availableActions":["close"]}"#.utf8)
+        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":"A shared room","image":"data:image/jpeg;base64,abc","state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"eligible","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z","viewerMembership":{"id":"membership-1","role":"owner","state":"active","joinedAt":"2026-08-19T00:00:00Z","blockedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z"}}"#.utf8)
 
         MockURLProtocol.requestHandler = { request in
             XCTAssertEqual(request.httpMethod, "POST")
@@ -567,11 +2045,11 @@ final class BookclubTests: XCTestCase {
         let clubService = ClubService(client: service.apiClient)
         try service.apiClient.tokenStore.save("session-token-1")
 
-        let membershipJSON = Data(#"{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","user":null,"availableActions":[]}"#.utf8)
+        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":null,"image":null,"state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"eligible","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[]}"#.utf8)
 
         MockURLProtocol.requestHandler = { request in
             XCTAssertEqual(request.httpMethod, "POST")
-            XCTAssertEqual(request.url?.path, "/v1/club-invitations/invite-token/accept")
+            XCTAssertEqual(request.url?.path, "/v1/club-invitations/invite-token-aaaaaaaaaaaaaaaaaaaa/accept")
             XCTAssertEqual(
                 request.value(forHTTPHeaderField: "Authorization"),
                 "Bearer session-token-1"
@@ -589,21 +2067,493 @@ final class BookclubTests: XCTestCase {
                     httpVersion: nil,
                     headerFields: nil
                 )),
-                membershipJSON
+                clubJSON
             )
         }
 
-        let membership = try await clubService.acceptInvitation(token: "  invite-token  ")
+        let club = try await clubService.acceptInvitation(token: "  invite-token-aaaaaaaaaaaaaaaaaaaa  ")
 
-        XCTAssertEqual(membership.id, "membership-2")
-        XCTAssertEqual(membership.role, "member")
+        XCTAssertEqual(club.id, "club-1")
+        XCTAssertEqual(club.viewerMembership?.id, "membership-2")
+        XCTAssertEqual(club.viewerMembership?.role, "member")
+        MockURLProtocol.requestHandler = nil
+    }
+
+    func testClubServiceDecodesTheIssuedInvitationEnvelopeAndShareURL() async throws {
+        let service = try makeAuthService()
+        let clubService = ClubService(client: service.apiClient)
+        try service.apiClient.tokenStore.save("session-token-1")
+        let responseJSON = Data(#"{"invitation":{"id":"00000000-0000-4000-8000-000000000001","clubId":"00000000-0000-4000-8000-000000000002","creatorMembershipId":"00000000-0000-4000-8000-000000000003","acceptedMembershipId":null,"expiresAt":"2026-08-30T00:00:00Z","closedAt":null,"closeReason":null,"createdAt":"2026-08-23T00:00:00Z","status":"open"},"token":"invite-token-aaaaaaaaaaaaaaaaaaaa","shareUrl":"https://bookclub-api-staging.vercel.app/invite?token=invite-token-aaaaaaaaaaaaaaaaaaaa"}"#.utf8)
+
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(request.url?.path, "/v1/clubs/club-1/invitations")
+            return (
+                try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 201,
+                    httpVersion: nil,
+                    headerFields: nil
+                )),
+                responseJSON
+            )
+        }
+
+        let issued = try await clubService.createInvitation(clubID: "club-1")
+
+        XCTAssertEqual(issued.invitation.status, "open")
+        XCTAssertEqual(issued.token, "invite-token-aaaaaaaaaaaaaaaaaaaa")
+        XCTAssertEqual(
+            issued.shareUrl?.absoluteString,
+            "https://bookclub-api-staging.vercel.app/invite?token=invite-token-aaaaaaaaaaaaaaaaaaaa"
+        )
+        XCTAssertEqual(
+            ClubInviteSharePayload(invitation: issued),
+            .url(URL(string: "https://bookclub-api-staging.vercel.app/invite?token=invite-token-aaaaaaaaaaaaaaaaaaaa")!)
+        )
+        MockURLProtocol.requestHandler = nil
+    }
+
+    func testClubServiceDecodesInvitationReplayWithNullableShareURL() async throws {
+        let service = try makeAuthService()
+        let clubService = ClubService(client: service.apiClient)
+        try service.apiClient.tokenStore.save("session-token-1")
+        let responseJSON = Data(#"{"invitation":{"id":"00000000-0000-4000-8000-000000000001","clubId":"00000000-0000-4000-8000-000000000002","creatorMembershipId":"00000000-0000-4000-8000-000000000003","acceptedMembershipId":null,"expiresAt":"2026-08-30T00:00:00Z","closedAt":null,"closeReason":null,"createdAt":"2026-08-23T00:00:00Z","status":"open"},"token":"invite-token-aaaaaaaaaaaaaaaaaaaa","shareUrl":null}"#.utf8)
+
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.url?.path, "/v1/clubs/club-1/invitations")
+            return (
+                try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 200,
+                    httpVersion: nil,
+                    headerFields: nil
+                )),
+                responseJSON
+            )
+        }
+
+        let issued = try await clubService.createInvitation(
+            clubID: "club-1",
+            clientMutationID: "issue-replay-1"
+        )
+
+        XCTAssertEqual(issued.token, "invite-token-aaaaaaaaaaaaaaaaaaaa")
+        XCTAssertNil(issued.shareUrl)
+        XCTAssertEqual(
+            ClubInviteSharePayload(invitation: issued),
+            .token("invite-token-aaaaaaaaaaaaaaaaaaaa")
+        )
+        MockURLProtocol.requestHandler = nil
+    }
+
+    func testClubServiceRejectsIssuedInvitationEnvelopeWithoutRequiredShareURL() async throws {
+        let service = try makeAuthService()
+        let clubService = ClubService(client: service.apiClient)
+        try service.apiClient.tokenStore.save("session-token-1")
+        let responseJSON = Data(#"{"invitation":{"id":"00000000-0000-4000-8000-000000000001","clubId":"00000000-0000-4000-8000-000000000002","creatorMembershipId":"00000000-0000-4000-8000-000000000003","acceptedMembershipId":null,"expiresAt":"2026-08-30T00:00:00Z","closedAt":null,"closeReason":null,"createdAt":"2026-08-23T00:00:00Z","status":"open"},"token":"invite-token-aaaaaaaaaaaaaaaaaaaa"}"#.utf8)
+
+        MockURLProtocol.requestHandler = { request in
+            (
+                try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 200,
+                    httpVersion: nil,
+                    headerFields: nil
+                )),
+                responseJSON
+            )
+        }
+
+        do {
+            _ = try await clubService.createInvitation(
+                clubID: "club-1",
+                clientMutationID: "issue-missing-share-url-1"
+            )
+            XCTFail("An issued invitation without shareUrl must not be accepted as a valid envelope.")
+        } catch APIClientError.decoding {
+            // The contract requires shareUrl, even though its value may be null.
+        }
+        MockURLProtocol.requestHandler = nil
+    }
+
+    func testClubResponseDTOsRejectInvalidNullabilityAndMissingKeys() throws {
+        func decodeClub(_ object: [String: Any]) throws -> APIClubSuccessResponse {
+            try JSONDecoder().decode(APIClubSuccessResponse.self, from: try jsonData(object))
+        }
+
+        func decodeCreatedClub(_ object: [String: Any]) throws -> APICreateClubResponse {
+            try JSONDecoder().decode(APICreateClubResponse.self, from: try jsonData(object))
+        }
+
+        let viewerMembershipRequiredKeys = [
+            "id", "role", "state", "joinedAt", "blockedAt", "createdAt", "updatedAt"
+        ]
+        let viewerMembershipNonNullableKeys = [
+            "id", "role", "state", "joinedAt", "createdAt", "updatedAt"
+        ]
+        let viewerMembershipBase: [String: Any] = [
+            "id": "membership-1",
+            "role": "member",
+            "state": "active",
+            "joinedAt": "2026-08-23T00:00:00Z",
+            "blockedAt": NSNull(),
+            "createdAt": "2026-08-23T00:00:00Z",
+            "updatedAt": "2026-08-23T00:00:00Z"
+        ]
+        let clubRequiredKeys = [
+            "id", "name", "description", "image", "state", "importCountingPolicy",
+            "importedReadingPointPolicy", "closedAt", "createdAt", "updatedAt",
+            "viewerMembership", "availableActions"
+        ]
+        let clubNonNullableKeys = [
+            "id", "name", "state", "importCountingPolicy", "importedReadingPointPolicy",
+            "createdAt", "updatedAt", "viewerMembership", "availableActions"
+        ]
+        let clubBase: [String: Any] = [
+            "id": "club-1",
+            "name": "Thursday readers",
+            "description": NSNull(),
+            "image": NSNull(),
+            "state": "open",
+            "importCountingPolicy": "after_import",
+            "importedReadingPointPolicy": "not_eligible",
+            "closedAt": NSNull(),
+            "createdAt": "2026-08-23T00:00:00Z",
+            "updatedAt": "2026-08-23T00:00:00Z",
+            "viewerMembership": viewerMembershipBase,
+            "availableActions": ["close_club"]
+        ]
+
+        // The same strict Club projection is used for both accept statuses.
+        for status in [200, 201] {
+            XCTAssertNoThrow(try decodeClub(clubBase), "A complete Club must decode for HTTP \(status).")
+        }
+        for key in clubRequiredKeys {
+            var missing = clubBase
+            missing.removeValue(forKey: key)
+            XCTAssertThrowsError(
+                try decodeClub(missing),
+                "APIClubSuccessResponse must reject an omitted required key: \(key)"
+            )
+        }
+        for key in clubNonNullableKeys {
+            var nullValue = clubBase
+            nullValue[key] = NSNull()
+            XCTAssertThrowsError(
+                try decodeClub(nullValue),
+                "APIClubSuccessResponse must reject null for non-null key: \(key)"
+            )
+        }
+        // Required-nullable root fields accept an explicit null.
+        for key in ["description", "image", "closedAt"] {
+            var nullValue = clubBase
+            nullValue[key] = NSNull()
+            XCTAssertNoThrow(try decodeClub(nullValue), "Club field \(key) is nullable by contract.")
+        }
+
+        for key in viewerMembershipRequiredKeys {
+            var missingViewer = viewerMembershipBase
+            missingViewer.removeValue(forKey: key)
+            var missingRoot = clubBase
+            missingRoot["viewerMembership"] = missingViewer
+            XCTAssertThrowsError(
+                try decodeClub(missingRoot),
+                "viewerMembership must reject an omitted required key: \(key)"
+            )
+        }
+        for key in viewerMembershipNonNullableKeys {
+            var nullViewer = viewerMembershipBase
+            nullViewer[key] = NSNull()
+            var nullRoot = clubBase
+            nullRoot["viewerMembership"] = nullViewer
+            XCTAssertThrowsError(
+                try decodeClub(nullRoot),
+                "viewerMembership must reject null for non-null key: \(key)"
+            )
+        }
+        XCTAssertNoThrow(try decodeClub(clubBase), "viewerMembership.blockedAt may be explicitly null.")
+
+        // `createClub` has the same strict fields but intentionally omits only
+        // `availableActions` in its documented 201 response.
+        let createClubRequiredKeys = clubRequiredKeys.filter { $0 != "availableActions" }
+        var createClubBase = clubBase
+        createClubBase.removeValue(forKey: "availableActions")
+        XCTAssertNoThrow(try decodeCreatedClub(createClubBase))
+        for key in createClubRequiredKeys {
+            var missing = createClubBase
+            missing.removeValue(forKey: key)
+            XCTAssertThrowsError(
+                try decodeCreatedClub(missing),
+                "APICreateClubResponse must reject an omitted required key: \(key)"
+            )
+        }
+        for key in clubNonNullableKeys.filter({ $0 != "availableActions" }) {
+            var nullValue = createClubBase
+            nullValue[key] = NSNull()
+            XCTAssertThrowsError(
+                try decodeCreatedClub(nullValue),
+                "APICreateClubResponse must reject null for non-null key: \(key)"
+            )
+        }
+        for key in ["description", "image", "closedAt"] {
+            var nullValue = createClubBase
+            nullValue[key] = NSNull()
+            XCTAssertNoThrow(try decodeCreatedClub(nullValue), "Create Club field \(key) is nullable by contract.")
+        }
+        for key in viewerMembershipRequiredKeys {
+            var missingViewer = viewerMembershipBase
+            missingViewer.removeValue(forKey: key)
+            var missingRoot = createClubBase
+            missingRoot["viewerMembership"] = missingViewer
+            XCTAssertThrowsError(
+                try decodeCreatedClub(missingRoot),
+                "createClub viewerMembership must reject omitted key: \(key)"
+            )
+        }
+        for key in viewerMembershipNonNullableKeys {
+            var nullViewer = viewerMembershipBase
+            nullViewer[key] = NSNull()
+            var nullRoot = createClubBase
+            nullRoot["viewerMembership"] = nullViewer
+            XCTAssertThrowsError(
+                try decodeCreatedClub(nullRoot),
+                "createClub viewerMembership must reject null for non-null key: \(key)"
+            )
+        }
+        XCTAssertNoThrow(try decodeCreatedClub(createClubBase), "createClub viewerMembership.blockedAt may be null.")
+
+        let invitationRequiredKeys = [
+            "id", "clubId", "creatorMembershipId", "acceptedMembershipId", "expiresAt",
+            "closedAt", "closeReason", "createdAt", "status"
+        ]
+        let invitationBase: [String: Any] = [
+            "id": "invitation-1",
+            "clubId": "club-1",
+            "creatorMembershipId": "membership-1",
+            "acceptedMembershipId": NSNull(),
+            "expiresAt": "2026-08-30T00:00:00Z",
+            "closedAt": NSNull(),
+            "closeReason": NSNull(),
+            "createdAt": "2026-08-23T00:00:00Z",
+            "status": "open"
+        ]
+
+        for key in invitationRequiredKeys {
+            var missing = invitationBase
+            missing.removeValue(forKey: key)
+            XCTAssertThrowsError(
+                try JSONDecoder().decode(APIClubInvitation.self, from: try jsonData(missing)),
+                "APIClubInvitation must reject an omitted required key: \(key)"
+            )
+        }
+        XCTAssertNoThrow(
+            try JSONDecoder().decode(APIClubInvitation.self, from: try jsonData(invitationBase))
+        )
+
+        let issuedRequiredKeys = ["invitation", "token", "shareUrl"]
+        let issuedBase: [String: Any] = [
+            "invitation": invitationBase,
+            "token": "invite-token-aaaaaaaaaaaaaaaaaaaa",
+            "shareUrl": NSNull()
+        ]
+        for key in issuedRequiredKeys {
+            var missing = issuedBase
+            missing.removeValue(forKey: key)
+            XCTAssertThrowsError(
+                try JSONDecoder().decode(APIIssuedClubInvitation.self, from: try jsonData(missing)),
+                "APIIssuedClubInvitation must reject an omitted required key: \(key)"
+            )
+        }
+        XCTAssertNoThrow(
+            try JSONDecoder().decode(APIIssuedClubInvitation.self, from: try jsonData(issuedBase))
+        )
+    }
+
+    func testCreateInvitationReusesMutationIDAfterConnectivityRetry() async throws {
+        let service = try makeAuthService()
+        let clubService = ClubService(client: service.apiClient)
+        try service.apiClient.tokenStore.save("session-token-1")
+        let mutationID = "issue-stable-1"
+        let responseJSON = Data(#"{"invitation":{"id":"00000000-0000-4000-8000-000000000001","clubId":"00000000-0000-4000-8000-000000000002","creatorMembershipId":"00000000-0000-4000-8000-000000000003","acceptedMembershipId":null,"expiresAt":"2026-08-30T00:00:00Z","closedAt":null,"closeReason":null,"createdAt":"2026-08-23T00:00:00Z","status":"open"},"token":"invite-token-aaaaaaaaaaaaaaaaaaaa","shareUrl":null}"#.utf8)
+        var requestCount = 0
+
+        MockURLProtocol.requestHandler = { request in
+            requestCount += 1
+            let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: String])
+            XCTAssertEqual(json["clientMutationId"], mutationID)
+            if requestCount == 1 {
+                throw URLError(.timedOut)
+            }
+            return (
+                try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 201,
+                    httpVersion: nil,
+                    headerFields: nil
+                )),
+                responseJSON
+            )
+        }
+
+        do {
+            _ = try await clubService.createInvitation(
+                clubID: "club-1",
+                clientMutationID: mutationID
+            )
+            XCTFail("The first simulated connectivity attempt must fail.")
+        } catch APIClientError.transport {
+            // The caller retains the intent ID for the retry.
+        }
+
+        let issued = try await clubService.createInvitation(
+            clubID: "club-1",
+            clientMutationID: mutationID
+        )
+        XCTAssertEqual(issued.token, "invite-token-aaaaaaaaaaaaaaaaaaaa")
+        XCTAssertEqual(requestCount, 2)
+        MockURLProtocol.requestHandler = nil
+    }
+
+    func testClubServiceAcceptsInvitationReplayWithStatus201() async throws {
+        let service = try makeAuthService()
+        let clubService = ClubService(client: service.apiClient)
+        try service.apiClient.tokenStore.save("session-token-1")
+        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":null,"image":null,"state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"eligible","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[]}"#.utf8)
+
+        MockURLProtocol.requestHandler = { request in
+            (
+                try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 201,
+                    httpVersion: nil,
+                    headerFields: nil
+                )),
+                clubJSON
+            )
+        }
+
+        let club = try await clubService.acceptInvitation(
+            token: "invite-token-aaaaaaaaaaaaaaaaaaaa",
+            clientMutationID: "accept-replay-1"
+        )
+
+        XCTAssertEqual(club.id, "club-1")
+        MockURLProtocol.requestHandler = nil
+    }
+
+    func testClubInvitationSuccessWithoutBodyFailsInsteadOfInventingAClub() async throws {
+        let service = try makeAuthService()
+        let clubService = ClubService(client: service.apiClient)
+        try service.apiClient.tokenStore.save("session-token-1")
+
+        MockURLProtocol.requestHandler = { request in
+            (
+                try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 204,
+                    httpVersion: nil,
+                    headerFields: nil
+                )),
+                Data()
+            )
+        }
+
+        do {
+            _ = try await clubService.acceptInvitation(
+                token: "invite-token-aaaaaaaaaaaaaaaaaaaa",
+                clientMutationID: "accept-empty-1"
+            )
+            XCTFail("An empty invitation success body must not produce a Club.")
+        } catch APIClientError.emptyResponse {
+            // Expected: a 204 is not a documented invitation success response.
+        }
+        MockURLProtocol.requestHandler = nil
+    }
+
+    func testClubInvitationMalformedSuccessBodyFailsInsteadOfInventingAClub() async throws {
+        let service = try makeAuthService()
+        let clubService = ClubService(client: service.apiClient)
+        try service.apiClient.tokenStore.save("session-token-1")
+
+        MockURLProtocol.requestHandler = { request in
+            (
+                try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 200,
+                    httpVersion: nil,
+                    headerFields: nil
+                )),
+                Data("not-json".utf8)
+            )
+        }
+
+        do {
+            _ = try await clubService.acceptInvitation(
+                token: "invite-token-aaaaaaaaaaaaaaaaaaaa",
+                clientMutationID: "accept-malformed-1"
+            )
+            XCTFail("A malformed invitation success body must not produce a Club.")
+        } catch let error as APIClientError {
+            guard case .decoding = error else {
+                XCTFail("Expected a decoding failure, received \(error).")
+                return
+            }
+        }
+        MockURLProtocol.requestHandler = nil
+    }
+
+    func testAcceptInvitationReusesMutationIDAfterConnectivityRetry() async throws {
+        let service = try makeAuthService()
+        let clubService = ClubService(client: service.apiClient)
+        try service.apiClient.tokenStore.save("session-token-1")
+        let mutationID = "accept-stable-1"
+        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":null,"image":null,"state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"eligible","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[]}"#.utf8)
+        var requestCount = 0
+
+        MockURLProtocol.requestHandler = { request in
+            requestCount += 1
+            let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: String])
+            XCTAssertEqual(json["clientMutationId"], mutationID)
+            if requestCount == 1 {
+                throw URLError(.timedOut)
+            }
+            return (
+                try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 200,
+                    httpVersion: nil,
+                    headerFields: nil
+                )),
+                clubJSON
+            )
+        }
+
+        do {
+            _ = try await clubService.acceptInvitation(
+                token: "invite-token-aaaaaaaaaaaaaaaaaaaa",
+                clientMutationID: mutationID
+            )
+            XCTFail("The first simulated connectivity attempt must fail.")
+        } catch APIClientError.transport {
+            // The caller retains the intent ID for the retry.
+        }
+
+        let club = try await clubService.acceptInvitation(
+            token: "invite-token-aaaaaaaaaaaaaaaaaaaa",
+            clientMutationID: mutationID
+        )
+        XCTAssertEqual(club.id, "club-1")
+        XCTAssertEqual(requestCount, 2)
         MockURLProtocol.requestHandler = nil
     }
 
     func testClubServiceUpdatesAdvancedRulesWithoutNullFields() async throws {
         let service = try makeAuthService()
         let clubService = ClubService(client: service.apiClient)
-        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":null,"state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"not_eligible","closedAt":null,"createdAt":null,"updatedAt":null,"viewerMembership":null,"availableActions":[]}"#.utf8)
+        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":null,"image":null,"state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"not_eligible","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[]}"#.utf8)
 
         MockURLProtocol.requestHandler = { request in
             XCTAssertEqual(request.httpMethod, "PATCH")
@@ -829,7 +2779,8 @@ final class BookclubTests: XCTestCase {
         tokenStore: any AuthTokenStore = InMemoryTokenStore()
     ) throws -> AuthService {
         let configuration = try AppConfiguration(infoDictionary: [
-            "API_BASE_URL": "https://bookclub-api-staging.vercel.app"
+            "API_BASE_URL": "https://bookclub-api-staging.vercel.app",
+            "APP_LINK_BASE_URL": "https://bookclub-api-staging.vercel.app"
         ])
         let sessionConfiguration = URLSessionConfiguration.ephemeral
         sessionConfiguration.protocolClasses = [MockURLProtocol.self]
@@ -851,6 +2802,85 @@ final class BookclubTests: XCTestCase {
             httpVersion: nil,
             headerFields: nil
         ))
+    }
+
+    private func makeTestClub(
+        id: String = "club-1",
+        state: ClubState = .open,
+        viewerMembership: APIClubMembership? = nil,
+        availableActions: [ClubAction] = []
+    ) -> APIClub {
+        APIClub(
+            id: id,
+            name: "Thursday readers",
+            description: nil,
+            image: nil,
+            state: state,
+            importCountingPolicy: nil,
+            importedReadingPointPolicy: nil,
+            closedAt: nil,
+            createdAt: nil,
+            updatedAt: nil,
+            viewerMembership: viewerMembership,
+            availableActions: availableActions
+        )
+    }
+
+    private func makeTestMembership(
+        role: String,
+        state: String = "active"
+    ) -> APIClubMembership {
+        APIClubMembership(
+            id: "membership-1",
+            role: role,
+            state: state,
+            joinedAt: nil,
+            blockedAt: nil,
+            createdAt: "2026-08-24T00:00:00Z",
+            updatedAt: "2026-08-24T00:00:00Z",
+            user: nil,
+            availableActions: nil
+        )
+    }
+
+    private func jsonData(_ object: [String: Any]) throws -> Data {
+        try JSONSerialization.data(withJSONObject: object, options: [])
+    }
+
+    private func waitForAcceptanceToSettle(_ coordinator: AppLinkCoordinator) async {
+        for _ in 0..<1_000 {
+            if coordinator.activeAcceptCount == 0 { return }
+            await Task.yield()
+        }
+        XCTFail("Invitation acceptance did not settle")
+    }
+}
+
+private actor RequestCounter {
+    private var value = 0
+
+    func next() -> Int {
+        value += 1
+        return value
+    }
+}
+
+private actor InvitationAcceptanceGate {
+    private var isOpen = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func wait() async {
+        if isOpen { return }
+        await withCheckedContinuation { continuation in
+            waiters.append(continuation)
+        }
+    }
+
+    func open() {
+        isOpen = true
+        let pending = waiters
+        waiters.removeAll()
+        pending.forEach { $0.resume() }
     }
 }
 
@@ -886,8 +2916,31 @@ final class RefusingTokenStore: AuthTokenStore {
     }
 }
 
+private final class MockURLProtocolCallback: @unchecked Sendable {
+    private weak var protocolObject: MockURLProtocol?
+    private let client: URLProtocolClient?
+
+    init(protocolObject: MockURLProtocol, client: URLProtocolClient?) {
+        self.protocolObject = protocolObject
+        self.client = client
+    }
+
+    func didReceive(_ response: HTTPURLResponse, data: Data) {
+        guard let protocolObject else { return }
+        client?.urlProtocol(protocolObject, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(protocolObject, didLoad: data)
+        client?.urlProtocolDidFinishLoading(protocolObject)
+    }
+
+    func didFail(with error: Error) {
+        guard let protocolObject else { return }
+        client?.urlProtocol(protocolObject, didFailWithError: error)
+    }
+}
+
 final class MockURLProtocol: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var requestHandler: ((URLRequest) throws -> (HTTPURLResponse, Data))?
+    nonisolated(unsafe) static var asyncRequestHandler: ((URLRequest) async throws -> (HTTPURLResponse, Data))?
 
     static func bodyData(for request: URLRequest) -> Data? {
         if let httpBody = request.httpBody {
@@ -922,6 +2975,20 @@ final class MockURLProtocol: URLProtocol, @unchecked Sendable {
     }
 
     override func startLoading() {
+        if Self.asyncRequestHandler != nil {
+            let request = request
+            let callback = MockURLProtocolCallback(protocolObject: self, client: client)
+            Task { @MainActor in
+                do {
+                    let (response, data) = try await Self.loadAsync(request)
+                    callback.didReceive(response, data: data)
+                } catch {
+                    callback.didFail(with: error)
+                }
+            }
+            return
+        }
+
         guard let requestHandler = Self.requestHandler else {
             client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
             return
@@ -935,6 +3002,13 @@ final class MockURLProtocol: URLProtocol, @unchecked Sendable {
         } catch {
             client?.urlProtocol(self, didFailWithError: error)
         }
+    }
+
+    private static func loadAsync(_ request: URLRequest) async throws -> (HTTPURLResponse, Data) {
+        guard let asyncRequestHandler else {
+            throw URLError(.badServerResponse)
+        }
+        return try await asyncRequestHandler(request)
     }
 
     override func stopLoading() {}

@@ -169,6 +169,15 @@ final class AuthService {
         try clearLocalSession()
     }
 
+    /// A protected invitation request can reveal that the bearer session expired. The
+    /// app must leave the authenticated shell immediately, but the link coordinator owns
+    /// the decision to preserve the pending invitation while the reader signs in again.
+    func expireSessionForAuthentication() {
+        currentUser = nil
+        sessionIsMemoryOnly = false
+        try? tokenStore.delete()
+    }
+
     /// Deleting requires the current password, and the server refuses while the
     /// reader still owns clubs — both errors surface to the caller unchanged.
     func deleteAccount(password: String) async throws {

@@ -18,6 +18,43 @@ enum AppRoute: Hashable {
     case clubBook(club: String, book: String)
 }
 
+/// Owns the tab/path transition rules used by the authenticated shell. Keeping this
+/// stateful router separate from SwiftUI lets acceptance callbacks exercise the exact
+/// route that production uses instead of recreating the expected path in a test.
+struct AppShellNavigationState: Equatable {
+    var selectedTab: AppTab = .home
+    var path: [AppRoute] = []
+
+    mutating func selectTab(_ tab: AppTab) {
+        guard selectedTab != tab else { return }
+        selectedTab = tab
+        path.removeAll()
+    }
+
+    mutating func navigate(_ route: HomeRoute) {
+        switch route {
+        case .search:
+            selectedTab = .search
+            path.removeAll()
+        case let .library(filter):
+            selectedTab = .library
+            path.removeAll()
+            _ = filter
+        case .createClub:
+            selectedTab = .clubs
+            path = [.createClub]
+        case let .club(id):
+            selectedTab = .clubs
+            path = [.club(id)]
+        }
+    }
+
+    mutating func open(bookID: String) {
+        guard path.last != .book(bookID) else { return }
+        path = [.book(bookID)]
+    }
+}
+
 /// The authenticated shell. The tab bar is a safe-area inset rather than an overlay,
 /// so scrolling content ends above it instead of underneath.
 ///
@@ -29,27 +66,29 @@ struct AppShellView: View {
     let bookSearchService: BookSearchService
 
     @Environment(AppSettings.self) private var settings
-    @State private var tab: AppTab = .home
+    @Bindable private var appLinkCoordinator: AppLinkCoordinator
+    @State private var navigation = AppShellNavigationState()
     @State private var accountModel: AccountTabViewModel
     @State private var searchModel: SearchViewModel
     @State private var store: LibraryStore
     @State private var libraryFilter: LibraryFilter = .reading
     /// Shallow: a club, a club book's vault, a book. A book is still the floor — there
     /// is nothing below one — and the vault is the only screen that sits between.
-    @State private var path: [AppRoute] = []
-    /// A Home action can change tabs and push in the same event. Hold the push until the
-    /// tab transition has cleared the old stack.
-    @State private var pendingRouteAfterTabChange: AppRoute?
     /// A safe-area inset applied outside a `NavigationStack` never reaches the screens
     /// inside it, so the bar's height is measured here and reserved again within.
     @State private var tabBarHeight: CGFloat = 0
+    /// The intent that the currently presented sheet originally displayed. It must not
+    /// be replaced when a newer link arrives, otherwise dismissing the old sheet could
+    /// clear the newer pending secret.
+    @State private var presentedInvitationIntentID: UUID?
     /// One place for every "that worked" in the app. Screens ask for a line; the shell
     /// is the only thing wide enough to draw it over the tab bar.
     @State private var toasts = BookclubToastCenter()
     @Namespace private var covers
 
-    init(authService: AuthService) {
+    init(authService: AuthService, appLinkCoordinator: AppLinkCoordinator) {
         self.authService = authService
+        _appLinkCoordinator = Bindable(appLinkCoordinator)
         let clubService = ClubService(client: authService.apiClient)
         self.clubService = clubService
         self.bookSearchService = BookSearchService(client: authService.apiClient)
@@ -80,9 +119,9 @@ struct AppShellView: View {
     var body: some View {
         // The stack is inside the shell and the tab bar is outside it, so pushing a book
         // slides the screen while the bar stays where the reader left it.
-        NavigationStack(path: $path) {
+        NavigationStack(path: $navigation.path) {
             ZStack {
-                switch tab {
+                switch navigation.selectedTab {
                 case .home:
                     HomeView(
                         userName: authService.currentUser?.displayName ?? "",
@@ -100,13 +139,26 @@ struct AppShellView: View {
                         onOpenBook: open
                     )
                 case .clubs:
-                    ClubsView(store: store)
+                    ClubsView(
+                        store: store,
+                        invitationCoordinator: appLinkCoordinator,
+                        onRequiresAuthentication: {
+                            appLinkCoordinator.preserveInvitationForAuthentication()
+                            authService.expireSessionForAuthentication()
+                        },
+                        onEntered: { clubID in
+                            navigate(.club(clubID))
+                        }
+                    )
                 case .search:
                     SearchView(model: searchModel)
                 case .account:
                     AccountTabView(
                         user: authService.currentUser,
                         sessionIsMemoryOnly: authService.sessionIsMemoryOnly,
+                        onSignOut: {
+                            appLinkCoordinator.explicitSignOut()
+                        },
                         model: accountModel
                     )
                 }
@@ -120,7 +172,7 @@ struct AppShellView: View {
                         .bookclubTabBarInset(tabBarHeight)
                 case .createClub:
                     CreateClubView(store: store) { id in
-                        path = [.club(id)]
+                        navigation.path = [.club(id)]
                     }
                     .bookclubTabBarInset(tabBarHeight)
                 case let .club(id):
@@ -142,25 +194,17 @@ struct AppShellView: View {
                 }
             }
         }
-        // A tab is a change of subject; leaving a book behind is part of that.
-        .onChange(of: tab) { _, _ in
-            path.removeAll()
-            if let pendingRouteAfterTabChange {
-                path = [pendingRouteAfterTabChange]
-                self.pendingRouteAfterTabChange = nil
-            }
-        }
         // Adding a book is a decision about that book, so open its edit screen directly;
         // the search tab remains underneath instead of sending the reader through Library.
         .onChange(of: searchModel.addedBook) { _, added in
             guard let added else { return }
             let entry = store.insert(added)
             searchModel.addedBook = nil
-            if tab == .search {
-                path = [.book(entry.id)]
+            if navigation.selectedTab == .search {
+                navigation.open(bookID: entry.id)
             } else {
-                pendingRouteAfterTabChange = .book(entry.id)
-                tab = .search
+                navigation.selectedTab = .search
+                navigation.open(bookID: entry.id)
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -187,55 +231,79 @@ struct AppShellView: View {
                         selectedIcon: "person.crop.circle.fill"
                     )
                 ],
-                selection: $tab
+                selection: Binding(
+                    get: { navigation.selectedTab },
+                    set: { navigation.selectTab($0) }
+                )
             )
             .onPreferenceChange(BookclubTabBarHeightKey.self) { tabBarHeight = $0 }
         }
         .environment(toasts)
         .bookclubToast(toasts, bottomInset: tabBarHeight)
-    }
-
-    private func navigate(_ route: HomeRoute) {
-        switch route {
-        case .search:
-            tab = .search
-        case let .library(filter):
-            libraryFilter = filter
-            tab = .library
-        case .createClub:
-            if tab == .clubs {
-                path = [.createClub]
-            } else {
-                pendingRouteAfterTabChange = .createClub
-                tab = .clubs
+        .sheet(isPresented: invitationPresentation, onDismiss: {
+            if let intentID = presentedInvitationIntentID {
+                _ = appLinkCoordinator.handleInvitationSheetDismiss(
+                    expectedIntentID: intentID
+                )
             }
-        case let .club(id):
-            // A club lives in the Clubs tab, so that tab is lit while one is open and
-            // back lands on the clubs list. Pushing onto Home instead left the Home tab
-            // selected under a club screen — and `createClub`, directly above, already
-            // switched tabs, so starting a club and opening one disagreed about where a
-            // club belongs.
-            //
-            // This is not the usual "a push stays in the tab it started from": a book has
-            // no tab of its own, but a club does, and a tab bar pointing at Home while
-            // the screen is a club is the bar telling the reader they are somewhere they
-            // are not.
-            //
-            // The clubs list does not flash past on the way: `onChange(of: tab)` clears
-            // the stack and pushes in the same event, so the list is the root the detail
-            // sits on rather than a screen the reader travels through.
-            if tab == .clubs {
-                path = [.club(id)]
-            } else {
-                pendingRouteAfterTabChange = .club(id)
-                tab = .clubs
+            presentedInvitationIntentID = nil
+        }) {
+            if let token = appLinkCoordinator.pendingInvitationToken,
+               let intentID = appLinkCoordinator.pendingInvitationIntentID {
+                EnterClubView(
+                    store: store,
+                    initialToken: token,
+                    expectedIntentID: intentID,
+                    invitationCoordinator: appLinkCoordinator,
+                    onCancelled: {
+                        // This callback is an explicit tap on Cancel. Identity-check it
+                        // just like a swipe so an old sheet cannot clear a replacement.
+                        _ = appLinkCoordinator.handleInvitationSheetDismiss(
+                            expectedIntentID: intentID
+                        )
+                    },
+                    onRequiresAuthentication: {
+                        appLinkCoordinator.preserveInvitationForAuthentication()
+                        authService.expireSessionForAuthentication()
+                    }
+                ) { clubID in
+                    navigate(.club(clubID))
+                }
+                // A second valid link replaces the first without stacking a second
+                // sheet. The identity forces the prefilled field to follow that
+                // replacement instead of retaining the old State initializer value.
+                .id(intentID)
+                .onAppear {
+                    // Keep the first intent for the lifetime of this sheet. If a second
+                    // link replaces its content, the old sheet's dismissal remains
+                    // scoped to the original ID and cannot clear the replacement.
+                    if presentedInvitationIntentID == nil {
+                        presentedInvitationIntentID = intentID
+                    }
+                }
             }
         }
     }
 
+    private var invitationPresentation: Binding<Bool> {
+        Binding(
+            get: { appLinkCoordinator.shouldPresentRootInvitation },
+            // The actual sheet lifecycle calls the identity-aware dismissal handler.
+            // Do not clear the current coordinator state from this setter: SwiftUI may
+            // invoke it while an older sheet is being replaced by a newer intent.
+            set: { _ in }
+        )
+    }
+
+    private func navigate(_ route: HomeRoute) {
+        if case let .library(filter) = route {
+            libraryFilter = filter
+        }
+        navigation.navigate(route)
+    }
+
     private func open(bookID: String) {
-        guard path.last != .book(bookID) else { return }
-        path = [.book(bookID)]
+        navigation.open(bookID: bookID)
     }
 }
 

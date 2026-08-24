@@ -754,8 +754,22 @@ struct BookclubCopy {
     var clubInviteCreate: String { localized("Create invite", "Criar convite") }
     var clubInviteCreating: String { localized("Creating invite", "Criando convite") }
     var clubInviteShare: String { localized("Share invite", "Compartilhar convite") }
-    var clubInviteCopy: String { localized("Copy invite", "Copiar convite") }
-    var clubInviteCopied: String { localized("Invite copied", "Convite copiado") }
+    func clubInviteShareSubject(_ clubName: String) -> String {
+        localized("Bookclub invite for \(clubName)", "Convite do Bookclub para \(clubName)")
+    }
+    func clubInviteShareMessage(_ clubName: String) -> String {
+        localized(
+            "Join \(clubName) on Bookclub.",
+            "Entre em \(clubName) no Bookclub."
+        )
+    }
+    var clubInviteLinkLabel: String { localized("Invite link", "Link do convite") }
+    var clubInviteLinkBody: String {
+        localized(
+            "Share this link with the person you want to invite. It can be used once.",
+            "Compartilhe este link com a pessoa que você quer convidar. Ele pode ser usado uma vez."
+        )
+    }
     var clubInviteTokenLabel: String { localized("Invite token", "Token do convite") }
     var clubInviteTokenBody: String {
         localized(
@@ -781,18 +795,58 @@ struct BookclubCopy {
     var clubEnterTokenLabel: String { localized("Invite token", "Token do convite") }
     var clubEnterTokenPlaceholder: String { localized("Paste your token", "Cole seu token") }
     var clubEnterAction: String { localized("Enter club", "Entrar no clube") }
+    var clubInviteJoinAction: String { localized("Join club", "Entrar no clube") }
+    var clubInviteJoinBody: String {
+        localized(
+            "Joining creates a membership in this club. Confirm when you are ready.",
+            "Ao entrar, você cria uma participação neste clube. Confirme quando estiver pronto."
+        )
+    }
     var clubEntering: String { localized("Entering club", "Entrando no clube") }
     var clubEnteredNotice: String { localized("You joined the club.", "Você entrou no clube.") }
-    func clubEnterFailed(code: String?) -> String {
+    func clubEnterFailed(
+        code: String?,
+        category: InvitationFailureCategory = .deterministic
+    ) -> String {
         switch code {
         case "INVITATION_EXPIRED", "TOKEN_EXPIRED":
             return localized("This invite has expired. Ask for a new one.", "Este convite expirou. Peça um novo.")
         case "INVITATION_REVOKED":
-            return localized("This invite is no longer active. Ask for a new one.", "Este convite não está mais ativo. Peça um novo.")
-        case "INVITATION_ALREADY_ACCEPTED", "MEMBERSHIP_ALREADY_EXISTS":
+            return localized("The sender revoked this invite. Ask for a new one.", "Quem enviou revogou este convite. Peça um novo.")
+        case "INVITATION_ALREADY_ACCEPTED":
+            return localized("This invite has already been used. Ask for a new one.", "Este convite já foi usado. Peça um novo.")
+        case "MEMBERSHIP_ALREADY_EXISTS":
             return localized("You are already in this club.", "Você já está neste clube.")
+        case "INVITATION_NOT_FOUND", "INVALID_TOKEN":
+            return localized("This invite link is invalid. Ask for a new one.", "Este link de convite é inválido. Peça um novo.")
+        case "CLUB_CAPACITY_REACHED":
+            return localized("This club has no open seat right now.", "Este clube não tem vaga agora.")
+        case "CLUB_CLOSED":
+            return localized("This club is closed. Ask an owner to reopen it.", "Este clube está fechado. Peça ao proprietário para reabri-lo.")
+        case "USER_CLUB_LIMIT_REACHED":
+            return localized("You have reached your club limit. Leave a club and try again.", "Você atingiu o limite de clubes. Saia de um clube e tente de novo.")
+        case "UNAUTHORIZED_AFTER_HANDOFF":
+            return localized("We couldn't confirm your session. Close this invite and try again.", "Não foi possível confirmar sua sessão. Feche este convite e tente de novo.")
+        case "UNAUTHORIZED":
+            return localized("Your session ended. Sign in and try the invite again.", "Sua sessão terminou. Entre na conta e tente o convite novamente.")
         default:
-            return localized("That invite could not be used. Check the token and try again.", "Não foi possível usar esse convite. Confira o token e tente de novo.")
+            switch category {
+            case .connectivity:
+                return localized(
+                    "Check your connection and try the invite again.",
+                    "Confira sua conexão e tente o convite novamente."
+                )
+            case .unexpectedResponse:
+                return localized(
+                    "We couldn't understand the server response. Try again later.",
+                    "Não foi possível entender a resposta do servidor. Tente novamente mais tarde."
+                )
+            case .deterministic, .unauthorized:
+                return localized(
+                    "That invite could not be used. Check the token and try again.",
+                    "Não foi possível usar esse convite. Confira o token e tente de novo."
+                )
+            }
         }
     }
     var clubReading: String { localized("Reading", "Lendo") }
