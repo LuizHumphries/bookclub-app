@@ -19,13 +19,14 @@ struct ClubDetailSurfaceCapabilities: Equatable, Sendable {
     let canCloseClub: Bool
     let canReopenClub: Bool
     let canLeaveClub: Bool
+    let canTransferOwnership: Bool
     let readableContentVisible: Bool
 
     /// Only actions with a production route are included. Leave is represented in
     /// the model for a later slice but never creates an inert row or empty Menu.
     var hasRenderableMenuAction: Bool {
         canInvite || canManageInvitations || canEditSettings || canDeleteClub
-            || canCloseClub || canReopenClub
+            || canCloseClub || canReopenClub || canTransferOwnership
     }
 
     /// Compatibility name for callers that ask whether the toolbar should exist.
@@ -59,13 +60,15 @@ struct ClubDetailSurfaceCapabilities: Equatable, Sendable {
             canCloseClub: false,
             canReopenClub: false,
             canLeaveClub: false,
+            canTransferOwnership: false,
             readableContentVisible: false
         )
     }
 
     static func resolve(
         club: APIClub?,
-        memberships: [APIClubMembership] = []
+        memberships: [APIClubMembership] = [],
+        isRefreshing: Bool = false
     ) -> ClubDetailSurfaceCapabilities {
         guard let club else {
             return .empty()
@@ -86,6 +89,13 @@ struct ClubDetailSurfaceCapabilities: Equatable, Sendable {
             canCloseClub: club.canLifecycle(.close),
             canReopenClub: club.canLifecycle(.reopen),
             canLeaveClub: club.state != .unknown && viewerMembership?.can(.leaveClub) == true,
+            // Visibility follows the last server-backed projection. The caller
+            // disables this row while a refresh is in flight; a refresh must not
+            // make the capability disappear and collapse the menu.
+            canTransferOwnership: !OwnershipTransferCandidateResolver.resolve(
+                club: club,
+                memberships: memberships
+            ).isEmpty,
             readableContentVisible: true
         )
     }

@@ -875,6 +875,60 @@ final class ClubService {
         try await reopenClub(id: clubID, mutationID: clientMutationId)
     }
 
+    /// Ownership preview is read-only evidence at one point in time. It must not
+    /// share the mutation cooldown: selecting a different candidate needs an
+    /// independent request even when another preview just completed.
+    func previewOwnershipTransfer(
+        clubID: String,
+        candidateMembershipID: String
+    ) async throws -> OwnershipTransferPreview {
+        try await contractService.previewOwnershipTransfer(
+            clubID: clubID,
+            candidateMembershipID: candidateMembershipID
+        )
+    }
+
+    /// The caller owns the mutation ID so an ambiguous connectivity retry can
+    /// replay the same intent. Duplicate suppression is scoped to Club/candidate,
+    /// while a different candidate remains a distinct command.
+    func transferOwnership(
+        clubID: String,
+        candidateMembershipID: String,
+        mutationID: String
+    ) async throws -> OwnershipTransferResult {
+        try await command("ownershipTransfer:\(clubID):\(candidateMembershipID)") {
+            try await self.contractService.transferOwnership(
+                clubID: clubID,
+                candidateMembershipID: candidateMembershipID,
+                mutationID: mutationID
+            )
+        }
+    }
+
+    /// Operation-ID aliases for feature callers that still use the contract's
+    /// `previewClubOwnershipTransfer` / `transferClubOwnership` naming.
+    func previewClubOwnershipTransfer(
+        clubID: String,
+        candidateMembershipID: String
+    ) async throws -> OwnershipTransferPreview {
+        try await previewOwnershipTransfer(
+            clubID: clubID,
+            candidateMembershipID: candidateMembershipID
+        )
+    }
+
+    func transferClubOwnership(
+        clubID: String,
+        candidateMembershipID: String,
+        clientMutationId: String
+    ) async throws -> OwnershipTransferResult {
+        try await transferOwnership(
+            clubID: clubID,
+            candidateMembershipID: candidateMembershipID,
+            mutationID: clientMutationId
+        )
+    }
+
     func createClub(name: String, description: String?, image: String? = nil) async throws -> APIClub {
         try await command("createClub:\(name)") {
             let response = try await client.post(
@@ -2220,6 +2274,8 @@ struct ClubDetailView: View {
     @State private var hasAppeared = false
     @State private var readingSetupBook: APIClubBook?
     @State private var selectedMembership: APIClubMembership?
+    @State private var isShowingOwnershipTransfer = false
+    @State private var ownershipTransferCoordinator: ClubOwnershipTransferCoordinator?
 
     init(
         clubID: String,
@@ -2323,7 +2379,88 @@ struct ClubDetailView: View {
     }
 
     private var surfaceCapabilities: ClubDetailSurfaceCapabilities {
-        ClubDetailSurfaceCapabilities.resolve(club: club, memberships: memberships)
+        ClubDetailSurfaceCapabilities.resolve(
+            club: club,
+            memberships: memberships,
+            isRefreshing: lifecycle.phase == .refreshing
+                || ownershipTransferCoordinator?.isRefreshing == true
+        )
+    }
+
+    private var ownershipTransferSnapshot: ClubSnapshot? {
+        guard let club else { return nil }
+        return ClubSnapshot(
+            club: club,
+            memberships: memberships,
+            membershipPolicy: membershipPolicy,
+            books: books,
+            readings: readings
+        )
+    }
+
+    /// Builds the ownership flow from the current projection. The coordinator owns
+    /// preview/commit intent, while this shell remains responsible for installing one
+    /// coherent snapshot into every local projection and for announcing success.
+    private func beginOwnershipTransfer() {
+        guard surfaceCapabilities.canTransferOwnership,
+              let snapshot = ownershipTransferSnapshot,
+              !isShowingOwnershipTransfer,
+              lifecycle.phase != .refreshing,
+              ownershipTransferCoordinator?.isRefreshing != true else {
+            return
+        }
+
+        let detailProjection = projection
+        let detailService = service
+        let detailStore = store
+        let detailLifecycle = lifecycle
+        let detailClubID = clubID
+        let detailToasts = toasts
+        let detailCopy = copy
+
+        ownershipTransferCoordinator = ClubOwnershipTransferCoordinator(
+            snapshot: snapshot,
+            preview: { clubID, candidateMembershipID in
+                try await detailService.previewOwnershipTransfer(
+                    clubID: clubID,
+                    candidateMembershipID: candidateMembershipID
+                )
+            },
+            commit: { clubID, candidateMembershipID, mutationID in
+                try await detailService.transferOwnership(
+                    clubID: clubID,
+                    candidateMembershipID: candidateMembershipID,
+                    mutationID: mutationID
+                )
+            },
+            fullRefresh: {
+                async let clubRequest = detailService.club(id: detailClubID)
+                async let membershipsRequest = detailService.memberships(clubID: detailClubID)
+                async let booksRequest = detailService.books(clubID: detailClubID)
+                async let readingsRequest = detailService.readings(clubID: detailClubID)
+
+                let membershipResult = try await membershipsRequest
+                return ClubSnapshot(
+                    club: try await clubRequest,
+                    memberships: membershipResult.memberships,
+                    membershipPolicy: membershipResult.policy,
+                    books: try await booksRequest,
+                    readings: try await readingsRequest
+                )
+            },
+            atomicInstall: { newSnapshot in
+                detailProjection.apply(newSnapshot)
+                detailService.store(newSnapshot)
+                detailStore.applyUpdatedClub(newSnapshot.club)
+                detailLifecycle.adopt(newSnapshot.club)
+            },
+            acceptedCommit: {},
+            dismissFlow: {},
+            announce: {
+                detailToasts.show(detailCopy.clubTransferSuccess)
+            }
+        )
+        isShowingOwnershipTransfer = true
     }
 
     private var canViewReadingHistory: Bool {
@@ -2489,6 +2626,16 @@ struct ClubDetailView: View {
                         Button(copy.clubAddBookAction, systemImage: "plus") {
                             isShowingBookPicker = true
                         }
+                    }
+
+                    if surfaceCapabilities.canTransferOwnership {
+                        Button(copy.clubTransferOwnershipAction, systemImage: "person.2") {
+                            beginOwnershipTransfer()
+                        }
+                        .disabled(
+                            lifecycle.phase == .refreshing
+                                || ownershipTransferCoordinator?.isRefreshing == true
+                        )
                     }
 
                     if surfaceCapabilities.canManageClubSettings {
@@ -2779,6 +2926,19 @@ struct ClubDetailView: View {
                     isShowingClose = false
                 }
             )
+        }
+        .sheet(
+            isPresented: $isShowingOwnershipTransfer,
+            onDismiss: { ownershipTransferCoordinator = nil }
+        ) {
+            if let ownershipTransferCoordinator {
+                ClubOwnershipTransferView(
+                    coordinator: ownershipTransferCoordinator,
+                    copy: copy
+                )
+            } else {
+                EmptyView()
+            }
         }
     }
 
