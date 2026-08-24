@@ -593,6 +593,35 @@ final class LibraryStore {
         }
     }
 
+    /// Applies an authoritative Club response from a nested management screen to the
+    /// detail/list projection that is already on screen. The invitation coordinator uses
+    /// this callback after a state conflict so a closed Club cannot leave the detail screen
+    /// advertising the old open capabilities.
+    func updateClubProjection(_ club: APIClub) {
+        let existing = clubs.first { $0.id == club.id }
+        let summary = ClubSummary(
+            apiClub: club,
+            memberCount: existing?.memberCount ?? 0,
+            reading: existing?.reading,
+            bookCount: existing?.bookCount ?? 0
+        )
+        if let index = clubs.firstIndex(where: { $0.id == club.id }) {
+            clubs[index] = summary
+        }
+
+        if let snapshot = clubService?.snapshot(for: club.id) {
+            clubService?.store(
+                ClubSnapshot(
+                    club: club,
+                    memberships: snapshot.memberships,
+                    membershipPolicy: snapshot.membershipPolicy,
+                    books: snapshot.books,
+                    readings: snapshot.readings
+                )
+            )
+        }
+    }
+
     func removeClub(id: String) {
         let removalGeneration = beginReload()
         clubRemovalTombstones[id] = removalGeneration

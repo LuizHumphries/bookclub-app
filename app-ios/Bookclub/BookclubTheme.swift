@@ -2311,6 +2311,21 @@ struct BookclubFlameMark: View {
 
 // MARK: - Toast
 
+/// The toast is the visual confirmation and the accessibility announcement seam. Keeping
+/// the announcer injectable lets tests prove that a result is announced once, while the
+/// production implementation posts through UIKit's VoiceOver channel.
+@MainActor
+protocol AccessibilityAnnouncing {
+    func announce(_ message: String)
+}
+
+@MainActor
+final class BookclubAccessibilityAnnouncer: AccessibilityAnnouncing {
+    func announce(_ message: String) {
+        UIAccessibility.post(notification: .announcement, argument: message)
+    }
+}
+
 /// Confirmation for work the reader cannot see finish. A rating writes to the server;
 /// a photo goes somewhere. One line, then gone — nothing here is ever waiting to be
 /// dismissed, and nothing that already shows its own result gets one.
@@ -2318,11 +2333,17 @@ struct BookclubFlameMark: View {
 @Observable
 final class BookclubToastCenter {
     private(set) var message: String?
+    private let announcer: any AccessibilityAnnouncing
     /// Each show invalidates the one before it, so a burst of saves leaves one line.
     private var generation = 0
 
+    init(announcer: any AccessibilityAnnouncing = BookclubAccessibilityAnnouncer()) {
+        self.announcer = announcer
+    }
+
     func show(_ message: String) {
         self.message = message
+        announcer.announce(message)
         generation += 1
         let current = generation
 
@@ -2353,8 +2374,10 @@ struct BookclubToast: View {
         .background(BookclubColor.surfaceContainerLowest)
         .clipShape(Capsule())
         .bookclubShadow(.level2)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isStaticText)
+        // The shared center already posts one explicit announcement. Keeping the
+        // transient visual out of the accessibility tree prevents SwiftUI from adding
+        // a second announcement when the overlay is inserted.
+        .accessibilityHidden(true)
     }
 }
 

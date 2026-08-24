@@ -171,6 +171,14 @@ optional leading icon, `body-md` text.
 Field-level errors belong on the Field. Transient confirmation is a Toast. A Notice is for
 something that stays on screen.
 
+## Toast
+
+A transient confirmation capsule with `checkmark.circle.fill`, shown above the tab bar for the
+canonical short duration and replaced when a newer confirmation arrives. Each `show` is one
+semantic event: the shared toast center both renders it and sends one VoiceOver announcement
+through the platform announcer seam. The transient visual is not a second accessibility
+element. Screens do not announce the same success separately.
+
 ---
 
 ## Sheet

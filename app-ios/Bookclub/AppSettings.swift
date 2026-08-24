@@ -783,6 +783,102 @@ struct BookclubCopy {
     var clubInviteFailed: String {
         localized("We couldn't create an invite. Check your connection and try again.", "Não foi possível criar um convite. Confira sua conexão e tente de novo.")
     }
+    var clubInvitationsAction: String { localized("Invitations", "Convites") }
+    var clubInvitationsTitle: String { localized("Invitations", "Convites") }
+    var clubInvitationsEmptyTitle: String { localized("No invitations yet.", "Nenhum convite ainda.") }
+    var clubInvitationsEmptyBody: String {
+        localized(
+            "Create an invite to bring someone into this club.",
+            "Crie um convite para trazer alguém para este clube."
+        )
+    }
+    var clubInvitationsLoading: String { localized("Loading invitations", "Carregando convites") }
+    var clubInvitationsCreatedLabel: String { localized("Created", "Criado") }
+    var clubInvitationsExpiresLabel: String { localized("Expires", "Expira") }
+    func clubInvitationCreated(_ date: String) -> String {
+        localized("Created \(date)", "Criado em \(date)")
+    }
+    func clubInvitationExpires(_ date: String) -> String {
+        localized("Expires \(date)", "Expira em \(date)")
+    }
+    var clubInvitationDateUnavailable: String { localized("Date unavailable", "Data indisponível") }
+    var clubInvitationStatusOpen: String { localized("Open", "Aberto") }
+    var clubInvitationStatusAccepted: String { localized("Accepted", "Aceito") }
+    var clubInvitationStatusRevoked: String { localized("Revoked", "Revogado") }
+    var clubInvitationStatusCapacityRejected: String {
+        localized("Capacity rejected", "Recusado por lotação")
+    }
+    var clubInvitationStatusCreatorBlocked: String {
+        localized("Creator blocked", "Criador bloqueado")
+    }
+    var clubInvitationStatusExpired: String { localized("Expired", "Expirado") }
+    var clubInvitationStatusUnavailable: String {
+        localized("Status unavailable", "Status indisponível")
+    }
+    var clubInvitationStatusAcceptedExplanation: String {
+        localized("This invite was used.", "Este convite foi usado.")
+    }
+    var clubInvitationStatusRevokedExplanation: String {
+        localized("This invite no longer works.", "Este convite não funciona mais.")
+    }
+    var clubInvitationStatusCapacityRejectedExplanation: String {
+        localized("The club had no open seat when it was used.", "O clube não tinha vaga quando ele foi usado.")
+    }
+    var clubInvitationStatusCreatorBlockedExplanation: String {
+        localized("The creator was blocked, so this invite stopped working.", "O criador foi bloqueado, então este convite parou de funcionar.")
+    }
+    var clubInvitationStatusExpiredExplanation: String {
+        localized("This invite passed its expiry date.", "Este convite passou da data de validade.")
+    }
+    var clubInvitationRevokeAction: String { localized("Revoke invite", "Revogar convite") }
+    func clubInvitationRevokeTitle(_ createdDate: String) -> String {
+        localized("Revoke the invite from \(createdDate)?", "Revogar o convite de \(createdDate)?")
+    }
+    var clubInvitationRevokeBody: String {
+        localized(
+            "The existing link will stop working and cannot be restored.",
+            "O link existente vai parar de funcionar e não poderá ser restaurado."
+        )
+    }
+    var clubInvitationRevokeConfirm: String { localized("Revoke", "Revogar") }
+    var clubInvitationRevokedToast: String { localized("Invite revoked", "Convite revogado") }
+    var clubInvitationsInitialFailed: String {
+        localized("Invitations could not be loaded. Try again.", "Não foi possível carregar os convites. Tente de novo.")
+    }
+    var clubInvitationsInitialFailureBody: String {
+        localized("Check your connection and try again.", "Confira sua conexão e tente de novo.")
+    }
+    var clubInvitationsRefreshFailed: String {
+        localized("The list could not be refreshed. Your invitations are still here.", "Não foi possível atualizar a lista. Seus convites continuam aqui.")
+    }
+    var clubInvitationsRefreshFailedTitle: String {
+        localized("Invitations could not be refreshed.", "Não foi possível atualizar os convites.")
+    }
+    var clubInvitationsLostAccess: String {
+        localized("You no longer have access to invitation management.", "Você não tem mais acesso ao gerenciamento de convites.")
+    }
+    var clubInvitationNoLongerAvailable: String {
+        localized("That invite is no longer available. The list was refreshed.", "Esse convite não está mais disponível. A lista foi atualizada.")
+    }
+    var clubInvitationExpiredNotice: String {
+        localized("That invite expired. The list was refreshed.", "Esse convite expirou. A lista foi atualizada.")
+    }
+    var clubInvitationAlreadyRevokedNotice: String {
+        localized("That invite was already revoked. The list was refreshed.", "Esse convite já foi revogado. A lista foi atualizada.")
+    }
+    var clubInvitationAlreadyAcceptedNotice: String {
+        localized("That invite was already used. The list was refreshed.", "Esse convite já foi usado. A lista foi atualizada.")
+    }
+    var clubInvitationConflictNotice: String {
+        localized("The club changed while you were revoking this invite. The list was refreshed.", "O clube mudou enquanto você revogava este convite. A lista foi atualizada.")
+    }
+    var clubInvitationRevokeFailed: String {
+        localized("The invite could not be revoked. Try again or cancel.", "Não foi possível revogar o convite. Tente de novo ou cancele.")
+    }
+    var clubInvitationRetry: String { localized("Try again", "Tentar de novo") }
+    var clubInvitationIdempotencyFailed: String {
+        localized("This revoke could not be safely retried. Cancel and start again.", "Não foi possível repetir esta revogação com segurança. Cancele e comece de novo.")
+    }
     var clubsCreateAccessibility: String { localized("Create a club", "Criar um clube") }
     var clubsEnterAccessibility: String { localized("Enter a club", "Entrar em um clube") }
     var clubEnterTitle: String { localized("Enter a club", "Entrar em um clube") }

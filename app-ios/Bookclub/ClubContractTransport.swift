@@ -310,8 +310,9 @@ final class ClubContractService {
         clubID: String,
         clientMutationId: String
     ) async throws -> APIIssuedClubInvitation {
-        try await client.post(
-            path: "v1/clubs/\(clubID)/invitations",
+        let safeClubID = try Self.pathComponent(clubID)
+        return try await client.post(
+            path: "v1/clubs/\(safeClubID)/invitations",
             body: ContractMutationRequest(clientMutationId: clientMutationId),
             response: APIIssuedClubInvitation.self,
             authenticated: true
@@ -319,11 +320,16 @@ final class ClubContractService {
     }
 
     func listClubInvitations(clubID: String) async throws -> [APIClubInvitation] {
-        try await client.get(
-            path: "v1/clubs/\(clubID)/invitations",
+        let safeClubID = try Self.pathComponent(clubID)
+        let response = try await client.get(
+            path: "v1/clubs/\(safeClubID)/invitations",
             response: [APIClubInvitation].self,
             authenticated: true
-        ).value
+        )
+        guard response.response.statusCode == 200 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
     }
 
     func acceptClubInvitation(
@@ -344,24 +350,58 @@ final class ClubContractService {
         invitationID: String,
         clientMutationId: String
     ) async throws -> APIClubInvitation {
-        try await client.post(
-            path: "v1/clubs/\(clubID)/invitations/\(invitationID)/revoke",
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeInvitationID = try Self.pathComponent(invitationID)
+        let response = try await client.post(
+            path: "v1/clubs/\(safeClubID)/invitations/\(safeInvitationID)/revoke",
             body: ContractMutationRequest(clientMutationId: clientMutationId),
             response: APIClubInvitation.self,
             authenticated: true
-        ).value
+        )
+        guard response.response.statusCode == 200 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
+    }
+
+    /// Club, invitation, membership, book and reading identifiers are UUIDs in the
+    /// contract. Validate the exact hyphenated UUID spelling before constructing a path;
+    /// URL escaping is not a substitute for contract validation because an escaped local
+    /// identifier is still an invalid resource identifier.
+    private static func pathComponent(_ value: String) throws -> String {
+        let bytes = Array(value.utf8)
+        let hyphenPositions: Set<Int> = [8, 13, 18, 23]
+        let isAllZeroException = value == "00000000-0000-0000-0000-000000000000"
+        let isAllFException = value == "ffffffff-ffff-ffff-ffff-ffffffffffff"
+        guard bytes.count == 36,
+              bytes.enumerated().allSatisfy({ index, byte in
+                  if hyphenPositions.contains(index) { return byte == 45 }
+                  return (byte >= 48 && byte <= 57)
+                      || (byte >= 65 && byte <= 70)
+                      || (byte >= 97 && byte <= 102)
+              }),
+              (isAllZeroException
+                  || isAllFException
+                  || (bytes[14] >= 49 && bytes[14] <= 56
+                      && [56, 57, 65, 66, 97, 98].contains(bytes[19]))),
+              UUID(uuidString: value) != nil else {
+            throw APIClientError.invalidIdentifier
+        }
+        return value
     }
 
     func closeClub(clubID: String, clientMutationId: String) async throws -> APIClub {
-        try await mutateClub(
-            path: "v1/clubs/\(clubID)/close",
+        let safeClubID = try Self.pathComponent(clubID)
+        return try await mutateClub(
+            path: "v1/clubs/\(safeClubID)/close",
             clientMutationId: clientMutationId
         )
     }
 
     func reopenClub(clubID: String, clientMutationId: String) async throws -> APIClub {
-        try await mutateClub(
-            path: "v1/clubs/\(clubID)/reopen",
+        let safeClubID = try Self.pathComponent(clubID)
+        return try await mutateClub(
+            path: "v1/clubs/\(safeClubID)/reopen",
             clientMutationId: clientMutationId
         )
     }
@@ -370,9 +410,11 @@ final class ClubContractService {
         clubID: String,
         candidateMembershipID: String
     ) async throws -> ClubOwnershipTransferPreview {
-        try await client.post(
-            path: "v1/clubs/\(clubID)/ownership-transfer/preview",
-            body: ContractOwnershipPreviewRequest(candidateMembershipId: candidateMembershipID),
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeMembershipID = try Self.pathComponent(candidateMembershipID)
+        return try await client.post(
+            path: "v1/clubs/\(safeClubID)/ownership-transfer/preview",
+            body: ContractOwnershipPreviewRequest(candidateMembershipId: safeMembershipID),
             response: ClubOwnershipTransferPreview.self,
             authenticated: true
         ).value
@@ -383,10 +425,12 @@ final class ClubContractService {
         candidateMembershipID: String,
         clientMutationId: String
     ) async throws -> ClubOwnershipTransferResult {
-        try await client.post(
-            path: "v1/clubs/\(clubID)/ownership-transfer",
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeMembershipID = try Self.pathComponent(candidateMembershipID)
+        return try await client.post(
+            path: "v1/clubs/\(safeClubID)/ownership-transfer",
             body: ContractOwnershipTransferRequest(
-                candidateMembershipId: candidateMembershipID,
+                candidateMembershipId: safeMembershipID,
                 clientMutationId: clientMutationId
             ),
             response: ClubOwnershipTransferResult.self,
@@ -395,8 +439,9 @@ final class ClubContractService {
     }
 
     func leaveClub(clubID: String, clientMutationId: String) async throws {
+        let safeClubID = try Self.pathComponent(clubID)
         _ = try await client.post(
-            path: "v1/clubs/\(clubID)/leave",
+            path: "v1/clubs/\(safeClubID)/leave",
             body: ContractMutationRequest(clientMutationId: clientMutationId),
             authenticated: true
         )
@@ -407,8 +452,10 @@ final class ClubContractService {
         clubBookID: String,
         clientMutationId: String
     ) async throws -> APIClubBook {
-        try await mutateClubBook(
-            path: "v1/clubs/\(clubID)/club-books/\(clubBookID)/archive",
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeBookID = try Self.pathComponent(clubBookID)
+        return try await mutateClubBook(
+            path: "v1/clubs/\(safeClubID)/club-books/\(safeBookID)/archive",
             clientMutationId: clientMutationId
         )
     }
@@ -418,8 +465,10 @@ final class ClubContractService {
         clubBookID: String,
         clientMutationId: String
     ) async throws -> APIClubBook {
-        try await mutateClubBook(
-            path: "v1/clubs/\(clubID)/club-books/\(clubBookID)/unarchive",
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeBookID = try Self.pathComponent(clubBookID)
+        return try await mutateClubBook(
+            path: "v1/clubs/\(safeClubID)/club-books/\(safeBookID)/unarchive",
             clientMutationId: clientMutationId
         )
     }
@@ -429,8 +478,10 @@ final class ClubContractService {
         clubBookID: String,
         clientMutationId: String
     ) async throws {
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeBookID = try Self.pathComponent(clubBookID)
         _ = try await client.delete(
-            path: "v1/clubs/\(clubID)/club-books/\(clubBookID)",
+            path: "v1/clubs/\(safeClubID)/club-books/\(safeBookID)",
             body: ContractMutationRequest(clientMutationId: clientMutationId),
             authenticated: true
         )
@@ -441,8 +492,10 @@ final class ClubContractService {
         readingID: String,
         clientMutationId: String
     ) async throws -> APIClubReading {
-        try await client.post(
-            path: "v1/clubs/\(clubID)/readings/\(readingID)/withdraw",
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeReadingID = try Self.pathComponent(readingID)
+        return try await client.post(
+            path: "v1/clubs/\(safeClubID)/readings/\(safeReadingID)/withdraw",
             body: ContractMutationRequest(clientMutationId: clientMutationId),
             response: APIClubReading.self,
             authenticated: true
