@@ -734,12 +734,16 @@ final class ClubContractService {
     ) async throws -> APIClubReading {
         let safeClubID = try Self.pathComponent(clubID)
         let safeReadingID = try Self.pathComponent(readingID)
-        return try await client.post(
+        let response = try await client.post(
             path: "v1/clubs/\(safeClubID)/readings/\(safeReadingID)/withdraw",
             body: ContractMutationRequest(clientMutationId: clientMutationId),
             response: APIClubReading.self,
             authenticated: true
-        ).value
+        )
+        guard response.response.statusCode == 200 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
     }
 
     private func mutateClub(path: String, clientMutationId: String) async throws -> APIClub {

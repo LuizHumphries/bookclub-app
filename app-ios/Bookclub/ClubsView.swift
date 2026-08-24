@@ -63,6 +63,8 @@ enum ClubAccess {
 enum ClubServiceError: Error {
     case emptyInvitationToken
     case unavailable
+    case withdrawalTargetUnavailable
+    case withdrawalResponseMismatch
 }
 
 extension ClubState: Decodable {
@@ -415,6 +417,62 @@ struct ClubSnapshot: Sendable {
 
     var activeMemberCount: Int {
         memberships.lazy.filter { $0.state == "active" }.count
+    }
+
+    /// Returns only the viewer's own active ClubReading for the ClubBook currently
+    /// shown. Every predicate is deliberately fail-closed: the viewer projection,
+    /// the membership state, the open Club state, and the nullable outcome all have
+    /// to be known before a withdrawal control can exist.
+    func viewerActiveReading(for clubBookID: String) -> APIClubReading? {
+        guard club.state == .open,
+              let viewerMembership = club.viewerMembership,
+              viewerMembership.state == "active" else {
+            return nil
+        }
+
+        // The nested viewer projection and the roster are independent authority
+        // projections. If the roster contains this membership, every copy must also
+        // be active; neither projection may override a contradictory blocked state.
+        let rosterMemberships = memberships.filter { $0.id == viewerMembership.id }
+        guard rosterMemberships.allSatisfy({ $0.state == "active" }) else { return nil }
+
+        return readings.first {
+            $0.clubBookId == clubBookID
+                && $0.clubMembershipId == viewerMembership.id
+                // `nil` is the only active state. `read`, `abandoned`, `withdrawn`,
+                // and every unknown non-null value are terminal/non-actionable.
+                && $0.outcome == nil
+                && $0.typedOutcome == nil
+        }
+    }
+
+    /// Replaces one ClubReading only when all three contract identities agree. A
+    /// response for another member or another ClubBook must never alter this
+    /// snapshot, even if the reading ID happens to collide with stale local data.
+    func replacingClubReading(
+        _ returned: APIClubReading,
+        matching expected: APIClubReading
+    ) -> ClubSnapshot? {
+        guard returned.id == expected.id,
+              returned.clubMembershipId == expected.clubMembershipId,
+              returned.clubBookId == expected.clubBookId,
+              let index = readings.firstIndex(where: {
+                  $0.id == expected.id
+                      && $0.clubMembershipId == expected.clubMembershipId
+                      && $0.clubBookId == expected.clubBookId
+              }) else {
+            return nil
+        }
+
+        var updatedReadings = readings
+        updatedReadings[index] = returned
+        return ClubSnapshot(
+            club: club,
+            memberships: memberships,
+            membershipPolicy: membershipPolicy,
+            books: books,
+            readings: updatedReadings
+        )
     }
 
     /// The club book the viewer is reading right now, if any.
@@ -804,6 +862,25 @@ final class ClubService {
     /// behind it, rather than opening on a skeleton over data the app is holding already.
     func snapshot(for clubID: String) -> ClubSnapshot? { snapshots[clubID] }
 
+    /// Fetches one coherent Club projection for a detail surface or a mutation
+    /// reconciliation. Unlike the list fan-out, any failed request is surfaced so a
+    /// caller cannot mistake a partial snapshot for authoritative state.
+    func fetchSnapshot(for clubID: String) async throws -> ClubSnapshot {
+        async let clubRequest = club(id: clubID)
+        async let membershipRequest = memberships(clubID: clubID)
+        async let booksRequest = books(clubID: clubID)
+        async let readingsRequest = readings(clubID: clubID)
+
+        let membershipResult = try await membershipRequest
+        return ClubSnapshot(
+            club: try await clubRequest,
+            memberships: membershipResult.memberships,
+            membershipPolicy: membershipResult.policy,
+            books: try await booksRequest,
+            readings: try await readingsRequest
+        )
+    }
+
     func store(_ snapshot: ClubSnapshot) {
         guard !invalidatedSnapshotIDs.contains(snapshot.club.id) else { return }
         snapshots[snapshot.club.id] = snapshot
@@ -1117,6 +1194,39 @@ final class ClubService {
             response: APIClubReadingsResponse.self,
             authenticated: true
         ).value.readings
+    }
+
+    /// Withdraws only the Club context. The caller owns the mutation ID so a
+    /// connectivity retry repeats the same intent. The command gate is scoped to
+    /// Club + reading, allowing unrelated Clubs/readings to proceed independently.
+    /// The cached target supplies the expected membership and ClubBook identities;
+    /// all three identities are checked before a response can reach a caller.
+    func withdrawReading(
+        clubID: String,
+        readingID: String,
+        mutationID: String
+    ) async throws -> APIClubReading {
+        try await command("withdrawClubReading:\(clubID):\(readingID)") {
+            guard let snapshot = self.snapshots[clubID],
+                  snapshot.club.id == clubID,
+                  let expected = snapshot.readings.first(where: { $0.id == readingID }),
+                  snapshot.viewerActiveReading(for: expected.clubBookId)?.id == readingID else {
+                throw ClubServiceError.withdrawalTargetUnavailable
+            }
+
+            let returned = try await self.contractService.withdrawClubReading(
+                clubID: clubID,
+                readingID: readingID,
+                clientMutationId: mutationID
+            )
+
+            guard returned.id == expected.id,
+                  returned.clubMembershipId == expected.clubMembershipId,
+                  returned.clubBookId == expected.clubBookId else {
+                throw ClubServiceError.withdrawalResponseMismatch
+            }
+            return returned
+        }
     }
 
     func deleteClub(id: String) async throws {
