@@ -3446,7 +3446,7 @@ final class BookclubTests: XCTestCase {
         XCTAssertFalse(reopenOnly.canCloseClub)
     }
 
-    func testClosedLeaveCapabilityRemainsAvailableButIsNotRenderedBeforeLeaveImplementation() {
+    func testClosedLeaveCapabilityKeepsTheActionMenuRenderable() {
         let viewer = makeTestMembership(role: "member", availableActions: [.leaveClub])
         let capabilities = ClubDetailSurfaceCapabilities.resolve(
             club: makeTestClub(
@@ -3457,8 +3457,8 @@ final class BookclubTests: XCTestCase {
         )
 
         XCTAssertTrue(capabilities.canLeaveClub)
-        XCTAssertFalse(capabilities.hasRenderableMenuAction)
-        XCTAssertFalse(capabilities.hasActionMenuEntry)
+        XCTAssertTrue(capabilities.hasRenderableMenuAction)
+        XCTAssertTrue(capabilities.hasActionMenuEntry)
     }
 
     func testLeaveOnlyViewerDoesNotOpenAnEmptyActionMenu() {
@@ -3472,8 +3472,8 @@ final class BookclubTests: XCTestCase {
         )
 
         XCTAssertTrue(capabilities.canLeaveClub)
-        XCTAssertFalse(capabilities.hasRenderableMenuAction)
-        XCTAssertFalse(capabilities.hasActionMenuEntry)
+        XCTAssertTrue(capabilities.hasRenderableMenuAction)
+        XCTAssertTrue(capabilities.hasActionMenuEntry)
     }
 
     func testClubLifecycleActionTableUsesStateAndServerActionsNotRole() {
@@ -3547,8 +3547,8 @@ final class BookclubTests: XCTestCase {
         )
 
         XCTAssertTrue(capabilities.canLeave)
-        XCTAssertFalse(capabilities.hasActionMenuEntry)
-        XCTAssertFalse(toolbar.hasActionMenuEntry)
+        XCTAssertTrue(capabilities.hasActionMenuEntry)
+        XCTAssertTrue(toolbar.hasActionMenuEntry)
         XCTAssertFalse(toolbar.canEditClub)
         XCTAssertFalse(toolbar.canManageClubSettings)
     }
@@ -3605,11 +3605,386 @@ final class BookclubTests: XCTestCase {
             memberships: [viewerWithActions]
         )
 
-        XCTAssertFalse(surface.hasActionMenuEntry)
+        XCTAssertTrue(surface.hasActionMenuEntry)
         XCTAssertTrue(surface.canLeaveClub)
         XCTAssertFalse(surface.canCloseClub)
         XCTAssertFalse(surface.canReopenClub)
         XCTAssertFalse(surface.canEditSettings)
+    }
+
+    func testLeaveCapabilityUsesOnlyMatchingMembershipActionAndFailsClosedForOwners() async {
+        let viewerID = contractFixtureUUID(301)
+        let clubViewer = makeOwnershipMembership(
+            id: viewerID,
+            role: "member",
+            state: "blocked",
+            availableActions: nil
+        )
+        let currentRow = makeOwnershipMembership(
+            id: viewerID,
+            role: "member",
+            state: "blocked",
+            availableActions: [.leaveClub]
+        )
+        let blocked = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(viewerMembership: clubViewer),
+            memberships: [currentRow]
+        )
+        XCTAssertTrue(blocked.canLeaveClub)
+        XCTAssertTrue(blocked.hasRenderableMenuAction)
+
+        let unrelatedAction = makeOwnershipMembership(
+            id: contractFixtureUUID(12),
+            role: "member",
+            state: "active",
+            availableActions: [.leaveClub]
+        )
+        let noOwnAction = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(viewerMembership: makeTestMembership(role: "member")),
+            memberships: [unrelatedAction]
+        )
+        XCTAssertFalse(noOwnAction.canLeaveClub)
+        XCTAssertFalse(noOwnAction.hasRenderableMenuAction)
+
+        let owner = makeTestMembership(role: "owner")
+        var requests = 0
+        let ownerCoordinator = ClubLeaveCoordinator(
+            club: makeTestClub(viewerMembership: owner),
+            memberships: [owner],
+            leave: { _, _ in requests += 1 }
+        )
+        XCTAssertFalse(ownerCoordinator.requestConfirmation())
+        await ownerCoordinator.confirm()
+        XCTAssertEqual(requests, 0)
+    }
+
+    // MARK: Leave a club
+
+    func testLeaveCoordinatorOpeningAndCancelCreateNoIDAndNoRequest() async {
+        let viewer = makeTestMembership(role: "member", availableActions: [.leaveClub])
+        let club = makeTestClub(viewerMembership: viewer)
+        var requestCount = 0
+        let coordinator = ClubLeaveCoordinator(
+            club: club,
+            memberships: [viewer],
+            leave: { _, _ in requestCount += 1 },
+            idProvider: { XCTFail("Opening or cancelling must not create an ID"); return "unused" }
+        )
+
+        XCTAssertTrue(coordinator.requestConfirmation())
+        XCTAssertNil(coordinator.pendingMutationID)
+        XCTAssertEqual(coordinator.phase, .confirming)
+
+        coordinator.cancel()
+        XCTAssertEqual(coordinator.phase, .idle)
+        XCTAssertNil(coordinator.pendingMutationID)
+        XCTAssertEqual(requestCount, 0)
+    }
+
+    func testLeaveCoordinatorUsesOneIDAndRepeatsOnlyConnectivityWithSameID() async {
+        let viewer = makeTestMembership(role: "member", availableActions: [.leaveClub])
+        let club = makeTestClub(viewerMembership: viewer)
+        var requestIDs: [String] = []
+        var attempt = 0
+        let coordinator = ClubLeaveCoordinator(
+            club: club,
+            memberships: [viewer],
+            leave: { clubID, mutationID in
+                XCTAssertEqual(clubID, club.id)
+                requestIDs.append(mutationID)
+                attempt += 1
+                if attempt == 1 {
+                    throw APIClientError.transport(URLError(.notConnectedToInternet))
+                }
+            },
+            reloadClubs: { true },
+            idProvider: { "leave-stable-id" }
+        )
+
+        XCTAssertTrue(coordinator.requestConfirmation())
+        await coordinator.confirm()
+        XCTAssertEqual(coordinator.phase, .retryableFailure)
+        XCTAssertEqual(coordinator.retryTarget, .mutation)
+        XCTAssertEqual(coordinator.pendingMutationID, "leave-stable-id")
+        XCTAssertTrue(coordinator.requiresExplicitResolution)
+        XCTAssertFalse(coordinator.canDismiss)
+
+        await coordinator.retry()
+        XCTAssertEqual(requestIDs, ["leave-stable-id", "leave-stable-id"])
+        XCTAssertEqual(coordinator.phase, .succeeded)
+        XCTAssertNil(coordinator.pendingMutationID)
+    }
+
+    func testLeaveCoordinator204CleanupOrderAndReloadFollowDismissal() async {
+        let viewer = makeTestMembership(role: "member", availableActions: [.leaveClub])
+        let club = makeTestClub(viewerMembership: viewer)
+        var events: [String] = []
+        let coordinator = ClubLeaveCoordinator(
+            club: club,
+            memberships: [viewer],
+            leave: { _, _ in events.append("post") },
+            forgetSnapshot: { events.append("forget") },
+            removeClub: { events.append("remove") },
+            clearClubPresentation: { events.append("clear") },
+            dismissDetail: { events.append("dismiss") },
+            reloadClubs: {
+                events.append("reload")
+                return true
+            },
+            announce: { event in
+                if event == .accepted { events.append("success") }
+            },
+            idProvider: { "leave-order-id" }
+        )
+
+        XCTAssertTrue(coordinator.requestConfirmation())
+        await coordinator.confirm()
+        XCTAssertEqual(Array(events.prefix(5)), ["post", "forget", "remove", "clear", "dismiss"])
+
+        // The list refresh is deliberately detached from the dismissal transition.
+        await Task.yield()
+        XCTAssertTrue(events.contains("reload"))
+        XCTAssertTrue(events.contains("success"))
+        XCTAssertLessThan(events.firstIndex(of: "dismiss")!, events.firstIndex(of: "success")!)
+        XCTAssertLessThan(events.firstIndex(of: "dismiss")!, events.firstIndex(of: "reload")!)
+    }
+
+    func testLeaveCoordinator404ConvergesOnlyWhenAuthoritativeClubListIsAbsent() async {
+        let viewer = makeTestMembership(role: "member", availableActions: [.leaveClub])
+        let club = makeTestClub(viewerMembership: viewer)
+        var absentEvents: [String] = []
+        let absent = ClubLeaveCoordinator(
+            club: club,
+            memberships: [viewer],
+            leave: { _, _ in
+                throw APIClientError.http(status: 404, code: .known("NOT_FOUND"), message: "gone")
+            },
+            clubList: { [] },
+            forgetSnapshot: { absentEvents.append("forget") },
+            removeClub: { absentEvents.append("remove") },
+            dismissDetail: { absentEvents.append("dismiss") },
+            reloadClubs: { true },
+            idProvider: { "converge-absent" }
+        )
+        XCTAssertTrue(absent.requestConfirmation())
+        await absent.confirm()
+        XCTAssertEqual(absent.phase, .succeeded)
+        XCTAssertEqual(absentEvents, ["forget", "remove", "dismiss"])
+
+        let present = ClubLeaveCoordinator(
+            club: club,
+            memberships: [viewer],
+            leave: { _, _ in
+                throw APIClientError.http(status: 404, code: .known("MEMBERSHIP_NOT_FOUND"), message: "stale")
+            },
+            clubList: { [club] },
+            reloadClubs: { true },
+            idProvider: { "converge-present" }
+        )
+        XCTAssertTrue(present.requestConfirmation())
+        await present.confirm()
+        XCTAssertEqual(present.phase, .deterministicFailure)
+        XCTAssertEqual(present.failure, .clubStillPresent)
+        XCTAssertEqual(present.retryTarget, .none)
+    }
+
+    func testLeaveCoordinatorConvergenceRetryKeepsMutationIDAndNeverReposts() async {
+        let viewer = makeTestMembership(role: "member", availableActions: [.leaveClub])
+        let club = makeTestClub(viewerMembership: viewer)
+        var postIDs: [String] = []
+        var listAttempts = 0
+        let coordinator = ClubLeaveCoordinator(
+            club: club,
+            memberships: [viewer],
+            leave: { _, mutationID in
+                postIDs.append(mutationID)
+                throw APIClientError.http(
+                    status: 404,
+                    code: .known("NOT_FOUND"),
+                    message: "eventual"
+                )
+            },
+            clubList: {
+                listAttempts += 1
+                if listAttempts == 1 {
+                    throw APIClientError.transport(URLError(.timedOut))
+                }
+                return []
+            },
+            reloadClubs: { true },
+            idProvider: { "convergence-stable-id" }
+        )
+
+        XCTAssertTrue(coordinator.requestConfirmation())
+        await coordinator.confirm()
+        XCTAssertEqual(coordinator.phase, .retryableFailure)
+        XCTAssertEqual(coordinator.retryTarget, .clubListConvergence)
+        XCTAssertEqual(coordinator.pendingMutationID, "convergence-stable-id")
+        XCTAssertTrue(coordinator.requiresExplicitResolution)
+        XCTAssertFalse(coordinator.canDismiss)
+
+        await coordinator.retry()
+        XCTAssertEqual(postIDs, ["convergence-stable-id"])
+        XCTAssertEqual(listAttempts, 2)
+        XCTAssertEqual(coordinator.phase, .succeeded)
+    }
+
+    func testLeaveCoordinatorExplicitCancelClearsRecoverableIntent() async {
+        let viewer = makeTestMembership(role: "member", availableActions: [.leaveClub])
+        let club = makeTestClub(viewerMembership: viewer)
+        let coordinator = ClubLeaveCoordinator(
+            club: club,
+            memberships: [viewer],
+            leave: { _, _ in
+                throw APIClientError.transport(URLError(.notConnectedToInternet))
+            },
+            idProvider: { "cancel-stable-id" }
+        )
+
+        XCTAssertTrue(coordinator.requestConfirmation())
+        await coordinator.confirm()
+        XCTAssertTrue(coordinator.requiresExplicitResolution)
+        XCTAssertEqual(coordinator.pendingMutationID, "cancel-stable-id")
+
+        coordinator.cancel()
+
+        XCTAssertEqual(coordinator.phase, .idle)
+        XCTAssertNil(coordinator.pendingClubID)
+        XCTAssertNil(coordinator.pendingMutationID)
+        XCTAssertFalse(coordinator.requiresExplicitResolution)
+    }
+
+    func testLeaveCoordinatorOwnershipRequiredRefreshesAndOnlyRoutesTransfer() async {
+        let staleViewer = makeTestMembership(role: "member", availableActions: [.leaveClub])
+        let owner = makeOwnershipMembership(id: contractFixtureUUID(3), role: "owner", availableActions: nil)
+        let candidate = makeOwnershipMembership(
+            id: contractFixtureUUID(12),
+            availableActions: [.transferOwnership]
+        )
+        let initial = makeTestClub(viewerMembership: staleViewer)
+        let refreshed = makeTestClub(viewerMembership: owner)
+        let snapshot = makeOwnershipSnapshot(club: refreshed, memberships: [owner, candidate])
+        var routeCount = 0
+        var installCount = 0
+        var requestCount = 0
+        let coordinator = ClubLeaveCoordinator(
+            club: initial,
+            memberships: [staleViewer],
+            leave: { _, _ in
+                requestCount += 1
+                throw APIClientError.http(
+                    status: 409,
+                    code: .known("CLUB_OWNERSHIP_TRANSFER_REQUIRED"),
+                    message: "transfer first"
+                )
+            },
+            fullRefresh: { snapshot },
+            installSnapshot: { _ in installCount += 1 },
+            reloadClubs: { true },
+            routeOwnershipTransfer: { routeCount += 1 },
+            idProvider: { "ownership-required-id" }
+        )
+
+        XCTAssertTrue(coordinator.requestConfirmation())
+        await coordinator.confirm()
+        XCTAssertEqual(requestCount, 1)
+        XCTAssertEqual(installCount, 1)
+        XCTAssertEqual(routeCount, 1)
+        XCTAssertEqual(coordinator.phase, .ownershipTransferRequired)
+        XCTAssertEqual(coordinator.retryTarget, .none)
+    }
+
+    func testLeaveCoordinatorIdempotencyKeyReuseNeverRepostsAndUnknownRefreshDoesNotRetryMutation() async {
+        let viewer = makeTestMembership(role: "member", availableActions: [.leaveClub])
+        let club = makeTestClub(viewerMembership: viewer)
+        var postCount = 0
+        var refreshCount = 0
+        let snapshot = makeOwnershipSnapshot(club: club, memberships: [viewer])
+        let coordinator = ClubLeaveCoordinator(
+            club: club,
+            memberships: [viewer],
+            leave: { _, _ in
+                postCount += 1
+                throw APIClientError.http(
+                    status: 409,
+                    code: .known("IDEMPOTENCY_KEY_REUSED"),
+                    message: "used"
+                )
+            },
+            fullRefresh: {
+                refreshCount += 1
+                return snapshot
+            },
+            reloadClubs: { true },
+            idProvider: { "idempotency-terminal-id" }
+        )
+
+        XCTAssertTrue(coordinator.requestConfirmation())
+        await coordinator.confirm()
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(coordinator.failure, .idempotencyKeyReused)
+        XCTAssertEqual(coordinator.retryTarget, .fullRefresh)
+
+        await coordinator.retry()
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(refreshCount, 2)
+
+        var unknownPostCount = 0
+        var unknownRefreshCount = 0
+        let unknownCoordinator = ClubLeaveCoordinator(
+            club: club,
+            memberships: [viewer],
+            leave: { _, _ in
+                unknownPostCount += 1
+                throw APIClientError.http(
+                    status: 409,
+                    code: .known("FUTURE_LEAVE_CONFLICT"),
+                    message: "future"
+                )
+            },
+            fullRefresh: {
+                unknownRefreshCount += 1
+                return snapshot
+            },
+            idProvider: { "unknown-leave-id" }
+        )
+        XCTAssertTrue(unknownCoordinator.requestConfirmation())
+        await unknownCoordinator.confirm()
+        XCTAssertEqual(unknownPostCount, 1)
+        XCTAssertEqual(unknownCoordinator.retryTarget, .fullRefresh)
+        await unknownCoordinator.retry()
+        XCTAssertEqual(unknownPostCount, 1)
+        XCTAssertEqual(unknownRefreshCount, 2)
+    }
+
+    func testLeaveCopyNamesClubAndKeepsTheFivePermanentConsequencesInBothLanguages() {
+        let english = BookclubCopy(language: .englishUS)
+        let portuguese = BookclubCopy(language: .portugueseBR)
+        let englishFacts = english.clubLeaveFacts("Thursday readers")
+        let portugueseFacts = portuguese.clubLeaveFacts("Leitores de quinta")
+
+        XCTAssertEqual(englishFacts.count, 5)
+        XCTAssertEqual(portugueseFacts.count, 5)
+        XCTAssertTrue(english.clubLeaveTitle("Thursday readers").contains("Thursday readers"))
+        XCTAssertTrue(portuguese.clubLeaveTitle("Leitores de quinta").contains("Leitores de quinta"))
+        XCTAssertTrue(englishFacts[0].contains("permanently"))
+        XCTAssertTrue(englishFacts[1].contains("ClubReading"))
+        XCTAssertTrue(englishFacts[2].contains("personal"))
+        XCTAssertTrue(englishFacts[3].contains("private"))
+        XCTAssertTrue(englishFacts[4].contains("invitation"))
+        XCTAssertTrue(portugueseFacts[0].contains("permanentemente"))
+        XCTAssertTrue(portugueseFacts[1].contains("ClubReadings"))
+        XCTAssertTrue(portugueseFacts[2].contains("pessoais"))
+        XCTAssertTrue(portugueseFacts[3].contains("privado"))
+        XCTAssertTrue(portugueseFacts[4].contains("convite"))
+        XCTAssertEqual(
+            english.clubLeaveAccessibility("Thursday readers"),
+            "Leave Thursday readers"
+        )
+        XCTAssertEqual(
+            portuguese.clubLeaveAccessibility("Leitores de quinta"),
+            "Sair de Leitores de quinta"
+        )
     }
 
     func testLifecycleCopyNamesClubAndListsEveryCloseConsequenceInBothLanguages() {
@@ -4628,6 +5003,41 @@ final class BookclubTests: XCTestCase {
 
         XCTAssertEqual(navigation.selectedTab, .clubs)
         XCTAssertEqual(navigation.path.last, .clubInvitations(clubID))
+    }
+
+    func testDepartedClubReconcilesAuthoritativeRejoinAndInvitationCreatesNewIntent() {
+        let clubID = "00000000-0000-4000-8000-000000000001"
+        var navigation = AppShellNavigationState()
+        navigation.navigate(.club(clubID))
+        navigation.path.append(.clubBook(club: clubID, book: contractFixtureUUID(2)))
+        navigation.path.append(.clubInvitations(clubID))
+
+        navigation.markClubDeparted(clubID)
+
+        XCTAssertTrue(navigation.path.isEmpty)
+        navigation.navigate(.club(clubID))
+        XCTAssertTrue(navigation.path.isEmpty)
+
+        navigation.reconcilePublishedClubs([])
+        navigation.navigate(.club(clubID))
+        XCTAssertTrue(navigation.path.isEmpty)
+
+        navigation.reconcilePublishedClubs([
+            ClubSummary(
+                id: clubID,
+                name: "Thursday readers",
+                memberCount: 1,
+                isOwner: false,
+                reading: nil
+            )
+        ])
+        navigation.navigate(.club(clubID))
+        XCTAssertEqual(navigation.path, [.club(clubID)])
+
+        navigation.markClubDeparted(clubID)
+        navigation.allowClubInvitation(clubID)
+        navigation.navigate(.club(clubID))
+        XCTAssertEqual(navigation.path, [.club(clubID)])
     }
 
     func testAcceptedInvitationBadgeUsesNeutralRoleAndAccessLostUsesBackCopy() {

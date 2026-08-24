@@ -875,6 +875,24 @@ final class ClubService {
         try await reopenClub(id: clubID, mutationID: clientMutationId)
     }
 
+    /// Permanent departure is keyed only by Club ID. The caller owns the mutation ID
+    /// so a connectivity retry can replay the exact same intent; `command` suppresses
+    /// duplicate taps while the request is active without manufacturing a replacement
+    /// UUID.
+    func leaveClub(id: String, mutationID: String) async throws {
+        try await command("leaveClub:\(id)") {
+            try await self.contractService.leaveClub(
+                clubID: id,
+                clientMutationId: mutationID
+            )
+        }
+    }
+
+    /// Operation-ID-shaped spelling retained for transport-facing callers.
+    func leaveClub(clubID: String, clientMutationId: String) async throws {
+        try await leaveClub(id: clubID, mutationID: clientMutationId)
+    }
+
     /// Ownership preview is read-only evidence at one point in time. It must not
     /// share the mutation cooldown: selecting a different candidate needs an
     /// independent request even when another preview just completed.
@@ -2257,6 +2275,7 @@ struct ClubDetailView: View {
     let store: LibraryStore
     let service: ClubService
     let bookSearchService: BookSearchService
+    let onDeparted: () -> Void
 
     @Environment(AppSettings.self) private var settings
     /// Held by the shell, so a toast outlives the sheet that earned it — and it is fired
@@ -2276,17 +2295,22 @@ struct ClubDetailView: View {
     @State private var selectedMembership: APIClubMembership?
     @State private var isShowingOwnershipTransfer = false
     @State private var ownershipTransferCoordinator: ClubOwnershipTransferCoordinator?
+    @State private var leaveCoordinator: ClubLeaveCoordinator?
+    @State private var isShowingLeave = false
+    @State private var didExplicitlyCancelLeave = false
 
     init(
         clubID: String,
         store: LibraryStore,
         service: ClubService,
-        bookSearchService: BookSearchService
+        bookSearchService: BookSearchService,
+        onDeparted: @escaping () -> Void = {}
     ) {
         self.clubID = clubID
         self.store = store
         self.service = service
         self.bookSearchService = bookSearchService
+        self.onDeparted = onDeparted
 
         let initialProjection = ClubDetailProjection(snapshot: service.snapshot(for: clubID))
         _projection = State(initialValue: initialProjection)
@@ -2463,6 +2487,102 @@ struct ClubDetailView: View {
         isShowingOwnershipTransfer = true
     }
 
+    private var canStartLeave: Bool {
+        guard let club else { return false }
+        let viewerMembership = memberships.first { $0.id == club.viewerMembership?.id }
+            ?? club.viewerMembership
+        return surfaceCapabilities.canLeaveClub && viewerMembership?.role != "owner"
+    }
+
+    /// Creates one departure coordinator for the current Club projection. The coordinator
+    /// owns the request ID and semantic retries; this view only wires cache/store,
+    /// navigation, and the shell toast center.
+    private func beginLeaveConfirmation() {
+        guard canStartLeave,
+              let currentClub = club,
+              leaveCoordinator == nil,
+              lifecycle.phase != .refreshing else {
+            return
+        }
+
+        let detailProjection = projection
+        let detailService = service
+        let detailStore = store
+        let detailLifecycle = lifecycle
+        let detailClubID = clubID
+        let detailToasts = toasts
+        let detailCopy = copy
+        let departureRouteCleanup = onDeparted
+        let detailDismiss = dismiss
+
+        let coordinator = ClubLeaveCoordinator(
+            club: currentClub,
+            memberships: memberships,
+            leave: { id, mutationID in
+                try await detailService.leaveClub(id: id, mutationID: mutationID)
+            },
+            clubList: {
+                try await detailService.listClubs()
+            },
+            fullRefresh: {
+                async let clubRequest = detailService.club(id: detailClubID)
+                async let membershipsRequest = detailService.memberships(clubID: detailClubID)
+                async let booksRequest = detailService.books(clubID: detailClubID)
+                async let readingsRequest = detailService.readings(clubID: detailClubID)
+
+                let membershipResult = try await membershipsRequest
+                return ClubSnapshot(
+                    club: try await clubRequest,
+                    memberships: membershipResult.memberships,
+                    membershipPolicy: membershipResult.policy,
+                    books: try await booksRequest,
+                    readings: try await readingsRequest
+                )
+            },
+            installSnapshot: { snapshot in
+                detailProjection.apply(snapshot)
+                detailService.store(snapshot)
+                detailStore.updateClubProjection(snapshot.club)
+                detailLifecycle.adopt(snapshot.club)
+            },
+            forgetSnapshot: {
+                detailService.forgetSnapshot(for: detailClubID)
+            },
+            removeClub: {
+                detailStore.removeClub(id: detailClubID)
+            },
+            clearClubPresentation: {
+                // Invalidate the route before dismissing it. This also drops any stale
+                // ClubBook/invitation route that SwiftUI queued behind the detail.
+                departureRouteCleanup()
+            },
+            dismissDetail: {
+                detailDismiss()
+            },
+            reloadClubs: {
+                await detailStore.reloadClubs()
+            },
+            routeOwnershipTransfer: {},
+            announce: { event in
+                switch event {
+                case .accepted:
+                    detailToasts.show(detailCopy.clubLeaveSuccess)
+                case .converged:
+                    detailToasts.show(detailCopy.clubLeaveConverged)
+                case .refreshFailed:
+                    detailToasts.show(detailCopy.clubLeaveRefreshFailed)
+                case .accessChanged, .ownershipTransferRequired, .failure:
+                    break
+                }
+            }
+        )
+
+        guard coordinator.requestConfirmation() else { return }
+        didExplicitlyCancelLeave = false
+        leaveCoordinator = coordinator
+        isShowingLeave = true
+    }
+
     private var canViewReadingHistory: Bool {
         ClubAccess.canViewReadingHistory(role: club?.viewerMembership?.role)
     }
@@ -2597,6 +2717,71 @@ struct ClubDetailView: View {
             }
             lifecycle.cancel()
         }
+        .onChange(of: leaveCoordinator?.phase) { _, phase in
+            switch phase {
+            case .succeeded:
+                isShowingLeave = false
+                leaveCoordinator = nil
+            case .ownershipTransferRequired:
+                // The leave coordinator refreshed and installed the authoritative
+                // projection first. Only now may the existing Plan04 transfer flow
+                // be entered; no preview or commit is started here.
+                isShowingLeave = false
+                leaveCoordinator = nil
+                beginOwnershipTransfer()
+            default:
+                break
+            }
+        }
+        .onChange(of: isShowingLeave) { _, isPresented in
+            guard !isPresented else { return }
+            if didExplicitlyCancelLeave {
+                didExplicitlyCancelLeave = false
+                return
+            }
+            guard let coordinator = leaveCoordinator else { return }
+            guard coordinator.canDismiss else {
+                isShowingLeave = true
+                return
+            }
+            coordinator.cancel()
+            leaveCoordinator = nil
+        }
+        .sheet(isPresented: $isShowingLeave, onDismiss: {
+            if didExplicitlyCancelLeave {
+                didExplicitlyCancelLeave = false
+                return
+            }
+            guard let coordinator = leaveCoordinator else { return }
+            guard coordinator.canDismiss else {
+                isShowingLeave = true
+                return
+            }
+            coordinator.cancel()
+            leaveCoordinator = nil
+        }) {
+            if let coordinator = leaveCoordinator, let currentClub = club {
+                ClubLeaveSheet(
+                    clubName: currentClub.name,
+                    copy: copy,
+                    phase: coordinator.phase,
+                    failure: coordinator.failure,
+                    requiresExplicitResolution: coordinator.requiresExplicitResolution,
+                    onConfirm: {
+                        await coordinator.confirm()
+                    },
+                    onRetry: {
+                        await coordinator.retry()
+                    },
+                    onCancel: {
+                        didExplicitlyCancelLeave = true
+                        coordinator.cancel()
+                        isShowingLeave = false
+                        leaveCoordinator = nil
+                    }
+                )
+            }
+        }
     }
 
     /// The header used to carry three 44pt circles in its top-trailing corner, filled
@@ -2638,6 +2823,13 @@ struct ClubDetailView: View {
                         )
                     }
 
+                    if canStartLeave {
+                        Button(copy.clubLeaveAction, systemImage: "rectangle.portrait.and.arrow.right") {
+                            beginLeaveConfirmation()
+                        }
+                        .tint(BookclubColor.error)
+                    }
+
                     if surfaceCapabilities.canManageClubSettings {
                         Button(copy.clubSettingsAction, systemImage: "gearshape") {
                             isShowingSettings = true
@@ -2667,6 +2859,11 @@ struct ClubDetailView: View {
                         .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
                 }
                 .menuOrder(.fixed)
+                .disabled(
+                    lifecycle.phase == .refreshing
+                        || leaveCoordinator?.isBlockingClubMutations == true
+                        || ownershipTransferCoordinator?.isRefreshing == true
+                )
                 .accessibilityLabel(copy.clubMoreActions)
             }
         }
