@@ -25,6 +25,11 @@ enum AppRoute: Hashable {
 struct AppShellNavigationState: Equatable {
     var selectedTab: AppTab = .home
     var path: [AppRoute] = []
+    /// A successful departure invalidates every pending route for that Club. The set is
+    /// cleared by a fresh invitation acceptance or by a later ClubStore projection that
+    /// authoritatively publishes the membership again, so an old Home card or delayed
+    /// deep-link callback cannot reopen the private detail with its stale snapshot.
+    private(set) var departedClubIDs: Set<String> = []
 
     mutating func selectTab(_ tab: AppTab) {
         guard selectedTab != tab else { return }
@@ -45,9 +50,40 @@ struct AppShellNavigationState: Equatable {
             selectedTab = .clubs
             path = [.createClub]
         case let .club(id):
+            guard !departedClubIDs.contains(id) else { return }
             selectedTab = .clubs
             path = [.club(id)]
         }
+    }
+
+    /// Removes the current detail, vault and invitation routes for a departed Club and
+    /// remembers the invalidation for any event already queued by SwiftUI.
+    mutating func markClubDeparted(_ id: String) {
+        departedClubIDs.insert(id)
+        path.removeAll { route in
+            switch route {
+            case let .club(clubID), let .clubInvitations(clubID):
+                return clubID == id
+            case let .clubBook(clubID, _):
+                return clubID == id
+            case .book, .createClub:
+                return false
+            }
+        }
+    }
+
+    /// An invitation acceptance is a new intent. It may re-open a Club that an earlier
+    /// membership removed, but never restores the old detail snapshot.
+    mutating func allowClubInvitation(_ id: String) {
+        departedClubIDs.remove(id)
+    }
+
+    /// Reconcile only against the LibraryStore's filtered projection. Stale list
+    /// responses remain hidden by its removal tombstone; a Club that is actually
+    /// published again (for example, a rejoin on another device) retires the route
+    /// invalidation and can be navigated to normally.
+    mutating func reconcilePublishedClubs(_ clubs: [ClubSummary]) {
+        departedClubIDs.subtract(clubs.map(\.id))
     }
 
     mutating func open(bookID: String) {
@@ -148,6 +184,7 @@ struct AppShellView: View {
                             authService.expireSessionForAuthentication()
                         },
                         onEntered: { clubID in
+                            navigation.allowClubInvitation(clubID)
                             navigate(.club(clubID))
                         }
                     )
@@ -181,7 +218,10 @@ struct AppShellView: View {
                         clubID: id,
                         store: store,
                         service: clubService,
-                        bookSearchService: bookSearchService
+                        bookSearchService: bookSearchService,
+                        onDeparted: {
+                            navigation.markClubDeparted(id)
+                        }
                     )
                         .bookclubTabBarInset(tabBarHeight)
                 case let .clubBook(clubID, bookID):
@@ -216,6 +256,9 @@ struct AppShellView: View {
                 navigation.selectedTab = .search
                 navigation.open(bookID: entry.id)
             }
+        }
+        .onChange(of: store.clubs) { _, clubs in
+            navigation.reconcilePublishedClubs(clubs)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             BookclubTabBar(
@@ -277,6 +320,7 @@ struct AppShellView: View {
                         authService.expireSessionForAuthentication()
                     }
                 ) { clubID in
+                    navigation.allowClubInvitation(clubID)
                     navigate(.club(clubID))
                 }
                 // A second valid link replaces the first without stacking a second

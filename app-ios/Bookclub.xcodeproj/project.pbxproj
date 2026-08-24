@@ -34,6 +34,7 @@
 			A10000000000000000000042 /* ClubLifecycleCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000042 /* ClubLifecycleCoordinator.swift */; };
 		A10000000000000000000043 /* ClubDetailLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000043 /* ClubDetailLifecycle.swift */; };
 		A10000000000000000000044 /* ClubOwnershipTransferView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000044 /* ClubOwnershipTransferView.swift */; };
+		A10000000000000000000045 /* ClubLeaveFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000045 /* ClubLeaveFlow.swift */; };
 		A10000000000000000000040 /* BookclubContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000040 /* BookclubContractTests.swift */; };
 		A10000000000000000000037 /* ClubVaultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000037 /* ClubVaultView.swift */; };
 		A10000000000000000000033 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000033 /* LibraryView.swift */; };
@@ -88,6 +89,7 @@
 			A20000000000000000000042 /* ClubLifecycleCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubLifecycleCoordinator.swift; sourceTree = "<group>"; };
 		A20000000000000000000043 /* ClubDetailLifecycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubDetailLifecycle.swift; sourceTree = "<group>"; };
 		A20000000000000000000044 /* ClubOwnershipTransferView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubOwnershipTransferView.swift; sourceTree = "<group>"; };
+		A20000000000000000000045 /* ClubLeaveFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubLeaveFlow.swift; sourceTree = "<group>"; };
 		A20000000000000000000040 /* BookclubContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookclubContractTests.swift; sourceTree = "<group>"; };
 		A20000000000000000000037 /* ClubVaultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubVaultView.swift; sourceTree = "<group>"; };
 		A20000000000000000000033 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
@@ -161,6 +163,7 @@
 					A20000000000000000000042 /* ClubLifecycleCoordinator.swift */,
 				A20000000000000000000043 /* ClubDetailLifecycle.swift */,
 				A20000000000000000000044 /* ClubOwnershipTransferView.swift */,
+				A20000000000000000000045 /* ClubLeaveFlow.swift */,
 				A20000000000000000000037 /* ClubVaultView.swift */,
 				A20000000000000000000033 /* LibraryView.swift */,
 				A20000000000000000000032 /* LibraryModels.swift */,
@@ -334,6 +337,7 @@
 					A10000000000000000000042 /* ClubLifecycleCoordinator.swift in Sources */,
 				A10000000000000000000043 /* ClubDetailLifecycle.swift in Sources */,
 				A10000000000000000000044 /* ClubOwnershipTransferView.swift in Sources */,
+				A10000000000000000000045 /* ClubLeaveFlow.swift in Sources */,
 				A10000000000000000000037 /* ClubVaultView.swift in Sources */,
 				A10000000000000000000033 /* LibraryView.swift in Sources */,
 				A10000000000000000000032 /* LibraryModels.swift in Sources */,

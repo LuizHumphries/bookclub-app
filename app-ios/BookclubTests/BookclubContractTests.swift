@@ -169,6 +169,50 @@ final class BookclubContractTests: XCTestCase {
         XCTAssertEqual(club.id, "00000000-0000-4000-8000-000000000001")
     }
 
+    func testLeaveClubPostsStrictMutationWithBearerAnd204WithoutDecoding() async throws {
+        let service = try makeService(status: 204, data: Data()) { request in
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(
+                request.url?.path,
+                "/v1/clubs/00000000-0000-4000-8000-000000000001/leave"
+            )
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Accept"), "application/json")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
+            XCTAssertEqual(
+                request.value(forHTTPHeaderField: "Authorization"),
+                "Bearer session-token-for-contract-tests"
+            )
+            let body = try Self.body(request)
+            XCTAssertEqual(Set(body.keys), Set(["clientMutationId"]))
+            XCTAssertEqual(body["clientMutationId"] as? String, self.mutationID)
+        }
+
+        try await service.leaveClub(
+            clubID: "00000000-0000-4000-8000-000000000001",
+            clientMutationId: mutationID
+        )
+    }
+
+    func testLeaveClubRejectsAnyResponseOtherThan204() async throws {
+        let service = try makeService(status: 200, data: Data()) { request in
+            try Self.assertClubMutation(
+                request,
+                path: "/v1/clubs/00000000-0000-4000-8000-000000000001/leave",
+                mutationID: self.mutationID
+            )
+        }
+
+        do {
+            try await service.leaveClub(
+                clubID: "00000000-0000-4000-8000-000000000001",
+                clientMutationId: mutationID
+            )
+            XCTFail("Leave must accept only the documented 204 response.")
+        } catch APIClientError.invalidResponse {
+            // Expected: an empty 200 is not the leave contract.
+        }
+    }
+
     func testClubServiceLifecycleUsesDistinctCommandGatesAndReturnedClubs() async throws {
         let clubID = "00000000-0000-4000-8000-000000000001"
         var paths: [String] = []

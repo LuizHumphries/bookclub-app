@@ -675,11 +675,16 @@ final class ClubContractService {
 
     func leaveClub(clubID: String, clientMutationId: String) async throws {
         let safeClubID = try Self.pathComponent(clubID)
-        _ = try await client.post(
+        let response = try await client.post(
             path: "v1/clubs/\(safeClubID)/leave",
             body: ContractMutationRequest(clientMutationId: clientMutationId),
             authenticated: true
         )
+        // `leaveClub` is the contract's strict empty success. A 200/201 with an
+        // accidentally decoded or synthesized body is not a successful departure.
+        guard response.statusCode == 204 else {
+            throw APIClientError.invalidResponse
+        }
     }
 
     func archiveClubBook(

@@ -659,10 +659,107 @@ struct BookclubCopy {
             "Não foi possível atualizar este clube. Atualize e tente de novo."
         )
     }
-    var clubLeaveUnavailable: String {
+    var clubLeaveAction: String {
+        localized("Leave club", "Sair do clube")
+    }
+    func clubLeaveAccessibility(_ name: String) -> String {
+        localized("Leave \(name)", "Sair de \(name)")
+    }
+    func clubLeaveTitle(_ name: String) -> String {
+        localized("Leave \(name)?", "Sair de \(name)?")
+    }
+    func clubLeaveBody(_ name: String) -> String {
         localized(
-            "Leaving this club is not available yet.",
-            "Sair deste clube ainda não está disponível."
+            "Leaving \(name) permanently removes your membership and ends your access to this private Club.",
+            "Sair de \(name) remove permanentemente sua participação e encerra seu acesso a este clube privado."
+        )
+    }
+    func clubLeaveFacts(_ name: String) -> [String] {
+        [
+            localized(
+                "Your membership in \(name) is removed permanently.",
+                "Sua participação em \(name) será removida permanentemente."
+            ),
+            localized(
+                "ClubReading participation and Club history for this membership are deleted.",
+                "A participação em ClubReadings e o histórico do clube desta participação serão apagados."
+            ),
+            localized(
+                "Your personal books, progress, notes, and ratings stay in your library.",
+                "Seus livros, progresso, notas e avaliações pessoais continuam na sua biblioteca."
+            ),
+            localized(
+                "Access to this private Club ends immediately.",
+                "Seu acesso a este clube privado termina imediatamente."
+            ),
+            localized(
+                "Rejoining requires another invitation and does not restore this Club history.",
+                "Para voltar, você precisará de outro convite, e este histórico do clube não será restaurado."
+            )
+        ]
+    }
+    var clubLeaveProgress: String {
+        localized("Leaving club", "Saindo do clube")
+    }
+    var clubLeaveConverging: String {
+        localized("Checking club access", "Conferindo acesso ao clube")
+    }
+    var clubLeaveRefreshing: String {
+        localized("Refreshing club", "Atualizando clube")
+    }
+    var clubLeaveRetry: String { localized("Try again", "Tentar de novo") }
+    var clubLeaveSuccess: String {
+        localized("You left the club.", "Você saiu do clube.")
+    }
+    var clubLeaveConverged: String {
+        localized("You left the club. Your clubs were refreshed.", "Você saiu do clube. Seus clubes foram atualizados.")
+    }
+    var clubLeaveRefreshFailed: String {
+        localized(
+            "You left the club, but your clubs could not refresh. Try again.",
+            "Você saiu do clube, mas seus clubes não puderam ser atualizados. Tente de novo."
+        )
+    }
+    var clubLeaveConnectivityFailed: String {
+        localized(
+            "We couldn't confirm that you left. Try again with the same request or cancel.",
+            "Não foi possível confirmar sua saída. Tente de novo com a mesma solicitação ou cancele."
+        )
+    }
+    var clubLeaveConvergenceRetry: String {
+        localized(
+            "We couldn't confirm your club access. Refresh and try again.",
+            "Não foi possível confirmar seu acesso ao clube. Atualize e tente de novo."
+        )
+    }
+    var clubLeaveStillPresent: String {
+        localized(
+            "This club is still in your list. Your membership was not removed locally. Refresh and try again.",
+            "Este clube ainda está na sua lista. Sua participação não foi removida localmente. Atualize e tente de novo."
+        )
+    }
+    var clubLeaveOwnerRequired: String {
+        localized(
+            "Transfer ownership before leaving this club.",
+            "Transfira a propriedade antes de sair deste clube."
+        )
+    }
+    var clubLeaveAccessChanged: String {
+        localized(
+            "Your club access changed. The available actions were updated.",
+            "Seu acesso ao clube mudou. As ações disponíveis foram atualizadas."
+        )
+    }
+    var clubLeaveIdempotencyFailed: String {
+        localized(
+            "This leave request was already used. Refresh the club or cancel.",
+            "Esta solicitação de saída já foi usada. Atualize o clube ou cancele."
+        )
+    }
+    func clubLeaveUnknownFailure(_ code: String) -> String {
+        localized(
+            "We couldn't leave this club safely. Refresh and try again.",
+            "Não foi possível sair deste clube com segurança. Atualize e tente de novo."
         )
     }
     var clubMembersTitle: String { localized("Members", "Integrantes") }

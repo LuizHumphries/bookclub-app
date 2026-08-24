@@ -4,9 +4,7 @@ import SwiftUI
 
 /// The one capability projection consumed by ClubDetailView and lifecycle seams.
 /// Every implemented write is independent: state and its exact server-returned
-/// action are checked at the field that renders it. `canLeaveClub` remains available
-/// for the future Leave implementation, but it is deliberately excluded from the
-/// currently renderable menu set.
+/// action are checked at the field that renders it.
 struct ClubDetailSurfaceCapabilities: Equatable, Sendable {
     let canInvite: Bool
     let canManageInvitations: Bool
@@ -22,11 +20,13 @@ struct ClubDetailSurfaceCapabilities: Equatable, Sendable {
     let canTransferOwnership: Bool
     let readableContentVisible: Bool
 
-    /// Only actions with a production route are included. Leave is represented in
-    /// the model for a later slice but never creates an inert row or empty Menu.
+    /// A Club menu is useful whenever at least one server-backed command can be
+    /// rendered. `leave_club` belongs to the viewer Membership rather than to the
+    /// Club action array, but it is still a real command and must keep the menu alive
+    /// for members who cannot manage the Club.
     var hasRenderableMenuAction: Bool {
         canInvite || canManageInvitations || canEditSettings || canDeleteClub
-            || canCloseClub || canReopenClub || canTransferOwnership
+            || canCloseClub || canReopenClub || canLeaveClub || canTransferOwnership
     }
 
     /// Compatibility name for callers that ask whether the toolbar should exist.
@@ -126,6 +126,7 @@ struct ClubCloseSheetPresentationPolicy: Equatable, Sendable {
 /// tests now resolve all action gates through `ClubDetailSurfaceCapabilities`.
 typealias ClubDetailToolbarCapabilities = ClubDetailSurfaceCapabilities
 typealias ClubLifecycleCapabilities = ClubDetailSurfaceCapabilities
+
 
 /// The detail projection shared by the view and lifecycle coordinator. Installing a
 /// returned Club changes only the Club projection; memberships, books, readings, and
