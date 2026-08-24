@@ -1,0 +1,169 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+REPOSITORY_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
+if (($# > 1)); then
+  echo "Usage: check-bookclub-api.sh [contract-json]" >&2
+  exit 2
+fi
+CONTRACT_FILE="${1:-${REPOSITORY_ROOT}/contracts/bookclub-api-v1.openapi.json}"
+
+if ! command -v jq >/dev/null 2>&1; then
+  echo "Contract check requires jq." >&2
+  exit 1
+fi
+
+if [[ ! -f "${CONTRACT_FILE}" ]]; then
+  echo "Missing contract: ${CONTRACT_FILE}" >&2
+  exit 1
+fi
+
+# These are the exact operation bindings consumed by the handwritten facade. The
+# path and method are part of the assertion: a duplicate operationId elsewhere
+# must not make a changed endpoint look valid.
+EXPECTED_OPERATIONS='[
+  {"id":"createClubInvitation","method":"post","path":"/v1/clubs/{clubId}/invitations","status":"201"},
+  {"id":"listClubInvitations","method":"get","path":"/v1/clubs/{clubId}/invitations","status":"200"},
+  {"id":"acceptClubInvitation","method":"post","path":"/v1/club-invitations/{token}/accept","status":"201"},
+  {"id":"revokeClubInvitation","method":"post","path":"/v1/clubs/{clubId}/invitations/{invitationId}/revoke","status":"200"},
+  {"id":"closeClub","method":"post","path":"/v1/clubs/{clubId}/close","status":"200"},
+  {"id":"reopenClub","method":"post","path":"/v1/clubs/{clubId}/reopen","status":"200"},
+  {"id":"previewClubOwnershipTransfer","method":"post","path":"/v1/clubs/{clubId}/ownership-transfer/preview","status":"200"},
+  {"id":"transferClubOwnership","method":"post","path":"/v1/clubs/{clubId}/ownership-transfer","status":"200"},
+  {"id":"leaveClub","method":"post","path":"/v1/clubs/{clubId}/leave","status":"204"},
+  {"id":"archiveClubBook","method":"post","path":"/v1/clubs/{clubId}/club-books/{clubBookId}/archive","status":"200"},
+  {"id":"unarchiveClubBook","method":"post","path":"/v1/clubs/{clubId}/club-books/{clubBookId}/unarchive","status":"200"},
+  {"id":"deleteClubBook","method":"delete","path":"/v1/clubs/{clubId}/club-books/{clubBookId}","status":"204"},
+  {"id":"withdrawClubReading","method":"post","path":"/v1/clubs/{clubId}/readings/{readingId}/withdraw","status":"200"}
+]'
+
+EXPECTED_CLUB_ACTIONS='["edit_club", "delete_club", "close_club", "reopen_club"]'
+EXPECTED_MEMBERSHIP_ACTIONS='["block", "unblock", "remove", "promote", "demote", "transfer_ownership", "leave_club"]'
+EXPECTED_INVITATION_STATUSES='["open", "accepted", "revoked", "capacity_rejected", "creator_blocked", "expired"]'
+EXPECTED_CLUB_FIELDS='["id", "name", "description", "image", "state", "importCountingPolicy", "importedReadingPointPolicy", "closedAt", "createdAt", "updatedAt", "viewerMembership", "availableActions"]'
+
+# Do not print the document: contract content can include deploy-specific URLs.
+jq -e 'type == "object"' "${CONTRACT_FILE}" >/dev/null
+jq -e '(.openapi | type == "string" and test("^3\\.1\\.[0-9]+$"))' "${CONTRACT_FILE}" >/dev/null
+
+jq -e --argjson expected "${EXPECTED_OPERATIONS}" '
+  . as $doc
+  | def operation($entry): $doc.paths[$entry.path][$entry.method] // {};
+  ([ $doc.paths[]? | .[]? | .operationId? | select(type == "string") ] ) as $all
+  | if ($all | length) != ($all | unique | length) then error("duplicate operationId") else . end
+  | ([ $expected[] as $entry | select((operation($entry).operationId // "") != $entry.id) ]) as $wrong_binding
+  | if ($wrong_binding | length) > 0 then error("required operation is not bound to its exact path and method") else . end
+  | ([ $expected[] as $entry | select(((operation($entry).responses // {}) | has($entry.status)) | not) ]) as $missing_status
+  | if ($missing_status | length) > 0 then error("required operation status is missing") else true end
+' "${CONTRACT_FILE}" >/dev/null
+
+jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLUB_ACTIONS}" --argjson membership "${EXPECTED_MEMBERSHIP_ACTIONS}" --argjson statuses "${EXPECTED_INVITATION_STATUSES}" --argjson club_fields "${EXPECTED_CLUB_FIELDS}" '
+  . as $doc
+  | def operation($id;$method;$path): $doc.paths[$path][$method] // {};
+  def schema($id;$method;$path;$status):
+    (operation($id;$method;$path).responses[$status].content["application/json"].schema) // null;
+  def exact_array_enum($value;$wanted):
+    (($value | type) == "object")
+    and ($value.type == "array")
+    and (($value.items | type) == "object")
+    and ($value.items.type == "string")
+    and ($value.items.enum == $wanted);
+  def exact_string_enum($value;$wanted):
+    (($value | type) == "object")
+    and ($value.type == "string")
+    and ($value.enum == $wanted);
+  def exact_fields($value;$wanted):
+    (($value | type) == "object")
+    and ($value.type == "object")
+    and (($value.required // []) | sort == ($wanted | sort))
+    and ((($value.properties // {}) | keys) | sort == ($wanted | sort));
+  def club_projection($value): exact_fields($value; $club_fields);
+  def club_action($value;$where):
+    if $where == "top" then $value.properties.availableActions
+    elif $where == "list" then $value.items.properties.availableActions
+    elif $where == "club" then $value.properties.club.properties.availableActions
+    else null end;
+  def membership_action($value;$where):
+    if $where == "top" then $value.properties.availableActions
+    elif $where == "list" then $value.properties.memberships.items.properties.availableActions
+    elif $where == "previous" then $value.properties.previousOwnerMembership.properties.availableActions
+    elif $where == "new" then $value.properties.newOwnerMembership.properties.availableActions
+    else null end;
+  def invitation_status($value;$where):
+    if $where == "top" then $value.properties.status
+    elif $where == "invitation" then $value.properties.invitation.properties.status
+    elif $where == "list" then $value.items.properties.status
+    else null end;
+  def nullable_uri($value):
+    (($value | type) == "object")
+    and (($value.anyOf // []) | length == 2)
+    and (([ $value.anyOf[] | select(.type == "string" and .format == "uri") ] | length) == 1)
+    and (([ $value.anyOf[] | select(.type == "null") ] | length) == 1);
+
+  # Every expected operation is checked using its operationId, path, method,
+  # and success status. The check above proves the binding; this one proves the
+  # selected response actually has the expected body/no-body shape.
+  if all($expected[]; (operation(.id;.method;.path).operationId == .id)) then .
+  else error("operation binding drift") end
+  | if all($expected[]; . as $entry | ((operation($entry.id;$entry.method;$entry.path).responses // {}) | has($entry.status))) then .
+    else error("operation success status drift") end
+  # Club.availableActions is asserted at every response location in the deployed
+  # contract, including the nested Club projection in a transfer result.
+  | [
+      ["listClubs","get","/v1/clubs","200","list"],
+      ["getClub","get","/v1/clubs/{clubId}","200","top"],
+      ["updateClub","patch","/v1/clubs/{clubId}","200","top"],
+      ["closeClub","post","/v1/clubs/{clubId}/close","200","top"],
+      ["reopenClub","post","/v1/clubs/{clubId}/reopen","200","top"],
+      ["acceptClubInvitation","post","/v1/club-invitations/{token}/accept","200","top"],
+      ["acceptClubInvitation","post","/v1/club-invitations/{token}/accept","201","top"],
+      ["transferClubOwnership","post","/v1/clubs/{clubId}/ownership-transfer","200","club"]
+    ] as $club_targets
+  | if all($club_targets[]; exact_array_enum(club_action(schema(.[0];.[1];.[2];.[3]);.[4]); $club)) then .
+    else error("Club.availableActions schema drift") end
+  | if all($club_targets[]; club_projection(
+      if .[4] == "club" then schema(.[0];.[1];.[2];.[3]).properties.club
+      elif .[4] == "list" then schema(.[0];.[1];.[2];.[3]).items
+      else schema(.[0];.[1];.[2];.[3]) end
+    )) then .
+    else error("Club projection schema drift") end
+  # Membership.availableActions is asserted for the list item, mutation result,
+  # and both ownership-transfer membership projections.
+  | [
+      ["listClubMemberships","get","/v1/clubs/{clubId}/memberships","200","list"],
+      ["promoteClubMembership","post","/v1/clubs/{clubId}/memberships/{membershipId}/promote","200","top"],
+      ["demoteClubMembership","post","/v1/clubs/{clubId}/memberships/{membershipId}/demote","200","top"],
+      ["blockClubMembership","post","/v1/clubs/{clubId}/memberships/{membershipId}/block","200","top"],
+      ["unblockClubMembership","post","/v1/clubs/{clubId}/memberships/{membershipId}/unblock","200","top"],
+      ["transferClubOwnership","post","/v1/clubs/{clubId}/ownership-transfer","200","previous"],
+      ["transferClubOwnership","post","/v1/clubs/{clubId}/ownership-transfer","200","new"]
+    ] as $membership_targets
+  | if all($membership_targets[]; exact_array_enum(membership_action(schema(.[0];.[1];.[2];.[3]);.[4]); $membership)) then .
+    else error("Membership.availableActions schema drift") end
+  # Invitation.status is asserted in issue, list, and revoke responses.
+  | [
+      ["createClubInvitation","post","/v1/clubs/{clubId}/invitations","200","invitation"],
+      ["createClubInvitation","post","/v1/clubs/{clubId}/invitations","201","invitation"],
+      ["listClubInvitations","get","/v1/clubs/{clubId}/invitations","200","list"],
+      ["revokeClubInvitation","post","/v1/clubs/{clubId}/invitations/{invitationId}/revoke","200","top"]
+    ] as $invitation_targets
+  | if all($invitation_targets[]; exact_string_enum(invitation_status(schema(.[0];.[1];.[2];.[3]);.[4]); $statuses)) then .
+    else error("Invitation.status schema drift") end
+  | ["200", "201"][] as $status
+  | (schema("createClubInvitation";"post";"/v1/clubs/{clubId}/invitations";$status)) as $issued
+  | if (($issued.required // []) | sort == (["invitation","token","shareUrl"] | sort)) then .
+    else error("invitation issue response required fields drift") end
+  | if (($issued.properties | keys | sort) == (["invitation","token","shareUrl"] | sort)) then .
+    else error("invitation issue response properties drift") end
+  | if nullable_uri($issued.properties.shareUrl) then .
+    else error("invitation issue shareUrl schema drift") end
+  | if (($issued.properties.invitation.required | sort) == (["id","clubId","creatorMembershipId","acceptedMembershipId","expiresAt","closedAt","closeReason","createdAt","status"] | sort)) then .
+    else error("invitation issue nested Invitation schema drift") end
+  | if (schema("acceptClubInvitation";"post";"/v1/club-invitations/{token}/accept";$status) | club_projection(.)) then .
+    else error("acceptClubInvitation response schema drift") end
+  | true
+' "${CONTRACT_FILE}" >/dev/null
+
+echo "Bookclub API contract checks passed (operation bindings, response statuses, Club/Membership/Invitation schemas, shareUrl, and accept projection)."
