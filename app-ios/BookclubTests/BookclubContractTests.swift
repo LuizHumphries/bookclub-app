@@ -208,7 +208,9 @@ final class BookclubContractTests: XCTestCase {
     }
 
     func testUnknownContractValuesSurviveDecodingAndHelpersUseTypedActions() throws {
-        let club = try JSONDecoder().decode(APIClub.self, from: Self.clubWithUnknownActionFixture)
+        let club = try JSONDecoder()
+            .decode(APIClubSuccessResponse.self, from: Self.clubWithUnknownActionFixture)
+            .asAPIClub()
         let membership = try JSONDecoder().decode(APIClubMembership.self, from: Self.membershipWithUnknownActionFixture)
         let invitation = try JSONDecoder().decode(APIClubInvitation.self, from: Self.invitationWithUnknownStatusFixture)
         let reading = try JSONDecoder().decode(APIClubReading.self, from: Self.readingWithUnknownOutcomeFixture)
@@ -371,7 +373,7 @@ final class BookclubContractTests: XCTestCase {
 
     private static let clubWithUnknownActionFixture = Data(#"""
         {
-        "id":"club-1","name":"Readers","state":"open","availableActions":["future_club_action"]
+        "id":"club-1","name":"Readers","description":null,"image":null,"state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"not_eligible","closedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z","viewerMembership":{"id":"membership-1","role":"member","state":"active","joinedAt":"2026-08-23T00:00:00Z","blockedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z"},"availableActions":["future_club_action"]
         }
         """#.utf8)
 
@@ -383,7 +385,7 @@ final class BookclubContractTests: XCTestCase {
 
     private static let invitationWithUnknownStatusFixture = Data(#"""
         {
-        "id":"invitation-1","clubId":"club-1","creatorMembershipId":"membership-1","expiresAt":"2026-08-30T00:00:00Z","createdAt":"2026-08-23T00:00:00Z","status":"future_status","closeReason":"future_close_reason"
+        "id":"invitation-1","clubId":"club-1","creatorMembershipId":"membership-1","acceptedMembershipId":null,"expiresAt":"2026-08-30T00:00:00Z","closedAt":null,"closeReason":"future_close_reason","createdAt":"2026-08-23T00:00:00Z","status":"future_status"
         }
         """#.utf8)
 

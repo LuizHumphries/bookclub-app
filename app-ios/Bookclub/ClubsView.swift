@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -20,6 +21,24 @@ enum ClubAccess {
 
     static func canViewReadingHistory(role: String?) -> Bool {
         canManage(role: role)
+    }
+
+    /// Invitation issuance is an authorization capability, not a capacity
+    /// forecast. The pinned contract exposes no invitation-specific
+    /// `ClubAction` (its club actions are edit, delete, close, and reopen), so
+    /// there is no action value to invent or gate on here. Capacity is checked
+    /// by the server when the invitation is accepted because invitations do not
+    /// reserve a membership seat.
+    static func canIssueInvitation(club: APIClub?) -> Bool {
+        guard let club,
+              club.state == .open,
+              let viewerMembership = club.viewerMembership,
+              viewerMembership.state == "active",
+              canManage(role: viewerMembership.role) else {
+            return false
+        }
+
+        return true
     }
 }
 
@@ -53,7 +72,11 @@ struct APIClubMembership: Decodable, Hashable, Sendable, Identifiable {
     let availableActions: [MembershipAction]?
 }
 
-struct APIClub: Decodable, Hashable, Sendable, Identifiable {
+/// Normalized club state used by the UI. Endpoint decoders below keep the
+/// transport-required fields strict before converting into this optional view
+/// model, because `createClub` has a different projection from every other
+/// Club response.
+struct APIClub: Hashable, Sendable, Identifiable {
     let id: String
     let name: String
     let description: String?
@@ -66,7 +89,195 @@ struct APIClub: Decodable, Hashable, Sendable, Identifiable {
     let createdAt: String?
     let updatedAt: String?
     let viewerMembership: APIClubMembership?
-    let availableActions: [ClubAction]?
+    let availableActions: [ClubAction]
+
+    init(
+        id: String,
+        name: String,
+        description: String?,
+        image: String?,
+        state: ClubState,
+        importCountingPolicy: String?,
+        importedReadingPointPolicy: String?,
+        closedAt: String?,
+        createdAt: String?,
+        updatedAt: String?,
+        viewerMembership: APIClubMembership?,
+        availableActions: [ClubAction]
+    ) {
+        self.id = id
+        self.name = name
+        self.description = description
+        self.image = image
+        self.state = state
+        self.importCountingPolicy = importCountingPolicy
+        self.importedReadingPointPolicy = importedReadingPointPolicy
+        self.closedAt = closedAt
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+        self.viewerMembership = viewerMembership
+        self.availableActions = availableActions
+    }
+}
+
+/// `viewerMembership` in a Club response is a deliberately small projection.
+/// It does not contain the `user` or `availableActions` fields returned by the
+/// membership-management endpoints. Keep those fields optional on
+/// `APIClubMembership` for the other projection, but do not make them part of
+/// this response's required shape.
+struct APIClubViewerMembershipResponse: Decodable, Hashable, Sendable {
+    let id: String
+    let role: String
+    let state: String
+    let joinedAt: String
+    let blockedAt: String?
+    let createdAt: String
+    let updatedAt: String
+
+    private enum CodingKeys: String, CodingKey {
+        case id, role, state, joinedAt, blockedAt, createdAt, updatedAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        role = try container.decode(String.self, forKey: .role)
+        state = try container.decode(String.self, forKey: .state)
+        joinedAt = try container.decode(String.self, forKey: .joinedAt)
+        // The key is required by OpenAPI even when its value is null. Using
+        // `decode(String?.self, forKey:)` rejects omission while accepting null.
+        blockedAt = try container.decode(String?.self, forKey: .blockedAt)
+        createdAt = try container.decode(String.self, forKey: .createdAt)
+        updatedAt = try container.decode(String.self, forKey: .updatedAt)
+    }
+
+    func asAPIClubMembership() -> APIClubMembership {
+        APIClubMembership(
+            id: id,
+            role: role,
+            state: state,
+            joinedAt: joinedAt,
+            blockedAt: blockedAt,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            user: nil,
+            availableActions: nil
+        )
+    }
+}
+
+/// Strict response projection shared by list/get/update/close/reopen/accept and
+/// the Club nested inside ownership-transfer. Its non-null fields intentionally
+/// are not Optional: the OpenAPI contract requires both presence and a value.
+struct APIClubSuccessResponse: Decodable, Hashable, Sendable {
+    let id: String
+    let name: String
+    let description: String?
+    let image: String?
+    let state: ClubState
+    let importCountingPolicy: String
+    let importedReadingPointPolicy: String
+    let closedAt: String?
+    let createdAt: String
+    let updatedAt: String
+    let viewerMembership: APIClubViewerMembershipResponse
+    let availableActions: [ClubAction]
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, description, image, state
+        case importCountingPolicy, importedReadingPointPolicy
+        case closedAt, createdAt, updatedAt, viewerMembership, availableActions
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        // Required-nullable fields reject omission but accept an explicit null.
+        description = try container.decode(String?.self, forKey: .description)
+        image = try container.decode(String?.self, forKey: .image)
+        state = try container.decode(ClubState.self, forKey: .state)
+        importCountingPolicy = try container.decode(String.self, forKey: .importCountingPolicy)
+        importedReadingPointPolicy = try container.decode(String.self, forKey: .importedReadingPointPolicy)
+        closedAt = try container.decode(String?.self, forKey: .closedAt)
+        createdAt = try container.decode(String.self, forKey: .createdAt)
+        updatedAt = try container.decode(String.self, forKey: .updatedAt)
+        viewerMembership = try container.decode(APIClubViewerMembershipResponse.self, forKey: .viewerMembership)
+        availableActions = try container.decode([ClubAction].self, forKey: .availableActions)
+    }
+
+    func asAPIClub() -> APIClub {
+        APIClub(
+            id: id,
+            name: name,
+            description: description,
+            image: image,
+            state: state,
+            importCountingPolicy: importCountingPolicy,
+            importedReadingPointPolicy: importedReadingPointPolicy,
+            closedAt: closedAt,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            viewerMembership: viewerMembership.asAPIClubMembership(),
+            availableActions: availableActions
+        )
+    }
+}
+
+/// `createClub` legitimately omits `availableActions`; every other required
+/// Club key has the same strict/nullability rules as `APIClubSuccessResponse`.
+struct APICreateClubResponse: Decodable {
+    let id: String
+    let name: String
+    let description: String?
+    let image: String?
+    let state: ClubState
+    let importCountingPolicy: String
+    let importedReadingPointPolicy: String
+    let closedAt: String?
+    let createdAt: String
+    let updatedAt: String
+    let viewerMembership: APIClubViewerMembershipResponse
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, description, image, state
+        case importCountingPolicy, importedReadingPointPolicy
+        case closedAt, createdAt, updatedAt, viewerMembership
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        // `createClub` omits only `availableActions`; every other property is still a
+        // required response key, including keys whose value is allowed to be null.
+        description = try container.decode(String?.self, forKey: .description)
+        image = try container.decode(String?.self, forKey: .image)
+        state = try container.decode(ClubState.self, forKey: .state)
+        importCountingPolicy = try container.decode(String.self, forKey: .importCountingPolicy)
+        importedReadingPointPolicy = try container.decode(String.self, forKey: .importedReadingPointPolicy)
+        closedAt = try container.decode(String?.self, forKey: .closedAt)
+        createdAt = try container.decode(String.self, forKey: .createdAt)
+        updatedAt = try container.decode(String.self, forKey: .updatedAt)
+        viewerMembership = try container.decode(APIClubViewerMembershipResponse.self, forKey: .viewerMembership)
+    }
+
+    func asAPIClub() -> APIClub {
+        APIClub(
+            id: id,
+            name: name,
+            description: description,
+            image: image,
+            state: state,
+            importCountingPolicy: importCountingPolicy,
+            importedReadingPointPolicy: importedReadingPointPolicy,
+            closedAt: closedAt,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            viewerMembership: viewerMembership.asAPIClubMembership(),
+            availableActions: []
+        )
+    }
 }
 
 struct APIClubMembershipsResponse: Decodable, Sendable {
@@ -231,6 +442,14 @@ struct ClubSnapshot: Sendable {
     }
 }
 
+/// The result of one club-list request. The summaries are the projection shown in the
+/// list; snapshots are the detail data that may be cached only after the caller has
+/// validated that this request still belongs to the current LibraryStore generation.
+struct ClubSummaryFetch: Sendable {
+    let summaries: [ClubSummary]
+    let snapshots: [String: ClubSnapshot]
+}
+
 enum ClubImportCountingPolicy: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
     case forbidden
     case afterImport = "after_import"
@@ -268,9 +487,132 @@ private struct ClubCommandRequest: Encodable {
 }
 
 struct APIClubInvitation: Decodable, Hashable, Sendable {
-    let id: String?
+    let id: String
+    let clubId: String
+    let creatorMembershipId: String
+    let acceptedMembershipId: String?
+    let expiresAt: String
+    let closedAt: String?
+    let closeReason: String?
+    let createdAt: String
+    let status: String
+
+    private enum CodingKeys: String, CodingKey {
+        case id, clubId, creatorMembershipId, acceptedMembershipId
+        case expiresAt, closedAt, closeReason, createdAt, status
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        clubId = try container.decode(String.self, forKey: .clubId)
+        creatorMembershipId = try container.decode(String.self, forKey: .creatorMembershipId)
+        acceptedMembershipId = try container.decode(String?.self, forKey: .acceptedMembershipId)
+        expiresAt = try container.decode(String.self, forKey: .expiresAt)
+        closedAt = try container.decode(String?.self, forKey: .closedAt)
+        closeReason = try container.decode(String?.self, forKey: .closeReason)
+        createdAt = try container.decode(String.self, forKey: .createdAt)
+        status = try container.decode(String.self, forKey: .status)
+    }
+}
+
+struct APIIssuedClubInvitation: Decodable, Hashable, Sendable {
+    let invitation: APIClubInvitation
     let token: String
-    let expiresAt: String?
+    let shareUrl: URL?
+
+    private enum CodingKeys: String, CodingKey {
+        case invitation, token, shareUrl
+    }
+
+    init(invitation: APIClubInvitation, token: String, shareUrl: URL?) {
+        self.invitation = invitation
+        self.token = token
+        self.shareUrl = shareUrl
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        invitation = try container.decode(APIClubInvitation.self, forKey: .invitation)
+        token = try container.decode(String.self, forKey: .token)
+        // `decode(URL?.self, forKey:)` distinguishes the required nullable key from
+        // an omitted key: `null` is the supported fallback, while a malformed envelope
+        // remains a decoding error instead of silently becoming a token-only invite.
+        shareUrl = try container.decode(URL?.self, forKey: .shareUrl)
+    }
+}
+
+/// The only two values the share sheet may receive. A missing backend URL is a
+/// token fallback, never an URL reconstructed from the API transport origin.
+enum ClubInviteSharePayload: Equatable, Sendable {
+    case url(URL)
+    case token(String)
+
+    init(invitation: APIIssuedClubInvitation) {
+        if let shareURL = invitation.shareUrl {
+            self = .url(shareURL)
+        } else {
+            self = .token(invitation.token)
+        }
+    }
+}
+
+/// Reserves invitation issuance synchronously on the main actor. The view must not rely
+/// on a SwiftUI `@State` write that lands after a second tap has already scheduled another
+/// Task: one reservation owns one mutation ID and one request for the whole intent.
+@MainActor
+@Observable
+final class InvitationIssueCoordinator {
+    private(set) var isCreating = false
+    private(set) var clientMutationID: String?
+
+    var canDismiss: Bool { !isCreating }
+
+    @discardableResult
+    func reserve() -> String? {
+        guard !isCreating else { return nil }
+        let mutationID = clientMutationID ?? UUID().uuidString
+        clientMutationID = mutationID
+        isCreating = true
+        return mutationID
+    }
+
+    /// Runs the operation reserved by the synchronous tap. A response-less transport
+    /// failure releases the spinner but keeps the ID for an explicit replay. A
+    /// CancellationError releases the busy state after the awaited operation has
+    /// actually returned. The same mutation ID remains attached to the intent so a
+    /// response-less or canceled attempt can be explicitly replayed without inventing
+    /// a second server mutation.
+    func execute<Value>(
+        _ operation: @escaping (String) async throws -> Value
+    ) async throws -> Value {
+        guard isCreating, let mutationID = clientMutationID else {
+            throw CancellationError()
+        }
+
+        do {
+            let value = try await operation(mutationID)
+            isCreating = false
+            clientMutationID = nil
+            return value
+        } catch is CancellationError {
+            isCreating = false
+            throw CancellationError()
+        } catch let error as APIClientError {
+            isCreating = false
+            if case APIClientError.transport = error {
+                // The server may have committed the issue without a response. Keep the
+                // same ID so the next explicit tap can safely replay it.
+            } else {
+                clientMutationID = nil
+            }
+            throw error
+        } catch {
+            isCreating = false
+            clientMutationID = nil
+            throw error
+        }
+    }
 }
 
 private struct ClubUpdateRequest: Encodable {
@@ -308,12 +650,23 @@ private struct ClubUpdateRequest: Encodable {
 @MainActor
 final class ClubService {
     private let client: APIClient
-    /// Keyed by club id. Written by `listClubSummaries`, read by the detail screen.
+    /// Keyed by club id. A list request returns snapshots to `LibraryStore`; only that
+    /// store may publish them after its generation fence accepts the response.
     private var snapshots: [String: ClubSnapshot] = [:]
+    /// A detail request can outlive a leave/delete mutation. Keep its result from
+    /// repopulating the cache after the mutation invalidated this club. An explicit
+    /// invitation acceptance calls `allowSnapshot` before publishing the rejoin.
+    private var invalidatedSnapshotIDs: Set<String> = []
     /// Commands in flight, and commands that have just landed, keyed by what they do to
     /// what. See `command(_:_:)`.
     private var inFlight: Set<String> = []
     private var settled: [String: Date] = [:]
+    /// Invitation acceptance is the one mutation whose view can be replaced by an
+    /// incoming link while a request is unresolved. Keep a service-wide gate as a
+    /// second line of defence so the manual token form and the received-link sheet
+    /// cannot create two accept POSTs on the same session.
+    private(set) var activeAccepts = 0
+    private(set) var maxConcurrentAccepts = 0
     /// Long enough to cover a double tap and a refresh landing under the thumb, short
     /// enough that a reader who genuinely meant it twice is not told no.
     private static let commandCooldown: TimeInterval = 1.2
@@ -347,18 +700,28 @@ final class ClubService {
             let now = Date()
             // A cooldown, not a history: anything past it is dropped on the way through.
             settled = settled.filter { now.timeIntervalSince($0.value) < Self.commandCooldown }
-            settled[key] = now
         }
 
+        let value = try await work()
+        settled[key] = Date()
+        return value
+    }
+
+    private func acceptCommand<Value>(_ work: () async throws -> Value) async throws -> Value {
+        guard activeAccepts == 0 else { throw CancellationError() }
+        activeAccepts = 1
+        maxConcurrentAccepts = max(maxConcurrentAccepts, activeAccepts)
+        defer { activeAccepts = 0 }
         return try await work()
     }
 
     func listClubs() async throws -> [APIClub] {
-        try await client.get(
+        let responses = try await client.get(
             path: "v1/clubs",
-            response: [APIClub].self,
+            response: [APIClubSuccessResponse].self,
             authenticated: true
         ).value
+        return responses.map { $0.asAPIClub() }
     }
 
     /// The list endpoint identifies the clubs but carries neither the member count nor the
@@ -367,7 +730,7 @@ final class ClubService {
     /// requests did not start until the first club's had landed — 1 + 3N requests spread over
     /// N sequential round trips, on the critical path of the first screen after sign-in.
     /// One round trip now, whatever N is.
-    func listClubSummaries() async throws -> [ClubSummary] {
+    func fetchClubSummaries() async throws -> ClubSummaryFetch {
         let clubs = try await listClubs()
 
         let fetched = await withTaskGroup(of: ClubSnapshot.self) { group in
@@ -383,8 +746,18 @@ final class ClubService {
             return collected
         }
 
-        snapshots = fetched
-        return clubs.compactMap { fetched[$0.id]?.summary }
+        return ClubSummaryFetch(
+            summaries: clubs.compactMap { fetched[$0.id]?.summary },
+            snapshots: fetched
+        )
+    }
+
+    /// Compatibility wrapper for callers that only need the list projection. It is
+    /// intentionally cache-free: a caller that is not holding the LibraryStore
+    /// generation cannot publish stale detail snapshots.
+    func listClubSummaries() async throws -> [ClubSummary] {
+        let result = try await fetchClubSummaries()
+        return result.summaries
     }
 
     /// Everything one club's detail screen shows, in one concurrent fetch.
@@ -408,13 +781,33 @@ final class ClubService {
     /// behind it, rather than opening on a skeleton over data the app is holding already.
     func snapshot(for clubID: String) -> ClubSnapshot? { snapshots[clubID] }
 
-    func store(_ snapshot: ClubSnapshot) { snapshots[snapshot.club.id] = snapshot }
+    func store(_ snapshot: ClubSnapshot) {
+        guard !invalidatedSnapshotIDs.contains(snapshot.club.id) else { return }
+        snapshots[snapshot.club.id] = snapshot
+    }
 
-    func forgetSnapshot(for clubID: String) { snapshots[clubID] = nil }
+    /// Publishes a list's detail cache only after `LibraryStore` has accepted the same
+    /// request generation. Invalidated clubs stay absent even if an old response lands.
+    func storeSnapshots(_ snapshots: [String: ClubSnapshot]) {
+        for snapshot in snapshots.values {
+            store(snapshot)
+        }
+    }
+
+    func forgetSnapshot(for clubID: String) {
+        snapshots[clubID] = nil
+        invalidatedSnapshotIDs.insert(clubID)
+    }
+
+    /// A successful, explicit invitation acceptance is the only operation allowed to
+    /// make a removed club eligible for the cache again.
+    func allowSnapshot(for clubID: String) {
+        invalidatedSnapshotIDs.remove(clubID)
+    }
 
     func createClub(name: String, description: String?, image: String? = nil) async throws -> APIClub {
         try await command("createClub:\(name)") {
-            try await client.post(
+            let response = try await client.post(
                 path: "v1/clubs",
                 body: ClubMutationRequest(
                     name: name,
@@ -422,9 +815,10 @@ final class ClubService {
                     image: image,
                     clientMutationId: UUID().uuidString
                 ),
-                response: APIClub.self,
+                response: APICreateClubResponse.self,
                 authenticated: true
-            ).value
+            )
+            return response.value.asAPIClub()
         }
     }
 
@@ -447,18 +841,18 @@ final class ClubService {
                     importedReadingPointPolicy: importedReadingPointPolicy,
                     clientMutationId: UUID().uuidString
                 ),
-                response: APIClub.self,
+                response: APIClubSuccessResponse.self,
                 authenticated: true
-            ).value
+            ).value.asAPIClub()
         }
     }
 
     func club(id: String) async throws -> APIClub {
         try await client.get(
             path: "v1/clubs/\(id)",
-            response: APIClub.self,
+            response: APIClubSuccessResponse.self,
             authenticated: true
-        ).value
+        ).value.asAPIClub()
     }
 
     func memberships(clubID: String) async throws -> ClubMembershipsResult {
@@ -509,28 +903,48 @@ final class ClubService {
         }
     }
 
-    func createInvitation(clubID: String) async throws -> APIClubInvitation {
-        try await command("createInvitation:\(clubID)") {
-            try await client.post(
+    func createInvitation(
+        clubID: String,
+        clientMutationID: String? = nil
+    ) async throws -> APIIssuedClubInvitation {
+        let mutationID = clientMutationID ?? UUID().uuidString
+        return try await command("createInvitation:\(clubID):\(mutationID)") {
+            let response = try await client.post(
                 path: "v1/clubs/\(clubID)/invitations",
-                body: ClubInvitationRequest(clientMutationId: UUID().uuidString),
-                response: APIClubInvitation.self,
+                body: ClubInvitationRequest(clientMutationId: mutationID),
+                response: APIIssuedClubInvitation.self,
                 authenticated: true
-            ).value
+            )
+            guard response.response.statusCode == 200 || response.response.statusCode == 201 else {
+                throw APIClientError.invalidResponse
+            }
+            return response.value
         }
     }
 
-    func acceptInvitation(token: String) async throws -> APIClubMembership {
+    func acceptInvitation(
+        token: String,
+        clientMutationID: String? = nil
+    ) async throws -> APIClub {
         let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !token.isEmpty else { throw ClubServiceError.emptyInvitationToken }
+        guard InvitationTokenPolicy.isValid(token) else {
+            throw ClubServiceError.emptyInvitationToken
+        }
 
-        return try await command("acceptInvitation") {
-            try await client.post(
-                path: "v1/club-invitations/\(token)/accept",
-                body: ClubCommandRequest(clientMutationId: UUID().uuidString),
-                response: APIClubMembership.self,
-                authenticated: true
-            ).value
+        let mutationID = clientMutationID ?? UUID().uuidString
+        return try await acceptCommand {
+            try await command("acceptInvitation:\(mutationID)") {
+                let response = try await client.post(
+                    path: "v1/club-invitations/\(token)/accept",
+                    body: ClubCommandRequest(clientMutationId: mutationID),
+                    response: APIClubSuccessResponse.self,
+                    authenticated: true
+                )
+                guard response.response.statusCode == 200 || response.response.statusCode == 201 else {
+                    throw APIClientError.invalidResponse
+                }
+                return response.value.asAPIClub()
+            }
         }
     }
 
@@ -664,10 +1078,25 @@ private struct ClubReadingRequest: Encodable {
 /// small reading room, with creation and invite-driven membership handled separately.
 struct ClubsView: View {
     let store: LibraryStore
+    let invitationCoordinator: AppLinkCoordinator
+    let onRequiresAuthentication: () -> Void
+    let onEntered: (String) -> Void
 
     @Environment(AppSettings.self) private var settings
     @State private var isShowingEnterClub = false
     @State private var joinNotice: String?
+
+    init(
+        store: LibraryStore,
+        invitationCoordinator: AppLinkCoordinator,
+        onRequiresAuthentication: @escaping () -> Void = {},
+        onEntered: @escaping (String) -> Void = { _ in }
+    ) {
+        self.store = store
+        self.invitationCoordinator = invitationCoordinator
+        self.onRequiresAuthentication = onRequiresAuthentication
+        self.onEntered = onEntered
+    }
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
@@ -718,8 +1147,29 @@ struct ClubsView: View {
             }
         }
         .sheet(isPresented: $isShowingEnterClub) {
-            EnterClubView(store: store) {
+            EnterClubView(
+                store: store,
+                invitationCoordinator: invitationCoordinator,
+                onCancelled: {
+                    if let intentID = invitationCoordinator.pendingInvitationIntentID {
+                        _ = invitationCoordinator.handleInvitationSheetDismiss(
+                            expectedIntentID: intentID
+                        )
+                    }
+                    invitationCoordinator.endManualPresentation()
+                },
+                onRequiresAuthentication: {
+                    invitationCoordinator.releaseManualPresentationForAuthentication()
+                    onRequiresAuthentication()
+                }
+            ) { clubID in
+                invitationCoordinator.endManualPresentation()
                 joinNotice = copy.clubEnteredNotice
+                onEntered(clubID)
+            }
+            .onAppear { invitationCoordinator.beginManualPresentation() }
+            .onDisappear {
+                invitationCoordinator.endManualPresentation()
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -758,16 +1208,40 @@ struct ClubsView: View {
     }
 }
 
-private struct EnterClubView: View {
+struct EnterClubView: View {
     let store: LibraryStore
-    let onEntered: () -> Void
+    let initialToken: String
+    let expectedIntentID: UUID?
+    let invitationCoordinator: AppLinkCoordinator
+    let onCancelled: () -> Void
+    let onRequiresAuthentication: () -> Void
+    let onEntered: (String) -> Void
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
     @FocusState private var tokenIsFocused: Bool
     @State private var token = ""
-    @State private var isEntering = false
     @State private var errorMessage: String?
+    @State private var manualIntentID: UUID?
+
+    init(
+        store: LibraryStore,
+        initialToken: String = "",
+        expectedIntentID: UUID? = nil,
+        invitationCoordinator: AppLinkCoordinator,
+        onCancelled: @escaping () -> Void = {},
+        onRequiresAuthentication: @escaping () -> Void = {},
+        onEntered: @escaping (String) -> Void
+    ) {
+        self.store = store
+        self.initialToken = initialToken
+        self.expectedIntentID = expectedIntentID
+        self.invitationCoordinator = invitationCoordinator
+        self.onCancelled = onCancelled
+        self.onRequiresAuthentication = onRequiresAuthentication
+        self.onEntered = onEntered
+        _token = State(initialValue: initialToken)
+    }
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
@@ -777,8 +1251,51 @@ private struct EnterClubView: View {
         token.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    private var coordinatorIntentID: UUID? {
+        expectedIntentID ?? manualIntentID
+    }
+
+    private var isRequestInFlight: Bool {
+        invitationCoordinator.isAccepting
+    }
+
     private var canEnter: Bool {
-        !trimmedToken.isEmpty && !isEntering
+        guard !isRequestInFlight else { return false }
+        guard InvitationTokenPolicy.normalizedManualValue(trimmedToken) != nil else {
+            return false
+        }
+        if let coordinatorIntentID {
+            return invitationCoordinator.isCurrentIntent(coordinatorIntentID)
+                && invitationCoordinator.canAcceptCurrentInvitation
+        }
+        // A manual entry has not been adopted yet. Adoption and mutation-ID reservation
+        // happen synchronously in `enterClub()` before a request can start.
+        return invitationCoordinator.canAdoptManualInvitation && !trimmedToken.isEmpty
+    }
+
+    private var displayedErrorMessage: String? {
+        if !trimmedToken.isEmpty,
+           InvitationTokenPolicy.normalizedManualValue(trimmedToken) == nil,
+           coordinatorIntentID == nil {
+            return copy.clubEnterFailed(code: "INVALID_TOKEN")
+        }
+
+        if let coordinatorIntentID,
+           invitationCoordinator.isCurrentIntent(coordinatorIntentID) {
+            if let failure = invitationCoordinator.invitationFailure {
+                return invitationFailureMessage(failure, copy: copy)
+            }
+            if case .failed = invitationCoordinator.acceptanceState {
+                return copy.clubEnterFailed(code: nil, category: .unexpectedResponse)
+            }
+            if case .terminal = invitationCoordinator.acceptanceState {
+                return copy.clubEnterFailed(
+                    code: invitationCoordinator.invitationErrorCode,
+                    category: .unexpectedResponse
+                )
+            }
+        }
+        return errorMessage
     }
 
     var body: some View {
@@ -788,7 +1305,7 @@ private struct EnterClubView: View {
                     .bookclubText(.headlineLg)
                     .foregroundStyle(BookclubColor.onSurface)
 
-                Text(copy.clubEnterSubtitle)
+                Text(initialToken.isEmpty ? copy.clubEnterSubtitle : copy.clubInviteJoinBody)
                     .bookclubText(.bodyLg)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
                     .fixedSize(horizontal: false, vertical: true)
@@ -798,22 +1315,23 @@ private struct EnterClubView: View {
                     placeholder: copy.clubEnterTokenPlaceholder,
                     text: $token,
                     isFocused: tokenIsFocused,
-                    errorMessage: errorMessage,
+                    errorMessage: displayedErrorMessage,
                     keyboardType: .asciiCapable,
                     submitLabel: .go,
                     inputAutocapitalization: .never,
-                    onSubmit: { Task { await enterClub() } }
+                    onSubmit: { enterClub() }
                 )
                 .focused($tokenIsFocused)
+                .disabled(coordinatorIntentID != nil)
 
                 Button {
-                    Task { await enterClub() }
+                    enterClub()
                 } label: {
                     ZStack {
-                        Text(copy.clubEnterAction)
-                            .opacity(isEntering ? 0 : 1)
+                        Text(initialToken.isEmpty ? copy.clubEnterAction : copy.clubInviteJoinAction)
+                            .opacity(isRequestInFlight ? 0 : 1)
 
-                        if isEntering {
+                        if isRequestInFlight {
                             ProgressView()
                                 .tint(BookclubColor.onPrimary)
                                 .accessibilityLabel(copy.clubEntering)
@@ -821,39 +1339,105 @@ private struct EnterClubView: View {
                     }
                 }
                 .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
+                .accessibilityLabel(
+                    isRequestInFlight
+                        ? copy.clubEntering
+                        : (initialToken.isEmpty ? copy.clubEnterAction : copy.clubInviteJoinAction)
+                )
                 .disabled(!canEnter)
             }
             .navigationTitle(copy.clubEnterTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(copy.cancelAction) { dismiss() }
+                    Button(copy.cancelAction) {
+                        guard !isRequestInFlight else { return }
+                        onCancelled()
+                        dismiss()
+                    }
                         .bookclubText(.labelBold)
                         .foregroundStyle(BookclubColor.primary)
+                        .disabled(isRequestInFlight)
                 }
             }
         }
         .onAppear { tokenIsFocused = true }
+        .interactiveDismissDisabled(
+            isRequestInFlight
+                || invitationCoordinator.acceptanceState == .awaitingAuthentication
+        )
+        .onChange(of: invitationCoordinator.pendingInvitationIntentID) { _, _ in
+            dismissIfManualIntentWasReplaced()
+        }
+        .onChange(of: invitationCoordinator.isAccepting) { _, _ in
+            dismissIfManualIntentWasReplaced()
+        }
+        .onDisappear {
+            if let intentID = coordinatorIntentID {
+                _ = invitationCoordinator.handleInvitationSheetDismiss(
+                    expectedIntentID: intentID
+                )
+            }
+        }
     }
 
-    private func enterClub() async {
+    private func dismissIfManualIntentWasReplaced() {
+        guard expectedIntentID == nil else { return }
+
+        if let manualIntentID {
+            guard invitationCoordinator.pendingInvitationIntentID != manualIntentID else {
+                return
+            }
+        } else {
+            guard invitationCoordinator.pendingInvitationIntentID != nil else { return }
+        }
+
+        guard !invitationCoordinator.isAccepting else { return }
+        invitationCoordinator.endManualPresentation()
+        dismiss()
+    }
+
+    private func enterClub() {
+        guard InvitationTokenPolicy.normalizedManualValue(trimmedToken) != nil else {
+            errorMessage = copy.clubEnterFailed(code: "INVALID_TOKEN")
+            return
+        }
         guard canEnter else { return }
 
-        isEntering = true
         errorMessage = nil
-        defer { isEntering = false }
-
-        do {
-            _ = try await store.acceptClubInvitation(token: trimmedToken)
-            onEntered()
-            dismiss()
-        } catch is CancellationError {
-            // A repeated tap is intentionally ignored by ClubService.
-        } catch let error as APIClientError {
-            errorMessage = copy.clubEnterFailed(code: error.errorCode?.rawValue)
-        } catch {
-            errorMessage = copy.clubEnterFailed(code: nil)
+        let intentID: UUID
+        if let coordinatorIntentID {
+            intentID = coordinatorIntentID
+        } else {
+            // Adoption and mutation-ID reservation happen synchronously in the same
+            // main-actor turn as the button tap, before the coordinator can start a POST.
+            guard let adopted = invitationCoordinator.adoptManualInvitation(token: trimmedToken) else {
+                return
+            }
+            manualIntentID = adopted.id
+            intentID = adopted.id
         }
+
+        _ = invitationCoordinator.acceptCurrentInvitation(
+            expectedIntentID: intentID,
+            accept: { [store] token, mutationID in
+                try await store.acceptClubInvitation(
+                    token: token,
+                    clientMutationID: mutationID
+                )
+            },
+            reload: { [store] in
+                _ = await store.reloadClubs()
+            },
+            onRequiresAuthentication: onRequiresAuthentication,
+            onAccepted: { club in
+                onEntered(club.id)
+                dismiss()
+            },
+            upsertAcceptedClub: { [store] club in
+                store.upsertAcceptedClub(club)
+            }
+        )
     }
 }
 
@@ -1560,16 +2144,11 @@ struct ClubDetailView: View {
         ClubAccess.canViewReadingHistory(role: club?.viewerMembership?.role)
     }
 
-    /// Capacity comes from the memberships policy, not from the visible roster alone:
-    /// blocked memberships still hold a seat, and missing policy data is not proof that a
-    /// new invite can be accepted.
-    private var hasAvailableMembershipSpace: Bool {
-        guard canManage,
-              let maxMemberships = membershipPolicy?.maxMembershipsPerClub,
-              let totalMemberships = membershipPolicy?.totalMemberships else {
-            return false
-        }
-        return totalMemberships < maxMemberships
+    /// Issuing an invitation does not reserve a membership seat. Both visible
+    /// issue entry points use this one capability; acceptance remains
+    /// server-authoritative for capacity and policy errors.
+    private var canIssueInvitation: Bool {
+        ClubAccess.canIssueInvitation(club: club)
     }
 
     private func decrementMembershipCapacity() {
@@ -1619,7 +2198,7 @@ struct ClubDetailView: View {
                 Spacer(minLength: 0)
 
                 VStack(alignment: .trailing, spacing: BookclubSpace.stackSm) {
-                    if hasAvailableMembershipSpace {
+                    if canIssueInvitation {
                         BookclubFloatingAction(
                             systemImage: "person.badge.plus",
                             label: copy.clubInviteAction,
@@ -1661,7 +2240,7 @@ struct ClubDetailView: View {
         ToolbarItem(placement: .topBarTrailing) {
             if canManage {
                 Menu {
-                    if hasAvailableMembershipSpace {
+                    if canIssueInvitation {
                         Button(copy.clubInviteAction, systemImage: "person.badge.plus") {
                             isShowingInvite = true
                         }
@@ -3001,7 +3580,6 @@ private struct ClubSettingsView: View {
 
     private var deletionIsAvailable: Bool {
         guard club.viewerMembership?.role == "owner" else { return false }
-        guard club.availableActions != nil else { return true }
         return club.can(.delete)
     }
 
@@ -3508,10 +4086,9 @@ private struct ClubInviteSheet: View {
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
-    @State private var invitation: APIClubInvitation?
-    @State private var isCreating = false
+    @State private var invitation: APIIssuedClubInvitation?
     @State private var errorMessage: String?
-    @State private var isCopied = false
+    @State private var issueCoordinator = InvitationIssueCoordinator()
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
@@ -3539,13 +4116,17 @@ private struct ClubInviteSheet: View {
                                 .foregroundStyle(BookclubColor.onSurface)
 
                             Button {
+                                // Reserve before creating the Task. The second tap sees
+                                // the reservation synchronously and cannot create a
+                                // second POST or mutation ID.
+                                guard issueCoordinator.reserve() != nil else { return }
                                 Task { await createInvite() }
                             } label: {
                                 ZStack {
                                     Text(copy.clubInviteCreate)
-                                        .opacity(isCreating ? 0 : 1)
+                                        .opacity(issueCoordinator.isCreating ? 0 : 1)
 
-                                    if isCreating {
+                                    if issueCoordinator.isCreating {
                                         ProgressView()
                                             .tint(BookclubColor.onPrimary)
                                             .accessibilityLabel(copy.clubInviteCreating)
@@ -3553,7 +4134,12 @@ private struct ClubInviteSheet: View {
                                 }
                             }
                             .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
-                            .disabled(isCreating)
+                            .accessibilityLabel(
+                                issueCoordinator.isCreating
+                                    ? copy.clubInviteCreating
+                                    : copy.clubInviteCreate
+                            )
+                            .disabled(issueCoordinator.isCreating)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -3567,52 +4153,72 @@ private struct ClubInviteSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(copy.cancelAction) { dismiss() }
+                    Button(copy.cancelAction) {
+                        guard issueCoordinator.canDismiss else { return }
+                        dismiss()
+                    }
                         .bookclubText(.labelBold)
                         .foregroundStyle(BookclubColor.primary)
+                        .disabled(!issueCoordinator.canDismiss)
                 }
             }
         }
+        .interactiveDismissDisabled(!issueCoordinator.canDismiss)
     }
 
     @ViewBuilder
-    private func inviteReady(_ invitation: APIClubInvitation) -> some View {
+    private func inviteReady(_ invitation: APIIssuedClubInvitation) -> some View {
+        let sharePayload = ClubInviteSharePayload(invitation: invitation)
+        let hasShareURL = invitation.shareUrl != nil
+
         BookclubCard(padding: BookclubSpace.cardPaddingLg) {
             VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
                 Text(copy.clubInviteReady)
                     .bookclubText(.headlineSm)
                     .foregroundStyle(BookclubColor.onSurface)
 
-                Text(copy.clubInviteTokenLabel)
+                Text(hasShareURL ? copy.clubInviteLinkLabel : copy.clubInviteTokenLabel)
                     .bookclubText(.labelBold)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
 
-                Text(invitation.token)
+                Text(invitation.shareUrl?.absoluteString ?? invitation.token)
                     .bookclubText(.labelSm)
                     .foregroundStyle(BookclubColor.onSurface)
-                    .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
+                    // Do not make the one-time secret part of VoiceOver output.
+                    // The value is shown for manual transcription; ShareLink carries the
+                    // fallback without placing it in the device pasteboard.
+                    .accessibilityLabel(hasShareURL ? copy.clubInviteLinkLabel : copy.clubInviteTokenLabel)
 
-                Text(copy.clubInviteTokenBody)
+                Text(hasShareURL ? copy.clubInviteLinkBody : copy.clubInviteTokenBody)
                     .bookclubText(.bodyMd)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
                     .fixedSize(horizontal: false, vertical: true)
 
-                HStack(spacing: BookclubSpace.stackSm) {
-                    ShareLink(item: invitation.token) {
+                switch sharePayload {
+                case let .url(shareURL):
+                    ShareLink(
+                        item: shareURL,
+                        subject: Text(copy.clubInviteShareSubject(clubName)),
+                        message: Text(copy.clubInviteShareMessage(clubName))
+                    ) {
                         Label(copy.clubInviteShare, systemImage: "square.and.arrow.up")
                     }
                     .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false))
-
-                    Button {
-                        UIPasteboard.general.string = invitation.token
-                        isCopied = true
-                    } label: {
-                        Image(systemName: isCopied ? "checkmark" : "doc.on.doc")
-                            .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                    .accessibilityLabel(copy.clubInviteShare)
+                case let .token(token):
+                    // The backend did not publish an app-link URL. Share the raw
+                    // one-time token as the fallback payload; never derive a URL
+                    // from the API origin or put the token into a second state store.
+                    ShareLink(
+                        item: token,
+                        subject: Text(copy.clubInviteShareSubject(clubName)),
+                        message: Text(copy.clubInviteShareMessage(clubName))
+                    ) {
+                        Label(copy.clubInviteShare, systemImage: "square.and.arrow.up")
                     }
-                    .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md, fullWidth: false))
-                    .accessibilityLabel(isCopied ? copy.clubInviteCopied : copy.clubInviteCopy)
+                    .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false))
+                    .accessibilityLabel(copy.clubInviteShare)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -3620,12 +4226,22 @@ private struct ClubInviteSheet: View {
     }
 
     private func createInvite() async {
-        isCreating = true
         errorMessage = nil
-        defer { isCreating = false }
 
         do {
-            invitation = try await service.createInvitation(clubID: clubID)
+            invitation = try await issueCoordinator.execute { mutationID in
+                try await service.createInvitation(
+                    clubID: clubID,
+                    clientMutationID: mutationID
+                )
+            }
+        } catch is CancellationError {
+            // The awaited operation has settled. The coordinator releases the busy
+            // state while retaining its mutation ID for an explicit replay.
+            return
+        } catch let error as APIClientError {
+            _ = error
+            errorMessage = copy.clubInviteFailed
         } catch {
             errorMessage = copy.clubInviteFailed
         }

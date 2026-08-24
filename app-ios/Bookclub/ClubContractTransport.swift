@@ -219,7 +219,7 @@ enum InvitationCloseReason: Hashable, Sendable, Codable, CaseIterable {
 
 extension APIClub {
     var typedAvailableActions: [ClubAction] {
-        availableActions ?? []
+        availableActions
     }
 
     func can(_ action: ClubAction) -> Bool {
@@ -282,6 +282,17 @@ struct ClubOwnershipTransferResult: Decodable, Hashable, Sendable {
     let club: APIClub
     let previousOwnerMembership: APIClubMembership
     let newOwnerMembership: APIClubMembership
+
+    private enum CodingKeys: String, CodingKey {
+        case club, previousOwnerMembership, newOwnerMembership
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        club = try container.decode(APIClubSuccessResponse.self, forKey: .club).asAPIClub()
+        previousOwnerMembership = try container.decode(APIClubMembership.self, forKey: .previousOwnerMembership)
+        newOwnerMembership = try container.decode(APIClubMembership.self, forKey: .newOwnerMembership)
+    }
 }
 
 /// The contract-facing facade intentionally accepts mutation IDs from its caller. A
@@ -319,12 +330,13 @@ final class ClubContractService {
         token: String,
         clientMutationId: String
     ) async throws -> APIClub {
-        try await client.post(
+        let response = try await client.post(
             path: "v1/club-invitations/\(token)/accept",
             body: ContractMutationRequest(clientMutationId: clientMutationId),
-            response: APIClub.self,
+            response: APIClubSuccessResponse.self,
             authenticated: true
         ).value
+        return response.asAPIClub()
     }
 
     func revokeClubInvitation(
@@ -438,12 +450,13 @@ final class ClubContractService {
     }
 
     private func mutateClub(path: String, clientMutationId: String) async throws -> APIClub {
-        try await client.post(
+        let response = try await client.post(
             path: path,
             body: ContractMutationRequest(clientMutationId: clientMutationId),
-            response: APIClub.self,
+            response: APIClubSuccessResponse.self,
             authenticated: true
         ).value
+        return response.asAPIClub()
     }
 
     private func mutateClubBook(path: String, clientMutationId: String) async throws -> APIClubBook {

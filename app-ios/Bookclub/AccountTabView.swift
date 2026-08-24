@@ -11,6 +11,7 @@ import SwiftUI
 struct AccountTabView: View {
     let user: AuthUser?
     var sessionIsMemoryOnly = false
+    var onSignOut: () -> Void = {}
     @Bindable var model: AccountTabViewModel
 
     @Environment(AppSettings.self) private var settings
@@ -49,7 +50,10 @@ struct AccountTabView: View {
                 BookclubSettingsRow(
                     title: copy.signOutAction,
                     role: .action,
-                    action: { Task { await model.signOut(language: settings.language) } }
+                    action: {
+                        onSignOut()
+                        Task { await model.signOut(language: settings.language) }
+                    }
                 ) {
                     if model.isSigningOut {
                         ProgressView().tint(BookclubColor.primary)
