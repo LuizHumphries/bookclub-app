@@ -19,6 +19,18 @@ enum ClubAccess {
         role == "owner" || role == "admin"
     }
 
+    /// Invitation history has its own capability instead of inheriting the toolbar's
+    /// broad role check. A missing viewer projection and any non-active membership fail
+    /// closed; the server remains authoritative if access changes while the screen is open.
+    static func canManageInvitations(club: APIClub?) -> Bool {
+        guard let club,
+              let membership = club.viewerMembership,
+              membership.state == "active" else {
+            return false
+        }
+        return canManage(role: membership.role)
+    }
+
     static func canViewReadingHistory(role: String?) -> Bool {
         canManage(role: role)
     }
@@ -39,6 +51,35 @@ enum ClubAccess {
         }
 
         return true
+    }
+}
+
+/// The detail toolbar is a capability set, not a role-shaped menu. Each item can be
+/// enabled independently as new member actions arrive in later tickets; the menu itself
+/// only exists when at least one item is currently renderable.
+struct ClubDetailToolbarCapabilities: Equatable, Sendable {
+    let canInvite: Bool
+    let canManageInvitations: Bool
+    let canEditClub: Bool
+    let canManageClubSettings: Bool
+
+    var hasVisibleActions: Bool {
+        canInvite || canManageInvitations || canManageClubSettings
+    }
+
+    static func resolve(club: APIClub?) -> ClubDetailToolbarCapabilities {
+        let hasClubManagementAction = club?.availableActions.contains { action in
+            switch action {
+            case .edit, .delete, .close, .reopen: true
+            case .unknown: false
+            }
+        } == true
+        return ClubDetailToolbarCapabilities(
+            canInvite: ClubAccess.canIssueInvitation(club: club),
+            canManageInvitations: ClubAccess.canManageInvitations(club: club),
+            canEditClub: club?.can(.edit) == true,
+            canManageClubSettings: hasClubManagementAction
+        )
     }
 }
 
@@ -486,7 +527,7 @@ private struct ClubCommandRequest: Encodable {
     let clientMutationId: String
 }
 
-struct APIClubInvitation: Decodable, Hashable, Sendable {
+struct APIClubInvitation: Decodable, Hashable, Sendable, Identifiable {
     let id: String
     let clubId: String
     let creatorMembershipId: String
@@ -650,6 +691,10 @@ private struct ClubUpdateRequest: Encodable {
 @MainActor
 final class ClubService {
     private let client: APIClient
+    /// Invitation list/revoke transport lives in the contract adapter so this feature
+    /// cannot accidentally drift from the pinned OpenAPI response shape. ClubService
+    /// still owns capability gates, duplicate-command suppression, and snapshot state.
+    private let contractService: ClubContractService
     /// Keyed by club id. A list request returns snapshots to `LibraryStore`; only that
     /// store may publish them after its generation fence accepts the response.
     private var snapshots: [String: ClubSnapshot] = [:]
@@ -673,6 +718,7 @@ final class ClubService {
 
     init(client: APIClient) {
         self.client = client
+        self.contractService = ClubContractService(client: client)
     }
 
     /// Every mutation runs through here.
@@ -919,6 +965,27 @@ final class ClubService {
                 throw APIClientError.invalidResponse
             }
             return response.value
+        }
+    }
+
+    func listInvitations(clubID: String) async throws -> [APIClubInvitation] {
+        try await contractService.listClubInvitations(clubID: clubID)
+    }
+
+    /// One user intent owns one mutation ID. The command key is deliberately scoped to
+    /// both club and invitation, so two different clubs can revoke independently while
+    /// a second tap for the same row is suppressed until the first command settles.
+    func revokeInvitation(
+        clubID: String,
+        invitationID: String,
+        clientMutationID: String
+    ) async throws -> APIClubInvitation {
+        try await command("revokeInvitation:\(clubID):\(invitationID)") {
+            try await self.contractService.revokeClubInvitation(
+                clubID: clubID,
+                invitationID: invitationID,
+                clientMutationId: clientMutationID
+            )
         }
     }
 
@@ -2151,6 +2218,10 @@ struct ClubDetailView: View {
         ClubAccess.canIssueInvitation(club: club)
     }
 
+    private var toolbarCapabilities: ClubDetailToolbarCapabilities {
+        ClubDetailToolbarCapabilities.resolve(club: club)
+    }
+
     private func decrementMembershipCapacity() {
         guard let policy = membershipPolicy,
               let totalMemberships = policy.totalMemberships else {
@@ -2238,16 +2309,26 @@ struct ClubDetailView: View {
     @ToolbarContentBuilder
     private var clubToolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            if canManage {
+            if toolbarCapabilities.hasVisibleActions {
                 Menu {
-                    if canIssueInvitation {
+                    if toolbarCapabilities.canInvite {
                         Button(copy.clubInviteAction, systemImage: "person.badge.plus") {
                             isShowingInvite = true
                         }
                     }
 
-                    Button(copy.clubSettingsAction, systemImage: "gearshape") {
-                        isShowingSettings = true
+                    if toolbarCapabilities.canManageInvitations {
+                        NavigationLink(
+                            value: AppRoute.clubInvitations(clubID)
+                        ) {
+                            Label(copy.clubInvitationsAction, systemImage: "envelope.badge")
+                        }
+                    }
+
+                    if toolbarCapabilities.canManageClubSettings {
+                        Button(copy.clubSettingsAction, systemImage: "gearshape") {
+                            isShowingSettings = true
+                        }
                     }
                 } label: {
                     Image(systemName: "ellipsis")

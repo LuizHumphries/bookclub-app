@@ -558,7 +558,7 @@ final class AppLinkCoordinator {
                     category: .deterministic,
                     isTerminal: terminalAcceptanceCodes.contains(rawCode)
                 )
-            case .invalidURL, .invalidResponse, .emptyResponse, .decoding:
+            case .invalidURL, .invalidIdentifier, .invalidResponse, .emptyResponse, .decoding:
                 return InvitationFailure(
                     code: nil,
                     category: .unexpectedResponse,

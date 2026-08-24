@@ -8,6 +8,35 @@ private func validInvitationToken(_ suffix: String = "fixture") -> String {
     return String(repeating: "a", count: prefixLength) + suffix
 }
 
+private func contractFixtureUUID(_ suffix: Int) -> String {
+    String(format: "00000000-0000-4000-8000-%012d", suffix)
+}
+
+private func makeInvitationFixture(
+    id: String,
+    clubID: String = contractFixtureUUID(1),
+    status: String,
+    createdAt: String = "2026-08-23T00:00:00Z",
+    expiresAt: String = "2026-08-30T00:00:00Z",
+    acceptedMembershipID: String? = nil,
+    closedAt: String? = nil,
+    closeReason: String? = nil
+) throws -> APIClubInvitation {
+    let payload: [String: Any] = [
+        "id": id,
+        "clubId": clubID,
+        "creatorMembershipId": contractFixtureUUID(3),
+        "acceptedMembershipId": acceptedMembershipID ?? NSNull(),
+        "expiresAt": expiresAt,
+        "closedAt": closedAt ?? NSNull(),
+        "closeReason": closeReason ?? NSNull(),
+        "createdAt": createdAt,
+        "status": status
+    ]
+    let data = try JSONSerialization.data(withJSONObject: payload, options: [])
+    return try JSONDecoder().decode(APIClubInvitation.self, from: data)
+}
+
 @MainActor
 final class BookclubTests: XCTestCase {
     func testConfigurationReadsAPIBaseURL() throws {
@@ -2729,6 +2758,754 @@ final class BookclubTests: XCTestCase {
         MockURLProtocol.requestHandler = nil
     }
 
+    // MARK: Invitation management
+
+    func testInvitationManagementCapabilityFailsClosedOutsideActiveOwnerOrAdmin() {
+        XCTAssertTrue(
+            ClubAccess.canManageInvitations(
+                club: makeTestClub(viewerMembership: makeTestMembership(role: "owner"))
+            )
+        )
+        XCTAssertTrue(
+            ClubAccess.canManageInvitations(
+                club: makeTestClub(viewerMembership: makeTestMembership(role: "admin"))
+            )
+        )
+        XCTAssertFalse(
+            ClubAccess.canManageInvitations(
+                club: makeTestClub(viewerMembership: makeTestMembership(role: "member"))
+            )
+        )
+        XCTAssertFalse(
+            ClubAccess.canManageInvitations(
+                club: makeTestClub(viewerMembership: makeTestMembership(role: "owner", state: "blocked"))
+            )
+        )
+        XCTAssertFalse(ClubAccess.canManageInvitations(club: nil))
+    }
+
+    func testInvitationListCoordinatorTreatsBareEmptyArrayAsLoadedEmpty() async {
+        let coordinator = ClubInvitationsCoordinator(
+            clubID: contractFixtureUUID(1),
+            list: { [] },
+            revoke: { _, _ in
+                XCTFail("An empty list has no invitation to revoke")
+                throw CancellationError()
+            }
+        )
+
+        await coordinator.load()
+
+        XCTAssertEqual(coordinator.phase, .loaded)
+        XCTAssertTrue(coordinator.rows.isEmpty)
+        XCTAssertNil(coordinator.notice)
+    }
+
+    func testInvitationListCoordinatorPreservesEveryKnownAndUnknownStatusWithoutIdentityFields() async throws {
+        let statuses = [
+            "open", "accepted", "revoked", "capacity_rejected", "creator_blocked", "expired", "future_status"
+        ]
+        let invitations = try statuses.enumerated().map { index, status in
+            try makeInvitationFixture(
+                id: contractFixtureUUID(10 + index),
+                status: status,
+                createdAt: "2026-08-\(String(format: "%02d", index + 1))T00:00:00Z"
+            )
+        }
+        let coordinator = ClubInvitationsCoordinator(
+            clubID: contractFixtureUUID(1),
+            list: { invitations },
+            revoke: { _, _ in
+                XCTFail("The status fixture has no revocation assertion")
+                throw CancellationError()
+            }
+        )
+
+        await coordinator.load()
+
+        XCTAssertEqual(
+            Set(coordinator.rows.map(\.typedStatus)),
+            Set(statuses.map(InvitationStatus.init(rawValue:)))
+        )
+        for invitation in coordinator.rows {
+            let labels = Set(Mirror(reflecting: invitation).children.compactMap(\.label))
+            XCTAssertFalse(labels.contains("token"))
+            XCTAssertFalse(labels.contains("shareUrl"))
+        }
+        XCTAssertEqual(coordinator.rows.first?.id, contractFixtureUUID(16))
+        XCTAssertEqual(coordinator.rows.last?.id, contractFixtureUUID(10))
+    }
+
+    func testInvitationStatusPresentationUsesTextForAllStatusesAndLocalizesDatesAndCopy() throws {
+        let english = BookclubCopy(language: .englishUS)
+        let portuguese = BookclubCopy(language: .portugueseBR)
+        let invitation = try makeInvitationFixture(
+            id: contractFixtureUUID(20),
+            status: "open",
+            createdAt: "2026-08-23T00:00:00Z"
+        )
+
+        XCTAssertNotEqual(
+            invitation.localizedCreatedDate(copy: english),
+            invitation.localizedCreatedDate(copy: portuguese)
+        )
+        XCTAssertTrue(english.clubInvitationsEmptyTitle.isEmpty == false)
+        XCTAssertTrue(portuguese.clubInvitationsEmptyTitle.isEmpty == false)
+        XCTAssertNotEqual(english.clubInvitationsEmptyTitle, portuguese.clubInvitationsEmptyTitle)
+        XCTAssertTrue(english.clubInvitationRevokeTitle("Aug 23, 2026").contains("Aug 23, 2026"))
+        XCTAssertTrue(portuguese.clubInvitationRevokeTitle("23 de ago. de 2026").contains("23 de ago. de 2026"))
+
+        for status in InvitationStatus.allCases + [.unknown("future_status")] {
+            let presentation = ClubInvitationStatusPresentation.make(status: status, copy: english)
+            XCTAssertFalse(presentation.label.isEmpty)
+        }
+        let unknown = ClubInvitationStatusPresentation.make(
+            status: .unknown("future_status"),
+            copy: english
+        )
+        XCTAssertEqual(unknown.tone, .neutral)
+        XCTAssertNil(unknown.explanation)
+    }
+
+    func testInvitationCoordinatorOnlyAllowsExactOpenStatusToRevoke() async throws {
+        let invitations = try [
+            makeInvitationFixture(id: contractFixtureUUID(21), status: "open"),
+            makeInvitationFixture(id: contractFixtureUUID(22), status: "future_status"),
+            makeInvitationFixture(id: contractFixtureUUID(23), status: "accepted")
+        ]
+        var revokeCallCount = 0
+        let coordinator = ClubInvitationsCoordinator(
+            clubID: contractFixtureUUID(1),
+            list: { invitations },
+            revoke: { _, _ in
+                revokeCallCount += 1
+                return invitations[0]
+            }
+        )
+
+        await coordinator.load()
+
+        let unknownFailure = await coordinator.revoke(invitationID: contractFixtureUUID(22))
+        let acceptedFailure = await coordinator.revoke(invitationID: contractFixtureUUID(23))
+        XCTAssertNil(unknownFailure)
+        XCTAssertNil(acceptedFailure)
+        XCTAssertEqual(revokeCallCount, 0)
+        XCTAssertNil(coordinator.revokingInvitationID)
+    }
+
+    func testInvitationRevokeUsesStableMutationIDAndReplacesOnlyReturnedRow() async throws {
+        let newest = try makeInvitationFixture(
+            id: contractFixtureUUID(30),
+            status: "open",
+            createdAt: "2026-08-24T00:00:00Z"
+        )
+        let older = try makeInvitationFixture(
+            id: contractFixtureUUID(31),
+            status: "accepted",
+            createdAt: "2026-08-23T00:00:00Z"
+        )
+        let returned = try makeInvitationFixture(
+            id: newest.id,
+            status: "revoked",
+            createdAt: newest.createdAt,
+            closedAt: "2026-08-24T01:00:00Z",
+            closeReason: "revoked"
+        )
+        var revokeCallCount = 0
+        var mutationIDs: [String] = []
+        let coordinator = ClubInvitationsCoordinator(
+            clubID: contractFixtureUUID(1),
+            list: { [newest, older] },
+            revoke: { _, mutationID in
+                revokeCallCount += 1
+                mutationIDs.append(mutationID)
+                if revokeCallCount == 1 {
+                    throw APIClientError.transport(URLError(.timedOut))
+                }
+                return returned
+            }
+        )
+
+        await coordinator.load()
+        let firstFailure = await coordinator.revoke(invitationID: newest.id)
+        XCTAssertEqual(firstFailure, .connectivity)
+        XCTAssertEqual(coordinator.phase, .revokeFailure(newest.id))
+        XCTAssertEqual(coordinator.mutationID(for: newest.id), mutationIDs.first)
+        XCTAssertEqual(coordinator.rows.map(\.id), [newest.id, older.id])
+        XCTAssertEqual(coordinator.rows.first?.typedStatus, .open)
+
+        let secondFailure = await coordinator.revoke(invitationID: newest.id)
+        XCTAssertNil(secondFailure)
+        XCTAssertEqual(revokeCallCount, 2)
+        XCTAssertEqual(mutationIDs.count, 2)
+        XCTAssertEqual(mutationIDs[0], mutationIDs[1])
+        XCTAssertEqual(coordinator.rows.map(\.id), [newest.id, older.id])
+        XCTAssertEqual(coordinator.rows.first?.typedStatus, .revoked)
+        XCTAssertEqual(coordinator.rows[1].typedStatus, .accepted)
+        XCTAssertNil(coordinator.mutationID(for: newest.id))
+
+        // Cancellation clears the retry context deterministically and never makes a
+        // second transport call by itself.
+        coordinator.cancelRevoke(invitationID: newest.id)
+        XCTAssertNil(coordinator.revokeFailure)
+        XCTAssertEqual(coordinator.phase, .loaded)
+        XCTAssertEqual(revokeCallCount, 2)
+    }
+
+    func testInvitationRefreshGenerationIgnoresStaleResponse() async throws {
+        let oldInvitation = try makeInvitationFixture(
+            id: contractFixtureUUID(40),
+            status: "open",
+            createdAt: "2026-08-23T00:00:00Z"
+        )
+        let newInvitation = try makeInvitationFixture(
+            id: contractFixtureUUID(41),
+            status: "open",
+            createdAt: "2026-08-24T00:00:00Z"
+        )
+        let firstStarted = expectation(description: "first invitation list started")
+        let secondStarted = expectation(description: "second invitation list started")
+        let firstGate = InvitationAcceptanceGate()
+        let secondGate = InvitationAcceptanceGate()
+        var requestNumber = 0
+        let coordinator = ClubInvitationsCoordinator(
+            clubID: contractFixtureUUID(1),
+            list: {
+                requestNumber += 1
+                if requestNumber == 1 {
+                    firstStarted.fulfill()
+                    await firstGate.wait()
+                    return [oldInvitation]
+                }
+                secondStarted.fulfill()
+                await secondGate.wait()
+                return [newInvitation]
+            },
+            revoke: { _, _ in
+                XCTFail("Refresh fencing does not revoke")
+                throw CancellationError()
+            }
+        )
+
+        let firstLoad = Task { await coordinator.load() }
+        await fulfillment(of: [firstStarted], timeout: 1)
+        let secondLoad = Task { await coordinator.refresh() }
+        await fulfillment(of: [secondStarted], timeout: 1)
+
+        await secondGate.open()
+        await secondLoad.value
+        XCTAssertEqual(coordinator.rows.map(\.id), [newInvitation.id])
+        await firstGate.open()
+        await firstLoad.value
+
+        XCTAssertEqual(coordinator.rows.map(\.id), [newInvitation.id])
+        XCTAssertEqual(coordinator.phase, .loaded)
+    }
+
+    func testInvitationRefreshFailurePreservesRowsAndNeverBecomesEmpty() async throws {
+        let invitation = try makeInvitationFixture(id: contractFixtureUUID(50), status: "open")
+        var requestNumber = 0
+        let coordinator = ClubInvitationsCoordinator(
+            clubID: contractFixtureUUID(1),
+            list: {
+                requestNumber += 1
+                if requestNumber == 1 { return [invitation] }
+                throw APIClientError.transport(URLError(.notConnectedToInternet))
+            },
+            revoke: { _, _ in
+                XCTFail("Refresh failure does not revoke")
+                throw CancellationError()
+            }
+        )
+
+        await coordinator.load()
+        await coordinator.refresh()
+
+        XCTAssertEqual(coordinator.rows.map(\.id), [invitation.id])
+        XCTAssertEqual(coordinator.phase, .refreshFailure)
+        XCTAssertEqual(coordinator.notice, .refreshFailure)
+    }
+
+    func testInvitationListForbiddenPreservesRowsAndUsesAccessLostDismissState() async throws {
+        let invitation = try makeInvitationFixture(id: contractFixtureUUID(51), status: "open")
+        var requestNumber = 0
+        let coordinator = ClubInvitationsCoordinator(
+            clubID: contractFixtureUUID(1),
+            list: {
+                requestNumber += 1
+                if requestNumber == 1 { return [invitation] }
+                throw APIClientError.http(
+                    status: 403,
+                    code: .known("FORBIDDEN"),
+                    message: "forbidden"
+                )
+            },
+            revoke: { _, _ in
+                XCTFail("Forbidden list does not revoke")
+                throw CancellationError()
+            }
+        )
+
+        await coordinator.load()
+        await coordinator.refresh()
+
+        XCTAssertEqual(coordinator.rows.map(\.id), [invitation.id])
+        XCTAssertEqual(coordinator.phase, .accessLost)
+        XCTAssertEqual(coordinator.notice, .lostAccess)
+        XCTAssertFalse(BookclubCopy(language: .englishUS).clubInvitationsLostAccess.isEmpty)
+    }
+
+    func testInvitationRevokeKeepsActionsDisabledWhileRequestIsInFlight() async throws {
+        let invitation = try makeInvitationFixture(id: contractFixtureUUID(52), status: "open")
+        let revokeStarted = expectation(description: "revoke started")
+        let revokeGate = InvitationAcceptanceGate()
+        let returned = try makeInvitationFixture(
+            id: invitation.id,
+            status: "revoked",
+            closedAt: "2026-08-24T01:00:00Z",
+            closeReason: "revoked"
+        )
+        let coordinator = ClubInvitationsCoordinator(
+            clubID: contractFixtureUUID(1),
+            list: { [invitation] },
+            revoke: { _, _ in
+                revokeStarted.fulfill()
+                await revokeGate.wait()
+                return returned
+            }
+        )
+
+        await coordinator.load()
+        let revokeTask = Task { await coordinator.revoke(invitationID: invitation.id) }
+        await fulfillment(of: [revokeStarted], timeout: 1)
+        XCTAssertTrue(coordinator.isRevoking(invitation.id))
+        XCTAssertEqual(coordinator.phase, .revoking(invitation.id))
+
+        await revokeGate.open()
+        let revokeFailure = await revokeTask.value
+        XCTAssertNil(revokeFailure)
+        XCTAssertNil(coordinator.revokingInvitationID)
+    }
+
+    func testInvitationRevokeMapsContractRaceCodesAndConverges() async throws {
+        let cases: [(String, ClubInvitationRevokeFailure, Int)] = [
+            ("INVITATION_NOT_FOUND", .notFound, 404),
+            ("INVITATION_EXPIRED", .expired, 409),
+            ("INVITATION_REVOKED", .alreadyRevoked, 409),
+            ("INVITATION_ALREADY_ACCEPTED", .alreadyAccepted, 409),
+            ("CLUB_CLOSED", .conflict, 409),
+            ("FORBIDDEN", .forbidden, 403),
+            ("IDEMPOTENCY_KEY_REUSED", .idempotency, 409)
+        ]
+
+        for (code, expected, status) in cases {
+            let invitation = try makeInvitationFixture(id: contractFixtureUUID(60 + cases.firstIndex(where: { $0.0 == code })!), status: "open")
+            let coordinator = ClubInvitationsCoordinator(
+                clubID: contractFixtureUUID(1),
+                list: { [invitation] },
+                revoke: { _, _ in
+                    throw APIClientError.http(
+                        status: status,
+                        code: .known(code),
+                        message: code
+                    )
+                }
+            )
+
+            await coordinator.load()
+            let failure = await coordinator.revoke(invitationID: invitation.id)
+
+            XCTAssertEqual(failure, expected, code)
+            if expected == .forbidden {
+                XCTAssertEqual(coordinator.phase, .accessLost, code)
+            } else if expected == .idempotency {
+                XCTAssertEqual(coordinator.phase, .revokeFailure(invitation.id), code)
+                XCTAssertNil(coordinator.mutationID(for: invitation.id), code)
+            } else {
+                XCTAssertEqual(coordinator.phase, .loaded, code)
+                XCTAssertEqual(coordinator.notice, notice(for: expected), code)
+            }
+        }
+    }
+
+    private func notice(for failure: ClubInvitationRevokeFailure) -> ClubInvitationsNotice? {
+        switch failure {
+        case .notFound: .notFound
+        case .expired: .expired
+        case .alreadyRevoked: .alreadyRevoked
+        case .alreadyAccepted: .alreadyAccepted
+        case .conflict: .conflict
+        default: nil
+        }
+    }
+
+    func testClosedClubAuthoritativelyDisablesOpenInvitationWithoutPosting() async throws {
+        let invitation = try makeInvitationFixture(id: contractFixtureUUID(70), status: "open")
+        let closedClub = makeTestClub(
+            state: .closed,
+            viewerMembership: makeTestMembership(role: "owner")
+        )
+        var revokeCalls = 0
+        let coordinator = ClubInvitationsCoordinator(
+            clubID: closedClub.id,
+            list: { [invitation] },
+            revoke: { _, _ in
+                revokeCalls += 1
+                return invitation
+            },
+            club: { closedClub }
+        )
+
+        await coordinator.load()
+
+        XCTAssertEqual(coordinator.rows.first?.typedStatus, .open)
+        XCTAssertEqual(coordinator.club?.state, .closed)
+        XCTAssertFalse(coordinator.canManageInvitations)
+        let revokeFailure = await coordinator.revoke(invitationID: invitation.id)
+        XCTAssertNil(revokeFailure)
+        XCTAssertEqual(revokeCalls, 0, "A contradictory open row must not create a second POST or UUID.")
+    }
+
+    func testClubClosedConflictRefreshesClubAndPropagatesItToTheStoreCallback() async throws {
+        let invitation = try makeInvitationFixture(id: contractFixtureUUID(71), status: "open")
+        let openClub = makeTestClub(
+            state: .open,
+            viewerMembership: makeTestMembership(role: "owner")
+        )
+        let closedClub = makeTestClub(
+            state: .closed,
+            viewerMembership: makeTestMembership(role: "owner")
+        )
+        var clubRequestCount = 0
+        var listRequestCount = 0
+        let store = LibraryStore(clubs: [ClubSummary(apiClub: openClub)])
+        let coordinator = ClubInvitationsCoordinator(
+            clubID: openClub.id,
+            list: {
+                listRequestCount += 1
+                return [invitation]
+            },
+            revoke: { _, _ in
+                throw APIClientError.http(
+                    status: 409,
+                    code: .known("CLUB_CLOSED"),
+                    message: "state changed"
+                )
+            },
+            club: {
+                clubRequestCount += 1
+                return clubRequestCount == 1 ? openClub : closedClub
+            },
+            onClubUpdated: { store.updateClubProjection($0) }
+        )
+
+        await coordinator.load()
+        XCTAssertTrue(coordinator.canManageInvitations)
+
+        let failure = await coordinator.revoke(invitationID: invitation.id)
+
+        XCTAssertEqual(failure, .conflict)
+        XCTAssertGreaterThanOrEqual(listRequestCount, 2)
+        XCTAssertGreaterThanOrEqual(clubRequestCount, 2)
+        XCTAssertEqual(store.clubs.first?.state, .closed)
+        XCTAssertEqual(coordinator.club?.state, .closed)
+        XCTAssertFalse(coordinator.canManageInvitations)
+        XCTAssertEqual(coordinator.phase, .loaded)
+    }
+
+    func testConflictConvergenceFailureSuspendsRevokeUntilAuthoritativeClubAndListRecover() async throws {
+        let invitation = try makeInvitationFixture(id: contractFixtureUUID(74), status: "open")
+        let openClub = makeTestClub(
+            state: .open,
+            viewerMembership: makeTestMembership(role: "owner")
+        )
+        let closedClub = makeTestClub(
+            state: .closed,
+            viewerMembership: makeTestMembership(role: "owner")
+        )
+        var listCalls = 0
+        var clubCalls = 0
+        var mutationIDs: [String] = []
+        let coordinator = ClubInvitationsCoordinator(
+            clubID: openClub.id,
+            list: {
+                listCalls += 1
+                if listCalls == 1 || listCalls == 3 { return [invitation] }
+                throw APIClientError.transport(URLError(.timedOut))
+            },
+            revoke: { _, mutationID in
+                mutationIDs.append(mutationID)
+                guard mutationIDs.count == 1 else {
+                    XCTFail("A suspended conflict must not issue a second POST or UUID.")
+                    throw CancellationError()
+                }
+                throw APIClientError.http(
+                    status: 409,
+                    code: .known("CLUB_CLOSED"),
+                    message: "closed"
+                )
+            },
+            club: {
+                clubCalls += 1
+                return clubCalls == 1 ? openClub : closedClub
+            }
+        )
+
+        await coordinator.load()
+        XCTAssertTrue(coordinator.canManageInvitations)
+
+        let conflictFailure = await coordinator.revoke(invitationID: invitation.id)
+        XCTAssertEqual(conflictFailure, .conflict)
+        XCTAssertTrue(coordinator.convergenceSuspended)
+        XCTAssertFalse(coordinator.canManageInvitations)
+        XCTAssertEqual(listCalls, 2, "The failed convergence list must be the only refresh attempt so far.")
+        XCTAssertEqual(clubCalls, 1, "A failed list refresh must not adopt a non-authoritative Club.")
+
+        let suspendedFailure = await coordinator.revoke(invitationID: invitation.id)
+        XCTAssertNil(suspendedFailure)
+        XCTAssertEqual(mutationIDs.count, 1)
+
+        await coordinator.refresh()
+        XCTAssertFalse(coordinator.convergenceSuspended)
+        XCTAssertEqual(coordinator.club?.state, .closed)
+        XCTAssertFalse(coordinator.canManageInvitations)
+        XCTAssertEqual(listCalls, 3)
+        XCTAssertEqual(clubCalls, 2)
+    }
+
+    func testListStateConflictRefreshesClubAndRetriesTheInvitationListOnce() async throws {
+        let closedClub = makeTestClub(
+            state: .closed,
+            viewerMembership: makeTestMembership(role: "owner")
+        )
+        var listRequestCount = 0
+        var clubRequestCount = 0
+        let coordinator = ClubInvitationsCoordinator(
+            clubID: closedClub.id,
+            list: {
+                listRequestCount += 1
+                if listRequestCount == 1 {
+                    throw APIClientError.http(
+                        status: 409,
+                        code: .known("CLUB_CLOSED"),
+                        message: "closed"
+                    )
+                }
+                return []
+            },
+            revoke: { _, _ in
+                XCTFail("A list conflict must not attempt revoke")
+                throw CancellationError()
+            },
+            club: {
+                clubRequestCount += 1
+                return closedClub
+            }
+        )
+
+        await coordinator.load()
+
+        XCTAssertEqual(listRequestCount, 2)
+        XCTAssertEqual(clubRequestCount, 2)
+        XCTAssertTrue(coordinator.rows.isEmpty)
+        XCTAssertEqual(coordinator.phase, .loaded)
+        XCTAssertFalse(coordinator.canManageInvitations)
+    }
+
+    func testRevocationFenceRejectsGETStartedBeforePOSTAfterReturnedRevoked() async throws {
+        let invitation = try makeInvitationFixture(id: contractFixtureUUID(72), status: "open")
+        let revoked = try makeInvitationFixture(
+            id: invitation.id,
+            status: "revoked",
+            closedAt: "2026-08-24T01:00:00Z",
+            closeReason: "revoked"
+        )
+        let oldReadStarted = expectation(description: "old invitation GET started")
+        let oldReadGate = InvitationAcceptanceGate()
+        var listRequestCount = 0
+        let coordinator = ClubInvitationsCoordinator(
+            clubID: contractFixtureUUID(1),
+            list: {
+                listRequestCount += 1
+                if listRequestCount == 1 { return [invitation] }
+                oldReadStarted.fulfill()
+                await oldReadGate.wait()
+                return [invitation]
+            },
+            revoke: { _, _ in revoked }
+        )
+
+        await coordinator.load()
+        let oldRead = Task { await coordinator.refresh() }
+        await fulfillment(of: [oldReadStarted], timeout: 1)
+
+        let revoke = Task { await coordinator.revoke(invitationID: invitation.id) }
+        let revokeResult = await revoke.value
+        XCTAssertNil(revokeResult)
+        XCTAssertEqual(coordinator.rows.first?.typedStatus, .revoked)
+
+        await oldReadGate.open()
+        await oldRead.value
+        XCTAssertEqual(coordinator.rows.first?.typedStatus, .revoked)
+        XCTAssertNotEqual(coordinator.phase, .refreshing)
+    }
+
+    func testVisibleInitialCancellationBecomesRetryableInsteadOfDeadLoading() async throws {
+        var requestCount = 0
+        let invitation = try makeInvitationFixture(id: contractFixtureUUID(73), status: "open")
+        let coordinator = ClubInvitationsCoordinator(
+            clubID: contractFixtureUUID(1),
+            list: {
+                requestCount += 1
+                if requestCount == 1 {
+                    throw APIClientError.transport(URLError(.cancelled))
+                }
+                return [invitation]
+            },
+            revoke: { _, _ in invitation }
+        )
+
+        await coordinator.load()
+        XCTAssertEqual(coordinator.phase, .initialFailure)
+        XCTAssertFalse(coordinator.isInitialLoading)
+
+        await coordinator.load()
+        XCTAssertEqual(coordinator.phase, .loaded)
+        XCTAssertEqual(coordinator.rows.map(\.id), [invitation.id])
+    }
+
+    func testToolbarCapabilityModelFiltersItemsWithoutRoleWideMenuGate() {
+        let member = ClubDetailToolbarCapabilities.resolve(
+            club: makeTestClub(
+                viewerMembership: makeTestMembership(role: "member"),
+                availableActions: []
+            )
+        )
+        let editor = ClubDetailToolbarCapabilities.resolve(
+            club: makeTestClub(
+                viewerMembership: makeTestMembership(role: "member"),
+                availableActions: [.edit]
+            )
+        )
+        let closer = ClubDetailToolbarCapabilities.resolve(
+            club: makeTestClub(
+                viewerMembership: makeTestMembership(role: "member"),
+                availableActions: [.close]
+            )
+        )
+
+        XCTAssertFalse(member.hasVisibleActions)
+        XCTAssertTrue(editor.hasVisibleActions)
+        XCTAssertFalse(editor.canInvite)
+        XCTAssertFalse(editor.canManageInvitations)
+        XCTAssertTrue(editor.canEditClub)
+        XCTAssertTrue(closer.hasVisibleActions)
+        XCTAssertFalse(closer.canEditClub)
+        XCTAssertTrue(closer.canManageClubSettings)
+    }
+
+    func testInvitationManagementRouteIsReachableThroughTheShellPath() {
+        let clubID = "00000000-0000-4000-8000-000000000001"
+        var navigation = AppShellNavigationState()
+        navigation.navigate(.club(clubID))
+        navigation.path.append(.clubInvitations(clubID))
+
+        XCTAssertEqual(navigation.selectedTab, .clubs)
+        XCTAssertEqual(navigation.path.last, .clubInvitations(clubID))
+    }
+
+    func testAcceptedInvitationBadgeUsesNeutralRoleAndAccessLostUsesBackCopy() {
+        let english = BookclubCopy(language: .englishUS)
+        let portuguese = BookclubCopy(language: .portugueseBR)
+        XCTAssertEqual(
+            ClubInvitationStatusPresentation.make(status: .accepted, copy: english).tone,
+            .neutral
+        )
+        XCTAssertEqual(english.backAction, "Back")
+        XCTAssertEqual(portuguese.backAction, "Voltar")
+        XCTAssertNotEqual(english.backAction, english.clubRetry)
+        XCTAssertNotEqual(portuguese.backAction, portuguese.clubRetry)
+    }
+
+    func testToastAnnouncesSuccessExactlyOnceThroughSharedSeam() {
+        let announcer = RecordingAccessibilityAnnouncer()
+        let center = BookclubToastCenter(announcer: announcer)
+        let message = BookclubCopy(language: .portugueseBR).clubInvitationRevokedToast
+
+        center.show(message)
+
+        XCTAssertEqual(center.message, message)
+        XCTAssertEqual(announcer.messages, [message])
+    }
+
+    func testClubServiceInvitationOperationsUseRealTransportAndSuppressDuplicatePost() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-invitation-management")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        let service = ClubService(client: authService.apiClient)
+        let clubID = "00000000-0000-4000-8000-000000000001"
+        let invitationID = "00000000-0000-4000-8000-000000000002"
+        let listBody = Data(#"[]"#.utf8)
+        let revokedBody = Data(#"{"id":"00000000-0000-4000-8000-000000000002","clubId":"00000000-0000-4000-8000-000000000001","creatorMembershipId":"00000000-0000-4000-8000-000000000003","acceptedMembershipId":null,"expiresAt":"2026-08-30T00:00:00Z","closedAt":"2026-08-24T01:00:00Z","closeReason":"revoked","createdAt":"2026-08-23T00:00:00Z","status":"revoked"}"#.utf8)
+        let postStarted = expectation(description: "real revoke POST started")
+        let postGate = InvitationAcceptanceGate()
+        var requests: [URLRequest] = []
+
+        MockURLProtocol.asyncRequestHandler = { request in
+            requests.append(request)
+            switch (request.httpMethod, request.url?.path) {
+            case ("GET", "/v1/clubs/\(clubID)/invitations"):
+                return (try Self.emptyResponse(for: request, status: 200), listBody)
+            case ("POST", "/v1/clubs/\(clubID)/invitations/\(invitationID)/revoke"):
+                postStarted.fulfill()
+                await postGate.wait()
+                return (try Self.emptyResponse(for: request, status: 200), revokedBody)
+            default:
+                XCTFail("Unexpected ClubService request: \(request.url?.path ?? "missing")")
+                throw URLError(.badServerResponse)
+            }
+        }
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        let listed = try await service.listInvitations(clubID: clubID)
+        XCTAssertTrue(listed.isEmpty)
+        let first = Task {
+            try await service.revokeInvitation(
+                clubID: clubID,
+                invitationID: invitationID,
+                clientMutationID: "00000000-0000-4000-8000-000000000004"
+            )
+        }
+        await fulfillment(of: [postStarted], timeout: 1)
+        let duplicate = Task {
+            try? await service.revokeInvitation(
+                clubID: clubID,
+                invitationID: invitationID,
+                clientMutationID: "00000000-0000-4000-8000-000000000005"
+            )
+        }
+        let duplicateResult = await duplicate.value
+        XCTAssertNil(duplicateResult)
+        await postGate.open()
+        let returned = try await first.value
+
+        XCTAssertEqual(returned.typedStatus, .revoked)
+        XCTAssertEqual(requests.count, 2)
+        XCTAssertEqual(requests[0].httpMethod, "GET")
+        XCTAssertEqual(requests[0].url?.path, "/v1/clubs/\(clubID)/invitations")
+        XCTAssertNil(MockURLProtocol.bodyData(for: requests[0]))
+        XCTAssertEqual(requests[1].httpMethod, "POST")
+        XCTAssertEqual(
+            requests[1].url?.path,
+            "/v1/clubs/\(clubID)/invitations/\(invitationID)/revoke"
+        )
+        XCTAssertEqual(requests[0].value(forHTTPHeaderField: "Authorization"), "Bearer session-token-invitation-management")
+        XCTAssertEqual(requests[1].value(forHTTPHeaderField: "Authorization"), "Bearer session-token-invitation-management")
+        let body = try XCTUnwrap(MockURLProtocol.bodyData(for: requests[1]))
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        XCTAssertEqual(object["clientMutationId"] as? String, "00000000-0000-4000-8000-000000000004")
+    }
+
     // MARK: Helpers
 
     func testResilientStoreKeepsTheSessionInMemoryWhenTheKeychainRefuses() throws {
@@ -2805,7 +3582,7 @@ final class BookclubTests: XCTestCase {
     }
 
     private func makeTestClub(
-        id: String = "club-1",
+        id: String = contractFixtureUUID(1),
         state: ClubState = .open,
         viewerMembership: APIClubMembership? = nil,
         availableActions: [ClubAction] = []
@@ -2831,7 +3608,7 @@ final class BookclubTests: XCTestCase {
         state: String = "active"
     ) -> APIClubMembership {
         APIClubMembership(
-            id: "membership-1",
+            id: contractFixtureUUID(3),
             role: role,
             state: state,
             joinedAt: nil,
@@ -2848,10 +3625,13 @@ final class BookclubTests: XCTestCase {
     }
 
     private func waitForAcceptanceToSettle(_ coordinator: AppLinkCoordinator) async {
-        for _ in 0..<1_000 {
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: .seconds(2))
+        while clock.now < deadline {
             if coordinator.activeAcceptCount == 0 { return }
-            await Task.yield()
+            try? await Task.sleep(for: .milliseconds(10))
         }
+        if coordinator.activeAcceptCount == 0 { return }
         XCTFail("Invitation acceptance did not settle")
     }
 }
@@ -3012,6 +3792,15 @@ final class MockURLProtocol: URLProtocol, @unchecked Sendable {
     }
 
     override func stopLoading() {}
+}
+
+@MainActor
+private final class RecordingAccessibilityAnnouncer: AccessibilityAnnouncing {
+    private(set) var messages: [String] = []
+
+    func announce(_ message: String) {
+        messages.append(message)
+    }
 }
 
 @MainActor

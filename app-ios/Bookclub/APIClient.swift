@@ -81,6 +81,8 @@ enum APIErrorCode: Equatable {
 
 enum APIClientError: Error {
     case invalidURL
+    /// A contract path identifier failed its UUID validation before any request was built.
+    case invalidIdentifier
     case transport(Error)
     case invalidResponse
     case http(status: Int, code: APIErrorCode, message: String)
