@@ -169,6 +169,55 @@ final class BookclubContractTests: XCTestCase {
         XCTAssertEqual(club.id, "00000000-0000-4000-8000-000000000001")
     }
 
+    func testClubServiceLifecycleUsesDistinctCommandGatesAndReturnedClubs() async throws {
+        let clubID = "00000000-0000-4000-8000-000000000001"
+        var paths: [String] = []
+        let service = try makeClubService(response: { request in
+            paths.append(request.url?.path ?? "")
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(
+                request.value(forHTTPHeaderField: "Authorization"),
+                "Bearer session-token-for-contract-tests"
+            )
+            let body = try Self.body(request)
+            XCTAssertEqual(body["clientMutationId"] as? String, request.url?.path.contains("/close") == true
+                ? "close-command"
+                : "reopen-command")
+            return request.url?.path.contains("/close") == true
+                ? (try XCTUnwrap(HTTPURLResponse(url: try XCTUnwrap(request.url), statusCode: 200, httpVersion: nil, headerFields: nil)), Self.closedClubFixture)
+                : (try XCTUnwrap(HTTPURLResponse(url: try XCTUnwrap(request.url), statusCode: 200, httpVersion: nil, headerFields: nil)), Self.clubFixture)
+        })
+
+        let closed = try await service.closeClub(id: clubID, mutationID: "close-command")
+        let reopened = try await service.reopenClub(id: clubID, mutationID: "reopen-command")
+
+        XCTAssertEqual(paths, ["/v1/clubs/\(clubID)/close", "/v1/clubs/\(clubID)/reopen"])
+        XCTAssertEqual(closed.state, ClubState.closed)
+        XCTAssertEqual(closed.closedAt, "2026-08-24T12:00:00Z")
+        XCTAssertEqual(reopened.state, ClubState.open)
+        XCTAssertNil(reopened.closedAt)
+    }
+
+    func testClubServiceLifecycleRejectsNon200MutationResponse() async throws {
+        let service = try makeClubService(status: 201, data: Self.closedClubFixture) { request in
+            try Self.assertClubMutation(
+                request,
+                path: "/v1/clubs/00000000-0000-4000-8000-000000000001/close",
+                mutationID: "close-command"
+            )
+        }
+
+        do {
+            _ = try await service.closeClub(
+                id: "00000000-0000-4000-8000-000000000001",
+                mutationID: "close-command"
+            )
+            XCTFail("Lifecycle mutations must accept only the contract's 200 response.")
+        } catch APIClientError.invalidResponse {
+            // Expected: the adapter refuses a success body with the wrong status.
+        }
+    }
+
     func testPreviewClubOwnershipTransferEncodesCandidateAndDecodesFixture() async throws {
         let service = try makeService(status: 200, data: Self.transferPreviewFixture) { request in
             XCTAssertEqual(request.httpMethod, "POST")
@@ -381,6 +430,53 @@ final class BookclubContractTests: XCTestCase {
         )
     }
 
+    private func makeClubService(
+        status: Int = 200,
+        data: Data? = nil,
+        validate: @escaping (URLRequest) throws -> Void = { _ in }
+    ) throws -> ClubService {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [MockURLProtocol.self]
+        MockURLProtocol.requestHandler = { request in
+            try validate(request)
+            let response = try XCTUnwrap(HTTPURLResponse(
+                url: try XCTUnwrap(request.url),
+                statusCode: status,
+                httpVersion: nil,
+                headerFields: nil
+            ))
+            return (response, data ?? Self.clubFixture)
+        }
+
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-for-contract-tests")
+        return ClubService(
+            client: APIClient(
+                baseURL: URL(string: "https://example.com")!,
+                session: URLSession(configuration: configuration),
+                tokenStore: tokenStore
+            )
+        )
+    }
+
+    private func makeClubService(
+        response: @escaping (URLRequest) throws -> (HTTPURLResponse, Data)
+    ) throws -> ClubService {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [MockURLProtocol.self]
+        MockURLProtocol.requestHandler = response
+
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-for-contract-tests")
+        return ClubService(
+            client: APIClient(
+                baseURL: URL(string: "https://example.com")!,
+                session: URLSession(configuration: configuration),
+                tokenStore: tokenStore
+            )
+        )
+    }
+
     private static func body(_ request: URLRequest) throws -> [String: Any] {
         let data = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
         return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -419,6 +515,12 @@ final class BookclubContractTests: XCTestCase {
     private static let clubFixture = Data(#"""
         {
         "id":"00000000-0000-4000-8000-000000000001","name":"Readers","description":null,"image":null,"state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"not_eligible","closedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z","viewerMembership":{"id":"00000000-0000-4000-8000-000000000003","role":"owner","state":"active","joinedAt":"2026-08-23T00:00:00Z","blockedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z"},"availableActions":["close_club"]
+        }
+        """#.utf8)
+
+    private static let closedClubFixture = Data(#"""
+        {
+        "id":"00000000-0000-4000-8000-000000000001","name":"Readers","description":null,"image":null,"state":"closed","importCountingPolicy":"after_import","importedReadingPointPolicy":"not_eligible","closedAt":"2026-08-24T12:00:00Z","createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-24T12:00:00Z","viewerMembership":{"id":"00000000-0000-4000-8000-000000000003","role":"owner","state":"active","joinedAt":"2026-08-23T00:00:00Z","blockedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-24T12:00:00Z"},"availableActions":["reopen_club"]
         }
         """#.utf8)
 

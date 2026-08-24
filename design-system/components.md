@@ -160,13 +160,19 @@ surface, not as a repeated decoration on every book.
 ## Notice
 
 An inline message block, full width, `radius-card`, tonal fill of its role, 16 padding, one
-optional leading icon, `body-md` text.
+semantic leading icon (or a progress indicator), `body-md` text. The tone is explicit: an
+informational state must never inherit success styling.
 
-| Tone | Fill | Use |
+| Tone | Fill / foreground / icon | Use |
 | --- | --- | --- |
-| `info` | `primary-fixed` | Context the reader needs before acting. |
-| `error` | `error-container` | A failure that is not tied to one field. |
-| `success` | `tertiary` container | Confirmation that persists. |
+| `info` | `primary-fixed` / `on-primary-fixed-variant` / `info.circle` | Context the reader needs before acting. |
+| `error` | `error-container` / `on-error-container` / `exclamationmark.circle` | A failure that is not tied to one field. |
+| `success` | `tertiary` container / `on-tertiary` / `checkmark.circle` | Confirmation that persists. |
+
+`leading: progress` is the Notice's accessible loading variation: it uses the info/primary
+surface and foreground, replaces the icon with a `ProgressView`, hides the spinner from VoiceOver,
+and exposes the Notice text as one progress element. `automatic` selects the tone's icon and
+`none` omits the leading mark.
 
 Field-level errors belong on the Field. Transient confirmation is a Toast. A Notice is for
 something that stays on screen.

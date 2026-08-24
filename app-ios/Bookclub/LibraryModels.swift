@@ -218,6 +218,14 @@ final class LibraryStore {
         let minimumReconcileGeneration: UInt64
     }
 
+    private struct AuthoritativeClubOverlay {
+        let club: APIClub
+        let summary: ClubSummary
+        /// A response already in flight when the returned Club was installed is stale,
+        /// even when it happens to carry the same Club id.
+        let minimumReconcileGeneration: UInt64
+    }
+
     var books: [LibraryBook] = []
     var clubs: [ClubSummary] = []
     var isLoading = false
@@ -244,6 +252,10 @@ final class LibraryStore {
     /// Dictionary iteration is not an ordering contract. This keeps accepted overlays in
     /// the same newest-first order in which they were published.
     private var acceptedClubOverlayOrder: [String] = []
+    /// Lifecycle/settings responses remain authoritative until a later Club snapshot
+    /// agrees with their state, actions, and closure metadata.
+    private var authoritativeClubOverlays: [String: AuthoritativeClubOverlay] = [:]
+    private var authoritativeClubOverlayOrder: [String] = []
 
     /// True until the first load lands. `isLoading` alone cannot drive a skeleton: `.task`
     /// runs *after* the first render, so a screen keyed on it paints one frame of "you have
@@ -328,14 +340,15 @@ final class LibraryStore {
             return
         }
 
-        let task = Task { await self.reload() }
+        let task = Task { _ = await self.reload() }
         loadTask = task
         await task.value
         loadTask = nil
     }
 
-    func reload() async {
-        guard let service else { return }
+    @discardableResult
+    func reload() async -> Bool {
+        guard let service else { return false }
         let generation = beginReload()
         isLoading = true
         defer {
@@ -383,7 +396,7 @@ final class LibraryStore {
             didFail = true
         }
 
-        guard !wasCancelled, generation == reloadGeneration else { return }
+        guard !wasCancelled, generation == reloadGeneration else { return false }
 
         if let loadedUserBooks, let loadedRecords {
             books = Self.join(userBooks: loadedUserBooks, records: loadedRecords)
@@ -400,6 +413,7 @@ final class LibraryStore {
         // phase while a newer request is in flight.
         loadFailed = didFail
         hasLoaded = !didFail
+        return !didFail
     }
 
     /// Refreshes only the club domain. A failed reconciliation deliberately leaves the
@@ -598,6 +612,7 @@ final class LibraryStore {
     /// this callback after a state conflict so a closed Club cannot leave the detail screen
     /// advertising the old open capabilities.
     func updateClubProjection(_ club: APIClub) {
+        clubService?.applyUpdatedClub(club)
         let existing = clubs.first { $0.id == club.id }
         let summary = ClubSummary(
             apiClub: club,
@@ -609,17 +624,20 @@ final class LibraryStore {
             clubs[index] = summary
         }
 
-        if let snapshot = clubService?.snapshot(for: club.id) {
-            clubService?.store(
-                ClubSnapshot(
-                    club: club,
-                    memberships: snapshot.memberships,
-                    membershipPolicy: snapshot.membershipPolicy,
-                    books: snapshot.books,
-                    readings: snapshot.readings
-                )
-            )
-        }
+        authoritativeClubOverlays[club.id] = AuthoritativeClubOverlay(
+            club: club,
+            summary: summary,
+            minimumReconcileGeneration: reloadGeneration &+ 1
+        )
+        authoritativeClubOverlayOrder.removeAll { $0 == club.id }
+        authoritativeClubOverlayOrder.insert(club.id, at: 0)
+
+    }
+
+    /// Applies a mutation response to both the list and the service cache. The current
+    /// detail content remains in place until its coordinated refresh completes.
+    func applyUpdatedClub(_ club: APIClub) {
+        updateClubProjection(club)
     }
 
     func removeClub(id: String) {
@@ -631,6 +649,8 @@ final class LibraryStore {
         isLoading = false
         acceptedClubOverlays.removeValue(forKey: id)
         acceptedClubOverlayOrder.removeAll { $0 == id }
+        authoritativeClubOverlays.removeValue(forKey: id)
+        authoritativeClubOverlayOrder.removeAll { $0 == id }
         clubs.removeAll { $0.id == id }
         clubService?.forgetSnapshot(for: id)
     }
@@ -694,12 +714,45 @@ final class LibraryStore {
             }
         }
 
+        var lifecycleOverlaysMissingFromFetch: [ClubSummary] = []
+        var lifecycleOverlayIDsToKeep = Set<String>()
+        let lifecycleOverlayIDs = authoritativeClubOverlayOrder
+        for id in lifecycleOverlayIDs {
+            guard let overlay = authoritativeClubOverlays[id] else { continue }
+
+            let fetchedSnapshot = snapshots[id]
+            let hasConverged = generation >= overlay.minimumReconcileGeneration
+                && fetchedSnapshot.map { snapshotMatchesOverlay($0.club, overlay.club) } == true
+
+            if hasConverged {
+                authoritativeClubOverlays.removeValue(forKey: id)
+                authoritativeClubOverlayOrder.removeAll { $0 == id }
+                continue
+            }
+
+            lifecycleOverlayIDsToKeep.insert(id)
+            if let index = summaries.firstIndex(where: { $0.id == id }) {
+                summaries[index] = overlay.summary
+            } else {
+                lifecycleOverlaysMissingFromFetch.append(overlay.summary)
+            }
+        }
+
         // Accepted overlays are newest-first and remain at the front when the list does
         // not contain them yet. Fetched summaries retain their server ordering.
-        clubs = overlaysMissingFromFetch + summaries
+        clubs = lifecycleOverlaysMissingFromFetch + overlaysMissingFromFetch + summaries
         // This is deliberately after the generation and tombstone checks. An old list
         // cannot repopulate ClubService's detail cache after leave/delete.
-        clubService?.storeSnapshots(snapshots)
+        let snapshotsToStore = snapshots.filter { id, _ in
+            !lifecycleOverlayIDsToKeep.contains(id)
+        }
+        clubService?.storeSnapshots(snapshotsToStore)
+    }
+
+    private func snapshotMatchesOverlay(_ fetched: APIClub, _ overlay: APIClub) -> Bool {
+        fetched.state == overlay.state
+            && Set(fetched.availableActions) == Set(overlay.availableActions)
+            && fetched.closedAt == overlay.closedAt
     }
 
     @discardableResult

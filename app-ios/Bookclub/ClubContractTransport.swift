@@ -225,6 +225,25 @@ extension APIClub {
     func can(_ action: ClubAction) -> Bool {
         typedAvailableActions.contains(action)
     }
+
+    /// Lifecycle authority is the intersection of the server action projection and
+    /// the server state. A stale `close_club` must not remain a close button after a
+    /// different device closed the Club, and an unknown state must never become a
+    /// writable state by accident.
+    func canLifecycle(_ action: ClubAction) -> Bool {
+        switch (state, action) {
+        case (.open, .close), (.closed, .reopen):
+            return can(action)
+        default:
+            return false
+        }
+    }
+
+    /// Keep the read-only rule derived from the state only. `closedAt`, role strings,
+    /// and action arrays are metadata/capabilities, not a second state machine.
+    var isReadOnly: Bool {
+        state.isReadOnly
+    }
 }
 
 extension APIClubMembership {
@@ -508,8 +527,11 @@ final class ClubContractService {
             body: ContractMutationRequest(clientMutationId: clientMutationId),
             response: APIClubSuccessResponse.self,
             authenticated: true
-        ).value
-        return response.asAPIClub()
+        )
+        guard response.response.statusCode == 200 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value.asAPIClub()
     }
 
     private func mutateClubBook(path: String, clientMutationId: String) async throws -> APIClubBook {

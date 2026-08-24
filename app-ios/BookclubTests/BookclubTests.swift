@@ -583,13 +583,13 @@ final class BookclubTests: XCTestCase {
         // Z is the old response. It finishes first, but must not publish clubs, flags,
         // or turn off the loading state owned by Y.
         await oldGate.open()
-        await oldReload.value
+        _ = await oldReload.value
         XCTAssertTrue(store.isLoading)
         XCTAssertEqual(store.clubs.map(\.id), [])
         XCTAssertFalse(store.loadFailed)
 
         await newGate.open()
-        await newReload.value
+        _ = await newReload.value
         XCTAssertFalse(store.isLoading)
         XCTAssertFalse(store.loadFailed)
         XCTAssertEqual(store.clubs.map(\.id), ["club-new-y"])
@@ -646,14 +646,14 @@ final class BookclubTests: XCTestCase {
 
         // The current generation fails first. Its error is visible and its terminal
         // phase owns isLoading; the older success is released only afterwards.
-        await newReload.value
+        _ = await newReload.value
         XCTAssertFalse(store.isLoading)
         XCTAssertTrue(store.loadFailed)
         XCTAssertEqual(store.clubs.map(\.id), [])
         XCTAssertNil(clubService.snapshot(for: "club-old-z"))
 
         await oldGate.open()
-        await oldReload.value
+        _ = await oldReload.value
         XCTAssertFalse(store.isLoading)
         XCTAssertTrue(store.loadFailed)
         XCTAssertEqual(store.clubs.map(\.id), [])
@@ -3401,7 +3401,1223 @@ final class BookclubTests: XCTestCase {
         XCTAssertTrue(editor.canEditClub)
         XCTAssertTrue(closer.hasVisibleActions)
         XCTAssertFalse(closer.canEditClub)
-        XCTAssertTrue(closer.canManageClubSettings)
+        XCTAssertFalse(closer.canManageClubSettings)
+    }
+
+    func testClubDetailCapabilitiesUseIndependentServerActionsForDeleteEditAndLifecycle() {
+        let deleteOnly = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(
+                state: .open,
+                viewerMembership: makeTestMembership(role: "member"),
+                availableActions: [.delete]
+            )
+        )
+        let editOnly = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(
+                state: .open,
+                viewerMembership: makeTestMembership(role: "member"),
+                availableActions: [.edit]
+            )
+        )
+        let closeOnly = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(
+                state: .open,
+                viewerMembership: makeTestMembership(role: "member"),
+                availableActions: [.close]
+            )
+        )
+        let reopenOnly = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(
+                state: .closed,
+                viewerMembership: makeTestMembership(role: "member"),
+                availableActions: [.reopen]
+            )
+        )
+
+        XCTAssertTrue(deleteOnly.canDeleteClub)
+        XCTAssertFalse(deleteOnly.canEditSettings)
+        XCTAssertTrue(deleteOnly.canManageClubSettings)
+        XCTAssertTrue(deleteOnly.hasRenderableMenuAction)
+        XCTAssertTrue(editOnly.canEditSettings)
+        XCTAssertFalse(editOnly.canDeleteClub)
+        XCTAssertTrue(closeOnly.canCloseClub)
+        XCTAssertFalse(closeOnly.canReopenClub)
+        XCTAssertTrue(reopenOnly.canReopenClub)
+        XCTAssertFalse(reopenOnly.canCloseClub)
+    }
+
+    func testClosedLeaveCapabilityRemainsAvailableButIsNotRenderedBeforeLeaveImplementation() {
+        let viewer = makeTestMembership(role: "member", availableActions: [.leaveClub])
+        let capabilities = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(
+                state: .closed,
+                viewerMembership: viewer,
+                availableActions: []
+            )
+        )
+
+        XCTAssertTrue(capabilities.canLeaveClub)
+        XCTAssertFalse(capabilities.hasRenderableMenuAction)
+        XCTAssertFalse(capabilities.hasActionMenuEntry)
+    }
+
+    func testLeaveOnlyViewerDoesNotOpenAnEmptyActionMenu() {
+        let viewer = makeTestMembership(role: "member", availableActions: [.leaveClub])
+        let capabilities = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(
+                state: .open,
+                viewerMembership: viewer,
+                availableActions: []
+            )
+        )
+
+        XCTAssertTrue(capabilities.canLeaveClub)
+        XCTAssertFalse(capabilities.hasRenderableMenuAction)
+        XCTAssertFalse(capabilities.hasActionMenuEntry)
+    }
+
+    func testClubLifecycleActionTableUsesStateAndServerActionsNotRole() {
+        let ownerWithoutAction = ClubLifecycleCapabilities.resolve(
+            club: makeTestClub(
+                state: .open,
+                viewerMembership: makeTestMembership(role: "owner"),
+                availableActions: []
+            )
+        )
+        XCTAssertFalse(ownerWithoutAction.canClose)
+        XCTAssertFalse(ownerWithoutAction.canReopen)
+
+        let openWithClose = ClubLifecycleCapabilities.resolve(
+            club: makeTestClub(
+                state: .open,
+                viewerMembership: makeTestMembership(role: "member"),
+                availableActions: [.close]
+            )
+        )
+        XCTAssertTrue(openWithClose.canClose)
+        XCTAssertFalse(openWithClose.canReopen)
+
+        let closedWithReopen = ClubLifecycleCapabilities.resolve(
+            club: makeTestClub(
+                state: .closed,
+                viewerMembership: makeTestMembership(role: "member"),
+                availableActions: [.reopen]
+            )
+        )
+        XCTAssertFalse(closedWithReopen.canClose)
+        XCTAssertTrue(closedWithReopen.canReopen)
+
+        let mismatchedOpen = ClubLifecycleCapabilities.resolve(
+            club: makeTestClub(state: .open, availableActions: [.reopen])
+        )
+        let mismatchedClosed = ClubLifecycleCapabilities.resolve(
+            club: makeTestClub(state: .closed, availableActions: [.close])
+        )
+        let unknownState = ClubLifecycleCapabilities.resolve(
+            club: makeTestClub(state: .unknown, availableActions: [.close, .reopen])
+        )
+        XCTAssertFalse(mismatchedOpen.canClose || mismatchedOpen.canReopen)
+        XCTAssertFalse(mismatchedClosed.canClose || mismatchedClosed.canReopen)
+        XCTAssertFalse(unknownState.canClose || unknownState.canReopen)
+    }
+
+    func testClubReadOnlyFailsClosedForClosedAndUnknownStates() {
+        XCTAssertFalse(makeTestClub(state: .open).isReadOnly)
+        XCTAssertTrue(makeTestClub(state: .closed).isReadOnly)
+        XCTAssertTrue(makeTestClub(state: .unknown).isReadOnly)
+    }
+
+    func testNonManagerLeaveActionKeepsExtensibleActionMenuEntryPoint() {
+        let viewer = APIClubMembership(
+            id: contractFixtureUUID(3),
+            role: "member",
+            state: "active",
+            joinedAt: nil,
+            blockedAt: nil,
+            createdAt: "2026-08-24T00:00:00Z",
+            updatedAt: "2026-08-24T00:00:00Z",
+            user: nil,
+            availableActions: [.leaveClub]
+        )
+        let capabilities = ClubLifecycleCapabilities.resolve(
+            club: makeTestClub(viewerMembership: viewer, availableActions: [])
+        )
+        let toolbar = ClubDetailToolbarCapabilities.resolve(
+            club: makeTestClub(viewerMembership: viewer, availableActions: [])
+        )
+
+        XCTAssertTrue(capabilities.canLeave)
+        XCTAssertFalse(capabilities.hasActionMenuEntry)
+        XCTAssertFalse(toolbar.hasActionMenuEntry)
+        XCTAssertFalse(toolbar.canEditClub)
+        XCTAssertFalse(toolbar.canManageClubSettings)
+    }
+
+    func testClubDetailSurfaceCapabilitiesHideClosedMutationsButKeepReadableContentAndReopen() {
+        let open = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(state: .open, availableActions: [.close])
+        )
+        let closed = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(state: .closed, availableActions: [.reopen])
+        )
+        let unknown = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(state: .unknown, availableActions: [.close, .reopen])
+        )
+
+        XCTAssertTrue(open.canAddClubBook)
+        XCTAssertTrue(open.canStartClubReading)
+        XCTAssertTrue(open.canCloseClub)
+        XCTAssertFalse(open.canReopenClub)
+        XCTAssertTrue(open.readableContentVisible)
+
+        XCTAssertFalse(closed.canAddClubBook)
+        XCTAssertFalse(closed.canStartClubReading)
+        XCTAssertFalse(closed.canInvite)
+        XCTAssertFalse(closed.canManageInvitations)
+        XCTAssertFalse(closed.canLeaveClub)
+        XCTAssertFalse(closed.canEditSettings)
+        XCTAssertFalse(closed.canCloseClub)
+        XCTAssertTrue(closed.canReopenClub)
+        XCTAssertTrue(closed.readableContentVisible)
+
+        XCTAssertFalse(unknown.canAddClubBook)
+        XCTAssertFalse(unknown.canStartClubReading)
+        XCTAssertFalse(unknown.canCloseClub)
+        XCTAssertFalse(unknown.canReopenClub)
+        XCTAssertTrue(unknown.readableContentVisible)
+    }
+
+    func testClubDetailSurfaceKeepsNonManagerLeaveMenuEntryWithoutFakeMutation() {
+        let viewerProjection = makeTestMembership(role: "member")
+        let viewerWithActions = APIClubMembership(
+            id: contractFixtureUUID(3),
+            role: "member",
+            state: "active",
+            joinedAt: nil,
+            blockedAt: nil,
+            createdAt: "2026-08-24T00:00:00Z",
+            updatedAt: "2026-08-24T00:00:00Z",
+            user: nil,
+            availableActions: [.leaveClub]
+        )
+        let surface = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(viewerMembership: viewerProjection),
+            memberships: [viewerWithActions]
+        )
+
+        XCTAssertFalse(surface.hasActionMenuEntry)
+        XCTAssertTrue(surface.canLeaveClub)
+        XCTAssertFalse(surface.canCloseClub)
+        XCTAssertFalse(surface.canReopenClub)
+        XCTAssertFalse(surface.canEditSettings)
+    }
+
+    func testLifecycleCopyNamesClubAndListsEveryCloseConsequenceInBothLanguages() {
+        let english = BookclubCopy(language: .englishUS)
+        let portuguese = BookclubCopy(language: .portugueseBR)
+
+        let englishBody = english.clubCloseBody("Thursday readers")
+        XCTAssertTrue(englishBody.contains("read-only"))
+        XCTAssertTrue(englishBody.contains("invitations"))
+        XCTAssertTrue(englishBody.contains("ClubBooks"))
+        XCTAssertTrue(englishBody.contains("ClubReadings"))
+        XCTAssertTrue(englishBody.contains("withdrawn"))
+        XCTAssertTrue(englishBody.contains("progress"))
+        XCTAssertTrue(englishBody.contains("notes"))
+        XCTAssertTrue(englishBody.contains("ratings"))
+        XCTAssertTrue(englishBody.contains("does not reactivate"))
+        XCTAssertTrue(english.clubCloseTitle("Thursday readers").contains("Thursday readers"))
+
+        let portugueseBody = portuguese.clubCloseBody("Leitores de quinta")
+        XCTAssertTrue(portugueseBody.contains("somente leitura"))
+        XCTAssertTrue(portugueseBody.contains("convites"))
+        XCTAssertTrue(portugueseBody.contains("ClubBooks"))
+        XCTAssertTrue(portugueseBody.contains("ClubReadings"))
+        XCTAssertTrue(portugueseBody.contains("encerradas"))
+        XCTAssertTrue(portugueseBody.contains("progresso"))
+        XCTAssertTrue(portugueseBody.contains("notas"))
+        XCTAssertTrue(portugueseBody.contains("avaliações"))
+        XCTAssertTrue(portugueseBody.contains("não reativa"))
+        XCTAssertTrue(portuguese.clubCloseTitle("Leitores de quinta").contains("Leitores de quinta"))
+    }
+
+    func testReturnedClubProjectionUpdatesStoreAndServiceBeforeLaterRefresh() throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-club-projection")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        let service = ClubService(client: authService.apiClient)
+        let initial = makeTestClub(state: .open, availableActions: [.close])
+        let returned = makeTestClub(state: .closed, availableActions: [.reopen])
+        let snapshot = ClubSnapshot(
+            club: initial,
+            memberships: [],
+            membershipPolicy: nil,
+            books: [],
+            readings: []
+        )
+        service.store(snapshot)
+        let store = LibraryStore(
+            clubService: service,
+            clubs: [ClubSummary(apiClub: initial)]
+        )
+
+        store.applyUpdatedClub(returned)
+
+        XCTAssertEqual(store.clubs.first?.state, ClubState.closed)
+        XCTAssertEqual(service.snapshot(for: returned.id)?.club.state, ClubState.closed)
+        XCTAssertEqual(service.snapshot(for: returned.id)?.club.availableActions, [.reopen])
+    }
+
+    func testLibraryReloadCannotReplaceReturnedClubWithStaleListProjection() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-lifecycle-overlay")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        let service = ClubService(client: authService.apiClient)
+        let initial = makeTestClub(state: .open, availableActions: [.close])
+        let returned = makeTestClub(state: .closed, availableActions: [.reopen])
+        service.store(
+            ClubSnapshot(
+                club: initial,
+                memberships: [],
+                membershipPolicy: nil,
+                books: [],
+                readings: []
+            )
+        )
+        let store = LibraryStore(
+            clubService: service,
+            clubs: [ClubSummary(apiClub: initial)]
+        )
+        let requestCounter = RequestCounter()
+
+        MockURLProtocol.asyncRequestHandler = { request in
+            if request.url?.path == "/v1/clubs" {
+                let requestNumber = await requestCounter.next()
+                let source = Self.clubResponseJSON(id: returned.id)
+                let response: Data
+                if requestNumber == 1 {
+                    response = source
+                } else {
+                    response = Data(
+                        String(decoding: source, as: UTF8.self)
+                            .replacingOccurrences(of: "\"state\":\"open\"", with: "\"state\":\"closed\"")
+                            .replacingOccurrences(of: "\"closedAt\":null", with: "\"closedAt\":\"2026-08-24T00:00:00Z\"")
+                            .replacingOccurrences(of: "\"availableActions\":[]", with: "\"availableActions\":[\"reopen_club\"]")
+                            .data(using: .utf8)!
+                    )
+                }
+                return (
+                    try Self.emptyResponse(for: request, status: 200),
+                    Data("[\(String(decoding: response, as: UTF8.self))]".utf8)
+                )
+            }
+            return (try Self.emptyResponse(for: request, status: 500), Data())
+        }
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        store.applyUpdatedClub(returned)
+        _ = await store.reloadClubs()
+
+        XCTAssertEqual(store.clubs.first?.state, .closed)
+        XCTAssertEqual(service.snapshot(for: returned.id)?.club.state, .closed)
+        XCTAssertEqual(service.snapshot(for: returned.id)?.club.availableActions, [.reopen])
+
+        _ = await store.reloadClubs()
+        XCTAssertEqual(store.clubs.first?.state, .closed)
+        XCTAssertEqual(service.snapshot(for: returned.id)?.club.state, .closed)
+    }
+
+    func testSnapshotRefreshInstallsFullProjectionOnlyAfterReturnedClubFence() async {
+        let returned = makeTestClub(state: .closed, availableActions: [.reopen])
+        let stale = makeTestClub(state: .open, availableActions: [.close])
+        let staleReading = APIClubReading(
+            id: contractFixtureUUID(12),
+            clubMembershipId: contractFixtureUUID(3),
+            clubBookId: contractFixtureUUID(11),
+            recordSelection: nil,
+            importCountingPolicySnapshot: nil,
+            pointEligible: nil,
+            trackedPages: 1,
+            outcome: nil,
+            startedAt: "2026-08-24T00:00:00Z",
+            resolvedAt: nil
+        )
+        let projection = ClubDetailProjection(
+            snapshot: ClubSnapshot(
+                club: makeTestClub(availableActions: [.close]),
+                memberships: [],
+                membershipPolicy: nil,
+                books: [],
+                readings: []
+            )
+        )
+        var events: [String] = []
+        let coordinator = ClubLifecycleCoordinator(
+            club: projection.club,
+            close: { _ in returned },
+            reopen: { _ in returned },
+            refreshProjection: {
+                events.append("refresh")
+                return ClubSnapshot(
+                    club: stale,
+                    memberships: [],
+                    membershipPolicy: nil,
+                    books: [],
+                    readings: [staleReading]
+                )
+            },
+            reloadLibrary: {
+                events.append("library")
+            },
+            installReturnedClub: { club in
+                projection.applyReturnedClub(club)
+                events.append("install-\(club.state.rawValue)")
+            },
+            installRefreshedSnapshot: { snapshot in
+                projection.apply(snapshot)
+                events.append("projection-\(snapshot.club.state.rawValue)")
+            },
+            announce: { _ in events.append("announce") },
+            idProvider: { "snapshot-fence-id" }
+        )
+
+        coordinator.requestCloseConfirmation()
+        await coordinator.confirmClose()
+
+        XCTAssertEqual(events, ["install-closed", "refresh"])
+        XCTAssertEqual(projection.club?.state, .closed)
+        XCTAssertTrue(projection.readings.isEmpty)
+        XCTAssertEqual(coordinator.phase, .retryableFailure)
+        XCTAssertEqual(coordinator.retryTarget, .fullRefresh)
+    }
+
+    func testSnapshotRefreshInstallsReturnedProjectionBeforeLibraryAndAnnouncement() async {
+        let returned = makeTestClub(state: .closed, availableActions: [.reopen])
+        let projection = ClubDetailProjection()
+        var events: [String] = []
+        let coordinator = ClubLifecycleCoordinator(
+            club: makeTestClub(availableActions: [.close]),
+            close: { _ in returned },
+            reopen: { _ in returned },
+            refreshProjection: {
+                events.append("refresh")
+                return ClubSnapshot(
+                    club: returned,
+                    memberships: [],
+                    membershipPolicy: nil,
+                    books: [],
+                    readings: []
+                )
+            },
+            reloadLibrary: {
+                XCTAssertEqual(projection.club?.state, .closed)
+                events.append("library")
+            },
+            installReturnedClub: { club in
+                projection.applyReturnedClub(club)
+                events.append("install")
+            },
+            installRefreshedSnapshot: { snapshot in
+                projection.apply(snapshot)
+                events.append("projection")
+            },
+            announce: { _ in
+                XCTAssertEqual(projection.club?.state, .closed)
+                events.append("announce")
+            },
+            idProvider: { "snapshot-order-id" }
+        )
+
+        coordinator.requestCloseConfirmation()
+        await coordinator.confirmClose()
+
+        XCTAssertEqual(events, ["install", "refresh", "library", "projection", "announce"])
+    }
+
+    func testLifecycleRefreshRejectsStaleProjectionAtomicallyAndRetriesWithoutPosting() async {
+        let oldReading = APIClubReading(
+            id: contractFixtureUUID(20),
+            clubMembershipId: contractFixtureUUID(3),
+            clubBookId: contractFixtureUUID(11),
+            recordSelection: nil,
+            importCountingPolicySnapshot: nil,
+            pointEligible: nil,
+            trackedPages: 1,
+            outcome: nil,
+            startedAt: "2026-08-20T00:00:00Z",
+            resolvedAt: nil
+        )
+        let staleReading = APIClubReading(
+            id: contractFixtureUUID(21),
+            clubMembershipId: contractFixtureUUID(3),
+            clubBookId: contractFixtureUUID(11),
+            recordSelection: nil,
+            importCountingPolicySnapshot: nil,
+            pointEligible: nil,
+            trackedPages: 99,
+            outcome: nil,
+            startedAt: "2026-08-24T00:00:00Z",
+            resolvedAt: nil
+        )
+        let coherentReading = APIClubReading(
+            id: contractFixtureUUID(22),
+            clubMembershipId: contractFixtureUUID(3),
+            clubBookId: contractFixtureUUID(11),
+            recordSelection: nil,
+            importCountingPolicySnapshot: nil,
+            pointEligible: nil,
+            trackedPages: 42,
+            outcome: "withdrawn",
+            startedAt: "2026-08-24T00:00:00Z",
+            resolvedAt: "2026-08-24T01:00:00Z"
+        )
+        let initial = makeTestClub(availableActions: [.close])
+        let returned = makeTestClub(state: .closed, availableActions: [.reopen])
+        let stale = makeTestClub(state: .open, availableActions: [.close])
+        let projection = ClubDetailProjection(
+            snapshot: ClubSnapshot(
+                club: initial,
+                memberships: [],
+                membershipPolicy: nil,
+                books: [],
+                readings: [oldReading]
+            )
+        )
+        var refreshCount = 0
+        var postCount = 0
+        var libraryRefreshCount = 0
+        var events: [String] = []
+        let coordinator = ClubLifecycleCoordinator(
+            club: initial,
+            close: { _ in
+                postCount += 1
+                events.append("post")
+                return returned
+            },
+            reopen: { _ in returned },
+            refreshProjection: {
+                refreshCount += 1
+                events.append("fetch-\(refreshCount)")
+                if refreshCount == 1 {
+                    return ClubSnapshot(
+                        club: stale,
+                        memberships: [],
+                        membershipPolicy: nil,
+                        books: [],
+                        readings: [staleReading]
+                    )
+                }
+                return ClubSnapshot(
+                    club: returned,
+                    memberships: [],
+                    membershipPolicy: nil,
+                    books: [],
+                    readings: [coherentReading]
+                )
+            },
+            reloadLibrary: {
+                libraryRefreshCount += 1
+                events.append("library")
+            },
+            installReturnedClub: { club in
+                projection.applyReturnedClub(club)
+                events.append("install-returned")
+            },
+            installRefreshedSnapshot: { snapshot in
+                projection.apply(snapshot)
+                events.append("install-snapshot")
+            },
+            announce: { event in
+                if case .mutationSucceeded(.close) = event {
+                    events.append("announce-close")
+                }
+            },
+            returnedClubInstalled: { _ in
+                events.append("sheet-dismiss")
+            },
+            idProvider: { "atomic-close-id" }
+        )
+
+        coordinator.requestCloseConfirmation()
+        await coordinator.confirmClose()
+
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(coordinator.club?.state, .closed)
+        XCTAssertEqual(coordinator.phase, .retryableFailure)
+        XCTAssertEqual(coordinator.retryTarget, .fullRefresh)
+        XCTAssertEqual(projection.club?.state, .closed)
+        XCTAssertEqual(projection.readings.map(\.id), [oldReading.id])
+        XCTAssertEqual(libraryRefreshCount, 0)
+        XCTAssertFalse(events.contains("install-snapshot"))
+        XCTAssertFalse(events.contains("announce-close"))
+        XCTAssertEqual(Array(events.prefix(3)), ["post", "install-returned", "sheet-dismiss"])
+
+        await coordinator.retry()
+
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(coordinator.phase, .idle)
+        XCTAssertEqual(coordinator.retryTarget, .none)
+        XCTAssertEqual(projection.club?.state, .closed)
+        XCTAssertEqual(projection.readings.map(\.id), [coherentReading.id])
+        XCTAssertEqual(libraryRefreshCount, 1)
+        XCTAssertEqual(events.suffix(4), ["fetch-2", "library", "install-snapshot", "announce-close"])
+    }
+
+    func testLifecycleConflictFetchRetryNeverRepeatsClosePost() async {
+        var postCount = 0
+        var fetchCount = 0
+        let closed = makeTestClub(state: .closed, availableActions: [.reopen])
+        let coordinator = ClubLifecycleCoordinator(
+            club: makeTestClub(availableActions: [.close]),
+            close: { _ in
+                postCount += 1
+                throw APIClientError.http(status: 409, code: .known("CLUB_CLOSED"), message: "closed")
+            },
+            reopen: { _ in closed },
+            fetch: {
+                fetchCount += 1
+                if fetchCount == 1 { throw URLError(.notConnectedToInternet) }
+                return closed
+            },
+            refresh: { closed },
+            idProvider: { "conflict-fetch-id" }
+        )
+
+        coordinator.requestCloseConfirmation()
+        await coordinator.confirmClose()
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(coordinator.retryTarget, .authoritativeFetch)
+        XCTAssertNil(coordinator.pendingMutationID)
+
+        await coordinator.retry()
+
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(fetchCount, 2)
+        XCTAssertEqual(coordinator.phase, .idle)
+    }
+
+    func testLifecycleNotFoundFetchRetryNeverRepeatsClosePost() async {
+        var postCount = 0
+        var fetchCount = 0
+        let stillVisible = makeTestClub(state: .open, availableActions: [.close])
+        let coordinator = ClubLifecycleCoordinator(
+            club: stillVisible,
+            close: { _ in
+                postCount += 1
+                throw APIClientError.http(status: 404, code: .known("NOT_FOUND"), message: "stale")
+            },
+            reopen: { _ in stillVisible },
+            fetch: {
+                fetchCount += 1
+                if fetchCount == 1 { throw URLError(.notConnectedToInternet) }
+                return stillVisible
+            },
+            refresh: { stillVisible },
+            idProvider: { "not-found-fetch-id" }
+        )
+
+        coordinator.requestCloseConfirmation()
+        await coordinator.confirmClose()
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(coordinator.retryTarget, .authoritativeFetch)
+        XCTAssertNil(coordinator.pendingMutationID)
+
+        await coordinator.retry()
+
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(fetchCount, 2)
+        XCTAssertEqual(coordinator.phase, .idle)
+    }
+
+    func testLifecycleForbiddenFetchRetryNeverRepeatsClosePost() async {
+        var postCount = 0
+        var fetchCount = 0
+        let updated = makeTestClub(state: .open, availableActions: [])
+        let coordinator = ClubLifecycleCoordinator(
+            club: makeTestClub(availableActions: [.close]),
+            close: { _ in
+                postCount += 1
+                throw APIClientError.http(status: 403, code: .known("FORBIDDEN"), message: "changed")
+            },
+            reopen: { _ in updated },
+            fetch: {
+                fetchCount += 1
+                if fetchCount == 1 { throw URLError(.notConnectedToInternet) }
+                return updated
+            },
+            refresh: { updated },
+            idProvider: { "forbidden-fetch-id" }
+        )
+
+        coordinator.requestCloseConfirmation()
+        await coordinator.confirmClose()
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(coordinator.retryTarget, .authoritativeFetch)
+        XCTAssertNil(coordinator.pendingMutationID)
+
+        await coordinator.retry()
+
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(fetchCount, 2)
+        XCTAssertEqual(coordinator.phase, .accessChanged)
+    }
+
+    func testLifecycleUnknownHTTPFetchRetryNeverRepeatsClosePost() async {
+        var postCount = 0
+        var fetchCount = 0
+        let closed = makeTestClub(state: .closed, availableActions: [.reopen])
+        let coordinator = ClubLifecycleCoordinator(
+            club: makeTestClub(availableActions: [.close]),
+            close: { _ in
+                postCount += 1
+                throw APIClientError.http(status: 500, code: .known("INTERNAL_SERVER_ERROR"), message: "unknown")
+            },
+            reopen: { _ in closed },
+            fetch: {
+                fetchCount += 1
+                if fetchCount == 1 { throw URLError(.notConnectedToInternet) }
+                return closed
+            },
+            refresh: { closed },
+            idProvider: { "unknown-fetch-id" }
+        )
+
+        coordinator.requestCloseConfirmation()
+        await coordinator.confirmClose()
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(coordinator.retryTarget, .authoritativeFetch)
+        XCTAssertNil(coordinator.pendingMutationID)
+
+        await coordinator.retry()
+
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(fetchCount, 2)
+        XCTAssertEqual(coordinator.phase, .idle)
+    }
+
+    func testLifecycleIdempotencyRetryRefreshesOnlyAndBlocksNewIntentUntilRefresh() async {
+        var postCount = 0
+        var refreshCount = 0
+        var generatedIDs = 0
+        let open = makeTestClub(availableActions: [.close])
+        let coordinator = ClubLifecycleCoordinator(
+            club: open,
+            close: { _ in
+                postCount += 1
+                throw APIClientError.http(
+                    status: 409,
+                    code: .known("IDEMPOTENCY_KEY_REUSED"),
+                    message: "implementation failure"
+                )
+            },
+            reopen: { _ in open },
+            refresh: {
+                refreshCount += 1
+                return open
+            },
+            idProvider: {
+                generatedIDs += 1
+                return "idempotency-id"
+            }
+        )
+
+        coordinator.requestCloseConfirmation()
+        await coordinator.confirmClose()
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(coordinator.retryTarget, .fullRefresh)
+        XCTAssertNil(coordinator.pendingMutationID)
+
+        coordinator.requestCloseConfirmation()
+        XCTAssertEqual(coordinator.phase, .deterministicFailure)
+        XCTAssertEqual(generatedIDs, 1)
+
+        await coordinator.retry()
+
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(refreshCount, 1)
+        XCTAssertEqual(generatedIDs, 1)
+        XCTAssertEqual(coordinator.retryTarget, .none)
+        XCTAssertEqual(coordinator.phase, .idle)
+    }
+
+    func testReopenProjectionNeverReactivatesWithdrawnReadings() {
+        let withdrawn = APIClubReading(
+            id: contractFixtureUUID(10),
+            clubMembershipId: contractFixtureUUID(3),
+            clubBookId: contractFixtureUUID(11),
+            recordSelection: nil,
+            importCountingPolicySnapshot: nil,
+            pointEligible: nil,
+            trackedPages: 42,
+            outcome: "withdrawn",
+            startedAt: "2026-08-20T00:00:00Z",
+            resolvedAt: "2026-08-24T00:00:00Z"
+        )
+        let projection = ClubDetailProjection(
+            snapshot: ClubSnapshot(
+                club: makeTestClub(state: .closed, availableActions: [.reopen]),
+                memberships: [],
+                membershipPolicy: nil,
+                books: [],
+                readings: [withdrawn]
+            )
+        )
+
+        projection.applyReturnedClub(makeTestClub(state: .open, availableActions: [.close]))
+
+        XCTAssertEqual(projection.club?.state, ClubState.open)
+        XCTAssertEqual(projection.readings.map(\.outcome), ["withdrawn"])
+    }
+
+    func testLifecycleCloseConfirmationDoesNotPostAndCancelAbandonsIntent() async {
+        var postCount = 0
+        var generatedIDs = 0
+        let coordinator = ClubLifecycleCoordinator(
+            club: makeTestClub(availableActions: [.close]),
+            close: { _ in
+                postCount += 1
+                return self.makeTestClub(state: .closed, availableActions: [.reopen])
+            },
+            reopen: { _ in
+                self.makeTestClub(state: .open, availableActions: [.close])
+            },
+            idProvider: {
+                generatedIDs += 1
+                return "close-intent-id"
+            }
+        )
+
+        coordinator.requestCloseConfirmation()
+        XCTAssertEqual(coordinator.phase, .confirmingClose)
+        XCTAssertEqual(postCount, 0)
+        XCTAssertEqual(generatedIDs, 0)
+
+        coordinator.cancel()
+        XCTAssertEqual(coordinator.phase, .idle)
+        XCTAssertNil(coordinator.pendingMutationID)
+        XCTAssertEqual(postCount, 0)
+    }
+
+    func testLifecycleCloseInstallsReturnedClubBeforeOneRefreshLibraryReloadAndAnnouncement() async {
+        var events: [String] = []
+        let returned = makeTestClub(state: .closed, availableActions: [.reopen])
+        let coordinator = ClubLifecycleCoordinator(
+            club: makeTestClub(availableActions: [.close]),
+            close: { _ in
+                events.append("post")
+                return returned
+            },
+            reopen: { _ in returned },
+            refresh: {
+                events.append("detail-refresh")
+                return returned
+            },
+            reloadLibrary: {
+                events.append("library-reload")
+            },
+            installReturnedClub: { club in
+                events.append("install-\(club.state.rawValue)")
+            },
+            announce: { event in
+                if case .mutationSucceeded(.close) = event {
+                    events.append("announce-close")
+                }
+            },
+            returnedClubInstalled: { operation in
+                if operation == .close {
+                    events.append("dismiss-close-sheet")
+                }
+            },
+            idProvider: { "close-intent-id" }
+        )
+
+        coordinator.requestCloseConfirmation()
+        await coordinator.confirmClose()
+
+        XCTAssertEqual(
+            events,
+            [
+                "post",
+                "install-closed",
+                "dismiss-close-sheet",
+                "detail-refresh",
+                "library-reload",
+                "announce-close"
+            ]
+        )
+        XCTAssertEqual(coordinator.club?.state, ClubState.closed)
+        XCTAssertEqual(coordinator.phase, .idle)
+        XCTAssertNil(coordinator.pendingMutationID)
+    }
+
+    func testAcceptedCloseSheetDismissalDoesNotCancelRefreshFailureButManualDismissalDoes() async {
+        var acceptedPolicy = ClubCloseSheetPresentationPolicy()
+
+        var postCount = 0
+        var refreshCount = 0
+        var announcements = 0
+        var sheetPresented = true
+        let returned = makeTestClub(state: .closed, availableActions: [.reopen])
+        let coordinator = ClubLifecycleCoordinator(
+            club: makeTestClub(availableActions: [.close]),
+            close: { _ in
+                postCount += 1
+                return returned
+            },
+            reopen: { _ in returned },
+            refresh: {
+                refreshCount += 1
+                if refreshCount == 1 {
+                    throw APIClientError.transport(URLError(.timedOut))
+                }
+                return returned
+            },
+            announce: { _ in announcements += 1 },
+            returnedClubInstalled: { operation in
+                if operation == .close {
+                    acceptedPolicy.markAcceptedMutationDismissal()
+                    sheetPresented = false
+                }
+            },
+            idProvider: { "close-intent-id" }
+        )
+
+        coordinator.requestCloseConfirmation()
+        await coordinator.confirmClose()
+
+        XCTAssertFalse(sheetPresented)
+        XCTAssertEqual(coordinator.phase, .retryableFailure)
+        XCTAssertEqual(coordinator.retryTarget, .fullRefresh)
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(announcements, 0)
+
+        // The accepted dismissal is a presentation event, not cancellation. A
+        // refresh failure remains actionable and retrying it must not POST again.
+        XCTAssertEqual(acceptedPolicy.consumeDismissal(), .acceptedMutation)
+        await coordinator.retry()
+        XCTAssertEqual(coordinator.phase, .idle)
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(refreshCount, 2)
+        XCTAssertEqual(announcements, 1)
+
+        var manualPolicy = ClubCloseSheetPresentationPolicy()
+        let manualDismissal = manualPolicy.consumeDismissal()
+        XCTAssertEqual(manualDismissal, .manual)
+        coordinator.adopt(makeTestClub(availableActions: [.close]))
+        coordinator.requestCloseConfirmation()
+        XCTAssertEqual(coordinator.phase, .confirmingClose)
+        coordinator.cancel()
+        XCTAssertEqual(coordinator.phase, .idle)
+    }
+
+    func testBookclubNoticePresentationMapsEachSemanticTone() {
+        let info = BookclubNoticePresentation.resolve(tone: .info, leading: .automatic)
+        XCTAssertEqual(info.surfaceRole, .primaryFixed)
+        XCTAssertEqual(info.foregroundRole, .onPrimaryFixedVariant)
+        XCTAssertEqual(info.iconName, "info.circle")
+
+        let error = BookclubNoticePresentation.resolve(tone: .error, leading: .automatic)
+        XCTAssertEqual(error.surfaceRole, .errorContainer)
+        XCTAssertEqual(error.foregroundRole, .onErrorContainer)
+        XCTAssertEqual(error.iconName, "exclamationmark.circle")
+
+        let success = BookclubNoticePresentation.resolve(tone: .success, leading: .automatic)
+        XCTAssertEqual(success.surfaceRole, .tertiaryContainer)
+        XCTAssertEqual(success.foregroundRole, .onTertiary)
+        XCTAssertEqual(success.iconName, "checkmark.circle")
+    }
+
+    func testBookclubNoticeLegacyFalseIsInfoAndProgressIsOneAccessibleElement() {
+        let legacyInfo = BookclubNotice(text: "Closed", isError: false)
+        XCTAssertEqual(legacyInfo.tone, .info)
+        XCTAssertEqual(legacyInfo.presentation.iconName, "info.circle")
+
+        let progress = BookclubNotice(
+            text: "Refreshing",
+            tone: .info,
+            leading: .progress
+        )
+        XCTAssertTrue(progress.presentation.usesProgressIndicator)
+        XCTAssertNil(progress.presentation.iconName)
+        XCTAssertTrue(progress.presentation.accessibilityLabelUsesText)
+        XCTAssertEqual(progress.presentation.surfaceRole, .primaryFixed)
+        XCTAssertEqual(progress.presentation.foregroundRole, .onPrimaryFixedVariant)
+    }
+
+    func testLifecycleConnectivityRetryUsesSameIDForCloseAndReopenAndCancelClearsIt() async {
+        var closeIDs: [String] = []
+        var reopenIDs: [String] = []
+        var closeAttempts = 0
+        var reopenAttempts = 0
+        let closed = makeTestClub(state: .closed, availableActions: [.reopen])
+        let open = makeTestClub(state: .open, availableActions: [.close])
+        let coordinator = ClubLifecycleCoordinator(
+            club: makeTestClub(availableActions: [.close]),
+            close: { id in
+                closeIDs.append(id)
+                closeAttempts += 1
+                if closeAttempts == 1 {
+                    throw APIClientError.transport(URLError(.notConnectedToInternet))
+                }
+                return closed
+            },
+            reopen: { id in
+                reopenIDs.append(id)
+                reopenAttempts += 1
+                if reopenAttempts == 1 {
+                    throw APIClientError.transport(URLError(.notConnectedToInternet))
+                }
+                return open
+            },
+            refresh: { closed },
+            idProvider: {
+                closeAttempts == 0 ? "close-intent-id" : "reopen-intent-id"
+            }
+        )
+
+        coordinator.requestCloseConfirmation()
+        await coordinator.confirmClose()
+        XCTAssertEqual(coordinator.phase, .retryableFailure)
+        XCTAssertEqual(coordinator.pendingMutationID, "close-intent-id")
+        await coordinator.retry()
+        XCTAssertEqual(closeIDs, ["close-intent-id", "close-intent-id"])
+
+        coordinator.adopt(closed)
+        await coordinator.reopen()
+        XCTAssertEqual(coordinator.phase, .retryableFailure)
+        XCTAssertEqual(coordinator.pendingMutationID, "reopen-intent-id")
+        coordinator.cancel()
+        XCTAssertNil(coordinator.pendingMutationID)
+        XCTAssertEqual(reopenIDs, ["reopen-intent-id"])
+    }
+
+    func testLifecycleRefreshFailurePreservesReturnedClubAndRetryDoesNotRepeatMutation() async {
+        var postCount = 0
+        var refreshCount = 0
+        let returned = makeTestClub(state: .closed, availableActions: [.reopen])
+        let coordinator = ClubLifecycleCoordinator(
+            club: makeTestClub(availableActions: [.close]),
+            close: { _ in
+                postCount += 1
+                return returned
+            },
+            reopen: { _ in returned },
+            refresh: {
+                refreshCount += 1
+                if refreshCount == 1 {
+                    throw APIClientError.transport(URLError(.timedOut))
+                }
+                return returned
+            },
+            idProvider: { "close-intent-id" }
+        )
+
+        coordinator.requestCloseConfirmation()
+        await coordinator.confirmClose()
+        XCTAssertEqual(coordinator.club?.state, ClubState.closed)
+        XCTAssertEqual(coordinator.phase, .retryableFailure)
+        XCTAssertEqual(coordinator.failure, .refresh)
+        XCTAssertEqual(postCount, 1)
+
+        await coordinator.retry()
+        XCTAssertEqual(coordinator.phase, .idle)
+        XCTAssertEqual(coordinator.club?.state, ClubState.closed)
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(refreshCount, 2)
+    }
+
+    func testLifecycleStaleRefreshCannotOverwriteReturnedClub() async {
+        let returned = makeTestClub(state: .closed, availableActions: [.reopen])
+        let staleOpen = makeTestClub(state: .open, availableActions: [.close])
+        let coordinator = ClubLifecycleCoordinator(
+            club: makeTestClub(availableActions: [.close]),
+            close: { _ in returned },
+            reopen: { _ in returned },
+            refresh: { staleOpen },
+            idProvider: { "close-intent-id" }
+        )
+
+        coordinator.requestCloseConfirmation()
+        await coordinator.confirmClose()
+
+        XCTAssertEqual(coordinator.phase, .retryableFailure)
+        XCTAssertEqual(coordinator.retryTarget, .fullRefresh)
+        XCTAssertEqual(coordinator.club?.state, ClubState.closed)
+        XCTAssertEqual(coordinator.club?.availableActions, [.reopen])
+    }
+
+    func testLifecycleMutationFencesRefreshStartedBeforePost() async {
+        let staleRefreshStarted = expectation(description: "stale refresh started")
+        let staleRefreshGate = InvitationAcceptanceGate()
+        var refreshCount = 0
+        let returned = makeTestClub(state: .closed, availableActions: [.reopen])
+        let coordinator = ClubLifecycleCoordinator(
+            club: makeTestClub(availableActions: [.close]),
+            close: { _ in returned },
+            reopen: { _ in returned },
+            refresh: {
+                refreshCount += 1
+                if refreshCount == 1 {
+                    staleRefreshStarted.fulfill()
+                    await staleRefreshGate.wait()
+                    return self.makeTestClub(state: .open, availableActions: [.close])
+                }
+                return returned
+            },
+            idProvider: { "close-intent-id" }
+        )
+
+        let staleRefresh = Task { await coordinator.refresh() }
+        await fulfillment(of: [staleRefreshStarted], timeout: 1)
+
+        // The close intent replaces the old GET generation while that GET is still
+        // suspended. Its response must not be allowed to overwrite the returned Club.
+        coordinator.requestCloseConfirmation()
+        XCTAssertEqual(coordinator.phase, .confirmingClose)
+        await coordinator.confirmClose()
+        XCTAssertEqual(coordinator.club?.state, ClubState.closed)
+
+        await staleRefreshGate.open()
+        await staleRefresh.value
+
+        XCTAssertEqual(coordinator.club?.state, ClubState.closed)
+        XCTAssertEqual(coordinator.phase, .idle)
+        XCTAssertEqual(refreshCount, 2)
+    }
+
+    func testLifecycleConflictConvergesFromAuthoritativeFetchWithoutSecondPost() async {
+        var postCount = 0
+        var fetchCount = 0
+        let closed = makeTestClub(state: .closed, availableActions: [.reopen])
+        let coordinator = ClubLifecycleCoordinator(
+            club: makeTestClub(availableActions: [.close]),
+            close: { _ in
+                postCount += 1
+                throw APIClientError.http(
+                    status: 409,
+                    code: .known("CLUB_CLOSED"),
+                    message: "already closed"
+                )
+            },
+            reopen: { _ in closed },
+            fetch: {
+                fetchCount += 1
+                return closed
+            },
+            refresh: { closed },
+            idProvider: { "close-intent-id" }
+        )
+
+        coordinator.requestCloseConfirmation()
+        await coordinator.confirmClose()
+
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(fetchCount, 1)
+        XCTAssertEqual(coordinator.club?.state, ClubState.closed)
+        XCTAssertEqual(coordinator.phase, .idle)
+    }
+
+    func testLifecycleReopenConflictConvergesFromAuthoritativeFetchWithoutSecondPost() async {
+        var postCount = 0
+        var fetchCount = 0
+        let open = makeTestClub(state: .open, availableActions: [.close])
+        let coordinator = ClubLifecycleCoordinator(
+            club: makeTestClub(state: .closed, availableActions: [.reopen]),
+            close: { _ in open },
+            reopen: { _ in
+                postCount += 1
+                throw APIClientError.http(
+                    status: 409,
+                    code: .known("CLUB_NOT_CLOSED"),
+                    message: "already open"
+                )
+            },
+            fetch: {
+                fetchCount += 1
+                return open
+            },
+            refresh: { open },
+            idProvider: { "reopen-intent-id" }
+        )
+
+        await coordinator.reopen()
+
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(fetchCount, 1)
+        XCTAssertEqual(coordinator.club?.state, .open)
+        XCTAssertEqual(coordinator.phase, .idle)
+    }
+
+    func testLifecycleForbiddenReloadsActionsAndNotFoundRequiresConfirmedFetch() async {
+        var forgotten = 0
+        let openWithReopen = makeTestClub(state: .open, availableActions: [.reopen])
+        let forbiddenCoordinator = ClubLifecycleCoordinator(
+            club: makeTestClub(availableActions: [.close]),
+            close: { _ in
+                throw APIClientError.http(status: 403, code: .known("FORBIDDEN"), message: "changed")
+            },
+            reopen: { _ in openWithReopen },
+            fetch: { openWithReopen },
+            forgetAndDismiss: { forgotten += 1 },
+            idProvider: { "close-intent-id" }
+        )
+        forbiddenCoordinator.requestCloseConfirmation()
+        await forbiddenCoordinator.confirmClose()
+        XCTAssertEqual(forbiddenCoordinator.phase, .accessChanged)
+        XCTAssertEqual(forbiddenCoordinator.club?.availableActions, [.reopen])
+        XCTAssertEqual(forgotten, 0)
+
+        let notFoundCoordinator = ClubLifecycleCoordinator(
+            club: makeTestClub(availableActions: [.close]),
+            close: { _ in
+                throw APIClientError.http(status: 404, code: .known("NOT_FOUND"), message: "gone")
+            },
+            reopen: { _ in openWithReopen },
+            fetch: {
+                throw APIClientError.http(status: 404, code: .known("NOT_FOUND"), message: "gone")
+            },
+            forgetAndDismiss: { forgotten += 1 },
+            idProvider: { "not-found-intent-id" }
+        )
+        notFoundCoordinator.requestCloseConfirmation()
+        await notFoundCoordinator.confirmClose()
+        XCTAssertEqual(notFoundCoordinator.phase, .notFound)
+        XCTAssertEqual(forgotten, 1)
+    }
+
+    func testLifecycleIdempotencyAndUnknownFailuresNeverGenerateAnotherID() async {
+        var generated = 0
+        var ids: [String] = []
+        var refreshCount = 0
+        let coordinator = ClubLifecycleCoordinator(
+            club: makeTestClub(availableActions: [.close]),
+            close: { id in
+                ids.append(id)
+                throw APIClientError.http(
+                    status: 409,
+                    code: .known("IDEMPOTENCY_KEY_REUSED"),
+                    message: "implementation failure"
+                )
+            },
+            reopen: { _ in self.makeTestClub(state: .open, availableActions: [.close]) },
+            refresh: {
+                refreshCount += 1
+                return self.makeTestClub(availableActions: [.close])
+            },
+            idProvider: {
+                generated += 1
+                return "stable-intent-id"
+            }
+        )
+        coordinator.requestCloseConfirmation()
+        await coordinator.confirmClose()
+        await coordinator.retry()
+
+        XCTAssertEqual(generated, 1)
+        XCTAssertEqual(ids, ["stable-intent-id"])
+        XCTAssertEqual(refreshCount, 1)
+        XCTAssertEqual(coordinator.retryTarget, .none)
+        XCTAssertEqual(coordinator.phase, .idle)
     }
 
     func testInvitationManagementRouteIsReachableThroughTheShellPath() {
@@ -3605,7 +4821,8 @@ final class BookclubTests: XCTestCase {
 
     private func makeTestMembership(
         role: String,
-        state: String = "active"
+        state: String = "active",
+        availableActions: [MembershipAction]? = nil
     ) -> APIClubMembership {
         APIClubMembership(
             id: contractFixtureUUID(3),
@@ -3616,7 +4833,7 @@ final class BookclubTests: XCTestCase {
             createdAt: "2026-08-24T00:00:00Z",
             updatedAt: "2026-08-24T00:00:00Z",
             user: nil,
-            availableActions: nil
+            availableActions: availableActions
         )
     }
 
