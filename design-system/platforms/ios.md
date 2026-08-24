@@ -32,6 +32,11 @@ Support types: `BookclubGrade` (the rating ramp), `BookclubToastCenter`, `Bookcl
 Copy lives in `BookclubCopy` in `AppSettings.swift` — Portuguese and English side by side, no
 literal strings in a screen.
 
+`BookclubNotice` mirrors the shared Notice contract with `BookclubNoticeTone` (`info`, `error`,
+`success`) and `BookclubNoticeLeading` (`automatic`, `progress`, `none`). Tone selects the
+canonical surface, foreground and semantic icon; `progress` uses the info/primary treatment and
+an accessible `ProgressView` variation without exposing the spinner as a second VoiceOver element.
+
 ## Deviations from the contract
 
 Product decisions that outrank `foundations.md` / `components.md`. Anything not listed here is a

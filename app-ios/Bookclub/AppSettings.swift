@@ -598,6 +598,73 @@ struct BookclubCopy {
     var clubRetry: String { localized("Try again", "Tentar de novo") }
     var clubOpen: String { localized("Open", "Aberto") }
     var clubClosed: String { localized("Closed", "Fechado") }
+    var clubStateUnavailable: String { localized("State unavailable", "Estado indisponível") }
+    var clubCloseAction: String { localized("Close club", "Fechar clube") }
+    var clubReopenAction: String { localized("Reopen club", "Reabrir clube") }
+    func clubCloseTitle(_ name: String) -> String {
+        localized("Close \(name)?", "Fechar \(name)?")
+    }
+    func clubCloseBody(_ name: String) -> String {
+        localized(
+            "\(name) will become read-only. You won't be able to create new invitations, ClubBooks, or ClubReadings. Active ClubReadings will be withdrawn. Your personal reading progress, notes, and ratings stay preserved. Reopening later does not reactivate withdrawn ClubReadings.",
+            "\(name) ficará somente leitura. Você não poderá criar novos convites, ClubBooks ou ClubReadings. As ClubReadings ativas serão encerradas. Seu progresso pessoal de leitura, notas e avaliações serão preservados. Reabrir depois não reativa ClubReadings encerradas."
+        )
+    }
+    var clubClosedNotice: String {
+        localized(
+            "This club is read-only. You can still view its books, readings, members, notes, and ratings.",
+            "Este clube é somente leitura. Você ainda pode ver seus livros, leituras, integrantes, notas e avaliações."
+        )
+    }
+    var clubUnknownStateNotice: String {
+        localized(
+            "This club's state is unavailable, so changes are temporarily disabled. You can still read its content.",
+            "O estado deste clube está indisponível, então as alterações estão temporariamente desativadas. Você ainda pode ler o conteúdo."
+        )
+    }
+    var clubLifecycleClosing: String { localized("Closing club", "Fechando clube") }
+    var clubLifecycleReopening: String { localized("Reopening club", "Reabrindo clube") }
+    var clubLifecycleRefreshing: String { localized("Refreshing club", "Atualizando clube") }
+    var clubCloseSuccess: String { localized("Club closed", "Clube fechado") }
+    var clubReopenSuccess: String { localized("Club reopened", "Clube reaberto") }
+    var clubLifecycleRetry: String { localized("Try again", "Tentar de novo") }
+    var clubLifecycleRefresh: String { localized("Refresh club", "Atualizar clube") }
+    var clubLifecycleRefreshFailed: String {
+        localized(
+            "The club was updated, but its content could not refresh. Try again.",
+            "O clube foi atualizado, mas o conteúdo não pôde ser atualizado. Tente de novo."
+        )
+    }
+    var clubLifecycleConnectivityFailed: String {
+        localized(
+            "We couldn't reach the club. Try again to continue.",
+            "Não foi possível acessar o clube. Tente de novo para continuar."
+        )
+    }
+    var clubLifecycleAccessChanged: String {
+        localized(
+            "Your access to this club changed. The available actions were updated.",
+            "Seu acesso a este clube mudou. As ações disponíveis foram atualizadas."
+        )
+    }
+    var clubLifecycleNotFound: String {
+        localized(
+            "This club is no longer available.",
+            "Este clube não está mais disponível."
+        )
+    }
+    var clubLifecycleFailed: String {
+        localized(
+            "This club could not be updated. Refresh and try again.",
+            "Não foi possível atualizar este clube. Atualize e tente de novo."
+        )
+    }
+    var clubLeaveUnavailable: String {
+        localized(
+            "Leaving this club is not available yet.",
+            "Sair deste clube ainda não está disponível."
+        )
+    }
     var clubMembersTitle: String { localized("Members", "Integrantes") }
     var clubNoMembers: String { localized("No members yet.", "Nenhum integrante ainda.") }
     var clubMemberFallback: String { localized("Bookclub member", "Integrante do clube") }

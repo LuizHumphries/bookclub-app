@@ -843,32 +843,165 @@ struct BookclubField: View {
     }
 }
 
-/// An inline message that stays on screen. Error uses the one alert hue; success
-/// borrows mint.
+enum BookclubNoticeTone: String, Equatable, Sendable {
+    case info
+    case error
+    case success
+}
+
+enum BookclubNoticeLeading: String, Equatable, Sendable {
+    case automatic
+    case progress
+    case none
+}
+
+enum BookclubNoticeSurfaceRole: String, Equatable, Sendable {
+    case primaryFixed
+    case errorContainer
+    case tertiaryContainer
+}
+
+enum BookclubNoticeForegroundRole: String, Equatable, Sendable {
+    case onPrimaryFixedVariant
+    case onErrorContainer
+    case onTertiary
+}
+
+struct BookclubNoticePresentation: Equatable, Sendable {
+    let tone: BookclubNoticeTone
+    let leading: BookclubNoticeLeading
+    let surfaceRole: BookclubNoticeSurfaceRole
+    let foregroundRole: BookclubNoticeForegroundRole
+    let iconName: String?
+    let usesProgressIndicator: Bool
+    let accessibilityLabelUsesText: Bool
+
+    static func resolve(
+        tone: BookclubNoticeTone,
+        leading: BookclubNoticeLeading
+    ) -> BookclubNoticePresentation {
+        if leading == .progress {
+            return BookclubNoticePresentation(
+                tone: .info,
+                leading: .progress,
+                surfaceRole: .primaryFixed,
+                foregroundRole: .onPrimaryFixedVariant,
+                iconName: nil,
+                usesProgressIndicator: true,
+                accessibilityLabelUsesText: true
+            )
+        }
+
+        switch tone {
+        case .info:
+            return BookclubNoticePresentation(
+                tone: tone,
+                leading: leading,
+                surfaceRole: .primaryFixed,
+                foregroundRole: .onPrimaryFixedVariant,
+                iconName: leading == .none ? nil : "info.circle",
+                usesProgressIndicator: false,
+                accessibilityLabelUsesText: true
+            )
+        case .error:
+            return BookclubNoticePresentation(
+                tone: tone,
+                leading: leading,
+                surfaceRole: .errorContainer,
+                foregroundRole: .onErrorContainer,
+                iconName: leading == .none ? nil : "exclamationmark.circle",
+                usesProgressIndicator: false,
+                accessibilityLabelUsesText: true
+            )
+        case .success:
+            return BookclubNoticePresentation(
+                tone: tone,
+                leading: leading,
+                surfaceRole: .tertiaryContainer,
+                foregroundRole: .onTertiary,
+                iconName: leading == .none ? nil : "checkmark.circle",
+                usesProgressIndicator: false,
+                accessibilityLabelUsesText: true
+            )
+        }
+    }
+}
+
+/// An inline message that stays on screen. Tone and leading are semantic, so an
+/// informational state can never accidentally render as a success confirmation.
 struct BookclubNotice: View {
     let text: String
-    let isError: Bool
+    let tone: BookclubNoticeTone
+    let leading: BookclubNoticeLeading
 
-    private var accent: Color {
-        isError ? BookclubColor.error : BookclubColor.tertiary
+    var presentation: BookclubNoticePresentation {
+        BookclubNoticePresentation.resolve(tone: tone, leading: leading)
+    }
+
+    init(
+        text: String,
+        tone: BookclubNoticeTone = .info,
+        leading: BookclubNoticeLeading = .automatic
+    ) {
+        self.text = text
+        self.tone = tone
+        self.leading = leading
+    }
+
+    /// Compatibility initializer for existing callers. `false` is informational,
+    /// never a success state; transient success belongs to Toast.
+    init(text: String, isError: Bool) {
+        self.init(text: text, tone: isError ? .error : .info)
+    }
+
+    private var foregroundColor: Color {
+        switch presentation.foregroundRole {
+        case .onPrimaryFixedVariant: return BookclubColor.onPrimaryFixedVariant
+        case .onErrorContainer: return BookclubColor.onErrorContainer
+        case .onTertiary: return BookclubColor.onTertiary
+        }
+    }
+
+    private var surfaceColor: Color {
+        switch presentation.surfaceRole {
+        case .primaryFixed: return BookclubColor.primaryFixed
+        case .errorContainer: return BookclubColor.errorContainer
+        case .tertiaryContainer: return BookclubColor.tertiaryContainer
+        }
+    }
+
+    @ViewBuilder
+    private var leadingView: some View {
+        switch presentation.leading {
+        case .automatic:
+            if let iconName = presentation.iconName {
+                Image(systemName: iconName)
+                    .bookclubIcon(BookclubIcon.md)
+            }
+        case .progress:
+            ProgressView()
+                .tint(BookclubColor.primary)
+                .accessibilityHidden(true)
+        case .none:
+            EmptyView()
+        }
     }
 
     var body: some View {
         HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
-            Image(systemName: isError ? "exclamationmark.circle" : "checkmark.circle")
-                .font(.system(size: 16, weight: .medium))
-                .padding(.top, 2)
+            leadingView
 
             Text(text)
-                .bookclubText(.labelBold)
-                .fontWeight(.regular)
+                .bookclubText(.bodyMd)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .foregroundStyle(accent)
+        .foregroundStyle(foregroundColor)
         .padding(BookclubSpace.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(accent.opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+        .background(surfaceColor)
+        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
     }
 }
 
