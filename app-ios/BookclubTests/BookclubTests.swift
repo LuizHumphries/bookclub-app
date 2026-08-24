@@ -4768,6 +4768,1126 @@ final class BookclubTests: XCTestCase {
         MockURLProtocol.requestHandler = nil
     }
 
+    func testOwnershipTransferCandidatesRequireActiveOwnerAndExactOtherAction() {
+        let viewer = APIClubMembership(
+            id: "viewer-membership",
+            role: "owner",
+            state: "active",
+            joinedAt: "2026-08-24T00:00:00Z",
+            blockedAt: nil,
+            createdAt: "2026-08-24T00:00:00Z",
+            updatedAt: "2026-08-24T00:00:00Z",
+            user: APIClubUser(id: "viewer", name: "Owner", image: nil),
+            availableActions: [.transferOwnership]
+        )
+        let target = APIClubMembership(
+            id: "target-membership",
+            role: "member",
+            state: "active",
+            joinedAt: "2026-08-24T00:00:00Z",
+            blockedAt: nil,
+            createdAt: "2026-08-24T00:00:00Z",
+            updatedAt: "2026-08-24T00:00:00Z",
+            user: APIClubUser(id: "target-user", name: "Target Reader", image: "target.png"),
+            availableActions: [.transferOwnership, .leaveClub]
+        )
+        let sameOwner = APIClubMembership(
+            id: "viewer-membership",
+            role: "owner",
+            state: "active",
+            joinedAt: viewer.joinedAt,
+            blockedAt: nil,
+            createdAt: viewer.createdAt,
+            updatedAt: viewer.updatedAt,
+            user: viewer.user,
+            availableActions: [.transferOwnership]
+        )
+        let anotherOwner = APIClubMembership(
+            id: "another-owner",
+            role: "admin",
+            state: "blocked",
+            joinedAt: viewer.joinedAt,
+            blockedAt: nil,
+            createdAt: viewer.createdAt,
+            updatedAt: viewer.updatedAt,
+            user: APIClubUser(id: "another-owner-user", name: "Another Owner", image: nil),
+            availableActions: [.transferOwnership]
+        )
+        let unknownAction = APIClubMembership(
+            id: "unknown-action",
+            role: "member",
+            state: "active",
+            joinedAt: viewer.joinedAt,
+            blockedAt: nil,
+            createdAt: viewer.createdAt,
+            updatedAt: viewer.updatedAt,
+            user: APIClubUser(id: "unknown-user", name: "Unknown", image: nil),
+            availableActions: [.unknown("transfer_ownership")]
+        )
+
+        let club = makeTestClub(viewerMembership: viewer)
+        let candidates = OwnershipTransferCandidateResolver.resolve(
+            club: club,
+            memberships: [sameOwner, anotherOwner, unknownAction, target]
+        )
+
+        XCTAssertEqual(candidates.map(\.id), ["another-owner", "target-membership"])
+        XCTAssertEqual(candidates.first?.user?.name, "Another Owner")
+        XCTAssertEqual(candidates.first?.role, "admin")
+        XCTAssertEqual(candidates.first?.state, "blocked")
+        XCTAssertEqual(candidates.last?.user?.name, "Target Reader")
+        XCTAssertEqual(candidates.last?.role, "member")
+        XCTAssertEqual(candidates.last?.state, "active")
+
+        let inactiveViewer = makeTestClub(
+            viewerMembership: APIClubMembership(
+                id: viewer.id,
+                role: "owner",
+                state: "blocked",
+                joinedAt: viewer.joinedAt,
+                blockedAt: "2026-08-24T00:00:00Z",
+                createdAt: viewer.createdAt,
+                updatedAt: viewer.updatedAt,
+                user: viewer.user,
+                availableActions: viewer.availableActions
+            )
+        )
+        XCTAssertTrue(
+            OwnershipTransferCandidateResolver.resolve(
+                club: inactiveViewer,
+                memberships: [target]
+            ).isEmpty
+        )
+    }
+
+    func testOwnershipTransferRefreshRetainsThenReplacesCandidatesAndClearsVanishedSelection() async {
+        let viewer = makeOwnershipMembership(id: contractFixtureUUID(101), role: "owner")
+        let target = makeOwnershipMembership(id: contractFixtureUUID(102))
+        let club = makeTestClub(viewerMembership: viewer)
+        let policy = OwnershipTransferPolicy(
+            maxOpenOwnedClubs: 3,
+            openOwnedClubs: 1,
+            openOwnedClubsAfterTransfer: 0
+        )
+        let coordinator = ClubOwnershipTransferCoordinator(
+            club: club,
+            memberships: [target],
+            preview: { _, candidateID in
+                OwnershipTransferPreview(
+                    candidateMembershipID: candidateID,
+                    eligible: true,
+                    rejectionReason: nil,
+                    policy: policy
+                )
+            }
+        )
+
+        let didSelect = await coordinator.select(candidateID: target.id)
+        XCTAssertTrue(didSelect)
+        XCTAssertTrue(coordinator.canConfirm)
+
+        coordinator.updateSnapshot(club: club, memberships: [], isRefreshing: true)
+        XCTAssertEqual(coordinator.candidates.map(\.id), [target.id])
+        XCTAssertFalse(coordinator.canSelectCandidates)
+
+        let removed = makeOwnershipMembership(id: target.id, availableActions: [])
+        coordinator.updateSnapshot(club: club, memberships: [removed], isRefreshing: false)
+        XCTAssertTrue(coordinator.candidates.isEmpty)
+        XCTAssertNil(coordinator.selectedCandidate)
+        XCTAssertEqual(coordinator.state, .selecting)
+    }
+
+    func testOwnershipTransferLatePreviewACannotReplaceSelectedPreviewB() async {
+        let viewer = makeOwnershipMembership(id: contractFixtureUUID(103), role: "owner")
+        let candidateA = makeOwnershipMembership(id: contractFixtureUUID(104))
+        let candidateB = makeOwnershipMembership(id: contractFixtureUUID(105))
+        let club = makeTestClub(viewerMembership: viewer)
+        let policy = OwnershipTransferPolicy(
+            maxOpenOwnedClubs: 3,
+            openOwnedClubs: 1,
+            openOwnedClubsAfterTransfer: 0
+        )
+        let gate = OwnershipTransferPreviewGate()
+        let coordinator = ClubOwnershipTransferCoordinator(
+            club: club,
+            memberships: [candidateA, candidateB],
+            preview: { _, candidateID in
+                await gate.wait(for: candidateID)
+            }
+        )
+
+        let taskA = Task { await coordinator.select(candidateID: candidateA.id) }
+        await gate.waitUntilStarted(candidateA.id)
+        let taskB = Task { await coordinator.select(candidateID: candidateB.id) }
+        await gate.waitUntilStarted(candidateB.id)
+
+        await gate.resolve(
+            candidateB.id,
+            OwnershipTransferPreview(
+                candidateMembershipID: candidateB.id,
+                eligible: true,
+                rejectionReason: nil,
+                policy: policy
+            )
+        )
+        _ = await taskB.value
+
+        await gate.resolve(
+            candidateA.id,
+            OwnershipTransferPreview(
+                candidateMembershipID: candidateA.id,
+                eligible: true,
+                rejectionReason: nil,
+                policy: policy
+            )
+        )
+        _ = await taskA.value
+
+        guard case let .eligible(candidate, _) = coordinator.state else {
+            return XCTFail("candidate B should remain the applied preview")
+        }
+        XCTAssertEqual(candidate.id, candidateB.id)
+    }
+
+    func testOwnershipTransferIneligibleNilAndUnknownReasonsNeverEnableConfirm() async {
+        let viewer = makeOwnershipMembership(id: contractFixtureUUID(106), role: "owner")
+        let target = makeOwnershipMembership(id: contractFixtureUUID(107))
+        let club = makeTestClub(viewerMembership: viewer)
+        let policy = OwnershipTransferPolicy(
+            maxOpenOwnedClubs: 3,
+            openOwnedClubs: 1,
+            openOwnedClubsAfterTransfer: 0
+        )
+        let coordinator = ClubOwnershipTransferCoordinator(
+            club: club,
+            memberships: [target],
+            preview: { _, candidateID in
+                OwnershipTransferPreview(
+                    candidateMembershipID: candidateID,
+                    eligible: false,
+                    rejectionReason: nil,
+                    policy: policy
+                )
+            }
+        )
+
+        let didSelect = await coordinator.select(candidateID: target.id)
+        XCTAssertTrue(didSelect)
+        guard case let .ineligible(candidate, reason, returnedPolicy) = coordinator.state else {
+            return XCTFail("false eligibility must stay ineligible")
+        }
+        XCTAssertEqual(candidate.id, target.id)
+        XCTAssertNil(reason)
+        XCTAssertEqual(returnedPolicy, policy)
+        XCTAssertFalse(coordinator.canConfirm)
+
+        let unknownCoordinator = ClubOwnershipTransferCoordinator(
+            club: club,
+            memberships: [target],
+            preview: { _, candidateID in
+                OwnershipTransferPreview(
+                    candidateMembershipID: candidateID,
+                    eligible: false,
+                    rejectionReason: .unknown("NEW_SERVER_REASON"),
+                    policy: policy
+                )
+            }
+        )
+
+        let didSelectUnknown = await unknownCoordinator.select(candidateID: target.id)
+        XCTAssertTrue(didSelectUnknown)
+        guard case let .ineligible(_, reason, _) = unknownCoordinator.state else {
+            return XCTFail("unknown rejection should remain an ineligible preview")
+        }
+        XCTAssertEqual(reason, .unknown("NEW_SERVER_REASON"))
+        XCTAssertFalse(unknownCoordinator.canConfirm)
+    }
+
+    func testOwnershipTransferPreviewCandidateMismatchNeverBecomesEligible() async {
+        let viewer = makeOwnershipMembership(id: contractFixtureUUID(110), role: "owner")
+        let target = makeOwnershipMembership(id: contractFixtureUUID(111))
+        let club = makeTestClub(viewerMembership: viewer)
+        let policy = OwnershipTransferPolicy(
+            maxOpenOwnedClubs: 3,
+            openOwnedClubs: 1,
+            openOwnedClubsAfterTransfer: 0
+        )
+        let mismatchCoordinator = ClubOwnershipTransferCoordinator(
+            club: club,
+            memberships: [target],
+            preview: { _, _ in
+                OwnershipTransferPreview(
+                    candidateMembershipID: "different-candidate",
+                    eligible: true,
+                    rejectionReason: nil,
+                    policy: policy
+                )
+            }
+        )
+
+        let didSelectMismatch = await mismatchCoordinator.select(candidateID: target.id)
+        XCTAssertFalse(didSelectMismatch)
+        XCTAssertEqual(mismatchCoordinator.state, .selecting)
+        XCTAssertFalse(mismatchCoordinator.canConfirm)
+    }
+
+    func testOwnershipTransferCreatesMutationIDOnlyAtConfirmAndIgnoresDuplicateConfirm() async {
+        let viewer = makeOwnershipMembership(id: contractFixtureUUID(120), role: "owner")
+        let candidate = makeOwnershipMembership(id: contractFixtureUUID(121))
+        let initialClub = makeTestClub(viewerMembership: viewer, availableActions: [.close])
+        let returnedPrevious = makeOwnershipMembership(
+            id: viewer.id,
+            role: "member",
+            availableActions: [.leaveClub]
+        )
+        let returnedNew = makeOwnershipMembership(
+            id: candidate.id,
+            role: "owner",
+            availableActions: [.leaveClub]
+        )
+        let returnedClub = makeTestClub(
+            viewerMembership: returnedPrevious,
+            availableActions: [.reopen]
+        )
+        let result = OwnershipTransferResult(
+            club: returnedClub,
+            previousOwnerMembership: returnedPrevious,
+            newOwnerMembership: returnedNew
+        )
+        let authoritative = makeOwnershipSnapshot(
+            club: returnedClub,
+            memberships: [returnedPrevious, returnedNew]
+        )
+        var idCalls = 0
+        var commitCalls = 0
+        var postedIDs: [String] = []
+        let coordinator = ClubOwnershipTransferCoordinator(
+            snapshot: makeOwnershipSnapshot(
+                club: initialClub,
+                memberships: [viewer, candidate]
+            ),
+            preview: { _, candidateID in
+                self.makeOwnershipPreview(candidateID: candidateID)
+            },
+            commit: { _, _, mutationID in
+                commitCalls += 1
+                postedIDs.append(mutationID)
+                return result
+            },
+            fullRefresh: {
+                authoritative
+            },
+            idProvider: {
+                idCalls += 1
+                return "mutation-120"
+            }
+        )
+
+        let didSelect = await coordinator.select(candidateID: candidate.id)
+        XCTAssertTrue(didSelect)
+        XCTAssertTrue(coordinator.requestConfirmation())
+        XCTAssertEqual(idCalls, 0)
+        XCTAssertNil(coordinator.pendingMutationID)
+
+        let didConfirm = await coordinator.confirm()
+        XCTAssertTrue(didConfirm)
+        XCTAssertEqual(idCalls, 1)
+        XCTAssertEqual(commitCalls, 1)
+        XCTAssertEqual(postedIDs, ["mutation-120"])
+        XCTAssertEqual(coordinator.state, .succeeded)
+        let duplicateConfirm = await coordinator.confirm()
+        XCTAssertFalse(duplicateConfirm)
+        XCTAssertEqual(commitCalls, 1)
+    }
+
+    func testOwnershipTransferConnectivityRetryReusesMutationAndBlocksSelection() async {
+        let viewer = makeOwnershipMembership(id: contractFixtureUUID(122), role: "owner")
+        let candidate = makeOwnershipMembership(id: contractFixtureUUID(123))
+        let initialClub = makeTestClub(viewerMembership: viewer)
+        let returnedPrevious = makeOwnershipMembership(id: viewer.id, role: "member")
+        let returnedNew = makeOwnershipMembership(id: candidate.id, role: "owner")
+        let returnedClub = makeTestClub(viewerMembership: returnedPrevious)
+        let result = OwnershipTransferResult(
+            club: returnedClub,
+            previousOwnerMembership: returnedPrevious,
+            newOwnerMembership: returnedNew
+        )
+        let authoritative = makeOwnershipSnapshot(
+            club: returnedClub,
+            memberships: [returnedPrevious, returnedNew]
+        )
+        var attempts = 0
+        var postedCandidates: [String] = []
+        var postedIDs: [String] = []
+        var idCalls = 0
+        let coordinator = ClubOwnershipTransferCoordinator(
+            snapshot: makeOwnershipSnapshot(
+                club: initialClub,
+                memberships: [viewer, candidate]
+            ),
+            preview: { _, candidateID in
+                self.makeOwnershipPreview(candidateID: candidateID)
+            },
+            commit: { _, candidateID, mutationID in
+                attempts += 1
+                postedCandidates.append(candidateID)
+                postedIDs.append(mutationID)
+                if attempts == 1 { throw URLError(.timedOut) }
+                return result
+            },
+            fullRefresh: {
+                authoritative
+            },
+            idProvider: {
+                idCalls += 1
+                return "mutation-122"
+            }
+        )
+
+        let didSelect = await coordinator.select(candidateID: candidate.id)
+        XCTAssertTrue(didSelect)
+        XCTAssertTrue(coordinator.requestConfirmation())
+        let didConfirm = await coordinator.confirm()
+        XCTAssertFalse(didConfirm)
+        XCTAssertEqual(coordinator.failure, .connectivity)
+        XCTAssertEqual(coordinator.retryTarget, .mutation)
+        XCTAssertFalse(coordinator.canSelectCandidates)
+        XCTAssertFalse(coordinator.canDismiss)
+        let duplicateSelection = await coordinator.select(candidateID: candidate.id)
+        XCTAssertFalse(duplicateSelection)
+
+        let didRetry = await coordinator.retry()
+        XCTAssertTrue(didRetry)
+        XCTAssertEqual(idCalls, 1)
+        XCTAssertEqual(postedCandidates, [candidate.id, candidate.id])
+        XCTAssertEqual(postedIDs, ["mutation-122", "mutation-122"])
+        XCTAssertEqual(coordinator.state, .succeeded)
+    }
+
+    func testOwnershipTransferValidCommitOrdersAtomicAcceptedRefreshAndPreservesActions() async {
+        let viewer = makeOwnershipMembership(id: contractFixtureUUID(124), role: "owner")
+        let candidate = makeOwnershipMembership(id: contractFixtureUUID(125))
+        let initialClub = makeTestClub(viewerMembership: viewer, availableActions: [.close])
+        let returnedPrevious = makeOwnershipMembership(
+            id: viewer.id,
+            role: "member",
+            availableActions: [.leaveClub]
+        )
+        let returnedNew = makeOwnershipMembership(
+            id: candidate.id,
+            role: "owner",
+            availableActions: [.transferOwnership]
+        )
+        let returnedClub = makeTestClub(
+            viewerMembership: returnedPrevious,
+            availableActions: [.reopen]
+        )
+        let result = OwnershipTransferResult(
+            club: returnedClub,
+            previousOwnerMembership: returnedPrevious,
+            newOwnerMembership: returnedNew
+        )
+        let refreshedPrevious = makeOwnershipMembership(
+            id: viewer.id,
+            role: "member",
+            availableActions: [.leaveClub, .remove]
+        )
+        let refreshedNew = makeOwnershipMembership(
+            id: candidate.id,
+            role: "owner",
+            availableActions: [.transferOwnership, .leaveClub]
+        )
+        let refreshedClub = makeTestClub(
+            viewerMembership: refreshedPrevious,
+            availableActions: [.edit]
+        )
+        let authoritative = makeOwnershipSnapshot(
+            club: refreshedClub,
+            memberships: [refreshedPrevious, refreshedNew]
+        )
+        var events: [String] = []
+        var installed: [ClubSnapshot] = []
+        let coordinator = ClubOwnershipTransferCoordinator(
+            snapshot: makeOwnershipSnapshot(
+                club: initialClub,
+                memberships: [viewer, candidate]
+            ),
+            preview: { _, candidateID in
+                self.makeOwnershipPreview(candidateID: candidateID)
+            },
+            commit: { _, _, _ in
+                events.append("POST")
+                return result
+            },
+            fullRefresh: {
+                events.append("GET")
+                return authoritative
+            },
+            atomicInstall: { snapshot in
+                events.append(installed.isEmpty ? "atomic-returned" : "atomic-refreshed")
+                installed.append(snapshot)
+            },
+            acceptedCommit: {
+                events.append("accepted")
+            },
+            dismissFlow: {
+                events.append("dismiss")
+            },
+            announce: {
+                events.append("announce")
+            },
+            idProvider: { "mutation-124" }
+        )
+
+        let didSelect = await coordinator.select(candidateID: candidate.id)
+        XCTAssertTrue(didSelect)
+        XCTAssertTrue(coordinator.requestConfirmation())
+        let didConfirm = await coordinator.confirm()
+        XCTAssertTrue(didConfirm)
+        XCTAssertEqual(
+            events,
+            ["POST", "atomic-returned", "accepted", "GET", "atomic-refreshed", "dismiss", "announce"]
+        )
+        XCTAssertEqual(installed.count, 2)
+        XCTAssertEqual(installed[0].club.availableActions, returnedClub.availableActions)
+        XCTAssertEqual(installed[0].memberships[0].availableActions, returnedPrevious.availableActions)
+        XCTAssertEqual(installed[0].memberships[1].availableActions, returnedNew.availableActions)
+        XCTAssertEqual(installed[1].club.availableActions, refreshedClub.availableActions)
+        XCTAssertEqual(installed[1].memberships[0].availableActions, refreshedPrevious.availableActions)
+        XCTAssertEqual(installed[1].memberships[1].availableActions, refreshedNew.availableActions)
+    }
+
+    func testOwnershipTransferInvalidReturnedResultNeverInstallsItAndRefreshesWithoutAnnouncement() async {
+        let viewer = makeOwnershipMembership(id: contractFixtureUUID(126), role: "owner")
+        let candidate = makeOwnershipMembership(id: contractFixtureUUID(127))
+        let initialClub = makeTestClub(viewerMembership: viewer)
+        let returnedPrevious = makeOwnershipMembership(id: viewer.id, role: "member")
+        let returnedNew = makeOwnershipMembership(id: candidate.id, role: "owner")
+        let returnedClub = makeTestClub(viewerMembership: returnedPrevious, availableActions: [.close])
+        let authoritative = makeOwnershipSnapshot(
+            club: makeTestClub(viewerMembership: returnedPrevious, availableActions: [.reopen]),
+            memberships: [returnedPrevious, returnedNew]
+        )
+        let wrongPrevious = makeOwnershipMembership(
+            id: contractFixtureUUID(128),
+            role: "member"
+        )
+        let invalidResults = [
+            OwnershipTransferResult(
+                club: returnedClub,
+                previousOwnerMembership: wrongPrevious,
+                newOwnerMembership: returnedNew
+            ),
+            OwnershipTransferResult(
+                club: returnedClub,
+                previousOwnerMembership: makeOwnershipMembership(id: viewer.id, role: "owner"),
+                newOwnerMembership: returnedNew
+            )
+        ]
+
+        for invalidResult in invalidResults {
+            var installs: [ClubSnapshot] = []
+            var postCount = 0
+            var refreshCount = 0
+            var acceptedCount = 0
+            var dismissCount = 0
+            var announceCount = 0
+            let coordinator = ClubOwnershipTransferCoordinator(
+                snapshot: makeOwnershipSnapshot(
+                    club: initialClub,
+                    memberships: [viewer, candidate]
+                ),
+                preview: { _, candidateID in
+                    self.makeOwnershipPreview(candidateID: candidateID)
+                },
+                commit: { _, _, _ in
+                    postCount += 1
+                    return invalidResult
+                },
+                fullRefresh: {
+                    refreshCount += 1
+                    return authoritative
+                },
+                atomicInstall: { installs.append($0) },
+                acceptedCommit: { acceptedCount += 1 },
+                dismissFlow: { dismissCount += 1 },
+                announce: { announceCount += 1 },
+                idProvider: { "mutation-invalid" }
+            )
+
+            let didSelectInvalid = await coordinator.select(candidateID: candidate.id)
+            XCTAssertTrue(didSelectInvalid)
+            XCTAssertTrue(coordinator.requestConfirmation())
+            let didConfirmInvalid = await coordinator.confirm()
+            XCTAssertFalse(didConfirmInvalid)
+            XCTAssertEqual(postCount, 1)
+            XCTAssertEqual(refreshCount, 1)
+            XCTAssertEqual(installs.count, 1)
+            XCTAssertEqual(installs.first?.club.availableActions, authoritative.club.availableActions)
+            XCTAssertEqual(acceptedCount, 0)
+            XCTAssertEqual(dismissCount, 0)
+            XCTAssertEqual(announceCount, 0)
+        }
+    }
+
+    func testOwnershipTransferRefreshFailureRetriesOnlyGETAfterReturnedInstall() async {
+        let viewer = makeOwnershipMembership(id: contractFixtureUUID(129), role: "owner")
+        let candidate = makeOwnershipMembership(id: contractFixtureUUID(130))
+        let initialClub = makeTestClub(viewerMembership: viewer)
+        let returnedPrevious = makeOwnershipMembership(id: viewer.id, role: "member")
+        let returnedNew = makeOwnershipMembership(id: candidate.id, role: "owner")
+        let returnedClub = makeTestClub(viewerMembership: returnedPrevious)
+        let result = OwnershipTransferResult(
+            club: returnedClub,
+            previousOwnerMembership: returnedPrevious,
+            newOwnerMembership: returnedNew
+        )
+        let authoritative = makeOwnershipSnapshot(
+            club: makeTestClub(viewerMembership: returnedPrevious, availableActions: [.edit]),
+            memberships: [returnedPrevious, returnedNew]
+        )
+        var postCount = 0
+        var refreshCount = 0
+        var installs: [ClubSnapshot] = []
+        var dismissCount = 0
+        var announceCount = 0
+        let coordinator = ClubOwnershipTransferCoordinator(
+            snapshot: makeOwnershipSnapshot(
+                club: initialClub,
+                memberships: [viewer, candidate]
+            ),
+            preview: { _, candidateID in
+                self.makeOwnershipPreview(candidateID: candidateID)
+            },
+            commit: { _, _, _ in
+                postCount += 1
+                return result
+            },
+            fullRefresh: {
+                refreshCount += 1
+                if refreshCount == 1 { throw URLError(.timedOut) }
+                return authoritative
+            },
+            atomicInstall: { installs.append($0) },
+            dismissFlow: { dismissCount += 1 },
+            announce: { announceCount += 1 },
+            idProvider: { "mutation-129" }
+        )
+
+        let didSelectRefresh = await coordinator.select(candidateID: candidate.id)
+        XCTAssertTrue(didSelectRefresh)
+        XCTAssertTrue(coordinator.requestConfirmation())
+        let didConfirmRefresh = await coordinator.confirm()
+        XCTAssertFalse(didConfirmRefresh)
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(refreshCount, 1)
+        XCTAssertEqual(installs.count, 1)
+        XCTAssertEqual(coordinator.retryTarget, .fullRefresh)
+
+        let didRetryRefresh = await coordinator.retry()
+        XCTAssertTrue(didRetryRefresh)
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(refreshCount, 2)
+        XCTAssertEqual(installs.count, 2)
+        XCTAssertEqual(dismissCount, 1)
+        XCTAssertEqual(announceCount, 1)
+    }
+
+    func testOwnershipTransferSemanticFamiliesRefreshWithoutRepostAndRequireFreshPreview() async {
+        let clearSelectionCodes = ["MEMBERSHIP_NOT_FOUND", "MEMBERSHIP_NOT_ACTIVE"]
+        let freshPreviewCodes = [
+            "USER_CLUB_LIMIT_REACHED",
+            "MEMBERSHIP_ROLE_CONFLICT",
+            "OWNERSHIP_TRANSFER_REQUIRED",
+            "CLUB_OWNERSHIP_TRANSFER_REQUIRED",
+            "CLUB_CLOSED",
+            "NEW_SERVER_CODE"
+        ]
+
+        for (offset, code) in (clearSelectionCodes + freshPreviewCodes).enumerated() {
+            let viewer = makeOwnershipMembership(
+                id: contractFixtureUUID(140 + offset),
+                role: "owner"
+            )
+            let candidate = makeOwnershipMembership(id: contractFixtureUUID(180 + offset))
+            let initialClub = makeTestClub(viewerMembership: viewer)
+            let authoritative = makeOwnershipSnapshot(
+                club: initialClub,
+                memberships: [viewer, candidate]
+            )
+            var previewCount = 0
+            var postCount = 0
+            var refreshCount = 0
+            var idCount = 0
+            let coordinator = ClubOwnershipTransferCoordinator(
+                snapshot: makeOwnershipSnapshot(
+                    club: initialClub,
+                    memberships: [viewer, candidate]
+                ),
+                preview: { _, candidateID in
+                    previewCount += 1
+                    return self.makeOwnershipPreview(candidateID: candidateID)
+                },
+                commit: { _, _, _ in
+                    postCount += 1
+                    throw APIClientError.http(
+                        status: 422,
+                        code: APIErrorCode(rawValue: code),
+                        message: code
+                    )
+                },
+                fullRefresh: {
+                    refreshCount += 1
+                    return authoritative
+                },
+                idProvider: {
+                    idCount += 1
+                    return "mutation-(code)"
+                }
+            )
+
+            let didSelect = await coordinator.select(candidateID: candidate.id)
+            XCTAssertTrue(didSelect)
+            XCTAssertTrue(coordinator.requestConfirmation())
+            let didCommit = await coordinator.confirm()
+            XCTAssertFalse(didCommit)
+            XCTAssertEqual(previewCount, 1, code)
+            XCTAssertEqual(postCount, 1, code)
+            XCTAssertEqual(refreshCount, 1, code)
+            XCTAssertEqual(idCount, 1, code)
+            XCTAssertNil(coordinator.selectedCandidate, code)
+
+            if clearSelectionCodes.contains(code) {
+                XCTAssertEqual(coordinator.state, .selecting, code)
+                XCTAssertEqual(coordinator.retryTarget, .none, code)
+                let retried = await coordinator.retry()
+                XCTAssertFalse(retried, code)
+                XCTAssertEqual(previewCount, 1, code)
+            } else {
+                XCTAssertEqual(coordinator.retryTarget, .freshPreview, code)
+                let retried = await coordinator.retry()
+                XCTAssertTrue(retried, code)
+                XCTAssertEqual(previewCount, 2, code)
+                XCTAssertEqual(postCount, 1, code)
+                XCTAssertEqual(idCount, 1, code)
+            }
+        }
+    }
+
+    func testOwnershipTransferSemanticRecoveryClearsSelectionWhenActionDisappears() async {
+        let viewer = makeOwnershipMembership(id: contractFixtureUUID(198), role: "owner")
+        let candidate = makeOwnershipMembership(id: contractFixtureUUID(199))
+        let authoritativeCandidate = makeOwnershipMembership(
+            id: candidate.id,
+            availableActions: []
+        )
+        let snapshot = makeOwnershipSnapshot(
+            club: makeTestClub(viewerMembership: viewer),
+            memberships: [viewer, authoritativeCandidate]
+        )
+        var postCount = 0
+        var refreshCount = 0
+        let coordinator = ClubOwnershipTransferCoordinator(
+            snapshot: makeOwnershipSnapshot(
+                club: makeTestClub(viewerMembership: viewer),
+                memberships: [viewer, candidate]
+            ),
+            preview: { _, candidateID in
+                self.makeOwnershipPreview(candidateID: candidateID)
+            },
+            commit: { _, _, _ in
+                postCount += 1
+                throw APIClientError.http(
+                    status: 409,
+                    code: APIErrorCode(rawValue: "MEMBERSHIP_ROLE_CONFLICT"),
+                    message: "role changed"
+                )
+            },
+            fullRefresh: {
+                refreshCount += 1
+                return snapshot
+            },
+            idProvider: { "mutation-action-removed" }
+        )
+
+        let didSelect = await coordinator.select(candidateID: candidate.id)
+        XCTAssertTrue(didSelect)
+        XCTAssertTrue(coordinator.requestConfirmation())
+        let didConfirm = await coordinator.confirm()
+        XCTAssertFalse(didConfirm)
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(refreshCount, 1)
+        XCTAssertEqual(coordinator.state, .selecting)
+        XCTAssertEqual(coordinator.retryTarget, .none)
+        XCTAssertNil(coordinator.selectedCandidate)
+        let didRetry = await coordinator.retry()
+        XCTAssertFalse(didRetry)
+        XCTAssertEqual(postCount, 1)
+
+    }
+
+    func testOwnershipTransferForbiddenDismissesWhenAuthoritativeViewerLosesOwnership() async {
+        let viewer = makeOwnershipMembership(id: contractFixtureUUID(200), role: "owner")
+        let candidate = makeOwnershipMembership(id: contractFixtureUUID(201))
+        let initialClub = makeTestClub(viewerMembership: viewer)
+        let refreshedViewer = makeOwnershipMembership(id: viewer.id, role: "member")
+        let refreshedCandidate = makeOwnershipMembership(
+            id: candidate.id,
+            role: "owner",
+            availableActions: [.leaveClub]
+        )
+        let authoritative = makeOwnershipSnapshot(
+            club: makeTestClub(viewerMembership: refreshedViewer),
+            memberships: [refreshedViewer, refreshedCandidate]
+        )
+        var postCount = 0
+        var refreshCount = 0
+        var dismissCount = 0
+        let coordinator = ClubOwnershipTransferCoordinator(
+            snapshot: makeOwnershipSnapshot(
+                club: initialClub,
+                memberships: [viewer, candidate]
+            ),
+            preview: { _, candidateID in
+                self.makeOwnershipPreview(candidateID: candidateID)
+            },
+            commit: { _, _, _ in
+                postCount += 1
+                throw APIClientError.http(
+                    status: 403,
+                    code: APIErrorCode(rawValue: "FORBIDDEN"),
+                    message: "forbidden"
+                )
+            },
+            fullRefresh: {
+                refreshCount += 1
+                return authoritative
+            },
+            dismissFlow: {
+                dismissCount += 1
+            },
+            idProvider: { "mutation-forbidden" }
+        )
+
+        let didSelectForbidden = await coordinator.select(candidateID: candidate.id)
+        XCTAssertTrue(didSelectForbidden)
+        XCTAssertTrue(coordinator.requestConfirmation())
+        let didConfirmForbidden = await coordinator.confirm()
+        XCTAssertFalse(didConfirmForbidden)
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(refreshCount, 1)
+        XCTAssertEqual(dismissCount, 1)
+        XCTAssertEqual(coordinator.state, .dismissed)
+        XCTAssertNil(coordinator.selectedCandidate)
+        let didRetryForbidden = await coordinator.retry()
+        XCTAssertFalse(didRetryForbidden)
+    }
+
+    func testOwnershipTransferForbiddenWithAuthorityRemainingRequiresFreshPreview() async {
+        let viewer = makeOwnershipMembership(id: contractFixtureUUID(202), role: "owner")
+        let candidate = makeOwnershipMembership(id: contractFixtureUUID(203))
+        let club = makeTestClub(viewerMembership: viewer)
+        let removedCandidate = makeOwnershipMembership(
+            id: candidate.id,
+            availableActions: []
+        )
+        let authoritative = makeOwnershipSnapshot(
+            club: club,
+            memberships: [viewer, removedCandidate]
+        )
+        var dismissCount = 0
+        var refreshCount = 0
+        let coordinator = ClubOwnershipTransferCoordinator(
+            snapshot: makeOwnershipSnapshot(
+                club: club,
+                memberships: [viewer, candidate]
+            ),
+            preview: { _, candidateID in
+                self.makeOwnershipPreview(candidateID: candidateID)
+            },
+            commit: { _, _, _ in
+                throw APIClientError.http(
+                    status: 403,
+                    code: APIErrorCode(rawValue: "FORBIDDEN"),
+                    message: "forbidden"
+                )
+            },
+            fullRefresh: {
+                refreshCount += 1
+                return authoritative
+            },
+            dismissFlow: {
+                dismissCount += 1
+            },
+            idProvider: { "mutation-forbidden-owner" }
+        )
+
+        let didSelectForbiddenOwner = await coordinator.select(candidateID: candidate.id)
+        XCTAssertTrue(didSelectForbiddenOwner)
+        XCTAssertTrue(coordinator.requestConfirmation())
+        let didConfirmForbiddenOwner = await coordinator.confirm()
+        XCTAssertFalse(didConfirmForbiddenOwner)
+        XCTAssertEqual(refreshCount, 1)
+        XCTAssertEqual(dismissCount, 0)
+        XCTAssertEqual(coordinator.state, .selecting)
+        XCTAssertEqual(coordinator.retryTarget, .none)
+        XCTAssertNil(coordinator.selectedCandidate)
+    }
+
+    func testOwnershipTransferIdempotencyKeyReusedStaysTerminalUntilAuthoritativeRefresh() async {
+        let viewer = makeOwnershipMembership(id: contractFixtureUUID(204), role: "owner")
+        let candidate = makeOwnershipMembership(id: contractFixtureUUID(205))
+        let snapshot = makeOwnershipSnapshot(
+            club: makeTestClub(viewerMembership: viewer),
+            memberships: [viewer, candidate]
+        )
+        var postCount = 0
+        var refreshCount = 0
+        var idCount = 0
+        let coordinator = ClubOwnershipTransferCoordinator(
+            snapshot: snapshot,
+            preview: { _, candidateID in
+                self.makeOwnershipPreview(candidateID: candidateID)
+            },
+            commit: { _, _, _ in
+                postCount += 1
+                throw APIClientError.http(
+                    status: 409,
+                    code: APIErrorCode(rawValue: "IDEMPOTENCY_KEY_REUSED"),
+                    message: "same key"
+                )
+            },
+            fullRefresh: {
+                refreshCount += 1
+                return snapshot
+            },
+            idProvider: {
+                idCount += 1
+                return "mutation-reused"
+            }
+        )
+
+        let didSelectIdempotency = await coordinator.select(candidateID: candidate.id)
+        XCTAssertTrue(didSelectIdempotency)
+        XCTAssertTrue(coordinator.requestConfirmation())
+        let didConfirmIdempotency = await coordinator.confirm()
+        XCTAssertFalse(didConfirmIdempotency)
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(refreshCount, 0)
+        XCTAssertEqual(idCount, 1)
+        XCTAssertEqual(coordinator.failure, .semantic(code: "IDEMPOTENCY_KEY_REUSED"))
+        XCTAssertEqual(coordinator.retryTarget, .none)
+        let didRetryIdempotency = await coordinator.retry()
+        XCTAssertFalse(didRetryIdempotency)
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(idCount, 1)
+
+        let repeatedSelection = await coordinator.select(candidateID: candidate.id)
+        XCTAssertFalse(repeatedSelection)
+        let didRefreshIdempotency = await coordinator.refresh()
+        XCTAssertTrue(didRefreshIdempotency)
+        XCTAssertEqual(refreshCount, 1)
+
+        let selectedAfterRefresh = await coordinator.select(candidateID: candidate.id)
+        XCTAssertTrue(selectedAfterRefresh)
+        XCTAssertTrue(coordinator.requestConfirmation())
+        let didConfirmAfterRefresh = await coordinator.confirm()
+        XCTAssertFalse(didConfirmAfterRefresh)
+        XCTAssertEqual(postCount, 2)
+        XCTAssertEqual(idCount, 2)
+    }
+
+    func testOwnershipTransferSemanticRecoveryRefreshFailureRetriesOnlyGET() async {
+        let viewer = makeOwnershipMembership(id: contractFixtureUUID(206), role: "owner")
+        let candidate = makeOwnershipMembership(id: contractFixtureUUID(207))
+        let snapshot = makeOwnershipSnapshot(
+            club: makeTestClub(viewerMembership: viewer),
+            memberships: [viewer, candidate]
+        )
+        var postCount = 0
+        var refreshCount = 0
+        let coordinator = ClubOwnershipTransferCoordinator(
+            snapshot: snapshot,
+            preview: { _, candidateID in
+                self.makeOwnershipPreview(candidateID: candidateID)
+            },
+            commit: { _, _, _ in
+                postCount += 1
+                throw APIClientError.http(
+                    status: 422,
+                    code: APIErrorCode(rawValue: "USER_CLUB_LIMIT_REACHED"),
+                    message: "limit"
+                )
+            },
+            fullRefresh: {
+                refreshCount += 1
+                if refreshCount == 1 { throw URLError(.timedOut) }
+                return snapshot
+            },
+            idProvider: { "mutation-recovery" }
+        )
+
+        let didSelectRecovery = await coordinator.select(candidateID: candidate.id)
+        XCTAssertTrue(didSelectRecovery)
+        XCTAssertTrue(coordinator.requestConfirmation())
+        let didConfirmRecovery = await coordinator.confirm()
+        XCTAssertFalse(didConfirmRecovery)
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(refreshCount, 1)
+        XCTAssertEqual(coordinator.retryTarget, .fullRefresh)
+
+        let didRetryRecovery = await coordinator.retry()
+        XCTAssertFalse(didRetryRecovery)
+        XCTAssertEqual(postCount, 1)
+        XCTAssertEqual(refreshCount, 2)
+        XCTAssertEqual(coordinator.retryTarget, .freshPreview)
+    }
+
+    func testOwnershipTransferCapabilityRendersTransferOnlyMenuFromServerCandidates() {
+        let viewer = makeOwnershipMembership(id: contractFixtureUUID(300), role: "owner")
+        let target = makeOwnershipMembership(
+            id: contractFixtureUUID(301),
+            role: "admin",
+            state: "blocked",
+            availableActions: [.transferOwnership]
+        )
+        let club = makeTestClub(viewerMembership: viewer, availableActions: [])
+
+        let capability = ClubDetailSurfaceCapabilities.resolve(
+            club: club,
+            memberships: [viewer, target]
+        )
+
+        XCTAssertTrue(capability.canTransferOwnership)
+        XCTAssertTrue(capability.hasRenderableMenuAction)
+
+        let refreshing = ClubDetailSurfaceCapabilities.resolve(
+            club: club,
+            memberships: [viewer, target],
+            isRefreshing: true
+        )
+        XCTAssertTrue(refreshing.canTransferOwnership)
+        XCTAssertTrue(refreshing.hasRenderableMenuAction)
+    }
+
+    func testOwnershipTransferCapabilityFailsClosedForNonOwnerOrMissingTarget() {
+        let memberViewer = makeOwnershipMembership(id: contractFixtureUUID(302), role: "member")
+        let target = makeOwnershipMembership(id: contractFixtureUUID(303))
+        let nonOwner = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(viewerMembership: memberViewer),
+            memberships: [memberViewer, target]
+        )
+        XCTAssertFalse(nonOwner.canTransferOwnership)
+        XCTAssertFalse(nonOwner.hasRenderableMenuAction)
+
+        let owner = makeOwnershipMembership(id: contractFixtureUUID(304), role: "owner")
+        let noTarget = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(viewerMembership: owner),
+            memberships: [owner]
+        )
+        XCTAssertFalse(noTarget.canTransferOwnership)
+    }
+
+    func testOwnershipTransferAuthoritativeRefreshDisablesSelectionAndDismissal() async {
+        let viewer = makeOwnershipMembership(id: contractFixtureUUID(305), role: "owner")
+        let target = makeOwnershipMembership(id: contractFixtureUUID(306))
+        let snapshot = makeOwnershipSnapshot(
+            club: makeTestClub(viewerMembership: viewer),
+            memberships: [viewer, target]
+        )
+        let getStarted = expectation(description: "authoritative GET started")
+        let releaseGET = expectation(description: "authoritative GET released")
+        let coordinator = ClubOwnershipTransferCoordinator(
+            snapshot: snapshot,
+            preview: { _, candidateID in
+                self.makeOwnershipPreview(candidateID: candidateID)
+            },
+            fullRefresh: {
+                getStarted.fulfill()
+                await self.fulfillment(of: [releaseGET], timeout: 1)
+                return snapshot
+            }
+        )
+
+        let refreshTask = Task { await coordinator.refresh() }
+        await fulfillment(of: [getStarted], timeout: 1)
+        XCTAssertFalse(coordinator.canSelectCandidates)
+        XCTAssertFalse(coordinator.canDismiss)
+        let selectedDuringRefresh = await coordinator.select(candidateID: target.id)
+        XCTAssertFalse(selectedDuringRefresh)
+        XCTAssertFalse(coordinator.dismiss())
+
+        releaseGET.fulfill()
+        let didRefresh = await refreshTask.value
+        XCTAssertTrue(didRefresh)
+        XCTAssertTrue(coordinator.canSelectCandidates)
+        XCTAssertTrue(coordinator.canDismiss)
+    }
+
+    func testOwnershipTransferCopyMapsEnglishPortugueseReasonsAndPolicyNumbers() {
+        let english = BookclubCopy(language: .englishUS)
+        let portuguese = BookclubCopy(language: .portugueseBR)
+
+        let englishPolicy = english.clubTransferPolicy(current: 2, after: 3, max: 5)
+        let portuguesePolicy = portuguese.clubTransferPolicy(current: 2, after: 3, max: 5)
+        XCTAssertTrue(englishPolicy.contains("2"))
+        XCTAssertTrue(englishPolicy.contains("3"))
+        XCTAssertTrue(englishPolicy.contains("5"))
+        XCTAssertTrue(portuguesePolicy.contains("2"))
+        XCTAssertTrue(portuguesePolicy.contains("3"))
+        XCTAssertTrue(portuguesePolicy.contains("5"))
+        XCTAssertNotEqual(englishPolicy, portuguesePolicy)
+
+        XCTAssertNotEqual(
+            english.clubTransferRejection(.membershipNotFound),
+            portuguese.clubTransferRejection(.membershipNotFound)
+        )
+        XCTAssertFalse(english.clubTransferRejection(.unknown("NEW_REASON")).isEmpty)
+        XCTAssertFalse(english.clubTransferFailure(.semantic(code: "NEW_REASON")).isEmpty)
+        XCTAssertEqual(english.clubTransferRole("admin"), "Admin")
+        XCTAssertEqual(portuguese.clubTransferState("blocked"), "Bloqueado")
+
+        let englishConsequences = english.clubTransferConfirmationConsequences(
+            clubName: "Thursday readers",
+            candidateName: "Alex"
+        )
+        let portugueseConsequences = portuguese.clubTransferConfirmationConsequences(
+            clubName: "Leitores de quinta",
+            candidateName: "Alex"
+        )
+        XCTAssertEqual(englishConsequences.count, 4)
+        XCTAssertTrue(englishConsequences[0].contains("Alex"))
+        XCTAssertTrue(englishConsequences[0].contains("owner"))
+        XCTAssertTrue(englishConsequences[1].contains("admin"))
+        XCTAssertTrue(englishConsequences[2].contains("Only the new owner"))
+        XCTAssertTrue(englishConsequences[3].contains("leave this club"))
+        XCTAssertEqual(portugueseConsequences.count, 4)
+        XCTAssertTrue(portugueseConsequences[2].contains("nova pessoa proprietária"))
+        XCTAssertTrue(portugueseConsequences[3].contains("sair deste clube"))
+    }
+
+    func testOwnershipTransferPresentationMapsSemanticStateAndRetryLabels() {
+        let copy = BookclubCopy(language: .englishUS)
+        let labels = [
+            copy.clubTransferFailure(.connectivity),
+            copy.clubTransferFailure(.refresh),
+            copy.clubTransferFailure(.semantic(code: "UNKNOWN")),
+            copy.clubTransferRejection(nil),
+            copy.clubTransferRejection(.userClubLimitReached)
+        ]
+
+        XCTAssertEqual(labels.count, 5)
+        XCTAssertTrue(labels.allSatisfy { !$0.isEmpty })
+        XCTAssertNotEqual(
+            OwnershipTransferRetryTarget.mutation,
+            OwnershipTransferRetryTarget.fullRefresh
+        )
+        XCTAssertNotEqual(
+            OwnershipTransferRetryTarget.freshPreview,
+            OwnershipTransferRetryTarget.none
+        )
+    }
+
     private func makeAuthService(
         tokenStore: any AuthTokenStore = InMemoryTokenStore()
     ) throws -> AuthService {
@@ -4834,6 +5954,55 @@ final class BookclubTests: XCTestCase {
             updatedAt: "2026-08-24T00:00:00Z",
             user: nil,
             availableActions: availableActions
+        )
+    }
+
+    private func makeOwnershipMembership(
+        id: String,
+        role: String = "member",
+        state: String = "active",
+        availableActions: [MembershipAction]? = [.transferOwnership]
+    ) -> APIClubMembership {
+        APIClubMembership(
+            id: id,
+            role: role,
+            state: state,
+            joinedAt: "2026-08-24T00:00:00Z",
+            blockedAt: nil,
+            createdAt: "2026-08-24T00:00:00Z",
+            updatedAt: "2026-08-24T00:00:00Z",
+            user: APIClubUser(id: "user-\(id)", name: "Reader \(id)", image: nil),
+            availableActions: availableActions
+        )
+    }
+
+    private func makeOwnershipSnapshot(
+        club: APIClub,
+        memberships: [APIClubMembership]
+    ) -> ClubSnapshot {
+        ClubSnapshot(
+            club: club,
+            memberships: memberships,
+            membershipPolicy: nil,
+            books: [],
+            readings: []
+        )
+    }
+
+    private func makeOwnershipPreview(
+        candidateID: String,
+        eligible: Bool = true,
+        rejectionReason: OwnershipTransferRejectionReason? = nil
+    ) -> OwnershipTransferPreview {
+        OwnershipTransferPreview(
+            candidateMembershipID: candidateID,
+            eligible: eligible,
+            rejectionReason: rejectionReason,
+            policy: OwnershipTransferPolicy(
+                maxOpenOwnedClubs: 3,
+                openOwnedClubs: 1,
+                openOwnedClubsAfterTransfer: 0
+            )
         )
     }
 
@@ -5049,6 +6218,36 @@ private func makeImageData(width: CGFloat, height: CGFloat) -> Data? {
             context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         }
         .pngData()
+}
+
+private actor OwnershipTransferPreviewGate {
+    private var waiters: [String: [CheckedContinuation<OwnershipTransferPreview, Never>]] = [:]
+    private var started: Set<String> = []
+    private var startWaiters: [String: [CheckedContinuation<Void, Never>]] = [:]
+
+    func wait(for candidateID: String) async -> OwnershipTransferPreview {
+        started.insert(candidateID)
+        let pendingStarts = startWaiters.removeValue(forKey: candidateID) ?? []
+        pendingStarts.forEach { $0.resume() }
+        return await withCheckedContinuation { continuation in
+            waiters[candidateID, default: []].append(continuation)
+        }
+    }
+
+    func waitUntilStarted(_ candidateID: String) async {
+        if started.contains(candidateID) { return }
+        await withCheckedContinuation { continuation in
+            startWaiters[candidateID, default: []].append(continuation)
+        }
+    }
+
+    func resolve(_ candidateID: String, _ preview: OwnershipTransferPreview) {
+        guard let continuation = waiters[candidateID]?.removeFirst() else { return }
+        if waiters[candidateID]?.isEmpty == true {
+            waiters[candidateID] = nil
+        }
+        continuation.resume(returning: preview)
+    }
 }
 
 private struct StubRegionProvider: RegionProviding {

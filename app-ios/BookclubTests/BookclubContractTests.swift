@@ -222,38 +222,210 @@ final class BookclubContractTests: XCTestCase {
         let service = try makeService(status: 200, data: Self.transferPreviewFixture) { request in
             XCTAssertEqual(request.httpMethod, "POST")
             XCTAssertEqual(request.url?.path, "/v1/clubs/00000000-0000-4000-8000-000000000001/ownership-transfer/preview")
-            XCTAssertEqual(try Self.body(request)["candidateMembershipId"] as? String, "00000000-0000-4000-8000-000000000004")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Accept"), "application/json")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
+            XCTAssertEqual(
+                request.value(forHTTPHeaderField: "Authorization"),
+                "Bearer session-token-for-contract-tests"
+            )
+            let body = try Self.body(request)
+            XCTAssertEqual(Set(body.keys), Set(["candidateMembershipId"]))
+            XCTAssertEqual(body["candidateMembershipId"] as? String, "00000000-0000-4000-8000-000000000004")
+            XCTAssertNil(body["clientMutationId"])
         }
 
-        let preview = try await service.previewClubOwnershipTransfer(
+        let preview = try await service.previewOwnershipTransfer(
             clubID: "00000000-0000-4000-8000-000000000001",
             candidateMembershipID: "00000000-0000-4000-8000-000000000004"
         )
 
         XCTAssertTrue(preview.eligible)
-        XCTAssertEqual(preview.candidateMembershipId, "00000000-0000-4000-8000-000000000004")
+        XCTAssertEqual(preview.candidateMembershipID, "00000000-0000-4000-8000-000000000004")
+        XCTAssertNil(preview.rejectionReason)
+        XCTAssertEqual(preview.policy.maxOpenOwnedClubs, 5)
+        XCTAssertEqual(preview.policy.openOwnedClubs, 1)
+        XCTAssertEqual(preview.policy.openOwnedClubsAfterTransfer, 0)
     }
 
     func testTransferClubOwnershipEncodesBothRequestFieldsAndDecodesFixture() async throws {
         let service = try makeService(status: 200, data: Self.transferResultFixture) { request in
             XCTAssertEqual(request.httpMethod, "POST")
             XCTAssertEqual(request.url?.path, "/v1/clubs/00000000-0000-4000-8000-000000000001/ownership-transfer")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Accept"), "application/json")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
+            XCTAssertEqual(
+                request.value(forHTTPHeaderField: "Authorization"),
+                "Bearer session-token-for-contract-tests"
+            )
             let body = try Self.body(request)
+            XCTAssertEqual(Set(body.keys), Set(["candidateMembershipId", "clientMutationId"]))
             XCTAssertEqual(body["candidateMembershipId"] as? String, "00000000-0000-4000-8000-000000000004")
             XCTAssertEqual(body["clientMutationId"] as? String, self.mutationID)
         }
 
-        let result = try await service.transferClubOwnership(
+        let result = try await service.transferOwnership(
             clubID: "00000000-0000-4000-8000-000000000001",
             candidateMembershipID: "00000000-0000-4000-8000-000000000004",
-            clientMutationId: mutationID
+            mutationID: mutationID
         )
 
+        XCTAssertEqual(result.club.typedAvailableActions, [.close])
         XCTAssertEqual(result.newOwnerMembership.id, "00000000-0000-4000-8000-000000000004")
         XCTAssertEqual(result.previousOwnerMembership.user?.id, "00000000-0000-4000-8000-000000000007")
         XCTAssertEqual(result.newOwnerMembership.user?.id, "00000000-0000-4000-8000-000000000008")
         XCTAssertEqual(result.previousOwnerMembership.typedAvailableActions, [.leaveClub])
         XCTAssertEqual(result.newOwnerMembership.typedAvailableActions, [.transferOwnership])
+    }
+
+    func testOwnershipTransferPreviewDecodesEveryKnownAndUnknownRejection() throws {
+        let expected: [(String, OwnershipTransferRejectionReason)] = [
+            ("MEMBERSHIP_NOT_FOUND", .membershipNotFound),
+            ("MEMBERSHIP_NOT_ACTIVE", .membershipNotActive),
+            ("MEMBERSHIP_ROLE_CONFLICT", .membershipRoleConflict),
+            ("USER_CLUB_LIMIT_REACHED", .userClubLimitReached),
+            ("FUTURE_OWNERSHIP_REASON", .unknown("FUTURE_OWNERSHIP_REASON"))
+        ]
+
+        for (rawReason, typedReason) in expected {
+            let preview = try JSONDecoder().decode(
+                OwnershipTransferPreview.self,
+                from: Self.ownershipPreviewFixture(
+                    eligible: false,
+                    rejectionReason: rawReason
+                )
+            )
+
+            XCTAssertEqual(preview.rejectionReason, typedReason, "Unexpected reason for \(rawReason).")
+            XCTAssertEqual(preview.candidateMembershipID, "00000000-0000-4000-8000-000000000004")
+        }
+    }
+
+    func testOwnershipTransferPreviewRequiresNullableRejectionKeyAndValidPolicy() throws {
+        let eligible = try JSONDecoder().decode(
+            OwnershipTransferPreview.self,
+            from: Self.ownershipPreviewFixture(eligible: true, rejectionReason: nil)
+        )
+        XCTAssertTrue(eligible.eligible)
+        XCTAssertNil(eligible.rejectionReason)
+
+        XCTAssertThrowsError(
+            try JSONDecoder().decode(
+                OwnershipTransferPreview.self,
+                from: Self.ownershipPreviewFixture(eligible: true, rejectionReason: nil, includeRejectionReason: false)
+            )
+        )
+
+        var missingPolicy = try XCTUnwrap(
+            JSONSerialization.jsonObject(
+                with: Self.ownershipPreviewFixture(eligible: true, rejectionReason: nil)
+            ) as? [String: Any]
+        )
+        missingPolicy.removeValue(forKey: "policy")
+        XCTAssertThrowsError(
+            try JSONDecoder().decode(
+                OwnershipTransferPreview.self,
+                from: JSONSerialization.data(withJSONObject: missingPolicy)
+            )
+        )
+    }
+
+    func testOwnershipTransferOperationsAcceptOnlyContract200() async throws {
+        let previewService = try makeService(status: 201, data: Self.transferPreviewFixture) { _ in }
+        do {
+            _ = try await previewService.previewOwnershipTransfer(
+                clubID: "00000000-0000-4000-8000-000000000001",
+                candidateMembershipID: "00000000-0000-4000-8000-000000000004"
+            )
+            XCTFail("Ownership preview must accept only HTTP 200.")
+        } catch APIClientError.invalidResponse {
+            // Expected: 201 is not documented for this read-only operation.
+        }
+
+        let transferService = try makeService(status: 201, data: Self.transferResultFixture) { _ in }
+        do {
+            _ = try await transferService.transferOwnership(
+                clubID: "00000000-0000-4000-8000-000000000001",
+                candidateMembershipID: "00000000-0000-4000-8000-000000000004",
+                mutationID: mutationID
+            )
+            XCTFail("Ownership transfer must accept only HTTP 200.")
+        } catch APIClientError.invalidResponse {
+            // Expected: replay and first execution both use the documented 200.
+        }
+    }
+
+    func testClubServicePreviewIsNotCooledDownAndTransferGatesClubCandidate() async throws {
+        var requests: [URLRequest] = []
+        let service = try makeClubService(response: { request in
+            requests.append(request)
+            let data = request.url?.path.hasSuffix("/preview") == true
+                ? Self.transferPreviewFixture
+                : Self.transferResultFixture
+            return (
+                try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 200,
+                    httpVersion: nil,
+                    headerFields: nil
+                )),
+                data
+            )
+        })
+
+        _ = try await service.previewOwnershipTransfer(
+            clubID: "00000000-0000-4000-8000-000000000001",
+            candidateMembershipID: "00000000-0000-4000-8000-000000000004"
+        )
+        _ = try await service.previewOwnershipTransfer(
+            clubID: "00000000-0000-4000-8000-000000000001",
+            candidateMembershipID: "00000000-0000-4000-8000-000000000005"
+        )
+        _ = try await service.transferOwnership(
+            clubID: "00000000-0000-4000-8000-000000000001",
+            candidateMembershipID: "00000000-0000-4000-8000-000000000004",
+            mutationID: mutationID
+        )
+
+        do {
+            _ = try await service.transferOwnership(
+                clubID: "00000000-0000-4000-8000-000000000001",
+                candidateMembershipID: "00000000-0000-4000-8000-000000000004",
+                mutationID: "different-intent-id"
+            )
+            XCTFail("A duplicate Club/candidate transfer must be suppressed during cooldown.")
+        } catch is CancellationError {
+            // Expected: duplicate suppression is scoped to the same candidate.
+        }
+
+        XCTAssertEqual(requests.count, 3)
+        XCTAssertEqual(requests.map { $0.url?.path }, [
+            "/v1/clubs/00000000-0000-4000-8000-000000000001/ownership-transfer/preview",
+            "/v1/clubs/00000000-0000-4000-8000-000000000001/ownership-transfer/preview",
+            "/v1/clubs/00000000-0000-4000-8000-000000000001/ownership-transfer"
+        ])
+    }
+
+    func testOwnershipTransferResultRejectsMissingRequiredMembershipSchema() async throws {
+        let object = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Self.transferResultFixture) as? [String: Any]
+        )
+        var malformed = object
+        var newOwner = try XCTUnwrap(malformed["newOwnerMembership"] as? [String: Any])
+        newOwner.removeValue(forKey: "blockedAt")
+        malformed["newOwnerMembership"] = newOwner
+        let malformedData = try JSONSerialization.data(withJSONObject: malformed)
+        let service = try makeService(status: 200, data: malformedData) { _ in }
+
+        do {
+            _ = try await service.transferOwnership(
+                clubID: "00000000-0000-4000-8000-000000000001",
+                candidateMembershipID: "00000000-0000-4000-8000-000000000004",
+                mutationID: mutationID
+            )
+            XCTFail("A missing required nullable key must fail closed.")
+        } catch APIClientError.decoding {
+            // Expected: the OpenAPI response requires `blockedAt`, even when null.
+        }
     }
 
     func testLeaveClubEncodesMutationAndAcceptsEmpty204() async throws {
@@ -530,13 +702,34 @@ final class BookclubContractTests: XCTestCase {
         }
         """#.utf8)
 
+    private static func ownershipPreviewFixture(
+        eligible: Bool,
+        rejectionReason: String?,
+        includeRejectionReason: Bool = true,
+        policy: [String: Any] = [
+            "maxOpenOwnedClubs": 5,
+            "openOwnedClubs": 1,
+            "openOwnedClubsAfterTransfer": 0
+        ]
+    ) throws -> Data {
+        var payload: [String: Any] = [
+            "candidateMembershipId": "00000000-0000-4000-8000-000000000004",
+            "eligible": eligible,
+            "policy": policy
+        ]
+        if includeRejectionReason {
+            payload["rejectionReason"] = rejectionReason ?? NSNull()
+        }
+        return try JSONSerialization.data(withJSONObject: payload)
+    }
+
     private static let transferResultFixture = Data(#"""
         {
         "club":{
-            "id":"00000000-0000-4000-8000-000000000001","name":"Readers","description":null,"image":null,"state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"not_eligible","closedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z","viewerMembership":{"id":"00000000-0000-4000-8000-000000000003","role":"member","state":"active","joinedAt":"2026-08-23T00:00:00Z","blockedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z"},"availableActions":["leave_club"]
+            "id":"00000000-0000-4000-8000-000000000001","name":"Readers","description":null,"image":null,"state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"not_eligible","closedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z","viewerMembership":{"id":"00000000-0000-4000-8000-000000000003","role":"member","state":"active","joinedAt":"2026-08-23T00:00:00Z","blockedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z"},"availableActions":["close_club"]
         },
         "previousOwnerMembership":{"id":"00000000-0000-4000-8000-000000000003","role":"member","state":"active","joinedAt":"2026-08-23T00:00:00Z","blockedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z","user":{"id":"00000000-0000-4000-8000-000000000007","name":"Previous owner","image":null},"availableActions":["leave_club"]},
-        "newOwnerMembership":{"id":"00000000-0000-4000-8000-000000000004","role":"owner","state":"active","joinedAt":"2026-08-23T00:00:00Z","createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z","user":{"id":"00000000-0000-4000-8000-000000000008","name":"New owner","image":null},"availableActions":["transfer_ownership"]}
+        "newOwnerMembership":{"id":"00000000-0000-4000-8000-000000000004","role":"owner","state":"active","joinedAt":"2026-08-23T00:00:00Z","blockedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z","user":{"id":"00000000-0000-4000-8000-000000000008","name":"New owner","image":null},"availableActions":["transfer_ownership"]}
         }
         """#.utf8)
 
