@@ -130,23 +130,25 @@ struct AppShellView: View {
         self.clubService = clubService
         self.bookSearchService = BookSearchService(client: authService.apiClient)
         _accountModel = State(initialValue: AccountTabViewModel(authService: authService))
-        // Built from the service's own client so search sends the same session token the
-        // sign-in wrote — a second client would carry its own, empty, store.
-        _searchModel = State(
-            initialValue: SearchViewModel(
-                service: BookSearchService(client: authService.apiClient)
-            )
-        )
         // Same client again, so the shelf is loaded with the session the sign-in wrote.
         let library = LibraryStore(
             service: UserBookService(client: authService.apiClient),
             clubService: clubService
         )
         #if DEBUG
-        _store = State(initialValue: LibraryStore.launchOverride ?? library)
+        let initialStore = LibraryStore.launchOverride ?? library
         #else
-        _store = State(initialValue: library)
+        let initialStore = library
         #endif
+        _store = State(initialValue: initialStore)
+        // Search and Library must observe the same session-owned projection. Otherwise a
+        // book added by a reload can still look addable in the search results.
+        _searchModel = State(
+            initialValue: SearchViewModel(
+                service: BookSearchService(client: authService.apiClient),
+                libraryStore: initialStore
+            )
+        )
     }
 
     private var copy: BookclubCopy {
@@ -249,7 +251,7 @@ struct AppShellView: View {
         .onChange(of: searchModel.addedBook) { _, added in
             guard let added else { return }
             let entry = store.insert(added)
-            searchModel.addedBook = nil
+            _ = searchModel.consumeAddedBook()
             if navigation.selectedTab == .search {
                 navigation.open(bookID: entry.id)
             } else {

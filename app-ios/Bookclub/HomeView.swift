@@ -39,11 +39,16 @@ struct HomeView: View {
             // "is a request in flight": `.task` runs *after* the first render, so a
             // screen keyed on `isLoading` paints one frame of zeroed stats and two
             // "you have nothing yet" empty states before the skeleton appears.
-            if store.isInitialLoad {
-                HomeLoadingState(label: copy.homeLoading)
-            } else {
-                loaded
+            Group {
+                if store.isInitialLoad {
+                    HomeLoadingState(label: copy.homeLoading)
+                        .transition(.opacity)
+                } else {
+                    loaded
+                        .transition(.opacity)
+                }
             }
+            .animation(reduceMotion ? nil : BookclubMotion.standard, value: store.isInitialLoad)
         }
         .overlay {
             if isShowingFinishCelebration {
@@ -65,9 +70,7 @@ struct HomeView: View {
 
     @ViewBuilder
     private var loaded: some View {
-        ReadingStats(store: store, copy: copy) {
-            onNavigate(.library(filter: .all))
-        }
+        ReadingStats(store: store, copy: copy)
 
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
             BookclubSectionHeader(title: copy.homeReadingSection)
@@ -207,8 +210,7 @@ private struct ReadingCard: View {
             BookPageSheet(entry: reading, copy: copy) { page, finish in
                 await save(page: page, finishing: finish)
             }
-            .presentationDetents([.height(420)])
-            .presentationDragIndicator(.visible)
+            .bookclubSheet([.medium, .large])
         }
     }
 
@@ -291,7 +293,8 @@ private struct ReadingCard: View {
 private struct ReadingStats: View {
     let store: LibraryStore
     let copy: BookclubCopy
-    let onOpenLibrary: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Counted in one pass. These were four computed properties plus a fifth read by
     /// `.animation(value:)`, so every render walked the whole library five times and
@@ -318,19 +321,16 @@ private struct ReadingStats: View {
     var body: some View {
         let counts = counts
 
-        Button(action: onOpenLibrary) {
-            BookclubCard(padding: BookclubSpace.cardPadding) {
-                HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
-                    tile(counts.onTheGo, copy.homeStatsReading, ink: BookclubColor.onSurface)
-                    tile(counts.wantToRead, copy.homeStatsWantToRead, ink: BookclubColor.onSurface)
-                    tile(counts.finished, copy.homeStatsFinished, ink: BookclubColor.onSurface)
-                    tile(counts.pages, copy.homeStatsPages, ink: BookclubColor.tertiary)
-                }
-                .frame(maxWidth: .infinity)
+        BookclubCard(padding: BookclubSpace.cardPadding) {
+            HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
+                tile(counts.onTheGo, copy.homeStatsReading, ink: BookclubColor.onSurface)
+                tile(counts.wantToRead, copy.homeStatsWantToRead, ink: BookclubColor.onSurface)
+                tile(counts.finished, copy.homeStatsFinished, ink: BookclubColor.onSurface)
+                tile(counts.pages, copy.homeStatsPages, ink: BookclubColor.tertiary)
             }
+            .frame(maxWidth: .infinity)
         }
-        .buttonStyle(BookclubPressStyle())
-        .animation(BookclubMotion.expressive, value: counts)
+        .animation(reduceMotion ? nil : BookclubMotion.expressive, value: counts)
     }
 
     private func tile(_ value: Int, _ label: String, ink: Color) -> some View {
@@ -366,7 +366,7 @@ private struct HomeLoadingState: View {
             block(height: BookclubSpace.s6 * 3)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .redacted(reason: .placeholder)
+        .bookclubSkeleton()
         .accessibilityElement()
         .accessibilityLabel(label)
     }

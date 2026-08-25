@@ -164,6 +164,7 @@ struct APIClient {
     func get<Response: Decodable>(
         path: String,
         query: [URLQueryItem] = [],
+        cachePolicy: URLRequest.CachePolicy = .useProtocolCachePolicy,
         response: Response.Type,
         authenticated: Bool = false
     ) async throws -> APIResponse<Response> {
@@ -173,7 +174,8 @@ struct APIClient {
             query: query,
             body: nil,
             response: response,
-            authenticated: authenticated
+            authenticated: authenticated,
+            cachePolicy: cachePolicy
         )
     }
 
@@ -256,14 +258,16 @@ struct APIClient {
         query: [URLQueryItem] = [],
         body: Data?,
         response: Response.Type,
-        authenticated: Bool
+        authenticated: Bool,
+        cachePolicy: URLRequest.CachePolicy = .useProtocolCachePolicy
     ) async throws -> APIResponse<Response> {
         let (data, httpResponse) = try await perform(
             method: method,
             path: path,
             query: query,
             body: body,
-            authenticated: authenticated
+            authenticated: authenticated,
+            cachePolicy: cachePolicy
         )
 
         guard !data.isEmpty else {
@@ -287,7 +291,8 @@ struct APIClient {
         path: String,
         query: [URLQueryItem] = [],
         body: Data?,
-        authenticated: Bool
+        authenticated: Bool,
+        cachePolicy: URLRequest.CachePolicy = .useProtocolCachePolicy
     ) async throws -> (data: Data, response: HTTPURLResponse) {
         var url = baseURL.appendingPathComponent(path)
 
@@ -304,7 +309,7 @@ struct APIClient {
             url = composed
         }
 
-        var request = URLRequest(url: url)
+        var request = URLRequest(url: url, cachePolicy: cachePolicy)
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 

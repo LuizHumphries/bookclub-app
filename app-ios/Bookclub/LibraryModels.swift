@@ -512,15 +512,35 @@ final class LibraryStore {
                 return apply(record: try await service.transition(recordId: record.id, to: .resume))
             case .reading:
                 return entry
-            case .completed:
-                // A mistaken completion is reversible without opening a second pass.
-                return try await transition(id: id, to: .reset)
-            case .abandoned, .unknown:
+            case .completed, .abandoned, .unknown:
                 break
             }
         }
-        // Abandoned is the one immutable lifecycle state. Starting again is a new pass,
-        // while a completed pass uses reset above and keeps its history.
+        // Completed and abandoned records are final. Starting again creates a new pass,
+        // preserving the spent record as history instead of sending an invalid transition.
+        return apply(record: try await service.startReading(userBookId: id))
+    }
+
+    /// Corrects an accidental completion without turning it into reading history.
+    ///
+    /// Completed records are final in the API, so this cannot use `reset`. Delete runs
+    /// first: if it is rejected, the completed reading stays untouched. Once deletion
+    /// lands, the local current record is cleared before opening its page-zero replacement
+    /// so a failed second request cannot make a retry delete an older, legitimate pass.
+    @discardableResult
+    func correctMistakenCompletion(id: String) async throws -> LibraryBook? {
+        guard let service, let entry = book(id: id), let record = entry.record else {
+            return nil
+        }
+        guard record.status == .completed else { return entry }
+
+        try await service.deleteReadingRecord(recordID: record.id)
+
+        guard let index = books.firstIndex(where: { $0.id == id }) else { return nil }
+        books[index].history.removeAll { $0.id == record.id }
+        guard books[index].record?.id == record.id else { return books[index] }
+        books[index].record = nil
+
         return apply(record: try await service.startReading(userBookId: id))
     }
 
@@ -528,10 +548,9 @@ final class LibraryStore {
     func transition(id: String, to transition: ReadingTransition) async throws -> LibraryBook? {
         guard let service, let record = book(id: id)?.record else { return nil }
         let updated = try await service.transition(recordId: record.id, to: transition)
-        let shouldKeepCompletedHistory = transition == .reset && record.status == .completed
         return apply(
             record: updated,
-            removingRecordID: shouldKeepCompletedHistory ? nil : (transition == .reset ? record.id : nil)
+            removingRecordID: transition == .reset ? record.id : nil
         )
     }
 

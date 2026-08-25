@@ -202,7 +202,7 @@ final class AccountTabViewModel {
             emailConfirmationSucceeded = true
             emailConfirmationMessage = copy.verificationConfirmedBody
             if authService.isAuthenticated {
-                try? await authService.restoreSession()
+                try? await authService.refreshCurrentUser()
             }
         } catch {
             emailConfirmationMessage = verificationMessage(for: error, fallback: copy)

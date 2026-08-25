@@ -236,6 +236,7 @@ final class BookSearchService {
 @Observable
 final class SearchViewModel {
     @ObservationIgnored private let service: BookSearchService?
+    @ObservationIgnored private let libraryStore: LibraryStore?
 
     var term = ""
     /// What the visible results are answers to. Kept apart from `term` so the "nothing
@@ -264,8 +265,58 @@ final class SearchViewModel {
 
     var canLoadMore: Bool { hasNextPage && !isSearching && !isLoadingMore }
 
-    init(service: BookSearchService? = nil) {
+    init(service: BookSearchService? = nil, libraryStore: LibraryStore? = nil) {
         self.service = service
+        self.libraryStore = libraryStore
+    }
+
+    /// Search results can be a different projection of the same catalogue row the
+    /// library already owns. Read the live store here instead of relying only on the
+    /// result that was just added, so a reload cannot make the Add action reappear.
+    func isAdded(_ item: BookSearchItem) -> Bool {
+        if addedIDs.contains(item.id) {
+            return true
+        }
+
+        return libraryStore?.books.contains { entry in
+            if let bookID = item.bookID,
+               bookID == entry.book.id {
+                return true
+            }
+
+            guard let externalID = item.externalId,
+                  !externalID.isEmpty,
+                  let libraryExternalID = entry.book.externalId,
+                  !libraryExternalID.isEmpty else {
+                return false
+            }
+            return externalID == libraryExternalID
+        } ?? false
+    }
+
+    func isAdding(_ item: BookSearchItem) -> Bool {
+        addingID == item.id
+    }
+
+    var isAddingAny: Bool {
+        addingID != nil || addedBook != nil
+    }
+
+    /// AppShell calls this after inserting the server response into LibraryStore.
+    /// Keeping the handoff in the global busy state prevents a second completion from
+    /// overwriting the single `addedBook` slot.
+    @discardableResult
+    func consumeAddedBook() -> APIUserBook? {
+        guard let addedBook else { return nil }
+        self.addedBook = nil
+        addingID = nil
+        if libraryStore != nil {
+            addedIDs.remove(addedBook.book.id)
+            if let externalID = addedBook.book.externalId {
+                addedIDs.remove(externalID)
+            }
+        }
+        return addedBook
     }
 
     /// Every keystroke restarts a one-second timer, so a reader typing a title makes one
@@ -337,11 +388,19 @@ final class SearchViewModel {
 
     func add(_ item: BookSearchItem, language: AppLanguage) {
         let copy = BookclubCopy(language: language)
+        guard !isAdded(item) else {
+            addErrorMessage = nil
+            return
+        }
+
         guard let service, let externalId = item.externalId, item.isAddable else {
             addErrorMessage = copy.searchAddFailed
             return
         }
 
+        // `addedBook` is one hand-off consumed by AppShell. Serialize adds so a second
+        // row cannot overwrite that hand-off while the first result is still pending.
+        guard addingID == nil, addedBook == nil else { return }
         addingID = item.id
         addErrorMessage = nil
 

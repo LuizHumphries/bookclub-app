@@ -323,7 +323,7 @@ final class ClubBookManagementCoordinator {
     var requiresExplicitResolution: Bool {
         isWorking
             || retryTarget == .mutation
-            || (intent == .unarchive && retryTarget == .refresh)
+            || ((intent == .delete || intent == .unarchive) && retryTarget == .refresh)
     }
 
     var canDismiss: Bool { !requiresExplicitResolution }
@@ -421,7 +421,59 @@ final class ClubBookManagementCoordinator {
                 deleted: intent == .delete && resolutionFailure == nil
             )
             snapshot = merged
+
+            let acceptedOperation: ClubBookManagementIntent? = {
+                guard resolutionFailure == nil,
+                      acceptedBook != nil else { return nil }
+                switch intent {
+                case .archive: return .archive
+                case .unarchive: return .unarchive
+                case .delete, nil: return nil
+                }
+            }()
+
+            if intent == .delete, resolutionFailure == nil {
+                // DELETE has already been accepted, but the vault must remain
+                // present until both the authoritative club refresh and the
+                // personal library reload have converged.
+                guard await reloadLibrary(),
+                      requestGeneration == generation,
+                      !Task.isCancelled else {
+                    guard requestGeneration == generation, !Task.isCancelled else { return }
+                    phase = .retryableFailure
+                    failure = .refresh
+                    retryTarget = .refresh
+                    announce(.refreshFailed)
+                    return
+                }
+
+                installSnapshot(merged)
+                completionEvent = .deleted
+                phase = .succeeded
+                failure = nil
+                retryTarget = .none
+                intent = nil
+                pendingOperation = nil
+                announce(.deleted)
+                removeBook()
+                return
+            }
+
             installSnapshot(merged)
+
+            if let acceptedOperation {
+                let event: ClubBookManagementEvent =
+                    acceptedOperation == .archive ? .archived : .unarchived
+                completionEvent = event
+                phase = .succeeded
+                failure = nil
+                retryTarget = .none
+                intent = nil
+                pendingOperation = nil
+                announce(event)
+                return
+            }
+
             failure = resolutionFailure ?? failure
             if resolutionFailure == .notFound && currentBook == nil {
                 removeBook()
@@ -443,8 +495,9 @@ final class ClubBookManagementCoordinator {
         }
     }
 
-    func cancel() {
-        guard !isWorking else { return }
+    @discardableResult
+    func cancel() -> Bool {
+        guard canDismiss else { return false }
         generation &+= 1
         intent = nil
         pendingOperation = nil
@@ -455,6 +508,7 @@ final class ClubBookManagementCoordinator {
         retryTarget = .none
         completionEvent = nil
         phase = .idle
+        return true
     }
 
     private func beginIntent(_ newIntent: ClubBookManagementIntent) {
@@ -527,9 +581,9 @@ final class ClubBookManagementCoordinator {
                 guard requestGeneration == generation, !Task.isCancelled else { return }
                 let removed = snapshot.removingClubBook(id: clubBookID)
                 snapshot = removed
-                // A vault is dismissed only after the server's 204. Never optimize
-                // this step before the transport has confirmed deletion.
-                removeBook()
+                // Keep the vault mounted until the post-204 refresh and library
+                // reload converge. A transport success alone is not enough to
+                // safely dismantle the route or lose the retry surface.
                 lastMutationID = mutationID
                 pendingMutationID = nil
                 await refreshAfterDelete(generation: requestGeneration)
@@ -600,10 +654,10 @@ final class ClubBookManagementCoordinator {
             let refreshed = try await refreshOperation()
             guard requestGeneration == generation, !Task.isCancelled else { return }
             let merged = refreshed.removingClubBook(id: clubBookID)
-            snapshot = merged
-            installSnapshot(merged)
-
-            guard await reloadLibrary(), requestGeneration == generation else {
+            guard await reloadLibrary(),
+                  requestGeneration == generation,
+                  !Task.isCancelled else {
+                guard requestGeneration == generation, !Task.isCancelled else { return }
                 phase = .retryableFailure
                 failure = .refresh
                 retryTarget = .refresh
@@ -611,6 +665,8 @@ final class ClubBookManagementCoordinator {
                 return
             }
 
+            snapshot = merged
+            installSnapshot(merged)
             completionEvent = .deleted
             phase = .succeeded
             failure = nil
@@ -618,6 +674,7 @@ final class ClubBookManagementCoordinator {
             intent = nil
             pendingOperation = nil
             announce(.deleted)
+            removeBook()
         } catch is CancellationError {
             guard requestGeneration == generation else { return }
             phase = .retryableFailure
@@ -775,6 +832,7 @@ struct ClubBookManagementSheet: View {
     let phase: ClubBookManagementPhase
     let failure: ClubBookManagementFailure?
     let retryTarget: ClubBookManagementRetryTarget
+    let canDismiss: Bool
     let policy: ClubBookPolicy?
     let canOfferArchiveAlternative: Bool
     let onConfirm: () async -> Void
@@ -914,15 +972,9 @@ struct ClubBookManagementSheet: View {
 
             Button(copy.cancelAction, action: onCancel)
                 .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
-                .disabled(isWorking)
+                .disabled(!canDismiss)
         }
-        .interactiveDismissDisabled(
-            phase == .archiving
-                || phase == .unarchiving
-                || phase == .deleting
-                || phase == .refreshing
-                || retryTarget == .mutation
-                || (intent == .unarchive && retryTarget == .refresh)
-        )
+        .interactiveDismissDisabled(!canDismiss)
+        .bookclubSheet([.medium, .large])
     }
 }

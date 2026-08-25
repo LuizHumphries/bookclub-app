@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import UIKit
 import XCTest
 @testable import Bookclub
@@ -219,6 +220,117 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(coordinator.snapshot.readings, [reading])
     }
 
+    func testAcceptedArchiveRefreshRetryCompletesMutationAfterFreshSnapshot() async {
+        let owner = makeTestMembership(role: "owner")
+        let book = makeTestClubBook(state: "available")
+        let archived = makeTestClubBook(id: book.id, state: "archived")
+        let snapshot = ClubSnapshot(
+            club: makeTestClub(viewerMembership: owner),
+            memberships: [owner],
+            membershipPolicy: nil,
+            books: [book],
+            readings: []
+        )
+        let archivedSnapshot = snapshot.replacingClubBook(archived, matching: book.id)!
+        var refreshCount = 0
+        var archiveCount = 0
+        var events: [ClubBookManagementEvent] = []
+
+        let coordinator = ClubBookManagementCoordinator(
+            snapshot: snapshot,
+            clubBookID: book.id,
+            archive: { _, _, _ in
+                archiveCount += 1
+                return archived
+            },
+            unarchive: { _, _, _ in book },
+            delete: { _, _, _ in },
+            refresh: {
+                refreshCount += 1
+                if refreshCount == 1 { throw URLError(.timedOut) }
+                return archivedSnapshot
+            },
+            announce: { events.append($0) },
+            idProvider: { "archive-refresh-id" }
+        )
+
+        XCTAssertTrue(coordinator.requestArchiveConfirmation())
+        await coordinator.confirm()
+
+        XCTAssertEqual(coordinator.phase, .retryableFailure)
+        XCTAssertEqual(coordinator.failure, .refresh)
+        XCTAssertEqual(coordinator.retryTarget, .refresh)
+
+        await coordinator.retry()
+
+        XCTAssertEqual(coordinator.phase, .succeeded)
+        XCTAssertEqual(coordinator.completionEvent, .archived)
+        XCTAssertNil(coordinator.failure)
+        XCTAssertEqual(coordinator.retryTarget, .none)
+        XCTAssertNil(coordinator.intent)
+        XCTAssertNil(coordinator.pendingMutationID)
+        XCTAssertEqual(coordinator.currentBook?.typedState, .archived)
+        XCTAssertEqual(archiveCount, 1)
+        XCTAssertEqual(events, [.refreshFailed, .archived])
+    }
+
+    func testAcceptedUnarchiveRefreshRetryCompletesMutationAfterFreshSnapshot() async {
+        let owner = makeTestMembership(role: "owner")
+        let archived = makeTestClubBook(state: "archived")
+        let available = makeTestClubBook(id: archived.id, state: "available")
+        let snapshot = ClubSnapshot(
+            club: makeTestClub(viewerMembership: owner),
+            memberships: [owner],
+            membershipPolicy: nil,
+            books: [archived],
+            readings: []
+        )
+        let availableSnapshot = snapshot.replacingClubBook(available, matching: archived.id)!
+        var refreshCount = 0
+        var unarchiveCount = 0
+        var events: [ClubBookManagementEvent] = []
+
+        let coordinator = ClubBookManagementCoordinator(
+            snapshot: snapshot,
+            clubBookID: archived.id,
+            archive: { _, _, _ in archived },
+            unarchive: { _, _, _ in
+                unarchiveCount += 1
+                return available
+            },
+            delete: { _, _, _ in },
+            refresh: {
+                refreshCount += 1
+                if refreshCount == 1 { throw URLError(.timedOut) }
+                return availableSnapshot
+            },
+            announce: { events.append($0) },
+            idProvider: { "unarchive-refresh-id" }
+        )
+
+        XCTAssertTrue(coordinator.requestMakeAvailable())
+        XCTAssertFalse(coordinator.canDismiss)
+        await coordinator.executePending()
+
+        XCTAssertEqual(coordinator.phase, .retryableFailure)
+        XCTAssertEqual(coordinator.failure, .refresh)
+        XCTAssertEqual(coordinator.retryTarget, .refresh)
+        XCTAssertFalse(coordinator.canDismiss)
+
+        await coordinator.retry()
+
+        XCTAssertEqual(coordinator.phase, .succeeded)
+        XCTAssertEqual(coordinator.completionEvent, .unarchived)
+        XCTAssertNil(coordinator.failure)
+        XCTAssertEqual(coordinator.retryTarget, .none)
+        XCTAssertNil(coordinator.intent)
+        XCTAssertNil(coordinator.pendingMutationID)
+        XCTAssertTrue(coordinator.canDismiss)
+        XCTAssertEqual(coordinator.currentBook?.typedState, .available)
+        XCTAssertEqual(unarchiveCount, 1)
+        XCTAssertEqual(events, [.refreshFailed, .unarchived])
+    }
+
     func testCancellingClubBookConfirmationMakesNoRequest() {
         let owner = makeTestMembership(role: "owner")
         let book = makeTestClubBook(state: "available")
@@ -352,6 +464,83 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(coordinator.snapshot.readings, [reading])
         XCTAssertEqual(personal.userBook.id, "personal-book")
         XCTAssertEqual(personal.record?.status, .reading)
+    }
+
+    func testClubBookDeleteKeepsRemovalAndDismissalUntilRefreshAndLibraryReloadSucceed() async {
+        let owner = makeTestMembership(role: "owner")
+        let book = makeTestClubBook(state: "available")
+        let reading = makeClubReading(bookID: book.id, outcome: "withdrawn")
+        let snapshot = ClubSnapshot(
+            club: makeTestClub(viewerMembership: owner),
+            memberships: [owner],
+            membershipPolicy: nil,
+            books: [book],
+            readings: [reading]
+        )
+        let removedSnapshot = snapshot.removingClubBook(id: book.id)
+        var refreshCount = 0
+        var reloadCount = 0
+        var removeCount = 0
+        var installedSnapshots = 0
+
+        let coordinator = ClubBookManagementCoordinator(
+            snapshot: snapshot,
+            clubBookID: book.id,
+            archive: { _, _, _ in book },
+            unarchive: { _, _, _ in book },
+            delete: { _, _, _ in },
+            refresh: {
+                refreshCount += 1
+                if refreshCount == 1 { throw URLError(.timedOut) }
+                return removedSnapshot
+            },
+            installSnapshot: { _ in installedSnapshots += 1 },
+            removeBook: { removeCount += 1 },
+            reloadLibrary: {
+                reloadCount += 1
+                return reloadCount > 1
+            },
+            idProvider: { "delete-refresh-id" }
+        )
+
+        XCTAssertTrue(coordinator.requestDeleteConfirmation())
+        await coordinator.confirm()
+
+        XCTAssertEqual(coordinator.phase, .retryableFailure)
+        XCTAssertEqual(coordinator.failure, .refresh)
+        XCTAssertEqual(coordinator.retryTarget, .refresh)
+        XCTAssertTrue(coordinator.requiresExplicitResolution)
+        XCTAssertFalse(coordinator.canDismiss)
+        XCTAssertEqual(removeCount, 0)
+        XCTAssertEqual(installedSnapshots, 0)
+
+        XCTAssertFalse(coordinator.cancel())
+        XCTAssertEqual(coordinator.phase, .retryableFailure)
+        XCTAssertEqual(coordinator.retryTarget, .refresh)
+        XCTAssertFalse(coordinator.canDismiss)
+        XCTAssertEqual(removeCount, 0)
+
+        await coordinator.retry()
+
+        XCTAssertEqual(coordinator.phase, .retryableFailure)
+        XCTAssertEqual(coordinator.failure, .refresh)
+        XCTAssertEqual(coordinator.retryTarget, .refresh)
+        XCTAssertTrue(coordinator.requiresExplicitResolution)
+        XCTAssertFalse(coordinator.canDismiss)
+        XCTAssertEqual(removeCount, 0)
+        XCTAssertEqual(installedSnapshots, 0)
+
+        await coordinator.retry()
+
+        XCTAssertEqual(coordinator.phase, .succeeded)
+        XCTAssertEqual(coordinator.completionEvent, .deleted)
+        XCTAssertNil(coordinator.failure)
+        XCTAssertEqual(coordinator.retryTarget, .none)
+        XCTAssertEqual(refreshCount, 3)
+        XCTAssertEqual(reloadCount, 2)
+        XCTAssertEqual(removeCount, 1)
+        XCTAssertEqual(installedSnapshots, 1)
+        XCTAssertTrue(coordinator.snapshot.books.isEmpty)
     }
 
     func testClubBookInUseKeepsBookAndOffersArchiveWithoutWithdrawalCopy() async {
@@ -694,6 +883,135 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(description, "A bold idea.\n\nKeep reading.")
     }
 
+    func testSearchRecognizesBooksAlreadyInLibraryAfterStoreRefresh() throws {
+        let item = try makeSearchItem(externalID: "existing-book")
+        let entry = makeLibraryEntry(id: "existing-book", status: nil)
+        let store = LibraryStore(books: [entry])
+        let model = SearchViewModel(libraryStore: store)
+
+        XCTAssertTrue(model.isAdded(item))
+
+        store.books = []
+        XCTAssertFalse(model.isAdded(item))
+
+        store.books = [entry]
+        XCTAssertTrue(model.isAdded(item))
+    }
+
+    func testSearchMatchesLibraryByCatalogueBookID() throws {
+        let item = try makeSearchItem(
+            externalID: "search-external-id",
+            bookID: "catalogue-book"
+        )
+        let entry = makeLibraryEntry(
+            id: "user-book",
+            status: nil,
+            externalID: "library-external-id",
+            bookID: "catalogue-book"
+        )
+        let model = SearchViewModel(libraryStore: LibraryStore(books: [entry]))
+
+        XCTAssertTrue(model.isAdded(item))
+    }
+
+    func testSearchRetiresAddedOverlayAfterLibraryHandoffAndDeletion() throws {
+        let item = try makeSearchItem(
+            externalID: "existing-book",
+            bookID: "catalogue-book"
+        )
+        let entry = makeLibraryEntry(
+            id: "user-book",
+            status: nil,
+            externalID: "existing-book",
+            bookID: "catalogue-book"
+        )
+        let store = LibraryStore()
+        let model = SearchViewModel(libraryStore: store)
+        model.addedIDs.insert(item.id)
+        model.addedBook = entry.userBook
+        _ = store.insert(entry.userBook)
+
+        _ = model.consumeAddedBook()
+        XCTAssertFalse(model.addedIDs.contains(item.id))
+        XCTAssertTrue(model.isAdded(item))
+
+        store.books = []
+        XCTAssertFalse(model.isAdded(item))
+    }
+
+    func testSearchSerializesAddsUntilTheFirstBookIsHandedToShell() async throws {
+        let first = try makeSearchItem(externalID: "first-book")
+        let second = try makeSearchItem(externalID: "second-book")
+        let firstGate = InvitationAcceptanceGate()
+        let secondGate = InvitationAcceptanceGate()
+        let requestCounter = RequestCounter()
+        let requestStarted = expectation(description: "first add started")
+        let secondRequestStarted = expectation(description: "second add started")
+        let authService = try makeAuthService()
+
+        MockURLProtocol.asyncRequestHandler = { request in
+            XCTAssertEqual(request.url?.path, "/v1/user-books")
+            let requestNumber = await requestCounter.next()
+            if requestNumber == 1 {
+                requestStarted.fulfill()
+                await firstGate.wait()
+            } else {
+                secondRequestStarted.fulfill()
+                await secondGate.wait()
+            }
+            return (
+                try Self.emptyResponse(for: request, status: 201),
+                Self.userBookResponseData(
+                    externalID: requestNumber == 1 ? "first-book" : "second-book"
+                )
+            )
+        }
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        let model = SearchViewModel(service: BookSearchService(client: authService.apiClient))
+        model.add(first, language: .englishUS)
+        await fulfillment(of: [requestStarted], timeout: 1)
+
+        XCTAssertTrue(model.isAdding(first))
+        model.add(second, language: .englishUS)
+        XCTAssertFalse(model.isAdding(second))
+        XCTAssertTrue(model.isAddingAny)
+
+        await firstGate.open()
+        for _ in 0..<100 where model.addedBook == nil {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+
+        let requestCount = await requestCounter.count()
+        XCTAssertEqual(requestCount, 1)
+        XCTAssertEqual(model.addedBook?.book.externalId, "first-book")
+        XCTAssertTrue(model.isAddingAny)
+
+        // A second tap stays blocked while the shell still owns the first handoff.
+        model.add(second, language: .englishUS)
+        XCTAssertFalse(model.isAdding(second))
+        let requestCountBeforeConsumption = await requestCounter.count()
+        XCTAssertEqual(requestCountBeforeConsumption, 1)
+
+        // Simulate AppShell consuming its one-slot handoff. A new add is enabled only
+        // after that slot is cleared.
+        let handedOff = model.consumeAddedBook()
+        XCTAssertEqual(handedOff?.book.externalId, "first-book")
+        XCTAssertFalse(model.isAddingAny)
+        model.add(second, language: .englishUS)
+        await fulfillment(of: [secondRequestStarted], timeout: 1)
+        XCTAssertTrue(model.isAdding(second))
+
+        await secondGate.open()
+        for _ in 0..<100 where model.addedBook == nil {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(model.addedBook?.book.externalId, "second-book")
+        XCTAssertTrue(model.isAddingAny)
+        _ = model.consumeAddedBook()
+        XCTAssertFalse(model.isAddingAny)
+    }
+
     func testSignInValidationRequiresEmailAndPassword() {
         let model = AccountViewModel()
 
@@ -736,6 +1054,112 @@ final class BookclubTests: XCTestCase {
             model.infoMessage,
             "If an account exists for this address, a reset link is on its way."
         )
+    }
+
+    func testPasswordResetSameTokenReplacementStartsFreshLifetime() {
+        let model = AccountViewModel()
+        let firstGeneration = model.beginPasswordReset(token: "same-token")
+        model.password = "password-a"
+        model.confirmPassword = "password-a"
+        model.resetPasswordSucceeded = true
+        model.infoMessage = BookclubCopy(language: .englishUS).resetPasswordSuccess
+
+        let replacementGeneration = model.replacePasswordReset(token: "same-token")
+
+        XCTAssertNotEqual(replacementGeneration, firstGeneration)
+        XCTAssertEqual(model.password, "")
+        XCTAssertEqual(model.confirmPassword, "")
+        XCTAssertFalse(model.resetPasswordSucceeded)
+        XCTAssertNil(model.infoMessage)
+        XCTAssertEqual(
+            model.passwordResetRequestID(for: "same-token"),
+            replacementGeneration
+        )
+
+        // The view task is only an idempotent ensure for the already-staged link.
+        model.password = "password-b"
+        XCTAssertEqual(model.beginPasswordReset(token: "same-token"), replacementGeneration)
+        XCTAssertEqual(model.password, "password-b")
+    }
+
+    func testPasswordResetIgnoresResultAfterTheResetScreenIsReplaced() async throws {
+        let gateA = InvitationAcceptanceGate()
+        let gateB = InvitationAcceptanceGate()
+        let requestAStarted = expectation(description: "password reset A started")
+        let requestBStarted = expectation(description: "password reset B started")
+        let authService = try makeAuthService()
+
+        MockURLProtocol.asyncRequestHandler = { request in
+            XCTAssertEqual(request.url?.path, "/v1/auth/password-reset/confirm")
+            let body = try XCTUnwrap(
+                MockURLProtocol.bodyData(for: request)
+                    .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+            )
+            let token = try XCTUnwrap(body["token"] as? String)
+            switch token {
+            case "token-a":
+                requestAStarted.fulfill()
+                await gateA.wait()
+            case "token-b":
+                requestBStarted.fulfill()
+                await gateB.wait()
+            default:
+                XCTFail("Unexpected reset token")
+            }
+            return (try Self.emptyResponse(for: request, status: 200), Data())
+        }
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        let model = AccountViewModel(authService: authService)
+        let operationA = model.beginPasswordReset(token: "token-a")
+        model.password = "password-a"
+        model.confirmPassword = "password-a"
+        let taskA = Task {
+            await model.resetPassword(
+                token: "token-a",
+                language: .englishUS,
+                operationID: operationA
+            )
+        }
+
+        await fulfillment(of: [requestAStarted], timeout: 1)
+        XCTAssertTrue(model.isResettingPassword)
+
+        // A new deep link replaces the screen while A is still in flight.
+        let operationB = model.beginPasswordReset(token: "token-b")
+        model.password = "password-b"
+        model.confirmPassword = "password-b"
+        let taskB = Task {
+            await model.resetPassword(
+                token: "token-b",
+                language: .englishUS,
+                operationID: operationB
+            )
+        }
+
+        await fulfillment(of: [requestBStarted], timeout: 1)
+        XCTAssertTrue(model.isResettingPassword)
+        XCTAssertEqual(model.password, "password-b")
+        XCTAssertEqual(model.confirmPassword, "password-b")
+
+        await gateA.open()
+        let staleResult = await taskA.value
+        XCTAssertFalse(staleResult)
+        XCTAssertEqual(model.password, "password-b")
+        XCTAssertEqual(model.confirmPassword, "password-b")
+        XCTAssertFalse(model.resetPasswordSucceeded)
+        XCTAssertNil(model.validationMessage)
+        XCTAssertNil(model.infoMessage)
+        XCTAssertTrue(model.isResettingPassword)
+
+        await gateB.open()
+        let currentResult = await taskB.value
+        XCTAssertTrue(currentResult)
+        XCTAssertEqual(model.password, "")
+        XCTAssertEqual(model.confirmPassword, "")
+        XCTAssertTrue(model.resetPasswordSucceeded)
+        XCTAssertEqual(model.infoMessage, BookclubCopy(language: .englishUS).resetPasswordSuccess)
+        XCTAssertFalse(model.isResettingPassword)
     }
 
     func testPortugueseAccountValidationUsesPortugueseCopy() {
@@ -894,6 +1318,124 @@ final class BookclubTests: XCTestCase {
         }
 
         try await service.deleteReadingRecord(recordID: "reading-1")
+    }
+
+    func testReadAgainCreatesNewPassAndKeepsCompletedRecord() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-return-to-reading")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        var finished = makeLibraryEntry(id: "finished-book", status: .completed)
+        finished.history = [try XCTUnwrap(finished.record)]
+        let store = LibraryStore(
+            service: UserBookService(client: authService.apiClient),
+            books: [finished]
+        )
+
+        MockURLProtocol.requestHandler = { request in
+            switch request.url?.path {
+            case "/v1/user-books/finished-book/reading-records":
+                XCTAssertEqual(request.httpMethod, "POST")
+                let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+                let json = try XCTUnwrap(
+                    JSONSerialization.jsonObject(with: body) as? [String: String]
+                )
+                XCTAssertEqual(json["entryMode"], "live")
+                XCTAssertFalse(json["clientMutationId"]?.isEmpty ?? true)
+                return (
+                    try Self.emptyResponse(for: request, status: 201),
+                    Data(#"{"id":"record-returned","userBookId":"finished-book","status":"reading","currentPage":0,"totalPagesSnapshot":100,"startedAt":"2026-08-03T00:00:00Z","completedAt":null,"updatedAt":"2026-08-03T00:00:00Z","book":{"id":"book-finished-book","source":"google_books","externalId":"finished-book","title":"A book","subtitle":null,"description":null,"authors":["An author"],"pageCount":100,"publisher":"Publisher","publishedDate":null,"mainCategory":null,"categories":[],"coverImageUrl":null,"language":"en","averageRating":null,"ratingsCount":null}}"#.utf8)
+                )
+            case "/v1/reading-records/record-finished-book/reset":
+                return (
+                    try Self.emptyResponse(for: request, status: 409),
+                    Data(#"{"code":"INVALID_READING_RECORD_TRANSITION","message":"Completed reading records are final."}"#.utf8)
+                )
+            default:
+                XCTFail("Unexpected request: \(request.url?.path ?? "missing path")")
+                throw URLError(.badURL)
+            }
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let result = try await store.startReading(id: "finished-book")
+        let reopened = try XCTUnwrap(result)
+
+        XCTAssertEqual(reopened.record?.id, "record-returned")
+        XCTAssertEqual(reopened.status, .reading)
+        XCTAssertEqual(reopened.currentPage, 0)
+        XCTAssertEqual(reopened.previousReadings.map(\.id), ["record-finished-book"])
+    }
+
+    func testDidNotFinishReplacesMistakenCompletionWithActiveReading() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-did-not-finish")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        var finished = makeLibraryEntry(id: "mistaken-finish", status: .completed)
+        let mistakenCompletion = try XCTUnwrap(finished.record)
+        let previousCompletion = APIReadingRecord(
+            id: "record-previous", userBookId: finished.id, status: .completed,
+            currentPage: 100, totalPagesSnapshot: 100,
+            startedAt: "2026-07-01T00:00:00Z",
+            completedAt: "2026-07-02T00:00:00Z",
+            updatedAt: "2026-07-02T00:00:00Z", book: finished.book
+        )
+        finished.history = [previousCompletion, mistakenCompletion]
+        let store = LibraryStore(
+            service: UserBookService(client: authService.apiClient),
+            books: [finished]
+        )
+        let requestCounter = RequestCounter()
+
+        MockURLProtocol.asyncRequestHandler = { request in
+            let requestNumber = await requestCounter.next()
+            switch request.url?.path {
+            case "/v1/reading-records/record-mistaken-finish":
+                XCTAssertEqual(requestNumber, 1)
+                XCTAssertEqual(request.httpMethod, "DELETE")
+                let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+                let json = try XCTUnwrap(
+                    JSONSerialization.jsonObject(with: body) as? [String: String]
+                )
+                XCTAssertFalse(json["clientMutationId"]?.isEmpty ?? true)
+                return (try Self.emptyResponse(for: request, status: 204), Data())
+            case "/v1/user-books/mistaken-finish/reading-records":
+                XCTAssertEqual(requestNumber, 2)
+                XCTAssertEqual(request.httpMethod, "POST")
+                return (
+                    try Self.emptyResponse(for: request, status: 201),
+                    Data(#"{"id":"record-corrected","userBookId":"mistaken-finish","status":"reading","currentPage":0,"totalPagesSnapshot":100,"startedAt":"2026-08-03T00:00:00Z","completedAt":null,"updatedAt":"2026-08-03T00:00:00Z","book":{"id":"book-mistaken-finish","source":"google_books","externalId":"mistaken-finish","title":"A book","subtitle":null,"description":null,"authors":["An author"],"pageCount":100,"publisher":"Publisher","publishedDate":null,"mainCategory":null,"categories":[],"coverImageUrl":null,"language":"en","averageRating":null,"ratingsCount":null}}"#.utf8)
+                )
+            case "/v1/reading-records/record-mistaken-finish/reset":
+                return (
+                    try Self.emptyResponse(for: request, status: 409),
+                    Data(#"{"code":"INVALID_READING_RECORD_TRANSITION","message":"Completed reading records are final."}"#.utf8)
+                )
+            default:
+                XCTFail("Unexpected request: \(request.url?.path ?? "missing path")")
+                throw URLError(.badURL)
+            }
+        }
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        let result = try await store.correctMistakenCompletion(id: "mistaken-finish")
+        let corrected = try XCTUnwrap(result)
+
+        let completedRequestCount = await requestCounter.count()
+        XCTAssertEqual(completedRequestCount, 2)
+        XCTAssertEqual(corrected.record?.id, "record-corrected")
+        XCTAssertEqual(corrected.status, .reading)
+        XCTAssertEqual(corrected.currentPage, 0)
+        XCTAssertEqual(corrected.previousReadings.map(\.id), ["record-previous"])
+    }
+
+    func testCompletedBookActionsUseDistinctCopyInBothLanguages() {
+        let english = BookclubCopy(language: .englishUS)
+        let portuguese = BookclubCopy(language: .portugueseBR)
+
+        XCTAssertEqual(english.bookReadAgain, "Read again")
+        XCTAssertEqual(english.bookDidNotFinish, "Didn't finish?")
+        XCTAssertEqual(portuguese.bookReadAgain, "Ler novamente")
+        XCTAssertEqual(portuguese.bookDidNotFinish, "Não concluiu?")
     }
 
     func testLibraryPreferredFilterFollowsReadingPriority() {
@@ -1532,6 +2074,40 @@ final class BookclubTests: XCTestCase {
             ).viewerActiveReading(for: active.clubBookId),
             "A blocked viewer projection must not be overridden by an active roster projection."
         )
+
+        XCTAssertNil(
+            ClubSnapshot(
+                club: makeTestClub(viewerMembership: viewer),
+                memberships: [], membershipPolicy: nil, books: [], readings: [active]
+            ).viewerActiveReading(for: active.clubBookId),
+            "A missing roster must never authorize ClubReading withdrawal."
+        )
+
+        XCTAssertNil(
+            ClubSnapshot(
+                club: makeTestClub(viewerMembership: viewer),
+                memberships: [viewer, viewer], membershipPolicy: nil, books: [], readings: [active]
+            ).viewerActiveReading(for: active.clubBookId),
+            "A duplicate roster projection must fail closed for withdrawal."
+        )
+
+        let roleMismatch = makeTestMembership(id: viewer.id, role: "admin")
+        XCTAssertNil(
+            ClubSnapshot(
+                club: makeTestClub(viewerMembership: viewer),
+                memberships: [roleMismatch], membershipPolicy: nil, books: [], readings: [active]
+            ).viewerActiveReading(for: active.clubBookId),
+            "A viewer/roster role mismatch must never authorize ClubReading withdrawal."
+        )
+
+        let unknownRole = makeTestMembership(id: viewer.id, role: "future_role")
+        XCTAssertNil(
+            ClubSnapshot(
+                club: makeTestClub(viewerMembership: viewer),
+                memberships: [unknownRole], membershipPolicy: nil, books: [], readings: [active]
+            ).viewerActiveReading(for: active.clubBookId),
+            "An unknown roster role must fail closed for ClubReading withdrawal."
+        )
     }
 
     func testClubSnapshotReplacementRequiresMatchingReadingMemberAndBook() {
@@ -1801,9 +2377,14 @@ final class BookclubTests: XCTestCase {
         XCTAssertNotEqual(portuguese.clubReadingWithdrawn, portuguese.clubReadingAbandoned)
     }
 
-    private func makeLibraryEntry(id: String, status: ReadingStatus?) -> LibraryBook {
+    private func makeLibraryEntry(
+        id: String,
+        status: ReadingStatus?,
+        externalID: String? = nil,
+        bookID: String? = nil
+    ) -> LibraryBook {
         let book = APIBook(
-            id: "book-\(id)", source: "google_books", externalId: id,
+            id: bookID ?? "book-\(id)", source: "google_books", externalId: externalID ?? id,
             title: "A book", subtitle: nil, description: nil, authors: ["An author"],
             pageCount: 100, publisher: "Publisher", publishedDate: nil,
             mainCategory: nil, categories: [], coverImageUrl: nil,
@@ -1824,6 +2405,29 @@ final class BookclubTests: XCTestCase {
             ),
             record: record
         )
+    }
+
+    private func makeSearchItem(externalID: String, bookID: String? = nil) throws -> BookSearchItem {
+        var payload: [String: Any] = [
+            "source": "google_books",
+            "externalId": externalID,
+            "title": "A book",
+            "authors": ["An author"],
+            "publisher": "Publisher"
+        ]
+        if let bookID {
+            payload["id"] = bookID
+        }
+        return try JSONDecoder().decode(
+            BookSearchItem.self,
+            from: try JSONSerialization.data(withJSONObject: payload, options: [])
+        )
+    }
+
+    private static func userBookResponseData(externalID: String) -> Data {
+        Data("""
+        {"id":"user-book-\(externalID)","origin":"personal","rating":null,"notes":[],"createdAt":"2026-08-01T00:00:00Z","updatedAt":"2026-08-01T00:00:00Z","book":{"id":"catalogue-\(externalID)","source":"google_books","externalId":"\(externalID)","title":"A book","subtitle":null,"description":null,"authors":["An author"],"pageCount":100,"publisher":"Publisher","publishedDate":null,"mainCategory":null,"categories":[],"coverImageUrl":null,"language":"en","averageRating":null,"ratingsCount":null}}
+        """.utf8)
     }
 
     private static func clubResponseJSON(id: String) -> Data {
@@ -1859,6 +2463,16 @@ final class BookclubTests: XCTestCase {
         XCTAssertTrue(reference.hasPrefix("data:image/jpeg;base64,"))
         XCTAssertLessThanOrEqual(reference.utf8.count, 1_900)
         XCTAssertNotNil(reference.bookclubImage)
+    }
+
+    func testProfilePhotoRemovalCopyReflectsLoadingStateInBothLanguages() {
+        let english = BookclubCopy(language: .englishUS)
+        let portuguese = BookclubCopy(language: .portugueseBR)
+
+        XCTAssertEqual(english.photoRemove, "Remove photo")
+        XCTAssertEqual(english.photoRemoving, "Removing photo")
+        XCTAssertEqual(portuguese.photoRemove, "Remover foto")
+        XCTAssertEqual(portuguese.photoRemoving, "Removendo foto")
     }
 
     func testAppDeepLinkAcceptsBothSupportedFamiliesAndAuthLinks() {
@@ -2799,6 +3413,148 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(service.currentUser?.email, "reader@example.com")
 
         MockURLProtocol.requestHandler = nil
+    }
+
+    func testActiveSceneRefetchesVerifiedAccountAfterExternalConfirmation() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-foreground-refresh")
+        let service = try makeAuthService(tokenStore: tokenStore)
+        service.currentUser = AuthUser(
+            id: "user-1",
+            name: "Alex Reader",
+            email: "reader@example.com",
+            emailVerified: false,
+            image: nil
+        )
+        let requestCounter = RequestCounter()
+
+        MockURLProtocol.asyncRequestHandler = { request in
+            let requestNumber = await requestCounter.next()
+            XCTAssertEqual(requestNumber, 1)
+            XCTAssertEqual(request.httpMethod, "GET")
+            XCTAssertEqual(request.url?.path, "/v1/auth/me")
+            XCTAssertEqual(
+                request.value(forHTTPHeaderField: "Authorization"),
+                "Bearer session-token-foreground-refresh"
+            )
+            XCTAssertEqual(request.cachePolicy, .reloadIgnoringLocalCacheData)
+            return (
+                try Self.emptyResponse(for: request, status: 200),
+                Data(#"{"user":{"id":"user-1","name":"Alex Reader","email":"reader@example.com","emailVerified":true,"image":null}}"#.utf8)
+            )
+        }
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        await AuthSessionLifecycle(authService: service).scenePhaseDidChange(
+            to: .active,
+            afterInitialRestore: true
+        )
+
+        let completedRequestCount = await requestCounter.count()
+        XCTAssertEqual(completedRequestCount, 1)
+        XCTAssertEqual(service.currentUser?.emailVerified, true)
+        XCTAssertFalse(service.isRestoringSession)
+    }
+
+    func testSessionLifecycleDoesNotRefetchBeforeRestoreWhileInactiveOrSignedOut() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-no-refresh")
+        let service = try makeAuthService(tokenStore: tokenStore)
+        let lifecycle = AuthSessionLifecycle(authService: service)
+        let requestCounter = RequestCounter()
+
+        MockURLProtocol.asyncRequestHandler = { request in
+            _ = await requestCounter.next()
+            return (try Self.emptyResponse(for: request, status: 500), Data())
+        }
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        service.currentUser = AuthUser(
+            id: "user-1",
+            name: "Alex Reader",
+            email: "reader@example.com",
+            emailVerified: false,
+            image: nil
+        )
+        await lifecycle.scenePhaseDidChange(to: .inactive, afterInitialRestore: true)
+        await lifecycle.scenePhaseDidChange(to: .active, afterInitialRestore: false)
+        service.currentUser = nil
+        await lifecycle.scenePhaseDidChange(to: .active, afterInitialRestore: true)
+
+        let completedRequestCount = await requestCounter.count()
+        XCTAssertEqual(completedRequestCount, 0)
+    }
+
+    func testActiveSceneClearsAnExpiredSessionDuringTheRefetch() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("expired-foreground-token")
+        let service = try makeAuthService(tokenStore: tokenStore)
+        service.currentUser = AuthUser(
+            id: "user-1",
+            name: "Alex Reader",
+            email: "reader@example.com",
+            emailVerified: false,
+            image: nil
+        )
+
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.url?.path, "/v1/auth/me")
+            return (
+                try Self.emptyResponse(for: request, status: 401),
+                Data(#"{"code":"UNAUTHORIZED","message":"Session expired."}"#.utf8)
+            )
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        await AuthSessionLifecycle(authService: service).scenePhaseDidChange(
+            to: .active,
+            afterInitialRestore: true
+        )
+
+        XCTAssertNil(service.currentUser)
+        XCTAssertNil(try tokenStore.read())
+    }
+
+    func testNewestSessionRefetchWinsWhenAnOlderResponseArrivesLast() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-overlapping-refresh")
+        let service = try makeAuthService(tokenStore: tokenStore)
+        service.currentUser = AuthUser(
+            id: "user-1",
+            name: "Alex Reader",
+            email: "reader@example.com",
+            emailVerified: false,
+            image: nil
+        )
+        let requestCounter = RequestCounter()
+        let firstRequestGate = InvitationAcceptanceGate()
+        let firstRequestStarted = expectation(description: "older session refresh started")
+
+        MockURLProtocol.asyncRequestHandler = { request in
+            let requestNumber = await requestCounter.next()
+            if requestNumber == 1 {
+                firstRequestStarted.fulfill()
+                await firstRequestGate.wait()
+            }
+            let isVerified = requestNumber > 1
+            return (
+                try Self.emptyResponse(for: request, status: 200),
+                Data("""
+                {"user":{"id":"user-1","name":"Alex Reader","email":"reader@example.com","emailVerified":\(isVerified),"image":null}}
+                """.utf8)
+            )
+        }
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        let olderRefresh = Task { try await service.refreshCurrentUser() }
+        await fulfillment(of: [firstRequestStarted], timeout: 1)
+        try await service.refreshCurrentUser()
+        await firstRequestGate.open()
+        try await olderRefresh.value
+
+        let completedRequestCount = await requestCounter.count()
+        XCTAssertEqual(completedRequestCount, 2)
+        XCTAssertEqual(service.currentUser?.emailVerified, true)
     }
 
     func testAuthServiceCreatesAccountWithStagingContract() async throws {
@@ -7418,6 +8174,10 @@ final class BookclubTests: XCTestCase {
         )
         XCTAssertTrue(refreshing.canTransferOwnership)
         XCTAssertTrue(refreshing.hasRenderableMenuAction)
+        XCTAssertTrue(refreshing.isRefreshing)
+        XCTAssertTrue(refreshing.canManageInvitations)
+        XCTAssertFalse(refreshing.allowsMutation(true))
+        XCTAssertTrue(capability.allowsMutation(true))
     }
 
     func testOwnershipTransferCapabilityFailsClosedForNonOwnerOrMissingTarget() {
@@ -7604,12 +8364,13 @@ final class BookclubTests: XCTestCase {
     }
 
     private func makeTestMembership(
+        id: String = contractFixtureUUID(3),
         role: String,
         state: String = "active",
         availableActions: [MembershipAction]? = nil
     ) -> APIClubMembership {
         APIClubMembership(
-            id: contractFixtureUUID(3),
+            id: id,
             role: role,
             state: state,
             joinedAt: nil,
@@ -7745,6 +8506,10 @@ private actor RequestCounter {
     func next() -> Int {
         value += 1
         return value
+    }
+
+    func count() -> Int {
+        value
     }
 }
 

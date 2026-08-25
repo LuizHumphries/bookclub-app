@@ -631,7 +631,6 @@ struct ClubLeaveSheet: View {
                 .disabled(isWorking)
         }
         .interactiveDismissDisabled(requiresExplicitResolution)
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
+        .bookclubSheet([.medium, .large])
     }
 }

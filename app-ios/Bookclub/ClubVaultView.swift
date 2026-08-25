@@ -23,6 +23,7 @@ struct ClubVaultView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(BookclubToastCenter.self) private var toasts
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var book: APIClubBook?
     @State private var clubSnapshot: ClubSnapshot?
@@ -72,21 +73,28 @@ struct ClubVaultView: View {
 
     var body: some View {
         BookclubPage(topPadding: BookclubSpace.stackSm, showsPattern: false) {
-            if let book {
-                content(book)
-            } else if let loadError {
-                BookclubEmptyState(
-                    title: copy.clubLoadFailedTitle,
-                    message: loadError,
-                    glyph: "book.closed",
-                    accent: .lagoon
-                ) {
-                    Button(copy.clubRetry) { Task { await load() } }
-                        .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
+            Group {
+                if let book {
+                    content(book)
+                        .transition(.opacity)
+                } else if let loadError {
+                    BookclubEmptyState(
+                        title: copy.clubLoadFailedTitle,
+                        message: loadError,
+                        glyph: "book.closed",
+                        accent: .lagoon
+                    ) {
+                        Button(copy.clubRetry) { Task { await load() } }
+                            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
+                    }
+                    .transition(.opacity)
+                } else {
+                    ClubVaultLoadingState(label: copy.clubVaultLoading)
+                        .transition(.opacity)
                 }
-            } else {
-                ClubVaultLoadingState(label: copy.clubVaultLoading)
             }
+            .animation(reduceMotion ? nil : BookclubMotion.standard, value: book?.id)
+            .animation(reduceMotion ? nil : BookclubMotion.standard, value: loadError)
         }
         // The book's title is the screen title and it is set in the content, beside the
         // cover. Repeating it in the navigation bar would be the same words twice.
@@ -103,8 +111,7 @@ struct ClubVaultView: View {
                 BookPageSheet(entry: entry, copy: copy) { page, finish in
                     await savePage(page, finishing: finish, for: entry.id)
                 }
-                .presentationDetents([.height(420)])
-                .presentationDragIndicator(.visible)
+                .bookclubSheet([.medium, .large])
             }
         }
         .sheet(isPresented: $isShowingWithdrawal, onDismiss: {
@@ -143,8 +150,7 @@ struct ClubVaultView: View {
         }
         .sheet(isPresented: $isShowingBookManagement, onDismiss: {
             guard let coordinator = managementCoordinator else { return }
-            if coordinator.canDismiss {
-                coordinator.cancel()
+            if coordinator.cancel() {
                 managementCoordinator = nil
             } else {
                 isShowingBookManagement = true
@@ -161,6 +167,7 @@ struct ClubVaultView: View {
                     phase: coordinator.phase,
                     failure: coordinator.failure,
                     retryTarget: coordinator.retryTarget,
+                    canDismiss: coordinator.canDismiss,
                     policy: coordinator.snapshot.clubBookPolicy,
                     canOfferArchiveAlternative: coordinator.canOfferArchiveAlternative,
                     onConfirm: {
@@ -173,7 +180,7 @@ struct ClubVaultView: View {
                         _ = coordinator.requestArchiveAlternative()
                     },
                     onCancel: {
-                        coordinator.cancel()
+                        guard coordinator.cancel() else { return }
                         isShowingBookManagement = false
                         managementCoordinator = nil
                     }
@@ -587,6 +594,8 @@ struct ClubVaultView: View {
                 }
             },
             removeBook: {
+                // The coordinator calls this only after the accepted DELETE has
+                // passed both the authoritative club refresh and library reload.
                 let removed = detailService.adoptDeletedClubBook(
                     clubID: detailClubID,
                     clubBookID: detailBookID
@@ -956,7 +965,7 @@ private struct ClubVaultLoadingState: View {
 
             ClubVaultLoadingRows(label: label)
         }
-        .redacted(reason: .placeholder)
+        .bookclubSkeleton()
         .accessibilityLabel(label)
     }
 }
@@ -972,7 +981,7 @@ private struct ClubVaultLoadingRows: View {
                     .frame(height: BookclubSpace.s6 * 2)
             }
         }
-        .redacted(reason: .placeholder)
+        .bookclubSkeleton()
         .accessibilityLabel(label)
     }
 }

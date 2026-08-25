@@ -132,15 +132,10 @@ struct SignInView: View {
             }
 
             Button(action: submit) {
-                if model.isSubmitting {
-                    ProgressView()
-                        .tint(BookclubColor.onPrimary)
-                } else {
-                    Text(copy.signInAction)
-                }
+                Text(copy.signInAction)
             }
             .buttonStyle(
-                BookclubButtonStyle(variant: .solid, size: .lg, isEnabled: !model.isSubmitting)
+                BookclubButtonStyle(variant: .solid, size: .lg, isLoading: model.isSubmitting)
             )
             .disabled(model.isSubmitting)
 
@@ -269,15 +264,10 @@ struct CreateAccountView: View {
             }
 
             Button(action: submit) {
-                if model.isSubmitting {
-                    ProgressView()
-                        .tint(BookclubColor.onPrimary)
-                } else {
-                    Text(copy.createAccountAction)
-                }
+                Text(copy.createAccountAction)
             }
             .buttonStyle(
-                BookclubButtonStyle(variant: .solid, size: .lg, isEnabled: !model.isSubmitting)
+                BookclubButtonStyle(variant: .solid, size: .lg, isLoading: model.isSubmitting)
             )
             .disabled(model.isSubmitting)
 

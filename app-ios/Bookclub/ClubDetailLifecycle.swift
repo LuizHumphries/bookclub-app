@@ -28,6 +28,14 @@ struct ClubDetailSurfaceCapabilities: Equatable, Sendable {
     let canLeaveClub: Bool
     let canTransferOwnership: Bool
     let readableContentVisible: Bool
+    let isRefreshing: Bool
+
+    /// Authorization comes from the last coherent server projection. A refresh may
+    /// leave that projection visible, but it must not make a mutation entry point act
+    /// on stale capability data. Read-only routes deliberately do not use this gate.
+    func allowsMutation(_ capability: Bool) -> Bool {
+        capability && !isRefreshing
+    }
 
     /// A Club menu is useful whenever at least one server-backed command can be
     /// rendered. `leave_club` belongs to the viewer Membership rather than to the
@@ -70,7 +78,8 @@ struct ClubDetailSurfaceCapabilities: Equatable, Sendable {
             canReopenClub: false,
             canLeaveClub: false,
             canTransferOwnership: false,
-            readableContentVisible: false
+            readableContentVisible: false,
+            isRefreshing: false
         )
     }
 
@@ -123,7 +132,8 @@ struct ClubDetailSurfaceCapabilities: Equatable, Sendable {
                     club: club,
                     memberships: effectiveMemberships
                 ).isEmpty,
-            readableContentVisible: true
+            readableContentVisible: true,
+            isRefreshing: isRefreshing
         )
     }
 
@@ -332,7 +342,6 @@ struct ClubCloseSheet: View {
                 .disabled(isWorking)
         }
         .interactiveDismissDisabled(isWorking)
-        .presentationDetents([.medium])
-        .presentationDragIndicator(.visible)
+        .bookclubSheet([.medium])
     }
 }
