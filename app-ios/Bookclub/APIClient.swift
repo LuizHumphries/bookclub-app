@@ -219,6 +219,22 @@ struct APIClient {
         ).response
     }
 
+    /// A contract operation whose success is both a status and an empty body can
+    /// inspect the raw payload without weakening the existing response-only delete
+    /// seam used by other callers.
+    func deleteResponse<Body: Encodable>(
+        path: String,
+        body: Body,
+        authenticated: Bool = false
+    ) async throws -> (data: Data, response: HTTPURLResponse) {
+        try await perform(
+            method: "DELETE",
+            path: path,
+            body: try Self.encoder.encode(body),
+            authenticated: authenticated
+        )
+    }
+
     private func send<Response: Decodable>(
         method: String,
         path: String,

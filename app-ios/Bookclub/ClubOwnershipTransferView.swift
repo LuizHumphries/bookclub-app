@@ -210,6 +210,7 @@ final class ClubOwnershipTransferCoordinator {
                 club: club,
                 memberships: memberships,
                 membershipPolicy: nil,
+                clubBookPolicy: nil,
                 books: [],
                 readings: []
             ),
@@ -338,6 +339,9 @@ final class ClubOwnershipTransferCoordinator {
             club: club,
             memberships: memberships,
             membershipPolicy: snapshot.membershipPolicy,
+            clubBookPolicy: snapshot.clubBookPolicy,
+            clubBookLoadEpoch: snapshot.clubBookLoadEpoch,
+            clubBookLoadGeneration: snapshot.clubBookLoadGeneration,
             books: snapshot.books,
             readings: snapshot.readings
         )
@@ -734,6 +738,9 @@ final class ClubOwnershipTransferCoordinator {
             club: result.club,
             memberships: memberships,
             membershipPolicy: snapshot.membershipPolicy,
+            clubBookPolicy: snapshot.clubBookPolicy,
+            clubBookLoadEpoch: snapshot.clubBookLoadEpoch,
+            clubBookLoadGeneration: snapshot.clubBookLoadGeneration,
             books: snapshot.books,
             readings: snapshot.readings
         )

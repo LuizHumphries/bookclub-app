@@ -786,6 +786,238 @@ struct BookclubCopy {
     var clubBookAlreadyAdded: String { localized("Already in club", "Já está no clube") }
     var clubBookNotAddable: String { localized("Can't add this title", "Não é possível adicionar este título") }
     var clubNoBooks: String { localized("Choose the first book together.", "Escolham o primeiro livro juntos.") }
+
+    // MARK: ClubBook management
+
+    var clubBookArchiveAction: String { localized("Archive", "Arquivar") }
+    var clubBookUnarchiveAction: String { localized("Make available", "Tornar disponível") }
+    var clubBookDeleteAction: String { localized("Delete", "Excluir") }
+    var clubBookArchiveConfirm: String { localized("Archive book", "Arquivar livro") }
+    var clubBookDeleteConfirm: String { localized("Delete book", "Excluir livro") }
+    var clubBookArchiveProgress: String { localized("Archiving book", "Arquivando livro") }
+    var clubBookUnarchiveProgress: String { localized("Making book available", "Tornando livro disponível") }
+    var clubBookDeleteProgress: String { localized("Deleting book", "Excluindo livro") }
+    var clubBookRefreshProgress: String { localized("Refreshing club", "Atualizando clube") }
+    var clubBookRetry: String { localized("Try again", "Tentar de novo") }
+    var clubBookRefreshAction: String { localized("Refresh club", "Atualizar clube") }
+    var clubBookArchiveAlternative: String { localized("Archive book instead", "Arquivar livro em vez disso") }
+    var clubBookStateUnavailable: String { localized("Book state unavailable", "Estado do livro indisponível") }
+
+    func clubBookManagementTitle(
+        _ bookTitle: String,
+        _ clubName: String,
+        _ intent: ClubBookManagementIntent?
+    ) -> String {
+        switch intent {
+        case .archive:
+            return localized(
+                "Archive “\(bookTitle)” from “\(clubName)”?",
+                "Arquivar “\(bookTitle)” de “\(clubName)”?"
+            )
+        case .delete:
+            return localized(
+                "Delete “\(bookTitle)” from “\(clubName)”?",
+                "Excluir “\(bookTitle)” de “\(clubName)”?"
+            )
+        case .unarchive:
+            return localized(
+                "Make “\(bookTitle)” available in “\(clubName)”",
+                "Tornar “\(bookTitle)” disponível em “\(clubName)”"
+            )
+        case nil:
+            return localized("Manage club book", "Gerenciar livro do clube")
+        }
+    }
+
+    func clubBookManagementBody(
+        _ bookTitle: String,
+        _ clubName: String,
+        _ intent: ClubBookManagementIntent?
+    ) -> String {
+        switch intent {
+        case .archive:
+            return localized(
+                "\(bookTitle) will leave the club's available collection. New ClubReadings cannot start while it is archived; existing readings and history remain. You can make it available again if capacity allows.",
+                "\(bookTitle) sairá da coleção disponível do clube. Novas ClubReadings não podem começar enquanto estiver arquivado; as leituras existentes e o histórico permanecem. Você pode torná-lo disponível de novo se houver capacidade."
+            )
+        case .delete:
+            return localized(
+                "This permanently removes only the ClubBook from \(clubName). Your personal book, ReadingRecord, pages, notes, ratings, and personal status stay unchanged. Delete is available only when this ClubBook has no ClubReading history.",
+                "Isso remove permanentemente apenas o ClubBook de \(clubName). Seu livro pessoal, ReadingRecord, páginas, notas, avaliações e status pessoal permanecem iguais. A exclusão só está disponível quando este ClubBook não tem histórico de ClubReading."
+            )
+        case .unarchive:
+            return localized(
+                "The book will return to the club's available collection when the server confirms it.",
+                "O livro voltará para a coleção disponível do clube quando o servidor confirmar."
+            )
+        case nil:
+            return localized(
+                "Choose an action for this club book.",
+                "Escolha uma ação para este livro do clube."
+            )
+        }
+    }
+
+    func clubBookManagementFacts(
+        _ bookTitle: String,
+        _ clubName: String,
+        _ intent: ClubBookManagementIntent?
+    ) -> [String] {
+        switch intent {
+        case .archive:
+            return [
+                localized(
+                    "Existing ClubReadings and their history stay in \(clubName).",
+                    "As ClubReadings existentes e seu histórico permanecem em \(clubName)."
+                ),
+                localized(
+                    "Archiving is reversible when the club has an available slot.",
+                    "Arquivar é reversível quando o clube tiver uma vaga disponível."
+                )
+            ]
+        case .delete:
+            return [
+                localized(
+                    "Only this club's ClubBook is removed.",
+                    "Somente o ClubBook deste clube é removido."
+                ),
+                localized(
+                    "Archive is the alternative when you want to keep the book and its history.",
+                    "Arquivar é a alternativa quando você quer manter o livro e seu histórico."
+                )
+            ]
+        case .unarchive:
+            return [
+                localized(
+                    "The server's current capacity policy decides whether it can return.",
+                    "A política de capacidade atual do servidor decide se ele pode voltar."
+                )
+            ]
+        case nil:
+            return []
+        }
+    }
+
+    func clubBookManagementMenuAccessibility(
+        _ bookTitle: String,
+        _ state: ClubBookState
+    ) -> String {
+        localized(
+            "Actions for \(bookTitle), \(clubBookManagementStateText(state))",
+            "Ações para \(bookTitle), \(clubBookManagementStateText(state))"
+        )
+    }
+
+    func clubBookManagementStateText(_ state: ClubBookState) -> String {
+        switch state {
+        case .available:
+            return localized("available", "disponível")
+        case .archived:
+            return clubArchivedBook.lowercased()
+        case .unknown:
+            return clubBookStateUnavailable.lowercased()
+        }
+    }
+
+    func clubBookArchiveAccessibility(_ bookTitle: String) -> String {
+        localized(
+            "Archive \(bookTitle). Available ClubReadings will stop; existing history stays.",
+            "Arquivar \(bookTitle). Novas ClubReadings disponíveis serão impedidas; o histórico existente permanece."
+        )
+    }
+
+    func clubBookInUseTitle(_ bookTitle: String) -> String {
+        localized(
+            "Keep “\(bookTitle)” because it has reading history",
+            "Mantenha “\(bookTitle)” porque ele tem histórico de leitura"
+        )
+    }
+
+    var clubBookInUseBody: String {
+        localized(
+            "This ClubBook has ClubReading history, so it cannot be deleted. The book and its history stay in the vault. Archive it to keep the history without allowing new ClubReadings.",
+            "Este ClubBook tem histórico de ClubReading, então não pode ser excluído. O livro e seu histórico permanecem no cofre. Arquive-o para manter o histórico sem permitir novas ClubReadings."
+        )
+    }
+
+    func clubBookCapacity(available: Int, maximum: Int) -> String {
+        localized(
+            "Available capacity: \(available) of \(maximum).",
+            "Capacidade disponível: \(available) de \(maximum)."
+        )
+    }
+
+    func clubBookManagementFailure(
+        _ failure: ClubBookManagementFailure,
+        policy: ClubBookPolicy?
+    ) -> String {
+        switch failure {
+        case .connectivity:
+            return localized(
+                "We couldn't confirm this action. Try again with the same request.",
+                "Não foi possível confirmar esta ação. Tente de novo com a mesma solicitação."
+            )
+        case .refresh:
+            return localized(
+                "The server accepted the action, but the club could not refresh. Refresh before trying again.",
+                "O servidor aceitou a ação, mas o clube não pôde ser atualizado. Atualize antes de tentar de novo."
+            )
+        case .inUse:
+            return clubBookInUseBody
+        case .limitReached:
+            if let policy,
+               let available = policy.availableClubBooks,
+               let maximum = policy.maxAvailableClubBooks {
+                return localized(
+                    "The club has no available slot right now (\(available) of \(maximum) available). Refresh before trying again.",
+                    "O clube não tem vaga disponível agora (\(available) de \(maximum) disponíveis). Atualize antes de tentar de novo."
+                )
+            }
+            return localized(
+                "The club has no available slot right now. Refresh to see the current capacity.",
+                "O clube não tem vaga disponível agora. Atualize para ver a capacidade atual."
+            )
+        case .notAvailable:
+            return localized(
+                "This book is not available for that action. The club was refreshed.",
+                "Este livro não está disponível para essa ação. O clube foi atualizado."
+            )
+        case .notFound:
+            return localized(
+                "This ClubBook no longer exists. The club was refreshed.",
+                "Este ClubBook não existe mais. O clube foi atualizado."
+            )
+        case .clubClosed:
+            return localized(
+                "This club is closed, so its books cannot be changed.",
+                "Este clube está fechado, então seus livros não podem ser alterados."
+            )
+        case .membershipNotActive, .forbidden:
+            return localized(
+                "Your club access changed. The available actions were updated.",
+                "Seu acesso ao clube mudou. As ações disponíveis foram atualizadas."
+            )
+        case .idempotencyKeyReused:
+            return localized(
+                "This request ID was already used. Do not submit a new action from this screen.",
+                "Este ID de solicitação já foi usado. Não envie uma nova ação por esta tela."
+            )
+        case .responseMismatch:
+            return localized(
+                "The server returned a different book. The club was not changed locally; refresh before trying again.",
+                "O servidor retornou outro livro. O clube não foi alterado localmente; atualize antes de tentar de novo."
+            )
+        case .unknown:
+            return localized(
+                "The club book could not be changed safely. Refresh before trying again.",
+                "Não foi possível alterar o livro do clube com segurança. Atualize antes de tentar de novo."
+            )
+        }
+    }
+
+    var clubBookArchivedToast: String { localized("Book archived", "Livro arquivado") }
+    var clubBookUnarchivedToast: String { localized("Book is available again", "Livro disponível novamente") }
+    var clubBookDeletedToast: String { localized("Book removed from club", "Livro removido do clube") }
     var clubImageLabel: String { localized("Club image", "Imagem do clube") }
     var clubImageAdd: String { localized("Add image", "Adicionar imagem") }
     var clubImageChange: String { localized("Change image", "Trocar imagem") }

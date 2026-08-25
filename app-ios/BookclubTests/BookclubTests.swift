@@ -67,6 +67,531 @@ final class BookclubTests: XCTestCase {
         }
     }
 
+    func testClubBookStateDecodesKnownAndUnknownValues() throws {
+        let decoder = JSONDecoder()
+
+        XCTAssertEqual(
+            try decoder.decode(ClubBookState.self, from: Data(#""available""#.utf8)),
+            .available
+        )
+        XCTAssertEqual(
+            try decoder.decode(ClubBookState.self, from: Data(#""archived""#.utf8)),
+            .archived
+        )
+        XCTAssertEqual(
+            try decoder.decode(ClubBookState.self, from: Data(#""future_state""#.utf8)),
+            .unknown("future_state")
+        )
+    }
+
+    func testClubBookPolicyTravelsFromListResultIntoSnapshot() throws {
+        let result = try JSONDecoder().decode(
+            APIClubBooksResponse.self,
+            from: Data(#"{"clubBooks":[],"policy":{"maxAvailableClubBooks":7,"availableClubBooks":3}}"#.utf8)
+        )
+        let snapshot = ClubSnapshot(
+            club: makeTestClub(viewerMembership: makeTestMembership(role: "owner")),
+            memberships: [makeTestMembership(role: "owner")],
+            membershipPolicy: nil,
+            clubBookPolicy: result.policy,
+            books: result.clubBooks,
+            readings: []
+        )
+
+        XCTAssertEqual(snapshot.clubBookPolicy?.maxAvailableClubBooks, 7)
+        XCTAssertEqual(snapshot.clubBookPolicy?.availableClubBooks, 3)
+    }
+
+    func testClubBookManagementCapabilityRequiresMatchingActiveOwnerOrAdminAndOpenClub() {
+        let available = makeTestClubBook(state: "available")
+        let owner = makeTestMembership(role: "owner")
+        let admin = makeTestMembership(role: "admin")
+        let member = makeTestMembership(role: "member")
+
+        XCTAssertTrue(
+            ClubBookManagementCapability.canManage(
+                club: makeTestClub(viewerMembership: owner),
+                memberships: [owner]
+            )
+        )
+        XCTAssertTrue(
+            ClubBookManagementCapability.canManage(
+                club: makeTestClub(viewerMembership: admin),
+                memberships: [admin]
+            )
+        )
+        XCTAssertFalse(
+            ClubBookManagementCapability.canManage(
+                club: makeTestClub(viewerMembership: member),
+                memberships: [member]
+            )
+        )
+        XCTAssertFalse(
+            ClubBookManagementCapability.canManage(
+                club: makeTestClub(state: .closed, viewerMembership: owner),
+                memberships: [owner]
+            )
+        )
+        XCTAssertFalse(
+            ClubBookManagementCapability.canManage(
+                club: makeTestClub(viewerMembership: owner),
+                memberships: []
+            )
+        )
+        XCTAssertFalse(
+            ClubBookManagementCapability.canManage(
+                club: makeTestClub(viewerMembership: owner),
+                memberships: [makeTestMembership(role: "owner", state: "blocked")]
+            )
+        )
+
+        let contradictoryRole = APIClubMembership(
+            id: owner.id,
+            role: "admin",
+            state: "active",
+            joinedAt: nil,
+            blockedAt: nil,
+            createdAt: owner.createdAt,
+            updatedAt: owner.updatedAt,
+            user: nil,
+            availableActions: nil
+        )
+        XCTAssertFalse(
+            ClubBookManagementCapability.canManage(
+                club: makeTestClub(viewerMembership: owner),
+                memberships: [contradictoryRole]
+            )
+        )
+        XCTAssertFalse(
+            ClubBookManagementCapability.canArchive(
+                book: makeTestClubBook(state: "future_state"),
+                snapshot: ClubSnapshot(
+                    club: makeTestClub(viewerMembership: owner),
+                    memberships: [owner],
+                    membershipPolicy: nil,
+                    books: [available],
+                    readings: []
+                )
+            )
+        )
+    }
+
+    func testArchivePreservesClubReadingsAndUsesOneMutationIDOnAmbiguousRetry() async {
+        let owner = makeTestMembership(role: "owner")
+        let book = makeTestClubBook(state: "available")
+        let archived = makeTestClubBook(id: book.id, state: "archived")
+        let reading = makeClubReading(bookID: book.id, outcome: nil)
+        let snapshot = ClubSnapshot(
+            club: makeTestClub(viewerMembership: owner),
+            memberships: [owner],
+            membershipPolicy: nil,
+            books: [book],
+            readings: [reading]
+        )
+        let archivedSnapshot = snapshot.replacingClubBook(archived, matching: book.id)!
+        var attempts = 0
+        var mutationIDs: [String] = []
+
+        let coordinator = ClubBookManagementCoordinator(
+            snapshot: snapshot,
+            clubBookID: book.id,
+            archive: { _, _, mutationID in
+                attempts += 1
+                mutationIDs.append(mutationID)
+                if attempts == 1 { throw URLError(.timedOut) }
+                return archived
+            },
+            unarchive: { _, _, _ in archived },
+            delete: { _, _, _ in },
+            refresh: { archivedSnapshot },
+            idProvider: { "archive-retry-id" }
+        )
+
+        XCTAssertTrue(coordinator.requestArchiveConfirmation())
+        await coordinator.confirm()
+        XCTAssertEqual(coordinator.phase, .retryableFailure)
+        XCTAssertEqual(coordinator.retryTarget, .mutation)
+        await coordinator.retry()
+
+        XCTAssertEqual(mutationIDs, ["archive-retry-id", "archive-retry-id"])
+        XCTAssertEqual(coordinator.phase, .succeeded)
+        XCTAssertEqual(coordinator.snapshot.books.first?.typedState, .archived)
+        XCTAssertEqual(coordinator.snapshot.readings, [reading])
+    }
+
+    func testCancellingClubBookConfirmationMakesNoRequest() {
+        let owner = makeTestMembership(role: "owner")
+        let book = makeTestClubBook(state: "available")
+        let snapshot = ClubSnapshot(
+            club: makeTestClub(viewerMembership: owner),
+            memberships: [owner],
+            membershipPolicy: nil,
+            books: [book],
+            readings: []
+        )
+        var requests = 0
+        let coordinator = ClubBookManagementCoordinator(
+            snapshot: snapshot,
+            clubBookID: book.id,
+            archive: { _, _, _ in requests += 1; return book },
+            unarchive: { _, _, _ in requests += 1; return book },
+            delete: { _, _, _ in requests += 1 },
+            refresh: { snapshot },
+            idProvider: { "cancel-id" }
+        )
+
+        XCTAssertTrue(coordinator.requestArchiveConfirmation())
+        coordinator.cancel()
+        XCTAssertEqual(requests, 0)
+        XCTAssertEqual(coordinator.phase, .idle)
+    }
+
+    func testNewClubBookActionGetsADifferentMutationID() async {
+        let owner = makeTestMembership(role: "owner")
+        let available = makeTestClubBook(state: "available")
+        let archived = makeTestClubBook(id: available.id, state: "archived")
+        let availableSnapshot = ClubSnapshot(
+            club: makeTestClub(viewerMembership: owner),
+            memberships: [owner],
+            membershipPolicy: nil,
+            books: [available],
+            readings: []
+        )
+        let archivedSnapshot = availableSnapshot.replacingClubBook(archived, matching: available.id)!
+        var ids: [String] = []
+
+        let archiveCoordinator = ClubBookManagementCoordinator(
+            snapshot: availableSnapshot,
+            clubBookID: available.id,
+            archive: { _, _, id in ids.append(id); return archived },
+            unarchive: { _, _, id in ids.append(id); return available },
+            delete: { _, _, _ in },
+            refresh: { archivedSnapshot },
+            idProvider: { "archive-new-id" }
+        )
+        XCTAssertTrue(archiveCoordinator.requestArchiveConfirmation())
+        await archiveCoordinator.confirm()
+
+        let unarchiveCoordinator = ClubBookManagementCoordinator(
+            snapshot: archivedSnapshot,
+            clubBookID: available.id,
+            archive: { _, _, id in ids.append(id); return archived },
+            unarchive: { _, _, id in ids.append(id); return available },
+            delete: { _, _, _ in },
+            refresh: { availableSnapshot },
+            idProvider: { "unarchive-new-id" }
+        )
+        await unarchiveCoordinator.makeAvailable()
+
+        XCTAssertEqual(ids, ["archive-new-id", "unarchive-new-id"])
+    }
+
+    func testClubBookMutationRejectsAResponseForAnotherIdentity() async {
+        let owner = makeTestMembership(role: "owner")
+        let book = makeTestClubBook(state: "available")
+        let other = makeTestClubBook(id: contractFixtureUUID(21), state: "archived")
+        let snapshot = ClubSnapshot(
+            club: makeTestClub(viewerMembership: owner),
+            memberships: [owner],
+            membershipPolicy: nil,
+            books: [book],
+            readings: []
+        )
+        let coordinator = ClubBookManagementCoordinator(
+            snapshot: snapshot,
+            clubBookID: book.id,
+            archive: { _, _, _ in other },
+            unarchive: { _, _, _ in other },
+            delete: { _, _, _ in },
+            refresh: { snapshot },
+            idProvider: { "identity-id" }
+        )
+
+        XCTAssertTrue(coordinator.requestArchiveConfirmation())
+        await coordinator.confirm()
+
+        XCTAssertEqual(coordinator.failure, .responseMismatch)
+        XCTAssertEqual(coordinator.currentBook?.id, book.id)
+        XCTAssertEqual(coordinator.currentBook?.typedState, .available)
+    }
+
+    func testClubBookDeleteRemovesOnlyAfter204AndLeavesPersonalDataUntouched() async {
+        let owner = makeTestMembership(role: "owner")
+        let book = makeTestClubBook(state: "available")
+        let reading = makeClubReading(bookID: book.id, outcome: "withdrawn")
+        let snapshot = ClubSnapshot(
+            club: makeTestClub(viewerMembership: owner),
+            memberships: [owner],
+            membershipPolicy: nil,
+            books: [book],
+            readings: [reading]
+        )
+        let personal = makeLibraryEntry(id: "personal-book", status: .reading)
+        var deleteCompleted = false
+        var removeCalled = false
+
+        let coordinator = ClubBookManagementCoordinator(
+            snapshot: snapshot,
+            clubBookID: book.id,
+            archive: { _, _, _ in book },
+            unarchive: { _, _, _ in book },
+            delete: { _, _, _ in deleteCompleted = true },
+            refresh: { snapshot.removingClubBook(id: book.id) },
+            removeBook: {
+                XCTAssertTrue(deleteCompleted)
+                removeCalled = true
+            },
+            idProvider: { "delete-id" }
+        )
+
+        XCTAssertTrue(coordinator.requestDeleteConfirmation())
+        await coordinator.confirm()
+
+        XCTAssertTrue(removeCalled)
+        XCTAssertTrue(coordinator.snapshot.books.isEmpty)
+        XCTAssertEqual(coordinator.snapshot.readings, [reading])
+        XCTAssertEqual(personal.userBook.id, "personal-book")
+        XCTAssertEqual(personal.record?.status, .reading)
+    }
+
+    func testClubBookInUseKeepsBookAndOffersArchiveWithoutWithdrawalCopy() async {
+        let owner = makeTestMembership(role: "owner")
+        let book = makeTestClubBook(state: "available")
+        let snapshot = ClubSnapshot(
+            club: makeTestClub(viewerMembership: owner),
+            memberships: [owner],
+            membershipPolicy: nil,
+            books: [book],
+            readings: [makeClubReading(bookID: book.id, outcome: "withdrawn")]
+        )
+        var archiveCalls = 0
+        let coordinator = ClubBookManagementCoordinator(
+            snapshot: snapshot,
+            clubBookID: book.id,
+            archive: { _, _, _ in
+                archiveCalls += 1
+                return self.makeTestClubBook(id: book.id, state: "archived")
+            },
+            unarchive: { _, _, _ in book },
+            delete: { _, _, _ in
+                throw APIClientError.http(
+                    status: 409,
+                    code: APIErrorCode(rawValue: "CLUB_BOOK_IN_USE"),
+                    message: "in use"
+                )
+            },
+            refresh: { snapshot },
+            idProvider: { "delete-in-use-id" }
+        )
+
+        XCTAssertTrue(coordinator.requestDeleteConfirmation())
+        await coordinator.confirm()
+
+        XCTAssertEqual(coordinator.failure, .inUse)
+        XCTAssertEqual(coordinator.currentBook?.id, book.id)
+        XCTAssertTrue(coordinator.canOfferArchiveAlternative)
+        XCTAssertTrue(coordinator.requestArchiveAlternative())
+        XCTAssertEqual(coordinator.intent, .archive)
+        XCTAssertEqual(archiveCalls, 0)
+
+        let copy = BookclubCopy(language: .englishUS)
+        XCTAssertFalse(copy.clubBookInUseBody.localizedCaseInsensitiveContains("withdraw"))
+    }
+
+    func testClubBookCapacityCopyUsesReturnedPolicyValues() {
+        let copy = BookclubCopy(language: .englishUS)
+        let policy = ClubBookPolicy(maxAvailableClubBooks: 9, availableClubBooks: 2)
+        let message = copy.clubBookManagementFailure(.limitReached, policy: policy)
+
+        XCTAssertTrue(message.contains("2"))
+        XCTAssertTrue(message.contains("9"))
+    }
+
+    func testClubBookServiceEpochFenceKeepsPreMutationLoadsAndLetsPostMutationDetailWin() throws {
+        let service = ClubService(client: try makeAuthService().apiClient)
+        let owner = makeTestMembership(role: "owner")
+        let book = makeTestClubBook(state: "available")
+        let archived = makeTestClubBook(id: book.id, state: "archived")
+        let reading = makeClubReading(bookID: book.id, outcome: nil)
+        let club = makeTestClub(viewerMembership: owner)
+
+        func snapshot(
+            books: [APIClubBook],
+            epoch: UInt64,
+            generation: UInt64? = nil
+        ) -> ClubSnapshot {
+            ClubSnapshot(
+                club: club,
+                memberships: [owner],
+                membershipPolicy: nil,
+                clubBookLoadEpoch: epoch,
+                clubBookLoadGeneration: generation,
+                books: books,
+                readings: [reading]
+            )
+        }
+
+        _ = service.store(snapshot(books: [book], epoch: 0))
+        let preMutationEpoch = service.clubBookLoadEpoch(for: club.id)
+        _ = try XCTUnwrap(service.adoptReturnedClubBook(archived, clubID: club.id))
+
+        let fenced = service.store(snapshot(books: [book], epoch: preMutationEpoch))
+        XCTAssertEqual(fenced.books.first?.typedState, .archived)
+
+        let postMutationEpoch = service.clubBookLoadEpoch(for: club.id)
+        let olderPostMutationLoad = service.beginClubBookCollectionLoad(for: club.id)
+        let newerPostMutationLoad = service.beginClubBookCollectionLoad(for: club.id)
+        let postMutation = service.store(
+            snapshot(
+                books: [book],
+                epoch: postMutationEpoch,
+                generation: newerPostMutationLoad
+            )
+        )
+        _ = service.store(
+            snapshot(
+                books: [archived],
+                epoch: postMutationEpoch,
+                generation: olderPostMutationLoad
+            )
+        )
+        XCTAssertEqual(postMutation.books.first?.typedState, .available)
+        XCTAssertEqual(service.snapshot(for: club.id)?.books.first?.typedState, .available)
+        let detailProjection = ClubDetailProjection()
+        detailProjection.apply(postMutation)
+        XCTAssertEqual(detailProjection.books.first?.typedState, .available)
+        XCTAssertEqual(detailProjection.readings, [reading])
+
+        let preDeleteLoad = service.beginClubBookCollectionLoad(for: club.id)
+        let preDeleteEpoch = service.clubBookLoadEpoch(for: club.id)
+        _ = service.adoptDeletedClubBook(clubID: club.id, clubBookID: book.id)
+        XCTAssertTrue(
+            service.store(
+                snapshot(
+                    books: [book],
+                    epoch: preDeleteEpoch,
+                    generation: preDeleteLoad
+                )
+            ).books.isEmpty
+        )
+
+        let postDeleteEpoch = service.clubBookLoadEpoch(for: club.id)
+        let olderPostDeleteLoad = service.beginClubBookCollectionLoad(for: club.id)
+        let newerPostDeleteLoad = service.beginClubBookCollectionLoad(for: club.id)
+        XCTAssertTrue(
+            service.store(
+                snapshot(
+                    books: [],
+                    epoch: postDeleteEpoch,
+                    generation: newerPostDeleteLoad
+                )
+            ).books.isEmpty
+        )
+        XCTAssertTrue(
+            service.store(
+                snapshot(
+                    books: [book],
+                    epoch: postDeleteEpoch,
+                    generation: olderPostDeleteLoad
+                )
+            ).books.isEmpty
+        )
+        XCTAssertTrue(service.snapshot(for: club.id)?.books.isEmpty == true)
+    }
+
+    func testDirectUnarchiveKeepsMutationIDAcrossAmbiguousRetryAndBlocksDismissal() async {
+        let owner = makeTestMembership(role: "owner")
+        let archived = makeTestClubBook(state: "archived")
+        let available = makeTestClubBook(id: archived.id, state: "available")
+        let snapshot = ClubSnapshot(
+            club: makeTestClub(viewerMembership: owner),
+            memberships: [owner],
+            membershipPolicy: nil,
+            books: [archived],
+            readings: []
+        )
+        let availableSnapshot = snapshot.replacingClubBook(available, matching: archived.id)!
+        var attempts = 0
+        var mutationIDs: [String] = []
+
+        let coordinator = ClubBookManagementCoordinator(
+            snapshot: snapshot,
+            clubBookID: archived.id,
+            archive: { _, _, _ in archived },
+            unarchive: { _, _, mutationID in
+                attempts += 1
+                mutationIDs.append(mutationID)
+                if attempts == 1 { throw URLError(.timedOut) }
+                return available
+            },
+            delete: { _, _, _ in },
+            refresh: { availableSnapshot },
+            idProvider: { "direct-unarchive-id" }
+        )
+
+        XCTAssertTrue(coordinator.requestMakeAvailable())
+        XCTAssertEqual(coordinator.phase, .unarchiving)
+        XCTAssertFalse(coordinator.canDismiss)
+        await coordinator.executePending()
+
+        XCTAssertEqual(coordinator.retryTarget, .mutation)
+        XCTAssertFalse(coordinator.canDismiss)
+        XCTAssertEqual(coordinator.pendingMutationID, "direct-unarchive-id")
+        await coordinator.retry()
+
+        XCTAssertEqual(mutationIDs, ["direct-unarchive-id", "direct-unarchive-id"])
+        XCTAssertEqual(coordinator.phase, .succeeded)
+        XCTAssertEqual(coordinator.snapshot.books.first?.typedState, .available)
+    }
+
+    func testInUseResolutionSurvivesRefreshFailureAndRetryOffersArchiveOnly() async {
+        let owner = makeTestMembership(role: "owner")
+        let book = makeTestClubBook(state: "available")
+        let snapshot = ClubSnapshot(
+            club: makeTestClub(viewerMembership: owner),
+            memberships: [owner],
+            membershipPolicy: nil,
+            books: [book],
+            readings: [makeClubReading(bookID: book.id, outcome: nil)]
+        )
+        var refreshCount = 0
+        var deleteCount = 0
+        let coordinator = ClubBookManagementCoordinator(
+            snapshot: snapshot,
+            clubBookID: book.id,
+            archive: { _, _, _ in self.makeTestClubBook(id: book.id, state: "archived") },
+            unarchive: { _, _, _ in book },
+            delete: { _, _, _ in
+                deleteCount += 1
+                throw APIClientError.http(
+                    status: 409,
+                    code: APIErrorCode(rawValue: "CLUB_BOOK_IN_USE"),
+                    message: "in use"
+                )
+            },
+            refresh: {
+                refreshCount += 1
+                if refreshCount == 1 { throw URLError(.timedOut) }
+                return snapshot
+            },
+            idProvider: { "in-use-refresh-id" }
+        )
+
+        XCTAssertTrue(coordinator.requestDeleteConfirmation())
+        await coordinator.confirm()
+        XCTAssertEqual(deleteCount, 1)
+        XCTAssertEqual(coordinator.failure, .refresh)
+        XCTAssertEqual(coordinator.resolutionFailure, .inUse)
+        XCTAssertEqual(coordinator.retryTarget, .refresh)
+
+        await coordinator.retry()
+        XCTAssertEqual(coordinator.failure, .inUse)
+        XCTAssertEqual(coordinator.resolutionFailure, .inUse)
+        XCTAssertTrue(coordinator.canOfferArchiveAlternative)
+        XCTAssertEqual(deleteCount, 1)
+        XCTAssertEqual(coordinator.currentBook?.id, book.id)
+    }
+
     func testConfigurationRejectsMissingAppLinkBaseURL() {
         XCTAssertThrowsError(try AppConfiguration(infoDictionary: [
             "API_BASE_URL": "https://api.example.com"
@@ -6730,6 +7255,39 @@ final class BookclubTests: XCTestCase {
             updatedAt: "2026-08-24T00:00:00Z",
             user: nil,
             availableActions: availableActions
+        )
+    }
+
+    private func makeTestClubBook(
+        id: String = contractFixtureUUID(20),
+        state: String
+    ) -> APIClubBook {
+        APIClubBook(
+            id: id,
+            clubId: contractFixtureUUID(1),
+            state: state,
+            registeredAt: "2026-08-24T00:00:00Z",
+            archivedAt: state == "archived" ? "2026-08-24T01:00:00Z" : nil,
+            createdAt: "2026-08-24T00:00:00Z",
+            updatedAt: "2026-08-24T00:00:00Z",
+            book: APIBook(
+                id: id,
+                source: "google_books",
+                externalId: "external-\(id)",
+                title: "A club book",
+                subtitle: nil,
+                description: nil,
+                authors: ["An author"],
+                pageCount: 100,
+                publisher: "Publisher",
+                publishedDate: nil,
+                mainCategory: nil,
+                categories: [],
+                coverImageUrl: nil,
+                language: "en",
+                averageRating: nil,
+                ratingsCount: nil
+            )
         )
     }
 

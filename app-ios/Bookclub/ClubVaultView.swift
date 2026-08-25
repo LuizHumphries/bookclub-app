@@ -22,6 +22,7 @@ struct ClubVaultView: View {
 
     @Environment(AppSettings.self) private var settings
     @Environment(BookclubToastCenter.self) private var toasts
+    @Environment(\.dismiss) private var dismiss
 
     @State private var book: APIClubBook?
     @State private var clubSnapshot: ClubSnapshot?
@@ -36,6 +37,8 @@ struct ClubVaultView: View {
     @State private var isEditingPage = false
     @State private var withdrawalCoordinator: ClubReadingWithdrawalCoordinator?
     @State private var isShowingWithdrawal = false
+    @State private var managementCoordinator: ClubBookManagementCoordinator?
+    @State private var isShowingBookManagement = false
     @State private var loadGeneration: UInt64 = 0
     @AccessibilityFocusState private var accessibilityFocus: ClubVaultAccessibilityFocus?
 
@@ -57,6 +60,14 @@ struct ClubVaultView: View {
     private var viewerActiveReading: APIClubReading? {
         guard !isInitialLoad else { return nil }
         return clubSnapshot?.viewerActiveReading(for: clubBookID)
+    }
+
+    private var canManageClubBooks: Bool {
+        ClubBookManagementCapability.canManage(snapshot: clubSnapshot)
+    }
+
+    private var managementIsWorking: Bool {
+        managementCoordinator?.isWorking == true
     }
 
     var body: some View {
@@ -130,6 +141,45 @@ struct ClubVaultView: View {
                 )
             }
         }
+        .sheet(isPresented: $isShowingBookManagement, onDismiss: {
+            guard let coordinator = managementCoordinator else { return }
+            if coordinator.canDismiss {
+                coordinator.cancel()
+                managementCoordinator = nil
+            } else {
+                isShowingBookManagement = true
+            }
+        }) {
+            if let coordinator = managementCoordinator,
+               let currentBook = book,
+               let currentClub = clubSnapshot?.club {
+                ClubBookManagementSheet(
+                    bookTitle: currentBook.book.title,
+                    clubName: currentClub.name,
+                    copy: copy,
+                    intent: coordinator.intent,
+                    phase: coordinator.phase,
+                    failure: coordinator.failure,
+                    retryTarget: coordinator.retryTarget,
+                    policy: coordinator.snapshot.clubBookPolicy,
+                    canOfferArchiveAlternative: coordinator.canOfferArchiveAlternative,
+                    onConfirm: {
+                        await coordinator.confirm()
+                    },
+                    onRetry: {
+                        await coordinator.retry()
+                    },
+                    onArchiveAlternative: {
+                        _ = coordinator.requestArchiveAlternative()
+                    },
+                    onCancel: {
+                        coordinator.cancel()
+                        isShowingBookManagement = false
+                        managementCoordinator = nil
+                    }
+                )
+            }
+        }
         .onChange(of: withdrawalCoordinator?.phase) { _, phase in
             guard phase == .succeeded,
                   let coordinator = withdrawalCoordinator else { return }
@@ -147,6 +197,43 @@ struct ClubVaultView: View {
             Task { @MainActor in
                 await Task.yield()
                 accessibilityFocus = .personalProgress
+            }
+        }
+        .onChange(of: managementCoordinator?.phase) { _, phase in
+            guard let coordinator = managementCoordinator else { return }
+
+            switch phase {
+            case .succeeded:
+                switch coordinator.completionEvent {
+                case .archived:
+                    toasts.show(copy.clubBookArchivedToast)
+                case .unarchived:
+                    toasts.show(copy.clubBookUnarchivedToast)
+                case .deleted:
+                    toasts.show(copy.clubBookDeletedToast)
+                    isShowingBookManagement = false
+                    dismiss()
+                default:
+                    break
+                }
+
+                if coordinator.completionEvent != .deleted {
+                    isShowingBookManagement = false
+                    Task { @MainActor in
+                        await Task.yield()
+                        accessibilityFocus = .bookState
+                    }
+                }
+            case .deterministicFailure:
+                // Unarchive failures and CLUB_BOOK_IN_USE are stable, focalizable
+                // outcomes. Surface them in the same sheet without inventing a retry.
+                isShowingBookManagement = true
+            case .retryableFailure where coordinator.intent == .unarchive:
+                // Unarchive starts directly from the menu, so only its failure needs
+                // to present the retry surface after the request has already begun.
+                isShowingBookManagement = true
+            default:
+                break
             }
         }
     }
@@ -172,6 +259,7 @@ struct ClubVaultView: View {
                     copy: copy,
                     action: beginWithdrawal
                 )
+                .disabled(managementIsWorking)
             }
 
             if let pageError {
@@ -201,18 +289,58 @@ struct ClubVaultView: View {
                     .bookclubText(.headlineMd)
                     .foregroundStyle(BookclubColor.onSurface)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityFocused($accessibilityFocus, equals: .bookState)
 
                 Text(book.book.authorLine)
                     .bookclubText(.bodyMd)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
                     .fixedSize(horizontal: false, vertical: true)
 
-                if book.state == "archived" {
+                if book.typedState == .archived {
                     BookclubBadge(label: copy.clubArchivedBook, tone: .neutral)
+                } else if case .unknown = book.typedState {
+                    BookclubBadge(label: copy.clubBookStateUnavailable, tone: .neutral)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+
+            if canManageClubBooks, book.typedState.isKnown {
+                managementMenu(for: book)
+            }
         }
+    }
+
+    @ViewBuilder
+    private func managementMenu(for book: APIClubBook) -> some View {
+        Menu {
+            switch book.typedState {
+            case .available:
+                Button(copy.clubBookArchiveAction) {
+                    beginArchive(book)
+                }
+                Button(copy.clubBookDeleteAction, role: .destructive) {
+                    beginDelete(book)
+                }
+            case .archived:
+                Button(copy.clubBookUnarchiveAction) {
+                    beginUnarchive(book)
+                }
+                Button(copy.clubBookDeleteAction, role: .destructive) {
+                    beginDelete(book)
+                }
+            case .unknown:
+                EmptyView()
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .bookclubIcon(BookclubIcon.md)
+                .foregroundStyle(BookclubColor.primary)
+                .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+        }
+        .disabled(managementIsWorking)
+        .accessibilityLabel(
+            copy.clubBookManagementMenuAccessibility(book.book.title, book.typedState)
+        )
     }
 
     private func savePage(_ page: Int, finishing: Bool, for bookID: String) async {
@@ -279,9 +407,13 @@ struct ClubVaultView: View {
         do {
             let fetched = try await service.fetchSnapshot(for: clubID)
             guard generation == loadGeneration, !Task.isCancelled else { return }
-            clubSnapshot = fetched
             service.store(fetched)
-            book = fetched.books.first { $0.id == clubBookID }
+            // `store` applies any confirmed ClubBook overlay/tombstone. Adopt the
+            // fenced projection, not the raw response, so a load that began after a
+            // mutation but returned an older collection cannot repaint the vault.
+            let adopted = service.snapshot(for: clubID) ?? fetched
+            clubSnapshot = adopted
+            book = adopted.books.first { $0.id == clubBookID }
             loadError = book == nil ? copy.clubLoadFailed : nil
         } catch is CancellationError {
             return
@@ -365,10 +497,123 @@ struct ClubVaultView: View {
         withdrawalCoordinator = coordinator
         isShowingWithdrawal = true
     }
+
+    private func beginArchive(_ book: APIClubBook) {
+        guard let coordinator = makeManagementCoordinator(for: book),
+              coordinator.requestArchiveConfirmation() else { return }
+        managementCoordinator = coordinator
+        isShowingBookManagement = true
+    }
+
+    private func beginDelete(_ book: APIClubBook) {
+        guard let coordinator = makeManagementCoordinator(for: book),
+              coordinator.requestDeleteConfirmation() else { return }
+        managementCoordinator = coordinator
+        isShowingBookManagement = true
+    }
+
+    private func beginUnarchive(_ book: APIClubBook) {
+        guard let coordinator = makeManagementCoordinator(for: book),
+              coordinator.requestMakeAvailable() else { return }
+        managementCoordinator = coordinator
+        isShowingBookManagement = true
+        Task { await coordinator.executePending() }
+    }
+
+    private func makeManagementCoordinator(
+        for book: APIClubBook
+    ) -> ClubBookManagementCoordinator? {
+        guard let snapshot = clubSnapshot,
+              book.id == clubBookID,
+              ClubBookManagementCapability.canManage(snapshot: snapshot) else {
+            return nil
+        }
+
+        let detailService = service
+        let detailStore = store
+        let detailClubID = clubID
+        let detailBookID = clubBookID
+
+        return ClubBookManagementCoordinator(
+            snapshot: snapshot,
+            clubBookID: detailBookID,
+            archive: { clubID, bookID, mutationID in
+                try await detailService.archiveClubBook(
+                    clubID: clubID,
+                    clubBookID: bookID,
+                    mutationID: mutationID
+                )
+            },
+            unarchive: { clubID, bookID, mutationID in
+                try await detailService.unarchiveClubBook(
+                    clubID: clubID,
+                    clubBookID: bookID,
+                    mutationID: mutationID
+                )
+            },
+            delete: { clubID, bookID, mutationID in
+                try await detailService.deleteClubBook(
+                    clubID: clubID,
+                    clubBookID: bookID,
+                    mutationID: mutationID
+                )
+            },
+            refresh: {
+                let refreshed = try await detailService.fetchSnapshot(for: detailClubID)
+                // Reconcile only after this fresh collection response. An older
+                // response that still has the previous state remains behind the
+                // service's overlay/tombstone fence.
+                return detailService.storeAuthoritative(
+                    refreshed,
+                    reconciledClubBookID: detailBookID,
+                    deletedClubBookID: detailBookID
+                )
+            },
+            installSnapshot: { updated in
+                adoptManagementSnapshot(updated)
+            },
+            installReturnedBook: { returned in
+                if let adopted = detailService.adoptReturnedClubBook(
+                    returned,
+                    clubID: detailClubID
+                ) {
+                    adoptManagementSnapshot(adopted)
+                } else if let current = clubSnapshot,
+                          let replaced = current.replacingClubBook(
+                              returned,
+                              matching: detailBookID
+                          ) {
+                    adoptManagementSnapshot(replaced)
+                }
+            },
+            removeBook: {
+                let removed = detailService.adoptDeletedClubBook(
+                    clubID: detailClubID,
+                    clubBookID: detailBookID
+                ) ?? clubSnapshot?.removingClubBook(id: detailBookID)
+                loadGeneration &+= 1
+                clubSnapshot = removed
+                self.book = nil
+                isShowingBookManagement = false
+                dismiss()
+            },
+            reloadLibrary: {
+                await detailStore.reload()
+            }
+        )
+    }
+
+    private func adoptManagementSnapshot(_ updated: ClubSnapshot) {
+        loadGeneration &+= 1
+        let reconciled = service.store(updated)
+        clubSnapshot = reconciled
+        book = reconciled.books.first { $0.id == clubBookID }
+    }
 }
 
 private enum ClubVaultAccessibilityFocus: Hashable {
     case personalProgress
+    case bookState
 }
 
 /// Where the club landed, counted once.

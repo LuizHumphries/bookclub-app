@@ -352,6 +352,9 @@ final class ClubReadingWithdrawalCoordinator {
                 club: refreshed.club,
                 memberships: refreshed.memberships,
                 membershipPolicy: refreshed.membershipPolicy,
+                clubBookPolicy: refreshed.clubBookPolicy,
+                clubBookLoadEpoch: refreshed.clubBookLoadEpoch,
+                clubBookLoadGeneration: refreshed.clubBookLoadGeneration,
                 books: refreshed.books,
                 readings: readings
             )

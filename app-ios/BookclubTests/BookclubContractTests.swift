@@ -533,6 +533,77 @@ final class BookclubContractTests: XCTestCase {
         )
     }
 
+    func testClubBookMutationsRequireTheirExactSuccessStatuses() async throws {
+        let archive = try makeService(status: 201, data: Self.clubBookFixture) { request in
+            try Self.assertClubMutation(
+                request,
+                path: "/v1/clubs/00000000-0000-4000-8000-000000000001/club-books/00000000-0000-4000-8000-000000000005/archive",
+                mutationID: self.mutationID
+            )
+        }
+        do {
+            _ = try await archive.archiveClubBook(
+                clubID: "00000000-0000-4000-8000-000000000001",
+                clubBookID: "00000000-0000-4000-8000-000000000005",
+                clientMutationId: mutationID
+            )
+            XCTFail("Archive must accept only 200.")
+        } catch APIClientError.invalidResponse {}
+
+        let unarchive = try makeService(status: 204, data: Self.clubBookFixture) { request in
+            try Self.assertClubMutation(
+                request,
+                path: "/v1/clubs/00000000-0000-4000-8000-000000000001/club-books/00000000-0000-4000-8000-000000000005/unarchive",
+                mutationID: self.mutationID
+            )
+        }
+        do {
+            _ = try await unarchive.unarchiveClubBook(
+                clubID: "00000000-0000-4000-8000-000000000001",
+                clubBookID: "00000000-0000-4000-8000-000000000005",
+                clientMutationId: mutationID
+            )
+            XCTFail("Unarchive must accept only 200.")
+        } catch APIClientError.invalidResponse {}
+
+        let delete = try makeService(status: 200, data: Self.clubBookFixture) { request in
+            try Self.assertClubMutation(
+                request,
+                path: "/v1/clubs/00000000-0000-4000-8000-000000000001/club-books/00000000-0000-4000-8000-000000000005",
+                method: "DELETE",
+                mutationID: self.mutationID
+            )
+        }
+        do {
+            try await delete.deleteClubBook(
+                clubID: "00000000-0000-4000-8000-000000000001",
+                clubBookID: "00000000-0000-4000-8000-000000000005",
+                clientMutationId: mutationID
+            )
+            XCTFail("Delete must accept only 204.")
+        } catch APIClientError.invalidResponse {}
+    }
+
+    func testDeleteClubBookRejectsA204WithAResponseBody() async throws {
+        let service = try makeService(status: 204, data: Data(#"{"unexpected":true}"#.utf8)) { request in
+            try Self.assertClubMutation(
+                request,
+                path: "/v1/clubs/00000000-0000-4000-8000-000000000001/club-books/00000000-0000-4000-8000-000000000005",
+                method: "DELETE",
+                mutationID: self.mutationID
+            )
+        }
+
+        do {
+            try await service.deleteClubBook(
+                clubID: "00000000-0000-4000-8000-000000000001",
+                clubBookID: "00000000-0000-4000-8000-000000000005",
+                clientMutationId: mutationID
+            )
+            XCTFail("Delete 204 must have an empty body.")
+        } catch APIClientError.invalidResponse {}
+    }
+
     func testWithdrawClubReadingEncodesMutationAndDecodesOutcome() async throws {
         let service = try makeService(status: 200, data: Self.readingFixture) { request in
             try Self.assertClubMutation(
@@ -706,6 +777,7 @@ final class BookclubContractTests: XCTestCase {
     ) throws {
         XCTAssertEqual(request.httpMethod, method)
         XCTAssertEqual(request.url?.path, path)
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
         XCTAssertEqual(try body(request)["clientMutationId"] as? String, mutationID)
     }
 
