@@ -946,6 +946,7 @@ struct ClubOwnershipTransferView: View {
             }
         }
         .interactiveDismissDisabled(!coordinator.canDismiss)
+        .bookclubSheet([.medium, .large])
         .sheet(
             isPresented: $isShowingConfirmation,
             onDismiss: {
@@ -1328,21 +1329,13 @@ private struct ClubOwnershipTransferConfirmationView: View {
                 }
 
                 Button(action: confirm) {
-                    ZStack {
-                        Text(copy.clubTransferConfirm)
-                            .opacity(isWorking ? 0 : 1)
-                        if isWorking {
-                            ProgressView()
-                                .tint(BookclubColor.onPrimary)
-                                .accessibilityLabel(copy.clubTransferCommitProgress)
-                        }
-                    }
+                    Text(copy.clubTransferConfirm)
                 }
                 .buttonStyle(
                     BookclubButtonStyle(
                         variant: .danger,
                         size: .lg,
-                        isEnabled: !isWorking
+                        isLoading: isWorking
                     )
                 )
                 .disabled(isWorking)
@@ -1366,5 +1359,6 @@ private struct ClubOwnershipTransferConfirmationView: View {
             }
         }
         .interactiveDismissDisabled(isWorking)
+        .bookclubSheet([.medium])
     }
 }

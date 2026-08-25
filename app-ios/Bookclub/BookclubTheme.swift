@@ -331,13 +331,70 @@ enum BookclubMotion {
     static let standard = Animation.timingCurve(0.2, 0, 0, 1, duration: durationBase)
     /// `cubic-bezier(.05,.7,.1,1)` — expressive entrances.
     static let expressive = Animation.timingCurve(0.05, 0.7, 0.1, 1, duration: durationSlow)
-    /// `cubic-bezier(.34,1.56,.64,1)` — toggles and thumbs.
-    static let spring = Animation.timingCurve(0.34, 1.56, 0.64, 1, duration: durationBase)
+    /// `cubic-bezier(.34,1.56,.64,1)` — toggles and thumbs. `foundations.md`: 360ms.
+    static let spring = Animation.timingCurve(0.34, 1.56, 0.64, 1, duration: durationSlow)
     /// A deliberately slow tape pass. The repeated content makes the reset invisible.
     static let tape = Animation.timingCurve(0.37, 0, 0.63, 1, duration: 18)
         .repeatForever(autoreverses: false)
     /// Press feedback.
     static let press = Animation.timingCurve(0.2, 0, 0, 1, duration: durationFast)
+    /// Exits are deliberately faster than entrances — `cubic-bezier(.2,0,0,1)`, 200ms.
+    static let exit = Animation.timingCurve(0.2, 0, 0, 1, duration: durationBase)
+    /// The finish-celebration spark burst — expressive, but slower, since it is the one
+    /// moment on the whole screen that is meant to be watched rather than glanced past.
+    static let burst = Animation.timingCurve(0.05, 0.7, 0.1, 1, duration: durationBurst)
+}
+
+extension View {
+    /// The standard Bookclub sheet chrome: card radius on the top corners, the spec
+    /// scrim colour, and a visible grabber — so a sheet reads as part of this app
+    /// rather than as the system's own default presentation. Apply to every sheet's
+    /// content view, choosing detents by what the sheet holds: `[.medium]` for a
+    /// short single-decision sheet, `[.medium, .large]` for a form or a list.
+    func bookclubSheet(_ detents: Set<PresentationDetent> = [.medium]) -> some View {
+        self
+            .presentationDetents(detents)
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(BookclubRadius.card)
+            .presentationBackground(BookclubColor.surface)
+    }
+}
+
+/// A moving highlight over a `.redacted(reason: .placeholder)` block, so a loading
+/// state reads as "in progress" rather than as a dead grey rectangle. Transform and
+/// opacity only; the sweep stops entirely under Reduce Motion, leaving a static block.
+private struct BookclubShimmer: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var phase: CGFloat = -1
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if !reduceMotion {
+                    LinearGradient(
+                        colors: [.clear, BookclubColor.surface.opacity(0.55), .clear],
+                        startPoint: .leading, endPoint: .trailing
+                    )
+                    .scaleEffect(x: 3, anchor: .center)
+                    .offset(x: phase * 400)
+                    .blendMode(.plusLighter)
+                    .allowsHitTesting(false)
+                }
+            }
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.linear(duration: 1.2).repeatForever(autoreverses: false)) {
+                    phase = 1
+                }
+            }
+    }
+}
+
+extension View {
+    /// The standard Bookclub skeleton: `.redacted(.placeholder)` plus a shimmer sweep.
+    func bookclubSkeleton() -> some View {
+        self.redacted(reason: .placeholder).modifier(BookclubShimmer())
+    }
 }
 
 // MARK: - Typography
@@ -577,30 +634,46 @@ struct BookclubButtonStyle: ButtonStyle {
 
     var variant: Variant = .solid
     var size: Size = .lg
-    var isEnabled: Bool = true
     var fullWidth: Bool = true
+    /// When true the label is held in the layout at zero opacity and a spinner is
+    /// crossfaded over it, so the button never changes width mid-press.
+    var isLoading: Bool = false
+
+    // Read from the environment so `.disabled(…)` actually does something.
+    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
-        let pressed = configuration.isPressed && isEnabled
+        let interactive = isEnabled && !isLoading
+        let pressed = configuration.isPressed && interactive
 
-        configuration.label
-            .bookclubText(size == .lg ? .bodyMd : .labelBold)
-            .fontWeight(.bold)
-            .foregroundStyle(foreground)
-            .padding(.horizontal, fullWidth ? 0 : size.horizontalPadding)
-            .frame(maxWidth: fullWidth ? .infinity : nil)
-            .frame(height: size.height)
-            .background(background)
-            .overlay {
-                if variant == .ghost {
-                    Capsule().stroke(BookclubColor.primary, lineWidth: BookclubRadius.ghostBorder)
-                }
+        ZStack {
+            configuration.label
+                .opacity(isLoading ? 0 : 1)
+
+            if isLoading {
+                ProgressView()
+                    .tint(foreground)
+                    .accessibilityHidden(true)
             }
-            .clipShape(Capsule())
-            .bookclubShadow(pressed ? BookclubShadow.press : restingShadow)
-            .opacity(isEnabled ? 1 : 0.38)
-            .scaleEffect(pressed ? BookclubMotion.pressScale : 1)
-            .animation(BookclubMotion.press, value: configuration.isPressed)
+        }
+        .bookclubText(size == .lg ? .bodyMd : .labelBold)
+        .fontWeight(.bold)
+        .foregroundStyle(foreground)
+        .padding(.horizontal, fullWidth ? 0 : size.horizontalPadding)
+        .frame(maxWidth: fullWidth ? .infinity : nil)
+        .frame(height: size.height)
+        .background(background)
+        .overlay {
+            if variant == .ghost {
+                Capsule().stroke(BookclubColor.primary, lineWidth: BookclubRadius.ghostBorder)
+            }
+        }
+        .clipShape(Capsule())
+        .bookclubShadow(pressed ? BookclubShadow.press : (interactive ? restingShadow : BookclubShadow(color: .clear, radius: 0, y: 0)))
+        .opacity(isEnabled ? 1 : 0.38)
+        .scaleEffect(pressed ? BookclubMotion.pressScale : 1)
+        .animation(BookclubMotion.press, value: configuration.isPressed)
+        .animation(BookclubMotion.standard, value: isLoading)
     }
 
     @ViewBuilder
@@ -699,12 +772,22 @@ struct BookclubFloatingActionLabel: View {
 
 struct BookclubFloatingActionStyle: ButtonStyle {
     let size: BookclubFloatingActionLabel.Size
+    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        Group {
+            if isEnabled {
+                configuration.label
+                    .bookclubShadow(
+                        configuration.isPressed ? BookclubShadow.press : BookclubShadow.level2
+                    )
+                    .scaleEffect(configuration.isPressed ? BookclubMotion.pressScale : 1)
+            } else {
+                configuration.label
+                    .opacity(0.38)
+            }
+        }
             .frame(minWidth: size.side, minHeight: size.side)
-            .bookclubShadow(configuration.isPressed ? BookclubShadow.press : BookclubShadow.level2)
-            .scaleEffect(configuration.isPressed ? BookclubMotion.pressScale : 1)
             .animation(BookclubMotion.press, value: configuration.isPressed)
     }
 }
@@ -778,7 +861,7 @@ struct BookclubField: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
             Text(label)
                 .bookclubText(.labelBold)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
@@ -1747,6 +1830,8 @@ struct BookclubProgressBar: View {
     var label: String?
     var showsPercent = true
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     private var clamped: Double { min(1, max(0, fraction)) }
 
     var body: some View {
@@ -1779,7 +1864,7 @@ struct BookclubProgressBar: View {
                 }
             }
             .frame(height: 8)
-            .animation(BookclubMotion.expressive, value: clamped)
+            .animation(reduceMotion ? nil : BookclubMotion.expressive, value: clamped)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label ?? "")
@@ -2527,18 +2612,21 @@ private struct BookclubToastLayer: ViewModifier {
             .overlay(alignment: .bottom) {
                 if let message = center.message {
                     BookclubToast(message: message)
-                        .padding(.bottom, bottomInset + BookclubSpace.stackSm)
+                        .padding(.horizontal, BookclubSpace.containerMargin)
+                        .padding(.bottom, bottomInset + BookclubSpace.stackMd)
+                        .zIndex(1)
                         .transition(
                             reduceMotion
-                                ? .opacity
-                                : .move(edge: .bottom).combined(with: .opacity)
+                                ? .opacity.animation(.linear(duration: BookclubMotion.durationFast))
+                                : .asymmetric(
+                                    insertion: .move(edge: .bottom).combined(with: .opacity)
+                                        .animation(BookclubMotion.expressive),
+                                    removal: .opacity
+                                        .animation(BookclubMotion.exit)
+                                  )
                         )
                 }
             }
-            .animation(
-                reduceMotion ? .linear(duration: BookclubMotion.durationFast) : BookclubMotion.expressive,
-                value: center.message
-            )
     }
 }
 

@@ -160,6 +160,7 @@ private struct ProfileGroup: View {
     @Environment(BookclubToastCenter.self) private var toasts
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var photoErrorMessage: String?
+    @State private var isRemovingPhoto = false
 
     var body: some View {
         // Resolved out here on purpose: the picker's label closure is Sendable, so it
@@ -177,7 +178,7 @@ private struct ProfileGroup: View {
                         Button {
                             Task { await removePhoto() }
                         } label: {
-                            Text(copy.photoRemove)
+                            Text(isRemovingPhoto ? copy.photoRemoving : copy.photoRemove)
                                 .bookclubText(.labelBold)
                                 .foregroundStyle(BookclubColor.onSurfaceVariant)
                                 .frame(minHeight: BookclubSpace.tapTarget)
@@ -270,7 +271,10 @@ private struct ProfileGroup: View {
     }
 
     private func removePhoto() async {
+        isRemovingPhoto = true
         photoErrorMessage = nil
+        defer { isRemovingPhoto = false }
+
         guard await model.saveImage(reference: nil, language: settings.language) else {
             photoErrorMessage = model.profileErrorMessage ?? copy.profileUpdateFailed
             return
@@ -332,17 +336,13 @@ private struct EditNameSheet: View {
                 Button {
                     submit()
                 } label: {
-                    if model.isUpdatingProfile {
-                        ProgressView().tint(BookclubColor.onPrimary)
-                    } else {
-                        Text(copy.saveChanges)
-                    }
+                    Text(copy.saveChanges)
                 }
                 .buttonStyle(
                     BookclubButtonStyle(
                         variant: .solid,
                         size: .lg,
-                        isEnabled: !model.isUpdatingProfile
+                        isLoading: model.isUpdatingProfile
                     )
                 )
                 .disabled(model.isUpdatingProfile)
@@ -356,8 +356,7 @@ private struct EditNameSheet: View {
         .padding(.bottom, BookclubSpace.stackMd)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(BookclubColor.surface)
-        .presentationDetents([.height(300)])
-        .presentationDragIndicator(.visible)
+        .bookclubSheet([.medium])
     }
 
     private func submit() {
@@ -429,14 +428,10 @@ private struct ChangePasswordSheet: View {
                 Button {
                     Task { await model.sendPasswordResetLink(email: email, language: settings.language) }
                 } label: {
-                    if model.isSendingResetLink {
-                        ProgressView().tint(BookclubColor.onPrimary)
-                    } else {
-                        Text(copy.changePasswordSend)
-                    }
+                    Text(copy.changePasswordSend)
                 }
                 .buttonStyle(
-                    BookclubButtonStyle(variant: .solid, size: .lg, isEnabled: !model.isSendingResetLink)
+                    BookclubButtonStyle(variant: .solid, size: .lg, isLoading: model.isSendingResetLink)
                 )
                 .disabled(model.isSendingResetLink)
 
@@ -449,8 +444,7 @@ private struct ChangePasswordSheet: View {
         .padding(.bottom, BookclubSpace.stackMd)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(BookclubColor.surface)
-        .presentationDetents([.height(340)])
-        .presentationDragIndicator(.visible)
+        .bookclubSheet([.medium])
     }
 }
 
@@ -572,17 +566,13 @@ private struct DeleteAccountSheet: View {
 
                 VStack(spacing: BookclubSpace.stackSm) {
                     Button(action: submit) {
-                        if model.isDeleting {
-                            ProgressView().tint(BookclubColor.onErrorContainer)
-                        } else {
-                            Text(copy.deleteConfirmAction)
-                        }
+                        Text(copy.deleteConfirmAction)
                     }
                     .buttonStyle(
                         BookclubButtonStyle(
                             variant: .danger,
                             size: .lg,
-                            isEnabled: !model.isDeleting
+                            isLoading: model.isDeleting
                         )
                     )
                     .disabled(model.isDeleting)
@@ -599,8 +589,7 @@ private struct DeleteAccountSheet: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(BookclubColor.surface)
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
+        .bookclubSheet([.medium, .large])
     }
 
     private func submit() {

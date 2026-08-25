@@ -189,8 +189,28 @@ element. Screens do not announce the same success separately.
 
 ## Sheet
 
-The modal surface, and **the only one** — this system has no dialog and no popover. Bottom-anchored,
-`radius-card` on the top corners only, `level-2`, drag handle, scrim at 32% `on-surface`.
+The primary modal surface. Bottom-anchored, `radius-card` on the top corners only,
+`level-2`, drag handle, scrim at 32% `on-surface`.
+
+Two native surfaces are sanctioned alongside it and must be used where they fit:
+
+- **Confirmation dialog** — the native platform confirmation, for a single destructive
+  decision with no input. On iOS this is `.confirmationDialog`. **Attach it to the
+  control that triggers it**, so the platform anchors it there; one attachment per
+  presentation flag, and for a trigger repeated in a list, attach to the enclosing card
+  rather than to every row. The platform decides the presentation — a bottom action
+  sheet on older systems, an anchored bubble from iOS 26 — and it decides whether a
+  Cancel row is drawn; do not fight either. Use it when the choice is "do this
+  irreversible thing, or don't". Never use it when the user must type, choose from a
+  list, or read more than two lines of explanation — that is a Sheet.
+- **Overflow menu** — a native platform menu anchored to its trigger. On iOS this is
+  `Menu`. Use it for 3–8 navigational or state-changing actions hanging off a single
+  `ellipsis` control. Destructive items use the platform destructive role so the whole
+  row goes red, not just the icon.
+
+A **hand-built card presented in a popover is not a sanctioned surface.** It cannot
+anchor reliably, it double-draws chrome and shadow, and it clips at the screen edge.
+If you find one, replace it with `Menu`.
 
 Content is a title at `headline-md`, body, then actions stacked full-width — solid first,
 `text` cancel below. Height is content-driven up to 90% of the screen, then it scrolls internally.
@@ -322,7 +342,6 @@ For the record, so nobody re-adds them:
 
 - **InteractionCard** — a feed post. There is no feed.
 - **Tooltip**, **Select** — pointer and desktop patterns. Native uses a Sheet or a Field.
-- **Dialog** — replaced by Sheet; a centred modal on a phone is a web habit.
 - **Tabs** (segmented, in-content) — folded into Chip.
 - **IconButton** — a Button with no label; use `text`/`tonal` at `sm` with an accessibility label.
 - **Icon** — belongs to whatever icon set lands. See `foundations.md`.

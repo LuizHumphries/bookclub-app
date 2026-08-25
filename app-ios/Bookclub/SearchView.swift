@@ -8,6 +8,7 @@ struct SearchView: View {
     let model: SearchViewModel
 
     @Environment(AppSettings.self) private var settings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
@@ -32,53 +33,67 @@ struct SearchView: View {
                 BookclubNotice(text: message, isError: true)
             }
 
-            if let message = model.errorMessage {
-                BookclubNotice(text: message, isError: true)
-            } else if model.isSearching && model.results.isEmpty {
-                // Only for the first page: a spinner replacing results the reader is
-                // already reading would be a worse answer than stale ones.
-                SearchLoadingState(label: copy.searchLoading)
-            } else if !model.results.isEmpty {
-                VStack(spacing: BookclubSpace.gutter) {
-                    ForEach(model.results) { item in
-                        SearchResultRow(
-                            item: item,
-                            copy: copy,
-                            isAdded: model.addedIDs.contains(item.id),
-                            isAdding: model.addingID == item.id,
-                            detail: BookSearchDetailView(
-                                item: item,
-                                copy: copy,
-                                isAdded: model.addedIDs.contains(item.id),
-                                isAdding: model.addingID == item.id,
-                                onAdd: { model.add(item, language: settings.language) }
-                            )
-                        ) {
-                            model.add(item, language: settings.language)
+            Group {
+                if let message = model.errorMessage {
+                    BookclubNotice(text: message, isError: true)
+                        .transition(.opacity)
+                } else if model.isSearching && model.results.isEmpty {
+                    // Only for the first page: a spinner replacing results the reader is
+                    // already reading would be a worse answer than stale ones.
+                    SearchLoadingState(label: copy.searchLoading)
+                        .transition(.opacity)
+                } else if !model.results.isEmpty {
+                    VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+                        VStack(spacing: BookclubSpace.gutter) {
+                            ForEach(model.results) { item in
+                                SearchResultRow(
+                                    item: item,
+                                    copy: copy,
+                                    isAdded: model.isAdded(item),
+                                    isAdding: model.isAdding(item),
+                                    isAddDisabled: model.isAddingAny && !model.isAdding(item),
+                                    detail: BookSearchDetailView(
+                                        item: item,
+                                        copy: copy,
+                                        isAdded: model.isAdded(item),
+                                        isAdding: model.isAdding(item),
+                                        isAddDisabled: model.isAddingAny && !model.isAdding(item),
+                                        onAdd: { model.add(item, language: settings.language) }
+                                    )
+                                ) {
+                                    model.add(item, language: settings.language)
+                                }
+                            }
+                        }
+
+                        if model.canLoadMore {
+                            Button(copy.searchLoadMore) { model.loadMore(language: settings.language) }
+                                .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
+                        } else if model.isLoadingMore {
+                            ProgressView()
+                                .tint(BookclubColor.primary)
+                                .frame(maxWidth: .infinity, alignment: .center)
                         }
                     }
+                    .transition(.opacity)
+                } else if model.submittedTerm.isEmpty {
+                    BookclubEmptyState(
+                        title: copy.searchIdleTitle,
+                        message: copy.searchIdleBody,
+                        glyph: "magnifyingglass",
+                        accent: .amber
+                    ) { EmptyView() }
+                    .transition(.opacity)
+                } else {
+                    Text(copy.searchNoResults(model.submittedTerm))
+                        .bookclubText(.bodyMd)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .transition(.opacity)
                 }
-
-                if model.canLoadMore {
-                    Button(copy.searchLoadMore) { model.loadMore(language: settings.language) }
-                        .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
-                } else if model.isLoadingMore {
-                    ProgressView()
-                        .tint(BookclubColor.primary)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                }
-            } else if model.submittedTerm.isEmpty {
-                BookclubEmptyState(
-                    title: copy.searchIdleTitle,
-                    message: copy.searchIdleBody,
-                    glyph: "magnifyingglass",
-                    accent: .amber
-                ) { EmptyView() }
-            } else {
-                Text(copy.searchNoResults(model.submittedTerm))
-                    .bookclubText(.bodyMd)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
             }
+            .animation(reduceMotion ? nil : BookclubMotion.standard, value: model.isSearching)
+            .animation(reduceMotion ? nil : BookclubMotion.standard, value: model.results.map(\.id))
+            .animation(reduceMotion ? nil : BookclubMotion.standard, value: model.errorMessage)
         }
         .onChange(of: model.term) { _, _ in
             model.termChanged(language: settings.language)
@@ -91,6 +106,7 @@ private struct SearchResultRow: View {
     let copy: BookclubCopy
     let isAdded: Bool
     let isAdding: Bool
+    let isAddDisabled: Bool
     let detail: BookSearchDetailView
     let onAdd: () -> Void
 
@@ -174,6 +190,7 @@ private struct SearchResultRow: View {
         } else if item.isAddable {
             Button(copy.searchAddAction, action: onAdd)
                 .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .sm, fullWidth: false))
+                .disabled(isAddDisabled)
         } else {
             // Nothing to offer: the endpoint only takes Google ids, and this row has none.
             Text(copy.searchNotAddable)
@@ -209,7 +226,7 @@ private struct SearchLoadingState: View {
                 .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
             }
         }
-        .redacted(reason: .placeholder)
+        .bookclubSkeleton()
         .accessibilityLabel(label)
     }
 }
@@ -219,6 +236,7 @@ private struct BookSearchDetailView: View {
     let copy: BookclubCopy
     let isAdded: Bool
     let isAdding: Bool
+    let isAddDisabled: Bool
     let onAdd: () -> Void
 
     var body: some View {
@@ -315,7 +333,7 @@ private struct BookSearchDetailView: View {
                 }
             }
             .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
-            .disabled(isAdded || isAdding || !item.isAddable)
+            .disabled(isAdded || isAdding || isAddDisabled || !item.isAddable)
         }
         .navigationTitle(copy.searchDetailsTitle)
         .navigationBarTitleDisplayMode(.inline)

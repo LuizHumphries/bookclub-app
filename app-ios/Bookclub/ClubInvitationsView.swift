@@ -538,6 +538,7 @@ struct ClubInvitationsView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(BookclubToastCenter.self) private var toasts
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var coordinator: ClubInvitationsCoordinator
     @State private var confirmation: APIClubInvitation?
 
@@ -580,75 +581,90 @@ struct ClubInvitationsView: View {
                 BookclubNotice(text: convergenceNotice, isError: false)
             }
 
-            if coordinator.isInitialLoading {
-                ClubInvitationsLoadingState(label: copy.clubInvitationsLoading)
-            } else if coordinator.phase == .accessLost {
-                BookclubNotice(text: copy.clubInvitationsLostAccess, isError: true)
+            Group {
+                if coordinator.isInitialLoading {
+                    ClubInvitationsLoadingState(label: copy.clubInvitationsLoading)
+                        .transition(.opacity)
+                } else if coordinator.phase == .accessLost {
+                    VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+                        BookclubNotice(text: copy.clubInvitationsLostAccess, isError: true)
 
-                Button(copy.backAction) {
-                    dismiss()
-                }
-                .buttonStyle(BookclubButtonStyle(variant: .text, size: .md, fullWidth: false))
-                .accessibilityLabel(copy.backAction)
-            } else if coordinator.rows.isEmpty {
-                if coordinator.phase == .initialFailure {
-                    BookclubEmptyState(
-                        title: copy.clubInvitationsInitialFailed,
-                        message: copy.clubInvitationsInitialFailureBody,
-                        glyph: "envelope",
-                        accent: .sunset
-                    ) {
-                        Button(copy.clubRetry) {
-                            Task { await coordinator.load() }
+                        Button(copy.backAction) {
+                            dismiss()
                         }
-                        .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false))
+                        .buttonStyle(BookclubButtonStyle(variant: .text, size: .md, fullWidth: false))
+                        .accessibilityLabel(copy.backAction)
                     }
-                } else if coordinator.phase == .refreshFailure {
-                    BookclubEmptyState(
-                        title: copy.clubInvitationsRefreshFailedTitle,
-                        message: copy.clubInvitationsRefreshFailed,
-                        glyph: "envelope",
-                        accent: .sunset
-                    ) {
-                        Button(copy.clubRetry) {
-                            Task { await coordinator.refresh() }
+                    .transition(.opacity)
+                } else if coordinator.rows.isEmpty {
+                    if coordinator.phase == .initialFailure {
+                        BookclubEmptyState(
+                            title: copy.clubInvitationsInitialFailed,
+                            message: copy.clubInvitationsInitialFailureBody,
+                            glyph: "envelope",
+                            accent: .sunset
+                        ) {
+                            Button(copy.clubRetry) {
+                                Task { await coordinator.load() }
+                            }
+                            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false))
                         }
-                        .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false))
+                        .transition(.opacity)
+                    } else if coordinator.phase == .refreshFailure {
+                        BookclubEmptyState(
+                            title: copy.clubInvitationsRefreshFailedTitle,
+                            message: copy.clubInvitationsRefreshFailed,
+                            glyph: "envelope",
+                            accent: .sunset
+                        ) {
+                            Button(copy.clubRetry) {
+                                Task { await coordinator.refresh() }
+                            }
+                            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false))
+                        }
+                        .transition(.opacity)
+                    } else {
+                        BookclubEmptyState(
+                            title: copy.clubInvitationsEmptyTitle,
+                            message: copy.clubInvitationsEmptyBody,
+                            glyph: "envelope",
+                            accent: .lagoon
+                        ) { EmptyView() }
+                        .transition(.opacity)
                     }
                 } else {
-                    BookclubEmptyState(
-                        title: copy.clubInvitationsEmptyTitle,
-                        message: copy.clubInvitationsEmptyBody,
-                        glyph: "envelope",
-                        accent: .lagoon
-                    ) { EmptyView() }
-                }
-            } else {
-                if coordinator.notice == .refreshFailure {
-                    BookclubNotice(text: copy.clubInvitationsRefreshFailed, isError: true)
-                }
+                    VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+                        if coordinator.notice == .refreshFailure {
+                            BookclubNotice(text: copy.clubInvitationsRefreshFailed, isError: true)
+                        }
 
-                BookclubCard(padding: 0) {
-                    ForEach(Array(coordinator.rows.enumerated()), id: \.element.id) { index, invitation in
-                        ClubInvitationRow(
-                            invitation: invitation,
-                            copy: copy,
-                            canRevoke: coordinator.canManageInvitations,
-                            isRevoking: coordinator.isRevoking(invitation.id),
-                            onRevoke: {
-                                guard coordinator.canManageInvitations,
-                                      invitation.typedStatus == .open,
-                                      coordinator.revokingInvitationID == nil else { return }
-                                confirmation = invitation
+                        BookclubCard(padding: 0) {
+                            ForEach(Array(coordinator.rows.enumerated()), id: \.element.id) { index, invitation in
+                                ClubInvitationRow(
+                                    invitation: invitation,
+                                    copy: copy,
+                                    canRevoke: coordinator.canManageInvitations,
+                                    isRevoking: coordinator.isRevoking(invitation.id),
+                                    onRevoke: {
+                                        guard coordinator.canManageInvitations,
+                                              invitation.typedStatus == .open,
+                                              coordinator.revokingInvitationID == nil else { return }
+                                        confirmation = invitation
+                                    }
+                                )
+
+                                if index < coordinator.rows.count - 1 {
+                                    BookclubRowDivider()
+                                }
                             }
-                        )
-
-                        if index < coordinator.rows.count - 1 {
-                            BookclubRowDivider()
                         }
                     }
+                    .transition(.opacity)
                 }
             }
+            .animation(reduceMotion ? nil : BookclubMotion.standard, value: coordinator.isInitialLoading)
+            .animation(reduceMotion ? nil : BookclubMotion.standard, value: coordinator.phase)
+            .animation(reduceMotion ? nil : BookclubMotion.standard, value: coordinator.rows.map(\.id))
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
@@ -680,8 +696,7 @@ struct ClubInvitationsView: View {
                     confirmation = nil
                 }
             )
-            .presentationDetents([.medium])
-            .presentationDragIndicator(.visible)
+            .bookclubSheet([.medium])
         }
         .onChange(of: coordinator.rows) { _, _ in
             reconcileConfirmation()
@@ -807,7 +822,7 @@ private struct ClubInvitationsLoadingState: View {
                 }
             }
         }
-        .redacted(reason: .placeholder)
+        .bookclubSkeleton()
         .accessibilityLabel(label)
     }
 }

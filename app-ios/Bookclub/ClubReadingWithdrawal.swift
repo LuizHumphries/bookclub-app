@@ -592,5 +592,6 @@ struct ClubReadingWithdrawalSheet: View {
                 .disabled(isWorking)
         }
         .interactiveDismissDisabled(requiresExplicitResolution)
+        .bookclubSheet([.medium, .large])
     }
 }

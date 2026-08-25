@@ -519,7 +519,6 @@ struct BookclubCopy {
             "Ajuste como leituras anteriores contam para este clube."
         )
     }
-    var clubRulesUseDefault: String { localized("Use club defaults", "Usar padrão do clube") }
     var clubRuleImportLabel: String { localized("Past reading", "Leitura anterior") }
     var clubRuleImportForbidden: String { localized("Start from zero", "Começar do zero") }
     var clubRuleImportAfterImport: String { localized("Count from import", "Contar da importação") }
@@ -1886,7 +1885,26 @@ struct BookclubCopy {
         )
     }
     var bookStartAgain: String { localized("Start again", "Começar de novo") }
-    var bookReturnToReading: String { localized("Return to reading", "Voltar a ler") }
+    var bookReadAgain: String { localized("Read again", "Ler novamente") }
+    var bookDidNotFinish: String { localized("Didn't finish?", "Não concluiu?") }
+    var bookDidNotFinishBody: String {
+        localized(
+            "This removes the mistaken completion. Your reading will restart at page 0 so you can set the right page.",
+            "Isso remove a conclusão incorreta. Sua leitura recomeçará na página 0 para você ajustar a página."
+        )
+    }
+    var bookDidNotFinishConfirm: String {
+        localized("Correct completion", "Corrigir conclusão")
+    }
+    var bookCompletionCorrected: String {
+        localized("Completion corrected", "Conclusão corrigida")
+    }
+    var bookCompletionCorrectionFailed: String {
+        localized(
+            "We couldn't finish the correction. Check the book and try again.",
+            "Não foi possível concluir a correção. Confira o livro e tente de novo."
+        )
+    }
     var bookReadingHistoryTitle: String { localized("Reading history", "Histórico de leitura") }
     func bookPreviousReading(_ number: Int) -> String {
         localized("Previous reading \(number)", "Leitura anterior \(number)")
@@ -2165,6 +2183,7 @@ struct BookclubCopy {
     var photoAdd: String { localized("Choose photo", "Escolher foto") }
     var photoChange: String { localized("Change photo", "Trocar foto") }
     var photoRemove: String { localized("Remove photo", "Remover foto") }
+    var photoRemoving: String { localized("Removing photo", "Removendo foto") }
     var photoFailed: String {
         localized(
             "We couldn't save that photo. Pick another one.",

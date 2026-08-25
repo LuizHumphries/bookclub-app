@@ -588,11 +588,31 @@ final class AppLinkCoordinator {
     }
 }
 
+@MainActor
+struct AuthSessionLifecycle {
+    let authService: AuthService
+
+    func scenePhaseDidChange(
+        to phase: ScenePhase,
+        afterInitialRestore: Bool
+    ) async {
+        guard phase == .active,
+              afterInitialRestore,
+              authService.isAuthenticated else { return }
+
+        // Verification may have completed in Safari, so the sign-in response is no
+        // longer authoritative when the app returns. Connectivity failures preserve
+        // the current shell; the next foreground transition makes another attempt.
+        try? await authService.refreshCurrentUser()
+    }
+}
+
 struct ContentView: View {
     let configuration: AppConfiguration
     let authService: AuthService
 
     @Environment(AppSettings.self) private var settings
+    @Environment(\.scenePhase) private var scenePhase
     @State private var navigationPath = NavigationPath()
     @State private var accountModel: AccountViewModel
     @State private var hasFinishedInitialRestore = false
@@ -653,6 +673,15 @@ struct ContentView: View {
         .onOpenURL { url in
             handleAppLink(url)
         }
+        .onChange(of: scenePhase) { _, newPhase in
+            let initialRestoreFinished = hasFinishedInitialRestore
+            Task {
+                await AuthSessionLifecycle(authService: authService).scenePhaseDidChange(
+                    to: newPhase,
+                    afterInitialRestore: initialRestoreFinished
+                )
+            }
+        }
         .task {
             await settings.refreshLanguage()
             try? await authService.restoreSession()
@@ -710,8 +739,8 @@ struct ContentView: View {
             pendingAuthLink = .verifyEmail(token: token)
             accountModel.reset()
         case let .passwordReset(token):
+            accountModel.replacePasswordReset(token: token)
             pendingAuthLink = .passwordReset(token: token)
-            accountModel.reset()
         case let .clubInvitation(token):
             appLinkCoordinator.stageInvitation(token: token)
             pendingAuthLink = nil
@@ -830,31 +859,34 @@ private struct AuthLinkView: View {
                     submitPassword()
                 }
             } label: {
-                if model.isResettingPassword {
-                    ProgressView().tint(BookclubColor.onPrimary)
-                } else {
-                    Text(model.resetPasswordSucceeded ? copy.returnToSignIn : copy.saveChanges)
-                }
+                Text(model.resetPasswordSucceeded ? copy.returnToSignIn : copy.saveChanges)
             }
             .buttonStyle(
                 BookclubButtonStyle(
                     variant: .solid,
                     size: .lg,
-                    isEnabled: !model.isResettingPassword
+                    isLoading: model.isResettingPassword
                 )
             )
             .disabled(model.isResettingPassword)
         }
         .navigationBarTitleDisplayMode(.inline)
         .task(id: token) {
-            model.reset()
+            model.beginPasswordReset(token: token)
         }
     }
 
     private func submitPassword() {
         focusedField = nil
         guard case let .passwordReset(token) = link else { return }
-        Task { await model.resetPassword(token: token, language: settings.language) }
+        guard let operationID = model.passwordResetRequestID(for: token) else { return }
+        Task {
+            await model.resetPassword(
+                token: token,
+                language: settings.language,
+                operationID: operationID
+            )
+        }
     }
 }
 
