@@ -81,6 +81,8 @@ enum APIErrorCode: Equatable {
 
 enum APIClientError: Error {
     case invalidURL
+    /// A contract path identifier failed its UUID validation before any request was built.
+    case invalidIdentifier
     case transport(Error)
     case invalidResponse
     case http(status: Int, code: APIErrorCode, message: String)
@@ -162,6 +164,7 @@ struct APIClient {
     func get<Response: Decodable>(
         path: String,
         query: [URLQueryItem] = [],
+        cachePolicy: URLRequest.CachePolicy = .useProtocolCachePolicy,
         response: Response.Type,
         authenticated: Bool = false
     ) async throws -> APIResponse<Response> {
@@ -171,7 +174,8 @@ struct APIClient {
             query: query,
             body: nil,
             response: response,
-            authenticated: authenticated
+            authenticated: authenticated,
+            cachePolicy: cachePolicy
         )
     }
 
@@ -189,6 +193,21 @@ struct APIClient {
             body: try Self.encoder.encode(body),
             authenticated: authenticated
         ).response
+    }
+
+    /// A contract operation whose POST success is both a status and an empty body
+    /// can inspect the raw payload without decoding or silently discarding it.
+    func postResponse<Body: Encodable>(
+        path: String,
+        body: Body,
+        authenticated: Bool = false
+    ) async throws -> (data: Data, response: HTTPURLResponse) {
+        try await perform(
+            method: "POST",
+            path: path,
+            body: try Self.encoder.encode(body),
+            authenticated: authenticated
+        )
     }
 
     /// A POST with nothing to say: the path and the session are the whole request.
@@ -217,20 +236,38 @@ struct APIClient {
         ).response
     }
 
+    /// A contract operation whose success is both a status and an empty body can
+    /// inspect the raw payload without weakening the existing response-only delete
+    /// seam used by other callers.
+    func deleteResponse<Body: Encodable>(
+        path: String,
+        body: Body,
+        authenticated: Bool = false
+    ) async throws -> (data: Data, response: HTTPURLResponse) {
+        try await perform(
+            method: "DELETE",
+            path: path,
+            body: try Self.encoder.encode(body),
+            authenticated: authenticated
+        )
+    }
+
     private func send<Response: Decodable>(
         method: String,
         path: String,
         query: [URLQueryItem] = [],
         body: Data?,
         response: Response.Type,
-        authenticated: Bool
+        authenticated: Bool,
+        cachePolicy: URLRequest.CachePolicy = .useProtocolCachePolicy
     ) async throws -> APIResponse<Response> {
         let (data, httpResponse) = try await perform(
             method: method,
             path: path,
             query: query,
             body: body,
-            authenticated: authenticated
+            authenticated: authenticated,
+            cachePolicy: cachePolicy
         )
 
         guard !data.isEmpty else {
@@ -254,7 +291,8 @@ struct APIClient {
         path: String,
         query: [URLQueryItem] = [],
         body: Data?,
-        authenticated: Bool
+        authenticated: Bool,
+        cachePolicy: URLRequest.CachePolicy = .useProtocolCachePolicy
     ) async throws -> (data: Data, response: HTTPURLResponse) {
         var url = baseURL.appendingPathComponent(path)
 
@@ -271,7 +309,7 @@ struct APIClient {
             url = composed
         }
 
-        var request = URLRequest(url: url)
+        var request = URLRequest(url: url, cachePolicy: cachePolicy)
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 

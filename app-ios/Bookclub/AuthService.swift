@@ -91,6 +91,10 @@ enum AuthServiceError: Error {
 final class AuthService {
     @ObservationIgnored private let client: APIClient
     @ObservationIgnored private let tokenStore: any AuthTokenStore
+    /// A foreground refresh can overlap a deep-link confirmation or profile edit.
+    /// Only the newest session projection may publish, so an older response cannot put
+    /// an unverified name/image snapshot back after a newer request has completed.
+    @ObservationIgnored private var sessionProjectionGeneration: UInt = 0
 
     var currentUser: AuthUser?
     var isRestoringSession = false
@@ -128,7 +132,7 @@ final class AuthService {
         )
 
         try persistSessionToken(from: response.response)
-        currentUser = response.value.user
+        installCurrentUser(response.value.user)
         return response.value.user
     }
 
@@ -150,7 +154,7 @@ final class AuthService {
         )
 
         try persistSessionToken(from: response.response)
-        currentUser = response.value.user
+        installCurrentUser(response.value.user)
         return response.value.user
     }
 
@@ -167,6 +171,16 @@ final class AuthService {
         }
 
         try clearLocalSession()
+    }
+
+    /// A protected invitation request can reveal that the bearer session expired. The
+    /// app must leave the authenticated shell immediately, but the link coordinator owns
+    /// the decision to preserve the pending invitation while the reader signs in again.
+    func expireSessionForAuthentication() {
+        invalidateSessionProjections()
+        currentUser = nil
+        sessionIsMemoryOnly = false
+        try? tokenStore.delete()
     }
 
     /// Deleting requires the current password, and the server refuses while the
@@ -216,6 +230,7 @@ final class AuthService {
                 confirmPassword: confirmPassword
             )
         )
+        invalidateSessionProjections()
         currentUser = nil
         try? tokenStore.delete()
     }
@@ -230,8 +245,16 @@ final class AuthService {
             response: AuthUserEnvelope.self,
             authenticated: true
         ).value.user
-        currentUser = updated
+        installCurrentUser(updated)
         return updated
+    }
+
+    /// Quietly replaces the signed-in user's safe projection from `getSession`.
+    /// This is separate from launch restoration so a foreground refresh never swaps
+    /// the authenticated shell for the launch screen.
+    func refreshCurrentUser() async throws {
+        guard isAuthenticated else { return }
+        try await fetchCurrentUser()
     }
 
     func restoreSession() async throws {
@@ -239,17 +262,30 @@ final class AuthService {
         defer { isRestoringSession = false }
 
         guard try tokenStore.read() != nil else {
+            invalidateSessionProjections()
             currentUser = nil
             return
         }
 
+        try await fetchCurrentUser()
+    }
+
+    private func fetchCurrentUser() async throws {
+        sessionProjectionGeneration &+= 1
+        let generation = sessionProjectionGeneration
+
         do {
-            currentUser = try await client.get(
+            let user = try await client.get(
                 path: "v1/auth/me",
+                cachePolicy: .reloadIgnoringLocalCacheData,
                 response: AuthUserEnvelope.self,
                 authenticated: true
             ).value.user
+            guard generation == sessionProjectionGeneration else { return }
+            currentUser = user
         } catch let error as APIClientError where error.isUnauthorized {
+            guard generation == sessionProjectionGeneration else { return }
+            invalidateSessionProjections()
             try? tokenStore.delete()
             currentUser = nil
         }
@@ -259,10 +295,20 @@ final class AuthService {
     /// still sees the storage error, but never on a screen it can no longer reach.
     private func clearLocalSession() throws {
         defer {
+            invalidateSessionProjections()
             currentUser = nil
             sessionIsMemoryOnly = false
         }
         try tokenStore.delete()
+    }
+
+    private func installCurrentUser(_ user: AuthUser) {
+        invalidateSessionProjections()
+        currentUser = user
+    }
+
+    private func invalidateSessionProjections() {
+        sessionProjectionGeneration &+= 1
     }
 
     private func persistSessionToken(from response: HTTPURLResponse) throws {

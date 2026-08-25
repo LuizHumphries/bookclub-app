@@ -13,9 +13,9 @@ defined none, and these values are **derived, not authored**. See `PROVENANCE.md
 
 | Role | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `primary` | `#2447e0` | `#b3c5ff` | Every action, active state, link. |
-| `on-primary` | `#ffffff` | `#00256e` | Text on a filled primary surface. |
-| `primary-container` | `#3f63ff` | `#0d3392` | Pressed / hovered primary fill. |
+| `primary` | `#2447e0` | `#5c7cff` | Every action, active state, link. |
+| `on-primary` | `#ffffff` | `#001a4d` | Text on a filled primary surface. |
+| `primary-container` | `#3f63ff` | `#7b95ff` | Pressed / hovered primary fill. Brighter than `primary` in **both** themes — pressing lifts, it never sinks. |
 | `primary-fixed` | `#dde1ff` | `#28324a` | Tonal buttons, selected chips, avatar fill. |
 | `on-primary-fixed-variant` | `#0a2bb3` | `#c8d3ff` | Text on `primary-fixed`. |
 | `secondary` | `#a53b22` | `#ffb59f` | Hype only. Never a general accent. |
@@ -30,6 +30,18 @@ defined none, and these values are **derived, not authored**. See `PROVENANCE.md
 | `on-surface` | `#191c1d` | `#e3e2e6` | Primary text. |
 | `on-surface-variant` | `#414755` | `#c3c7cf` | Secondary text. Cobalt-leaning grey — never neutral. |
 | `outline-variant` | `#c6cad8` | `#43474e` | Input and chip hairlines. |
+
+**Why the dark primary is `#5c7cff` and not a pale tint.** The dark ramp previously
+carried `#b3c5ff` — hue 225.8°, so never actually violet, but **85% lightness**. That is
+the Material convention, where `primary` in a dark scheme is an *ink* laid on a dark
+surface. Bookclub does not use it that way: `primary` is a **solid fill** for the CTA
+pill and for active states, with `on-primary` as its label. A 85%-light fill under a
+navy label renders as a pale periwinkle pill, which is the reading `CLAUDE.md` rule 1
+exists to prevent. `#5c7cff` holds the same hue family (228.2°, against Electric
+Cobalt's 228.8°) at full saturation and 68% lightness, so it stays unmistakably cobalt
+whether it is filled or inked: 5.08:1 on the page, 4.56:1 on a card, and 4.61:1 against
+`on-primary`. **Hue alone is not the test** — a value can sit in the cobalt band and
+still read lavender if its lightness is wrong.
 
 **Surfaces are never pure grey.** Every neutral leans cobalt.
 

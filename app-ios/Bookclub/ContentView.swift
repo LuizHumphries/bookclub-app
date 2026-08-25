@@ -1,25 +1,609 @@
+import Foundation
+import Observation
 import SwiftUI
 
 enum AuthDeepLink: Equatable {
     case verifyEmail(token: String)
     case passwordReset(token: String)
+}
 
-    init?(url: URL) {
+enum InvitationTokenPolicy {
+    static let minimumLength = 32
+    static let maximumLength = 256
+
+    static func isValid(_ token: String) -> Bool {
+        guard (minimumLength...maximumLength).contains(token.count) else {
+            return false
+        }
+
+        return token.unicodeScalars.allSatisfy { scalar in
+            switch scalar.value {
+            case 48...57, 65...90, 97...122, 45, 95:
+                return true
+            default:
+                return false
+            }
+        }
+    }
+
+    /// Manual paste may contain harmless surrounding whitespace. URL parsing never
+    /// trims, because accepting a transformed link would make the URL grammar differ
+    /// from the backend route grammar.
+    static func normalizedManualValue(_ rawValue: String) -> String? {
+        let value = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        return isValid(value) ? value : nil
+    }
+}
+
+enum AppDeepLink: Equatable {
+    case verifyEmail(token: String)
+    case passwordReset(token: String)
+    case clubInvitation(token: String)
+
+    /// Parses only the two app-link families published by the API. The token is returned
+    /// as a value, but this parser never logs or persists the URL that contained it.
+    init?(url: URL, allowedHTTPSBaseURL: URL?) {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
-              let token = components.queryItems?.first(where: { $0.name == "token" })?.value,
-              !token.isEmpty else {
+              components.user == nil,
+              components.password == nil,
+              components.fragment == nil,
+              let token = Self.token(from: components) else {
             return nil
         }
 
-        let path = components.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        switch (components.host, path) {
-        case ("auth", "verify-email"), (_, "auth/verify-email"), (_, "verify-email"):
+        let scheme = components.scheme?.lowercased()
+        let host = components.host?.lowercased()
+
+        if scheme == "bookclub" {
+            // The custom fallback has one authority form only. In particular,
+            // `bookclub://invite/path` is not the same link as `bookclub://invite`.
+            guard components.port == nil else { return nil }
+            switch (host, components.path) {
+            case ("auth", "/verify-email"):
+                self = .verifyEmail(token: token)
+            case ("auth", "/password-reset"):
+                self = .passwordReset(token: token)
+            case ("invite", ""):
+                guard InvitationTokenPolicy.isValid(token) else { return nil }
+                self = .clubInvitation(token: token)
+            default:
+                return nil
+            }
+            return
+        }
+
+        guard scheme == "https",
+              let allowedHTTPSBaseURL,
+              allowedHTTPSBaseURL.scheme?.lowercased() == "https",
+              let allowedHost = allowedHTTPSBaseURL.host?.lowercased(),
+              allowedHTTPSBaseURL.user == nil,
+              allowedHTTPSBaseURL.password == nil,
+              allowedHTTPSBaseURL.query == nil,
+              allowedHTTPSBaseURL.fragment == nil,
+              host == allowedHost,
+              components.port == allowedHTTPSBaseURL.port else {
+            return nil
+        }
+
+        switch components.path {
+        // The current AUTH_CLIENT_URL emits the root paths. Keep the existing
+        // `/auth/*` aliases as well because the AASA contract publishes those paths.
+        case "/verify-email", "/auth/verify-email":
             self = .verifyEmail(token: token)
-        case ("auth", "password-reset"), (_, "auth/password-reset"), (_, "password-reset"):
+        case "/password-reset", "/auth/password-reset":
             self = .passwordReset(token: token)
+        case "/invite":
+            guard InvitationTokenPolicy.isValid(token) else { return nil }
+            self = .clubInvitation(token: token)
         default:
             return nil
         }
+    }
+
+    /// Compatibility overload for existing callers and tests. A host-only trust
+    /// value never authorizes an unexpected incoming port.
+    init?(url: URL, allowedHTTPSHost: String?) {
+        let baseURL = allowedHTTPSHost.flatMap { host in
+            URL(string: host.contains("://") ? host : "https://\(host)")
+        }
+        self.init(url: url, allowedHTTPSBaseURL: baseURL)
+    }
+
+    private static func token(from components: URLComponents) -> String? {
+        // This app deliberately rejects unrelated query parameters. That keeps the
+        // accepted link grammar small and avoids accepting a future parameter whose
+        // semantics have not received the same security review.
+        guard let items = components.queryItems,
+              items.count == 1,
+              let item = items.first,
+              item.name == "token",
+              let value = item.value,
+              !value.isEmpty,
+              !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return nil
+        }
+        return value
+    }
+
+}
+
+enum InvitationFailureCategory: Equatable, Sendable {
+    case connectivity
+    case unexpectedResponse
+    case deterministic
+    case unauthorized
+}
+
+struct InvitationFailure: Equatable, Sendable {
+    let code: String?
+    let category: InvitationFailureCategory
+    let isTerminal: Bool
+}
+
+/// The view uses this projection instead of inspecting `code` as an optional signal.
+/// A transport or malformed response therefore still has localized visible copy.
+func invitationFailureMessage(_ failure: InvitationFailure, copy: BookclubCopy) -> String {
+    copy.clubEnterFailed(code: failure.code, category: failure.category)
+}
+
+enum InvitationAcceptanceState: Equatable, Sendable {
+    case idle
+    case pending
+    case accepting
+    case awaitingAuthentication
+    case failed(code: String?, retryKeepsMutationID: Bool)
+    case terminal(code: String?)
+}
+
+/// The only in-memory record for a received invitation. The token is immutable for the
+/// lifetime of this intent. A replacement link creates a new record, including a new
+/// mutation ID on its first explicit accept.
+struct PendingInvitationIntent: Equatable, Sendable {
+    let id: UUID
+    let token: String
+    var clientMutationID: String?
+    var authenticationHandoffAlreadyAttempted: Bool
+}
+
+/// Owns both the pending link and the side effect that consumes it. Views do not call
+/// `ClubService.acceptInvitation` themselves: that would let an old sheet keep a POST
+/// alive after a newer link replaced it. Keeping the request here gives us one global
+/// gate and one identity check for every callback.
+@MainActor
+@Observable
+final class AppLinkCoordinator {
+    private(set) var pendingInvitation: PendingInvitationIntent?
+    private(set) var acceptanceState: InvitationAcceptanceState = .idle
+    private(set) var invitationFailure: InvitationFailure?
+    private(set) var activeAcceptCount = 0
+    private(set) var maxConcurrentAccepts = 0
+    private(set) var isManualPresentationActive = false
+    private var preserveInvitationThroughAuthentication = false
+    private var activeAcceptTask: Task<Void, Never>?
+
+    private static let terminalAcceptanceCodes: Set<String> = [
+        "INVITATION_EXPIRED",
+        "TOKEN_EXPIRED",
+        "INVITATION_REVOKED",
+        "INVITATION_ALREADY_ACCEPTED",
+        "INVITATION_NOT_FOUND",
+        "INVALID_TOKEN",
+        "MEMBERSHIP_ALREADY_EXISTS",
+        "CLUB_CAPACITY_REACHED",
+        "CLUB_CLOSED",
+        "USER_CLUB_LIMIT_REACHED",
+        "FORBIDDEN",
+        "MEMBERSHIP_NOT_ACTIVE",
+        "MEMBERSHIP_NOT_FOUND",
+        "CLUB_NOT_FOUND",
+        "NOT_FOUND",
+        "BAD_REQUEST",
+        "INVALID_BODY",
+        "INVALID_PARAMS",
+        "UNPROCESSABLE_ENTITY"
+    ]
+
+    var pendingInvitationToken: String? { pendingInvitation?.token }
+    var pendingInvitationIntentID: UUID? { pendingInvitation?.id }
+    var pendingClientMutationID: String? { pendingInvitation?.clientMutationID }
+    var authenticationHandoffAlreadyAttempted: Bool {
+        pendingInvitation?.authenticationHandoffAlreadyAttempted ?? false
+    }
+    var isAccepting: Bool { activeAcceptCount > 0 }
+    var shouldPresentRootInvitation: Bool {
+        pendingInvitation != nil && !isManualPresentationActive
+    }
+    var canAdoptManualInvitation: Bool {
+        activeAcceptCount == 0
+    }
+    var canAcceptCurrentInvitation: Bool {
+        guard pendingInvitation != nil, activeAcceptCount == 0 else { return false }
+        switch acceptanceState {
+        case .pending, .failed:
+            return true
+        case .idle, .accepting, .awaitingAuthentication, .terminal:
+            return false
+        }
+    }
+    var invitationErrorCode: String? {
+        switch acceptanceState {
+        case let .failed(code, _), let .terminal(code):
+            return code
+        case .idle, .pending, .accepting, .awaitingAuthentication:
+            return nil
+        }
+    }
+
+    func stageInvitation(token: String) {
+        guard InvitationTokenPolicy.isValid(token) else { return }
+        // Reopening the exact same link is the same intent, even after a deterministic
+        // error. A different link replaces the pending intent, but never cancels the
+        // request already occupying the global gate.
+        guard pendingInvitation?.token != token else { return }
+        let intentID = UUID()
+        pendingInvitation = PendingInvitationIntent(
+            id: intentID,
+            token: token,
+            // The intent ID is the first mutation ID. It remains stable for a
+            // response-less retry and for the one authentication handoff.
+            clientMutationID: intentID.uuidString,
+            authenticationHandoffAlreadyAttempted: false
+        )
+        acceptanceState = .pending
+        invitationFailure = nil
+    }
+
+    /// Adopts a token typed into the manual form before any asynchronous work starts.
+    /// The manual form and a received link therefore share the same immutable token,
+    /// intent identity and client mutation ID. A request already occupying the global
+    /// gate cannot be replaced by a manual tap.
+    @discardableResult
+    func adoptManualInvitation(token: String) -> PendingInvitationIntent? {
+        guard let token = InvitationTokenPolicy.normalizedManualValue(token), canAdoptManualInvitation else {
+            return nil
+        }
+
+        if let pendingInvitation, pendingInvitation.token == token {
+            if case .terminal = acceptanceState {
+                return pendingInvitation
+            }
+            acceptanceState = .pending
+            invitationFailure = nil
+            return pendingInvitation
+        }
+
+        let intentID = UUID()
+        let intent = PendingInvitationIntent(
+            id: intentID,
+            token: token,
+            clientMutationID: intentID.uuidString,
+            authenticationHandoffAlreadyAttempted: false
+        )
+        pendingInvitation = intent
+        acceptanceState = .pending
+        invitationFailure = nil
+        return intent
+    }
+
+    func beginManualPresentation() {
+        isManualPresentationActive = true
+    }
+
+    func endManualPresentation() {
+        isManualPresentationActive = false
+    }
+
+    /// The manual sheet is going away because the session is being handed to auth. The
+    /// pending intent remains, but the authenticated shell must be free to present it
+    /// again after sign-in.
+    func releaseManualPresentationForAuthentication() {
+        isManualPresentationActive = false
+    }
+
+    /// Explicit account-boundary cleanup. The active request is deliberately not
+    /// cancelled; its eventual callback sees no matching intent and becomes harmless.
+    func clearInvitation() {
+        pendingInvitation = nil
+        acceptanceState = .idle
+        invitationFailure = nil
+        preserveInvitationThroughAuthentication = false
+    }
+
+    /// A sheet may cancel only after the ambiguous request has finished. Session
+    /// boundaries use `clearInvitation()` above, which is intentionally forceful.
+    @discardableResult
+    func cancelInvitation() -> Bool {
+        guard activeAcceptCount == 0, acceptanceState != .awaitingAuthentication else {
+            return false
+        }
+        clearInvitation()
+        return true
+    }
+
+    /// Called by the real invitation sheet when it disappears without an explicit
+    /// acceptance. The sheet supplies the intent it displayed, so a dismissal from an
+    /// old sheet can never clear a newer link that replaced it. Post-success work keeps
+    /// `activeAcceptCount` occupied, and authentication handoff keeps the preservation
+    /// marker set; both paths deliberately retain the pending secret.
+    @discardableResult
+    func handleInvitationSheetDismiss(expectedIntentID: UUID) -> Bool {
+        guard isCurrentIntent(expectedIntentID),
+              activeAcceptCount == 0,
+              acceptanceState != .awaitingAuthentication,
+              !preserveInvitationThroughAuthentication else {
+            return false
+        }
+
+        switch acceptanceState {
+        case .pending, .failed, .terminal:
+            return cancelInvitation()
+        case .idle, .accepting, .awaitingAuthentication:
+            return false
+        }
+    }
+
+    /// Production lifecycle hook used by ContentView. Returning whether an invitation
+    /// was intentionally retained makes the auth-boundary behavior directly testable.
+    @discardableResult
+    func sessionDidSignOut() -> Bool {
+        if consumeInvitationAuthenticationPreservation() {
+            isManualPresentationActive = false
+            return true
+        }
+        clearInvitation()
+        isManualPresentationActive = false
+        return false
+    }
+
+    /// Production lifecycle hook used after a successful sign-in or session restore.
+    func sessionDidBecomeAuthenticated() {
+        clearAuthenticationPreservation()
+        resumeInvitationAfterAuthentication()
+    }
+
+    /// Explicit account sign-out is different from the one auth handoff caused by a
+    /// stale bearer token: it always discards the pending intent before the session ends.
+    func explicitSignOut() {
+        clearInvitation()
+        isManualPresentationActive = false
+    }
+
+    func isCurrentIntent(_ intentID: UUID) -> Bool {
+        pendingInvitation?.id == intentID
+    }
+
+    /// Starts at most one accept request for the current intent. The closure is injected
+    /// so tests can hold request A open, stage B, and prove that A's callback cannot touch
+    /// B. The real caller passes `ClubService.acceptInvitation` directly.
+    @discardableResult
+    func acceptCurrentInvitation(
+        expectedIntentID: UUID,
+        accept: @escaping (String, String) async throws -> APIClub,
+        reload: @escaping () async -> Void,
+        onRequiresAuthentication: @escaping () -> Void,
+        onAccepted: @escaping (APIClub) -> Void,
+        upsertAcceptedClub: @escaping (APIClub) -> Void = { _ in }
+    ) -> Bool {
+        guard let intent = pendingInvitation,
+              intent.id == expectedIntentID,
+              activeAcceptCount == 0,
+              canAcceptCurrentInvitation else {
+            return false
+        }
+
+        let mutationID: String
+        if let existing = intent.clientMutationID {
+            mutationID = existing
+        } else {
+            mutationID = UUID().uuidString
+            pendingInvitation?.clientMutationID = mutationID
+        }
+
+        let token = intent.token
+        acceptanceState = .accepting
+        invitationFailure = nil
+        activeAcceptCount = 1
+        maxConcurrentAccepts = max(maxConcurrentAccepts, activeAcceptCount)
+
+        activeAcceptTask = Task { [weak self] in
+            do {
+                let club = try await accept(token, mutationID)
+                await self?.finishAcceptSuccess(
+                    intentID: expectedIntentID,
+                    club: club,
+                    upsertAcceptedClub: upsertAcceptedClub,
+                    reload: reload,
+                    onAccepted: onAccepted
+                )
+            } catch {
+                await self?.finishAcceptFailure(
+                    intentID: expectedIntentID,
+                    error: error,
+                    onRequiresAuthentication: onRequiresAuthentication
+                )
+            }
+        }
+        return true
+    }
+
+    /// A 401 while accepting means the bearer session, not the invitation, is the
+    /// problem. The marker belongs to this intent, so a second 401 cannot send the
+    /// account through another login loop.
+    func preserveInvitationForAuthentication() {
+        guard pendingInvitation != nil else { return }
+        pendingInvitation?.authenticationHandoffAlreadyAttempted = true
+        preserveInvitationThroughAuthentication = true
+        acceptanceState = .awaitingAuthentication
+    }
+
+    func consumeInvitationAuthenticationPreservation() -> Bool {
+        defer { preserveInvitationThroughAuthentication = false }
+        return pendingInvitation != nil && preserveInvitationThroughAuthentication
+    }
+
+    func clearAuthenticationPreservation() {
+        preserveInvitationThroughAuthentication = false
+    }
+
+    /// Called when sign-in completes the one allowed handoff. Keep the same intent and
+    /// mutation ID, but make the explicit Join button available again. A different link
+    /// staged during sign-in is already `.pending` and is left untouched.
+    func resumeInvitationAfterAuthentication() {
+        guard pendingInvitation != nil,
+              activeAcceptCount == 0,
+              acceptanceState == .awaitingAuthentication else { return }
+        preserveInvitationThroughAuthentication = false
+        acceptanceState = .pending
+    }
+
+    private func finishAcceptSuccess(
+        intentID: UUID,
+        club: APIClub,
+        upsertAcceptedClub: @escaping (APIClub) -> Void,
+        reload: @escaping () async -> Void,
+        onAccepted: @escaping (APIClub) -> Void
+    ) async {
+        // The gate stays occupied through reload, identity validation, cleanup and the
+        // route callback. Otherwise Cancel or a second Join can begin while the first
+        // server success is still being applied locally.
+        defer { finishActiveRequest() }
+
+        // The network response is data only. Check identity before the first local effect
+        // so an old acceptance cannot publish into a newer link's store or UI state.
+        guard isCurrentIntent(intentID) else { return }
+        upsertAcceptedClub(club)
+        // A publication callback is synchronous today, but keep the boundary explicit:
+        // a callback may synchronously stage a replacement intent in a test or future
+        // implementation, and the old response must stop there.
+        guard isCurrentIntent(intentID) else { return }
+        await reload()
+        guard isCurrentIntent(intentID) else { return }
+
+        pendingInvitation = nil
+        acceptanceState = .idle
+        invitationFailure = nil
+        onAccepted(club)
+    }
+
+    private func finishAcceptFailure(
+        intentID: UUID,
+        error: Error,
+        onRequiresAuthentication: @escaping () -> Void
+    ) async {
+        finishActiveRequest()
+
+        // An old 401 is just as stale as an old success. It must not expire the session
+        // or replace the current sheet's error.
+        guard isCurrentIntent(intentID), let intent = pendingInvitation else { return }
+
+        if let apiError = error as? APIClientError,
+           apiError.isUnauthorized,
+           !Self.terminalAcceptanceCodes.contains(apiError.errorCode?.rawValue ?? "") {
+            if intent.authenticationHandoffAlreadyAttempted {
+                pendingInvitation?.clientMutationID = nil
+                let failure = InvitationFailure(
+                    code: "UNAUTHORIZED_AFTER_HANDOFF",
+                    category: .unauthorized,
+                    isTerminal: true
+                )
+                invitationFailure = failure
+                acceptanceState = .terminal(code: failure.code)
+            } else {
+                pendingInvitation?.authenticationHandoffAlreadyAttempted = true
+                preserveInvitationThroughAuthentication = true
+                acceptanceState = .awaitingAuthentication
+                invitationFailure = nil
+                guard isCurrentIntent(intentID) else { return }
+                onRequiresAuthentication()
+            }
+            return
+        }
+
+        let failure = Self.failure(for: error)
+        invitationFailure = failure
+
+        // Only a response-less connectivity error is ambiguous. HTTP errors, decoding,
+        // empty bodies, invalid responses, and all other deterministic failures end the
+        // old mutation ID; the next explicit tap gets a fresh UUID.
+        if failure.isTerminal {
+            pendingInvitation?.clientMutationID = nil
+            acceptanceState = .terminal(code: failure.code)
+        } else if failure.category == .connectivity {
+            acceptanceState = .failed(
+                code: failure.code,
+                retryKeepsMutationID: true
+            )
+        } else {
+            pendingInvitation?.clientMutationID = nil
+            acceptanceState = .failed(
+                code: failure.code,
+                retryKeepsMutationID: false
+            )
+        }
+    }
+
+    private static func failure(for error: Error) -> InvitationFailure {
+        if let apiError = error as? APIClientError {
+            switch apiError {
+            case .transport:
+                return InvitationFailure(
+                    code: nil,
+                    category: .connectivity,
+                    isTerminal: false
+                )
+            case let .http(_, code, _):
+                let rawCode = code.rawValue
+                return InvitationFailure(
+                    code: rawCode,
+                    category: .deterministic,
+                    isTerminal: terminalAcceptanceCodes.contains(rawCode)
+                )
+            case .invalidURL, .invalidIdentifier, .invalidResponse, .emptyResponse, .decoding:
+                return InvitationFailure(
+                    code: nil,
+                    category: .unexpectedResponse,
+                    isTerminal: false
+                )
+            }
+        }
+
+        if case ClubServiceError.emptyInvitationToken = error {
+            return InvitationFailure(
+                code: "INVALID_TOKEN",
+                category: .deterministic,
+                isTerminal: true
+            )
+        }
+
+        return InvitationFailure(
+            code: nil,
+            category: .unexpectedResponse,
+            isTerminal: false
+        )
+    }
+
+    private func finishActiveRequest() {
+        activeAcceptCount = max(0, activeAcceptCount - 1)
+        activeAcceptTask = nil
+    }
+}
+
+@MainActor
+struct AuthSessionLifecycle {
+    let authService: AuthService
+
+    func scenePhaseDidChange(
+        to phase: ScenePhase,
+        afterInitialRestore: Bool
+    ) async {
+        guard phase == .active,
+              afterInitialRestore,
+              authService.isAuthenticated else { return }
+
+        // Verification may have completed in Safari, so the sign-in response is no
+        // longer authoritative when the app returns. Connectivity failures preserve
+        // the current shell; the next foreground transition makes another attempt.
+        try? await authService.refreshCurrentUser()
     }
 }
 
@@ -28,10 +612,12 @@ struct ContentView: View {
     let authService: AuthService
 
     @Environment(AppSettings.self) private var settings
+    @Environment(\.scenePhase) private var scenePhase
     @State private var navigationPath = NavigationPath()
     @State private var accountModel: AccountViewModel
     @State private var hasFinishedInitialRestore = false
     @State private var pendingAuthLink: AuthDeepLink?
+    @State private var appLinkCoordinator = AppLinkCoordinator()
 
     init(configuration: AppConfiguration, authService: AuthService) {
         self.configuration = configuration
@@ -52,7 +638,10 @@ struct ContentView: View {
                     )
                 }
             } else if authService.isAuthenticated {
-                AppShellView(authService: authService)
+                AppShellView(
+                    authService: authService,
+                    appLinkCoordinator: appLinkCoordinator
+                )
             } else {
                 NavigationStack(path: $navigationPath) {
                     AccountLandingView(
@@ -68,17 +657,30 @@ struct ContentView: View {
         .tint(BookclubColor.primary)
         .preferredColorScheme(settings.theme.colorScheme)
         .onChange(of: authService.isAuthenticated) { _, isAuthenticated in
+            if isAuthenticated {
+                // A successful sign-in completes the one preservation hand-off. A later
+                // explicit sign-out is cleared by AppShell before AuthService changes.
+                appLinkCoordinator.sessionDidBecomeAuthenticated()
+                return
+            }
             // Signing out must not drop the reader back onto a stale form.
-            guard !isAuthenticated else { return }
+            appLinkCoordinator.sessionDidSignOut()
             // Password confirmation intentionally clears the session. Keep the success
             // state of the link screen visible until the reader chooses to return.
             guard pendingAuthLink == nil else { return }
             resetToLanding()
         }
         .onOpenURL { url in
-            guard let link = AuthDeepLink(url: url) else { return }
-            pendingAuthLink = link
-            accountModel.reset()
+            handleAppLink(url)
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            let initialRestoreFinished = hasFinishedInitialRestore
+            Task {
+                await AuthSessionLifecycle(authService: authService).scenePhaseDidChange(
+                    to: newPhase,
+                    afterInitialRestore: initialRestoreFinished
+                )
+            }
         }
         .task {
             await settings.refreshLanguage()
@@ -124,6 +726,25 @@ struct ContentView: View {
     private func resetToLanding() {
         navigationPath = NavigationPath()
         accountModel.reset()
+    }
+
+    private func handleAppLink(_ url: URL) {
+        guard let link = AppDeepLink(
+            url: url,
+            allowedHTTPSBaseURL: configuration.appLinkBaseURL
+        ) else { return }
+
+        switch link {
+        case let .verifyEmail(token):
+            pendingAuthLink = .verifyEmail(token: token)
+            accountModel.reset()
+        case let .passwordReset(token):
+            accountModel.replacePasswordReset(token: token)
+            pendingAuthLink = .passwordReset(token: token)
+        case let .clubInvitation(token):
+            appLinkCoordinator.stageInvitation(token: token)
+            pendingAuthLink = nil
+        }
     }
 }
 
@@ -238,31 +859,34 @@ private struct AuthLinkView: View {
                     submitPassword()
                 }
             } label: {
-                if model.isResettingPassword {
-                    ProgressView().tint(BookclubColor.onPrimary)
-                } else {
-                    Text(model.resetPasswordSucceeded ? copy.returnToSignIn : copy.saveChanges)
-                }
+                Text(model.resetPasswordSucceeded ? copy.returnToSignIn : copy.saveChanges)
             }
             .buttonStyle(
                 BookclubButtonStyle(
                     variant: .solid,
                     size: .lg,
-                    isEnabled: !model.isResettingPassword
+                    isLoading: model.isResettingPassword
                 )
             )
             .disabled(model.isResettingPassword)
         }
         .navigationBarTitleDisplayMode(.inline)
         .task(id: token) {
-            model.reset()
+            model.beginPasswordReset(token: token)
         }
     }
 
     private func submitPassword() {
         focusedField = nil
         guard case let .passwordReset(token) = link else { return }
-        Task { await model.resetPassword(token: token, language: settings.language) }
+        guard let operationID = model.passwordResetRequestID(for: token) else { return }
+        Task {
+            await model.resetPassword(
+                token: token,
+                language: settings.language,
+                operationID: operationID
+            )
+        }
     }
 }
 

@@ -1,0 +1,784 @@
+import Foundation
+
+// MARK: - Forward-compatible contract values
+
+/// Actions are transport values, not UI permissions. The API may add one without
+/// making an otherwise valid Club undecodable.
+enum ClubAction: Hashable, Sendable, Codable, CaseIterable {
+    case edit
+    case delete
+    case close
+    case reopen
+    case unknown(String)
+
+    static var allCases: [ClubAction] { [.edit, .delete, .close, .reopen] }
+
+    init(rawValue: String) {
+        switch rawValue {
+        case "edit_club": self = .edit
+        case "delete_club": self = .delete
+        case "close_club": self = .close
+        case "reopen_club": self = .reopen
+        default: self = .unknown(rawValue)
+        }
+    }
+
+    var rawValue: String {
+        switch self {
+        case .edit: "edit_club"
+        case .delete: "delete_club"
+        case .close: "close_club"
+        case .reopen: "reopen_club"
+        case let .unknown(raw): raw
+        }
+    }
+
+    init(from decoder: Decoder) throws {
+        self.init(rawValue: try decoder.singleValueContainer().decode(String.self))
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+}
+
+enum MembershipAction: Hashable, Sendable, Codable, CaseIterable {
+    case block
+    case unblock
+    case remove
+    case promote
+    case demote
+    case transferOwnership
+    case leaveClub
+    case unknown(String)
+
+    static var allCases: [MembershipAction] {
+        [.block, .unblock, .remove, .promote, .demote, .transferOwnership, .leaveClub]
+    }
+
+    init(rawValue: String) {
+        switch rawValue {
+        case "block": self = .block
+        case "unblock": self = .unblock
+        case "remove": self = .remove
+        case "promote": self = .promote
+        case "demote": self = .demote
+        case "transfer_ownership": self = .transferOwnership
+        case "leave_club": self = .leaveClub
+        default: self = .unknown(rawValue)
+        }
+    }
+
+    var rawValue: String {
+        switch self {
+        case .block: "block"
+        case .unblock: "unblock"
+        case .remove: "remove"
+        case .promote: "promote"
+        case .demote: "demote"
+        case .transferOwnership: "transfer_ownership"
+        case .leaveClub: "leave_club"
+        case let .unknown(raw): raw
+        }
+    }
+
+    init(from decoder: Decoder) throws {
+        self.init(rawValue: try decoder.singleValueContainer().decode(String.self))
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+}
+
+enum InvitationStatus: Hashable, Sendable, Codable, CaseIterable {
+    case open
+    case accepted
+    case revoked
+    case capacityRejected
+    case creatorBlocked
+    case expired
+    case unknown(String)
+
+    static var allCases: [InvitationStatus] {
+        [.open, .accepted, .revoked, .capacityRejected, .creatorBlocked, .expired]
+    }
+
+    init(rawValue: String) {
+        switch rawValue {
+        case "open": self = .open
+        case "accepted": self = .accepted
+        case "revoked": self = .revoked
+        case "capacity_rejected": self = .capacityRejected
+        case "creator_blocked": self = .creatorBlocked
+        case "expired": self = .expired
+        default: self = .unknown(rawValue)
+        }
+    }
+
+    var rawValue: String {
+        switch self {
+        case .open: "open"
+        case .accepted: "accepted"
+        case .revoked: "revoked"
+        case .capacityRejected: "capacity_rejected"
+        case .creatorBlocked: "creator_blocked"
+        case .expired: "expired"
+        case let .unknown(raw): raw
+        }
+    }
+
+    init(from decoder: Decoder) throws {
+        self.init(rawValue: try decoder.singleValueContainer().decode(String.self))
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+}
+
+enum ClubReadingOutcome: Hashable, Sendable, Codable, CaseIterable {
+    case read
+    case abandoned
+    case withdrawn
+    case unknown(String)
+
+    static var allCases: [ClubReadingOutcome] { [.read, .abandoned, .withdrawn] }
+
+    init(rawValue: String) {
+        switch rawValue {
+        case "read": self = .read
+        case "abandoned": self = .abandoned
+        case "withdrawn": self = .withdrawn
+        default: self = .unknown(rawValue)
+        }
+    }
+
+    var rawValue: String {
+        switch self {
+        case .read: "read"
+        case .abandoned: "abandoned"
+        case .withdrawn: "withdrawn"
+        case let .unknown(raw): raw
+        }
+    }
+
+    init(from decoder: Decoder) throws {
+        self.init(rawValue: try decoder.singleValueContainer().decode(String.self))
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+}
+
+enum InvitationCloseReason: Hashable, Sendable, Codable, CaseIterable {
+    case accepted
+    case revoked
+    case capacityRejected
+    case creatorBlocked
+    case unknown(String)
+
+    static var allCases: [InvitationCloseReason] {
+        [.accepted, .revoked, .capacityRejected, .creatorBlocked]
+    }
+
+    init(rawValue: String) {
+        switch rawValue {
+        case "accepted": self = .accepted
+        case "revoked": self = .revoked
+        case "capacity_rejected": self = .capacityRejected
+        case "creator_blocked": self = .creatorBlocked
+        default: self = .unknown(rawValue)
+        }
+    }
+
+    var rawValue: String {
+        switch self {
+        case .accepted: "accepted"
+        case .revoked: "revoked"
+        case .capacityRejected: "capacity_rejected"
+        case .creatorBlocked: "creator_blocked"
+        case let .unknown(raw): raw
+        }
+    }
+
+    init(from decoder: Decoder) throws {
+        self.init(rawValue: try decoder.singleValueContainer().decode(String.self))
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+}
+
+extension APIClub {
+    var typedAvailableActions: [ClubAction] {
+        availableActions
+    }
+
+    func can(_ action: ClubAction) -> Bool {
+        typedAvailableActions.contains(action)
+    }
+
+    /// Lifecycle authority is the intersection of the server action projection and
+    /// the server state. A stale `close_club` must not remain a close button after a
+    /// different device closed the Club, and an unknown state must never become a
+    /// writable state by accident.
+    func canLifecycle(_ action: ClubAction) -> Bool {
+        switch (state, action) {
+        case (.open, .close), (.closed, .reopen):
+            return can(action)
+        default:
+            return false
+        }
+    }
+
+    /// Keep the read-only rule derived from the state only. `closedAt`, role strings,
+    /// and action arrays are metadata/capabilities, not a second state machine.
+    var isReadOnly: Bool {
+        state.isReadOnly
+    }
+}
+
+extension APIClubMembership {
+    var typedAvailableActions: [MembershipAction] {
+        availableActions ?? []
+    }
+
+    func can(_ action: MembershipAction) -> Bool {
+        typedAvailableActions.contains(action)
+    }
+}
+
+extension APIClubInvitation {
+    var typedStatus: InvitationStatus { InvitationStatus(rawValue: status) }
+    var typedCloseReason: InvitationCloseReason? {
+        closeReason.map(InvitationCloseReason.init(rawValue:))
+    }
+}
+
+extension APIClubReading {
+    var typedOutcome: ClubReadingOutcome? {
+        outcome.map(ClubReadingOutcome.init(rawValue:))
+    }
+}
+
+// MARK: - Handwritten scoped facade
+
+private struct ContractMutationRequest: Encodable {
+    let clientMutationId: String
+}
+
+private struct ContractOwnershipPreviewRequest: Encodable {
+    let candidateMembershipId: String
+}
+
+private struct ContractOwnershipTransferRequest: Encodable {
+    let candidateMembershipId: String
+    let clientMutationId: String
+}
+
+/// Rejection values are part of the ownership-transfer preview contract. Keep a
+/// raw-value case for a server value added after this client ships so a perfectly
+/// valid preview remains decodable and the coordinator can fail closed.
+enum OwnershipTransferRejectionReason: Hashable, Sendable, Codable {
+    case membershipNotFound
+    case membershipNotActive
+    case membershipRoleConflict
+    case userClubLimitReached
+    case unknown(String)
+
+    init(rawValue: String) {
+        switch rawValue {
+        case "MEMBERSHIP_NOT_FOUND": self = .membershipNotFound
+        case "MEMBERSHIP_NOT_ACTIVE": self = .membershipNotActive
+        case "MEMBERSHIP_ROLE_CONFLICT": self = .membershipRoleConflict
+        case "USER_CLUB_LIMIT_REACHED": self = .userClubLimitReached
+        default: self = .unknown(rawValue)
+        }
+    }
+
+    var rawValue: String {
+        switch self {
+        case .membershipNotFound: "MEMBERSHIP_NOT_FOUND"
+        case .membershipNotActive: "MEMBERSHIP_NOT_ACTIVE"
+        case .membershipRoleConflict: "MEMBERSHIP_ROLE_CONFLICT"
+        case .userClubLimitReached: "USER_CLUB_LIMIT_REACHED"
+        case let .unknown(raw): raw
+        }
+    }
+
+    init(from decoder: Decoder) throws {
+        self.init(rawValue: try decoder.singleValueContainer().decode(String.self))
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+}
+
+struct OwnershipTransferPolicy: Decodable, Hashable, Sendable {
+    let maxOpenOwnedClubs: Int
+    let openOwnedClubs: Int
+    let openOwnedClubsAfterTransfer: Int
+
+    private enum CodingKeys: String, CodingKey {
+        case maxOpenOwnedClubs
+        case openOwnedClubs
+        case openOwnedClubsAfterTransfer
+    }
+
+    init(
+        maxOpenOwnedClubs: Int,
+        openOwnedClubs: Int,
+        openOwnedClubsAfterTransfer: Int
+    ) {
+        self.maxOpenOwnedClubs = maxOpenOwnedClubs
+        self.openOwnedClubs = openOwnedClubs
+        self.openOwnedClubsAfterTransfer = openOwnedClubsAfterTransfer
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        // Counts are server policy values, not client validation constants. The
+        // decoder is strict about the required keys and integer JSON shape while
+        // leaving the authoritative values untouched.
+        maxOpenOwnedClubs = try container.decode(Int.self, forKey: .maxOpenOwnedClubs)
+        openOwnedClubs = try container.decode(Int.self, forKey: .openOwnedClubs)
+        openOwnedClubsAfterTransfer = try container.decode(Int.self, forKey: .openOwnedClubsAfterTransfer)
+    }
+}
+
+struct OwnershipTransferPreview: Decodable, Hashable, Sendable {
+    let candidateMembershipID: String
+    let eligible: Bool
+    let rejectionReason: OwnershipTransferRejectionReason?
+    let policy: OwnershipTransferPolicy
+
+    private enum CodingKeys: String, CodingKey {
+        case candidateMembershipID = "candidateMembershipId"
+        case eligible
+        case rejectionReason
+        case policy
+    }
+
+    init(
+        candidateMembershipID: String,
+        eligible: Bool,
+        rejectionReason: OwnershipTransferRejectionReason?,
+        policy: OwnershipTransferPolicy
+    ) {
+        self.candidateMembershipID = candidateMembershipID
+        self.eligible = eligible
+        self.rejectionReason = rejectionReason
+        self.policy = policy
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        candidateMembershipID = try container.decode(String.self, forKey: .candidateMembershipID)
+        eligible = try container.decode(Bool.self, forKey: .eligible)
+        // The key is required by OpenAPI even when the response is eligible and
+        // therefore carries `null`; decode(_:forKey:) intentionally rejects omission.
+        rejectionReason = try container.decode(OwnershipTransferRejectionReason?.self, forKey: .rejectionReason)
+        policy = try container.decode(OwnershipTransferPolicy.self, forKey: .policy)
+    }
+
+    /// Compatibility spelling for the wire-shaped property used by older callers.
+    /// New domain code should use Swift's `ID` initialism spelling above.
+    var candidateMembershipId: String { candidateMembershipID }
+}
+
+private struct OwnershipTransferUserResponse: Decodable {
+    let id: String
+    let name: String
+    let image: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, image
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        // The nullable key is required by the contract; a missing image is not a
+        // valid ownership-transfer result.
+        image = try container.decode(String?.self, forKey: .image)
+    }
+}
+
+private struct OwnershipTransferMembershipResponse: Decodable {
+    let id: String
+    let role: String
+    let state: String
+    let joinedAt: String
+    let blockedAt: String?
+    let createdAt: String
+    let updatedAt: String
+    let user: OwnershipTransferUserResponse
+    let availableActions: [MembershipAction]
+
+    private enum CodingKeys: String, CodingKey {
+        case id, role, state, joinedAt, blockedAt, createdAt, updatedAt, user, availableActions
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        role = try container.decode(String.self, forKey: .role)
+        state = try container.decode(String.self, forKey: .state)
+        joinedAt = try container.decode(String.self, forKey: .joinedAt)
+        // Required nullable fields reject omission while accepting `null`.
+        blockedAt = try container.decode(String?.self, forKey: .blockedAt)
+        createdAt = try container.decode(String.self, forKey: .createdAt)
+        updatedAt = try container.decode(String.self, forKey: .updatedAt)
+        user = try container.decode(OwnershipTransferUserResponse.self, forKey: .user)
+        availableActions = try container.decode([MembershipAction].self, forKey: .availableActions)
+    }
+
+    func asAPIClubMembership() -> APIClubMembership {
+        APIClubMembership(
+            id: id,
+            role: role,
+            state: state,
+            joinedAt: joinedAt,
+            blockedAt: blockedAt,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            user: APIClubUser(id: user.id, name: user.name, image: user.image),
+            availableActions: availableActions
+        )
+    }
+}
+
+struct OwnershipTransferResult: Decodable, Hashable, Sendable {
+    let club: APIClub
+    let previousOwnerMembership: APIClubMembership
+    let newOwnerMembership: APIClubMembership
+
+    private enum CodingKeys: String, CodingKey {
+        case club, previousOwnerMembership, newOwnerMembership
+    }
+
+    init(
+        club: APIClub,
+        previousOwnerMembership: APIClubMembership,
+        newOwnerMembership: APIClubMembership
+    ) {
+        self.club = club
+        self.previousOwnerMembership = previousOwnerMembership
+        self.newOwnerMembership = newOwnerMembership
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        club = try container.decode(APIClubSuccessResponse.self, forKey: .club).asAPIClub()
+        previousOwnerMembership = try container
+            .decode(OwnershipTransferMembershipResponse.self, forKey: .previousOwnerMembership)
+            .asAPIClubMembership()
+        newOwnerMembership = try container
+            .decode(OwnershipTransferMembershipResponse.self, forKey: .newOwnerMembership)
+            .asAPIClubMembership()
+    }
+}
+
+// Preserve the names already used by the club transport while exposing the
+// domain-facing names to the ownership-transfer feature.
+typealias ClubOwnershipTransferPolicy = OwnershipTransferPolicy
+typealias ClubOwnershipTransferPreview = OwnershipTransferPreview
+typealias ClubOwnershipTransferResult = OwnershipTransferResult
+typealias ClubOwnershipTransferRejectionReason = OwnershipTransferRejectionReason
+
+/// The contract-facing facade intentionally accepts mutation IDs from its caller. A
+/// retry must reuse the same ID and payload; generating one inside this layer would make
+/// an otherwise safe retry look like a new user intent to the API.
+@MainActor
+final class ClubContractService {
+    private let client: APIClient
+
+    init(client: APIClient) {
+        self.client = client
+    }
+
+    func createClubInvitation(
+        clubID: String,
+        clientMutationId: String
+    ) async throws -> APIIssuedClubInvitation {
+        let safeClubID = try Self.pathComponent(clubID)
+        let response = try await client.post(
+            path: "v1/clubs/\(safeClubID)/invitations",
+            body: ContractMutationRequest(clientMutationId: clientMutationId),
+            response: APIIssuedClubInvitation.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 || response.response.statusCode == 201 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
+    }
+
+    func listClubInvitations(clubID: String) async throws -> [APIClubInvitation] {
+        let safeClubID = try Self.pathComponent(clubID)
+        let response = try await client.get(
+            path: "v1/clubs/\(safeClubID)/invitations",
+            response: [APIClubInvitation].self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
+    }
+
+    func acceptClubInvitation(
+        token: String,
+        clientMutationId: String
+    ) async throws -> APIClub {
+        let response = try await client.post(
+            path: "v1/club-invitations/\(token)/accept",
+            body: ContractMutationRequest(clientMutationId: clientMutationId),
+            response: APIClubSuccessResponse.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 || response.response.statusCode == 201 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value.asAPIClub()
+    }
+
+    func revokeClubInvitation(
+        clubID: String,
+        invitationID: String,
+        clientMutationId: String
+    ) async throws -> APIClubInvitation {
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeInvitationID = try Self.pathComponent(invitationID)
+        let response = try await client.post(
+            path: "v1/clubs/\(safeClubID)/invitations/\(safeInvitationID)/revoke",
+            body: ContractMutationRequest(clientMutationId: clientMutationId),
+            response: APIClubInvitation.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
+    }
+
+    /// Club, invitation, membership, book and reading identifiers are UUIDs in the
+    /// contract. Validate the exact hyphenated UUID spelling before constructing a path;
+    /// URL escaping is not a substitute for contract validation because an escaped local
+    /// identifier is still an invalid resource identifier.
+    private static func pathComponent(_ value: String) throws -> String {
+        let bytes = Array(value.utf8)
+        let hyphenPositions: Set<Int> = [8, 13, 18, 23]
+        let isAllZeroException = value == "00000000-0000-0000-0000-000000000000"
+        let isAllFException = value == "ffffffff-ffff-ffff-ffff-ffffffffffff"
+        guard bytes.count == 36,
+              bytes.enumerated().allSatisfy({ index, byte in
+                  if hyphenPositions.contains(index) { return byte == 45 }
+                  return (byte >= 48 && byte <= 57)
+                      || (byte >= 65 && byte <= 70)
+                      || (byte >= 97 && byte <= 102)
+              }),
+              (isAllZeroException
+                  || isAllFException
+                  || (bytes[14] >= 49 && bytes[14] <= 56
+                      && [56, 57, 65, 66, 97, 98].contains(bytes[19]))),
+              UUID(uuidString: value) != nil else {
+            throw APIClientError.invalidIdentifier
+        }
+        return value
+    }
+
+    func closeClub(clubID: String, clientMutationId: String) async throws -> APIClub {
+        let safeClubID = try Self.pathComponent(clubID)
+        return try await mutateClub(
+            path: "v1/clubs/\(safeClubID)/close",
+            clientMutationId: clientMutationId
+        )
+    }
+
+    func reopenClub(clubID: String, clientMutationId: String) async throws -> APIClub {
+        let safeClubID = try Self.pathComponent(clubID)
+        return try await mutateClub(
+            path: "v1/clubs/\(safeClubID)/reopen",
+            clientMutationId: clientMutationId
+        )
+    }
+
+    func previewOwnershipTransfer(
+        clubID: String,
+        candidateMembershipID: String
+    ) async throws -> OwnershipTransferPreview {
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeMembershipID = try Self.pathComponent(candidateMembershipID)
+        let response = try await client.post(
+            path: "v1/clubs/\(safeClubID)/ownership-transfer/preview",
+            body: ContractOwnershipPreviewRequest(candidateMembershipId: safeMembershipID),
+            response: OwnershipTransferPreview.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
+    }
+
+    func transferOwnership(
+        clubID: String,
+        candidateMembershipID: String,
+        mutationID: String
+    ) async throws -> OwnershipTransferResult {
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeMembershipID = try Self.pathComponent(candidateMembershipID)
+        let response = try await client.post(
+            path: "v1/clubs/\(safeClubID)/ownership-transfer",
+            body: ContractOwnershipTransferRequest(
+                candidateMembershipId: safeMembershipID,
+                clientMutationId: mutationID
+            ),
+            response: OwnershipTransferResult.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
+    }
+
+    /// Operation-ID-shaped aliases retained for callers that still use the
+    /// transport contract spelling. Both routes share the same strict domain
+    /// boundary above.
+    func previewClubOwnershipTransfer(
+        clubID: String,
+        candidateMembershipID: String
+    ) async throws -> OwnershipTransferPreview {
+        try await previewOwnershipTransfer(
+            clubID: clubID,
+            candidateMembershipID: candidateMembershipID
+        )
+    }
+
+    func transferClubOwnership(
+        clubID: String,
+        candidateMembershipID: String,
+        clientMutationId: String
+    ) async throws -> OwnershipTransferResult {
+        try await transferOwnership(
+            clubID: clubID,
+            candidateMembershipID: candidateMembershipID,
+            mutationID: clientMutationId
+        )
+    }
+
+    func leaveClub(clubID: String, clientMutationId: String) async throws {
+        let safeClubID = try Self.pathComponent(clubID)
+        let result = try await client.postResponse(
+            path: "v1/clubs/\(safeClubID)/leave",
+            body: ContractMutationRequest(clientMutationId: clientMutationId),
+            authenticated: true
+        )
+        // `leaveClub` is the contract's strict empty success. A 200/201 with an
+        // accidentally decoded or synthesized body is not a successful departure.
+        guard result.response.statusCode == 204, result.data.isEmpty else {
+            throw APIClientError.invalidResponse
+        }
+    }
+
+    func archiveClubBook(
+        clubID: String,
+        clubBookID: String,
+        clientMutationId: String
+    ) async throws -> APIClubBook {
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeBookID = try Self.pathComponent(clubBookID)
+        return try await mutateClubBook(
+            path: "v1/clubs/\(safeClubID)/club-books/\(safeBookID)/archive",
+            clientMutationId: clientMutationId
+        )
+    }
+
+    func unarchiveClubBook(
+        clubID: String,
+        clubBookID: String,
+        clientMutationId: String
+    ) async throws -> APIClubBook {
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeBookID = try Self.pathComponent(clubBookID)
+        return try await mutateClubBook(
+            path: "v1/clubs/\(safeClubID)/club-books/\(safeBookID)/unarchive",
+            clientMutationId: clientMutationId
+        )
+    }
+
+    func deleteClubBook(
+        clubID: String,
+        clubBookID: String,
+        clientMutationId: String
+    ) async throws {
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeBookID = try Self.pathComponent(clubBookID)
+        let result = try await client.deleteResponse(
+            path: "v1/clubs/\(safeClubID)/club-books/\(safeBookID)",
+            body: ContractMutationRequest(clientMutationId: clientMutationId),
+            authenticated: true
+        )
+        guard result.response.statusCode == 204, result.data.isEmpty else {
+            throw APIClientError.invalidResponse
+        }
+    }
+
+    func withdrawClubReading(
+        clubID: String,
+        readingID: String,
+        clientMutationId: String
+    ) async throws -> APIClubReading {
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeReadingID = try Self.pathComponent(readingID)
+        let response = try await client.post(
+            path: "v1/clubs/\(safeClubID)/readings/\(safeReadingID)/withdraw",
+            body: ContractMutationRequest(clientMutationId: clientMutationId),
+            response: APIClubReading.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
+    }
+
+    private func mutateClub(path: String, clientMutationId: String) async throws -> APIClub {
+        let response = try await client.post(
+            path: path,
+            body: ContractMutationRequest(clientMutationId: clientMutationId),
+            response: APIClubSuccessResponse.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value.asAPIClub()
+    }
+
+    private func mutateClubBook(path: String, clientMutationId: String) async throws -> APIClubBook {
+        let response = try await client.post(
+            path: path,
+            body: ContractMutationRequest(clientMutationId: clientMutationId),
+            response: APIClubBook.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
+    }
+}

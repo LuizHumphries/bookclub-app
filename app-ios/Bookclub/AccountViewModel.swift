@@ -21,6 +21,8 @@ enum AccountRoute: Hashable {
 @Observable
 final class AccountViewModel {
     @ObservationIgnored private let authService: AuthService?
+    @ObservationIgnored private var passwordResetGeneration = UUID()
+    @ObservationIgnored private var activePasswordResetToken: String?
 
     var name = ""
     var email = ""
@@ -98,7 +100,40 @@ final class AccountViewModel {
         return true
     }
 
-    func resetPassword(token: String, language: AppLanguage = .englishUS) async -> Bool {
+    /// Starts a new reset-screen lifetime. Any request started for a previous token
+    /// remains cancellable by state, but it can no longer publish into this screen.
+    @discardableResult
+    func beginPasswordReset(token: String) -> UUID {
+        guard activePasswordResetToken != token else { return passwordResetGeneration }
+
+        return replacePasswordReset(token: token)
+    }
+
+    /// Replaces the external-link screen even when the provider delivered the same
+    /// token again. The view's `.task(id:)` uses `beginPasswordReset` instead, so it
+    /// remains an idempotent ensure and does not clear this freshly staged state twice.
+    @discardableResult
+    func replacePasswordReset(token: String) -> UUID {
+        passwordResetGeneration = UUID()
+        activePasswordResetToken = token
+        clearFormState()
+        return passwordResetGeneration
+    }
+
+    /// The view captures this ID before starting an unstructured Task. Returning nil
+    /// means the link has already been replaced and the action must not start.
+    func passwordResetRequestID(for token: String) -> UUID? {
+        guard activePasswordResetToken == token else { return nil }
+        return passwordResetGeneration
+    }
+
+    func resetPassword(
+        token: String,
+        language: AppLanguage = .englishUS,
+        operationID: UUID
+    ) async -> Bool {
+        guard isCurrentPasswordReset(token: token, generation: operationID) else { return false }
+
         let copy = BookclubCopy(language: language)
         clearFeedback()
         resetPasswordSucceeded = false
@@ -119,7 +154,11 @@ final class AccountViewModel {
         }
 
         isResettingPassword = true
-        defer { isResettingPassword = false }
+        defer {
+            if isCurrentPasswordReset(token: token, generation: operationID) {
+                isResettingPassword = false
+            }
+        }
 
         do {
             try await authService.resetPassword(
@@ -127,12 +166,14 @@ final class AccountViewModel {
                 newPassword: password,
                 confirmPassword: confirmPassword
             )
+            guard isCurrentPasswordReset(token: token, generation: operationID) else { return false }
             password = ""
             confirmPassword = ""
             resetPasswordSucceeded = true
             infoMessage = copy.resetPasswordSuccess
             return true
         } catch {
+            guard isCurrentPasswordReset(token: token, generation: operationID) else { return false }
             validationMessage = message(for: error, fallback: copy)
             invalidField = nil
             return false
@@ -157,7 +198,7 @@ final class AccountViewModel {
             emailConfirmationSucceeded = true
             emailConfirmationMessage = copy.verificationConfirmedBody
             if authService.isAuthenticated {
-                try? await authService.restoreSession()
+                try? await authService.refreshCurrentUser()
             }
         } catch {
             emailConfirmationMessage = verificationMessage(for: error, fallback: copy)
@@ -240,6 +281,12 @@ final class AccountViewModel {
     }
 
     func reset() {
+        passwordResetGeneration = UUID()
+        activePasswordResetToken = nil
+        clearFormState()
+    }
+
+    private func clearFormState() {
         name = ""
         email = ""
         password = ""
@@ -250,6 +297,10 @@ final class AccountViewModel {
         resetPasswordSucceeded = false
         resetConfirmationState()
         resetFeedback()
+    }
+
+    private func isCurrentPasswordReset(token: String, generation: UUID) -> Bool {
+        activePasswordResetToken == token && passwordResetGeneration == generation
     }
 
     private var normalizedEmail: String {
