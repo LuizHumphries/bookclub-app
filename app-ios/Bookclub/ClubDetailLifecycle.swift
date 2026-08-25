@@ -6,6 +6,15 @@ import SwiftUI
 /// Every implemented write is independent: state and its exact server-returned
 /// action are checked at the field that renders it.
 struct ClubDetailSurfaceCapabilities: Equatable, Sendable {
+    private struct CoherentViewerMembership {
+        let projection: APIClubMembership
+        let roster: APIClubMembership
+
+        var isActive: Bool {
+            projection.state == "active" && roster.state == "active"
+        }
+    }
+
     let canInvite: Bool
     let canManageInvitations: Bool
     let canAddClubBook: Bool
@@ -67,37 +76,93 @@ struct ClubDetailSurfaceCapabilities: Equatable, Sendable {
 
     static func resolve(
         club: APIClub?,
-        memberships: [APIClubMembership] = [],
+        memberships: [APIClubMembership]? = nil,
         isRefreshing: Bool = false
     ) -> ClubDetailSurfaceCapabilities {
         guard let club else {
             return .empty()
         }
 
-        let viewerMembership = memberships.first { $0.id == club.viewerMembership?.id }
-            ?? club.viewerMembership
+        // Callers that only hold the nested Club projection (the lifecycle
+        // coordinator is one) retain the pre-roster API. An explicit empty roster
+        // remains different: the detail surface can represent an unloaded roster
+        // and must fail closed until it receives one.
+        let effectiveMemberships = memberships
+            ?? club.viewerMembership.map { [$0] }
+            ?? []
         let isOpen = club.state == .open
+        let coherentViewer = coherentViewerMembership(club: club, memberships: effectiveMemberships)
+        let hasActiveViewer = coherentViewer?.isActive == true
+        let canManage = hasActiveViewer
+            && ClubAccess.canManage(role: coherentViewer?.projection.role)
+        let canManageClubBooks = ClubBookManagementCapability.canManage(
+            club: club,
+            memberships: effectiveMemberships
+        )
         return ClubDetailSurfaceCapabilities(
-            canInvite: isOpen && ClubAccess.canIssueInvitation(club: club),
-            canManageInvitations: isOpen && ClubAccess.canManageInvitations(club: club),
-            canAddClubBook: isOpen,
-            canStartClubReading: isOpen,
-            canEditSettings: isOpen && club.can(.edit),
-            canManageMembers: isOpen && ClubAccess.canManage(role: club.viewerMembership?.role),
-            canDeleteClubBook: isOpen,
-            canDeleteClub: isOpen && club.can(.delete),
-            canCloseClub: club.canLifecycle(.close),
-            canReopenClub: club.canLifecycle(.reopen),
-            canLeaveClub: club.state != .unknown && viewerMembership?.can(.leaveClub) == true,
+            canInvite: hasActiveViewer && isOpen && ClubAccess.canIssueInvitation(club: club),
+            canManageInvitations: hasActiveViewer
+                && isOpen
+                && ClubAccess.canManageInvitations(club: club),
+            canAddClubBook: hasActiveViewer && canManageClubBooks,
+            canStartClubReading: hasActiveViewer && isOpen,
+            canEditSettings: hasActiveViewer && isOpen && club.can(.edit),
+            canManageMembers: canManage && isOpen,
+            canDeleteClubBook: hasActiveViewer && canManageClubBooks,
+            canDeleteClub: hasActiveViewer && isOpen && club.can(.delete),
+            canCloseClub: hasActiveViewer && club.canLifecycle(.close),
+            canReopenClub: hasActiveViewer && club.canLifecycle(.reopen),
+            // Leave is the self-service exception: use only the exact nested
+            // Membership projection so a stale roster action cannot grant it.
+            canLeaveClub: canSelfLeave(club: club),
             // Visibility follows the last server-backed projection. The caller
             // disables this row while a refresh is in flight; a refresh must not
             // make the capability disappear and collapse the menu.
-            canTransferOwnership: !OwnershipTransferCandidateResolver.resolve(
-                club: club,
-                memberships: memberships
-            ).isEmpty,
+            canTransferOwnership: hasActiveViewer
+                && !OwnershipTransferCandidateResolver.resolve(
+                    club: club,
+                    memberships: effectiveMemberships
+                ).isEmpty,
             readableContentVisible: true
         )
+    }
+
+    /// The nested viewer Membership and the roster are independent server
+    /// projections. Every privileged write requires exactly one matching roster row,
+    /// with agreeing role/state; unknown role values fail closed as well.
+    private static func coherentViewerMembership(
+        club: APIClub,
+        memberships: [APIClubMembership]
+    ) -> CoherentViewerMembership? {
+        guard let projection = club.viewerMembership,
+              ["owner", "admin", "member"].contains(projection.role) else {
+            return nil
+        }
+
+        var roster: APIClubMembership?
+        for candidate in memberships where candidate.id == projection.id {
+            guard roster == nil else { return nil }
+            roster = candidate
+        }
+
+        guard let roster,
+              roster.role == projection.role,
+              roster.state == projection.state else {
+            return nil
+        }
+        return CoherentViewerMembership(projection: projection, roster: roster)
+    }
+
+    /// Leave remains available to an active or blocked viewer when the exact
+    /// projected Membership advertises `leave_club`, including on a closed Club.
+    private static func canSelfLeave(club: APIClub) -> Bool {
+        guard club.state != .unknown,
+              let viewer = club.viewerMembership,
+              ["owner", "admin", "member"].contains(viewer.role),
+              ["active", "blocked"].contains(viewer.state) else {
+            return false
+        }
+        return viewer.can(.leaveClub)
     }
 }
 

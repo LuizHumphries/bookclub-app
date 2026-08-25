@@ -193,6 +193,21 @@ struct APIClient {
         ).response
     }
 
+    /// A contract operation whose POST success is both a status and an empty body
+    /// can inspect the raw payload without decoding or silently discarding it.
+    func postResponse<Body: Encodable>(
+        path: String,
+        body: Body,
+        authenticated: Bool = false
+    ) async throws -> (data: Data, response: HTTPURLResponse) {
+        try await perform(
+            method: "POST",
+            path: path,
+            body: try Self.encoder.encode(body),
+            authenticated: authenticated
+        )
+    }
+
     /// A POST with nothing to say: the path and the session are the whole request.
     /// `email-verification` works this way — the address comes from the token.
     @discardableResult

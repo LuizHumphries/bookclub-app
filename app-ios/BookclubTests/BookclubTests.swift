@@ -4266,23 +4266,29 @@ final class BookclubTests: XCTestCase {
     }
 
     func testToolbarCapabilityModelFiltersItemsWithoutRoleWideMenuGate() {
+        let memberViewer = makeTestMembership(role: "member")
         let member = ClubDetailToolbarCapabilities.resolve(
             club: makeTestClub(
-                viewerMembership: makeTestMembership(role: "member"),
+                viewerMembership: memberViewer,
                 availableActions: []
-            )
+            ),
+            memberships: [memberViewer]
         )
+        let editorViewer = makeTestMembership(role: "member")
         let editor = ClubDetailToolbarCapabilities.resolve(
             club: makeTestClub(
-                viewerMembership: makeTestMembership(role: "member"),
+                viewerMembership: editorViewer,
                 availableActions: [.edit]
-            )
+            ),
+            memberships: [editorViewer]
         )
+        let closerViewer = makeTestMembership(role: "member")
         let closer = ClubDetailToolbarCapabilities.resolve(
             club: makeTestClub(
-                viewerMembership: makeTestMembership(role: "member"),
+                viewerMembership: closerViewer,
                 availableActions: [.close]
-            )
+            ),
+            memberships: [closerViewer]
         )
 
         XCTAssertFalse(member.hasVisibleActions)
@@ -4296,33 +4302,41 @@ final class BookclubTests: XCTestCase {
     }
 
     func testClubDetailCapabilitiesUseIndependentServerActionsForDeleteEditAndLifecycle() {
+        let deleteViewer = makeTestMembership(role: "member")
         let deleteOnly = ClubDetailSurfaceCapabilities.resolve(
             club: makeTestClub(
                 state: .open,
-                viewerMembership: makeTestMembership(role: "member"),
+                viewerMembership: deleteViewer,
                 availableActions: [.delete]
-            )
+            ),
+            memberships: [deleteViewer]
         )
+        let editViewer = makeTestMembership(role: "member")
         let editOnly = ClubDetailSurfaceCapabilities.resolve(
             club: makeTestClub(
                 state: .open,
-                viewerMembership: makeTestMembership(role: "member"),
+                viewerMembership: editViewer,
                 availableActions: [.edit]
-            )
+            ),
+            memberships: [editViewer]
         )
+        let closeViewer = makeTestMembership(role: "member")
         let closeOnly = ClubDetailSurfaceCapabilities.resolve(
             club: makeTestClub(
                 state: .open,
-                viewerMembership: makeTestMembership(role: "member"),
+                viewerMembership: closeViewer,
                 availableActions: [.close]
-            )
+            ),
+            memberships: [closeViewer]
         )
+        let reopenViewer = makeTestMembership(role: "member")
         let reopenOnly = ClubDetailSurfaceCapabilities.resolve(
             club: makeTestClub(
                 state: .closed,
-                viewerMembership: makeTestMembership(role: "member"),
+                viewerMembership: reopenViewer,
                 availableActions: [.reopen]
-            )
+            ),
+            memberships: [reopenViewer]
         )
 
         XCTAssertTrue(deleteOnly.canDeleteClub)
@@ -4445,14 +4459,32 @@ final class BookclubTests: XCTestCase {
     }
 
     func testClubDetailSurfaceCapabilitiesHideClosedMutationsButKeepReadableContentAndReopen() {
+        let openViewer = makeTestMembership(role: "owner")
         let open = ClubDetailSurfaceCapabilities.resolve(
-            club: makeTestClub(state: .open, availableActions: [.close])
+            club: makeTestClub(
+                state: .open,
+                viewerMembership: openViewer,
+                availableActions: [.close]
+            ),
+            memberships: [openViewer]
         )
+        let closedViewer = makeTestMembership(role: "owner")
         let closed = ClubDetailSurfaceCapabilities.resolve(
-            club: makeTestClub(state: .closed, availableActions: [.reopen])
+            club: makeTestClub(
+                state: .closed,
+                viewerMembership: closedViewer,
+                availableActions: [.reopen]
+            ),
+            memberships: [closedViewer]
         )
+        let unknownViewer = makeTestMembership(role: "owner")
         let unknown = ClubDetailSurfaceCapabilities.resolve(
-            club: makeTestClub(state: .unknown, availableActions: [.close, .reopen])
+            club: makeTestClub(
+                state: .unknown,
+                viewerMembership: unknownViewer,
+                availableActions: [.close, .reopen]
+            ),
+            memberships: [unknownViewer]
         )
 
         XCTAssertTrue(open.canAddClubBook)
@@ -4478,8 +4510,140 @@ final class BookclubTests: XCTestCase {
         XCTAssertTrue(unknown.readableContentVisible)
     }
 
+    func testClubDetailSurfaceFailsClosedForMissingOrInactiveViewerAndNonManagerBookControls() {
+        let member = makeTestMembership(role: "member")
+        let activeMember = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(viewerMembership: member),
+            memberships: [member]
+        )
+        XCTAssertFalse(activeMember.canAddClubBook)
+        XCTAssertTrue(activeMember.canStartClubReading)
+        XCTAssertFalse(activeMember.canInvite)
+        XCTAssertFalse(activeMember.canManageInvitations)
+        XCTAssertFalse(activeMember.canManageMembers)
+        XCTAssertFalse(activeMember.canDeleteClubBook)
+
+        let owner = makeTestMembership(role: "owner")
+        let validOwner = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(
+                viewerMembership: owner,
+                availableActions: [.edit, .delete, .close]
+            ),
+            memberships: [owner]
+        )
+        XCTAssertTrue(validOwner.canInvite)
+        XCTAssertTrue(validOwner.canManageInvitations)
+        XCTAssertTrue(validOwner.canAddClubBook)
+        XCTAssertTrue(validOwner.canStartClubReading)
+        XCTAssertTrue(validOwner.canEditSettings)
+        XCTAssertTrue(validOwner.canManageMembers)
+        XCTAssertTrue(validOwner.canDeleteClubBook)
+        XCTAssertTrue(validOwner.canDeleteClub)
+        XCTAssertTrue(validOwner.canCloseClub)
+        XCTAssertFalse(validOwner.canReopenClub)
+        XCTAssertFalse(validOwner.canTransferOwnership)
+
+        let admin = makeTestMembership(role: "admin")
+        let validAdmin = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(viewerMembership: admin),
+            memberships: [admin]
+        )
+        XCTAssertTrue(validAdmin.canAddClubBook)
+        XCTAssertTrue(validAdmin.canManageMembers)
+        XCTAssertTrue(validAdmin.canDeleteClubBook)
+
+        let blocked = makeTestMembership(role: "member", state: "blocked")
+        let blockedSurface = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(viewerMembership: blocked),
+            memberships: [blocked]
+        )
+        XCTAssertFalse(blockedSurface.canAddClubBook)
+        XCTAssertFalse(blockedSurface.canStartClubReading)
+        XCTAssertFalse(blockedSurface.canManageMembers)
+        XCTAssertFalse(blockedSurface.canDeleteClubBook)
+
+        let missingViewer = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(viewerMembership: nil),
+            memberships: []
+        )
+        XCTAssertFalse(missingViewer.canAddClubBook)
+        XCTAssertFalse(missingViewer.canStartClubReading)
+        XCTAssertFalse(missingViewer.canManageMembers)
+        XCTAssertFalse(missingViewer.canDeleteClubBook)
+
+        let rosterEmpty = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(
+                viewerMembership: owner,
+                availableActions: [.edit, .delete, .close]
+            ),
+            memberships: []
+        )
+        XCTAssertFalse(rosterEmpty.canInvite)
+        XCTAssertFalse(rosterEmpty.canManageInvitations)
+        XCTAssertFalse(rosterEmpty.canAddClubBook)
+        XCTAssertFalse(rosterEmpty.canStartClubReading)
+        XCTAssertFalse(rosterEmpty.canEditSettings)
+        XCTAssertFalse(rosterEmpty.canManageMembers)
+        XCTAssertFalse(rosterEmpty.canDeleteClubBook)
+        XCTAssertFalse(rosterEmpty.canDeleteClub)
+        XCTAssertFalse(rosterEmpty.canCloseClub)
+        XCTAssertFalse(rosterEmpty.canReopenClub)
+        XCTAssertFalse(rosterEmpty.canTransferOwnership)
+
+        let duplicateRoster = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(viewerMembership: owner, availableActions: [.edit, .delete, .close]),
+            memberships: [owner, owner]
+        )
+        XCTAssertFalse(duplicateRoster.canEditSettings)
+        XCTAssertFalse(duplicateRoster.canDeleteClub)
+        XCTAssertFalse(duplicateRoster.canCloseClub)
+
+        let divergentRole = makeTestMembership(role: "admin")
+        let roleMismatch = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(viewerMembership: owner, availableActions: [.edit, .delete, .close]),
+            memberships: [divergentRole]
+        )
+        XCTAssertFalse(roleMismatch.canInvite)
+        XCTAssertFalse(roleMismatch.canEditSettings)
+        XCTAssertFalse(roleMismatch.canDeleteClub)
+        XCTAssertFalse(roleMismatch.canCloseClub)
+
+        let divergentState = makeTestMembership(role: "owner", state: "blocked")
+        let stateMismatch = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(viewerMembership: owner, availableActions: [.edit, .delete, .close]),
+            memberships: [divergentState]
+        )
+        XCTAssertFalse(stateMismatch.canInvite)
+        XCTAssertFalse(stateMismatch.canEditSettings)
+        XCTAssertFalse(stateMismatch.canDeleteClub)
+        XCTAssertFalse(stateMismatch.canCloseClub)
+
+        let transferTarget = makeOwnershipMembership(
+            id: contractFixtureUUID(999),
+            availableActions: [.transferOwnership]
+        )
+        let staleActions = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(
+                viewerMembership: owner,
+                availableActions: [.edit, .delete, .close, .reopen]
+            ),
+            memberships: [transferTarget]
+        )
+        XCTAssertFalse(staleActions.canInvite)
+        XCTAssertFalse(staleActions.canManageInvitations)
+        XCTAssertFalse(staleActions.canAddClubBook)
+        XCTAssertFalse(staleActions.canStartClubReading)
+        XCTAssertFalse(staleActions.canEditSettings)
+        XCTAssertFalse(staleActions.canManageMembers)
+        XCTAssertFalse(staleActions.canDeleteClub)
+        XCTAssertFalse(staleActions.canDeleteClubBook)
+        XCTAssertFalse(staleActions.canCloseClub)
+        XCTAssertFalse(staleActions.canReopenClub)
+        XCTAssertFalse(staleActions.canTransferOwnership)
+    }
+
     func testClubDetailSurfaceKeepsNonManagerLeaveMenuEntryWithoutFakeMutation() {
-        let viewerProjection = makeTestMembership(role: "member")
+        let viewerProjection = makeTestMembership(role: "member", availableActions: [.leaveClub])
         let viewerWithActions = APIClubMembership(
             id: contractFixtureUUID(3),
             role: "member",
@@ -4509,7 +4673,7 @@ final class BookclubTests: XCTestCase {
             id: viewerID,
             role: "member",
             state: "blocked",
-            availableActions: nil
+            availableActions: [.leaveClub]
         )
         let currentRow = makeOwnershipMembership(
             id: viewerID,
@@ -4523,6 +4687,20 @@ final class BookclubTests: XCTestCase {
         )
         XCTAssertTrue(blocked.canLeaveClub)
         XCTAssertTrue(blocked.hasRenderableMenuAction)
+
+        let staleRosterOnly = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(
+                viewerMembership: makeOwnershipMembership(
+                    id: viewerID,
+                    role: "member",
+                    state: "blocked",
+                    availableActions: nil
+                )
+            ),
+            memberships: [currentRow]
+        )
+        XCTAssertFalse(staleRosterOnly.canLeaveClub)
+        XCTAssertFalse(staleRosterOnly.hasRenderableMenuAction)
 
         let unrelatedAction = makeOwnershipMembership(
             id: contractFixtureUUID(12),
@@ -4994,8 +5172,17 @@ final class BookclubTests: XCTestCase {
     }
 
     func testSnapshotRefreshInstallsFullProjectionOnlyAfterReturnedClubFence() async {
-        let returned = makeTestClub(state: .closed, availableActions: [.reopen])
-        let stale = makeTestClub(state: .open, availableActions: [.close])
+        let viewer = makeTestMembership(role: "owner")
+        let returned = makeLifecycleTestClub(
+            state: .closed,
+            viewerMembership: viewer,
+            availableActions: [.reopen]
+        )
+        let stale = makeLifecycleTestClub(
+            state: .open,
+            viewerMembership: viewer,
+            availableActions: [.close]
+        )
         let staleReading = APIClubReading(
             id: contractFixtureUUID(12),
             clubMembershipId: contractFixtureUUID(3),
@@ -5010,8 +5197,11 @@ final class BookclubTests: XCTestCase {
         )
         let projection = ClubDetailProjection(
             snapshot: ClubSnapshot(
-                club: makeTestClub(availableActions: [.close]),
-                memberships: [],
+                club: makeLifecycleTestClub(
+                    viewerMembership: viewer,
+                    availableActions: [.close]
+                ),
+                memberships: [viewer],
                 membershipPolicy: nil,
                 books: [],
                 readings: []
@@ -5026,7 +5216,7 @@ final class BookclubTests: XCTestCase {
                 events.append("refresh")
                 return ClubSnapshot(
                     club: stale,
-                    memberships: [],
+                    memberships: [viewer],
                     membershipPolicy: nil,
                     books: [],
                     readings: [staleReading]
@@ -5058,18 +5248,26 @@ final class BookclubTests: XCTestCase {
     }
 
     func testSnapshotRefreshInstallsReturnedProjectionBeforeLibraryAndAnnouncement() async {
-        let returned = makeTestClub(state: .closed, availableActions: [.reopen])
+        let viewer = makeTestMembership(role: "owner")
+        let returned = makeLifecycleTestClub(
+            state: .closed,
+            viewerMembership: viewer,
+            availableActions: [.reopen]
+        )
         let projection = ClubDetailProjection()
         var events: [String] = []
         let coordinator = ClubLifecycleCoordinator(
-            club: makeTestClub(availableActions: [.close]),
+            club: makeLifecycleTestClub(
+                viewerMembership: viewer,
+                availableActions: [.close]
+            ),
             close: { _ in returned },
             reopen: { _ in returned },
             refreshProjection: {
                 events.append("refresh")
                 return ClubSnapshot(
                     club: returned,
-                    memberships: [],
+                    memberships: [viewer],
                     membershipPolicy: nil,
                     books: [],
                     readings: []
@@ -5137,13 +5335,25 @@ final class BookclubTests: XCTestCase {
             startedAt: "2026-08-24T00:00:00Z",
             resolvedAt: "2026-08-24T01:00:00Z"
         )
-        let initial = makeTestClub(availableActions: [.close])
-        let returned = makeTestClub(state: .closed, availableActions: [.reopen])
-        let stale = makeTestClub(state: .open, availableActions: [.close])
+        let viewer = makeTestMembership(role: "owner")
+        let initial = makeLifecycleTestClub(
+            viewerMembership: viewer,
+            availableActions: [.close]
+        )
+        let returned = makeLifecycleTestClub(
+            state: .closed,
+            viewerMembership: viewer,
+            availableActions: [.reopen]
+        )
+        let stale = makeLifecycleTestClub(
+            state: .open,
+            viewerMembership: viewer,
+            availableActions: [.close]
+        )
         let projection = ClubDetailProjection(
             snapshot: ClubSnapshot(
                 club: initial,
-                memberships: [],
+                memberships: [viewer],
                 membershipPolicy: nil,
                 books: [],
                 readings: [oldReading]
@@ -5167,7 +5377,7 @@ final class BookclubTests: XCTestCase {
                 if refreshCount == 1 {
                     return ClubSnapshot(
                         club: stale,
-                        memberships: [],
+                        memberships: [viewer],
                         membershipPolicy: nil,
                         books: [],
                         readings: [staleReading]
@@ -5175,7 +5385,7 @@ final class BookclubTests: XCTestCase {
                 }
                 return ClubSnapshot(
                     club: returned,
-                    memberships: [],
+                    memberships: [viewer],
                     membershipPolicy: nil,
                     books: [],
                     readings: [coherentReading]
@@ -5232,9 +5442,17 @@ final class BookclubTests: XCTestCase {
     func testLifecycleConflictFetchRetryNeverRepeatsClosePost() async {
         var postCount = 0
         var fetchCount = 0
-        let closed = makeTestClub(state: .closed, availableActions: [.reopen])
+        let viewer = makeTestMembership(role: "owner")
+        let closed = makeLifecycleTestClub(
+            state: .closed,
+            viewerMembership: viewer,
+            availableActions: [.reopen]
+        )
         let coordinator = ClubLifecycleCoordinator(
-            club: makeTestClub(availableActions: [.close]),
+            club: makeLifecycleTestClub(
+                viewerMembership: viewer,
+                availableActions: [.close]
+            ),
             close: { _ in
                 postCount += 1
                 throw APIClientError.http(status: 409, code: .known("CLUB_CLOSED"), message: "closed")
@@ -5265,7 +5483,11 @@ final class BookclubTests: XCTestCase {
     func testLifecycleNotFoundFetchRetryNeverRepeatsClosePost() async {
         var postCount = 0
         var fetchCount = 0
-        let stillVisible = makeTestClub(state: .open, availableActions: [.close])
+        let viewer = makeTestMembership(role: "owner")
+        let stillVisible = makeLifecycleTestClub(
+            viewerMembership: viewer,
+            availableActions: [.close]
+        )
         let coordinator = ClubLifecycleCoordinator(
             club: stillVisible,
             close: { _ in
@@ -5298,9 +5520,13 @@ final class BookclubTests: XCTestCase {
     func testLifecycleForbiddenFetchRetryNeverRepeatsClosePost() async {
         var postCount = 0
         var fetchCount = 0
-        let updated = makeTestClub(state: .open, availableActions: [])
+        let viewer = makeTestMembership(role: "owner")
+        let updated = makeLifecycleTestClub(viewerMembership: viewer)
         let coordinator = ClubLifecycleCoordinator(
-            club: makeTestClub(availableActions: [.close]),
+            club: makeLifecycleTestClub(
+                viewerMembership: viewer,
+                availableActions: [.close]
+            ),
             close: { _ in
                 postCount += 1
                 throw APIClientError.http(status: 403, code: .known("FORBIDDEN"), message: "changed")
@@ -5331,9 +5557,17 @@ final class BookclubTests: XCTestCase {
     func testLifecycleUnknownHTTPFetchRetryNeverRepeatsClosePost() async {
         var postCount = 0
         var fetchCount = 0
-        let closed = makeTestClub(state: .closed, availableActions: [.reopen])
+        let viewer = makeTestMembership(role: "owner")
+        let closed = makeLifecycleTestClub(
+            state: .closed,
+            viewerMembership: viewer,
+            availableActions: [.reopen]
+        )
         let coordinator = ClubLifecycleCoordinator(
-            club: makeTestClub(availableActions: [.close]),
+            club: makeLifecycleTestClub(
+                viewerMembership: viewer,
+                availableActions: [.close]
+            ),
             close: { _ in
                 postCount += 1
                 throw APIClientError.http(status: 500, code: .known("INTERNAL_SERVER_ERROR"), message: "unknown")
@@ -5365,7 +5599,11 @@ final class BookclubTests: XCTestCase {
         var postCount = 0
         var refreshCount = 0
         var generatedIDs = 0
-        let open = makeTestClub(availableActions: [.close])
+        let viewer = makeTestMembership(role: "owner")
+        let open = makeLifecycleTestClub(
+            viewerMembership: viewer,
+            availableActions: [.close]
+        )
         let coordinator = ClubLifecycleCoordinator(
             club: open,
             close: { _ in
@@ -5438,14 +5676,25 @@ final class BookclubTests: XCTestCase {
     func testLifecycleCloseConfirmationDoesNotPostAndCancelAbandonsIntent() async {
         var postCount = 0
         var generatedIDs = 0
+        let viewer = makeTestMembership(role: "owner")
         let coordinator = ClubLifecycleCoordinator(
-            club: makeTestClub(availableActions: [.close]),
+            club: makeLifecycleTestClub(
+                viewerMembership: viewer,
+                availableActions: [.close]
+            ),
             close: { _ in
                 postCount += 1
-                return self.makeTestClub(state: .closed, availableActions: [.reopen])
+                return self.makeLifecycleTestClub(
+                    state: .closed,
+                    viewerMembership: viewer,
+                    availableActions: [.reopen]
+                )
             },
             reopen: { _ in
-                self.makeTestClub(state: .open, availableActions: [.close])
+                self.makeLifecycleTestClub(
+                    viewerMembership: viewer,
+                    availableActions: [.close]
+                )
             },
             idProvider: {
                 generatedIDs += 1
@@ -5466,9 +5715,17 @@ final class BookclubTests: XCTestCase {
 
     func testLifecycleCloseInstallsReturnedClubBeforeOneRefreshLibraryReloadAndAnnouncement() async {
         var events: [String] = []
-        let returned = makeTestClub(state: .closed, availableActions: [.reopen])
+        let viewer = makeTestMembership(role: "owner")
+        let returned = makeLifecycleTestClub(
+            state: .closed,
+            viewerMembership: viewer,
+            availableActions: [.reopen]
+        )
         let coordinator = ClubLifecycleCoordinator(
-            club: makeTestClub(availableActions: [.close]),
+            club: makeLifecycleTestClub(
+                viewerMembership: viewer,
+                availableActions: [.close]
+            ),
             close: { _ in
                 events.append("post")
                 return returned
@@ -5523,9 +5780,17 @@ final class BookclubTests: XCTestCase {
         var refreshCount = 0
         var announcements = 0
         var sheetPresented = true
-        let returned = makeTestClub(state: .closed, availableActions: [.reopen])
+        let viewer = makeTestMembership(role: "owner")
+        let returned = makeLifecycleTestClub(
+            state: .closed,
+            viewerMembership: viewer,
+            availableActions: [.reopen]
+        )
         let coordinator = ClubLifecycleCoordinator(
-            club: makeTestClub(availableActions: [.close]),
+            club: makeLifecycleTestClub(
+                viewerMembership: viewer,
+                availableActions: [.close]
+            ),
             close: { _ in
                 postCount += 1
                 return returned
@@ -5569,7 +5834,10 @@ final class BookclubTests: XCTestCase {
         var manualPolicy = ClubCloseSheetPresentationPolicy()
         let manualDismissal = manualPolicy.consumeDismissal()
         XCTAssertEqual(manualDismissal, .manual)
-        coordinator.adopt(makeTestClub(availableActions: [.close]))
+        coordinator.adopt(makeLifecycleTestClub(
+            viewerMembership: viewer,
+            availableActions: [.close]
+        ))
         coordinator.requestCloseConfirmation()
         XCTAssertEqual(coordinator.phase, .confirmingClose)
         coordinator.cancel()
@@ -5615,10 +5883,22 @@ final class BookclubTests: XCTestCase {
         var reopenIDs: [String] = []
         var closeAttempts = 0
         var reopenAttempts = 0
-        let closed = makeTestClub(state: .closed, availableActions: [.reopen])
-        let open = makeTestClub(state: .open, availableActions: [.close])
+        let viewer = makeTestMembership(role: "owner")
+        let closed = makeLifecycleTestClub(
+            state: .closed,
+            viewerMembership: viewer,
+            availableActions: [.reopen]
+        )
+        let open = makeLifecycleTestClub(
+            state: .open,
+            viewerMembership: viewer,
+            availableActions: [.close]
+        )
         let coordinator = ClubLifecycleCoordinator(
-            club: makeTestClub(availableActions: [.close]),
+            club: makeLifecycleTestClub(
+                viewerMembership: viewer,
+                availableActions: [.close]
+            ),
             close: { id in
                 closeIDs.append(id)
                 closeAttempts += 1
@@ -5660,9 +5940,17 @@ final class BookclubTests: XCTestCase {
     func testLifecycleRefreshFailurePreservesReturnedClubAndRetryDoesNotRepeatMutation() async {
         var postCount = 0
         var refreshCount = 0
-        let returned = makeTestClub(state: .closed, availableActions: [.reopen])
+        let viewer = makeTestMembership(role: "owner")
+        let returned = makeLifecycleTestClub(
+            state: .closed,
+            viewerMembership: viewer,
+            availableActions: [.reopen]
+        )
         let coordinator = ClubLifecycleCoordinator(
-            club: makeTestClub(availableActions: [.close]),
+            club: makeLifecycleTestClub(
+                viewerMembership: viewer,
+                availableActions: [.close]
+            ),
             close: { _ in
                 postCount += 1
                 return returned
@@ -5693,10 +5981,22 @@ final class BookclubTests: XCTestCase {
     }
 
     func testLifecycleStaleRefreshCannotOverwriteReturnedClub() async {
-        let returned = makeTestClub(state: .closed, availableActions: [.reopen])
-        let staleOpen = makeTestClub(state: .open, availableActions: [.close])
+        let viewer = makeTestMembership(role: "owner")
+        let returned = makeLifecycleTestClub(
+            state: .closed,
+            viewerMembership: viewer,
+            availableActions: [.reopen]
+        )
+        let staleOpen = makeLifecycleTestClub(
+            state: .open,
+            viewerMembership: viewer,
+            availableActions: [.close]
+        )
         let coordinator = ClubLifecycleCoordinator(
-            club: makeTestClub(availableActions: [.close]),
+            club: makeLifecycleTestClub(
+                viewerMembership: viewer,
+                availableActions: [.close]
+            ),
             close: { _ in returned },
             reopen: { _ in returned },
             refresh: { staleOpen },
@@ -5716,9 +6016,17 @@ final class BookclubTests: XCTestCase {
         let staleRefreshStarted = expectation(description: "stale refresh started")
         let staleRefreshGate = InvitationAcceptanceGate()
         var refreshCount = 0
-        let returned = makeTestClub(state: .closed, availableActions: [.reopen])
+        let viewer = makeTestMembership(role: "owner")
+        let returned = makeLifecycleTestClub(
+            state: .closed,
+            viewerMembership: viewer,
+            availableActions: [.reopen]
+        )
         let coordinator = ClubLifecycleCoordinator(
-            club: makeTestClub(availableActions: [.close]),
+            club: makeLifecycleTestClub(
+                viewerMembership: viewer,
+                availableActions: [.close]
+            ),
             close: { _ in returned },
             reopen: { _ in returned },
             refresh: {
@@ -5726,7 +6034,10 @@ final class BookclubTests: XCTestCase {
                 if refreshCount == 1 {
                     staleRefreshStarted.fulfill()
                     await staleRefreshGate.wait()
-                    return self.makeTestClub(state: .open, availableActions: [.close])
+                    return self.makeLifecycleTestClub(
+                        viewerMembership: viewer,
+                        availableActions: [.close]
+                    )
                 }
                 return returned
             },
@@ -5754,9 +6065,17 @@ final class BookclubTests: XCTestCase {
     func testLifecycleConflictConvergesFromAuthoritativeFetchWithoutSecondPost() async {
         var postCount = 0
         var fetchCount = 0
-        let closed = makeTestClub(state: .closed, availableActions: [.reopen])
+        let viewer = makeTestMembership(role: "owner")
+        let closed = makeLifecycleTestClub(
+            state: .closed,
+            viewerMembership: viewer,
+            availableActions: [.reopen]
+        )
         let coordinator = ClubLifecycleCoordinator(
-            club: makeTestClub(availableActions: [.close]),
+            club: makeLifecycleTestClub(
+                viewerMembership: viewer,
+                availableActions: [.close]
+            ),
             close: { _ in
                 postCount += 1
                 throw APIClientError.http(
@@ -5786,9 +6105,17 @@ final class BookclubTests: XCTestCase {
     func testLifecycleReopenConflictConvergesFromAuthoritativeFetchWithoutSecondPost() async {
         var postCount = 0
         var fetchCount = 0
-        let open = makeTestClub(state: .open, availableActions: [.close])
+        let viewer = makeTestMembership(role: "owner")
+        let open = makeLifecycleTestClub(
+            viewerMembership: viewer,
+            availableActions: [.close]
+        )
         let coordinator = ClubLifecycleCoordinator(
-            club: makeTestClub(state: .closed, availableActions: [.reopen]),
+            club: makeLifecycleTestClub(
+                state: .closed,
+                viewerMembership: viewer,
+                availableActions: [.reopen]
+            ),
             close: { _ in open },
             reopen: { _ in
                 postCount += 1
@@ -5816,9 +6143,16 @@ final class BookclubTests: XCTestCase {
 
     func testLifecycleForbiddenReloadsActionsAndNotFoundRequiresConfirmedFetch() async {
         var forgotten = 0
-        let openWithReopen = makeTestClub(state: .open, availableActions: [.reopen])
+        let viewer = makeTestMembership(role: "owner")
+        let openWithReopen = makeLifecycleTestClub(
+            viewerMembership: viewer,
+            availableActions: [.reopen]
+        )
         let forbiddenCoordinator = ClubLifecycleCoordinator(
-            club: makeTestClub(availableActions: [.close]),
+            club: makeLifecycleTestClub(
+                viewerMembership: viewer,
+                availableActions: [.close]
+            ),
             close: { _ in
                 throw APIClientError.http(status: 403, code: .known("FORBIDDEN"), message: "changed")
             },
@@ -5834,7 +6168,10 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(forgotten, 0)
 
         let notFoundCoordinator = ClubLifecycleCoordinator(
-            club: makeTestClub(availableActions: [.close]),
+            club: makeLifecycleTestClub(
+                viewerMembership: viewer,
+                availableActions: [.close]
+            ),
             close: { _ in
                 throw APIClientError.http(status: 404, code: .known("NOT_FOUND"), message: "gone")
             },
@@ -5855,8 +6192,12 @@ final class BookclubTests: XCTestCase {
         var generated = 0
         var ids: [String] = []
         var refreshCount = 0
+        let viewer = makeTestMembership(role: "owner")
         let coordinator = ClubLifecycleCoordinator(
-            club: makeTestClub(availableActions: [.close]),
+            club: makeLifecycleTestClub(
+                viewerMembership: viewer,
+                availableActions: [.close]
+            ),
             close: { id in
                 ids.append(id)
                 throw APIClientError.http(
@@ -5865,10 +6206,18 @@ final class BookclubTests: XCTestCase {
                     message: "implementation failure"
                 )
             },
-            reopen: { _ in self.makeTestClub(state: .open, availableActions: [.close]) },
+            reopen: { _ in
+                self.makeLifecycleTestClub(
+                    viewerMembership: viewer,
+                    availableActions: [.close]
+                )
+            },
             refresh: {
                 refreshCount += 1
-                return self.makeTestClub(availableActions: [.close])
+                return self.makeLifecycleTestClub(
+                    viewerMembership: viewer,
+                    availableActions: [.close]
+                )
             },
             idProvider: {
                 generated += 1
@@ -7236,6 +7585,20 @@ final class BookclubTests: XCTestCase {
             createdAt: nil,
             updatedAt: nil,
             viewerMembership: viewerMembership,
+            availableActions: availableActions
+        )
+    }
+
+    private func makeLifecycleTestClub(
+        id: String = contractFixtureUUID(1),
+        state: ClubState = .open,
+        viewerMembership: APIClubMembership? = nil,
+        availableActions: [ClubAction] = []
+    ) -> APIClub {
+        makeTestClub(
+            id: id,
+            state: state,
+            viewerMembership: viewerMembership ?? makeTestMembership(role: "owner"),
             availableActions: availableActions
         )
     }

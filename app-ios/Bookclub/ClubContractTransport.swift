@@ -513,12 +513,16 @@ final class ClubContractService {
         clientMutationId: String
     ) async throws -> APIIssuedClubInvitation {
         let safeClubID = try Self.pathComponent(clubID)
-        return try await client.post(
+        let response = try await client.post(
             path: "v1/clubs/\(safeClubID)/invitations",
             body: ContractMutationRequest(clientMutationId: clientMutationId),
             response: APIIssuedClubInvitation.self,
             authenticated: true
-        ).value
+        )
+        guard response.response.statusCode == 200 || response.response.statusCode == 201 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
     }
 
     func listClubInvitations(clubID: String) async throws -> [APIClubInvitation] {
@@ -543,8 +547,11 @@ final class ClubContractService {
             body: ContractMutationRequest(clientMutationId: clientMutationId),
             response: APIClubSuccessResponse.self,
             authenticated: true
-        ).value
-        return response.asAPIClub()
+        )
+        guard response.response.statusCode == 200 || response.response.statusCode == 201 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value.asAPIClub()
     }
 
     func revokeClubInvitation(
@@ -675,14 +682,14 @@ final class ClubContractService {
 
     func leaveClub(clubID: String, clientMutationId: String) async throws {
         let safeClubID = try Self.pathComponent(clubID)
-        let response = try await client.post(
+        let result = try await client.postResponse(
             path: "v1/clubs/\(safeClubID)/leave",
             body: ContractMutationRequest(clientMutationId: clientMutationId),
             authenticated: true
         )
         // `leaveClub` is the contract's strict empty success. A 200/201 with an
         // accidentally decoded or synthesized body is not a successful departure.
-        guard response.statusCode == 204 else {
+        guard result.response.statusCode == 204, result.data.isEmpty else {
             throw APIClientError.invalidResponse
         }
     }

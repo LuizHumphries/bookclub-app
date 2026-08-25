@@ -58,6 +58,42 @@ final class BookclubContractTests: XCTestCase {
         XCTAssertTrue(club.can(.close))
     }
 
+    func testInvitationIssueAndAcceptanceReject202DespiteValidResponseBodies() async throws {
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let issueService = try makeService(status: 202, data: Self.issuedInvitationFixture) { request in
+            try Self.assertClubMutation(
+                request,
+                path: "/v1/clubs/00000000-0000-4000-8000-000000000001/invitations",
+                mutationID: self.mutationID
+            )
+        }
+        do {
+            _ = try await issueService.createClubInvitation(
+                clubID: "00000000-0000-4000-8000-000000000001",
+                clientMutationId: mutationID
+            )
+            XCTFail("Invitation issue must accept only the documented 200 or 201 response.")
+        } catch APIClientError.invalidResponse {
+            // Expected: 202 is not a contract success for this mutation.
+        }
+
+        let acceptService = try makeService(status: 202, data: Self.clubFixture) { request in
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(request.url?.path, "/v1/club-invitations/fixture/accept")
+            XCTAssertEqual(try Self.body(request)["clientMutationId"] as? String, self.mutationID)
+        }
+        do {
+            _ = try await acceptService.acceptClubInvitation(
+                token: "fixture",
+                clientMutationId: mutationID
+            )
+            XCTFail("Invitation acceptance must accept only the documented 200 or 201 response.")
+        } catch APIClientError.invalidResponse {
+            // Expected: 202 is not a contract success for this mutation.
+        }
+    }
+
     func testRevokeClubInvitationEncodesMutationAndDecodesStatus() async throws {
         let service = try makeService(status: 200, data: Self.closedInvitationFixture) { request in
             XCTAssertEqual(request.httpMethod, "POST")
@@ -210,6 +246,26 @@ final class BookclubContractTests: XCTestCase {
             XCTFail("Leave must accept only the documented 204 response.")
         } catch APIClientError.invalidResponse {
             // Expected: an empty 200 is not the leave contract.
+        }
+    }
+
+    func testLeaveClubRejectsA204WithAResponseBody() async throws {
+        let service = try makeService(status: 204, data: Data(#"{"unexpected":true}"#.utf8)) { request in
+            try Self.assertClubMutation(
+                request,
+                path: "/v1/clubs/00000000-0000-4000-8000-000000000001/leave",
+                mutationID: self.mutationID
+            )
+        }
+
+        do {
+            try await service.leaveClub(
+                clubID: "00000000-0000-4000-8000-000000000001",
+                clientMutationId: mutationID
+            )
+            XCTFail("Leave 204 must have an empty body.")
+        } catch APIClientError.invalidResponse {
+            // Expected: the contract requires an empty 204 response.
         }
     }
 
