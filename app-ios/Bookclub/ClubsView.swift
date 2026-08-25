@@ -65,6 +65,7 @@ enum ClubServiceError: Error {
     case unavailable
     case withdrawalTargetUnavailable
     case withdrawalResponseMismatch
+    case clubBookResponseMismatch
 }
 
 extension ClubState: Decodable {
@@ -336,6 +337,14 @@ struct ClubBookPolicy: Decodable, Sendable {
     let availableClubBooks: Int?
 }
 
+/// The list endpoint's collection and capacity policy travel together. Keep the
+/// policy at this boundary so a caller cannot accidentally throw away the server's
+/// authoritative capacity values while projecting only the rows.
+struct ClubBooksResult: Sendable {
+    let clubBooks: [APIClubBook]
+    let policy: ClubBookPolicy?
+}
+
 /// One member's public verdict on a club book: their stars, their notes, how far they
 /// have got. `GET /v1/clubs/{clubId}/club-books/{clubBookId}/shared`.
 ///
@@ -412,8 +421,38 @@ struct ClubSnapshot: Sendable {
     let club: APIClub
     let memberships: [APIClubMembership]
     let membershipPolicy: ClubMembershipPolicy?
+    let clubBookPolicy: ClubBookPolicy?
+    /// Epoch captured when the ClubBook collection request began. A response from
+    /// before a confirmed mutation is fenced by that mutation's overlay; a response
+    /// from the same or newer epoch may reconcile it, including an externally newer
+    /// state.
+    let clubBookLoadEpoch: UInt64?
+    /// Monotonic identity of the collection load that produced this snapshot. A
+    /// response from an older load is ignored even when it shares the same mutation
+    /// epoch as a newer concurrent load.
+    let clubBookLoadGeneration: UInt64?
     let books: [APIClubBook]
     let readings: [APIClubReading]
+
+    init(
+        club: APIClub,
+        memberships: [APIClubMembership],
+        membershipPolicy: ClubMembershipPolicy?,
+        clubBookPolicy: ClubBookPolicy? = nil,
+        clubBookLoadEpoch: UInt64? = nil,
+        clubBookLoadGeneration: UInt64? = nil,
+        books: [APIClubBook],
+        readings: [APIClubReading]
+    ) {
+        self.club = club
+        self.memberships = memberships
+        self.membershipPolicy = membershipPolicy
+        self.clubBookPolicy = clubBookPolicy
+        self.clubBookLoadEpoch = clubBookLoadEpoch
+        self.clubBookLoadGeneration = clubBookLoadGeneration
+        self.books = books
+        self.readings = readings
+    }
 
     var activeMemberCount: Int {
         memberships.lazy.filter { $0.state == "active" }.count
@@ -470,8 +509,53 @@ struct ClubSnapshot: Sendable {
             club: club,
             memberships: memberships,
             membershipPolicy: membershipPolicy,
+            clubBookPolicy: clubBookPolicy,
+            clubBookLoadEpoch: clubBookLoadEpoch,
+            clubBookLoadGeneration: clubBookLoadGeneration,
             books: books,
             readings: updatedReadings
+        )
+    }
+
+    /// Applies a confirmed ClubBook response without touching ClubReadings. The
+    /// identities are checked before replacing so a response for another book or
+    /// Club cannot overwrite a visible vault.
+    func replacingClubBook(
+        _ returned: APIClubBook,
+        matching expectedID: String
+    ) -> ClubSnapshot? {
+        guard returned.id == expectedID,
+              returned.clubId == club.id,
+              let index = books.firstIndex(where: { $0.id == expectedID }) else {
+            return nil
+        }
+
+        var updatedBooks = books
+        updatedBooks[index] = returned
+        return ClubSnapshot(
+            club: club,
+            memberships: memberships,
+            membershipPolicy: membershipPolicy,
+            clubBookPolicy: clubBookPolicy,
+            clubBookLoadEpoch: clubBookLoadEpoch,
+            clubBookLoadGeneration: clubBookLoadGeneration,
+            books: updatedBooks,
+            readings: readings
+        )
+    }
+
+    /// Removes only the ClubBook row after a confirmed 204. Personal library data
+    /// is intentionally outside this snapshot and is therefore untouched.
+    func removingClubBook(id: String) -> ClubSnapshot {
+        ClubSnapshot(
+            club: club,
+            memberships: memberships,
+            membershipPolicy: membershipPolicy,
+            clubBookPolicy: clubBookPolicy,
+            clubBookLoadEpoch: clubBookLoadEpoch,
+            clubBookLoadGeneration: clubBookLoadGeneration,
+            books: books.filter { $0.id != id },
+            readings: readings
         )
     }
 
@@ -729,10 +813,25 @@ final class ClubService {
     /// Invitation list/revoke transport lives in the contract adapter so this feature
     /// cannot accidentally drift from the pinned OpenAPI response shape. ClubService
     /// still owns capability gates, duplicate-command suppression, and snapshot state.
-    private let contractService: ClubContractService
+    let contractService: ClubContractService
     /// Keyed by club id. A list request returns snapshots to `LibraryStore`; only that
     /// store may publish them after its generation fence accepts the response.
     private var snapshots: [String: ClubSnapshot] = [:]
+    /// A confirmed ClubBook response is stronger than any collection load that
+    /// started before it. Keep the returned row as an overlay until a post-mutation
+    /// authoritative list agrees, so an older load cannot revert archive state.
+    private var clubBookOverlays: [String: APIClubBook] = [:]
+    /// A confirmed delete tombstones the row until a newer list confirms absence.
+    /// This prevents an older list response from re-inserting a deleted ClubBook.
+    private var clubBookTombstones: Set<String> = []
+    /// Monotonic per-club mutation epochs let a collection response identify whether
+    /// it began before or after the mutation that installed an overlay/tombstone.
+    private var clubBookMutationEpochs: [String: UInt64] = [:]
+    /// Every collection load gets its own generation, even when two loads begin in
+    /// the same mutation epoch. Only the newest started generation may publish.
+    private var clubBookLoadGenerations: [String: UInt64] = [:]
+    private var clubBookOverlayEpochs: [String: UInt64] = [:]
+    private var clubBookTombstoneEpochs: [String: UInt64] = [:]
     /// A detail request can outlive a leave/delete mutation. Keep its result from
     /// repopulating the cache after the mutation invalidated this club. An explicit
     /// invitation acceptance calls `allowSnapshot` before publishing the rejoin.
@@ -766,7 +865,7 @@ final class ClubService {
     /// Dropped throws `CancellationError`, which every club call site already swallows in
     /// silence. That is deliberate: a repeat the app chose not to send is not a failure
     /// and must not raise a notice, and it must not fire a success toast either.
-    private func command<Value>(
+    func command<Value>(
         _ key: String,
         _ work: () async throws -> Value
     ) async throws -> Value {
@@ -843,17 +942,26 @@ final class ClubService {
 
     /// Everything one club's detail screen shows, in one concurrent fetch.
     private func snapshot(of club: APIClub) async -> ClubSnapshot {
+        let loadEpoch = clubBookMutationEpochs[club.id] ?? 0
+        let loadGeneration = beginClubBookCollectionLoad(for: club.id)
         async let membershipRequest = memberships(clubID: club.id)
-        async let booksRequest = books(clubID: club.id)
+        async let booksRequest = clubBooksResult(
+            clubID: club.id,
+            loadGeneration: loadGeneration
+        )
         async let readingsRequest = readings(clubID: club.id)
 
         let membershipResult = try? await membershipRequest
+        let booksResult = try? await booksRequest
 
         return ClubSnapshot(
             club: club,
             memberships: membershipResult?.memberships ?? [],
             membershipPolicy: membershipResult?.policy,
-            books: (try? await booksRequest) ?? [],
+            clubBookPolicy: booksResult?.policy,
+            clubBookLoadEpoch: loadEpoch,
+            clubBookLoadGeneration: loadGeneration,
+            books: booksResult?.clubBooks ?? [],
             readings: (try? await readingsRequest) ?? []
         )
     }
@@ -866,24 +974,204 @@ final class ClubService {
     /// reconciliation. Unlike the list fan-out, any failed request is surfaced so a
     /// caller cannot mistake a partial snapshot for authoritative state.
     func fetchSnapshot(for clubID: String) async throws -> ClubSnapshot {
+        let loadEpoch = clubBookMutationEpochs[clubID] ?? 0
+        let loadGeneration = beginClubBookCollectionLoad(for: clubID)
         async let clubRequest = club(id: clubID)
         async let membershipRequest = memberships(clubID: clubID)
-        async let booksRequest = books(clubID: clubID)
+        async let booksRequest = clubBooksResult(
+            clubID: clubID,
+            loadGeneration: loadGeneration
+        )
         async let readingsRequest = readings(clubID: clubID)
 
         let membershipResult = try await membershipRequest
+        let booksResult = try await booksRequest
         return ClubSnapshot(
             club: try await clubRequest,
             memberships: membershipResult.memberships,
             membershipPolicy: membershipResult.policy,
-            books: try await booksRequest,
+            clubBookPolicy: booksResult.policy,
+            clubBookLoadEpoch: loadEpoch,
+            clubBookLoadGeneration: loadGeneration,
+            books: booksResult.clubBooks,
             readings: try await readingsRequest
         )
     }
 
-    func store(_ snapshot: ClubSnapshot) {
-        guard !invalidatedSnapshotIDs.contains(snapshot.club.id) else { return }
-        snapshots[snapshot.club.id] = snapshot
+    func clubBookLoadEpoch(for clubID: String) -> UInt64 {
+        clubBookMutationEpochs[clubID] ?? 0
+    }
+
+    func clubBookLoadGeneration(for clubID: String) -> UInt64 {
+        clubBookLoadGenerations[clubID] ?? 0
+    }
+
+    /// Marks the instant a ClubBook collection load begins. The caller passes this
+    /// token through to the eventual snapshot so completion order cannot determine
+    /// which concurrent response is published.
+    @discardableResult
+    func beginClubBookCollectionLoad(for clubID: String) -> UInt64 {
+        let next = (clubBookLoadGenerations[clubID] ?? 0) &+ 1
+        clubBookLoadGenerations[clubID] = next
+        return next
+    }
+
+    private func acceptsClubBookLoad(_ snapshot: ClubSnapshot) -> Bool {
+        guard let generation = snapshot.clubBookLoadGeneration,
+              let latestGeneration = clubBookLoadGenerations[snapshot.club.id] else {
+            return true
+        }
+        return generation >= latestGeneration
+    }
+
+    @discardableResult
+    func store(_ snapshot: ClubSnapshot) -> ClubSnapshot {
+        guard acceptsClubBookLoad(snapshot),
+              !invalidatedSnapshotIDs.contains(snapshot.club.id) else {
+            return snapshots[snapshot.club.id] ?? snapshot
+        }
+
+        reconcilePostMutationCollection(snapshot)
+        let reconciled = applyingClubBookOverlays(to: snapshot)
+        snapshots[snapshot.club.id] = reconciled
+        return reconciled
+    }
+
+    /// Stores a list response while allowing a caller that just completed a
+    /// mutation to retire the matching overlay/tombstone when the server agrees.
+    /// A response that still contains the old row remains fenced by the overlay.
+    @discardableResult
+    func storeAuthoritative(
+        _ snapshot: ClubSnapshot,
+        reconciledClubBookID: String? = nil,
+        deletedClubBookID: String? = nil
+    ) -> ClubSnapshot {
+        guard acceptsClubBookLoad(snapshot),
+              !invalidatedSnapshotIDs.contains(snapshot.club.id) else {
+            return snapshots[snapshot.club.id] ?? snapshot
+        }
+
+        if let reconciledClubBookID,
+           snapshot.books.contains(where: { $0.id == reconciledClubBookID }) {
+            let key = bookKey(snapshot.club.id, reconciledClubBookID)
+            clubBookOverlays.removeValue(forKey: key)
+            clubBookOverlayEpochs.removeValue(forKey: key)
+        }
+
+        if let deletedClubBookID,
+           clubBookTombstones.contains(bookKey(snapshot.club.id, deletedClubBookID)),
+           !snapshot.books.contains(where: { $0.id == deletedClubBookID }) {
+            let key = bookKey(snapshot.club.id, deletedClubBookID)
+            clubBookTombstones.remove(key)
+            clubBookTombstoneEpochs.removeValue(forKey: key)
+            clubBookOverlays.removeValue(forKey: key)
+            clubBookOverlayEpochs.removeValue(forKey: key)
+        }
+
+        return store(snapshot)
+    }
+
+    /// Installs the exact object returned by archive/unarchive and records the
+    /// overlay before any follow-up refresh begins.
+    @discardableResult
+    func adoptReturnedClubBook(_ returned: APIClubBook, clubID: String) -> ClubSnapshot? {
+        guard returned.clubId == clubID,
+              let current = snapshots[clubID],
+              let replaced = current.replacingClubBook(returned, matching: returned.id) else {
+            return nil
+        }
+
+        let key = bookKey(clubID, returned.id)
+        clubBookTombstones.remove(key)
+        clubBookTombstoneEpochs.removeValue(forKey: key)
+        clubBookOverlays[key] = returned
+        clubBookOverlayEpochs[key] = advanceClubBookMutationEpoch(for: clubID)
+        snapshots[clubID] = replaced
+        return replaced
+    }
+
+    /// Marks a ClubBook deleted only after the transport has accepted its 204.
+    /// The tombstone remains until a newer collection response confirms absence.
+    @discardableResult
+    func adoptDeletedClubBook(clubID: String, clubBookID: String) -> ClubSnapshot? {
+        let mutationEpoch = advanceClubBookMutationEpoch(for: clubID)
+        let key = bookKey(clubID, clubBookID)
+        guard let current = snapshots[clubID] else {
+            clubBookTombstones.insert(key)
+            clubBookTombstoneEpochs[key] = mutationEpoch
+            return nil
+        }
+
+        clubBookOverlays.removeValue(forKey: key)
+        clubBookOverlayEpochs.removeValue(forKey: key)
+        clubBookTombstones.insert(key)
+        clubBookTombstoneEpochs[key] = mutationEpoch
+        let removed = current.removingClubBook(id: clubBookID)
+        snapshots[clubID] = removed
+        return removed
+    }
+
+    private func bookKey(_ clubID: String, _ clubBookID: String) -> String {
+        "\(clubID):\(clubBookID)"
+    }
+
+    private func advanceClubBookMutationEpoch(for clubID: String) -> UInt64 {
+        let next = (clubBookMutationEpochs[clubID] ?? 0) &+ 1
+        clubBookMutationEpochs[clubID] = next
+        return next
+    }
+
+    /// A request carrying an epoch from before a mutation is fenced by the
+    /// overlay/tombstone. A request carrying the current epoch started after the
+    /// mutation and is allowed to reconcile it, including an external opposite state.
+    private func reconcilePostMutationCollection(_ snapshot: ClubSnapshot) {
+        guard let requestEpoch = snapshot.clubBookLoadEpoch else { return }
+        let clubID = snapshot.club.id
+        let prefix = "\(clubID):"
+
+        let overlayKeys = clubBookOverlayEpochs.keys.filter { $0.hasPrefix(prefix) }
+        for key in overlayKeys {
+            guard let overlayEpoch = clubBookOverlayEpochs[key],
+                  overlayEpoch <= requestEpoch,
+                  let bookID = key.split(separator: ":", maxSplits: 1).last,
+                  snapshot.books.contains(where: { $0.id == String(bookID) }) else { continue }
+            clubBookOverlays.removeValue(forKey: key)
+            clubBookOverlayEpochs.removeValue(forKey: key)
+        }
+
+        let tombstoneKeys = clubBookTombstoneEpochs.keys.filter { $0.hasPrefix(prefix) }
+        for key in tombstoneKeys {
+            guard let tombstoneEpoch = clubBookTombstoneEpochs[key],
+                  tombstoneEpoch <= requestEpoch,
+                  let bookID = key.split(separator: ":", maxSplits: 1).last,
+                  !snapshot.books.contains(where: { $0.id == String(bookID) }) else { continue }
+            clubBookTombstones.remove(key)
+            clubBookTombstoneEpochs.removeValue(forKey: key)
+        }
+    }
+
+    private func applyingClubBookOverlays(to snapshot: ClubSnapshot) -> ClubSnapshot {
+        var books = snapshot.books.filter {
+            !clubBookTombstones.contains(bookKey(snapshot.club.id, $0.id))
+        }
+
+        for (key, overlay) in clubBookOverlays {
+            let parts = key.split(separator: ":", maxSplits: 1).map(String.init)
+            guard parts.first == snapshot.club.id,
+                  let index = books.firstIndex(where: { $0.id == overlay.id }) else { continue }
+            books[index] = overlay
+        }
+
+        return ClubSnapshot(
+            club: snapshot.club,
+            memberships: snapshot.memberships,
+            membershipPolicy: snapshot.membershipPolicy,
+            clubBookPolicy: snapshot.clubBookPolicy,
+            clubBookLoadEpoch: snapshot.clubBookLoadEpoch,
+            clubBookLoadGeneration: snapshot.clubBookLoadGeneration,
+            books: books,
+            readings: snapshot.readings
+        )
     }
 
     /// Publishes an authoritative Club mutation without discarding the detail data that
@@ -895,6 +1183,9 @@ final class ClubService {
                 club: club,
                 memberships: existing?.memberships ?? [],
                 membershipPolicy: existing?.membershipPolicy,
+                clubBookPolicy: existing?.clubBookPolicy,
+                clubBookLoadEpoch: existing?.clubBookLoadEpoch,
+                clubBookLoadGeneration: existing?.clubBookLoadGeneration,
                 books: existing?.books ?? [],
                 readings: existing?.readings ?? []
             )
@@ -912,6 +1203,13 @@ final class ClubService {
     func forgetSnapshot(for clubID: String) {
         snapshots[clubID] = nil
         invalidatedSnapshotIDs.insert(clubID)
+        let prefix = "\(clubID):"
+        clubBookOverlays = clubBookOverlays.filter { !$0.key.hasPrefix(prefix) }
+        clubBookTombstones = clubBookTombstones.filter { !$0.hasPrefix(prefix) }
+        clubBookOverlayEpochs = clubBookOverlayEpochs.filter { !$0.key.hasPrefix(prefix) }
+        clubBookTombstoneEpochs = clubBookTombstoneEpochs.filter { !$0.key.hasPrefix(prefix) }
+        clubBookMutationEpochs[clubID] = nil
+        clubBookLoadGenerations[clubID] = nil
     }
 
     /// A successful, explicit invitation acceptance is the only operation allowed to
@@ -1087,12 +1385,34 @@ final class ClubService {
         )
     }
 
-    func books(clubID: String) async throws -> [APIClubBook] {
-        try await client.get(
+    func clubBooksResult(
+        clubID: String,
+        loadGeneration: UInt64? = nil
+    ) async throws -> ClubBooksResult {
+        if loadGeneration == nil {
+            _ = beginClubBookCollectionLoad(for: clubID)
+        }
+        let response = try await client.get(
             path: "v1/clubs/\(clubID)/club-books",
             response: APIClubBooksResponse.self,
             authenticated: true
-        ).value.clubBooks
+        ).value
+
+        return ClubBooksResult(
+            clubBooks: response.clubBooks,
+            policy: response.policy
+        )
+    }
+
+    /// Compatibility projection for existing callers that only render rows.
+    func books(clubID: String) async throws -> [APIClubBook] {
+        let result = try await clubBooksResult(clubID: clubID)
+        return result.clubBooks
+    }
+
+    /// Operation-shaped compatibility alias for callers that only render rows.
+    func listClubBooks(clubID: String) async throws -> [APIClubBook] {
+        try await books(clubID: clubID)
     }
 
     /// What the rest of the club said about one of its books.
@@ -2437,17 +2757,26 @@ struct ClubDetailView: View {
                     try await service.club(id: clubID)
                 },
                 refreshProjection: {
+                    let clubBookLoadEpoch = service.clubBookLoadEpoch(for: clubID)
+                    let clubBookLoadGeneration = service.beginClubBookCollectionLoad(for: clubID)
                     async let club = service.club(id: clubID)
                     async let memberships = service.memberships(clubID: clubID)
-                    async let books = service.books(clubID: clubID)
+                    async let books = service.clubBooksResult(
+                        clubID: clubID,
+                        loadGeneration: clubBookLoadGeneration
+                    )
                     async let readings = service.readings(clubID: clubID)
 
                     let membershipResult = try await memberships
+                    let booksResult = try await books
                     return ClubSnapshot(
                         club: try await club,
                         memberships: membershipResult.memberships,
                         membershipPolicy: membershipResult.policy,
-                        books: try await books,
+                        clubBookPolicy: booksResult.policy,
+                        clubBookLoadEpoch: clubBookLoadEpoch,
+                        clubBookLoadGeneration: clubBookLoadGeneration,
+                        books: booksResult.clubBooks,
                         readings: try await readings
                     )
                 },
@@ -2461,8 +2790,8 @@ struct ClubDetailView: View {
                     store.applyUpdatedClub(returned)
                 },
                 installRefreshedSnapshot: { snapshot in
-                    initialProjection.apply(snapshot)
-                    service.store(snapshot)
+                    let reconciled = service.store(snapshot)
+                    initialProjection.apply(reconciled)
                 },
                 forgetAndDismiss: {
                     service.forgetSnapshot(for: clubID)
@@ -2527,6 +2856,7 @@ struct ClubDetailView: View {
             club: club,
             memberships: memberships,
             membershipPolicy: membershipPolicy,
+            clubBookPolicy: projection.clubBookPolicy,
             books: books,
             readings: readings
         )
@@ -2568,25 +2898,34 @@ struct ClubDetailView: View {
                 )
             },
             fullRefresh: {
+                let clubBookLoadEpoch = detailService.clubBookLoadEpoch(for: detailClubID)
+                let clubBookLoadGeneration = detailService.beginClubBookCollectionLoad(for: detailClubID)
                 async let clubRequest = detailService.club(id: detailClubID)
                 async let membershipsRequest = detailService.memberships(clubID: detailClubID)
-                async let booksRequest = detailService.books(clubID: detailClubID)
+                async let booksRequest = detailService.clubBooksResult(
+                    clubID: detailClubID,
+                    loadGeneration: clubBookLoadGeneration
+                )
                 async let readingsRequest = detailService.readings(clubID: detailClubID)
 
                 let membershipResult = try await membershipsRequest
+                let booksResult = try await booksRequest
                 return ClubSnapshot(
                     club: try await clubRequest,
                     memberships: membershipResult.memberships,
                     membershipPolicy: membershipResult.policy,
-                    books: try await booksRequest,
+                    clubBookPolicy: booksResult.policy,
+                    clubBookLoadEpoch: clubBookLoadEpoch,
+                    clubBookLoadGeneration: clubBookLoadGeneration,
+                    books: booksResult.clubBooks,
                     readings: try await readingsRequest
                 )
             },
             atomicInstall: { newSnapshot in
-                detailProjection.apply(newSnapshot)
-                detailService.store(newSnapshot)
-                detailStore.applyUpdatedClub(newSnapshot.club)
-                detailLifecycle.adopt(newSnapshot.club)
+                let reconciled = detailService.store(newSnapshot)
+                detailProjection.apply(reconciled)
+                detailStore.applyUpdatedClub(reconciled.club)
+                detailLifecycle.adopt(reconciled.club)
             },
             acceptedCommit: {},
             dismissFlow: {},
@@ -2635,25 +2974,34 @@ struct ClubDetailView: View {
                 try await detailService.listClubs()
             },
             fullRefresh: {
+                let clubBookLoadEpoch = detailService.clubBookLoadEpoch(for: detailClubID)
+                let clubBookLoadGeneration = detailService.beginClubBookCollectionLoad(for: detailClubID)
                 async let clubRequest = detailService.club(id: detailClubID)
                 async let membershipsRequest = detailService.memberships(clubID: detailClubID)
-                async let booksRequest = detailService.books(clubID: detailClubID)
+                async let booksRequest = detailService.clubBooksResult(
+                    clubID: detailClubID,
+                    loadGeneration: clubBookLoadGeneration
+                )
                 async let readingsRequest = detailService.readings(clubID: detailClubID)
 
                 let membershipResult = try await membershipsRequest
+                let booksResult = try await booksRequest
                 return ClubSnapshot(
                     club: try await clubRequest,
                     memberships: membershipResult.memberships,
                     membershipPolicy: membershipResult.policy,
-                    books: try await booksRequest,
+                    clubBookPolicy: booksResult.policy,
+                    clubBookLoadEpoch: clubBookLoadEpoch,
+                    clubBookLoadGeneration: clubBookLoadGeneration,
+                    books: booksResult.clubBooks,
                     readings: try await readingsRequest
                 )
             },
             installSnapshot: { snapshot in
-                detailProjection.apply(snapshot)
-                detailService.store(snapshot)
-                detailStore.updateClubProjection(snapshot.club)
-                detailLifecycle.adopt(snapshot.club)
+                let reconciled = detailService.store(snapshot)
+                detailProjection.apply(reconciled)
+                detailStore.updateClubProjection(reconciled.club)
+                detailLifecycle.adopt(reconciled.club)
             },
             forgetSnapshot: {
                 detailService.forgetSnapshot(for: detailClubID)
@@ -3576,11 +3924,10 @@ private struct ClubBooks: View {
     }
 
     private func bookRank(_ book: APIClubBook) -> Int {
-        switch book.state {
-        case "available": return 0
-        case "active": return 0
-        case "archived": return 2
-        default: return 1
+        switch book.typedState {
+        case .available: return 0
+        case .archived: return 2
+        case .unknown: return 1
         }
     }
 
@@ -3669,8 +4016,11 @@ private struct ClubBookRow: View {
     /// moving" comes from the reader's own record. Paused takes the neutral tone, not
     /// mint: mint is progress, and a paused book is the absence of it.
     private func statusBadge(_ viewer: ViewerReadings) -> BookclubBadge {
-        if book.state == "archived" {
+        if book.typedState == .archived {
             return BookclubBadge(label: copy.clubArchivedBook, tone: .neutral)
+        }
+        if case .unknown = book.typedState {
+            return BookclubBadge(label: copy.clubBookStateUnavailable, tone: .neutral)
         }
         if viewer.active != nil {
             if viewerStatus == .paused {
@@ -3756,7 +4106,7 @@ private struct ClubBookRow: View {
                     }
                 }
 
-                if canStartReading, viewer.active == nil, book.state != "archived" {
+                if canStartReading, viewer.active == nil, book.typedState == .available {
                     // Ghost, not filled. A solid cobalt block on every unread book turned
                     // the list into a column of buttons with the books behind them, and the
                     // `book.closed` glyph next to the words "Start reading" was decoration

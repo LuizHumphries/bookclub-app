@@ -137,6 +137,7 @@ final class ClubDetailProjection {
     var club: APIClub?
     var memberships: [APIClubMembership]
     var membershipPolicy: ClubMembershipPolicy?
+    var clubBookPolicy: ClubBookPolicy?
     var books: [APIClubBook]
     var readings: [APIClubReading]
     var isLoading = false
@@ -148,6 +149,7 @@ final class ClubDetailProjection {
         club = snapshot?.club
         memberships = snapshot?.memberships ?? []
         membershipPolicy = snapshot?.membershipPolicy
+        clubBookPolicy = snapshot?.clubBookPolicy
         books = snapshot?.books ?? []
         readings = snapshot?.readings ?? []
     }
@@ -156,6 +158,7 @@ final class ClubDetailProjection {
         club = snapshot.club
         memberships = snapshot.memberships
         membershipPolicy = snapshot.membershipPolicy
+        clubBookPolicy = snapshot.clubBookPolicy
         books = snapshot.books
         readings = snapshot.readings
         isLoading = false
