@@ -519,7 +519,6 @@ struct BookclubCopy {
             "Ajuste como leituras anteriores contam para este clube."
         )
     }
-    var clubRulesUseDefault: String { localized("Use club defaults", "Usar padrão do clube") }
     var clubRuleImportLabel: String { localized("Past reading", "Leitura anterior") }
     var clubRuleImportForbidden: String { localized("Start from zero", "Começar do zero") }
     var clubRuleImportAfterImport: String { localized("Count from import", "Contar da importação") }
@@ -598,6 +597,170 @@ struct BookclubCopy {
     var clubRetry: String { localized("Try again", "Tentar de novo") }
     var clubOpen: String { localized("Open", "Aberto") }
     var clubClosed: String { localized("Closed", "Fechado") }
+    var clubStateUnavailable: String { localized("State unavailable", "Estado indisponível") }
+    var clubCloseAction: String { localized("Close club", "Fechar clube") }
+    var clubReopenAction: String { localized("Reopen club", "Reabrir clube") }
+    func clubCloseTitle(_ name: String) -> String {
+        localized("Close \(name)?", "Fechar \(name)?")
+    }
+    func clubCloseBody(_ name: String) -> String {
+        localized(
+            "\(name) will become read-only. You won't be able to create new invitations, ClubBooks, or ClubReadings. Active ClubReadings will be withdrawn. Your personal reading progress, notes, and ratings stay preserved. Reopening later does not reactivate withdrawn ClubReadings.",
+            "\(name) ficará somente leitura. Você não poderá criar novos convites, ClubBooks ou ClubReadings. As ClubReadings ativas serão encerradas. Seu progresso pessoal de leitura, notas e avaliações serão preservados. Reabrir depois não reativa ClubReadings encerradas."
+        )
+    }
+    var clubClosedNotice: String {
+        localized(
+            "This club is read-only. You can still view its books, readings, members, notes, and ratings.",
+            "Este clube é somente leitura. Você ainda pode ver seus livros, leituras, integrantes, notas e avaliações."
+        )
+    }
+    var clubUnknownStateNotice: String {
+        localized(
+            "This club's state is unavailable, so changes are temporarily disabled. You can still read its content.",
+            "O estado deste clube está indisponível, então as alterações estão temporariamente desativadas. Você ainda pode ler o conteúdo."
+        )
+    }
+    var clubLifecycleClosing: String { localized("Closing club", "Fechando clube") }
+    var clubLifecycleReopening: String { localized("Reopening club", "Reabrindo clube") }
+    var clubLifecycleRefreshing: String { localized("Refreshing club", "Atualizando clube") }
+    var clubCloseSuccess: String { localized("Club closed", "Clube fechado") }
+    var clubReopenSuccess: String { localized("Club reopened", "Clube reaberto") }
+    var clubLifecycleRetry: String { localized("Try again", "Tentar de novo") }
+    var clubLifecycleRefresh: String { localized("Refresh club", "Atualizar clube") }
+    var clubLifecycleRefreshFailed: String {
+        localized(
+            "The club was updated, but its content could not refresh. Try again.",
+            "O clube foi atualizado, mas o conteúdo não pôde ser atualizado. Tente de novo."
+        )
+    }
+    var clubLifecycleConnectivityFailed: String {
+        localized(
+            "We couldn't reach the club. Try again to continue.",
+            "Não foi possível acessar o clube. Tente de novo para continuar."
+        )
+    }
+    var clubLifecycleAccessChanged: String {
+        localized(
+            "Your access to this club changed. The available actions were updated.",
+            "Seu acesso a este clube mudou. As ações disponíveis foram atualizadas."
+        )
+    }
+    var clubLifecycleNotFound: String {
+        localized(
+            "This club is no longer available.",
+            "Este clube não está mais disponível."
+        )
+    }
+    var clubLifecycleFailed: String {
+        localized(
+            "This club could not be updated. Refresh and try again.",
+            "Não foi possível atualizar este clube. Atualize e tente de novo."
+        )
+    }
+    var clubLeaveAction: String {
+        localized("Leave club", "Sair do clube")
+    }
+    func clubLeaveAccessibility(_ name: String) -> String {
+        localized("Leave \(name)", "Sair de \(name)")
+    }
+    func clubLeaveTitle(_ name: String) -> String {
+        localized("Leave \(name)?", "Sair de \(name)?")
+    }
+    func clubLeaveBody(_ name: String) -> String {
+        localized(
+            "Leaving \(name) permanently removes your membership and ends your access to this private Club.",
+            "Sair de \(name) remove permanentemente sua participação e encerra seu acesso a este clube privado."
+        )
+    }
+    func clubLeaveFacts(_ name: String) -> [String] {
+        [
+            localized(
+                "Your membership in \(name) is removed permanently.",
+                "Sua participação em \(name) será removida permanentemente."
+            ),
+            localized(
+                "ClubReading participation and Club history for this membership are deleted.",
+                "A participação em ClubReadings e o histórico do clube desta participação serão apagados."
+            ),
+            localized(
+                "Your personal books, progress, notes, and ratings stay in your library.",
+                "Seus livros, progresso, notas e avaliações pessoais continuam na sua biblioteca."
+            ),
+            localized(
+                "Access to this private Club ends immediately.",
+                "Seu acesso a este clube privado termina imediatamente."
+            ),
+            localized(
+                "Rejoining requires another invitation and does not restore this Club history.",
+                "Para voltar, você precisará de outro convite, e este histórico do clube não será restaurado."
+            )
+        ]
+    }
+    var clubLeaveProgress: String {
+        localized("Leaving club", "Saindo do clube")
+    }
+    var clubLeaveConverging: String {
+        localized("Checking club access", "Conferindo acesso ao clube")
+    }
+    var clubLeaveRefreshing: String {
+        localized("Refreshing club", "Atualizando clube")
+    }
+    var clubLeaveRetry: String { localized("Try again", "Tentar de novo") }
+    var clubLeaveSuccess: String {
+        localized("You left the club.", "Você saiu do clube.")
+    }
+    var clubLeaveConverged: String {
+        localized("You left the club. Your clubs were refreshed.", "Você saiu do clube. Seus clubes foram atualizados.")
+    }
+    var clubLeaveRefreshFailed: String {
+        localized(
+            "You left the club, but your clubs could not refresh. Try again.",
+            "Você saiu do clube, mas seus clubes não puderam ser atualizados. Tente de novo."
+        )
+    }
+    var clubLeaveConnectivityFailed: String {
+        localized(
+            "We couldn't confirm that you left. Try again with the same request or cancel.",
+            "Não foi possível confirmar sua saída. Tente de novo com a mesma solicitação ou cancele."
+        )
+    }
+    var clubLeaveConvergenceRetry: String {
+        localized(
+            "We couldn't confirm your club access. Refresh and try again.",
+            "Não foi possível confirmar seu acesso ao clube. Atualize e tente de novo."
+        )
+    }
+    var clubLeaveStillPresent: String {
+        localized(
+            "This club is still in your list. Your membership was not removed locally. Refresh and try again.",
+            "Este clube ainda está na sua lista. Sua participação não foi removida localmente. Atualize e tente de novo."
+        )
+    }
+    var clubLeaveOwnerRequired: String {
+        localized(
+            "Transfer ownership before leaving this club.",
+            "Transfira a propriedade antes de sair deste clube."
+        )
+    }
+    var clubLeaveAccessChanged: String {
+        localized(
+            "Your club access changed. The available actions were updated.",
+            "Seu acesso ao clube mudou. As ações disponíveis foram atualizadas."
+        )
+    }
+    var clubLeaveIdempotencyFailed: String {
+        localized(
+            "This leave request was already used. Refresh the club or cancel.",
+            "Esta solicitação de saída já foi usada. Atualize o clube ou cancele."
+        )
+    }
+    func clubLeaveUnknownFailure(_ code: String) -> String {
+        localized(
+            "We couldn't leave this club safely. Refresh and try again.",
+            "Não foi possível sair deste clube com segurança. Atualize e tente de novo."
+        )
+    }
     var clubMembersTitle: String { localized("Members", "Integrantes") }
     var clubNoMembers: String { localized("No members yet.", "Nenhum integrante ainda.") }
     var clubMemberFallback: String { localized("Bookclub member", "Integrante do clube") }
@@ -622,6 +785,238 @@ struct BookclubCopy {
     var clubBookAlreadyAdded: String { localized("Already in club", "Já está no clube") }
     var clubBookNotAddable: String { localized("Can't add this title", "Não é possível adicionar este título") }
     var clubNoBooks: String { localized("Choose the first book together.", "Escolham o primeiro livro juntos.") }
+
+    // MARK: ClubBook management
+
+    var clubBookArchiveAction: String { localized("Archive", "Arquivar") }
+    var clubBookUnarchiveAction: String { localized("Make available", "Tornar disponível") }
+    var clubBookDeleteAction: String { localized("Delete", "Excluir") }
+    var clubBookArchiveConfirm: String { localized("Archive book", "Arquivar livro") }
+    var clubBookDeleteConfirm: String { localized("Delete book", "Excluir livro") }
+    var clubBookArchiveProgress: String { localized("Archiving book", "Arquivando livro") }
+    var clubBookUnarchiveProgress: String { localized("Making book available", "Tornando livro disponível") }
+    var clubBookDeleteProgress: String { localized("Deleting book", "Excluindo livro") }
+    var clubBookRefreshProgress: String { localized("Refreshing club", "Atualizando clube") }
+    var clubBookRetry: String { localized("Try again", "Tentar de novo") }
+    var clubBookRefreshAction: String { localized("Refresh club", "Atualizar clube") }
+    var clubBookArchiveAlternative: String { localized("Archive book instead", "Arquivar livro em vez disso") }
+    var clubBookStateUnavailable: String { localized("Book state unavailable", "Estado do livro indisponível") }
+
+    func clubBookManagementTitle(
+        _ bookTitle: String,
+        _ clubName: String,
+        _ intent: ClubBookManagementIntent?
+    ) -> String {
+        switch intent {
+        case .archive:
+            return localized(
+                "Archive “\(bookTitle)” from “\(clubName)”?",
+                "Arquivar “\(bookTitle)” de “\(clubName)”?"
+            )
+        case .delete:
+            return localized(
+                "Delete “\(bookTitle)” from “\(clubName)”?",
+                "Excluir “\(bookTitle)” de “\(clubName)”?"
+            )
+        case .unarchive:
+            return localized(
+                "Make “\(bookTitle)” available in “\(clubName)”",
+                "Tornar “\(bookTitle)” disponível em “\(clubName)”"
+            )
+        case nil:
+            return localized("Manage club book", "Gerenciar livro do clube")
+        }
+    }
+
+    func clubBookManagementBody(
+        _ bookTitle: String,
+        _ clubName: String,
+        _ intent: ClubBookManagementIntent?
+    ) -> String {
+        switch intent {
+        case .archive:
+            return localized(
+                "\(bookTitle) will leave the club's available collection. New ClubReadings cannot start while it is archived; existing readings and history remain. You can make it available again if capacity allows.",
+                "\(bookTitle) sairá da coleção disponível do clube. Novas ClubReadings não podem começar enquanto estiver arquivado; as leituras existentes e o histórico permanecem. Você pode torná-lo disponível de novo se houver capacidade."
+            )
+        case .delete:
+            return localized(
+                "This permanently removes only the ClubBook from \(clubName). Your personal book, ReadingRecord, pages, notes, ratings, and personal status stay unchanged. Delete is available only when this ClubBook has no ClubReading history.",
+                "Isso remove permanentemente apenas o ClubBook de \(clubName). Seu livro pessoal, ReadingRecord, páginas, notas, avaliações e status pessoal permanecem iguais. A exclusão só está disponível quando este ClubBook não tem histórico de ClubReading."
+            )
+        case .unarchive:
+            return localized(
+                "The book will return to the club's available collection when the server confirms it.",
+                "O livro voltará para a coleção disponível do clube quando o servidor confirmar."
+            )
+        case nil:
+            return localized(
+                "Choose an action for this club book.",
+                "Escolha uma ação para este livro do clube."
+            )
+        }
+    }
+
+    func clubBookManagementFacts(
+        _ bookTitle: String,
+        _ clubName: String,
+        _ intent: ClubBookManagementIntent?
+    ) -> [String] {
+        switch intent {
+        case .archive:
+            return [
+                localized(
+                    "Existing ClubReadings and their history stay in \(clubName).",
+                    "As ClubReadings existentes e seu histórico permanecem em \(clubName)."
+                ),
+                localized(
+                    "Archiving is reversible when the club has an available slot.",
+                    "Arquivar é reversível quando o clube tiver uma vaga disponível."
+                )
+            ]
+        case .delete:
+            return [
+                localized(
+                    "Only this club's ClubBook is removed.",
+                    "Somente o ClubBook deste clube é removido."
+                ),
+                localized(
+                    "Archive is the alternative when you want to keep the book and its history.",
+                    "Arquivar é a alternativa quando você quer manter o livro e seu histórico."
+                )
+            ]
+        case .unarchive:
+            return [
+                localized(
+                    "The server's current capacity policy decides whether it can return.",
+                    "A política de capacidade atual do servidor decide se ele pode voltar."
+                )
+            ]
+        case nil:
+            return []
+        }
+    }
+
+    func clubBookManagementMenuAccessibility(
+        _ bookTitle: String,
+        _ state: ClubBookState
+    ) -> String {
+        localized(
+            "Actions for \(bookTitle), \(clubBookManagementStateText(state))",
+            "Ações para \(bookTitle), \(clubBookManagementStateText(state))"
+        )
+    }
+
+    func clubBookManagementStateText(_ state: ClubBookState) -> String {
+        switch state {
+        case .available:
+            return localized("available", "disponível")
+        case .archived:
+            return clubArchivedBook.lowercased()
+        case .unknown:
+            return clubBookStateUnavailable.lowercased()
+        }
+    }
+
+    func clubBookArchiveAccessibility(_ bookTitle: String) -> String {
+        localized(
+            "Archive \(bookTitle). Available ClubReadings will stop; existing history stays.",
+            "Arquivar \(bookTitle). Novas ClubReadings disponíveis serão impedidas; o histórico existente permanece."
+        )
+    }
+
+    func clubBookInUseTitle(_ bookTitle: String) -> String {
+        localized(
+            "Keep “\(bookTitle)” because it has reading history",
+            "Mantenha “\(bookTitle)” porque ele tem histórico de leitura"
+        )
+    }
+
+    var clubBookInUseBody: String {
+        localized(
+            "This ClubBook has ClubReading history, so it cannot be deleted. The book and its history stay in the vault. Archive it to keep the history without allowing new ClubReadings.",
+            "Este ClubBook tem histórico de ClubReading, então não pode ser excluído. O livro e seu histórico permanecem no cofre. Arquive-o para manter o histórico sem permitir novas ClubReadings."
+        )
+    }
+
+    func clubBookCapacity(available: Int, maximum: Int) -> String {
+        localized(
+            "Available capacity: \(available) of \(maximum).",
+            "Capacidade disponível: \(available) de \(maximum)."
+        )
+    }
+
+    func clubBookManagementFailure(
+        _ failure: ClubBookManagementFailure,
+        policy: ClubBookPolicy?
+    ) -> String {
+        switch failure {
+        case .connectivity:
+            return localized(
+                "We couldn't confirm this action. Try again with the same request.",
+                "Não foi possível confirmar esta ação. Tente de novo com a mesma solicitação."
+            )
+        case .refresh:
+            return localized(
+                "The server accepted the action, but the club could not refresh. Refresh before trying again.",
+                "O servidor aceitou a ação, mas o clube não pôde ser atualizado. Atualize antes de tentar de novo."
+            )
+        case .inUse:
+            return clubBookInUseBody
+        case .limitReached:
+            if let policy,
+               let available = policy.availableClubBooks,
+               let maximum = policy.maxAvailableClubBooks {
+                return localized(
+                    "The club has no available slot right now (\(available) of \(maximum) available). Refresh before trying again.",
+                    "O clube não tem vaga disponível agora (\(available) de \(maximum) disponíveis). Atualize antes de tentar de novo."
+                )
+            }
+            return localized(
+                "The club has no available slot right now. Refresh to see the current capacity.",
+                "O clube não tem vaga disponível agora. Atualize para ver a capacidade atual."
+            )
+        case .notAvailable:
+            return localized(
+                "This book is not available for that action. The club was refreshed.",
+                "Este livro não está disponível para essa ação. O clube foi atualizado."
+            )
+        case .notFound:
+            return localized(
+                "This ClubBook no longer exists. The club was refreshed.",
+                "Este ClubBook não existe mais. O clube foi atualizado."
+            )
+        case .clubClosed:
+            return localized(
+                "This club is closed, so its books cannot be changed.",
+                "Este clube está fechado, então seus livros não podem ser alterados."
+            )
+        case .membershipNotActive, .forbidden:
+            return localized(
+                "Your club access changed. The available actions were updated.",
+                "Seu acesso ao clube mudou. As ações disponíveis foram atualizadas."
+            )
+        case .idempotencyKeyReused:
+            return localized(
+                "This request ID was already used. Do not submit a new action from this screen.",
+                "Este ID de solicitação já foi usado. Não envie uma nova ação por esta tela."
+            )
+        case .responseMismatch:
+            return localized(
+                "The server returned a different book. The club was not changed locally; refresh before trying again.",
+                "O servidor retornou outro livro. O clube não foi alterado localmente; atualize antes de tentar de novo."
+            )
+        case .unknown:
+            return localized(
+                "The club book could not be changed safely. Refresh before trying again.",
+                "Não foi possível alterar o livro do clube com segurança. Atualize antes de tentar de novo."
+            )
+        }
+    }
+
+    var clubBookArchivedToast: String { localized("Book archived", "Livro arquivado") }
+    var clubBookUnarchivedToast: String { localized("Book is available again", "Livro disponível novamente") }
+    var clubBookDeletedToast: String { localized("Book removed from club", "Livro removido do clube") }
     var clubImageLabel: String { localized("Club image", "Imagem do clube") }
     var clubImageAdd: String { localized("Add image", "Adicionar imagem") }
     var clubImageChange: String { localized("Change image", "Trocar imagem") }
@@ -634,6 +1029,224 @@ struct BookclubCopy {
     }
     var clubCompetitionTitle: String { localized("Reading leaderboard", "Ranking de leitura") }
     var clubMoreActions: String { localized("Club actions", "Ações do clube") }
+    var clubTransferOwnershipAction: String {
+        localized("Transfer ownership", "Transferir propriedade")
+    }
+    var clubTransferOwnershipTitle: String {
+        localized("Transfer club ownership", "Transferir propriedade do clube")
+    }
+    var clubTransferOwnershipSubtitle: String {
+        localized(
+            "Choose a member. The server will check whether the transfer is allowed.",
+            "Escolha um integrante. O servidor verificará se a transferência é permitida."
+        )
+    }
+    var clubTransferCandidatesTitle: String {
+        localized("Choose a new owner", "Escolha a nova pessoa proprietária")
+    }
+    var clubTransferNoCandidates: String {
+        localized(
+            "No member is currently available for ownership transfer.",
+            "Nenhum integrante está disponível para transferir a propriedade agora."
+        )
+    }
+    var clubTransferSelectHint: String {
+        localized(
+            "Select a member to check the current transfer policy.",
+            "Selecione um integrante para consultar a política atual de transferência."
+        )
+    }
+    var clubTransferPreviewing: String {
+        localized("Checking transfer eligibility", "Verificando se a transferência é permitida")
+    }
+    var clubTransferEligible: String {
+        localized(
+            "This member can become the club owner.",
+            "Este integrante pode se tornar a pessoa proprietária do clube."
+        )
+    }
+    var clubTransferIneligible: String {
+        localized(
+            "This transfer is not available right now.",
+            "Esta transferência não está disponível agora."
+        )
+    }
+    var clubTransferConfirm: String { localized("Confirm transfer", "Confirmar transferência") }
+    var clubTransferCancel: String { localized("Cancel", "Cancelar") }
+    var clubTransferRetry: String { localized("Try again", "Tentar de novo") }
+    var clubTransferRefresh: String { localized("Refresh club", "Atualizar clube") }
+    var clubTransferRefreshing: String { localized("Refreshing club", "Atualizando clube") }
+    var clubTransferCommitProgress: String {
+        localized("Transferring ownership", "Transferindo a propriedade")
+    }
+    var clubTransferSuccess: String {
+        localized("Club ownership transferred", "Propriedade do clube transferida")
+    }
+    var clubTransferUnknownReason: String {
+        localized(
+            "The server did not provide a reason. Refresh before trying again.",
+            "O servidor não informou o motivo. Atualize antes de tentar de novo."
+        )
+    }
+    var clubTransferMembershipNotFound: String {
+        localized(
+            "That membership is no longer available. Refresh the club.",
+            "Essa associação não está mais disponível. Atualize o clube."
+        )
+    }
+    var clubTransferMembershipNotActive: String {
+        localized(
+            "That member is no longer active. Refresh the club.",
+            "Esse integrante não está mais ativo. Atualize o clube."
+        )
+    }
+    var clubTransferMembershipRoleConflict: String {
+        localized(
+            "The member's role changed. Refresh and preview again.",
+            "A função do integrante mudou. Atualize e consulte novamente."
+        )
+    }
+    func clubTransferPolicy(current: Int, after: Int, max: Int) -> String {
+        localized(
+            "Owned clubs: \(current) now, \(after) after transfer, \(max) maximum.",
+            "Clubes próprios: \(current) agora, \(after) após a transferência, \(max) no máximo."
+        )
+    }
+    func clubTransferRole(_ role: String) -> String {
+        switch role {
+        case "owner": return localized("Owner", "Proprietário")
+        case "admin": return localized("Admin", "Admin")
+        case "member": return localized("Member", "Integrante")
+        default: return localized("Role unavailable", "Função indisponível")
+        }
+    }
+    func clubTransferState(_ state: String) -> String {
+        switch state {
+        case "active": return localized("Active", "Ativo")
+        case "blocked": return localized("Blocked", "Bloqueado")
+        default: return localized("State unavailable", "Estado indisponível")
+        }
+    }
+    func clubTransferEligibility(_ eligible: Bool?) -> String {
+        switch eligible {
+        case true:
+            return localized("Eligible for preview", "Elegível para consulta")
+        case false:
+            return localized("Not eligible", "Não elegível")
+        case nil:
+            return localized("Eligibility not checked", "Elegibilidade não consultada")
+        }
+    }
+    func clubTransferRejection(_ reason: OwnershipTransferRejectionReason?) -> String {
+        guard let reason else { return clubTransferUnknownReason }
+        switch reason {
+        case .membershipNotFound: return clubTransferMembershipNotFound
+        case .membershipNotActive: return clubTransferMembershipNotActive
+        case .membershipRoleConflict: return clubTransferMembershipRoleConflict
+        case .userClubLimitReached:
+            return localized(
+                "This transfer would exceed the owner's club limit.",
+                "Esta transferência ultrapassaria o limite de clubes próprios."
+            )
+        case .unknown: return clubTransferUnknownReason
+        }
+    }
+    func clubTransferConfirmationTitle(clubName: String, candidateName: String) -> String {
+        localized(
+            "Make \(candidateName) the owner of \(clubName)?",
+            "Tornar \(candidateName) proprietário de \(clubName)?"
+        )
+    }
+    func clubTransferConfirmationConsequences(
+        clubName: String,
+        candidateName: String
+    ) -> [String] {
+        [
+            localized(
+                "\(candidateName) becomes the owner of \(clubName) immediately.",
+                "\(candidateName) se torna proprietário de \(clubName) imediatamente."
+            ),
+            localized(
+                "You become an admin of the club.",
+                "Você se torna admin do clube."
+            ),
+            localized(
+                "Only the new owner can use owner-only actions.",
+                "Somente a nova pessoa proprietária pode usar ações exclusivas de proprietário."
+            ),
+            localized(
+                "You can leave this club only after the transfer succeeds.",
+                "Você só poderá sair deste clube depois que a transferência for concluída."
+            )
+        ]
+    }
+    func clubTransferAccessibility(
+        name: String,
+        role: String,
+        state: String,
+        eligible: Bool?
+    ) -> String {
+        localized(
+            "\(name), \(clubTransferRole(role)), \(clubTransferState(state)), \(clubTransferEligibility(eligible))",
+            "\(name), \(clubTransferRole(role)), \(clubTransferState(state)), \(clubTransferEligibility(eligible))"
+        )
+    }
+    func clubTransferFailure(_ failure: OwnershipTransferFailure) -> String {
+        switch failure {
+        case .connectivity:
+            return localized(
+                "We couldn't confirm the transfer. Retry with the same request.",
+                "Não foi possível confirmar a transferência. Tente de novo com a mesma solicitação."
+            )
+        case .resultMismatch:
+            return localized(
+                "The server returned an unexpected transfer. Refresh the club.",
+                "O servidor retornou uma transferência inesperada. Atualize o clube."
+            )
+        case .refresh:
+            return localized(
+                "The transfer was received, but the club could not refresh. Try again.",
+                "A transferência foi recebida, mas o clube não pôde ser atualizado. Tente de novo."
+            )
+        case .implementation:
+            return localized(
+                "The transfer could not be completed. Refresh before trying again.",
+                "Não foi possível concluir a transferência. Atualize antes de tentar de novo."
+            )
+        case let .semantic(code):
+            switch code {
+            case "USER_CLUB_LIMIT_REACHED":
+                return localized(
+                    "This transfer would exceed your club limit. Preview again after refreshing.",
+                    "Esta transferência ultrapassaria seu limite de clubes. Atualize e consulte novamente."
+                )
+            case "MEMBERSHIP_NOT_FOUND":
+                return clubTransferMembershipNotFound
+            case "MEMBERSHIP_NOT_ACTIVE":
+                return clubTransferMembershipNotActive
+            case "MEMBERSHIP_ROLE_CONFLICT",
+                 "OWNERSHIP_TRANSFER_REQUIRED",
+                 "CLUB_OWNERSHIP_TRANSFER_REQUIRED",
+                 "CLUB_CLOSED":
+                return clubTransferMembershipRoleConflict
+            case "FORBIDDEN":
+                return localized(
+                    "You no longer have permission to transfer this club. Refresh it.",
+                    "Você não tem mais permissão para transferir este clube. Atualize-o."
+                )
+            case "IDEMPOTENCY_KEY_REUSED":
+                return localized(
+                    "This transfer request was already used. Do not submit it again.",
+                    "Esta solicitação de transferência já foi usada. Não a envie novamente."
+                )
+            default:
+                return localized(
+                    "The server could not complete this transfer. Refresh before trying again.",
+                    "O servidor não pôde concluir esta transferência. Atualize antes de tentar de novo."
+                )
+            }
+        }
+    }
     var clubLeaderboardAll: String { localized("All books", "Todos os livros") }
     var clubLeaderboardScope: String { localized("Leaderboard book", "Livro do ranking") }
     func clubLeaderboardRank(_ rank: Int) -> String {
@@ -754,8 +1367,22 @@ struct BookclubCopy {
     var clubInviteCreate: String { localized("Create invite", "Criar convite") }
     var clubInviteCreating: String { localized("Creating invite", "Criando convite") }
     var clubInviteShare: String { localized("Share invite", "Compartilhar convite") }
-    var clubInviteCopy: String { localized("Copy invite", "Copiar convite") }
-    var clubInviteCopied: String { localized("Invite copied", "Convite copiado") }
+    func clubInviteShareSubject(_ clubName: String) -> String {
+        localized("Bookclub invite for \(clubName)", "Convite do Bookclub para \(clubName)")
+    }
+    func clubInviteShareMessage(_ clubName: String) -> String {
+        localized(
+            "Join \(clubName) on Bookclub.",
+            "Entre em \(clubName) no Bookclub."
+        )
+    }
+    var clubInviteLinkLabel: String { localized("Invite link", "Link do convite") }
+    var clubInviteLinkBody: String {
+        localized(
+            "Share this link with the person you want to invite. It can be used once.",
+            "Compartilhe este link com a pessoa que você quer convidar. Ele pode ser usado uma vez."
+        )
+    }
     var clubInviteTokenLabel: String { localized("Invite token", "Token do convite") }
     var clubInviteTokenBody: String {
         localized(
@@ -769,6 +1396,102 @@ struct BookclubCopy {
     var clubInviteFailed: String {
         localized("We couldn't create an invite. Check your connection and try again.", "Não foi possível criar um convite. Confira sua conexão e tente de novo.")
     }
+    var clubInvitationsAction: String { localized("Invitations", "Convites") }
+    var clubInvitationsTitle: String { localized("Invitations", "Convites") }
+    var clubInvitationsEmptyTitle: String { localized("No invitations yet.", "Nenhum convite ainda.") }
+    var clubInvitationsEmptyBody: String {
+        localized(
+            "Create an invite to bring someone into this club.",
+            "Crie um convite para trazer alguém para este clube."
+        )
+    }
+    var clubInvitationsLoading: String { localized("Loading invitations", "Carregando convites") }
+    var clubInvitationsCreatedLabel: String { localized("Created", "Criado") }
+    var clubInvitationsExpiresLabel: String { localized("Expires", "Expira") }
+    func clubInvitationCreated(_ date: String) -> String {
+        localized("Created \(date)", "Criado em \(date)")
+    }
+    func clubInvitationExpires(_ date: String) -> String {
+        localized("Expires \(date)", "Expira em \(date)")
+    }
+    var clubInvitationDateUnavailable: String { localized("Date unavailable", "Data indisponível") }
+    var clubInvitationStatusOpen: String { localized("Open", "Aberto") }
+    var clubInvitationStatusAccepted: String { localized("Accepted", "Aceito") }
+    var clubInvitationStatusRevoked: String { localized("Revoked", "Revogado") }
+    var clubInvitationStatusCapacityRejected: String {
+        localized("Capacity rejected", "Recusado por lotação")
+    }
+    var clubInvitationStatusCreatorBlocked: String {
+        localized("Creator blocked", "Criador bloqueado")
+    }
+    var clubInvitationStatusExpired: String { localized("Expired", "Expirado") }
+    var clubInvitationStatusUnavailable: String {
+        localized("Status unavailable", "Status indisponível")
+    }
+    var clubInvitationStatusAcceptedExplanation: String {
+        localized("This invite was used.", "Este convite foi usado.")
+    }
+    var clubInvitationStatusRevokedExplanation: String {
+        localized("This invite no longer works.", "Este convite não funciona mais.")
+    }
+    var clubInvitationStatusCapacityRejectedExplanation: String {
+        localized("The club had no open seat when it was used.", "O clube não tinha vaga quando ele foi usado.")
+    }
+    var clubInvitationStatusCreatorBlockedExplanation: String {
+        localized("The creator was blocked, so this invite stopped working.", "O criador foi bloqueado, então este convite parou de funcionar.")
+    }
+    var clubInvitationStatusExpiredExplanation: String {
+        localized("This invite passed its expiry date.", "Este convite passou da data de validade.")
+    }
+    var clubInvitationRevokeAction: String { localized("Revoke invite", "Revogar convite") }
+    func clubInvitationRevokeTitle(_ createdDate: String) -> String {
+        localized("Revoke the invite from \(createdDate)?", "Revogar o convite de \(createdDate)?")
+    }
+    var clubInvitationRevokeBody: String {
+        localized(
+            "The existing link will stop working and cannot be restored.",
+            "O link existente vai parar de funcionar e não poderá ser restaurado."
+        )
+    }
+    var clubInvitationRevokeConfirm: String { localized("Revoke", "Revogar") }
+    var clubInvitationRevokedToast: String { localized("Invite revoked", "Convite revogado") }
+    var clubInvitationsInitialFailed: String {
+        localized("Invitations could not be loaded. Try again.", "Não foi possível carregar os convites. Tente de novo.")
+    }
+    var clubInvitationsInitialFailureBody: String {
+        localized("Check your connection and try again.", "Confira sua conexão e tente de novo.")
+    }
+    var clubInvitationsRefreshFailed: String {
+        localized("The list could not be refreshed. Your invitations are still here.", "Não foi possível atualizar a lista. Seus convites continuam aqui.")
+    }
+    var clubInvitationsRefreshFailedTitle: String {
+        localized("Invitations could not be refreshed.", "Não foi possível atualizar os convites.")
+    }
+    var clubInvitationsLostAccess: String {
+        localized("You no longer have access to invitation management.", "Você não tem mais acesso ao gerenciamento de convites.")
+    }
+    var clubInvitationNoLongerAvailable: String {
+        localized("That invite is no longer available. The list was refreshed.", "Esse convite não está mais disponível. A lista foi atualizada.")
+    }
+    var clubInvitationExpiredNotice: String {
+        localized("That invite expired. The list was refreshed.", "Esse convite expirou. A lista foi atualizada.")
+    }
+    var clubInvitationAlreadyRevokedNotice: String {
+        localized("That invite was already revoked. The list was refreshed.", "Esse convite já foi revogado. A lista foi atualizada.")
+    }
+    var clubInvitationAlreadyAcceptedNotice: String {
+        localized("That invite was already used. The list was refreshed.", "Esse convite já foi usado. A lista foi atualizada.")
+    }
+    var clubInvitationConflictNotice: String {
+        localized("The club changed while you were revoking this invite. The list was refreshed.", "O clube mudou enquanto você revogava este convite. A lista foi atualizada.")
+    }
+    var clubInvitationRevokeFailed: String {
+        localized("The invite could not be revoked. Try again or cancel.", "Não foi possível revogar o convite. Tente de novo ou cancele.")
+    }
+    var clubInvitationRetry: String { localized("Try again", "Tentar de novo") }
+    var clubInvitationIdempotencyFailed: String {
+        localized("This revoke could not be safely retried. Cancel and start again.", "Não foi possível repetir esta revogação com segurança. Cancele e comece de novo.")
+    }
     var clubsCreateAccessibility: String { localized("Create a club", "Criar um clube") }
     var clubsEnterAccessibility: String { localized("Enter a club", "Entrar em um clube") }
     var clubEnterTitle: String { localized("Enter a club", "Entrar em um clube") }
@@ -781,31 +1504,192 @@ struct BookclubCopy {
     var clubEnterTokenLabel: String { localized("Invite token", "Token do convite") }
     var clubEnterTokenPlaceholder: String { localized("Paste your token", "Cole seu token") }
     var clubEnterAction: String { localized("Enter club", "Entrar no clube") }
+    var clubInviteJoinAction: String { localized("Join club", "Entrar no clube") }
+    var clubInviteJoinBody: String {
+        localized(
+            "Joining creates a membership in this club. Confirm when you are ready.",
+            "Ao entrar, você cria uma participação neste clube. Confirme quando estiver pronto."
+        )
+    }
     var clubEntering: String { localized("Entering club", "Entrando no clube") }
     var clubEnteredNotice: String { localized("You joined the club.", "Você entrou no clube.") }
-    func clubEnterFailed(code: String?) -> String {
+    func clubEnterFailed(
+        code: String?,
+        category: InvitationFailureCategory = .deterministic
+    ) -> String {
         switch code {
         case "INVITATION_EXPIRED", "TOKEN_EXPIRED":
             return localized("This invite has expired. Ask for a new one.", "Este convite expirou. Peça um novo.")
         case "INVITATION_REVOKED":
-            return localized("This invite is no longer active. Ask for a new one.", "Este convite não está mais ativo. Peça um novo.")
-        case "INVITATION_ALREADY_ACCEPTED", "MEMBERSHIP_ALREADY_EXISTS":
+            return localized("The sender revoked this invite. Ask for a new one.", "Quem enviou revogou este convite. Peça um novo.")
+        case "INVITATION_ALREADY_ACCEPTED":
+            return localized("This invite has already been used. Ask for a new one.", "Este convite já foi usado. Peça um novo.")
+        case "MEMBERSHIP_ALREADY_EXISTS":
             return localized("You are already in this club.", "Você já está neste clube.")
+        case "INVITATION_NOT_FOUND", "INVALID_TOKEN":
+            return localized("This invite link is invalid. Ask for a new one.", "Este link de convite é inválido. Peça um novo.")
+        case "CLUB_CAPACITY_REACHED":
+            return localized("This club has no open seat right now.", "Este clube não tem vaga agora.")
+        case "CLUB_CLOSED":
+            return localized("This club is closed. Ask an owner to reopen it.", "Este clube está fechado. Peça ao proprietário para reabri-lo.")
+        case "USER_CLUB_LIMIT_REACHED":
+            return localized("You have reached your club limit. Leave a club and try again.", "Você atingiu o limite de clubes. Saia de um clube e tente de novo.")
+        case "UNAUTHORIZED_AFTER_HANDOFF":
+            return localized("We couldn't confirm your session. Close this invite and try again.", "Não foi possível confirmar sua sessão. Feche este convite e tente de novo.")
+        case "UNAUTHORIZED":
+            return localized("Your session ended. Sign in and try the invite again.", "Sua sessão terminou. Entre na conta e tente o convite novamente.")
         default:
-            return localized("That invite could not be used. Check the token and try again.", "Não foi possível usar esse convite. Confira o token e tente de novo.")
+            switch category {
+            case .connectivity:
+                return localized(
+                    "Check your connection and try the invite again.",
+                    "Confira sua conexão e tente o convite novamente."
+                )
+            case .unexpectedResponse:
+                return localized(
+                    "We couldn't understand the server response. Try again later.",
+                    "Não foi possível entender a resposta do servidor. Tente novamente mais tarde."
+                )
+            case .deterministic, .unauthorized:
+                return localized(
+                    "That invite could not be used. Check the token and try again.",
+                    "Não foi possível usar esse convite. Confira o token e tente de novo."
+                )
+            }
         }
     }
     var clubReading: String { localized("Reading", "Lendo") }
     var clubReadingRead: String { localized("Read", "Lido") }
     var clubReadingAbandoned: String { localized("Dropped", "Abandonado") }
     var clubReadingWithdrawn: String { localized("Withdrawn", "Retirado") }
+    var clubReadingUnavailable: String {
+        localized("Reading status unavailable", "Status da leitura indisponível")
+    }
     func clubReadingOutcome(_ outcome: String?) -> String {
         switch outcome {
+        case nil: return clubReading
         case "read": return clubReadingRead
         case "abandoned": return clubReadingAbandoned
         case "withdrawn": return clubReadingWithdrawn
-        default: return clubReading
+        default: return clubReadingUnavailable
         }
+    }
+
+    // MARK: ClubReading withdrawal
+
+    var clubRemoveReadingAction: String {
+        localized("Remove reading from club", "Retirar leitura do clube")
+    }
+    func clubRemoveReadingAccessibility(_ bookTitle: String) -> String {
+        localized(
+            "Remove \(bookTitle) reading from the club",
+            "Retirar a leitura de \(bookTitle) do clube"
+        )
+    }
+    var clubRemoveReadingHint: String {
+        localized(
+            "Opens a confirmation. Your personal reading stays unchanged.",
+            "Abre uma confirmação. Sua leitura pessoal permanece igual."
+        )
+    }
+    func clubRemoveReadingTitle(_ bookTitle: String, _ clubName: String) -> String {
+        localized(
+            "Remove the reading of “\(bookTitle)” from “\(clubName)”?",
+            "Retirar a leitura de “\(bookTitle)” do clube “\(clubName)”?"
+        )
+    }
+    func clubRemoveReadingBody(_ bookTitle: String, _ clubName: String) -> String {
+        localized(
+            "This stops \(bookTitle) from participating in \(clubName). Its Club progress is frozen and marked withdrawn. Your personal book, ReadingRecord, page, notes, rating, and personal status stay unchanged. This does not mark the personal book as abandoned.",
+            "Isso tira \(bookTitle) da participação em \(clubName). O progresso do clube fica congelado e marcado como retirado. Seu livro pessoal, ReadingRecord, página, notas, avaliação e status pessoal permanecem iguais. Isso não marca o livro pessoal como abandonado."
+        )
+    }
+    func clubRemoveReadingFacts(_ bookTitle: String, _ clubName: String) -> [String] {
+        [
+            localized(
+                "Only the Club participation for \(bookTitle) in \(clubName) changes.",
+                "Somente a participação de \(bookTitle) em \(clubName) muda."
+            ),
+            localized(
+                "Your personal library and ReadingRecord remain available.",
+                "Sua biblioteca pessoal e o ReadingRecord continuam disponíveis."
+            )
+        ]
+    }
+    var clubRemoveReadingConfirm: String {
+        localized("Remove reading", "Retirar leitura")
+    }
+    var clubRemoveReadingInProgress: String {
+        localized("Removing reading", "Retirando leitura")
+    }
+    var clubRemoveReadingRefreshing: String {
+        localized("Refreshing club", "Atualizando clube")
+    }
+    var clubRemoveReadingRetry: String {
+        localized("Try again", "Tentar de novo")
+    }
+    var clubRemoveReadingRefresh: String {
+        localized("Refresh club", "Atualizar clube")
+    }
+    var clubRemoveReadingConnectivityFailed: String {
+        localized(
+            "We couldn't reach the club. Try again with the same reading.",
+            "Não foi possível acessar o clube. Tente de novo com a mesma leitura."
+        )
+    }
+    var clubRemoveReadingRefreshFailed: String {
+        localized(
+            "The reading was updated, but the club could not refresh. Try again.",
+            "A leitura foi atualizada, mas o clube não pôde ser atualizado. Tente de novo."
+        )
+    }
+    var clubRemoveReadingNotActive: String {
+        localized(
+            "This ClubReading is already resolved. The club was refreshed.",
+            "Esta ClubReading já foi encerrada. O clube foi atualizado."
+        )
+    }
+    var clubRemoveReadingNotFound: String {
+        localized(
+            "This ClubReading no longer exists. The club was refreshed.",
+            "Esta ClubReading não existe mais. O clube foi atualizado."
+        )
+    }
+    var clubRemoveReadingClubClosed: String {
+        localized(
+            "This club is closed. Its readings were updated.",
+            "Este clube está fechado. As leituras foram atualizadas."
+        )
+    }
+    var clubRemoveReadingMembershipInactive: String {
+        localized(
+            "Your club access changed. The reading action was removed.",
+            "Seu acesso ao clube mudou. A ação da leitura foi removida."
+        )
+    }
+    var clubRemoveReadingForbidden: String {
+        localized(
+            "You can no longer change this ClubReading. The club was refreshed.",
+            "Você não pode mais alterar esta ClubReading. O clube foi atualizado."
+        )
+    }
+    var clubRemoveReadingIdempotencyFailed: String {
+        localized(
+            "This reading could not be safely removed. Cancel and start again.",
+            "Não foi possível retirar esta leitura com segurança. Cancele e comece de novo."
+        )
+    }
+    var clubRemoveReadingUnknown: String {
+        localized(
+            "The reading could not be removed. The club was refreshed; try again later.",
+            "Não foi possível retirar a leitura. O clube foi atualizado; tente mais tarde."
+        )
+    }
+    var clubRemoveReadingSuccess: String {
+        localized("Reading removed from club", "Leitura retirada do clube")
+    }
+    var clubRemoveReadingConverged: String {
+        localized("Club reading updated", "Leitura do clube atualizada")
     }
     func clubPages(_ pages: Int) -> String {
         localized("\(pages) pages", "\(pages) páginas")
@@ -1001,7 +1885,26 @@ struct BookclubCopy {
         )
     }
     var bookStartAgain: String { localized("Start again", "Começar de novo") }
-    var bookReturnToReading: String { localized("Return to reading", "Voltar a ler") }
+    var bookReadAgain: String { localized("Read again", "Ler novamente") }
+    var bookDidNotFinish: String { localized("Didn't finish?", "Não concluiu?") }
+    var bookDidNotFinishBody: String {
+        localized(
+            "This removes the mistaken completion. Your reading will restart at page 0 so you can set the right page.",
+            "Isso remove a conclusão incorreta. Sua leitura recomeçará na página 0 para você ajustar a página."
+        )
+    }
+    var bookDidNotFinishConfirm: String {
+        localized("Correct completion", "Corrigir conclusão")
+    }
+    var bookCompletionCorrected: String {
+        localized("Completion corrected", "Conclusão corrigida")
+    }
+    var bookCompletionCorrectionFailed: String {
+        localized(
+            "We couldn't finish the correction. Check the book and try again.",
+            "Não foi possível concluir a correção. Confira o livro e tente de novo."
+        )
+    }
     var bookReadingHistoryTitle: String { localized("Reading history", "Histórico de leitura") }
     func bookPreviousReading(_ number: Int) -> String {
         localized("Previous reading \(number)", "Leitura anterior \(number)")
@@ -1280,6 +2183,7 @@ struct BookclubCopy {
     var photoAdd: String { localized("Choose photo", "Escolher foto") }
     var photoChange: String { localized("Change photo", "Trocar foto") }
     var photoRemove: String { localized("Remove photo", "Remover foto") }
+    var photoRemoving: String { localized("Removing photo", "Removendo foto") }
     var photoFailed: String {
         localized(
             "We couldn't save that photo. Pick another one.",

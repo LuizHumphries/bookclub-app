@@ -1,0 +1,3 @@
+.build/
+openapi.json
+Sources/BookclubOpenAPISpike/GeneratedSources/

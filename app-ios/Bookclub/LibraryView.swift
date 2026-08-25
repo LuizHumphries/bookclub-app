@@ -12,6 +12,7 @@ struct LibraryView: View {
     let onOpenBook: (String) -> Void
 
     @Environment(AppSettings.self) private var settings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hasResolvedInitialFilter = false
     @State private var viewMode: BookclubViewMode = .grid
 
@@ -52,77 +53,91 @@ struct LibraryView: View {
                 )
             }
 
-            if store.loadFailed {
-                BookclubEmptyState(
-                    title: copy.libraryEmptyTitle,
-                    message: copy.libraryLoadFailed,
-                    glyph: "arrow.clockwise",
-                    accent: .clay
-                ) {
-                    Button(copy.libraryRetry) {
-                        Task { await store.reload() }
-                    }
-                    .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false))
-                }
-            } else if store.books.isEmpty {
-                if store.isInitialLoad || store.isLoading {
-                    LibraryLoadingState(label: copy.libraryLoading)
-                } else {
+            Group {
+                if store.loadFailed {
                     BookclubEmptyState(
                         title: copy.libraryEmptyTitle,
-                        message: copy.libraryEmptyBody,
-                        glyph: "books.vertical",
-                        accent: .moss
+                        message: copy.libraryLoadFailed,
+                        glyph: "arrow.clockwise",
+                        accent: .clay
                     ) {
-                        Button(copy.addFirstBook) { onNavigate(.search) }
-                            .buttonStyle(
-                                BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false)
-                            )
+                        Button(copy.libraryRetry) {
+                            Task { await store.reload() }
+                        }
+                        .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false))
                     }
-                }
-            } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: BookclubSpace.s1) {
-                        ForEach(LibraryFilter.allCases) { option in
-                            BookclubChip(label: label(for: option), isSelected: filter == option) {
-                                filter = option
+                    .transition(.opacity)
+                } else if store.books.isEmpty {
+                    if store.isInitialLoad || store.isLoading {
+                        LibraryLoadingState(label: copy.libraryLoading)
+                            .transition(.opacity)
+                    } else {
+                        BookclubEmptyState(
+                            title: copy.libraryEmptyTitle,
+                            message: copy.libraryEmptyBody,
+                            glyph: "books.vertical",
+                            accent: .moss
+                        ) {
+                            Button(copy.addFirstBook) { onNavigate(.search) }
+                                .buttonStyle(
+                                    BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false)
+                                )
+                        }
+                        .transition(.opacity)
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: BookclubSpace.s1) {
+                                ForEach(LibraryFilter.allCases) { option in
+                                    BookclubChip(label: label(for: option), isSelected: filter == option) {
+                                        filter = option
+                                    }
+                                }
                             }
                         }
-                    }
-                }
-                .scrollClipDisabled()
+                        .scrollClipDisabled()
 
-                let entries = store.entries(for: filter)
+                        let entries = store.entries(for: filter)
 
-                if entries.isEmpty {
-                    LibraryFilterEmptyState(copy: copy, filter: filter) {
-                        onNavigate(.search)
-                    }
-                } else if viewMode == .grid {
-                    LazyVGrid(
-                        columns: columns,
-                        alignment: .leading,
-                        spacing: BookclubSpace.stackSm
-                    ) {
-                        ForEach(entries) { entry in
-                            LibraryTile(
-                                entry: entry,
+                        if entries.isEmpty {
+                            LibraryFilterEmptyState(copy: copy, filter: filter) {
+                                onNavigate(.search)
+                            }
+                            .transition(.opacity)
+                        } else if viewMode == .grid {
+                            LazyVGrid(
+                                columns: columns,
+                                alignment: .leading,
+                                spacing: BookclubSpace.stackSm
+                            ) {
+                                ForEach(entries) { entry in
+                                    LibraryTile(
+                                        entry: entry,
+                                        copy: copy,
+                                        namespace: namespace,
+                                        onOpen: { onOpenBook(entry.id) }
+                                    )
+                                }
+                            }
+                            .animation(reduceMotion ? nil : BookclubMotion.standard, value: entries.map(\.id))
+                            .transition(.opacity)
+                        } else {
+                            LibraryList(
+                                entries: entries,
                                 copy: copy,
                                 namespace: namespace,
-                                onOpen: { onOpenBook(entry.id) }
+                                onOpenBook: { onOpenBook($0) }
                             )
+                            .transition(.opacity)
                         }
                     }
-                    .animation(BookclubMotion.standard, value: entries.map(\.id))
-                } else {
-                    LibraryList(
-                        entries: entries,
-                        copy: copy,
-                        namespace: namespace,
-                        onOpenBook: { onOpenBook($0) }
-                    )
+                    .transition(.opacity)
                 }
             }
+            .animation(reduceMotion ? nil : BookclubMotion.standard, value: store.loadFailed)
+            .animation(reduceMotion ? nil : BookclubMotion.standard, value: store.isInitialLoad || store.isLoading)
+            .animation(reduceMotion ? nil : BookclubMotion.standard, value: store.books.isEmpty)
         }
         .task {
             await store.loadIfNeeded()
@@ -172,7 +187,7 @@ private struct LibraryLoadingState: View {
                 .accessibilityHidden(true)
             }
         }
-        .redacted(reason: .placeholder)
+        .bookclubSkeleton()
         .accessibilityLabel(label)
     }
 }

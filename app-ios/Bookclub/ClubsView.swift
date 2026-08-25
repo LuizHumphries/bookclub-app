@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -9,6 +10,12 @@ enum ClubState: String, Hashable, Sendable {
     case open
     case closed
     case unknown
+
+    /// Unknown is intentionally read-only. A new server state can stay browsable
+    /// without silently making every existing mutation control writable.
+    var isReadOnly: Bool {
+        self != .open
+    }
 }
 
 /// Club permissions stay in one place so a role can never accidentally gain access
@@ -18,14 +25,47 @@ enum ClubAccess {
         role == "owner" || role == "admin"
     }
 
+    /// Invitation history has its own capability instead of inheriting the toolbar's
+    /// broad role check. A missing viewer projection and any non-active membership fail
+    /// closed; the server remains authoritative if access changes while the screen is open.
+    static func canManageInvitations(club: APIClub?) -> Bool {
+        guard let club,
+              let membership = club.viewerMembership,
+              membership.state == "active" else {
+            return false
+        }
+        return canManage(role: membership.role)
+    }
+
     static func canViewReadingHistory(role: String?) -> Bool {
         canManage(role: role)
+    }
+
+    /// Invitation issuance is an authorization capability, not a capacity
+    /// forecast. The pinned contract exposes no invitation-specific
+    /// `ClubAction` (its club actions are edit, delete, close, and reopen), so
+    /// there is no action value to invent or gate on here. Capacity is checked
+    /// by the server when the invitation is accepted because invitations do not
+    /// reserve a membership seat.
+    static func canIssueInvitation(club: APIClub?) -> Bool {
+        guard let club,
+              club.state == .open,
+              let viewerMembership = club.viewerMembership,
+              viewerMembership.state == "active",
+              canManage(role: viewerMembership.role) else {
+            return false
+        }
+
+        return true
     }
 }
 
 enum ClubServiceError: Error {
     case emptyInvitationToken
     case unavailable
+    case withdrawalTargetUnavailable
+    case withdrawalResponseMismatch
+    case clubBookResponseMismatch
 }
 
 extension ClubState: Decodable {
@@ -50,10 +90,14 @@ struct APIClubMembership: Decodable, Hashable, Sendable, Identifiable {
     let createdAt: String
     let updatedAt: String
     let user: APIClubUser?
-    let availableActions: [String]?
+    let availableActions: [MembershipAction]?
 }
 
-struct APIClub: Decodable, Hashable, Sendable, Identifiable {
+/// Normalized club state used by the UI. Endpoint decoders below keep the
+/// transport-required fields strict before converting into this optional view
+/// model, because `createClub` has a different projection from every other
+/// Club response.
+struct APIClub: Hashable, Sendable, Identifiable {
     let id: String
     let name: String
     let description: String?
@@ -66,7 +110,195 @@ struct APIClub: Decodable, Hashable, Sendable, Identifiable {
     let createdAt: String?
     let updatedAt: String?
     let viewerMembership: APIClubMembership?
-    let availableActions: [String]?
+    let availableActions: [ClubAction]
+
+    init(
+        id: String,
+        name: String,
+        description: String?,
+        image: String?,
+        state: ClubState,
+        importCountingPolicy: String?,
+        importedReadingPointPolicy: String?,
+        closedAt: String?,
+        createdAt: String?,
+        updatedAt: String?,
+        viewerMembership: APIClubMembership?,
+        availableActions: [ClubAction]
+    ) {
+        self.id = id
+        self.name = name
+        self.description = description
+        self.image = image
+        self.state = state
+        self.importCountingPolicy = importCountingPolicy
+        self.importedReadingPointPolicy = importedReadingPointPolicy
+        self.closedAt = closedAt
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+        self.viewerMembership = viewerMembership
+        self.availableActions = availableActions
+    }
+}
+
+/// `viewerMembership` in a Club response is a deliberately small projection.
+/// It does not contain the `user` or `availableActions` fields returned by the
+/// membership-management endpoints. Keep those fields optional on
+/// `APIClubMembership` for the other projection, but do not make them part of
+/// this response's required shape.
+struct APIClubViewerMembershipResponse: Decodable, Hashable, Sendable {
+    let id: String
+    let role: String
+    let state: String
+    let joinedAt: String
+    let blockedAt: String?
+    let createdAt: String
+    let updatedAt: String
+
+    private enum CodingKeys: String, CodingKey {
+        case id, role, state, joinedAt, blockedAt, createdAt, updatedAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        role = try container.decode(String.self, forKey: .role)
+        state = try container.decode(String.self, forKey: .state)
+        joinedAt = try container.decode(String.self, forKey: .joinedAt)
+        // The key is required by OpenAPI even when its value is null. Using
+        // `decode(String?.self, forKey:)` rejects omission while accepting null.
+        blockedAt = try container.decode(String?.self, forKey: .blockedAt)
+        createdAt = try container.decode(String.self, forKey: .createdAt)
+        updatedAt = try container.decode(String.self, forKey: .updatedAt)
+    }
+
+    func asAPIClubMembership() -> APIClubMembership {
+        APIClubMembership(
+            id: id,
+            role: role,
+            state: state,
+            joinedAt: joinedAt,
+            blockedAt: blockedAt,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            user: nil,
+            availableActions: nil
+        )
+    }
+}
+
+/// Strict response projection shared by list/get/update/close/reopen/accept and
+/// the Club nested inside ownership-transfer. Its non-null fields intentionally
+/// are not Optional: the OpenAPI contract requires both presence and a value.
+struct APIClubSuccessResponse: Decodable, Hashable, Sendable {
+    let id: String
+    let name: String
+    let description: String?
+    let image: String?
+    let state: ClubState
+    let importCountingPolicy: String
+    let importedReadingPointPolicy: String
+    let closedAt: String?
+    let createdAt: String
+    let updatedAt: String
+    let viewerMembership: APIClubViewerMembershipResponse
+    let availableActions: [ClubAction]
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, description, image, state
+        case importCountingPolicy, importedReadingPointPolicy
+        case closedAt, createdAt, updatedAt, viewerMembership, availableActions
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        // Required-nullable fields reject omission but accept an explicit null.
+        description = try container.decode(String?.self, forKey: .description)
+        image = try container.decode(String?.self, forKey: .image)
+        state = try container.decode(ClubState.self, forKey: .state)
+        importCountingPolicy = try container.decode(String.self, forKey: .importCountingPolicy)
+        importedReadingPointPolicy = try container.decode(String.self, forKey: .importedReadingPointPolicy)
+        closedAt = try container.decode(String?.self, forKey: .closedAt)
+        createdAt = try container.decode(String.self, forKey: .createdAt)
+        updatedAt = try container.decode(String.self, forKey: .updatedAt)
+        viewerMembership = try container.decode(APIClubViewerMembershipResponse.self, forKey: .viewerMembership)
+        availableActions = try container.decode([ClubAction].self, forKey: .availableActions)
+    }
+
+    func asAPIClub() -> APIClub {
+        APIClub(
+            id: id,
+            name: name,
+            description: description,
+            image: image,
+            state: state,
+            importCountingPolicy: importCountingPolicy,
+            importedReadingPointPolicy: importedReadingPointPolicy,
+            closedAt: closedAt,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            viewerMembership: viewerMembership.asAPIClubMembership(),
+            availableActions: availableActions
+        )
+    }
+}
+
+/// `createClub` legitimately omits `availableActions`; every other required
+/// Club key has the same strict/nullability rules as `APIClubSuccessResponse`.
+struct APICreateClubResponse: Decodable {
+    let id: String
+    let name: String
+    let description: String?
+    let image: String?
+    let state: ClubState
+    let importCountingPolicy: String
+    let importedReadingPointPolicy: String
+    let closedAt: String?
+    let createdAt: String
+    let updatedAt: String
+    let viewerMembership: APIClubViewerMembershipResponse
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, description, image, state
+        case importCountingPolicy, importedReadingPointPolicy
+        case closedAt, createdAt, updatedAt, viewerMembership
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        // `createClub` omits only `availableActions`; every other property is still a
+        // required response key, including keys whose value is allowed to be null.
+        description = try container.decode(String?.self, forKey: .description)
+        image = try container.decode(String?.self, forKey: .image)
+        state = try container.decode(ClubState.self, forKey: .state)
+        importCountingPolicy = try container.decode(String.self, forKey: .importCountingPolicy)
+        importedReadingPointPolicy = try container.decode(String.self, forKey: .importedReadingPointPolicy)
+        closedAt = try container.decode(String?.self, forKey: .closedAt)
+        createdAt = try container.decode(String.self, forKey: .createdAt)
+        updatedAt = try container.decode(String.self, forKey: .updatedAt)
+        viewerMembership = try container.decode(APIClubViewerMembershipResponse.self, forKey: .viewerMembership)
+    }
+
+    func asAPIClub() -> APIClub {
+        APIClub(
+            id: id,
+            name: name,
+            description: description,
+            image: image,
+            state: state,
+            importCountingPolicy: importCountingPolicy,
+            importedReadingPointPolicy: importedReadingPointPolicy,
+            closedAt: closedAt,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            viewerMembership: viewerMembership.asAPIClubMembership(),
+            availableActions: []
+        )
+    }
 }
 
 struct APIClubMembershipsResponse: Decodable, Sendable {
@@ -103,6 +335,14 @@ struct APIClubBooksResponse: Decodable, Sendable {
 struct ClubBookPolicy: Decodable, Sendable {
     let maxAvailableClubBooks: Int?
     let availableClubBooks: Int?
+}
+
+/// The list endpoint's collection and capacity policy travel together. Keep the
+/// policy at this boundary so a caller cannot accidentally throw away the server's
+/// authoritative capacity values while projecting only the rows.
+struct ClubBooksResult: Sendable {
+    let clubBooks: [APIClubBook]
+    let policy: ClubBookPolicy?
 }
 
 /// One member's public verdict on a club book: their stars, their notes, how far they
@@ -181,11 +421,148 @@ struct ClubSnapshot: Sendable {
     let club: APIClub
     let memberships: [APIClubMembership]
     let membershipPolicy: ClubMembershipPolicy?
+    let clubBookPolicy: ClubBookPolicy?
+    /// Epoch captured when the ClubBook collection request began. A response from
+    /// before a confirmed mutation is fenced by that mutation's overlay; a response
+    /// from the same or newer epoch may reconcile it, including an externally newer
+    /// state.
+    let clubBookLoadEpoch: UInt64?
+    /// Monotonic identity of the collection load that produced this snapshot. A
+    /// response from an older load is ignored even when it shares the same mutation
+    /// epoch as a newer concurrent load.
+    let clubBookLoadGeneration: UInt64?
     let books: [APIClubBook]
     let readings: [APIClubReading]
 
+    init(
+        club: APIClub,
+        memberships: [APIClubMembership],
+        membershipPolicy: ClubMembershipPolicy?,
+        clubBookPolicy: ClubBookPolicy? = nil,
+        clubBookLoadEpoch: UInt64? = nil,
+        clubBookLoadGeneration: UInt64? = nil,
+        books: [APIClubBook],
+        readings: [APIClubReading]
+    ) {
+        self.club = club
+        self.memberships = memberships
+        self.membershipPolicy = membershipPolicy
+        self.clubBookPolicy = clubBookPolicy
+        self.clubBookLoadEpoch = clubBookLoadEpoch
+        self.clubBookLoadGeneration = clubBookLoadGeneration
+        self.books = books
+        self.readings = readings
+    }
+
     var activeMemberCount: Int {
         memberships.lazy.filter { $0.state == "active" }.count
+    }
+
+    /// Returns only the viewer's own active ClubReading for the ClubBook currently
+    /// shown. Every predicate is deliberately fail-closed: the viewer projection,
+    /// the membership state, the open Club state, and the nullable outcome all have
+    /// to be known before a withdrawal control can exist.
+    func viewerActiveReading(for clubBookID: String) -> APIClubReading? {
+        guard club.state == .open,
+              let viewerMembership = club.viewerMembership,
+              ["owner", "admin", "member"].contains(viewerMembership.role),
+              viewerMembership.state == "active" else {
+            return nil
+        }
+
+        // The nested viewer projection and the roster are independent authority
+        // projections. Withdrawal is safe only with exactly one roster row whose
+        // known role agrees with the viewer projection and whose state is active;
+        // neither projection may override a contradictory or unknown roster value.
+        let rosterMemberships = memberships.filter { $0.id == viewerMembership.id }
+        guard rosterMemberships.count == 1,
+              let rosterMembership = rosterMemberships.first,
+              ["owner", "admin", "member"].contains(rosterMembership.role),
+              rosterMembership.role == viewerMembership.role,
+              rosterMembership.state == "active" else { return nil }
+
+        return readings.first {
+            $0.clubBookId == clubBookID
+                && $0.clubMembershipId == viewerMembership.id
+                // `nil` is the only active state. `read`, `abandoned`, `withdrawn`,
+                // and every unknown non-null value are terminal/non-actionable.
+                && $0.outcome == nil
+                && $0.typedOutcome == nil
+        }
+    }
+
+    /// Replaces one ClubReading only when all three contract identities agree. A
+    /// response for another member or another ClubBook must never alter this
+    /// snapshot, even if the reading ID happens to collide with stale local data.
+    func replacingClubReading(
+        _ returned: APIClubReading,
+        matching expected: APIClubReading
+    ) -> ClubSnapshot? {
+        guard returned.id == expected.id,
+              returned.clubMembershipId == expected.clubMembershipId,
+              returned.clubBookId == expected.clubBookId,
+              let index = readings.firstIndex(where: {
+                  $0.id == expected.id
+                      && $0.clubMembershipId == expected.clubMembershipId
+                      && $0.clubBookId == expected.clubBookId
+              }) else {
+            return nil
+        }
+
+        var updatedReadings = readings
+        updatedReadings[index] = returned
+        return ClubSnapshot(
+            club: club,
+            memberships: memberships,
+            membershipPolicy: membershipPolicy,
+            clubBookPolicy: clubBookPolicy,
+            clubBookLoadEpoch: clubBookLoadEpoch,
+            clubBookLoadGeneration: clubBookLoadGeneration,
+            books: books,
+            readings: updatedReadings
+        )
+    }
+
+    /// Applies a confirmed ClubBook response without touching ClubReadings. The
+    /// identities are checked before replacing so a response for another book or
+    /// Club cannot overwrite a visible vault.
+    func replacingClubBook(
+        _ returned: APIClubBook,
+        matching expectedID: String
+    ) -> ClubSnapshot? {
+        guard returned.id == expectedID,
+              returned.clubId == club.id,
+              let index = books.firstIndex(where: { $0.id == expectedID }) else {
+            return nil
+        }
+
+        var updatedBooks = books
+        updatedBooks[index] = returned
+        return ClubSnapshot(
+            club: club,
+            memberships: memberships,
+            membershipPolicy: membershipPolicy,
+            clubBookPolicy: clubBookPolicy,
+            clubBookLoadEpoch: clubBookLoadEpoch,
+            clubBookLoadGeneration: clubBookLoadGeneration,
+            books: updatedBooks,
+            readings: readings
+        )
+    }
+
+    /// Removes only the ClubBook row after a confirmed 204. Personal library data
+    /// is intentionally outside this snapshot and is therefore untouched.
+    func removingClubBook(id: String) -> ClubSnapshot {
+        ClubSnapshot(
+            club: club,
+            memberships: memberships,
+            membershipPolicy: membershipPolicy,
+            clubBookPolicy: clubBookPolicy,
+            clubBookLoadEpoch: clubBookLoadEpoch,
+            clubBookLoadGeneration: clubBookLoadGeneration,
+            books: books.filter { $0.id != id },
+            readings: readings
+        )
     }
 
     /// The club book the viewer is reading right now, if any.
@@ -231,6 +608,14 @@ struct ClubSnapshot: Sendable {
     }
 }
 
+/// The result of one club-list request. The summaries are the projection shown in the
+/// list; snapshots are the detail data that may be cached only after the caller has
+/// validated that this request still belongs to the current LibraryStore generation.
+struct ClubSummaryFetch: Sendable {
+    let summaries: [ClubSummary]
+    let snapshots: [String: ClubSnapshot]
+}
+
 enum ClubImportCountingPolicy: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
     case forbidden
     case afterImport = "after_import"
@@ -267,10 +652,133 @@ private struct ClubCommandRequest: Encodable {
     let clientMutationId: String
 }
 
-struct APIClubInvitation: Decodable, Hashable, Sendable {
-    let id: String?
+struct APIClubInvitation: Decodable, Hashable, Sendable, Identifiable {
+    let id: String
+    let clubId: String
+    let creatorMembershipId: String
+    let acceptedMembershipId: String?
+    let expiresAt: String
+    let closedAt: String?
+    let closeReason: String?
+    let createdAt: String
+    let status: String
+
+    private enum CodingKeys: String, CodingKey {
+        case id, clubId, creatorMembershipId, acceptedMembershipId
+        case expiresAt, closedAt, closeReason, createdAt, status
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        clubId = try container.decode(String.self, forKey: .clubId)
+        creatorMembershipId = try container.decode(String.self, forKey: .creatorMembershipId)
+        acceptedMembershipId = try container.decode(String?.self, forKey: .acceptedMembershipId)
+        expiresAt = try container.decode(String.self, forKey: .expiresAt)
+        closedAt = try container.decode(String?.self, forKey: .closedAt)
+        closeReason = try container.decode(String?.self, forKey: .closeReason)
+        createdAt = try container.decode(String.self, forKey: .createdAt)
+        status = try container.decode(String.self, forKey: .status)
+    }
+}
+
+struct APIIssuedClubInvitation: Decodable, Hashable, Sendable {
+    let invitation: APIClubInvitation
     let token: String
-    let expiresAt: String?
+    let shareUrl: URL?
+
+    private enum CodingKeys: String, CodingKey {
+        case invitation, token, shareUrl
+    }
+
+    init(invitation: APIClubInvitation, token: String, shareUrl: URL?) {
+        self.invitation = invitation
+        self.token = token
+        self.shareUrl = shareUrl
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        invitation = try container.decode(APIClubInvitation.self, forKey: .invitation)
+        token = try container.decode(String.self, forKey: .token)
+        // `decode(URL?.self, forKey:)` distinguishes the required nullable key from
+        // an omitted key: `null` is the supported fallback, while a malformed envelope
+        // remains a decoding error instead of silently becoming a token-only invite.
+        shareUrl = try container.decode(URL?.self, forKey: .shareUrl)
+    }
+}
+
+/// The only two values the share sheet may receive. A missing backend URL is a
+/// token fallback, never an URL reconstructed from the API transport origin.
+enum ClubInviteSharePayload: Equatable, Sendable {
+    case url(URL)
+    case token(String)
+
+    init(invitation: APIIssuedClubInvitation) {
+        if let shareURL = invitation.shareUrl {
+            self = .url(shareURL)
+        } else {
+            self = .token(invitation.token)
+        }
+    }
+}
+
+/// Reserves invitation issuance synchronously on the main actor. The view must not rely
+/// on a SwiftUI `@State` write that lands after a second tap has already scheduled another
+/// Task: one reservation owns one mutation ID and one request for the whole intent.
+@MainActor
+@Observable
+final class InvitationIssueCoordinator {
+    private(set) var isCreating = false
+    private(set) var clientMutationID: String?
+
+    var canDismiss: Bool { !isCreating }
+
+    @discardableResult
+    func reserve() -> String? {
+        guard !isCreating else { return nil }
+        let mutationID = clientMutationID ?? UUID().uuidString
+        clientMutationID = mutationID
+        isCreating = true
+        return mutationID
+    }
+
+    /// Runs the operation reserved by the synchronous tap. A response-less transport
+    /// failure releases the spinner but keeps the ID for an explicit replay. A
+    /// CancellationError releases the busy state after the awaited operation has
+    /// actually returned. The same mutation ID remains attached to the intent so a
+    /// response-less or canceled attempt can be explicitly replayed without inventing
+    /// a second server mutation.
+    func execute<Value>(
+        _ operation: @escaping (String) async throws -> Value
+    ) async throws -> Value {
+        guard isCreating, let mutationID = clientMutationID else {
+            throw CancellationError()
+        }
+
+        do {
+            let value = try await operation(mutationID)
+            isCreating = false
+            clientMutationID = nil
+            return value
+        } catch is CancellationError {
+            isCreating = false
+            throw CancellationError()
+        } catch let error as APIClientError {
+            isCreating = false
+            if case APIClientError.transport = error {
+                // The server may have committed the issue without a response. Keep the
+                // same ID so the next explicit tap can safely replay it.
+            } else {
+                clientMutationID = nil
+            }
+            throw error
+        } catch {
+            isCreating = false
+            clientMutationID = nil
+            throw error
+        }
+    }
 }
 
 private struct ClubUpdateRequest: Encodable {
@@ -308,18 +816,49 @@ private struct ClubUpdateRequest: Encodable {
 @MainActor
 final class ClubService {
     private let client: APIClient
-    /// Keyed by club id. Written by `listClubSummaries`, read by the detail screen.
+    /// Invitation list/revoke transport lives in the contract adapter so this feature
+    /// cannot accidentally drift from the pinned OpenAPI response shape. ClubService
+    /// still owns capability gates, duplicate-command suppression, and snapshot state.
+    let contractService: ClubContractService
+    /// Keyed by club id. A list request returns snapshots to `LibraryStore`; only that
+    /// store may publish them after its generation fence accepts the response.
     private var snapshots: [String: ClubSnapshot] = [:]
+    /// A confirmed ClubBook response is stronger than any collection load that
+    /// started before it. Keep the returned row as an overlay until a post-mutation
+    /// authoritative list agrees, so an older load cannot revert archive state.
+    private var clubBookOverlays: [String: APIClubBook] = [:]
+    /// A confirmed delete tombstones the row until a newer list confirms absence.
+    /// This prevents an older list response from re-inserting a deleted ClubBook.
+    private var clubBookTombstones: Set<String> = []
+    /// Monotonic per-club mutation epochs let a collection response identify whether
+    /// it began before or after the mutation that installed an overlay/tombstone.
+    private var clubBookMutationEpochs: [String: UInt64] = [:]
+    /// Every collection load gets its own generation, even when two loads begin in
+    /// the same mutation epoch. Only the newest started generation may publish.
+    private var clubBookLoadGenerations: [String: UInt64] = [:]
+    private var clubBookOverlayEpochs: [String: UInt64] = [:]
+    private var clubBookTombstoneEpochs: [String: UInt64] = [:]
+    /// A detail request can outlive a leave/delete mutation. Keep its result from
+    /// repopulating the cache after the mutation invalidated this club. An explicit
+    /// invitation acceptance calls `allowSnapshot` before publishing the rejoin.
+    private var invalidatedSnapshotIDs: Set<String> = []
     /// Commands in flight, and commands that have just landed, keyed by what they do to
     /// what. See `command(_:_:)`.
     private var inFlight: Set<String> = []
     private var settled: [String: Date] = [:]
+    /// Invitation acceptance is the one mutation whose view can be replaced by an
+    /// incoming link while a request is unresolved. Keep a service-wide gate as a
+    /// second line of defence so the manual token form and the received-link sheet
+    /// cannot create two accept POSTs on the same session.
+    private(set) var activeAccepts = 0
+    private(set) var maxConcurrentAccepts = 0
     /// Long enough to cover a double tap and a refresh landing under the thumb, short
     /// enough that a reader who genuinely meant it twice is not told no.
     private static let commandCooldown: TimeInterval = 1.2
 
     init(client: APIClient) {
         self.client = client
+        self.contractService = ClubContractService(client: client)
     }
 
     /// Every mutation runs through here.
@@ -332,7 +871,7 @@ final class ClubService {
     /// Dropped throws `CancellationError`, which every club call site already swallows in
     /// silence. That is deliberate: a repeat the app chose not to send is not a failure
     /// and must not raise a notice, and it must not fire a success toast either.
-    private func command<Value>(
+    func command<Value>(
         _ key: String,
         _ work: () async throws -> Value
     ) async throws -> Value {
@@ -347,18 +886,28 @@ final class ClubService {
             let now = Date()
             // A cooldown, not a history: anything past it is dropped on the way through.
             settled = settled.filter { now.timeIntervalSince($0.value) < Self.commandCooldown }
-            settled[key] = now
         }
 
+        let value = try await work()
+        settled[key] = Date()
+        return value
+    }
+
+    private func acceptCommand<Value>(_ work: () async throws -> Value) async throws -> Value {
+        guard activeAccepts == 0 else { throw CancellationError() }
+        activeAccepts = 1
+        maxConcurrentAccepts = max(maxConcurrentAccepts, activeAccepts)
+        defer { activeAccepts = 0 }
         return try await work()
     }
 
     func listClubs() async throws -> [APIClub] {
-        try await client.get(
+        let responses = try await client.get(
             path: "v1/clubs",
-            response: [APIClub].self,
+            response: [APIClubSuccessResponse].self,
             authenticated: true
         ).value
+        return responses.map { $0.asAPIClub() }
     }
 
     /// The list endpoint identifies the clubs but carries neither the member count nor the
@@ -367,7 +916,7 @@ final class ClubService {
     /// requests did not start until the first club's had landed — 1 + 3N requests spread over
     /// N sequential round trips, on the critical path of the first screen after sign-in.
     /// One round trip now, whatever N is.
-    func listClubSummaries() async throws -> [ClubSummary] {
+    func fetchClubSummaries() async throws -> ClubSummaryFetch {
         let clubs = try await listClubs()
 
         let fetched = await withTaskGroup(of: ClubSnapshot.self) { group in
@@ -383,23 +932,42 @@ final class ClubService {
             return collected
         }
 
-        snapshots = fetched
-        return clubs.compactMap { fetched[$0.id]?.summary }
+        return ClubSummaryFetch(
+            summaries: clubs.compactMap { fetched[$0.id]?.summary },
+            snapshots: fetched
+        )
+    }
+
+    /// Compatibility wrapper for callers that only need the list projection. It is
+    /// intentionally cache-free: a caller that is not holding the LibraryStore
+    /// generation cannot publish stale detail snapshots.
+    func listClubSummaries() async throws -> [ClubSummary] {
+        let result = try await fetchClubSummaries()
+        return result.summaries
     }
 
     /// Everything one club's detail screen shows, in one concurrent fetch.
     private func snapshot(of club: APIClub) async -> ClubSnapshot {
+        let loadEpoch = clubBookMutationEpochs[club.id] ?? 0
+        let loadGeneration = beginClubBookCollectionLoad(for: club.id)
         async let membershipRequest = memberships(clubID: club.id)
-        async let booksRequest = books(clubID: club.id)
+        async let booksRequest = clubBooksResult(
+            clubID: club.id,
+            loadGeneration: loadGeneration
+        )
         async let readingsRequest = readings(clubID: club.id)
 
         let membershipResult = try? await membershipRequest
+        let booksResult = try? await booksRequest
 
         return ClubSnapshot(
             club: club,
             memberships: membershipResult?.memberships ?? [],
             membershipPolicy: membershipResult?.policy,
-            books: (try? await booksRequest) ?? [],
+            clubBookPolicy: booksResult?.policy,
+            clubBookLoadEpoch: loadEpoch,
+            clubBookLoadGeneration: loadGeneration,
+            books: booksResult?.clubBooks ?? [],
             readings: (try? await readingsRequest) ?? []
         )
     }
@@ -408,13 +976,361 @@ final class ClubService {
     /// behind it, rather than opening on a skeleton over data the app is holding already.
     func snapshot(for clubID: String) -> ClubSnapshot? { snapshots[clubID] }
 
-    func store(_ snapshot: ClubSnapshot) { snapshots[snapshot.club.id] = snapshot }
+    /// Fetches one coherent Club projection for a detail surface or a mutation
+    /// reconciliation. Unlike the list fan-out, any failed request is surfaced so a
+    /// caller cannot mistake a partial snapshot for authoritative state.
+    func fetchSnapshot(for clubID: String) async throws -> ClubSnapshot {
+        let loadEpoch = clubBookMutationEpochs[clubID] ?? 0
+        let loadGeneration = beginClubBookCollectionLoad(for: clubID)
+        async let clubRequest = club(id: clubID)
+        async let membershipRequest = memberships(clubID: clubID)
+        async let booksRequest = clubBooksResult(
+            clubID: clubID,
+            loadGeneration: loadGeneration
+        )
+        async let readingsRequest = readings(clubID: clubID)
 
-    func forgetSnapshot(for clubID: String) { snapshots[clubID] = nil }
+        let membershipResult = try await membershipRequest
+        let booksResult = try await booksRequest
+        return ClubSnapshot(
+            club: try await clubRequest,
+            memberships: membershipResult.memberships,
+            membershipPolicy: membershipResult.policy,
+            clubBookPolicy: booksResult.policy,
+            clubBookLoadEpoch: loadEpoch,
+            clubBookLoadGeneration: loadGeneration,
+            books: booksResult.clubBooks,
+            readings: try await readingsRequest
+        )
+    }
+
+    func clubBookLoadEpoch(for clubID: String) -> UInt64 {
+        clubBookMutationEpochs[clubID] ?? 0
+    }
+
+    func clubBookLoadGeneration(for clubID: String) -> UInt64 {
+        clubBookLoadGenerations[clubID] ?? 0
+    }
+
+    /// Marks the instant a ClubBook collection load begins. The caller passes this
+    /// token through to the eventual snapshot so completion order cannot determine
+    /// which concurrent response is published.
+    @discardableResult
+    func beginClubBookCollectionLoad(for clubID: String) -> UInt64 {
+        let next = (clubBookLoadGenerations[clubID] ?? 0) &+ 1
+        clubBookLoadGenerations[clubID] = next
+        return next
+    }
+
+    private func acceptsClubBookLoad(_ snapshot: ClubSnapshot) -> Bool {
+        guard let generation = snapshot.clubBookLoadGeneration,
+              let latestGeneration = clubBookLoadGenerations[snapshot.club.id] else {
+            return true
+        }
+        return generation >= latestGeneration
+    }
+
+    @discardableResult
+    func store(_ snapshot: ClubSnapshot) -> ClubSnapshot {
+        guard acceptsClubBookLoad(snapshot),
+              !invalidatedSnapshotIDs.contains(snapshot.club.id) else {
+            return snapshots[snapshot.club.id] ?? snapshot
+        }
+
+        reconcilePostMutationCollection(snapshot)
+        let reconciled = applyingClubBookOverlays(to: snapshot)
+        snapshots[snapshot.club.id] = reconciled
+        return reconciled
+    }
+
+    /// Stores a list response while allowing a caller that just completed a
+    /// mutation to retire the matching overlay/tombstone when the server agrees.
+    /// A response that still contains the old row remains fenced by the overlay.
+    @discardableResult
+    func storeAuthoritative(
+        _ snapshot: ClubSnapshot,
+        reconciledClubBookID: String? = nil,
+        deletedClubBookID: String? = nil
+    ) -> ClubSnapshot {
+        guard acceptsClubBookLoad(snapshot),
+              !invalidatedSnapshotIDs.contains(snapshot.club.id) else {
+            return snapshots[snapshot.club.id] ?? snapshot
+        }
+
+        if let reconciledClubBookID,
+           snapshot.books.contains(where: { $0.id == reconciledClubBookID }) {
+            let key = bookKey(snapshot.club.id, reconciledClubBookID)
+            clubBookOverlays.removeValue(forKey: key)
+            clubBookOverlayEpochs.removeValue(forKey: key)
+        }
+
+        if let deletedClubBookID,
+           clubBookTombstones.contains(bookKey(snapshot.club.id, deletedClubBookID)),
+           !snapshot.books.contains(where: { $0.id == deletedClubBookID }) {
+            let key = bookKey(snapshot.club.id, deletedClubBookID)
+            clubBookTombstones.remove(key)
+            clubBookTombstoneEpochs.removeValue(forKey: key)
+            clubBookOverlays.removeValue(forKey: key)
+            clubBookOverlayEpochs.removeValue(forKey: key)
+        }
+
+        return store(snapshot)
+    }
+
+    /// Installs the exact object returned by archive/unarchive and records the
+    /// overlay before any follow-up refresh begins.
+    @discardableResult
+    func adoptReturnedClubBook(_ returned: APIClubBook, clubID: String) -> ClubSnapshot? {
+        guard returned.clubId == clubID,
+              let current = snapshots[clubID],
+              let replaced = current.replacingClubBook(returned, matching: returned.id) else {
+            return nil
+        }
+
+        let key = bookKey(clubID, returned.id)
+        clubBookTombstones.remove(key)
+        clubBookTombstoneEpochs.removeValue(forKey: key)
+        clubBookOverlays[key] = returned
+        clubBookOverlayEpochs[key] = advanceClubBookMutationEpoch(for: clubID)
+        snapshots[clubID] = replaced
+        return replaced
+    }
+
+    /// Marks a ClubBook deleted only after the transport has accepted its 204.
+    /// The tombstone remains until a newer collection response confirms absence.
+    @discardableResult
+    func adoptDeletedClubBook(clubID: String, clubBookID: String) -> ClubSnapshot? {
+        let mutationEpoch = advanceClubBookMutationEpoch(for: clubID)
+        let key = bookKey(clubID, clubBookID)
+        guard let current = snapshots[clubID] else {
+            clubBookTombstones.insert(key)
+            clubBookTombstoneEpochs[key] = mutationEpoch
+            return nil
+        }
+
+        clubBookOverlays.removeValue(forKey: key)
+        clubBookOverlayEpochs.removeValue(forKey: key)
+        clubBookTombstones.insert(key)
+        clubBookTombstoneEpochs[key] = mutationEpoch
+        let removed = current.removingClubBook(id: clubBookID)
+        snapshots[clubID] = removed
+        return removed
+    }
+
+    private func bookKey(_ clubID: String, _ clubBookID: String) -> String {
+        "\(clubID):\(clubBookID)"
+    }
+
+    private func advanceClubBookMutationEpoch(for clubID: String) -> UInt64 {
+        let next = (clubBookMutationEpochs[clubID] ?? 0) &+ 1
+        clubBookMutationEpochs[clubID] = next
+        return next
+    }
+
+    /// A request carrying an epoch from before a mutation is fenced by the
+    /// overlay/tombstone. A request carrying the current epoch started after the
+    /// mutation and is allowed to reconcile it, including an external opposite state.
+    private func reconcilePostMutationCollection(_ snapshot: ClubSnapshot) {
+        guard let requestEpoch = snapshot.clubBookLoadEpoch else { return }
+        let clubID = snapshot.club.id
+        let prefix = "\(clubID):"
+
+        let overlayKeys = clubBookOverlayEpochs.keys.filter { $0.hasPrefix(prefix) }
+        for key in overlayKeys {
+            guard let overlayEpoch = clubBookOverlayEpochs[key],
+                  overlayEpoch <= requestEpoch,
+                  let bookID = key.split(separator: ":", maxSplits: 1).last,
+                  snapshot.books.contains(where: { $0.id == String(bookID) }) else { continue }
+            clubBookOverlays.removeValue(forKey: key)
+            clubBookOverlayEpochs.removeValue(forKey: key)
+        }
+
+        let tombstoneKeys = clubBookTombstoneEpochs.keys.filter { $0.hasPrefix(prefix) }
+        for key in tombstoneKeys {
+            guard let tombstoneEpoch = clubBookTombstoneEpochs[key],
+                  tombstoneEpoch <= requestEpoch,
+                  let bookID = key.split(separator: ":", maxSplits: 1).last,
+                  !snapshot.books.contains(where: { $0.id == String(bookID) }) else { continue }
+            clubBookTombstones.remove(key)
+            clubBookTombstoneEpochs.removeValue(forKey: key)
+        }
+    }
+
+    private func applyingClubBookOverlays(to snapshot: ClubSnapshot) -> ClubSnapshot {
+        var books = snapshot.books.filter {
+            !clubBookTombstones.contains(bookKey(snapshot.club.id, $0.id))
+        }
+
+        for (key, overlay) in clubBookOverlays {
+            let parts = key.split(separator: ":", maxSplits: 1).map(String.init)
+            guard parts.first == snapshot.club.id,
+                  let index = books.firstIndex(where: { $0.id == overlay.id }) else { continue }
+            books[index] = overlay
+        }
+
+        return ClubSnapshot(
+            club: snapshot.club,
+            memberships: snapshot.memberships,
+            membershipPolicy: snapshot.membershipPolicy,
+            clubBookPolicy: snapshot.clubBookPolicy,
+            clubBookLoadEpoch: snapshot.clubBookLoadEpoch,
+            clubBookLoadGeneration: snapshot.clubBookLoadGeneration,
+            books: books,
+            readings: snapshot.readings
+        )
+    }
+
+    /// Publishes an authoritative Club mutation without discarding the detail data that
+    /// is still visible while memberships, ClubBooks, and ClubReadings refresh.
+    func applyUpdatedClub(_ club: APIClub) {
+        let existing = snapshots[club.id]
+        store(
+            ClubSnapshot(
+                club: club,
+                memberships: existing?.memberships ?? [],
+                membershipPolicy: existing?.membershipPolicy,
+                clubBookPolicy: existing?.clubBookPolicy,
+                clubBookLoadEpoch: existing?.clubBookLoadEpoch,
+                clubBookLoadGeneration: existing?.clubBookLoadGeneration,
+                books: existing?.books ?? [],
+                readings: existing?.readings ?? []
+            )
+        )
+    }
+
+    /// Publishes a list's detail cache only after `LibraryStore` has accepted the same
+    /// request generation. Invalidated clubs stay absent even if an old response lands.
+    func storeSnapshots(_ snapshots: [String: ClubSnapshot]) {
+        for snapshot in snapshots.values {
+            store(snapshot)
+        }
+    }
+
+    func forgetSnapshot(for clubID: String) {
+        snapshots[clubID] = nil
+        invalidatedSnapshotIDs.insert(clubID)
+        let prefix = "\(clubID):"
+        clubBookOverlays = clubBookOverlays.filter { !$0.key.hasPrefix(prefix) }
+        clubBookTombstones = clubBookTombstones.filter { !$0.hasPrefix(prefix) }
+        clubBookOverlayEpochs = clubBookOverlayEpochs.filter { !$0.key.hasPrefix(prefix) }
+        clubBookTombstoneEpochs = clubBookTombstoneEpochs.filter { !$0.key.hasPrefix(prefix) }
+        clubBookMutationEpochs[clubID] = nil
+        clubBookLoadGenerations[clubID] = nil
+    }
+
+    /// A successful, explicit invitation acceptance is the only operation allowed to
+    /// make a removed club eligible for the cache again.
+    func allowSnapshot(for clubID: String) {
+        invalidatedSnapshotIDs.remove(clubID)
+    }
+
+    /// Lifecycle mutations retain their caller-owned id all the way to the contract
+    /// adapter. Close and reopen deliberately use separate command keys so a stale
+    /// close cannot suppress a later, explicit reopen intent.
+    func closeClub(id: String, mutationID: String) async throws -> APIClub {
+        try await command("closeClub:\(id)") {
+            try await self.contractService.closeClub(
+                clubID: id,
+                clientMutationId: mutationID
+            )
+        }
+    }
+
+    func reopenClub(id: String, mutationID: String) async throws -> APIClub {
+        try await command("reopenClub:\(id)") {
+            try await self.contractService.reopenClub(
+                clubID: id,
+                clientMutationId: mutationID
+            )
+        }
+    }
+
+    /// Label-compatible aliases for callers that use the transport vocabulary. The
+    /// public lifecycle seam remains `id`/`mutationID`, while older feature seams can
+    /// migrate without generating a second mutation key or UUID.
+    func closeClub(clubID: String, clientMutationId: String) async throws -> APIClub {
+        try await closeClub(id: clubID, mutationID: clientMutationId)
+    }
+
+    func reopenClub(clubID: String, clientMutationId: String) async throws -> APIClub {
+        try await reopenClub(id: clubID, mutationID: clientMutationId)
+    }
+
+    /// Permanent departure is keyed only by Club ID. The caller owns the mutation ID
+    /// so a connectivity retry can replay the exact same intent; `command` suppresses
+    /// duplicate taps while the request is active without manufacturing a replacement
+    /// UUID.
+    func leaveClub(id: String, mutationID: String) async throws {
+        try await command("leaveClub:\(id)") {
+            try await self.contractService.leaveClub(
+                clubID: id,
+                clientMutationId: mutationID
+            )
+        }
+    }
+
+    /// Operation-ID-shaped spelling retained for transport-facing callers.
+    func leaveClub(clubID: String, clientMutationId: String) async throws {
+        try await leaveClub(id: clubID, mutationID: clientMutationId)
+    }
+
+    /// Ownership preview is read-only evidence at one point in time. It must not
+    /// share the mutation cooldown: selecting a different candidate needs an
+    /// independent request even when another preview just completed.
+    func previewOwnershipTransfer(
+        clubID: String,
+        candidateMembershipID: String
+    ) async throws -> OwnershipTransferPreview {
+        try await contractService.previewOwnershipTransfer(
+            clubID: clubID,
+            candidateMembershipID: candidateMembershipID
+        )
+    }
+
+    /// The caller owns the mutation ID so an ambiguous connectivity retry can
+    /// replay the same intent. Duplicate suppression is scoped to Club/candidate,
+    /// while a different candidate remains a distinct command.
+    func transferOwnership(
+        clubID: String,
+        candidateMembershipID: String,
+        mutationID: String
+    ) async throws -> OwnershipTransferResult {
+        try await command("ownershipTransfer:\(clubID):\(candidateMembershipID)") {
+            try await self.contractService.transferOwnership(
+                clubID: clubID,
+                candidateMembershipID: candidateMembershipID,
+                mutationID: mutationID
+            )
+        }
+    }
+
+    /// Operation-ID aliases for feature callers that still use the contract's
+    /// `previewClubOwnershipTransfer` / `transferClubOwnership` naming.
+    func previewClubOwnershipTransfer(
+        clubID: String,
+        candidateMembershipID: String
+    ) async throws -> OwnershipTransferPreview {
+        try await previewOwnershipTransfer(
+            clubID: clubID,
+            candidateMembershipID: candidateMembershipID
+        )
+    }
+
+    func transferClubOwnership(
+        clubID: String,
+        candidateMembershipID: String,
+        clientMutationId: String
+    ) async throws -> OwnershipTransferResult {
+        try await transferOwnership(
+            clubID: clubID,
+            candidateMembershipID: candidateMembershipID,
+            mutationID: clientMutationId
+        )
+    }
 
     func createClub(name: String, description: String?, image: String? = nil) async throws -> APIClub {
         try await command("createClub:\(name)") {
-            try await client.post(
+            let response = try await client.post(
                 path: "v1/clubs",
                 body: ClubMutationRequest(
                     name: name,
@@ -422,9 +1338,10 @@ final class ClubService {
                     image: image,
                     clientMutationId: UUID().uuidString
                 ),
-                response: APIClub.self,
+                response: APICreateClubResponse.self,
                 authenticated: true
-            ).value
+            )
+            return response.value.asAPIClub()
         }
     }
 
@@ -447,18 +1364,18 @@ final class ClubService {
                     importedReadingPointPolicy: importedReadingPointPolicy,
                     clientMutationId: UUID().uuidString
                 ),
-                response: APIClub.self,
+                response: APIClubSuccessResponse.self,
                 authenticated: true
-            ).value
+            ).value.asAPIClub()
         }
     }
 
     func club(id: String) async throws -> APIClub {
         try await client.get(
             path: "v1/clubs/\(id)",
-            response: APIClub.self,
+            response: APIClubSuccessResponse.self,
             authenticated: true
-        ).value
+        ).value.asAPIClub()
     }
 
     func memberships(clubID: String) async throws -> ClubMembershipsResult {
@@ -474,12 +1391,34 @@ final class ClubService {
         )
     }
 
-    func books(clubID: String) async throws -> [APIClubBook] {
-        try await client.get(
+    func clubBooksResult(
+        clubID: String,
+        loadGeneration: UInt64? = nil
+    ) async throws -> ClubBooksResult {
+        if loadGeneration == nil {
+            _ = beginClubBookCollectionLoad(for: clubID)
+        }
+        let response = try await client.get(
             path: "v1/clubs/\(clubID)/club-books",
             response: APIClubBooksResponse.self,
             authenticated: true
-        ).value.clubBooks
+        ).value
+
+        return ClubBooksResult(
+            clubBooks: response.clubBooks,
+            policy: response.policy
+        )
+    }
+
+    /// Compatibility projection for existing callers that only render rows.
+    func books(clubID: String) async throws -> [APIClubBook] {
+        let result = try await clubBooksResult(clubID: clubID)
+        return result.clubBooks
+    }
+
+    /// Operation-shaped compatibility alias for callers that only render rows.
+    func listClubBooks(clubID: String) async throws -> [APIClubBook] {
+        try await books(clubID: clubID)
     }
 
     /// What the rest of the club said about one of its books.
@@ -509,28 +1448,69 @@ final class ClubService {
         }
     }
 
-    func createInvitation(clubID: String) async throws -> APIClubInvitation {
-        try await command("createInvitation:\(clubID)") {
-            try await client.post(
+    func createInvitation(
+        clubID: String,
+        clientMutationID: String? = nil
+    ) async throws -> APIIssuedClubInvitation {
+        let mutationID = clientMutationID ?? UUID().uuidString
+        return try await command("createInvitation:\(clubID):\(mutationID)") {
+            let response = try await client.post(
                 path: "v1/clubs/\(clubID)/invitations",
-                body: ClubInvitationRequest(clientMutationId: UUID().uuidString),
-                response: APIClubInvitation.self,
+                body: ClubInvitationRequest(clientMutationId: mutationID),
+                response: APIIssuedClubInvitation.self,
                 authenticated: true
-            ).value
+            )
+            guard response.response.statusCode == 200 || response.response.statusCode == 201 else {
+                throw APIClientError.invalidResponse
+            }
+            return response.value
         }
     }
 
-    func acceptInvitation(token: String) async throws -> APIClubMembership {
-        let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !token.isEmpty else { throw ClubServiceError.emptyInvitationToken }
+    func listInvitations(clubID: String) async throws -> [APIClubInvitation] {
+        try await contractService.listClubInvitations(clubID: clubID)
+    }
 
-        return try await command("acceptInvitation") {
-            try await client.post(
-                path: "v1/club-invitations/\(token)/accept",
-                body: ClubCommandRequest(clientMutationId: UUID().uuidString),
-                response: APIClubMembership.self,
-                authenticated: true
-            ).value
+    /// One user intent owns one mutation ID. The command key is deliberately scoped to
+    /// both club and invitation, so two different clubs can revoke independently while
+    /// a second tap for the same row is suppressed until the first command settles.
+    func revokeInvitation(
+        clubID: String,
+        invitationID: String,
+        clientMutationID: String
+    ) async throws -> APIClubInvitation {
+        try await command("revokeInvitation:\(clubID):\(invitationID)") {
+            try await self.contractService.revokeClubInvitation(
+                clubID: clubID,
+                invitationID: invitationID,
+                clientMutationId: clientMutationID
+            )
+        }
+    }
+
+    func acceptInvitation(
+        token: String,
+        clientMutationID: String? = nil
+    ) async throws -> APIClub {
+        let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard InvitationTokenPolicy.isValid(token) else {
+            throw ClubServiceError.emptyInvitationToken
+        }
+
+        let mutationID = clientMutationID ?? UUID().uuidString
+        return try await acceptCommand {
+            try await command("acceptInvitation:\(mutationID)") {
+                let response = try await client.post(
+                    path: "v1/club-invitations/\(token)/accept",
+                    body: ClubCommandRequest(clientMutationId: mutationID),
+                    response: APIClubSuccessResponse.self,
+                    authenticated: true
+                )
+                guard response.response.statusCode == 200 || response.response.statusCode == 201 else {
+                    throw APIClientError.invalidResponse
+                }
+                return response.value.asAPIClub()
+            }
         }
     }
 
@@ -540,6 +1520,39 @@ final class ClubService {
             response: APIClubReadingsResponse.self,
             authenticated: true
         ).value.readings
+    }
+
+    /// Withdraws only the Club context. The caller owns the mutation ID so a
+    /// connectivity retry repeats the same intent. The command gate is scoped to
+    /// Club + reading, allowing unrelated Clubs/readings to proceed independently.
+    /// The cached target supplies the expected membership and ClubBook identities;
+    /// all three identities are checked before a response can reach a caller.
+    func withdrawReading(
+        clubID: String,
+        readingID: String,
+        mutationID: String
+    ) async throws -> APIClubReading {
+        try await command("withdrawClubReading:\(clubID):\(readingID)") {
+            guard let snapshot = self.snapshots[clubID],
+                  snapshot.club.id == clubID,
+                  let expected = snapshot.readings.first(where: { $0.id == readingID }),
+                  snapshot.viewerActiveReading(for: expected.clubBookId)?.id == readingID else {
+                throw ClubServiceError.withdrawalTargetUnavailable
+            }
+
+            let returned = try await self.contractService.withdrawClubReading(
+                clubID: clubID,
+                readingID: readingID,
+                clientMutationId: mutationID
+            )
+
+            guard returned.id == expected.id,
+                  returned.clubMembershipId == expected.clubMembershipId,
+                  returned.clubBookId == expected.clubBookId else {
+                throw ClubServiceError.withdrawalResponseMismatch
+            }
+            return returned
+        }
     }
 
     func deleteClub(id: String) async throws {
@@ -556,7 +1569,7 @@ final class ClubService {
         try await changeMembership(
             clubID: clubID,
             membershipID: membershipID,
-            action: "promote"
+            action: .promote
         )
     }
 
@@ -564,7 +1577,7 @@ final class ClubService {
         try await changeMembership(
             clubID: clubID,
             membershipID: membershipID,
-            action: "demote"
+            action: .demote
         )
     }
 
@@ -575,7 +1588,7 @@ final class ClubService {
         try await changeMembership(
             clubID: clubID,
             membershipID: membershipID,
-            action: "block"
+            action: .block
         )
     }
 
@@ -583,7 +1596,7 @@ final class ClubService {
         try await changeMembership(
             clubID: clubID,
             membershipID: membershipID,
-            action: "unblock"
+            action: .unblock
         )
     }
 
@@ -600,11 +1613,11 @@ final class ClubService {
     private func changeMembership(
         clubID: String,
         membershipID: String,
-        action: String
+        action: MembershipAction
     ) async throws -> APIClubMembership {
-        try await command("membership:\(action):\(clubID):\(membershipID)") {
+        try await command("membership:\(action.rawValue):\(clubID):\(membershipID)") {
             try await client.post(
-                path: "v1/clubs/\(clubID)/memberships/\(membershipID)/\(action)",
+                path: "v1/clubs/\(clubID)/memberships/\(membershipID)/\(action.rawValue)",
                 body: ClubCommandRequest(clientMutationId: UUID().uuidString),
                 response: APIClubMembership.self,
                 authenticated: true
@@ -664,10 +1677,26 @@ private struct ClubReadingRequest: Encodable {
 /// small reading room, with creation and invite-driven membership handled separately.
 struct ClubsView: View {
     let store: LibraryStore
+    let invitationCoordinator: AppLinkCoordinator
+    let onRequiresAuthentication: () -> Void
+    let onEntered: (String) -> Void
 
     @Environment(AppSettings.self) private var settings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isShowingEnterClub = false
     @State private var joinNotice: String?
+
+    init(
+        store: LibraryStore,
+        invitationCoordinator: AppLinkCoordinator,
+        onRequiresAuthentication: @escaping () -> Void = {},
+        onEntered: @escaping (String) -> Void = { _ in }
+    ) {
+        self.store = store
+        self.invitationCoordinator = invitationCoordinator
+        self.onRequiresAuthentication = onRequiresAuthentication
+        self.onEntered = onEntered
+    }
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
@@ -684,42 +1713,72 @@ struct ClubsView: View {
             }
 
             if let joinNotice {
-                BookclubNotice(text: joinNotice, isError: false)
+                BookclubNotice(text: joinNotice, tone: .info)
             }
 
-            if store.clubs.isEmpty && (store.isInitialLoad || store.isLoading) {
-                ClubsLoadingState(label: copy.clubsLoading)
-            } else if store.loadFailed && store.clubs.isEmpty {
-                BookclubEmptyState(
-                    title: copy.clubsLoadFailed,
-                    message: copy.clubLoadFailed,
-                    glyph: "wifi.exclamationmark",
-                    accent: .sunset
-                ) {
-                    Button(copy.clubRetry) { Task { await store.reload() } }
-                        .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
-                }
-            } else if store.clubs.isEmpty {
-                BookclubEmptyState(
-                    title: copy.noClubsTitle,
-                    message: copy.noClubsBody,
-                    glyph: "person.2",
-                    accent: .lagoon
-                ) { EmptyView() }
-            } else {
-                VStack(spacing: BookclubSpace.gutter) {
-                    ForEach(store.clubs) { club in
-                        NavigationLink(value: AppRoute.club(club.id)) {
-                            ClubRow(club: club, copy: copy)
-                        }
-                        .buttonStyle(.plain)
+            Group {
+                if store.clubs.isEmpty && (store.isInitialLoad || store.isLoading) {
+                    ClubsLoadingState(label: copy.clubsLoading)
+                        .transition(.opacity)
+                } else if store.loadFailed && store.clubs.isEmpty {
+                    BookclubEmptyState(
+                        title: copy.clubsLoadFailed,
+                        message: copy.clubLoadFailed,
+                        glyph: "wifi.exclamationmark",
+                        accent: .sunset
+                    ) {
+                        Button(copy.clubRetry) { Task { await store.reload() } }
+                            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
                     }
+                    .transition(.opacity)
+                } else if store.clubs.isEmpty {
+                    BookclubEmptyState(
+                        title: copy.noClubsTitle,
+                        message: copy.noClubsBody,
+                        glyph: "person.2",
+                        accent: .lagoon
+                    ) { EmptyView() }
+                    .transition(.opacity)
+                } else {
+                    VStack(spacing: BookclubSpace.gutter) {
+                        ForEach(store.clubs) { club in
+                            NavigationLink(value: AppRoute.club(club.id)) {
+                                ClubRow(club: club, copy: copy)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .transition(.opacity)
                 }
             }
+            .animation(reduceMotion ? nil : BookclubMotion.standard, value: store.isInitialLoad || store.isLoading)
+            .animation(reduceMotion ? nil : BookclubMotion.standard, value: store.loadFailed)
+            .animation(reduceMotion ? nil : BookclubMotion.standard, value: store.clubs.map(\.id))
         }
         .sheet(isPresented: $isShowingEnterClub) {
-            EnterClubView(store: store) {
+            EnterClubView(
+                store: store,
+                invitationCoordinator: invitationCoordinator,
+                onCancelled: {
+                    if let intentID = invitationCoordinator.pendingInvitationIntentID {
+                        _ = invitationCoordinator.handleInvitationSheetDismiss(
+                            expectedIntentID: intentID
+                        )
+                    }
+                    invitationCoordinator.endManualPresentation()
+                },
+                onRequiresAuthentication: {
+                    invitationCoordinator.releaseManualPresentationForAuthentication()
+                    onRequiresAuthentication()
+                }
+            ) { clubID in
+                invitationCoordinator.endManualPresentation()
                 joinNotice = copy.clubEnteredNotice
+                onEntered(clubID)
+            }
+            .onAppear { invitationCoordinator.beginManualPresentation() }
+            .onDisappear {
+                invitationCoordinator.endManualPresentation()
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -758,16 +1817,40 @@ struct ClubsView: View {
     }
 }
 
-private struct EnterClubView: View {
+struct EnterClubView: View {
     let store: LibraryStore
-    let onEntered: () -> Void
+    let initialToken: String
+    let expectedIntentID: UUID?
+    let invitationCoordinator: AppLinkCoordinator
+    let onCancelled: () -> Void
+    let onRequiresAuthentication: () -> Void
+    let onEntered: (String) -> Void
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
     @FocusState private var tokenIsFocused: Bool
     @State private var token = ""
-    @State private var isEntering = false
     @State private var errorMessage: String?
+    @State private var manualIntentID: UUID?
+
+    init(
+        store: LibraryStore,
+        initialToken: String = "",
+        expectedIntentID: UUID? = nil,
+        invitationCoordinator: AppLinkCoordinator,
+        onCancelled: @escaping () -> Void = {},
+        onRequiresAuthentication: @escaping () -> Void = {},
+        onEntered: @escaping (String) -> Void
+    ) {
+        self.store = store
+        self.initialToken = initialToken
+        self.expectedIntentID = expectedIntentID
+        self.invitationCoordinator = invitationCoordinator
+        self.onCancelled = onCancelled
+        self.onRequiresAuthentication = onRequiresAuthentication
+        self.onEntered = onEntered
+        _token = State(initialValue: initialToken)
+    }
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
@@ -777,8 +1860,51 @@ private struct EnterClubView: View {
         token.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    private var coordinatorIntentID: UUID? {
+        expectedIntentID ?? manualIntentID
+    }
+
+    private var isRequestInFlight: Bool {
+        invitationCoordinator.isAccepting
+    }
+
     private var canEnter: Bool {
-        !trimmedToken.isEmpty && !isEntering
+        guard !isRequestInFlight else { return false }
+        guard InvitationTokenPolicy.normalizedManualValue(trimmedToken) != nil else {
+            return false
+        }
+        if let coordinatorIntentID {
+            return invitationCoordinator.isCurrentIntent(coordinatorIntentID)
+                && invitationCoordinator.canAcceptCurrentInvitation
+        }
+        // A manual entry has not been adopted yet. Adoption and mutation-ID reservation
+        // happen synchronously in `enterClub()` before a request can start.
+        return invitationCoordinator.canAdoptManualInvitation && !trimmedToken.isEmpty
+    }
+
+    private var displayedErrorMessage: String? {
+        if !trimmedToken.isEmpty,
+           InvitationTokenPolicy.normalizedManualValue(trimmedToken) == nil,
+           coordinatorIntentID == nil {
+            return copy.clubEnterFailed(code: "INVALID_TOKEN")
+        }
+
+        if let coordinatorIntentID,
+           invitationCoordinator.isCurrentIntent(coordinatorIntentID) {
+            if let failure = invitationCoordinator.invitationFailure {
+                return invitationFailureMessage(failure, copy: copy)
+            }
+            if case .failed = invitationCoordinator.acceptanceState {
+                return copy.clubEnterFailed(code: nil, category: .unexpectedResponse)
+            }
+            if case .terminal = invitationCoordinator.acceptanceState {
+                return copy.clubEnterFailed(
+                    code: invitationCoordinator.invitationErrorCode,
+                    category: .unexpectedResponse
+                )
+            }
+        }
+        return errorMessage
     }
 
     var body: some View {
@@ -788,7 +1914,7 @@ private struct EnterClubView: View {
                     .bookclubText(.headlineLg)
                     .foregroundStyle(BookclubColor.onSurface)
 
-                Text(copy.clubEnterSubtitle)
+                Text(initialToken.isEmpty ? copy.clubEnterSubtitle : copy.clubInviteJoinBody)
                     .bookclubText(.bodyLg)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
                     .fixedSize(horizontal: false, vertical: true)
@@ -798,22 +1924,23 @@ private struct EnterClubView: View {
                     placeholder: copy.clubEnterTokenPlaceholder,
                     text: $token,
                     isFocused: tokenIsFocused,
-                    errorMessage: errorMessage,
+                    errorMessage: displayedErrorMessage,
                     keyboardType: .asciiCapable,
                     submitLabel: .go,
                     inputAutocapitalization: .never,
-                    onSubmit: { Task { await enterClub() } }
+                    onSubmit: { enterClub() }
                 )
                 .focused($tokenIsFocused)
+                .disabled(coordinatorIntentID != nil)
 
                 Button {
-                    Task { await enterClub() }
+                    enterClub()
                 } label: {
                     ZStack {
-                        Text(copy.clubEnterAction)
-                            .opacity(isEntering ? 0 : 1)
+                        Text(initialToken.isEmpty ? copy.clubEnterAction : copy.clubInviteJoinAction)
+                            .opacity(isRequestInFlight ? 0 : 1)
 
-                        if isEntering {
+                        if isRequestInFlight {
                             ProgressView()
                                 .tint(BookclubColor.onPrimary)
                                 .accessibilityLabel(copy.clubEntering)
@@ -821,39 +1948,106 @@ private struct EnterClubView: View {
                     }
                 }
                 .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
+                .accessibilityLabel(
+                    isRequestInFlight
+                        ? copy.clubEntering
+                        : (initialToken.isEmpty ? copy.clubEnterAction : copy.clubInviteJoinAction)
+                )
                 .disabled(!canEnter)
             }
             .navigationTitle(copy.clubEnterTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(copy.cancelAction) { dismiss() }
+                    Button(copy.cancelAction) {
+                        guard !isRequestInFlight else { return }
+                        onCancelled()
+                        dismiss()
+                    }
                         .bookclubText(.labelBold)
                         .foregroundStyle(BookclubColor.primary)
+                        .disabled(isRequestInFlight)
                 }
             }
         }
         .onAppear { tokenIsFocused = true }
+        .interactiveDismissDisabled(
+            isRequestInFlight
+                || invitationCoordinator.acceptanceState == .awaitingAuthentication
+        )
+        .onChange(of: invitationCoordinator.pendingInvitationIntentID) { _, _ in
+            dismissIfManualIntentWasReplaced()
+        }
+        .onChange(of: invitationCoordinator.isAccepting) { _, _ in
+            dismissIfManualIntentWasReplaced()
+        }
+        .onDisappear {
+            if let intentID = coordinatorIntentID {
+                _ = invitationCoordinator.handleInvitationSheetDismiss(
+                    expectedIntentID: intentID
+                )
+            }
+        }
+        .bookclubSheet([.medium, .large])
     }
 
-    private func enterClub() async {
+    private func dismissIfManualIntentWasReplaced() {
+        guard expectedIntentID == nil else { return }
+
+        if let manualIntentID {
+            guard invitationCoordinator.pendingInvitationIntentID != manualIntentID else {
+                return
+            }
+        } else {
+            guard invitationCoordinator.pendingInvitationIntentID != nil else { return }
+        }
+
+        guard !invitationCoordinator.isAccepting else { return }
+        invitationCoordinator.endManualPresentation()
+        dismiss()
+    }
+
+    private func enterClub() {
+        guard InvitationTokenPolicy.normalizedManualValue(trimmedToken) != nil else {
+            errorMessage = copy.clubEnterFailed(code: "INVALID_TOKEN")
+            return
+        }
         guard canEnter else { return }
 
-        isEntering = true
         errorMessage = nil
-        defer { isEntering = false }
-
-        do {
-            _ = try await store.acceptClubInvitation(token: trimmedToken)
-            onEntered()
-            dismiss()
-        } catch is CancellationError {
-            // A repeated tap is intentionally ignored by ClubService.
-        } catch let error as APIClientError {
-            errorMessage = copy.clubEnterFailed(code: error.errorCode?.rawValue)
-        } catch {
-            errorMessage = copy.clubEnterFailed(code: nil)
+        let intentID: UUID
+        if let coordinatorIntentID {
+            intentID = coordinatorIntentID
+        } else {
+            // Adoption and mutation-ID reservation happen synchronously in the same
+            // main-actor turn as the button tap, before the coordinator can start a POST.
+            guard let adopted = invitationCoordinator.adoptManualInvitation(token: trimmedToken) else {
+                return
+            }
+            manualIntentID = adopted.id
+            intentID = adopted.id
         }
+
+        _ = invitationCoordinator.acceptCurrentInvitation(
+            expectedIntentID: intentID,
+            accept: { [store] token, mutationID in
+                try await store.acceptClubInvitation(
+                    token: token,
+                    clientMutationID: mutationID
+                )
+            },
+            reload: { [store] in
+                _ = await store.reloadClubs()
+            },
+            onRequiresAuthentication: onRequiresAuthentication,
+            onAccepted: { club in
+                onEntered(club.id)
+                dismiss()
+            },
+            upsertAcceptedClub: { [store] club in
+                store.upsertAcceptedClub(club)
+            }
+        )
     }
 }
 
@@ -886,7 +2080,7 @@ private struct ClubsLoadingState: View {
                 .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
             }
         }
-        .redacted(reason: .placeholder)
+        .bookclubSkeleton()
         .accessibilityLabel(label)
     }
 }
@@ -969,8 +2163,8 @@ struct CreateClubView: View {
     @State private var clubImageErrorMessage: String?
     @State private var isShowingAdvancedRules = false
     @State private var isShowingRulesInfo = false
-    @State private var importCountingPolicy: ClubImportCountingPolicy?
-    @State private var importedReadingPointPolicy: ClubImportedReadingPointPolicy?
+    @State private var importCountingPolicy = ClubImportCountingPolicy.afterImport
+    @State private var importedReadingPointPolicy = ClubImportedReadingPointPolicy.notEligible
     @State private var isSaving = false
     @State private var errorMessage: String?
 
@@ -1064,18 +2258,9 @@ struct CreateClubView: View {
             Button {
                 Task { await save() }
             } label: {
-                ZStack {
-                    Text(copy.clubCreateSubmit)
-                        .opacity(isSaving ? 0 : 1)
-
-                    if isSaving {
-                        ProgressView()
-                            .tint(BookclubColor.onPrimary)
-                            .accessibilityLabel(copy.clubCreateSubmit)
-                    }
-                }
+                Text(copy.clubCreateSubmit)
             }
-            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg, isEnabled: !isSaving))
+            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg, isLoading: isSaving))
             .disabled(isSaving)
         }
         .navigationTitle(copy.clubCreateTitle)
@@ -1141,11 +2326,10 @@ struct CreateClubView: View {
                         options: ClubImportCountingPolicy.allCases.map { policy in
                             PolicyOption(id: policy.rawValue, label: importCountingPolicyLabel(for: policy))
                         },
-                        selectedID: importCountingPolicy?.rawValue
+                        selectedID: importCountingPolicy.rawValue
                     ) { id in
-                        importCountingPolicy = ClubImportCountingPolicy(rawValue: id)
-                    } onDefault: {
-                        importCountingPolicy = nil
+                        guard let policy = ClubImportCountingPolicy(rawValue: id) else { return }
+                        importCountingPolicy = policy
                     }
 
                     policyPicker(
@@ -1157,11 +2341,10 @@ struct CreateClubView: View {
                                 label: importedReadingPointPolicyLabel(for: policy)
                             )
                         },
-                        selectedID: importedReadingPointPolicy?.rawValue
+                        selectedID: importedReadingPointPolicy.rawValue
                     ) { id in
-                        importedReadingPointPolicy = ClubImportedReadingPointPolicy(rawValue: id)
-                    } onDefault: {
-                        importedReadingPointPolicy = nil
+                        guard let policy = ClubImportedReadingPointPolicy(rawValue: id) else { return }
+                        importedReadingPointPolicy = policy
                     }
                 }
                 .padding(.top, BookclubSpace.stackMd)
@@ -1175,7 +2358,7 @@ struct CreateClubView: View {
     }
 
     private var importCountingPolicyLabel: String {
-        importCountingPolicy.map { importCountingPolicyLabel(for: $0) } ?? copy.clubRulesUseDefault
+        importCountingPolicyLabel(for: importCountingPolicy)
     }
 
     private func importCountingPolicyLabel(for policy: ClubImportCountingPolicy) -> String {
@@ -1187,8 +2370,7 @@ struct CreateClubView: View {
     }
 
     private var importedReadingPointPolicyLabel: String {
-        importedReadingPointPolicy.map { importedReadingPointPolicyLabel(for: $0) }
-            ?? copy.clubRulesUseDefault
+        importedReadingPointPolicyLabel(for: importedReadingPointPolicy)
     }
 
     private func importedReadingPointPolicyLabel(
@@ -1204,9 +2386,8 @@ struct CreateClubView: View {
         title: String,
         selectedLabel: String,
         options: [PolicyOption],
-        selectedID: String?,
-        onSelect: @escaping (String) -> Void,
-        onDefault: @escaping () -> Void
+        selectedID: String,
+        onSelect: @escaping (String) -> Void
     ) -> some View {
         VStack(alignment: .leading, spacing: BookclubSpace.s1) {
             HStack(spacing: BookclubSpace.stackSm) {
@@ -1224,12 +2405,6 @@ struct CreateClubView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: BookclubSpace.s1) {
-                    BookclubChip(
-                        label: copy.clubRulesUseDefault,
-                        isSelected: selectedID == nil,
-                        action: onDefault
-                    )
-
                     ForEach(options) { option in
                         BookclubChip(
                             label: option.label,
@@ -1260,8 +2435,10 @@ struct CreateClubView: View {
                 name: trimmedName,
                 description: description.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty,
                 image: clubImageReference,
-                importCountingPolicy: importCountingPolicy,
-                importedReadingPointPolicy: importedReadingPointPolicy
+                importCountingPolicy: importCountingPolicy == .afterImport ? nil : importCountingPolicy,
+                importedReadingPointPolicy: importedReadingPointPolicy == .notEligible
+                    ? nil
+                    : importedReadingPointPolicy
             )
             guard let summary else {
                 errorMessage = copy.clubCreateFailed
@@ -1466,6 +2643,7 @@ private struct ClubRulesInfoSheet: View {
                 }
             }
         }
+        .bookclubSheet([.medium, .large])
     }
 }
 
@@ -1528,6 +2706,7 @@ struct ClubDetailView: View {
     let store: LibraryStore
     let service: ClubService
     let bookSearchService: BookSearchService
+    let onDeparted: () -> Void
 
     @Environment(AppSettings.self) private var settings
     /// Held by the shell, so a toast outlives the sheet that earned it — and it is fired
@@ -1535,41 +2714,344 @@ struct ClubDetailView: View {
     /// toast layer sits underneath the presentation and never appears.
     @Environment(BookclubToastCenter.self) private var toasts
     @Environment(\.dismiss) private var dismiss
-    @State private var club: APIClub?
-    @State private var memberships: [APIClubMembership] = []
-    @State private var membershipPolicy: ClubMembershipPolicy?
-    @State private var books: [APIClubBook] = []
-    @State private var readings: [APIClubReading] = []
-    @State private var isLoading = false
-    @State private var errorMessage: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var projection: ClubDetailProjection
+    @State private var lifecycle: ClubLifecycleCoordinator
     @State private var isShowingBookPicker = false
     @State private var isShowingInvite = false
     @State private var isShowingSettings = false
+    @State private var isShowingClose = false
+    @State private var closeSheetPresentationPolicy = ClubCloseSheetPresentationPolicy()
+    @State private var hasAppeared = false
     @State private var readingSetupBook: APIClubBook?
     @State private var selectedMembership: APIClubMembership?
+    @State private var isShowingOwnershipTransfer = false
+    @State private var ownershipTransferCoordinator: ClubOwnershipTransferCoordinator?
+    @State private var leaveCoordinator: ClubLeaveCoordinator?
+    @State private var isShowingLeave = false
+    @State private var didExplicitlyCancelLeave = false
+
+    init(
+        clubID: String,
+        store: LibraryStore,
+        service: ClubService,
+        bookSearchService: BookSearchService,
+        onDeparted: @escaping () -> Void = {}
+    ) {
+        self.clubID = clubID
+        self.store = store
+        self.service = service
+        self.bookSearchService = bookSearchService
+        self.onDeparted = onDeparted
+
+        let initialProjection = ClubDetailProjection(snapshot: service.snapshot(for: clubID))
+        _projection = State(initialValue: initialProjection)
+        _lifecycle = State(
+            initialValue: ClubLifecycleCoordinator(
+                club: initialProjection.club,
+                close: { mutationID in
+                    try await service.closeClub(id: clubID, mutationID: mutationID)
+                },
+                reopen: { mutationID in
+                    try await service.reopenClub(id: clubID, mutationID: mutationID)
+                },
+                fetch: {
+                    try await service.club(id: clubID)
+                },
+                refreshProjection: {
+                    let clubBookLoadEpoch = service.clubBookLoadEpoch(for: clubID)
+                    let clubBookLoadGeneration = service.beginClubBookCollectionLoad(for: clubID)
+                    async let club = service.club(id: clubID)
+                    async let memberships = service.memberships(clubID: clubID)
+                    async let books = service.clubBooksResult(
+                        clubID: clubID,
+                        loadGeneration: clubBookLoadGeneration
+                    )
+                    async let readings = service.readings(clubID: clubID)
+
+                    let membershipResult = try await memberships
+                    let booksResult = try await books
+                    return ClubSnapshot(
+                        club: try await club,
+                        memberships: membershipResult.memberships,
+                        membershipPolicy: membershipResult.policy,
+                        clubBookPolicy: booksResult.policy,
+                        clubBookLoadEpoch: clubBookLoadEpoch,
+                        clubBookLoadGeneration: clubBookLoadGeneration,
+                        books: booksResult.clubBooks,
+                        readings: try await readings
+                    )
+                },
+                reloadLibrary: {
+                    guard await store.reload() else {
+                        throw ClubLifecycleCoordinatorError.libraryRefreshFailed
+                    }
+                },
+                installReturnedClub: { returned in
+                    initialProjection.applyReturnedClub(returned)
+                    store.applyUpdatedClub(returned)
+                },
+                installRefreshedSnapshot: { snapshot in
+                    let reconciled = service.store(snapshot)
+                    initialProjection.apply(reconciled)
+                },
+                forgetAndDismiss: {
+                    service.forgetSnapshot(for: clubID)
+                    store.removeClub(id: clubID)
+                },
+                announce: { event in
+                    initialProjection.recordLifecycleEvent(event)
+                },
+                returnedClubInstalled: { operation in
+                    initialProjection.recordLifecycleEvent(.returnedClubInstalled(operation))
+                }
+            )
+        )
+    }
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
     }
 
-    private var canManage: Bool {
-        ClubAccess.canManage(role: club?.viewerMembership?.role)
+    private var club: APIClub? {
+        projection.club
+    }
+
+    private var memberships: [APIClubMembership] {
+        projection.memberships
+    }
+
+    private var membershipPolicy: ClubMembershipPolicy? {
+        projection.membershipPolicy
+    }
+
+    private var books: [APIClubBook] {
+        projection.books
+    }
+
+    private var readings: [APIClubReading] {
+        projection.readings
+    }
+
+    private var errorMessage: String? {
+        guard club == nil else { return nil }
+        switch lifecycle.phase {
+        case .retryableFailure, .deterministicFailure, .accessChanged, .notFound:
+            return copy.clubLoadFailed
+        default:
+            return nil
+        }
+    }
+
+    private var surfaceCapabilities: ClubDetailSurfaceCapabilities {
+        ClubDetailSurfaceCapabilities.resolve(
+            club: club,
+            memberships: memberships,
+            isRefreshing: lifecycle.phase == .refreshing
+                || ownershipTransferCoordinator?.isRefreshing == true
+        )
+    }
+
+    private var ownershipTransferSnapshot: ClubSnapshot? {
+        guard let club else { return nil }
+        return ClubSnapshot(
+            club: club,
+            memberships: memberships,
+            membershipPolicy: membershipPolicy,
+            clubBookPolicy: projection.clubBookPolicy,
+            books: books,
+            readings: readings
+        )
+    }
+
+    /// Builds the ownership flow from the current projection. The coordinator owns
+    /// preview/commit intent, while this shell remains responsible for installing one
+    /// coherent snapshot into every local projection and for announcing success.
+    private func beginOwnershipTransfer() {
+        guard surfaceCapabilities.canTransferOwnership,
+              let snapshot = ownershipTransferSnapshot,
+              !isShowingOwnershipTransfer,
+              lifecycle.phase != .refreshing,
+              ownershipTransferCoordinator?.isRefreshing != true else {
+            return
+        }
+
+        let detailProjection = projection
+        let detailService = service
+        let detailStore = store
+        let detailLifecycle = lifecycle
+        let detailClubID = clubID
+        let detailToasts = toasts
+        let detailCopy = copy
+
+        ownershipTransferCoordinator = ClubOwnershipTransferCoordinator(
+            snapshot: snapshot,
+            preview: { clubID, candidateMembershipID in
+                try await detailService.previewOwnershipTransfer(
+                    clubID: clubID,
+                    candidateMembershipID: candidateMembershipID
+                )
+            },
+            commit: { clubID, candidateMembershipID, mutationID in
+                try await detailService.transferOwnership(
+                    clubID: clubID,
+                    candidateMembershipID: candidateMembershipID,
+                    mutationID: mutationID
+                )
+            },
+            fullRefresh: {
+                let clubBookLoadEpoch = detailService.clubBookLoadEpoch(for: detailClubID)
+                let clubBookLoadGeneration = detailService.beginClubBookCollectionLoad(for: detailClubID)
+                async let clubRequest = detailService.club(id: detailClubID)
+                async let membershipsRequest = detailService.memberships(clubID: detailClubID)
+                async let booksRequest = detailService.clubBooksResult(
+                    clubID: detailClubID,
+                    loadGeneration: clubBookLoadGeneration
+                )
+                async let readingsRequest = detailService.readings(clubID: detailClubID)
+
+                let membershipResult = try await membershipsRequest
+                let booksResult = try await booksRequest
+                return ClubSnapshot(
+                    club: try await clubRequest,
+                    memberships: membershipResult.memberships,
+                    membershipPolicy: membershipResult.policy,
+                    clubBookPolicy: booksResult.policy,
+                    clubBookLoadEpoch: clubBookLoadEpoch,
+                    clubBookLoadGeneration: clubBookLoadGeneration,
+                    books: booksResult.clubBooks,
+                    readings: try await readingsRequest
+                )
+            },
+            atomicInstall: { newSnapshot in
+                let reconciled = detailService.store(newSnapshot)
+                detailProjection.apply(reconciled)
+                detailStore.applyUpdatedClub(reconciled.club)
+                detailLifecycle.adopt(reconciled.club)
+            },
+            acceptedCommit: {},
+            dismissFlow: {},
+            announce: {
+                detailToasts.show(detailCopy.clubTransferSuccess)
+            }
+        )
+        isShowingOwnershipTransfer = true
+    }
+
+    private var canStartLeave: Bool {
+        guard let club else { return false }
+        let viewerMembership = memberships.first { $0.id == club.viewerMembership?.id }
+            ?? club.viewerMembership
+        return surfaceCapabilities.canLeaveClub && viewerMembership?.role != "owner"
+    }
+
+    /// Creates one departure coordinator for the current Club projection. The coordinator
+    /// owns the request ID and semantic retries; this view only wires cache/store,
+    /// navigation, and the shell toast center.
+    private func beginLeaveConfirmation() {
+        guard canStartLeave,
+              let currentClub = club,
+              leaveCoordinator == nil,
+              lifecycle.phase != .refreshing else {
+            return
+        }
+
+        let detailProjection = projection
+        let detailService = service
+        let detailStore = store
+        let detailLifecycle = lifecycle
+        let detailClubID = clubID
+        let detailToasts = toasts
+        let detailCopy = copy
+        let departureRouteCleanup = onDeparted
+        let detailDismiss = dismiss
+
+        let coordinator = ClubLeaveCoordinator(
+            club: currentClub,
+            memberships: memberships,
+            leave: { id, mutationID in
+                try await detailService.leaveClub(id: id, mutationID: mutationID)
+            },
+            clubList: {
+                try await detailService.listClubs()
+            },
+            fullRefresh: {
+                let clubBookLoadEpoch = detailService.clubBookLoadEpoch(for: detailClubID)
+                let clubBookLoadGeneration = detailService.beginClubBookCollectionLoad(for: detailClubID)
+                async let clubRequest = detailService.club(id: detailClubID)
+                async let membershipsRequest = detailService.memberships(clubID: detailClubID)
+                async let booksRequest = detailService.clubBooksResult(
+                    clubID: detailClubID,
+                    loadGeneration: clubBookLoadGeneration
+                )
+                async let readingsRequest = detailService.readings(clubID: detailClubID)
+
+                let membershipResult = try await membershipsRequest
+                let booksResult = try await booksRequest
+                return ClubSnapshot(
+                    club: try await clubRequest,
+                    memberships: membershipResult.memberships,
+                    membershipPolicy: membershipResult.policy,
+                    clubBookPolicy: booksResult.policy,
+                    clubBookLoadEpoch: clubBookLoadEpoch,
+                    clubBookLoadGeneration: clubBookLoadGeneration,
+                    books: booksResult.clubBooks,
+                    readings: try await readingsRequest
+                )
+            },
+            installSnapshot: { snapshot in
+                let reconciled = detailService.store(snapshot)
+                detailProjection.apply(reconciled)
+                detailStore.updateClubProjection(reconciled.club)
+                detailLifecycle.adopt(reconciled.club)
+            },
+            forgetSnapshot: {
+                detailService.forgetSnapshot(for: detailClubID)
+            },
+            removeClub: {
+                detailStore.removeClub(id: detailClubID)
+            },
+            clearClubPresentation: {
+                // Invalidate the route before dismissing it. This also drops any stale
+                // ClubBook/invitation route that SwiftUI queued behind the detail.
+                departureRouteCleanup()
+            },
+            dismissDetail: {
+                detailDismiss()
+            },
+            reloadClubs: {
+                await detailStore.reloadClubs()
+            },
+            routeOwnershipTransfer: {},
+            announce: { event in
+                switch event {
+                case .accepted:
+                    detailToasts.show(detailCopy.clubLeaveSuccess)
+                case .converged:
+                    detailToasts.show(detailCopy.clubLeaveConverged)
+                case .refreshFailed:
+                    detailToasts.show(detailCopy.clubLeaveRefreshFailed)
+                case .accessChanged, .ownershipTransferRequired, .failure:
+                    break
+                }
+            }
+        )
+
+        guard coordinator.requestConfirmation() else { return }
+        didExplicitlyCancelLeave = false
+        leaveCoordinator = coordinator
+        isShowingLeave = true
     }
 
     private var canViewReadingHistory: Bool {
         ClubAccess.canViewReadingHistory(role: club?.viewerMembership?.role)
     }
 
-    /// Capacity comes from the memberships policy, not from the visible roster alone:
-    /// blocked memberships still hold a seat, and missing policy data is not proof that a
-    /// new invite can be accepted.
-    private var hasAvailableMembershipSpace: Bool {
-        guard canManage,
-              let maxMemberships = membershipPolicy?.maxMembershipsPerClub,
-              let totalMemberships = membershipPolicy?.totalMemberships else {
-            return false
-        }
-        return totalMemberships < maxMemberships
+    /// Issuing an invitation does not reserve a membership seat. Both visible
+    /// issue entry points use this one capability; acceptance remains
+    /// server-authoritative for capacity and policy errors.
+    private var canIssueInvitation: Bool {
+        surfaceCapabilities.canInvite
     }
 
     private func decrementMembershipCapacity() {
@@ -1577,7 +3059,7 @@ struct ClubDetailView: View {
               let totalMemberships = policy.totalMemberships else {
             return
         }
-        membershipPolicy = ClubMembershipPolicy(
+        projection.membershipPolicy = ClubMembershipPolicy(
             maxMembershipsPerClub: policy.maxMembershipsPerClub,
             totalMemberships: max(0, totalMemberships - 1)
         )
@@ -1589,21 +3071,28 @@ struct ClubDetailView: View {
             bottomPadding: BookclubSpace.s1,
             showsPattern: false
         ) {
-            if club == nil && errorMessage == nil {
-                ClubDetailLoadingState(label: copy.clubLoading)
-            } else if let club {
-                detailContent(club)
-            } else if let errorMessage {
-                BookclubEmptyState(
-                    title: copy.clubLoadFailedTitle,
-                    message: errorMessage,
-                    glyph: "person.2",
-                    accent: .lagoon
-                ) {
-                    Button(copy.clubRetry) { Task { await load() } }
-                        .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
+            Group {
+                if club == nil && errorMessage == nil {
+                    ClubDetailLoadingState(label: copy.clubLoading)
+                        .transition(.opacity)
+                } else if let club {
+                    detailContent(club)
+                        .transition(.opacity)
+                } else if let errorMessage {
+                    BookclubEmptyState(
+                        title: copy.clubLoadFailedTitle,
+                        message: errorMessage,
+                        glyph: "person.2",
+                        accent: .lagoon
+                    ) {
+                        Button(copy.clubRetry) { Task { await lifecycle.refresh() } }
+                            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
+                    }
+                    .transition(.opacity)
                 }
             }
+            .animation(reduceMotion ? nil : BookclubMotion.standard, value: club?.id)
+            .animation(reduceMotion ? nil : BookclubMotion.standard, value: errorMessage)
         }
         // The club's name is the screen title and it is set in the content, at
         // `headline-lg`, where `foundations.md` puts a screen title. Repeating it in the
@@ -1612,14 +3101,14 @@ struct ClubDetailView: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { clubToolbar }
-        .task(id: clubID) { await load() }
-        .refreshable { await load() }
+        .task(id: clubID) { await lifecycle.refresh() }
+        .refreshable { await lifecycle.refresh() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             HStack(alignment: .bottom, spacing: BookclubSpace.stackSm) {
                 Spacer(minLength: 0)
 
                 VStack(alignment: .trailing, spacing: BookclubSpace.stackSm) {
-                    if hasAvailableMembershipSpace {
+                    if canIssueInvitation {
                         BookclubFloatingAction(
                             systemImage: "person.badge.plus",
                             label: copy.clubInviteAction,
@@ -1628,13 +3117,27 @@ struct ClubDetailView: View {
                         ) {
                             isShowingInvite = true
                         }
+                        .disabled(!surfaceCapabilities.allowsMutation(surfaceCapabilities.canInvite))
+                        .accessibilityValue(
+                            surfaceCapabilities.isRefreshing
+                                ? copy.clubLifecycleRefreshing
+                                : ""
+                        )
                     }
 
-                    BookclubFloatingAction(
-                        systemImage: "plus",
-                        label: copy.clubAddBookAction
-                    ) {
-                        isShowingBookPicker = true
+                    if surfaceCapabilities.canAddClubBook {
+                        BookclubFloatingAction(
+                            systemImage: "plus",
+                            label: copy.clubAddBookAction
+                        ) {
+                            isShowingBookPicker = true
+                        }
+                        .disabled(!surfaceCapabilities.allowsMutation(surfaceCapabilities.canAddClubBook))
+                        .accessibilityValue(
+                            surfaceCapabilities.isRefreshing
+                                ? copy.clubLifecycleRefreshing
+                                : ""
+                        )
                     }
                 }
                 .zIndex(1)
@@ -1644,11 +3147,119 @@ struct ClubDetailView: View {
             .padding(.bottom, BookclubSpace.stackSm)
         }
         .onAppear {
-            // Returning from a club book can have changed the viewer's tracked pages.
-            // The first appearance is already covered by `.task`; later appearances
-            // refresh the detail without replacing its cached content first.
-            guard club != nil else { return }
-            Task { await load() }
+            guard hasAppeared else {
+                hasAppeared = true
+                return
+            }
+            Task { await lifecycle.refresh() }
+        }
+        .onChange(of: projection.lifecycleEventRevision) { _, _ in
+            guard let event = projection.lastLifecycleEvent else { return }
+            switch event {
+            case .returnedClubInstalled(.close):
+                closeSheetPresentationPolicy.markAcceptedMutationDismissal()
+                isShowingClose = false
+            case .returnedClubInstalled(.reopen):
+                break
+            case .mutationSucceeded(.close):
+                isShowingClose = false
+                toasts.show(copy.clubCloseSuccess)
+            case .mutationSucceeded(.reopen):
+                toasts.show(copy.clubReopenSuccess)
+            case .accessChanged:
+                toasts.show(copy.clubLifecycleAccessChanged)
+            case .notFound:
+                dismiss()
+            case .refreshFailed:
+                break
+            }
+        }
+        .onChange(of: lifecycle.phase) { _, phase in
+            if phase == .notFound {
+                dismiss()
+            } else if phase == .accessChanged {
+                isShowingClose = false
+            }
+        }
+        .onChange(of: isShowingClose) { _, isPresented in
+            guard !isPresented else { return }
+
+            if closeSheetPresentationPolicy.consumeDismissal() == .acceptedMutation {
+                return
+            }
+
+            guard lifecycle.operation == .close,
+                  lifecycle.phase == .confirmingClose
+                    || lifecycle.phase == .retryableFailure
+                    || lifecycle.phase == .deterministicFailure else {
+                return
+            }
+            lifecycle.cancel()
+        }
+        .onChange(of: leaveCoordinator?.phase) { _, phase in
+            switch phase {
+            case .succeeded:
+                isShowingLeave = false
+                leaveCoordinator = nil
+            case .ownershipTransferRequired:
+                // The leave coordinator refreshed and installed the authoritative
+                // projection first. Only now may the existing Plan04 transfer flow
+                // be entered; no preview or commit is started here.
+                isShowingLeave = false
+                leaveCoordinator = nil
+                beginOwnershipTransfer()
+            default:
+                break
+            }
+        }
+        .onChange(of: isShowingLeave) { _, isPresented in
+            guard !isPresented else { return }
+            if didExplicitlyCancelLeave {
+                didExplicitlyCancelLeave = false
+                return
+            }
+            guard let coordinator = leaveCoordinator else { return }
+            guard coordinator.canDismiss else {
+                isShowingLeave = true
+                return
+            }
+            coordinator.cancel()
+            leaveCoordinator = nil
+        }
+        .sheet(isPresented: $isShowingLeave, onDismiss: {
+            if didExplicitlyCancelLeave {
+                didExplicitlyCancelLeave = false
+                return
+            }
+            guard let coordinator = leaveCoordinator else { return }
+            guard coordinator.canDismiss else {
+                isShowingLeave = true
+                return
+            }
+            coordinator.cancel()
+            leaveCoordinator = nil
+        }) {
+            if let coordinator = leaveCoordinator, let currentClub = club {
+                ClubLeaveSheet(
+                    clubName: currentClub.name,
+                    copy: copy,
+                    phase: coordinator.phase,
+                    failure: coordinator.failure,
+                    requiresExplicitResolution: coordinator.requiresExplicitResolution,
+                    onConfirm: {
+                        await coordinator.confirm()
+                    },
+                    onRetry: {
+                        await coordinator.retry()
+                    },
+                    onCancel: {
+                        didExplicitlyCancelLeave = true
+                        coordinator.cancel()
+                        isShowingLeave = false
+                        leaveCoordinator = nil
+                    }
+                )
+            }
         }
     }
 
@@ -1659,17 +3270,85 @@ struct ClubDetailView: View {
     @ToolbarContentBuilder
     private var clubToolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            if canManage {
+            if surfaceCapabilities.hasRenderableMenuAction {
                 Menu {
-                    if hasAvailableMembershipSpace {
+                    if lifecycle.phase == .refreshing {
+                        Label(copy.clubLifecycleRefreshing, systemImage: "arrow.triangle.2.circlepath")
+                    }
+
+                    if surfaceCapabilities.canInvite {
                         Button(copy.clubInviteAction, systemImage: "person.badge.plus") {
                             isShowingInvite = true
                         }
+                        .disabled(!surfaceCapabilities.allowsMutation(surfaceCapabilities.canInvite))
                     }
 
-                    Button(copy.clubSettingsAction, systemImage: "gearshape") {
-                        isShowingSettings = true
+                    if surfaceCapabilities.canManageInvitations {
+                        NavigationLink(
+                            value: AppRoute.clubInvitations(clubID)
+                        ) {
+                            Label(copy.clubInvitationsAction, systemImage: "envelope.badge")
+                        }
                     }
+
+                    if surfaceCapabilities.canAddClubBook {
+                        Button(copy.clubAddBookAction, systemImage: "plus") {
+                            isShowingBookPicker = true
+                        }
+                        .disabled(!surfaceCapabilities.allowsMutation(surfaceCapabilities.canAddClubBook))
+                    }
+
+                    if surfaceCapabilities.canTransferOwnership {
+                        Button(copy.clubTransferOwnershipAction, systemImage: "person.2") {
+                            beginOwnershipTransfer()
+                        }
+                        .disabled(
+                            !surfaceCapabilities.allowsMutation(surfaceCapabilities.canTransferOwnership)
+                                || ownershipTransferCoordinator?.isRefreshing == true
+                        )
+                    }
+
+                    if canStartLeave {
+                        Button(
+                            copy.clubLeaveAction,
+                            systemImage: "rectangle.portrait.and.arrow.right",
+                            role: .destructive
+                        ) {
+                            beginLeaveConfirmation()
+                        }
+                        .disabled(!surfaceCapabilities.allowsMutation(surfaceCapabilities.canLeaveClub))
+                    }
+
+                    if surfaceCapabilities.canManageClubSettings {
+                        Button(copy.clubSettingsAction, systemImage: "gearshape") {
+                            isShowingSettings = true
+                        }
+                        .disabled(
+                            !surfaceCapabilities.allowsMutation(surfaceCapabilities.canManageClubSettings)
+                        )
+                    }
+
+                    if surfaceCapabilities.canReopenClub {
+                        Button(copy.clubReopenAction, systemImage: "lock.open") {
+                            Task { await lifecycle.reopen() }
+                        }
+                        .disabled(
+                            lifecycle.isWorking
+                                || !surfaceCapabilities.allowsMutation(surfaceCapabilities.canReopenClub)
+                        )
+                    }
+
+                    if surfaceCapabilities.canCloseClub {
+                        Button(copy.clubCloseAction, systemImage: "lock", role: .destructive) {
+                            lifecycle.requestCloseConfirmation()
+                            isShowingClose = lifecycle.phase == .confirmingClose
+                        }
+                        .disabled(
+                            lifecycle.isWorking
+                                || !surfaceCapabilities.allowsMutation(surfaceCapabilities.canCloseClub)
+                        )
+                    }
+
                 } label: {
                     Image(systemName: "ellipsis")
                         .bookclubIcon(BookclubIcon.md)
@@ -1677,7 +3356,16 @@ struct ClubDetailView: View {
                         .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
                 }
                 .menuOrder(.fixed)
+                .disabled(
+                    leaveCoordinator?.isBlockingClubMutations == true
+                        || ownershipTransferCoordinator?.isRefreshing == true
+                )
                 .accessibilityLabel(copy.clubMoreActions)
+                .accessibilityValue(
+                    lifecycle.phase == .refreshing
+                        ? copy.clubLifecycleRefreshing
+                        : ""
+                )
             }
         }
     }
@@ -1721,6 +3409,22 @@ struct ClubDetailView: View {
             VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
                 ClubIdentityHeader(club: club, copy: copy, memberCount: activeMembers)
 
+                if club.isReadOnly {
+                    BookclubNotice(
+                        text: club.state == .closed
+                            ? copy.clubClosedNotice
+                            : copy.clubUnknownStateNotice,
+                        tone: .info
+                    )
+                    .accessibilityLabel(
+                        club.state == .closed
+                            ? copy.clubClosedNotice
+                            : copy.clubUnknownStateNotice
+                    )
+                }
+
+                lifecycleStatus
+
                 ClubStatsStrip(
                     memberCount: activeMembers,
                     bookCount: books.count,
@@ -1744,6 +3448,9 @@ struct ClubDetailView: View {
                     readings: readings,
                     store: store,
                     copy: copy,
+                    canStartReading: surfaceCapabilities.allowsMutation(
+                        surfaceCapabilities.canStartClubReading
+                    ),
                     onStartReading: { readingSetupBook = $0 }
                 )
             }
@@ -1770,7 +3477,9 @@ struct ClubDetailView: View {
                             ClubMemberRow(
                                 membership: membership,
                                 copy: copy,
-                                isManageable: canManage,
+                                isManageable: surfaceCapabilities.allowsMutation(
+                                    surfaceCapabilities.canManageMembers
+                                ),
                                 onSelect: { selectedMembership = membership }
                             )
                             if index < memberships.count - 1 { BookclubRowDivider() }
@@ -1820,18 +3529,26 @@ struct ClubDetailView: View {
                 clubID: clubID,
                 service: service,
                 searchService: bookSearchService,
-                existingBookIDs: Set(books.map { $0.book.id })
+                existingBookIDs: Set(books.map { $0.book.id }),
+                canAddClubBook: surfaceCapabilities.allowsMutation(surfaceCapabilities.canAddClubBook)
             ) { book in
-                books.insert(book, at: 0)
+                projection.books.insert(book, at: 0)
                 toasts.show(copy.clubBookAddedToast)
             }
         }
         .sheet(isPresented: $isShowingInvite) {
-            ClubInviteSheet(clubID: clubID, clubName: club.name, service: service)
+            ClubInviteSheet(
+                clubID: clubID,
+                clubName: club.name,
+                service: service,
+                canIssueInvitation: surfaceCapabilities.allowsMutation(surfaceCapabilities.canInvite)
+            )
         }
         .sheet(isPresented: $isShowingSettings) {
             ClubSettingsView(club: club, service: service) { updated in
-                self.club = updated
+                projection.applyReturnedClub(updated)
+                store.applyUpdatedClub(updated)
+                lifecycle.adopt(updated)
                 toasts.show(copy.clubSettingsSaved)
             } onDeleted: {
                 service.forgetSnapshot(for: club.id)
@@ -1846,10 +3563,13 @@ struct ClubDetailView: View {
                 service: service,
                 bookSearchService: bookSearchService,
                 store: store,
-                copy: copy
+                copy: copy,
+                canStartReading: surfaceCapabilities.allowsMutation(
+                    surfaceCapabilities.canStartClubReading
+                )
             ) { reading in
-                readings.removeAll { $0.id == reading.id }
-                readings.insert(reading, at: 0)
+                projection.readings.removeAll { $0.id == reading.id }
+                projection.readings.insert(reading, at: 0)
                 toasts.show(copy.clubReadingStartedToast)
                 // Starting this reading changed records the club endpoint never mentions:
                 // it opened one for this book and **paused** the ones behind every other
@@ -1863,11 +3583,14 @@ struct ClubDetailView: View {
                 clubID: clubID,
                 membership: membership,
                 service: service,
-                copy: copy
+                copy: copy,
+                isClubWritable: surfaceCapabilities.allowsMutation(
+                    surfaceCapabilities.canManageMembers
+                )
             ) { updatedMembership in
                 if let updatedMembership {
                     if let index = self.memberships.firstIndex(where: { $0.id == updatedMembership.id }) {
-                        self.memberships[index] = updatedMembership
+                        projection.memberships[index] = updatedMembership
                     }
                     // Four actions come back through one callback, and the row itself is
                     // the only thing that says which one the reader tapped: promote and
@@ -1886,58 +3609,94 @@ struct ClubDetailView: View {
                         )
                     }
                 } else {
-                    self.memberships.removeAll { $0.id == membership.id }
+                    projection.memberships.removeAll { $0.id == membership.id }
                     decrementMembershipCapacity()
                     toasts.show(copy.clubMemberRemovedToast)
                 }
             }
         }
+        .sheet(isPresented: $isShowingClose) {
+            ClubCloseSheet(
+                clubName: club.name,
+                copy: copy,
+                phase: lifecycle.phase,
+                failure: lifecycle.failure,
+                onConfirm: {
+                    await lifecycle.confirmClose()
+                },
+                onRetry: {
+                    await lifecycle.retry()
+                },
+                onCancel: {
+                    lifecycle.cancel()
+                    isShowingClose = false
+                }
+            )
+        }
+        .sheet(
+            isPresented: $isShowingOwnershipTransfer,
+            onDismiss: { ownershipTransferCoordinator = nil }
+        ) {
+            if let ownershipTransferCoordinator {
+                ClubOwnershipTransferView(
+                    coordinator: ownershipTransferCoordinator,
+                    copy: copy
+                )
+            } else {
+                EmptyView()
+            }
+        }
     }
 
-    private func load() async {
-        isLoading = true
-        errorMessage = nil
-        defer { isLoading = false }
-
-        // The clubs list already paid for all four of these to draw its rows. Painting
-        // them first turns "skeleton, then content" into "content, then quietly fresher
-        // content" for the common case of tapping a club you were just looking at.
-        // Never trusted as the answer — the refresh below still runs.
-        if club == nil, let cached = service.snapshot(for: clubID) {
-            club = cached.club
-            memberships = cached.memberships
-            membershipPolicy = cached.membershipPolicy
-            books = cached.books
-            readings = cached.readings
-        }
-
-        do {
-            async let club = service.club(id: clubID)
-            async let memberships = service.memberships(clubID: clubID)
-            async let books = service.books(clubID: clubID)
-            async let readings = service.readings(clubID: clubID)
-
-            let membershipResult = try await memberships
-            let loaded = ClubSnapshot(
-                club: try await club,
-                memberships: membershipResult.memberships,
-                membershipPolicy: membershipResult.policy,
-                books: try await books,
-                readings: try await readings
+    @ViewBuilder
+    private var lifecycleStatus: some View {
+        switch lifecycle.phase {
+        case .reopening:
+            BookclubNotice(
+                text: copy.clubLifecycleReopening,
+                tone: .info,
+                leading: .progress
             )
-
-            self.club = loaded.club
-            self.memberships = loaded.memberships
-            self.membershipPolicy = loaded.membershipPolicy
-            self.books = loaded.books
-            self.readings = loaded.readings
-            service.store(loaded)
-        } catch is CancellationError {
-            return
-        } catch {
-            // A stale-but-real club on screen beats replacing it with an error card.
-            guard club == nil else { return }
-            errorMessage = copy.clubLoadFailed
+                .accessibilityLabel(copy.clubLifecycleReopening)
+        case .refreshing:
+            BookclubNotice(
+                text: copy.clubLifecycleRefreshing,
+                tone: .info,
+                leading: .progress
+            )
+                .accessibilityLabel(copy.clubLifecycleRefreshing)
+        case .retryableFailure where lifecycle.failure == .connectivity:
+            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                BookclubNotice(text: copy.clubLifecycleConnectivityFailed, tone: .error)
+                    .accessibilityLabel(copy.clubLifecycleConnectivityFailed)
+                Button(copy.clubLifecycleRetry) {
+                    Task { await lifecycle.retry() }
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+            }
+        case .retryableFailure where lifecycle.failure == .refresh:
+            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                BookclubNotice(text: copy.clubLifecycleRefreshFailed, tone: .error)
+                    .accessibilityLabel(copy.clubLifecycleRefreshFailed)
+                Button(copy.clubLifecycleRefresh) {
+                    Task { await lifecycle.retry() }
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+            }
+        case .accessChanged:
+            BookclubNotice(text: copy.clubLifecycleAccessChanged, tone: .error)
+                .accessibilityLabel(copy.clubLifecycleAccessChanged)
+        case .deterministicFailure:
+            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                BookclubNotice(text: copy.clubLifecycleFailed, tone: .error)
+                    .accessibilityLabel(copy.clubLifecycleFailed)
+                Button(copy.clubLifecycleRetry) {
+                    Task { await lifecycle.retry() }
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+            }
+        default:
+            EmptyView()
         }
     }
 }
@@ -1970,19 +3729,25 @@ private struct ClubIdentityHeader: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             // State and member count are one fact about the club, so they are one line
-            // of secondary text. The state used to be a cobalt pill, which read as a
-            // tappable control and put a third cobalt fill in the same 200pt.
+            // of secondary text. Closed is also a textual badge so assistive technology
+            // receives the state without relying on colour, lock artwork, or saturation.
             HStack(spacing: BookclubSpace.s1) {
                 Image(systemName: club.state == .open ? "lock.open" : "lock")
                     .bookclubIcon(BookclubIcon.xs)
 
-                Text(club.state == .open ? copy.clubOpen : copy.clubClosed)
+                if club.state == .closed {
+                    BookclubBadge(label: copy.clubClosed, tone: .neutral)
+                        .accessibilityLabel(copy.clubClosed)
+                } else {
+                    Text(club.state == .open ? copy.clubOpen : copy.clubStateUnavailable)
+                        .bookclubText(.labelSm)
+                }
 
                 Text(verbatim: "·")
 
                 Text(copy.clubMemberCount(memberCount))
+                    .bookclubText(.labelSm)
             }
-            .bookclubText(.labelSm)
             .foregroundStyle(BookclubColor.onSurfaceVariant)
 
             if let description = club.description, !description.isEmpty {
@@ -2134,6 +3899,7 @@ private struct ClubBooks: View {
     let readings: [APIClubReading]
     let store: LibraryStore
     let copy: BookclubCopy
+    let canStartReading: Bool
     let onStartReading: (APIClubBook) -> Void
 
     /// The reader's own status for each club book, keyed by club book id.
@@ -2198,6 +3964,7 @@ private struct ClubBooks: View {
                         readings: readings,
                         viewerStatus: statuses[book.id],
                         copy: copy,
+                        canStartReading: canStartReading,
                         activeReaderCount: counts[book.id] ?? 0,
                         isMostRead: leader == book.id,
                         onStartReading: onStartReading
@@ -2208,11 +3975,10 @@ private struct ClubBooks: View {
     }
 
     private func bookRank(_ book: APIClubBook) -> Int {
-        switch book.state {
-        case "available": return 0
-        case "active": return 0
-        case "archived": return 2
-        default: return 1
+        switch book.typedState {
+        case .available: return 0
+        case .archived: return 2
+        case .unknown: return 1
         }
     }
 
@@ -2256,6 +4022,7 @@ private struct ClubBookRow: View {
     /// Where the reader's own reading record for this book stands, when they have one.
     let viewerStatus: ReadingStatus?
     let copy: BookclubCopy
+    let canStartReading: Bool
     let activeReaderCount: Int
     let isMostRead: Bool
     let onStartReading: (APIClubBook) -> Void
@@ -2300,8 +4067,11 @@ private struct ClubBookRow: View {
     /// moving" comes from the reader's own record. Paused takes the neutral tone, not
     /// mint: mint is progress, and a paused book is the absence of it.
     private func statusBadge(_ viewer: ViewerReadings) -> BookclubBadge {
-        if book.state == "archived" {
+        if book.typedState == .archived {
             return BookclubBadge(label: copy.clubArchivedBook, tone: .neutral)
+        }
+        if case .unknown = book.typedState {
+            return BookclubBadge(label: copy.clubBookStateUnavailable, tone: .neutral)
         }
         if viewer.active != nil {
             if viewerStatus == .paused {
@@ -2387,7 +4157,7 @@ private struct ClubBookRow: View {
                     }
                 }
 
-                if viewer.active == nil, book.state != "archived" {
+                if canStartReading, viewer.active == nil, book.typedState == .available {
                     // Ghost, not filled. A solid cobalt block on every unread book turned
                     // the list into a column of buttons with the books behind them, and the
                     // `book.closed` glyph next to the words "Start reading" was decoration
@@ -2673,6 +4443,7 @@ private struct ClubReadingSetupSheet: View {
     let bookSearchService: BookSearchService
     let store: LibraryStore
     let copy: BookclubCopy
+    let canStartReading: Bool
     let onStarted: (APIClubReading) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -2708,6 +4479,10 @@ private struct ClubReadingSetupSheet: View {
     var body: some View {
         NavigationStack {
             BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                if !canStartReading {
+                    BookclubNotice(text: copy.clubClosedNotice, tone: .info)
+                }
+
                 HStack(alignment: .top, spacing: BookclubSpace.gutter) {
                     BookclubCover(title: book.book.title, url: book.book.coverURL, size: .lg)
 
@@ -2738,7 +4513,7 @@ private struct ClubReadingSetupSheet: View {
                 // One move, and the reader's own record decides which one it is. The
                 // other is not offered and is not explained — `CLAUDE.md`: a thing that
                 // cannot be done is absent, not disabled with a note.
-                if let openRecordID {
+                if canStartReading, let openRecordID {
                     Button {
                         Task { await start(selection: .importExisting, readingRecordID: openRecordID) }
                     } label: {
@@ -2746,7 +4521,7 @@ private struct ClubReadingSetupSheet: View {
                     }
                     .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
                     .disabled(isSaving)
-                } else {
+                } else if canStartReading {
                     Button {
                         Task { await start(selection: .startNew, readingRecordID: nil) }
                     } label: {
@@ -2766,12 +4541,11 @@ private struct ClubReadingSetupSheet: View {
                 }
             }
         }
-        .presentationDetents([.height(410)])
-        .presentationDragIndicator(.visible)
+        .bookclubSheet([.medium, .large])
     }
 
     private func start(selection: ClubReadingSelection, readingRecordID: String?) async {
-        guard !isSaving else { return }
+        guard canStartReading, !isSaving else { return }
         isSaving = true
         errorMessage = nil
         defer { isSaving = false }
@@ -2848,6 +4622,14 @@ private struct ClubSettingsView: View {
 
     private var copy: BookclubCopy { BookclubCopy(language: settings.language) }
 
+    private var surfaceCapabilities: ClubDetailSurfaceCapabilities {
+        ClubDetailSurfaceCapabilities.resolve(club: club)
+    }
+
+    private var canEditSettings: Bool {
+        surfaceCapabilities.canEditSettings
+    }
+
     init(
         club: APIClub,
         service: ClubService,
@@ -2875,98 +4657,98 @@ private struct ClubSettingsView: View {
     var body: some View {
         NavigationStack {
             BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
-                ClubImagePicker(
-                    copy: copy,
-                    selectedItem: $pickedPhoto,
-                    localImage: clubImage,
-                    remoteImage: clubImageChanged ? nil : club.image,
-                    errorMessage: clubImageErrorMessage,
-                    onRemove: {
-                        clubImage = nil
-                        clubImageReference = nil
-                        clubImageChanged = true
-                        clubImageErrorMessage = nil
-                    }
-                )
-
-                BookclubField(
-                    label: copy.clubSettingsNameLabel,
-                    placeholder: copy.clubNamePlaceholder,
-                    text: $name,
-                    isFocused: false,
-                    errorMessage: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                        && errorMessage != nil ? copy.enterName : nil,
-                    inputAutocapitalization: .sentences
-                )
-
-                VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                    Text(copy.clubSettingsDescriptionLabel)
-                        .bookclubText(.labelBold)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-
-                    TextField(
-                        "",
-                        text: $description,
-                        prompt: Text(copy.clubSettingsDescriptionPlaceholder)
-                            .foregroundStyle(BookclubColor.outline),
-                        axis: .vertical
-                    )
-                    .bookclubText(.bodyMd)
-                    .foregroundStyle(BookclubColor.onSurface)
-                    .textInputAutocapitalization(.sentences)
-                    .autocorrectionDisabled()
-                    .lineLimit(4...6)
-                    .padding(.horizontal, BookclubSpace.cardPadding)
-                    .padding(.vertical, BookclubSpace.stackMd)
-                    .frame(minHeight: BookclubSpace.controlHeight * 2, alignment: .topLeading)
-                    .background(BookclubColor.surfaceContainerLowest)
-                    .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.input, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: BookclubRadius.input, style: .continuous)
-                            .stroke(BookclubColor.outlineVariant, lineWidth: BookclubRadius.hairline)
-                    }
-                }
-
-                policySection
-
-                if let errorMessage {
-                    BookclubNotice(text: errorMessage, isError: true)
-                }
-
-                Button {
-                    Task { await save() }
-                } label: {
-                    ZStack {
-                        Text(copy.clubSettingsSave).opacity(isSaving ? 0 : 1)
-                        if isSaving {
-                            ProgressView()
-                                .tint(BookclubColor.onPrimary)
-                                .accessibilityLabel(copy.clubSettingsSave)
-                        }
-                    }
-                }
-                .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg, isEnabled: !isSaving))
-                .disabled(isSaving)
-
-                if club.viewerMembership?.role == "owner" {
-                    VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                        Button(copy.clubDeleteAction) {
-                            isShowingDelete = true
-                        }
-                        .buttonStyle(
-                            BookclubButtonStyle(
-                                variant: .danger,
-                                size: .md,
-                                isEnabled: deletionIsAvailable
-                            )
+                // One explicit `stackLg` rhythm between form sections, overriding the
+                // page's own `stackMd` child spacing — a settings form reads as
+                // distinct sections, not as one continuous list of controls.
+                VStack(alignment: .leading, spacing: BookclubSpace.stackLg) {
+                    if club.isReadOnly {
+                        BookclubNotice(
+                            text: club.state == .closed
+                                ? copy.clubClosedNotice
+                                : copy.clubUnknownStateNotice,
+                            tone: .info
                         )
-                        .disabled(!deletionIsAvailable || isSaving)
+                    }
 
-                        if !deletionIsAvailable {
-                            Text(copy.clubDeleteUnavailable)
-                                .bookclubText(.labelSm)
-                                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                .fixedSize(horizontal: false, vertical: true)
+                    ClubImagePicker(
+                        copy: copy,
+                        selectedItem: $pickedPhoto,
+                        localImage: clubImage,
+                        remoteImage: clubImageChanged ? nil : club.image,
+                        errorMessage: clubImageErrorMessage,
+                        onRemove: {
+                            clubImage = nil
+                            clubImageReference = nil
+                            clubImageChanged = true
+                            clubImageErrorMessage = nil
+                        }
+                    )
+
+                    BookclubField(
+                        label: copy.clubSettingsNameLabel,
+                        placeholder: copy.clubNamePlaceholder,
+                        text: $name,
+                        isFocused: false,
+                        errorMessage: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            && errorMessage != nil ? copy.enterName : nil,
+                        inputAutocapitalization: .sentences
+                    )
+
+                    VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                        Text(copy.clubSettingsDescriptionLabel)
+                            .bookclubText(.labelBold)
+                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+
+                        TextField(
+                            "",
+                            text: $description,
+                            prompt: Text(copy.clubSettingsDescriptionPlaceholder)
+                                .foregroundStyle(BookclubColor.outline),
+                            axis: .vertical
+                        )
+                        .bookclubText(.bodyMd)
+                        .foregroundStyle(BookclubColor.onSurface)
+                        .textInputAutocapitalization(.sentences)
+                        .autocorrectionDisabled()
+                        .lineLimit(4...6)
+                        .padding(.horizontal, BookclubSpace.cardPadding)
+                        .padding(.vertical, BookclubSpace.stackMd)
+                        .frame(minHeight: BookclubSpace.controlHeight * 2, alignment: .topLeading)
+                        .background(BookclubColor.surfaceContainerLowest)
+                        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.input, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: BookclubRadius.input, style: .continuous)
+                                .stroke(BookclubColor.outlineVariant, lineWidth: BookclubRadius.hairline)
+                        }
+                    }
+
+                    policySection
+
+                    if let errorMessage {
+                        BookclubNotice(text: errorMessage, isError: true)
+                    }
+
+                    Button {
+                        Task { await save() }
+                    } label: {
+                        Text(copy.clubSettingsSave)
+                    }
+                    .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg, isLoading: isSaving))
+                    .disabled(isSaving || !canEditSettings)
+
+                    if surfaceCapabilities.canDeleteClub {
+                        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                            Button(copy.clubDeleteAction) {
+                                isShowingDelete = true
+                            }
+                            .buttonStyle(
+                                BookclubButtonStyle(
+                                    variant: .danger,
+                                    size: .md
+                                )
+                            )
+                            .disabled(!deletionIsAvailable || isSaving)
+
                         }
                     }
                 }
@@ -2991,18 +4773,18 @@ private struct ClubSettingsView: View {
                 clubName: club.name,
                 service: service,
                 copy: copy,
+                canDelete: deletionIsAvailable,
                 onDeleted: onDeleted
             )
         }
         .sheet(isPresented: $isShowingRulesInfo) {
             ClubRulesInfoSheet(copy: copy)
         }
+        .bookclubSheet([.medium, .large])
     }
 
     private var deletionIsAvailable: Bool {
-        guard club.viewerMembership?.role == "owner" else { return false }
-        guard let actions = club.availableActions else { return true }
-        return actions.contains("delete") || actions.contains("delete_club")
+        surfaceCapabilities.canDeleteClub
     }
 
     private var policySection: some View {
@@ -3033,8 +4815,7 @@ private struct ClubSettingsView: View {
                         PolicyOption(id: $0.rawValue, label: importLabel(for: $0))
                     },
                     selectedID: importCountingPolicy?.rawValue,
-                    onSelect: { importCountingPolicy = ClubImportCountingPolicy(rawValue: $0) },
-                    onDefault: { importCountingPolicy = nil }
+                    onSelect: { importCountingPolicy = ClubImportCountingPolicy(rawValue: $0) }
                 )
 
                 policyPicker(
@@ -3043,8 +4824,7 @@ private struct ClubSettingsView: View {
                         PolicyOption(id: $0.rawValue, label: pointsLabel(for: $0))
                     },
                     selectedID: importedReadingPointPolicy?.rawValue,
-                    onSelect: { importedReadingPointPolicy = ClubImportedReadingPointPolicy(rawValue: $0) },
-                    onDefault: { importedReadingPointPolicy = nil }
+                    onSelect: { importedReadingPointPolicy = ClubImportedReadingPointPolicy(rawValue: $0) }
                 )
             }
         }
@@ -3054,8 +4834,7 @@ private struct ClubSettingsView: View {
         title: String,
         options: [PolicyOption],
         selectedID: String?,
-        onSelect: @escaping (String) -> Void,
-        onDefault: @escaping () -> Void
+        onSelect: @escaping (String) -> Void
     ) -> some View {
         VStack(alignment: .leading, spacing: BookclubSpace.s1) {
             Text(title)
@@ -3064,11 +4843,6 @@ private struct ClubSettingsView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: BookclubSpace.s1) {
-                    BookclubChip(
-                        label: copy.clubRulesUseDefault,
-                        isSelected: selectedID == nil,
-                        action: onDefault
-                    )
                     ForEach(options) { option in
                         BookclubChip(
                             label: option.label,
@@ -3098,6 +4872,12 @@ private struct ClubSettingsView: View {
     }
 
     private func save() async {
+        guard canEditSettings else {
+            errorMessage = club.state == .closed
+                ? copy.clubClosedNotice
+                : copy.clubUnknownStateNotice
+            return
+        }
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedName.isEmpty else {
             errorMessage = copy.enterName
@@ -3169,6 +4949,7 @@ private struct ClubDeleteSheet: View {
     let clubName: String
     let service: ClubService
     let copy: BookclubCopy
+    let canDelete: Bool
     let onDeleted: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -3197,28 +4978,21 @@ private struct ClubDeleteSheet: View {
                 Button {
                     Task { await deleteClub() }
                 } label: {
-                    ZStack {
-                        Text(copy.clubDeleteAction).opacity(isDeleting ? 0 : 1)
-                        if isDeleting {
-                            ProgressView()
-                                .tint(BookclubColor.onErrorContainer)
-                                .accessibilityLabel(copy.clubDeleteAction)
-                        }
-                    }
+                    Text(copy.clubDeleteAction)
                 }
-                .buttonStyle(BookclubButtonStyle(variant: .danger, size: .lg, isEnabled: !isDeleting))
-                .disabled(isDeleting)
+                .buttonStyle(BookclubButtonStyle(variant: .danger, size: .lg, isLoading: isDeleting))
+                .disabled(isDeleting || !canDelete)
 
                 Button(copy.cancelAction) { dismiss() }
                     .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .presentationDetents([.height(360)])
-        .presentationDragIndicator(.visible)
+        .bookclubSheet([.medium])
     }
 
     private func deleteClub() async {
+        guard canDelete else { return }
         isDeleting = true
         errorMessage = nil
         defer { isDeleting = false }
@@ -3302,6 +5076,7 @@ private struct ClubBookPickerView: View {
     let service: ClubService
     let searchService: BookSearchService
     let existingBookIDs: Set<String>
+    let canAddClubBook: Bool
     let onAdded: (APIClubBook) -> Void
 
     @Environment(AppSettings.self) private var settings
@@ -3324,41 +5099,45 @@ private struct ClubBookPickerView: View {
                     .bookclubText(.headlineLg)
                     .foregroundStyle(BookclubColor.onSurface)
 
-                BookclubSearchField(
-                    placeholder: copy.clubBookSearchPlaceholder,
-                    text: $term,
-                    clearLabel: copy.searchClear,
-                    onSubmit: { Task { await search() } }
-                )
+                if canAddClubBook {
+                    BookclubSearchField(
+                        placeholder: copy.clubBookSearchPlaceholder,
+                        text: $term,
+                        clearLabel: copy.searchClear,
+                        onSubmit: { Task { await search() } }
+                    )
 
-                if let errorMessage {
-                    BookclubNotice(text: errorMessage, isError: true)
-                } else if isSearching {
-                    ClubBookSearchLoading(label: copy.clubLoading)
-                } else if !results.isEmpty {
-                    VStack(spacing: BookclubSpace.gutter) {
-                        ForEach(results) { item in
-                            ClubBookSearchRow(
-                                item: item,
-                                copy: copy,
-                                isAlreadyAdded: existingBookIDs.contains(item.bookID ?? ""),
-                                isAdding: addingID == item.id
-                            ) {
-                                Task { await add(item) }
+                    if let errorMessage {
+                        BookclubNotice(text: errorMessage, isError: true)
+                    } else if isSearching {
+                        ClubBookSearchLoading(label: copy.clubLoading)
+                    } else if !results.isEmpty {
+                        VStack(spacing: BookclubSpace.gutter) {
+                            ForEach(results) { item in
+                                ClubBookSearchRow(
+                                    item: item,
+                                    copy: copy,
+                                    isAlreadyAdded: existingBookIDs.contains(item.bookID ?? ""),
+                                    isAdding: addingID == item.id
+                                ) {
+                                    Task { await add(item) }
+                                }
                             }
                         }
+                    } else if hasSearched {
+                        Text(copy.clubBookSearchNoResults)
+                            .bookclubText(.bodyMd)
+                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    } else {
+                        BookclubEmptyState(
+                            title: copy.clubBooksTitle,
+                            message: copy.clubBookSearchEmpty,
+                            glyph: "book.closed",
+                            accent: .amber
+                        ) { EmptyView() }
                     }
-                } else if hasSearched {
-                    Text(copy.clubBookSearchNoResults)
-                        .bookclubText(.bodyMd)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
                 } else {
-                    BookclubEmptyState(
-                        title: copy.clubBooksTitle,
-                        message: copy.clubBookSearchEmpty,
-                        glyph: "book.closed",
-                        accent: .amber
-                    ) { EmptyView() }
+                    BookclubNotice(text: copy.clubClosedNotice, tone: .info)
                 }
             }
             .navigationTitle(copy.clubAddBookTitle)
@@ -3371,6 +5150,7 @@ private struct ClubBookPickerView: View {
                 }
             }
         }
+        .bookclubSheet([.medium, .large])
     }
 
     private func search() async {
@@ -3394,7 +5174,7 @@ private struct ClubBookPickerView: View {
     }
 
     private func add(_ item: BookSearchItem) async {
-        guard let externalId = item.externalId, item.isAddable else {
+        guard canAddClubBook, let externalId = item.externalId, item.isAddable else {
             errorMessage = copy.clubBookNotAddable
             return
         }
@@ -3496,7 +5276,7 @@ private struct ClubBookSearchLoading: View {
                 .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
             }
         }
-        .redacted(reason: .placeholder)
+        .bookclubSkeleton()
         .accessibilityLabel(label)
     }
 }
@@ -3505,13 +5285,13 @@ private struct ClubInviteSheet: View {
     let clubID: String
     let clubName: String
     let service: ClubService
+    let canIssueInvitation: Bool
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
-    @State private var invitation: APIClubInvitation?
-    @State private var isCreating = false
+    @State private var invitation: APIIssuedClubInvitation?
     @State private var errorMessage: String?
-    @State private var isCopied = false
+    @State private var issueCoordinator = InvitationIssueCoordinator()
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
@@ -3520,6 +5300,10 @@ private struct ClubInviteSheet: View {
     var body: some View {
         NavigationStack {
             BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                if !canIssueInvitation {
+                    BookclubNotice(text: copy.clubClosedNotice, tone: .info)
+                }
+
                 Text(copy.clubInviteTitle)
                     .bookclubText(.headlineLg)
                     .foregroundStyle(BookclubColor.onSurface)
@@ -3529,9 +5313,9 @@ private struct ClubInviteSheet: View {
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
                     .fixedSize(horizontal: false, vertical: true)
 
-                if let invitation {
+                if canIssueInvitation, let invitation {
                     inviteReady(invitation)
-                } else {
+                } else if canIssueInvitation {
                     BookclubCard(padding: BookclubSpace.cardPaddingLg) {
                         VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
                             Text(copy.clubInviteReady)
@@ -3539,21 +5323,27 @@ private struct ClubInviteSheet: View {
                                 .foregroundStyle(BookclubColor.onSurface)
 
                             Button {
+                                // Reserve before creating the Task. The second tap sees
+                                // the reservation synchronously and cannot create a
+                                // second POST or mutation ID.
+                                guard issueCoordinator.reserve() != nil else { return }
                                 Task { await createInvite() }
                             } label: {
-                                ZStack {
-                                    Text(copy.clubInviteCreate)
-                                        .opacity(isCreating ? 0 : 1)
-
-                                    if isCreating {
-                                        ProgressView()
-                                            .tint(BookclubColor.onPrimary)
-                                            .accessibilityLabel(copy.clubInviteCreating)
-                                    }
-                                }
+                                Text(copy.clubInviteCreate)
                             }
-                            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
-                            .disabled(isCreating)
+                            .buttonStyle(
+                                BookclubButtonStyle(
+                                    variant: .solid,
+                                    size: .md,
+                                    isLoading: issueCoordinator.isCreating
+                                )
+                            )
+                            .accessibilityLabel(
+                                issueCoordinator.isCreating
+                                    ? copy.clubInviteCreating
+                                    : copy.clubInviteCreate
+                            )
+                            .disabled(issueCoordinator.isCreating)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -3567,52 +5357,73 @@ private struct ClubInviteSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(copy.cancelAction) { dismiss() }
+                    Button(copy.cancelAction) {
+                        guard issueCoordinator.canDismiss else { return }
+                        dismiss()
+                    }
                         .bookclubText(.labelBold)
                         .foregroundStyle(BookclubColor.primary)
+                        .disabled(!issueCoordinator.canDismiss)
                 }
             }
         }
+        .interactiveDismissDisabled(!issueCoordinator.canDismiss)
+        .bookclubSheet([.medium])
     }
 
     @ViewBuilder
-    private func inviteReady(_ invitation: APIClubInvitation) -> some View {
+    private func inviteReady(_ invitation: APIIssuedClubInvitation) -> some View {
+        let sharePayload = ClubInviteSharePayload(invitation: invitation)
+        let hasShareURL = invitation.shareUrl != nil
+
         BookclubCard(padding: BookclubSpace.cardPaddingLg) {
             VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
                 Text(copy.clubInviteReady)
                     .bookclubText(.headlineSm)
                     .foregroundStyle(BookclubColor.onSurface)
 
-                Text(copy.clubInviteTokenLabel)
+                Text(hasShareURL ? copy.clubInviteLinkLabel : copy.clubInviteTokenLabel)
                     .bookclubText(.labelBold)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
 
-                Text(invitation.token)
+                Text(invitation.shareUrl?.absoluteString ?? invitation.token)
                     .bookclubText(.labelSm)
                     .foregroundStyle(BookclubColor.onSurface)
-                    .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
+                    // Do not make the one-time secret part of VoiceOver output.
+                    // The value is shown for manual transcription; ShareLink carries the
+                    // fallback without placing it in the device pasteboard.
+                    .accessibilityLabel(hasShareURL ? copy.clubInviteLinkLabel : copy.clubInviteTokenLabel)
 
-                Text(copy.clubInviteTokenBody)
+                Text(hasShareURL ? copy.clubInviteLinkBody : copy.clubInviteTokenBody)
                     .bookclubText(.bodyMd)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
                     .fixedSize(horizontal: false, vertical: true)
 
-                HStack(spacing: BookclubSpace.stackSm) {
-                    ShareLink(item: invitation.token) {
+                switch sharePayload {
+                case let .url(shareURL):
+                    ShareLink(
+                        item: shareURL,
+                        subject: Text(copy.clubInviteShareSubject(clubName)),
+                        message: Text(copy.clubInviteShareMessage(clubName))
+                    ) {
                         Label(copy.clubInviteShare, systemImage: "square.and.arrow.up")
                     }
                     .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false))
-
-                    Button {
-                        UIPasteboard.general.string = invitation.token
-                        isCopied = true
-                    } label: {
-                        Image(systemName: isCopied ? "checkmark" : "doc.on.doc")
-                            .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                    .accessibilityLabel(copy.clubInviteShare)
+                case let .token(token):
+                    // The backend did not publish an app-link URL. Share the raw
+                    // one-time token as the fallback payload; never derive a URL
+                    // from the API origin or put the token into a second state store.
+                    ShareLink(
+                        item: token,
+                        subject: Text(copy.clubInviteShareSubject(clubName)),
+                        message: Text(copy.clubInviteShareMessage(clubName))
+                    ) {
+                        Label(copy.clubInviteShare, systemImage: "square.and.arrow.up")
                     }
-                    .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md, fullWidth: false))
-                    .accessibilityLabel(isCopied ? copy.clubInviteCopied : copy.clubInviteCopy)
+                    .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false))
+                    .accessibilityLabel(copy.clubInviteShare)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -3620,12 +5431,23 @@ private struct ClubInviteSheet: View {
     }
 
     private func createInvite() async {
-        isCreating = true
+        guard canIssueInvitation else { return }
         errorMessage = nil
-        defer { isCreating = false }
 
         do {
-            invitation = try await service.createInvitation(clubID: clubID)
+            invitation = try await issueCoordinator.execute { mutationID in
+                try await service.createInvitation(
+                    clubID: clubID,
+                    clientMutationID: mutationID
+                )
+            }
+        } catch is CancellationError {
+            // The awaited operation has settled. The coordinator releases the busy
+            // state while retaining its mutation ID for an explicit replay.
+            return
+        } catch let error as APIClientError {
+            _ = error
+            errorMessage = copy.clubInviteFailed
         } catch {
             errorMessage = copy.clubInviteFailed
         }
@@ -3660,7 +5482,7 @@ private struct ClubDetailLoadingState: View {
                 }
             }
         }
-        .redacted(reason: .placeholder)
+        .bookclubSkeleton()
         .accessibilityLabel(label)
     }
 }
@@ -3703,8 +5525,8 @@ private struct ClubMemberRow: View {
     }
     private var hasActions: Bool {
         guard isManageable else { return false }
-        let actions = Set(membership.availableActions ?? [])
-        return !actions.isDisjoint(with: ["promote", "demote", "block", "unblock", "remove"])
+        let actions = Set(membership.typedAvailableActions)
+        return !actions.isDisjoint(with: [.promote, .demote, .block, .unblock, .remove])
     }
 
     var body: some View {
@@ -3764,6 +5586,7 @@ private struct ClubMemberActionsSheet: View {
     let membership: APIClubMembership
     let service: ClubService
     let copy: BookclubCopy
+    let isClubWritable: Bool
     let onChanged: (APIClubMembership?) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -3771,23 +5594,13 @@ private struct ClubMemberActionsSheet: View {
     @State private var confirmation: ClubMemberConfirmSheet.Action?
     @State private var errorMessage: String?
 
-    private enum MemberAction: String, CaseIterable, Identifiable {
-        case promote
-        case demote
-        case unblock
-        case block
-
-        var id: String { rawValue }
-    }
-
     private var memberName: String {
         membership.user?.name ?? copy.clubMemberFallback
     }
 
-    private var availableMemberActions: [MemberAction] {
-        MemberAction.allCases.filter { action in
-            membership.availableActions?.contains(action.rawValue) == true
-        }
+    private var availableMemberActions: [MembershipAction] {
+        guard isClubWritable else { return [] }
+        return [.promote, .demote, .unblock, .block].filter { membership.can($0) }
     }
 
     var body: some View {
@@ -3805,6 +5618,10 @@ private struct ClubMemberActionsSheet: View {
                     .bookclubText(.bodyLg)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
 
+                if !isClubWritable {
+                    BookclubNotice(text: copy.clubClosedNotice, tone: .info)
+                }
+
                 if let errorMessage {
                     BookclubNotice(text: errorMessage, isError: true)
                 }
@@ -3812,7 +5629,7 @@ private struct ClubMemberActionsSheet: View {
                 if !availableMemberActions.isEmpty {
                     BookclubCard(padding: 0) {
                         VStack(spacing: 0) {
-                            ForEach(Array(availableMemberActions.enumerated()), id: \.element.id) { index, action in
+                            ForEach(Array(availableMemberActions.enumerated()), id: \.element) { index, action in
                                 memberActionRow(action)
 
                                 if index < availableMemberActions.count - 1 {
@@ -3823,7 +5640,7 @@ private struct ClubMemberActionsSheet: View {
                     }
                 }
 
-                if membership.availableActions?.contains("remove") == true {
+                if isClubWritable, membership.can(.remove) {
                     Button {
                         confirmation = .remove
                     } label: {
@@ -3840,8 +5657,7 @@ private struct ClubMemberActionsSheet: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .presentationDetents([.medium])
-        .presentationDragIndicator(.visible)
+        .bookclubSheet([.medium])
         .sheet(item: $confirmation) { action in
             ClubMemberConfirmSheet(
                 action: action,
@@ -3849,7 +5665,8 @@ private struct ClubMemberActionsSheet: View {
                 service: service,
                 clubID: clubID,
                 membershipID: membership.id,
-                copy: copy
+                copy: copy,
+                isClubWritable: isClubWritable
             ) { changed in
                 onChanged(changed)
                 dismiss()
@@ -3857,7 +5674,7 @@ private struct ClubMemberActionsSheet: View {
         }
     }
 
-    private func memberActionRow(_ action: MemberAction) -> some View {
+    private func memberActionRow(_ action: MembershipAction) -> some View {
         ClubMemberActionRow(
             title: title(for: action),
             systemImage: systemImage(for: action),
@@ -3873,53 +5690,61 @@ private struct ClubMemberActionsSheet: View {
                 Task { await unblock() }
             case .block:
                 confirmation = .block
+            case .remove, .transferOwnership, .leaveClub, .unknown:
+                break
             }
         }
         .disabled(isSaving)
     }
 
-    private func title(for action: MemberAction) -> String {
+    private func title(for action: MembershipAction) -> String {
         switch action {
         case .promote: copy.clubPromoteMember
         case .demote: copy.clubDemoteMember
         case .unblock: copy.clubUnblockMember
         case .block: copy.clubBlockMember
+        case .remove, .transferOwnership, .leaveClub, .unknown: copy.clubMemberActions
         }
     }
 
-    private func systemImage(for action: MemberAction) -> String {
+    private func systemImage(for action: MembershipAction) -> String {
         switch action {
         case .promote: "arrow.up.circle"
         case .demote: "arrow.down.circle"
         case .unblock: "lock.open"
         case .block: "nosign"
+        case .remove, .transferOwnership, .leaveClub, .unknown: "ellipsis.circle"
         }
     }
 
-    private func tint(for action: MemberAction) -> Color {
+    private func tint(for action: MembershipAction) -> Color {
         switch action {
         case .promote, .unblock: BookclubColor.primary
         case .demote: BookclubColor.onSurfaceVariant
         case .block: BookclubColor.error
+        case .remove, .transferOwnership, .leaveClub, .unknown: BookclubColor.onSurfaceVariant
         }
     }
 
     private func promote() async {
+        guard isClubWritable else { return }
         await saveMembership { try await service.promoteMembership(clubID: clubID, membershipID: membership.id) }
     }
 
     private func demote() async {
+        guard isClubWritable else { return }
         await saveMembership { try await service.demoteMembership(clubID: clubID, membershipID: membership.id) }
     }
 
     private func unblock() async {
+        guard isClubWritable else { return }
         await saveMembership { try await service.unblockMembership(clubID: clubID, membershipID: membership.id) }
     }
 
     private func saveMembership(
         _ operation: @escaping () async throws -> APIClubMembership
     ) async {
-        guard !isSaving else { return }
+        guard isClubWritable, !isSaving else { return }
         isSaving = true
         errorMessage = nil
         defer { isSaving = false }
@@ -3986,6 +5811,7 @@ private struct ClubMemberConfirmSheet: View {
     let clubID: String
     let membershipID: String
     let copy: BookclubCopy
+    let isClubWritable: Bool
     /// The membership as the server left it, or `nil` when the seat is gone.
     let onConfirmed: (APIClubMembership?) -> Void
 
@@ -4041,28 +5867,21 @@ private struct ClubMemberConfirmSheet: View {
                 Button {
                     Task { await confirm() }
                 } label: {
-                    ZStack {
-                        Text(confirmLabel).opacity(isWorking ? 0 : 1)
-                        if isWorking {
-                            ProgressView()
-                                .tint(BookclubColor.onErrorContainer)
-                        }
-                    }
+                    Text(confirmLabel)
                 }
-                .buttonStyle(BookclubButtonStyle(variant: .danger, size: .md, isEnabled: !isWorking))
-                .disabled(isWorking)
+                .buttonStyle(BookclubButtonStyle(variant: .danger, size: .md, isLoading: isWorking))
+                .disabled(isWorking || !isClubWritable)
 
                 Button(copy.cancelAction) { dismiss() }
                     .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .presentationDetents([.medium])
-        .presentationDragIndicator(.visible)
+        .bookclubSheet([.medium])
     }
 
     private func confirm() async {
-        guard !isWorking else { return }
+        guard isClubWritable, !isWorking else { return }
         isWorking = true
         errorMessage = nil
         defer { isWorking = false }

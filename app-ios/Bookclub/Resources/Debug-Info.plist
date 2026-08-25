@@ -4,6 +4,8 @@
 <dict>
 	<key>API_BASE_URL</key>
 	<string>$(API_BASE_URL)</string>
+	<key>APP_LINK_BASE_URL</key>
+	<string>$(APP_LINK_BASE_URL)</string>
 	<key>CFBundleDisplayName</key>
 	<string>Bookclub</string>
 	<key>CFBundleExecutable</key>

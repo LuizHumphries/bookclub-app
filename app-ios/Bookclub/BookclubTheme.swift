@@ -331,13 +331,70 @@ enum BookclubMotion {
     static let standard = Animation.timingCurve(0.2, 0, 0, 1, duration: durationBase)
     /// `cubic-bezier(.05,.7,.1,1)` — expressive entrances.
     static let expressive = Animation.timingCurve(0.05, 0.7, 0.1, 1, duration: durationSlow)
-    /// `cubic-bezier(.34,1.56,.64,1)` — toggles and thumbs.
-    static let spring = Animation.timingCurve(0.34, 1.56, 0.64, 1, duration: durationBase)
+    /// `cubic-bezier(.34,1.56,.64,1)` — toggles and thumbs. `foundations.md`: 360ms.
+    static let spring = Animation.timingCurve(0.34, 1.56, 0.64, 1, duration: durationSlow)
     /// A deliberately slow tape pass. The repeated content makes the reset invisible.
     static let tape = Animation.timingCurve(0.37, 0, 0.63, 1, duration: 18)
         .repeatForever(autoreverses: false)
     /// Press feedback.
     static let press = Animation.timingCurve(0.2, 0, 0, 1, duration: durationFast)
+    /// Exits are deliberately faster than entrances — `cubic-bezier(.2,0,0,1)`, 200ms.
+    static let exit = Animation.timingCurve(0.2, 0, 0, 1, duration: durationBase)
+    /// The finish-celebration spark burst — expressive, but slower, since it is the one
+    /// moment on the whole screen that is meant to be watched rather than glanced past.
+    static let burst = Animation.timingCurve(0.05, 0.7, 0.1, 1, duration: durationBurst)
+}
+
+extension View {
+    /// The standard Bookclub sheet chrome: card radius on the top corners, the spec
+    /// scrim colour, and a visible grabber — so a sheet reads as part of this app
+    /// rather than as the system's own default presentation. Apply to every sheet's
+    /// content view, choosing detents by what the sheet holds: `[.medium]` for a
+    /// short single-decision sheet, `[.medium, .large]` for a form or a list.
+    func bookclubSheet(_ detents: Set<PresentationDetent> = [.medium]) -> some View {
+        self
+            .presentationDetents(detents)
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(BookclubRadius.card)
+            .presentationBackground(BookclubColor.surface)
+    }
+}
+
+/// A moving highlight over a `.redacted(reason: .placeholder)` block, so a loading
+/// state reads as "in progress" rather than as a dead grey rectangle. Transform and
+/// opacity only; the sweep stops entirely under Reduce Motion, leaving a static block.
+private struct BookclubShimmer: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var phase: CGFloat = -1
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if !reduceMotion {
+                    LinearGradient(
+                        colors: [.clear, BookclubColor.surface.opacity(0.55), .clear],
+                        startPoint: .leading, endPoint: .trailing
+                    )
+                    .scaleEffect(x: 3, anchor: .center)
+                    .offset(x: phase * 400)
+                    .blendMode(.plusLighter)
+                    .allowsHitTesting(false)
+                }
+            }
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.linear(duration: 1.2).repeatForever(autoreverses: false)) {
+                    phase = 1
+                }
+            }
+    }
+}
+
+extension View {
+    /// The standard Bookclub skeleton: `.redacted(.placeholder)` plus a shimmer sweep.
+    func bookclubSkeleton() -> some View {
+        self.redacted(reason: .placeholder).modifier(BookclubShimmer())
+    }
 }
 
 // MARK: - Typography
@@ -577,30 +634,46 @@ struct BookclubButtonStyle: ButtonStyle {
 
     var variant: Variant = .solid
     var size: Size = .lg
-    var isEnabled: Bool = true
     var fullWidth: Bool = true
+    /// When true the label is held in the layout at zero opacity and a spinner is
+    /// crossfaded over it, so the button never changes width mid-press.
+    var isLoading: Bool = false
+
+    // Read from the environment so `.disabled(…)` actually does something.
+    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
-        let pressed = configuration.isPressed && isEnabled
+        let interactive = isEnabled && !isLoading
+        let pressed = configuration.isPressed && interactive
 
-        configuration.label
-            .bookclubText(size == .lg ? .bodyMd : .labelBold)
-            .fontWeight(.bold)
-            .foregroundStyle(foreground)
-            .padding(.horizontal, fullWidth ? 0 : size.horizontalPadding)
-            .frame(maxWidth: fullWidth ? .infinity : nil)
-            .frame(height: size.height)
-            .background(background)
-            .overlay {
-                if variant == .ghost {
-                    Capsule().stroke(BookclubColor.primary, lineWidth: BookclubRadius.ghostBorder)
-                }
+        ZStack {
+            configuration.label
+                .opacity(isLoading ? 0 : 1)
+
+            if isLoading {
+                ProgressView()
+                    .tint(foreground)
+                    .accessibilityHidden(true)
             }
-            .clipShape(Capsule())
-            .bookclubShadow(pressed ? BookclubShadow.press : restingShadow)
-            .opacity(isEnabled ? 1 : 0.38)
-            .scaleEffect(pressed ? BookclubMotion.pressScale : 1)
-            .animation(BookclubMotion.press, value: configuration.isPressed)
+        }
+        .bookclubText(size == .lg ? .bodyMd : .labelBold)
+        .fontWeight(.bold)
+        .foregroundStyle(foreground)
+        .padding(.horizontal, fullWidth ? 0 : size.horizontalPadding)
+        .frame(maxWidth: fullWidth ? .infinity : nil)
+        .frame(height: size.height)
+        .background(background)
+        .overlay {
+            if variant == .ghost {
+                Capsule().stroke(BookclubColor.primary, lineWidth: BookclubRadius.ghostBorder)
+            }
+        }
+        .clipShape(Capsule())
+        .bookclubShadow(pressed ? BookclubShadow.press : (interactive ? restingShadow : BookclubShadow(color: .clear, radius: 0, y: 0)))
+        .opacity(isEnabled ? 1 : 0.38)
+        .scaleEffect(pressed ? BookclubMotion.pressScale : 1)
+        .animation(BookclubMotion.press, value: configuration.isPressed)
+        .animation(BookclubMotion.standard, value: isLoading)
     }
 
     @ViewBuilder
@@ -699,12 +772,22 @@ struct BookclubFloatingActionLabel: View {
 
 struct BookclubFloatingActionStyle: ButtonStyle {
     let size: BookclubFloatingActionLabel.Size
+    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        Group {
+            if isEnabled {
+                configuration.label
+                    .bookclubShadow(
+                        configuration.isPressed ? BookclubShadow.press : BookclubShadow.level2
+                    )
+                    .scaleEffect(configuration.isPressed ? BookclubMotion.pressScale : 1)
+            } else {
+                configuration.label
+                    .opacity(0.38)
+            }
+        }
             .frame(minWidth: size.side, minHeight: size.side)
-            .bookclubShadow(configuration.isPressed ? BookclubShadow.press : BookclubShadow.level2)
-            .scaleEffect(configuration.isPressed ? BookclubMotion.pressScale : 1)
             .animation(BookclubMotion.press, value: configuration.isPressed)
     }
 }
@@ -778,7 +861,7 @@ struct BookclubField: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
             Text(label)
                 .bookclubText(.labelBold)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
@@ -843,32 +926,165 @@ struct BookclubField: View {
     }
 }
 
-/// An inline message that stays on screen. Error uses the one alert hue; success
-/// borrows mint.
+enum BookclubNoticeTone: String, Equatable, Sendable {
+    case info
+    case error
+    case success
+}
+
+enum BookclubNoticeLeading: String, Equatable, Sendable {
+    case automatic
+    case progress
+    case none
+}
+
+enum BookclubNoticeSurfaceRole: String, Equatable, Sendable {
+    case primaryFixed
+    case errorContainer
+    case tertiaryContainer
+}
+
+enum BookclubNoticeForegroundRole: String, Equatable, Sendable {
+    case onPrimaryFixedVariant
+    case onErrorContainer
+    case onTertiary
+}
+
+struct BookclubNoticePresentation: Equatable, Sendable {
+    let tone: BookclubNoticeTone
+    let leading: BookclubNoticeLeading
+    let surfaceRole: BookclubNoticeSurfaceRole
+    let foregroundRole: BookclubNoticeForegroundRole
+    let iconName: String?
+    let usesProgressIndicator: Bool
+    let accessibilityLabelUsesText: Bool
+
+    static func resolve(
+        tone: BookclubNoticeTone,
+        leading: BookclubNoticeLeading
+    ) -> BookclubNoticePresentation {
+        if leading == .progress {
+            return BookclubNoticePresentation(
+                tone: .info,
+                leading: .progress,
+                surfaceRole: .primaryFixed,
+                foregroundRole: .onPrimaryFixedVariant,
+                iconName: nil,
+                usesProgressIndicator: true,
+                accessibilityLabelUsesText: true
+            )
+        }
+
+        switch tone {
+        case .info:
+            return BookclubNoticePresentation(
+                tone: tone,
+                leading: leading,
+                surfaceRole: .primaryFixed,
+                foregroundRole: .onPrimaryFixedVariant,
+                iconName: leading == .none ? nil : "info.circle",
+                usesProgressIndicator: false,
+                accessibilityLabelUsesText: true
+            )
+        case .error:
+            return BookclubNoticePresentation(
+                tone: tone,
+                leading: leading,
+                surfaceRole: .errorContainer,
+                foregroundRole: .onErrorContainer,
+                iconName: leading == .none ? nil : "exclamationmark.circle",
+                usesProgressIndicator: false,
+                accessibilityLabelUsesText: true
+            )
+        case .success:
+            return BookclubNoticePresentation(
+                tone: tone,
+                leading: leading,
+                surfaceRole: .tertiaryContainer,
+                foregroundRole: .onTertiary,
+                iconName: leading == .none ? nil : "checkmark.circle",
+                usesProgressIndicator: false,
+                accessibilityLabelUsesText: true
+            )
+        }
+    }
+}
+
+/// An inline message that stays on screen. Tone and leading are semantic, so an
+/// informational state can never accidentally render as a success confirmation.
 struct BookclubNotice: View {
     let text: String
-    let isError: Bool
+    let tone: BookclubNoticeTone
+    let leading: BookclubNoticeLeading
 
-    private var accent: Color {
-        isError ? BookclubColor.error : BookclubColor.tertiary
+    var presentation: BookclubNoticePresentation {
+        BookclubNoticePresentation.resolve(tone: tone, leading: leading)
+    }
+
+    init(
+        text: String,
+        tone: BookclubNoticeTone = .info,
+        leading: BookclubNoticeLeading = .automatic
+    ) {
+        self.text = text
+        self.tone = tone
+        self.leading = leading
+    }
+
+    /// Compatibility initializer for existing callers. `false` is informational,
+    /// never a success state; transient success belongs to Toast.
+    init(text: String, isError: Bool) {
+        self.init(text: text, tone: isError ? .error : .info)
+    }
+
+    private var foregroundColor: Color {
+        switch presentation.foregroundRole {
+        case .onPrimaryFixedVariant: return BookclubColor.onPrimaryFixedVariant
+        case .onErrorContainer: return BookclubColor.onErrorContainer
+        case .onTertiary: return BookclubColor.onTertiary
+        }
+    }
+
+    private var surfaceColor: Color {
+        switch presentation.surfaceRole {
+        case .primaryFixed: return BookclubColor.primaryFixed
+        case .errorContainer: return BookclubColor.errorContainer
+        case .tertiaryContainer: return BookclubColor.tertiaryContainer
+        }
+    }
+
+    @ViewBuilder
+    private var leadingView: some View {
+        switch presentation.leading {
+        case .automatic:
+            if let iconName = presentation.iconName {
+                Image(systemName: iconName)
+                    .bookclubIcon(BookclubIcon.md)
+            }
+        case .progress:
+            ProgressView()
+                .tint(BookclubColor.primary)
+                .accessibilityHidden(true)
+        case .none:
+            EmptyView()
+        }
     }
 
     var body: some View {
         HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
-            Image(systemName: isError ? "exclamationmark.circle" : "checkmark.circle")
-                .font(.system(size: 16, weight: .medium))
-                .padding(.top, 2)
+            leadingView
 
             Text(text)
-                .bookclubText(.labelBold)
-                .fontWeight(.regular)
+                .bookclubText(.bodyMd)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .foregroundStyle(accent)
+        .foregroundStyle(foregroundColor)
         .padding(BookclubSpace.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(accent.opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+        .background(surfaceColor)
+        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
     }
 }
 
@@ -1614,6 +1830,8 @@ struct BookclubProgressBar: View {
     var label: String?
     var showsPercent = true
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     private var clamped: Double { min(1, max(0, fraction)) }
 
     var body: some View {
@@ -1646,7 +1864,7 @@ struct BookclubProgressBar: View {
                 }
             }
             .frame(height: 8)
-            .animation(BookclubMotion.expressive, value: clamped)
+            .animation(reduceMotion ? nil : BookclubMotion.expressive, value: clamped)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label ?? "")
@@ -2311,6 +2529,21 @@ struct BookclubFlameMark: View {
 
 // MARK: - Toast
 
+/// The toast is the visual confirmation and the accessibility announcement seam. Keeping
+/// the announcer injectable lets tests prove that a result is announced once, while the
+/// production implementation posts through UIKit's VoiceOver channel.
+@MainActor
+protocol AccessibilityAnnouncing {
+    func announce(_ message: String)
+}
+
+@MainActor
+final class BookclubAccessibilityAnnouncer: AccessibilityAnnouncing {
+    func announce(_ message: String) {
+        UIAccessibility.post(notification: .announcement, argument: message)
+    }
+}
+
 /// Confirmation for work the reader cannot see finish. A rating writes to the server;
 /// a photo goes somewhere. One line, then gone — nothing here is ever waiting to be
 /// dismissed, and nothing that already shows its own result gets one.
@@ -2318,11 +2551,17 @@ struct BookclubFlameMark: View {
 @Observable
 final class BookclubToastCenter {
     private(set) var message: String?
+    private let announcer: any AccessibilityAnnouncing
     /// Each show invalidates the one before it, so a burst of saves leaves one line.
     private var generation = 0
 
+    init(announcer: any AccessibilityAnnouncing = BookclubAccessibilityAnnouncer()) {
+        self.announcer = announcer
+    }
+
     func show(_ message: String) {
         self.message = message
+        announcer.announce(message)
         generation += 1
         let current = generation
 
@@ -2353,8 +2592,10 @@ struct BookclubToast: View {
         .background(BookclubColor.surfaceContainerLowest)
         .clipShape(Capsule())
         .bookclubShadow(.level2)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isStaticText)
+        // The shared center already posts one explicit announcement. Keeping the
+        // transient visual out of the accessibility tree prevents SwiftUI from adding
+        // a second announcement when the overlay is inserted.
+        .accessibilityHidden(true)
     }
 }
 
@@ -2371,18 +2612,21 @@ private struct BookclubToastLayer: ViewModifier {
             .overlay(alignment: .bottom) {
                 if let message = center.message {
                     BookclubToast(message: message)
-                        .padding(.bottom, bottomInset + BookclubSpace.stackSm)
+                        .padding(.horizontal, BookclubSpace.containerMargin)
+                        .padding(.bottom, bottomInset + BookclubSpace.stackMd)
+                        .zIndex(1)
                         .transition(
                             reduceMotion
-                                ? .opacity
-                                : .move(edge: .bottom).combined(with: .opacity)
+                                ? .opacity.animation(.linear(duration: BookclubMotion.durationFast))
+                                : .asymmetric(
+                                    insertion: .move(edge: .bottom).combined(with: .opacity)
+                                        .animation(BookclubMotion.expressive),
+                                    removal: .opacity
+                                        .animation(BookclubMotion.exit)
+                                  )
                         )
                 }
             }
-            .animation(
-                reduceMotion ? .linear(duration: BookclubMotion.durationFast) : BookclubMotion.expressive,
-                value: center.message
-            )
     }
 }
 

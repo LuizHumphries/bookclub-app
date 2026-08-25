@@ -51,6 +51,15 @@ When the API contract changes, synchronize the OpenAPI snapshot first, inspect
 its diff, update every affected client or record why one is unaffected, and
 land the contract and client adaptations together.
 
+For this app revision, the snapshot is pinned to the successful Staging
+deployment `6054100477` at backend commit
+`4726b2049ec22b2beb1b27157e144e47d3ed26ed` (snapshot SHA-256
+`cb58d7ca40f11bc002077f170f34bd98f5a22c0bd8f97dca734de4986292251b`). That
+full deployed SHA is the provenance authority; backend ref names such as
+`dev` are informational and are not application branches or contract
+selectors. See `contracts/README.md` for the refresh command and deployment
+record.
+
 Do not generate client code from the protected runtime documentation endpoint.
 The application repository consumes the checked-in upstream artifact. The runtime
 documentation password is operational infrastructure and never belongs in a
@@ -253,8 +262,8 @@ Native apps call `/v1/books/search`; they never ship a Google Books API key.
 
 ### Authentication app links
 
-The backend's `AUTH_CLIENT_URL` is a base owned jointly by the native apps. It
-adds one of these routes and a secret `token` query value:
+The backend's `AUTH_CLIENT_URL` is the browser/app action base. It adds one of
+these routes and a secret `token` query value:
 
 ```text
 <AUTH_CLIENT_URL>/password-reset?token=...
@@ -263,8 +272,18 @@ adds one of these routes and a secret `token` query value:
 
 Local development may use a custom scheme such as `bookclub://auth/`, producing
 `bookclub://auth/password-reset?token=...` and
-`bookclub://auth/verify-email?token=...`. Release builds should use verified
-HTTPS universal/app links. Both apps must route the same two paths.
+`bookclub://auth/verify-email?token=...`. Staging and production use HTTPS. A
+browser GET renders a no-store confirmation form and never consumes a token;
+the same-origin form POST calls the existing Better Auth service operation.
+This makes Outlook and no-app fallbacks work before native Universal Links are
+available. Both apps must route the same two paths when Associated Domains are
+enabled later.
+
+Staging and production require `APPLE_TEAM_ID` from their runtime environment.
+The API combines it with the current iOS bundle identifiers and publishes
+`/auth/*` plus `/invite` paths from
+`/.well-known/apple-app-site-association`. Development and test may omit it;
+those local environments return 404 for the association resource.
 
 The reset screen sends the token with `newPassword` and `confirmPassword` to
 `POST /v1/auth/password-reset/confirm`. The verification route sends the token
@@ -391,13 +410,20 @@ Invitations do not reserve Club capacity and can close as `accepted`, `revoked`,
 A `ClubReading` is one Membership using one ClubBook in one Club context. The
 member explicitly chooses either `start_new` or `import_existing`; the server
 never guesses a ReadingRecord. One Membership can create at most one ClubReading
-for a ClubBook.
+for a ClubBook. Starting or importing a currently-reading record pauses the
+currently-reading records connected to the Member's other active ClubReadings in
+the same Club; notes, ratings, and page history remain unchanged.
 
 ClubReading responses expose Club-owned tracking, not another user's private
 ReadingRecord ID, notes, rating, or full progress history. `trackedPages` is the
 progress eligible for that Club context after its import baseline. Outcomes are
 `read`, `abandoned`, or `withdrawn`; `null` means active. Withdrawing ends only
 the Club context and leaves the personal ReadingRecord unchanged.
+
+`GET /v1/clubs/{clubId}/club-books/{clubBookId}/shared` returns the other active
+participating Members' public User profile, UserBook rating, ordered notes, and
+Club-scoped `trackedPages`. The viewer is excluded; blocked Members and Members
+without a ClubReading for the ClubBook are not included.
 
 New Clubs default to import counting `after_import` and imported point policy
 `not_eligible`. Other import counting values are `forbidden` and `full_record`;
@@ -419,6 +445,7 @@ formats, responses, and errors come from OpenAPI.
 | `signUp` | `POST /v1/auth/sign-up` with `name`, `email`, `password`, `confirmPassword` | Public | `200` plus `set-auth-token` |
 | `signIn` | `POST /v1/auth/sign-in` with `email`, `password` | Public | `200` plus `set-auth-token` |
 | `getSession` | `GET /v1/auth/me` | Bearer | `200` |
+| `updateAccount` | `PATCH /v1/auth/account` with `name` and/or `image` | Bearer | `200` with the updated safe user |
 | `requestEmailVerification` | `POST /v1/auth/email-verification` | Bearer | `202`, empty |
 | `confirmEmailVerification` | `POST /v1/auth/email-verification/confirm` with `token` | Public | `204`, empty |
 | `requestPasswordReset` | `POST /v1/auth/password-reset` with `email` | Public | `202`, empty and non-enumerating |
@@ -464,9 +491,9 @@ or both be absent. Current client source is `google_books`.
 | Operation ID | Request | Key response behavior |
 |---|---|---|
 | `listClubs` | `GET /v1/clubs` | Current Membership Clubs |
-| `createClub` | `POST /v1/clubs` with name, optional description, mutation ID | New Club and Owner Membership |
+| `createClub` | `POST /v1/clubs` with name, optional description/image, mutation ID | New Club and Owner Membership |
 | `getClub` | `GET /v1/clubs/{clubId}` | Club, viewer Membership, available actions |
-| `updateClub` | `PATCH /v1/clubs/{clubId}` with changed fields and mutation ID | Updated Club |
+| `updateClub` | `PATCH /v1/clubs/{clubId}` with changed fields, including nullable image, and mutation ID | Updated Club |
 | `closeClub` | `POST /v1/clubs/{clubId}/close` with mutation ID | Closed Club |
 | `reopenClub` | `POST /v1/clubs/{clubId}/reopen` with mutation ID | Open Club |
 | `deleteClub` | `DELETE /v1/clubs/{clubId}` with mutation ID body | `204`, permanent |
@@ -475,14 +502,15 @@ or both be absent. Current client source is `google_books`.
 | `archiveClubBook` | `POST .../club-books/{clubBookId}/archive` with mutation ID | Archived entry |
 | `unarchiveClubBook` | `POST .../club-books/{clubBookId}/unarchive` with mutation ID | Available entry |
 | `deleteClubBook` | `DELETE .../club-books/{clubBookId}` with mutation ID body | `204` |
+| `listClubBookShared` | `GET .../club-books/{clubBookId}/shared` | Other active participating Members' rating, notes, and tracked pages |
 
 ### Invitations and memberships
 
 | Operation ID | Request | Key response behavior |
 |---|---|---|
-| `createClubInvitation` | `POST /v1/clubs/{clubId}/invitations` with mutation ID | Invitation plus one-time raw token |
+| `createClubInvitation` | `POST /v1/clubs/{clubId}/invitations` with mutation ID | Invitation, one-time raw token, and nullable HTTPS `shareUrl` |
 | `listClubInvitations` | `GET /v1/clubs/{clubId}/invitations` | Metadata without raw tokens |
-| `acceptClubInvitation` | `POST /v1/club-invitations/{token}/accept` with mutation ID | Membership |
+| `acceptClubInvitation` | `POST /v1/club-invitations/{token}/accept` with mutation ID | Joined Club projection |
 | `revokeClubInvitation` | `POST .../invitations/{invitationId}/revoke` with mutation ID | Revoked Invitation |
 | `listClubMemberships` | `GET /v1/clubs/{clubId}/memberships` | Roster, available actions, capacity |
 | `blockClubMembership` | `POST .../memberships/{membershipId}/block` with mutation ID | Blocked Membership |

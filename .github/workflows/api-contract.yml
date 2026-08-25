@@ -1,0 +1,92 @@
+name: API contract
+
+on:
+  pull_request:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pull-request:
+    name: Contract and iOS build
+    if: github.event_name == 'pull_request'
+    runs-on: macos-26
+    steps:
+      - name: Check out application repository
+        uses: actions/checkout@v4
+
+      - name: Validate committed contract
+        run: ./scripts/contracts/check-bookclub-api.sh
+
+      - name: Run offline contract regression probes
+        run: ./scripts/contracts/test-bookclub-api.sh
+
+      - name: Check whitespace
+        run: git diff --check
+
+      - name: Build iOS for testing
+        working-directory: app-ios
+        run: |
+          xcodebuild -project Bookclub.xcodeproj -scheme Bookclub \
+            -configuration Staging -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build-for-testing
+
+  upstream-drift:
+    name: Detect upstream contract drift
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      BOOKCLUB_API_READ_TOKEN: ${{ secrets.BOOKCLUB_API_READ_TOKEN }}
+      GIT_ASKPASS: ${{ github.workspace }}/scripts/contracts/git-askpass.sh
+      GIT_TERMINAL_PROMPT: "0"
+    steps:
+      - name: Check out application repository
+        uses: actions/checkout@v4
+
+      - name: Fetch backend main at a resolved commit
+        id: fetch-backend
+        run: |
+          if [[ -z "${BOOKCLUB_API_READ_TOKEN}" ]]; then
+            echo "::warning::Upstream drift check is blocked: BOOKCLUB_API_READ_TOKEN is not configured."
+            echo "The deterministic pull-request checks remain active. Configure a fine-grained contents-read token scoped to LuizHumphries/bookclub-api."
+            exit 0
+          fi
+
+          mkdir -p "${RUNNER_TEMP}/bookclub-api"
+          git -C "${RUNNER_TEMP}/bookclub-api" init -q
+          git -C "${RUNNER_TEMP}/bookclub-api" remote add origin \
+            https://github.com/LuizHumphries/bookclub-api.git
+          git -C "${RUNNER_TEMP}/bookclub-api" \
+            -c credential.helper= \
+            fetch --depth=1 origin main >/dev/null 2>&1
+          upstream_sha="$(git -C "${RUNNER_TEMP}/bookclub-api" rev-parse FETCH_HEAD)"
+          git -C "${RUNNER_TEMP}/bookclub-api" show \
+            "${upstream_sha}:openapi/v1/openapi.json" > "${RUNNER_TEMP}/upstream-openapi.json"
+          echo "upstream_sha=${upstream_sha}" >> "${GITHUB_OUTPUT}"
+
+      - name: Compare upstream contract with pinned snapshot
+        if: steps.fetch-backend.outputs.upstream_sha != ''
+        run: |
+          upstream_sha="${{ steps.fetch-backend.outputs.upstream_sha }}"
+          snapshot_sha="$(sha256sum contracts/bookclub-api-v1.openapi.json | awk '{print $1}')"
+          recorded_sha="$(sed -nE 's/^- Snapshot SHA-256: `([0-9a-f]{64})`$/\1/p' contracts/README.md | head -n 1)"
+          upstream_contract_sha="$(sha256sum "${RUNNER_TEMP}/upstream-openapi.json" | awk '{print $1}')"
+
+          if [[ -z "${recorded_sha}" ]]; then
+            echo "contracts/README.md has no recorded snapshot SHA-256." >&2
+            exit 1
+          fi
+          if [[ "${snapshot_sha}" != "${recorded_sha}" ]]; then
+            echo "The recorded checksum does not match the committed snapshot." >&2
+            exit 1
+          fi
+          if [[ "${upstream_contract_sha}" != "${snapshot_sha}" ]]; then
+            echo "Upstream contract drift detected at backend main commit ${upstream_sha}." >&2
+            echo "Refresh with an explicit revision: ./scripts/contracts/sync-bookclub-api.sh --backend-checkout ../bookclub-api --source-revision ${upstream_sha}" >&2
+            exit 1
+          fi
+          echo "Upstream contract matches the pinned snapshot at ${upstream_sha}."
