@@ -1,0 +1,35 @@
+package com.bookclub.app.app
+
+/** Android inventory corresponding to AppTab/AppRoute plus every signed-out iOS destination. */
+sealed interface AppRoute {
+    data object Launch : AppRoute
+    data object AccountLanding : AppRoute
+    data object SignIn : AppRoute
+    data object CreateAccount : AppRoute
+    data object PasswordResetRequest : AppRoute
+    data object EmailVerificationInstructions : AppRoute
+    data class VerifyEmail(val token: String) : AppRoute
+    data class ResetPassword(val token: String) : AppRoute
+
+    data object Home : AppRoute
+    data object Library : AppRoute
+    data object Clubs : AppRoute
+    data object Search : AppRoute
+    data object Account : AppRoute
+
+    data class PersonalBook(val userBookId: String) : AppRoute
+    data object CreateClub : AppRoute
+    data class Club(val clubId: String) : AppRoute
+    data class ClubBook(val clubId: String, val clubBookId: String) : AppRoute
+    data class ClubInvitations(val clubId: String) : AppRoute
+    data class ClubOwnershipTransfer(val clubId: String) : AppRoute
+    data class EnterClub(val invitationToken: String) : AppRoute
+}
+
+enum class AppTab {
+    Home,
+    Library,
+    Clubs,
+    Search,
+    Account,
+}

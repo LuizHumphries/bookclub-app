@@ -1,10 +1,11 @@
 # Components
 
-Twenty. Every screen is built from these — if a screen needs a twenty-first, that is a
-conversation, not a local decision.
+Twenty-four shared contracts currently exist in iOS. This catalog mirrors their rendered behavior
+for Android; the SwiftUI component and the view that uses it settle any ambiguity.
 
-Each entry is a **contract**, not an implementation. Geometry, states and token usage are binding;
-how a platform draws it is up to the platform. Values referenced here live in `foundations.md`.
+Each entry is a porting contract. Geometry, states and token usage are binding for parity, while
+platform-native presentation may differ where this file records it. Values live in
+`foundations.md`, which itself mirrors the iOS theme.
 
 ---
 
@@ -75,8 +76,9 @@ hairline, no gap.
 
 ## Chip
 
-Pill, height 32/28, `label-sm`. Unselected: `surface-container-lowest` + hairline. Selected:
-`primary` fill, white label. Optional leading icon at 14, optional trailing dismiss.
+Pill painted at height 36 inside a 44pt hit area, `label-bold`, with 16pt horizontal padding.
+Unselected: `surface-container-lowest` + hairline. Selected: `primary` fill with `on-primary`
+label. Selection never changes font weight, so the row does not reflow.
 
 Chips are for **filtering and single-choice selection**. Not decoration, not tags on a card, not
 hashtag genres.
@@ -132,11 +134,16 @@ A warning that something is *wrong* is `error`; "one thing left to do" is not an
 
 ## Club reading tape
 
-A full-width, non-interactive strip at the top of a book screen when that book is connected
-to a Club reading. It uses the Club's content accent pair, repeats the Club name with small
-star marks, and moves horizontally as a live identity cue. It is not a status badge and it
-does not carry page progress. The loop is transform-only, stops under Reduce Motion, and is
-the one persistent motion allowed on the book screen.
+A full-width, non-interactive strip at the top of a personal book screen when the library book
+belongs to one of the viewer's Club readings. Eligibility covers every matching ClubBook in the
+library, not only the Club's current Home reading: open, paused and resolved viewer readings count,
+and a Club-origin want-to-read book counts while its reading projection is still absent.
+
+The strip uses the Club's content accent pair and repeats `star · Club name · star` at one exact
+`stack-sm` interval, including the animation seam. Its gap to the navigation-control row below is
+`s1` (8). It is not a status badge and does not carry page progress. A `reading` personal record
+runs the transform-only loop at full saturation; every other eligible state is static with the
+pair at 45% saturation. Reduce Motion always stops the loop.
 
 ## Club book activity signals
 
@@ -222,11 +229,15 @@ Destructive confirmation always names the object: "Excluir sua conta?" — not "
 
 ## Tab bar
 
-Pinned bottom chrome: 72% surface with 20px blur, hairline top edge, one hairline-free row of
-items. Icon 24 above `label-sm`. Active is `primary`, inactive `on-surface-variant`. No pill
-behind the active item, no badge dots unless a count is real.
+Pinned bottom chrome: solid `surface-container-lowest`, a hairline top edge, and five equal items.
+Each item uses a 22pt symbol in a 24pt slot above `label-sm`. Active is `primary`; inactive is
+`on-surface-variant`. The active item has a `primary-tint-10` capsule and swaps to the filled SF
+Symbol twin. A matched-geometry spring moves the capsule and the symbol receives the platform
+bounce; both transitions disappear under Reduce Motion. Selection produces light haptic feedback.
 
-Two to five destinations, each a noun. Switching tabs never animates.
+The destinations, in order, are Home, Library, Clubs, Search, and Account. Switching tabs resets
+that tab's navigation path when the already-selected item is tapped; cross-tab routing first
+selects the owning tab and then pushes its destination.
 
 ---
 
@@ -244,9 +255,9 @@ Sprints, which do not ship.
 ## Book cover
 
 The one place art beats layout. `radius-cover` 4 — sharp corners, because rounding someone's
-cover art crops the design. Ratio 1.5, `level-1`, and one of three widths: **hero 116** (the
-focused reading card), **md 84** (library grid), **sm 56** (inline rows). A screen shows at most
-one hero.
+cover art crops the design. Ratio 1.5, `level-1`, and one of four widths: **lg 136** (the book's
+own screen), **hero 116** (the focused reading card), **md 84** (library grid and club rows), and
+**sm 56** (inline lists). A screen shows at most one lg or hero cover.
 
 Cover art runs to its own edge, so a pale cover would dissolve into the card behind it: the cover
 carries a 0.5px `on-surface` 10% edge. That is the art exception to "cards never get a border",
@@ -285,8 +296,8 @@ What a surface says when it holds nothing yet: a `Card`, an optional glyph tile,
 `headline-sm`, one or two lines of `body-md` in `on-surface-variant`, and at most two actions —
 one `solid`, one `text`.
 
-The glyph tile is 44 square at `radius-sm`, an accent fill with the glyph in that pair's ink at
-20px. It is the one decorative mark in the system, and it exists because a screen of grey cards
+The glyph tile is 48 square at `radius-sm`, an accent fill with the glyph in that pair's ink at
+22pt. It is the one decorative mark in the system, and it exists because a screen of grey cards
 saying "nothing here yet" is the most joyless thing a reading app can show a teenager. One tile
 per empty state, and the glyph names the missing thing — books for a library, people for a club.
 

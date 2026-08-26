@@ -1,0 +1,41 @@
+package com.bookclub.app
+
+import android.app.Application
+import com.bookclub.app.core.auth.AuthRepository
+import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.core.network.ApiClient
+import com.bookclub.app.core.push.PushTokenSynchronizer
+import com.bookclub.app.core.security.AndroidKeystoreCredentialStore
+import com.bookclub.app.core.security.ResilientCredentialStore
+import com.bookclub.app.core.settings.AppPreferences
+import okhttp3.OkHttpClient
+import okhttp3.HttpUrl.Companion.toHttpUrl
+
+data class BookclubDependencies(
+    val authRepository: AuthRepository,
+    val copy: ProductCopy,
+    val pushTokenSynchronizer: PushTokenSynchronizer,
+    val preferences: AppPreferences,
+)
+
+class BookclubApplication : Application() {
+    lateinit var dependencies: BookclubDependencies
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+
+        val credentials = ResilientCredentialStore(AndroidKeystoreCredentialStore(this))
+        val apiClient = ApiClient(
+            baseUrl = BuildConfig.API_BASE_URL.toHttpUrl(),
+            httpClient = OkHttpClient.Builder().build(),
+            credentials = credentials,
+        )
+        dependencies = BookclubDependencies(
+            authRepository = AuthRepository(apiClient, credentials),
+            copy = ProductCopy.load(this),
+            pushTokenSynchronizer = PushTokenSynchronizer(credentials),
+            preferences = AppPreferences(this),
+        )
+    }
+}

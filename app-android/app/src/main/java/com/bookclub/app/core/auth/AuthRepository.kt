@@ -1,0 +1,182 @@
+package com.bookclub.app.core.auth
+
+import com.bookclub.app.core.network.ApiClient
+import com.bookclub.app.core.network.ApiFailure
+import com.bookclub.app.core.network.ApiResult
+import com.bookclub.app.core.network.OperationId
+import com.bookclub.app.core.security.CredentialKey
+import com.bookclub.app.core.security.CredentialStore
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+
+@Serializable
+data class AuthUser(
+    val id: String? = null,
+    val name: String? = null,
+    val email: String? = null,
+    val emailVerified: Boolean? = null,
+    val image: String? = null,
+) {
+    val displayName: String get() = name?.takeIf(String::isNotBlank) ?: email.orEmpty()
+}
+
+@Serializable
+private data class AuthUserEnvelope(val user: AuthUser)
+
+@Serializable
+private data class SignInRequest(val email: String, val password: String)
+
+@Serializable
+private data class SignUpRequest(
+    val name: String,
+    val email: String,
+    val password: String,
+    val confirmPassword: String,
+)
+
+@Serializable
+private data class SignOutRequest(val session: String = "this")
+
+@Serializable
+private data class PasswordResetRequest(val email: String)
+
+@Serializable
+private data class ConfirmEmailRequest(val token: String)
+
+@Serializable
+private data class ResetPasswordRequest(
+    val token: String,
+    val newPassword: String,
+    val confirmPassword: String,
+)
+
+sealed interface AuthResult {
+    data object SignedOut : AuthResult
+    data class Authenticated(val user: AuthUser) : AuthResult
+    data class Failure(val reason: AuthFailure) : AuthResult
+}
+
+sealed interface AuthFailure {
+    data class Api(val failure: ApiFailure) : AuthFailure
+    data object InvalidResponse : AuthFailure
+    data object MissingSessionToken : AuthFailure
+}
+
+class AuthRepository(
+    private val client: ApiClient,
+    private val credentials: CredentialStore,
+) {
+    suspend fun restoreSession(): AuthResult {
+        if (credentials.read(CredentialKey.SessionToken).isNullOrBlank()) return AuthResult.SignedOut
+        return when (val result = client.execute(OperationId.GET_SESSION)) {
+            is ApiResult.Success -> decodeUser(result.body)
+            is ApiResult.Failure -> {
+                val status = (result.failure as? ApiFailure.UnexpectedStatus)?.status
+                if (status == 401) {
+                    credentials.delete(CredentialKey.SessionToken)
+                    AuthResult.SignedOut
+                } else {
+                    AuthResult.Failure(AuthFailure.Api(result.failure))
+                }
+            }
+        }
+    }
+
+    suspend fun signIn(email: String, password: String): AuthResult =
+        when (
+            val result = client.execute(
+                operation = OperationId.SIGN_IN,
+                jsonBody = client.json.encodeToString(SignInRequest(email, password)),
+                authenticated = false,
+            )
+        ) {
+            is ApiResult.Success -> decodeAuthenticatedUser(result.body)
+            is ApiResult.Failure -> AuthResult.Failure(AuthFailure.Api(result.failure))
+        }
+
+    suspend fun signUp(
+        name: String,
+        email: String,
+        password: String,
+        confirmPassword: String,
+    ): AuthResult = when (
+        val result = client.execute(
+            operation = OperationId.SIGN_UP,
+            jsonBody = client.json.encodeToString(
+                SignUpRequest(name, email, password, confirmPassword)
+            ),
+            authenticated = false,
+        )
+    ) {
+        is ApiResult.Success -> decodeAuthenticatedUser(result.body)
+        is ApiResult.Failure -> AuthResult.Failure(AuthFailure.Api(result.failure))
+    }
+
+    suspend fun signOut(): AuthResult {
+        val result = client.execute(
+            operation = OperationId.SIGN_OUT,
+            jsonBody = client.json.encodeToString(SignOutRequest()),
+        )
+        return when (result) {
+            is ApiResult.Success -> {
+                credentials.delete(CredentialKey.SessionToken)
+                AuthResult.SignedOut
+            }
+            is ApiResult.Failure -> {
+                val status = (result.failure as? ApiFailure.UnexpectedStatus)?.status
+                if (status == 401 || status == 404) {
+                    credentials.delete(CredentialKey.SessionToken)
+                    AuthResult.SignedOut
+                } else {
+                    AuthResult.Failure(AuthFailure.Api(result.failure))
+                }
+            }
+        }
+    }
+
+    suspend fun requestPasswordReset(email: String): ApiResult = client.execute(
+        operation = OperationId.REQUEST_PASSWORD_RESET,
+        jsonBody = client.json.encodeToString(PasswordResetRequest(email)),
+        authenticated = false,
+    )
+
+    suspend fun confirmEmail(token: String): ApiResult = client.execute(
+        operation = OperationId.CONFIRM_EMAIL_VERIFICATION,
+        jsonBody = client.json.encodeToString(ConfirmEmailRequest(token)),
+        authenticated = false,
+    )
+
+    suspend fun resetPassword(
+        token: String,
+        newPassword: String,
+        confirmPassword: String,
+    ): ApiResult {
+        val result = client.execute(
+            operation = OperationId.RESET_PASSWORD,
+            jsonBody = client.json.encodeToString(
+                ResetPasswordRequest(token, newPassword, confirmPassword)
+            ),
+            authenticated = false,
+        )
+        if (result is ApiResult.Success) {
+            // The server revokes every session after a password reset; mirror iOS by
+            // removing this device's now-invalid bearer before returning to the UI.
+            credentials.delete(CredentialKey.SessionToken)
+        }
+        return result
+    }
+
+    private fun decodeAuthenticatedUser(body: String): AuthResult {
+        if (credentials.read(CredentialKey.SessionToken).isNullOrBlank()) {
+            return AuthResult.Failure(AuthFailure.MissingSessionToken)
+        }
+        return decodeUser(body)
+    }
+
+    private fun decodeUser(body: String): AuthResult = runCatching {
+        client.json.decodeFromString<AuthUserEnvelope>(body).user
+    }.fold(
+        onSuccess = { AuthResult.Authenticated(it) },
+        onFailure = { AuthResult.Failure(AuthFailure.InvalidResponse) },
+    )
+}

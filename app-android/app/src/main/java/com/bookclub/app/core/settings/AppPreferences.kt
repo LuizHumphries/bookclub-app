@@ -1,0 +1,45 @@
+package com.bookclub.app.core.settings
+
+import android.content.Context
+import com.bookclub.app.core.copy.ProductLanguage
+import java.util.Locale
+
+enum class BookclubAppearance {
+    Light,
+    Dark,
+}
+
+data class PreferenceSnapshot(
+    val language: ProductLanguage,
+    val appearance: BookclubAppearance,
+)
+
+/** Non-secret reader choices. Authentication and FCM tokens never enter this store. */
+class AppPreferences(context: Context) {
+    private val preferences = context.getSharedPreferences(Name, Context.MODE_PRIVATE)
+
+    fun load(): PreferenceSnapshot {
+        val defaultLanguage = ProductLanguage.fromLocale(Locale.getDefault())
+        val language = preferences.getString(LanguageKey, null)
+            ?.let { raw -> ProductLanguage.entries.firstOrNull { it.tag == raw } }
+            ?: defaultLanguage
+        val appearance = preferences.getString(AppearanceKey, null)
+            ?.let { raw -> BookclubAppearance.entries.firstOrNull { it.name == raw } }
+            ?: BookclubAppearance.Light
+        return PreferenceSnapshot(language, appearance)
+    }
+
+    fun setLanguage(language: ProductLanguage) {
+        preferences.edit().putString(LanguageKey, language.tag).apply()
+    }
+
+    fun setAppearance(appearance: BookclubAppearance) {
+        preferences.edit().putString(AppearanceKey, appearance.name).apply()
+    }
+
+    private companion object {
+        const val Name = "bookclub.preferences"
+        const val LanguageKey = "language"
+        const val AppearanceKey = "appearance"
+    }
+}

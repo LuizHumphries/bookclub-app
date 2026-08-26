@@ -1,0 +1,5763 @@
+{
+  "count" : 639,
+  "entries" : [
+    {
+      "enUS" : "Read together.",
+      "key" : "landingTitle",
+      "member" : "landingTitle",
+      "ptBR" : "Leia junto.",
+      "section" : "Landing",
+      "sourceLine" : 290,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Track your reading, note what matters, and follow a book with your club.",
+      "key" : "landingSubtitle",
+      "member" : "landingSubtitle",
+      "ptBR" : "Acompanhe suas leituras, anote o que importa e siga um livro junto com seu clube.",
+      "section" : "Landing",
+      "sourceLine" : 292,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Create account",
+      "key" : "createAccountAction",
+      "member" : "createAccountAction",
+      "ptBR" : "Criar conta",
+      "section" : "Landing",
+      "sourceLine" : 297,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Log in",
+      "key" : "signInAction",
+      "member" : "signInAction",
+      "ptBR" : "Entrar",
+      "section" : "Landing",
+      "sourceLine" : 298,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Pick up where you left off.",
+      "key" : "signInTitle",
+      "member" : "signInTitle",
+      "ptBR" : "Continue de onde você parou.",
+      "section" : "Sign in",
+      "sourceLine" : 303,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Use the email you signed up with.",
+      "key" : "signInSubtitle",
+      "member" : "signInSubtitle",
+      "ptBR" : "Entre com o e-mail que você usou para criar a conta.",
+      "section" : "Sign in",
+      "sourceLine" : 306,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Forgot my password",
+      "key" : "signInForgotPassword",
+      "member" : "signInForgotPassword",
+      "ptBR" : "Esqueci a senha",
+      "section" : "Sign in",
+      "sourceLine" : 311,
+      "variant" : 1
+    },
+    {
+      "enUS" : "New here?",
+      "key" : "newToBookclub",
+      "member" : "newToBookclub",
+      "ptBR" : "Novo por aqui?",
+      "section" : "Sign in",
+      "sourceLine" : 312,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Create account",
+      "key" : "createAccountLink",
+      "member" : "createAccountLink",
+      "ptBR" : "Criar conta",
+      "section" : "Sign in",
+      "sourceLine" : 313,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Back",
+      "key" : "backToWelcome",
+      "member" : "backToWelcome",
+      "ptBR" : "Voltar",
+      "section" : "Sign in",
+      "sourceLine" : 314,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Create account",
+      "key" : "createTitle",
+      "member" : "createTitle",
+      "ptBR" : "Criar conta",
+      "section" : "Create account",
+      "sourceLine" : 318,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Takes a minute. Then pick your first book.",
+      "key" : "createSubtitle",
+      "member" : "createSubtitle",
+      "ptBR" : "Leva um minuto. Depois é só escolher o primeiro livro.",
+      "section" : "Create account",
+      "sourceLine" : 320,
+      "variant" : 1
+    },
+    {
+      "enUS" : "By creating an account you accept our terms of use.",
+      "key" : "createTerms",
+      "member" : "createTerms",
+      "ptBR" : "Ao criar a conta você aceita nossos termos de uso.",
+      "section" : "Create account",
+      "sourceLine" : 326,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Already have an account?",
+      "key" : "alreadyHaveAccount",
+      "member" : "alreadyHaveAccount",
+      "ptBR" : "Já tem conta?",
+      "section" : "Create account",
+      "sourceLine" : 331,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Log in",
+      "key" : "signInInstead",
+      "member" : "signInInstead",
+      "ptBR" : "Entrar",
+      "section" : "Create account",
+      "sourceLine" : 332,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Name",
+      "key" : "nameLabel",
+      "member" : "nameLabel",
+      "ptBR" : "Nome",
+      "section" : "Fields",
+      "sourceLine" : 336,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your first name",
+      "key" : "namePlaceholder",
+      "member" : "namePlaceholder",
+      "ptBR" : "Seu primeiro nome",
+      "section" : "Fields",
+      "sourceLine" : 337,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Email",
+      "key" : "emailLabel",
+      "member" : "emailLabel",
+      "ptBR" : "E-mail",
+      "section" : "Fields",
+      "sourceLine" : 338,
+      "variant" : 1
+    },
+    {
+      "enUS" : "you@example.com",
+      "key" : "emailPlaceholder",
+      "member" : "emailPlaceholder",
+      "ptBR" : "voce@exemplo.com",
+      "section" : "Fields",
+      "sourceLine" : 339,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Password",
+      "key" : "passwordLabel",
+      "member" : "passwordLabel",
+      "ptBR" : "Senha",
+      "section" : "Fields",
+      "sourceLine" : 340,
+      "variant" : 1
+    },
+    {
+      "enUS" : "At least 8 characters",
+      "key" : "passwordMinimumPlaceholder",
+      "member" : "passwordMinimumPlaceholder",
+      "ptBR" : "Pelo menos 8 caracteres",
+      "section" : "Fields",
+      "sourceLine" : 342,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Confirm password",
+      "key" : "confirmPasswordLabel",
+      "member" : "confirmPasswordLabel",
+      "ptBR" : "Confirmar senha",
+      "section" : "Fields",
+      "sourceLine" : 344,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Repeat the password",
+      "key" : "confirmPasswordPlaceholder",
+      "member" : "confirmPasswordPlaceholder",
+      "ptBR" : "Repita a senha",
+      "section" : "Fields",
+      "sourceLine" : 345,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Show password",
+      "key" : "showPassword",
+      "member" : "showPassword",
+      "ptBR" : "Mostrar senha",
+      "section" : "Fields",
+      "sourceLine" : 346,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Hide password",
+      "key" : "hidePassword",
+      "member" : "hidePassword",
+      "ptBR" : "Ocultar senha",
+      "section" : "Fields",
+      "sourceLine" : 347,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Reset password",
+      "key" : "resetTitle",
+      "member" : "resetTitle",
+      "ptBR" : "Redefinir senha",
+      "section" : "Password reset",
+      "sourceLine" : 351,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Give us your email and we'll send a secure link to set a new password.",
+      "key" : "resetSubtitle",
+      "member" : "resetSubtitle",
+      "ptBR" : "Informe seu e-mail e enviamos um link seguro para criar uma nova senha.",
+      "section" : "Password reset",
+      "sourceLine" : 353,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Send link",
+      "key" : "sendResetLink",
+      "member" : "sendResetLink",
+      "ptBR" : "Enviar link",
+      "section" : "Password reset",
+      "sourceLine" : 358,
+      "variant" : 1
+    },
+    {
+      "enUS" : "For your safety we never say whether an account exists for an email.",
+      "key" : "resetSecurityNote",
+      "member" : "resetSecurityNote",
+      "ptBR" : "Por segurança, nunca informamos se existe conta para um e-mail.",
+      "section" : "Password reset",
+      "sourceLine" : 360,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Choose a new password",
+      "key" : "resetPasswordTitle",
+      "member" : "resetPasswordTitle",
+      "ptBR" : "Escolha uma nova senha",
+      "section" : "Password reset",
+      "sourceLine" : 365,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Set a new password for your Bookclub account.",
+      "key" : "resetPasswordSubtitle",
+      "member" : "resetPasswordSubtitle",
+      "ptBR" : "Defina uma nova senha para sua conta do Bookclub.",
+      "section" : "Password reset",
+      "sourceLine" : 367,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your password was changed. Log in with the new one.",
+      "key" : "resetPasswordSuccess",
+      "member" : "resetPasswordSuccess",
+      "ptBR" : "Sua senha mudou. Entre com a nova senha.",
+      "section" : "Password reset",
+      "sourceLine" : 373,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Check your email",
+      "key" : "verificationTitle",
+      "member" : "verificationTitle",
+      "ptBR" : "Confira seu e-mail",
+      "section" : "Email verification",
+      "sourceLine" : 381,
+      "variant" : 1
+    },
+    {
+      "enUS" : "We sent a confirmation link to:",
+      "key" : "verificationSubtitle",
+      "member" : "verificationSubtitle",
+      "ptBR" : "Enviamos um link de confirmação para:",
+      "section" : "Email verification",
+      "sourceLine" : 383,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Open the link to confirm your address. Nothing arrived? Check your spam folder.",
+      "key" : "verificationNote",
+      "member" : "verificationNote",
+      "ptBR" : "Abra o link para confirmar seu endereço. Não chegou? Veja no spam.",
+      "section" : "Email verification",
+      "sourceLine" : 386,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Back to log in",
+      "key" : "returnToSignIn",
+      "member" : "returnToSignIn",
+      "ptBR" : "Voltar ao login",
+      "section" : "Email verification",
+      "sourceLine" : 391,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Email verified",
+      "key" : "verificationConfirmedTitle",
+      "member" : "verificationConfirmedTitle",
+      "ptBR" : "E-mail confirmado",
+      "section" : "Email verification",
+      "sourceLine" : 393,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your address is confirmed. You can go back to Bookclub.",
+      "key" : "verificationConfirmedBody",
+      "member" : "verificationConfirmedBody",
+      "ptBR" : "Seu endereço foi confirmado. Você já pode voltar ao Bookclub.",
+      "section" : "Email verification",
+      "sourceLine" : 396,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This link has expired or was already used. Request a new one from Account.",
+      "key" : "verificationLinkExpired",
+      "member" : "verificationLinkExpired",
+      "ptBR" : "Este link expirou ou já foi usado. Peça um novo em Conta.",
+      "section" : "Email verification",
+      "sourceLine" : 402,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Good morning",
+      "key" : "homeGreeting.1",
+      "member" : "homeGreeting",
+      "ptBR" : "Bom dia",
+      "section" : "Home",
+      "sourceLine" : 415,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Good afternoon",
+      "key" : "homeGreeting.2",
+      "member" : "homeGreeting",
+      "ptBR" : "Boa tarde",
+      "section" : "Home",
+      "sourceLine" : 417,
+      "variant" : 2
+    },
+    {
+      "enUS" : "Good evening",
+      "key" : "homeGreeting.3",
+      "member" : "homeGreeting",
+      "ptBR" : "Boa noite",
+      "section" : "Home",
+      "sourceLine" : 419,
+      "variant" : 3
+    },
+    {
+      "enUS" : "Reading now",
+      "key" : "homeReadingSection",
+      "member" : "homeReadingSection",
+      "ptBR" : "Lendo agora",
+      "section" : "Home",
+      "sourceLine" : 423,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your club",
+      "key" : "homeClubSection",
+      "member" : "homeClubSection",
+      "ptBR" : "Seu clube",
+      "section" : "Home",
+      "sourceLine" : 424,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your reading",
+      "key" : "homeStatsSection",
+      "member" : "homeStatsSection",
+      "ptBR" : "Sua leitura",
+      "section" : "Home",
+      "sourceLine" : 425,
+      "variant" : 1
+    },
+    {
+      "enUS" : "On the go",
+      "key" : "homeStatsReading",
+      "member" : "homeStatsReading",
+      "ptBR" : "Em andamento",
+      "section" : "Home",
+      "sourceLine" : 426,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Want to read",
+      "key" : "homeStatsWantToRead",
+      "member" : "homeStatsWantToRead",
+      "ptBR" : "Quero ler",
+      "section" : "Home",
+      "sourceLine" : 427,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Finished",
+      "key" : "homeStatsFinished",
+      "member" : "homeStatsFinished",
+      "ptBR" : "Concluídos",
+      "section" : "Home",
+      "sourceLine" : 428,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Pages read",
+      "key" : "homeStatsPages",
+      "member" : "homeStatsPages",
+      "ptBR" : "Páginas lidas",
+      "section" : "Home",
+      "sourceLine" : 429,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Saved",
+      "key" : "savedToast",
+      "member" : "savedToast",
+      "ptBR" : "Salvo",
+      "section" : "Home",
+      "sourceLine" : 432,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Page {page} of {total}",
+      "key" : "homePageOf",
+      "member" : "homePageOf",
+      "ptBR" : "Página {page} de {total}",
+      "section" : "Home",
+      "sourceLine" : 435,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Nothing on the go",
+      "key" : "homeNoReadingTitle",
+      "member" : "homeNoReadingTitle",
+      "ptBR" : "Nada em andamento",
+      "section" : "Home",
+      "sourceLine" : 438,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Add the book you're reading and Bookclub keeps the page you stopped on.",
+      "key" : "homeNoReadingBody",
+      "member" : "homeNoReadingBody",
+      "ptBR" : "Adicione o livro que você está lendo e o Bookclub guarda a página em que você parou.",
+      "section" : "Home",
+      "sourceLine" : 441,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Add a book",
+      "key" : "addFirstBook",
+      "member" : "addFirstBook",
+      "ptBR" : "Adicionar livro",
+      "section" : "Home",
+      "sourceLine" : 446,
+      "variant" : 1
+    },
+    {
+      "enUS" : "1 member",
+      "key" : "clubMemberCount.1",
+      "member" : "clubMemberCount",
+      "ptBR" : "1 integrante",
+      "section" : "Home",
+      "sourceLine" : 450,
+      "variant" : 1
+    },
+    {
+      "enUS" : "{count} members",
+      "key" : "clubMemberCount.2",
+      "member" : "clubMemberCount",
+      "ptBR" : "{count} integrantes",
+      "section" : "Home",
+      "sourceLine" : 452,
+      "variant" : 2
+    },
+    {
+      "enUS" : "1 book",
+      "key" : "clubBookCount.1",
+      "member" : "clubBookCount",
+      "ptBR" : "1 livro",
+      "section" : "Home",
+      "sourceLine" : 456,
+      "variant" : 1
+    },
+    {
+      "enUS" : "{count} books",
+      "key" : "clubBookCount.2",
+      "member" : "clubBookCount",
+      "ptBR" : "{count} livros",
+      "section" : "Home",
+      "sourceLine" : 458,
+      "variant" : 2
+    },
+    {
+      "enUS" : "{clubMemberCount(memberCount)} · {clubBookCount(bookCount)}",
+      "key" : "clubSummary",
+      "member" : "clubSummary",
+      "ptBR" : "{clubMemberCount(memberCount)} · {clubBookCount(bookCount)}",
+      "section" : "Home",
+      "sourceLine" : 461,
+      "variant" : 1
+    },
+    {
+      "enUS" : "1 reader now",
+      "key" : "clubActiveReaderCount.1",
+      "member" : "clubActiveReaderCount",
+      "ptBR" : "1 pessoa lendo",
+      "section" : "Home",
+      "sourceLine" : 468,
+      "variant" : 1
+    },
+    {
+      "enUS" : "{count} readers now",
+      "key" : "clubActiveReaderCount.2",
+      "member" : "clubActiveReaderCount",
+      "ptBR" : "{count} pessoas lendo",
+      "section" : "Home",
+      "sourceLine" : 470,
+      "variant" : 2
+    },
+    {
+      "enUS" : "You are reading",
+      "key" : "clubYouAreReading",
+      "member" : "clubYouAreReading",
+      "ptBR" : "Você está lendo",
+      "section" : "Home",
+      "sourceLine" : 472,
+      "variant" : 1
+    },
+    {
+      "enUS" : "You're on pace",
+      "key" : "clubOnPace",
+      "member" : "clubOnPace",
+      "ptBR" : "Você está no ritmo",
+      "section" : "Home",
+      "sourceLine" : 473,
+      "variant" : 1
+    },
+    {
+      "enUS" : "1 page behind",
+      "key" : "clubBehind.1",
+      "member" : "clubBehind",
+      "ptBR" : "1 página atrás",
+      "section" : "Home",
+      "sourceLine" : 476,
+      "variant" : 1
+    },
+    {
+      "enUS" : "{pages} pages behind",
+      "key" : "clubBehind.2",
+      "member" : "clubBehind",
+      "ptBR" : "{pages} páginas atrás",
+      "section" : "Home",
+      "sourceLine" : 478,
+      "variant" : 2
+    },
+    {
+      "enUS" : "This week: page {page}",
+      "key" : "clubTargetPage",
+      "member" : "clubTargetPage",
+      "ptBR" : "Nesta semana: página {page}",
+      "section" : "Home",
+      "sourceLine" : 481,
+      "variant" : 1
+    },
+    {
+      "enUS" : "No book chosen yet",
+      "key" : "clubNoBookYet",
+      "member" : "clubNoBookYet",
+      "ptBR" : "Nenhum livro escolhido ainda",
+      "section" : "Home",
+      "sourceLine" : 484,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Clubs",
+      "key" : "clubsTitle",
+      "member" : "clubsTitle",
+      "ptBR" : "Clubes",
+      "section" : "Clubs",
+      "sourceLine" : 492,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Create a club",
+      "key" : "clubsCreateAction",
+      "member" : "clubsCreateAction",
+      "ptBR" : "Criar clube",
+      "section" : "Clubs",
+      "sourceLine" : 493,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Create a club",
+      "key" : "clubCreateTitle",
+      "member" : "clubCreateTitle",
+      "ptBR" : "Criar clube",
+      "section" : "Clubs",
+      "sourceLine" : 494,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Choose a name now. You can add the book and invite people next.",
+      "key" : "clubCreateSubtitle",
+      "member" : "clubCreateSubtitle",
+      "ptBR" : "Escolha um nome agora. Depois você adiciona o livro e convida as pessoas.",
+      "section" : "Clubs",
+      "sourceLine" : 496,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Club name",
+      "key" : "clubNameLabel",
+      "member" : "clubNameLabel",
+      "ptBR" : "Nome do clube",
+      "section" : "Clubs",
+      "sourceLine" : 501,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Thursday readers",
+      "key" : "clubNamePlaceholder",
+      "member" : "clubNamePlaceholder",
+      "ptBR" : "Leitores de quinta",
+      "section" : "Clubs",
+      "sourceLine" : 502,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Description",
+      "key" : "clubDescriptionLabel",
+      "member" : "clubDescriptionLabel",
+      "ptBR" : "Descrição",
+      "section" : "Clubs",
+      "sourceLine" : 503,
+      "variant" : 1
+    },
+    {
+      "enUS" : "What are you reading together?",
+      "key" : "clubDescriptionPlaceholder",
+      "member" : "clubDescriptionPlaceholder",
+      "ptBR" : "O que vocês vão ler juntos?",
+      "section" : "Clubs",
+      "sourceLine" : 505,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Create club",
+      "key" : "clubCreateSubmit",
+      "member" : "clubCreateSubmit",
+      "ptBR" : "Criar clube",
+      "section" : "Clubs",
+      "sourceLine" : 507,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Advanced rules",
+      "key" : "clubRulesTitle",
+      "member" : "clubRulesTitle",
+      "ptBR" : "Regras avançadas",
+      "section" : "Clubs",
+      "sourceLine" : 508,
+      "variant" : 1
+    },
+    {
+      "enUS" : "How club rules work",
+      "key" : "clubRulesInfoTitle",
+      "member" : "clubRulesInfoTitle",
+      "ptBR" : "Como funcionam as regras",
+      "section" : "Clubs",
+      "sourceLine" : 509,
+      "variant" : 1
+    },
+    {
+      "enUS" : "These choices shape shared progress. They never change your personal reading history.",
+      "key" : "clubRulesInfoIntro",
+      "member" : "clubRulesInfoIntro",
+      "ptBR" : "Estas escolhas definem o progresso compartilhado. Elas nunca mudam seu histórico pessoal.",
+      "section" : "Clubs",
+      "sourceLine" : 511,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Fine-tune how past reading counts for this club.",
+      "key" : "clubRulesSubtitle",
+      "member" : "clubRulesSubtitle",
+      "ptBR" : "Ajuste como leituras anteriores contam para este clube.",
+      "section" : "Clubs",
+      "sourceLine" : 517,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Past reading",
+      "key" : "clubRuleImportLabel",
+      "member" : "clubRuleImportLabel",
+      "ptBR" : "Leitura anterior",
+      "section" : "Clubs",
+      "sourceLine" : 522,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Start from zero",
+      "key" : "clubRuleImportForbidden",
+      "member" : "clubRuleImportForbidden",
+      "ptBR" : "Começar do zero",
+      "section" : "Clubs",
+      "sourceLine" : 523,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Count from import",
+      "key" : "clubRuleImportAfterImport",
+      "member" : "clubRuleImportAfterImport",
+      "ptBR" : "Contar da importação",
+      "section" : "Clubs",
+      "sourceLine" : 524,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Count the full record",
+      "key" : "clubRuleImportFullRecord",
+      "member" : "clubRuleImportFullRecord",
+      "ptBR" : "Contar o registro completo",
+      "section" : "Clubs",
+      "sourceLine" : 525,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Past reading points",
+      "key" : "clubRulePointsLabel",
+      "member" : "clubRulePointsLabel",
+      "ptBR" : "Pontos de leitura anterior",
+      "section" : "Clubs",
+      "sourceLine" : 526,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Counts for the club",
+      "key" : "clubRulePointsEligible",
+      "member" : "clubRulePointsEligible",
+      "ptBR" : "Conta para o clube",
+      "section" : "Clubs",
+      "sourceLine" : 527,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Does not count",
+      "key" : "clubRulePointsNotEligible",
+      "member" : "clubRulePointsNotEligible",
+      "ptBR" : "Não conta",
+      "section" : "Clubs",
+      "sourceLine" : 528,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Past reading",
+      "key" : "clubRuleImportInfoTitle",
+      "member" : "clubRuleImportInfoTitle",
+      "ptBR" : "Leitura anterior",
+      "section" : "Clubs",
+      "sourceLine" : 529,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Choose where a reading brought into the club begins. This keeps everyone's progress clear when they join at different pages.",
+      "key" : "clubRuleImportInfoBody",
+      "member" : "clubRuleImportInfoBody",
+      "ptBR" : "Escolha onde começa uma leitura trazida para o clube. Assim, o progresso fica claro mesmo quando cada pessoa entra em uma página diferente.",
+      "section" : "Clubs",
+      "sourceLine" : 531,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Start from zero means only pages read after joining count for the club.",
+      "key" : "clubRuleImportForbiddenInfo",
+      "member" : "clubRuleImportForbiddenInfo",
+      "ptBR" : "Começar do zero significa que só as páginas lidas depois da entrada contam para o clube.",
+      "section" : "Clubs",
+      "sourceLine" : 537,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Count from import means the club starts counting at the page you bring in.",
+      "key" : "clubRuleImportAfterImportInfo",
+      "member" : "clubRuleImportAfterImportInfo",
+      "ptBR" : "Contar da importação significa que o clube começa a contar na página que você trouxer.",
+      "section" : "Clubs",
+      "sourceLine" : 543,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Count the full record means the club includes the reading history you already have.",
+      "key" : "clubRuleImportFullRecordInfo",
+      "member" : "clubRuleImportFullRecordInfo",
+      "ptBR" : "Contar o registro completo significa que o clube inclui o histórico de leitura que você já tem.",
+      "section" : "Clubs",
+      "sourceLine" : 549,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Past reading points",
+      "key" : "clubRulePointsInfoTitle",
+      "member" : "clubRulePointsInfoTitle",
+      "ptBR" : "Pontos de leitura anterior",
+      "section" : "Clubs",
+      "sourceLine" : 554,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Choose whether an imported reading can earn points for the club. Your personal history stays yours either way.",
+      "key" : "clubRulePointsInfoBody",
+      "member" : "clubRulePointsInfoBody",
+      "ptBR" : "Escolha se uma leitura importada pode ganhar pontos para o clube. Seu histórico pessoal continua sendo seu de qualquer forma.",
+      "section" : "Clubs",
+      "sourceLine" : 556,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Counts for the club lets imported reading contribute to shared points.",
+      "key" : "clubRulePointsEligibleInfo",
+      "member" : "clubRulePointsEligibleInfo",
+      "ptBR" : "Conta para o clube permite que a leitura importada contribua para os pontos compartilhados.",
+      "section" : "Clubs",
+      "sourceLine" : 562,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Does not count keeps imported reading out of shared points.",
+      "key" : "clubRulePointsNotEligibleInfo",
+      "member" : "clubRulePointsNotEligibleInfo",
+      "ptBR" : "Não conta mantém a leitura importada fora dos pontos compartilhados.",
+      "section" : "Clubs",
+      "sourceLine" : 568,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The club was created, but its advanced rules could not be saved. Try again from the club.",
+      "key" : "clubRulesSaveFailed",
+      "member" : "clubRulesSaveFailed",
+      "ptBR" : "O clube foi criado, mas não foi possível salvar as regras avançadas. Tente de novo no clube.",
+      "section" : "Clubs",
+      "sourceLine" : 574,
+      "variant" : 1
+    },
+    {
+      "enUS" : "We couldn't create the club. Check your connection and try again.",
+      "key" : "clubCreateFailed",
+      "member" : "clubCreateFailed",
+      "ptBR" : "Não foi possível criar o clube. Confira sua conexão e tente de novo.",
+      "section" : "Clubs",
+      "sourceLine" : 580,
+      "variant" : 1
+    },
+    {
+      "enUS" : "We couldn't load this club. Try again.",
+      "key" : "clubLoadFailed",
+      "member" : "clubLoadFailed",
+      "ptBR" : "Não foi possível carregar este clube. Tente de novo.",
+      "section" : "Clubs",
+      "sourceLine" : 586,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This club didn't load",
+      "key" : "clubLoadFailedTitle",
+      "member" : "clubLoadFailedTitle",
+      "ptBR" : "Este clube não carregou",
+      "section" : "Clubs",
+      "sourceLine" : 592,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your clubs didn't load. Try again.",
+      "key" : "clubsLoadFailed",
+      "member" : "clubsLoadFailed",
+      "ptBR" : "Seus clubes não carregaram. Tente de novo.",
+      "section" : "Clubs",
+      "sourceLine" : 595,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Try again",
+      "key" : "clubRetry",
+      "member" : "clubRetry",
+      "ptBR" : "Tentar de novo",
+      "section" : "Clubs",
+      "sourceLine" : 597,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Open",
+      "key" : "clubOpen",
+      "member" : "clubOpen",
+      "ptBR" : "Aberto",
+      "section" : "Clubs",
+      "sourceLine" : 598,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Closed",
+      "key" : "clubClosed",
+      "member" : "clubClosed",
+      "ptBR" : "Fechado",
+      "section" : "Clubs",
+      "sourceLine" : 599,
+      "variant" : 1
+    },
+    {
+      "enUS" : "State unavailable",
+      "key" : "clubStateUnavailable",
+      "member" : "clubStateUnavailable",
+      "ptBR" : "Estado indisponível",
+      "section" : "Clubs",
+      "sourceLine" : 600,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Close club",
+      "key" : "clubCloseAction",
+      "member" : "clubCloseAction",
+      "ptBR" : "Fechar clube",
+      "section" : "Clubs",
+      "sourceLine" : 601,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Reopen club",
+      "key" : "clubReopenAction",
+      "member" : "clubReopenAction",
+      "ptBR" : "Reabrir clube",
+      "section" : "Clubs",
+      "sourceLine" : 602,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Close {name}?",
+      "key" : "clubCloseTitle",
+      "member" : "clubCloseTitle",
+      "ptBR" : "Fechar {name}?",
+      "section" : "Clubs",
+      "sourceLine" : 604,
+      "variant" : 1
+    },
+    {
+      "enUS" : "{name} will become read-only. You won't be able to create new invitations, ClubBooks, or ClubReadings. Active ClubReadings will be withdrawn. Your personal reading progress, notes, and ratings stay preserved. Reopening later does not reactivate withdrawn ClubReadings.",
+      "key" : "clubCloseBody",
+      "member" : "clubCloseBody",
+      "ptBR" : "{name} ficará somente leitura. Você não poderá criar novos convites, ClubBooks ou ClubReadings. As ClubReadings ativas serão encerradas. Seu progresso pessoal de leitura, notas e avaliações serão preservados. Reabrir depois não reativa ClubReadings encerradas.",
+      "section" : "Clubs",
+      "sourceLine" : 607,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This club is read-only. You can still view its books, readings, members, notes, and ratings.",
+      "key" : "clubClosedNotice",
+      "member" : "clubClosedNotice",
+      "ptBR" : "Este clube é somente leitura. Você ainda pode ver seus livros, leituras, integrantes, notas e avaliações.",
+      "section" : "Clubs",
+      "sourceLine" : 613,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This club's state is unavailable, so changes are temporarily disabled. You can still read its content.",
+      "key" : "clubUnknownStateNotice",
+      "member" : "clubUnknownStateNotice",
+      "ptBR" : "O estado deste clube está indisponível, então as alterações estão temporariamente desativadas. Você ainda pode ler o conteúdo.",
+      "section" : "Clubs",
+      "sourceLine" : 619,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Closing club",
+      "key" : "clubLifecycleClosing",
+      "member" : "clubLifecycleClosing",
+      "ptBR" : "Fechando clube",
+      "section" : "Clubs",
+      "sourceLine" : 624,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Reopening club",
+      "key" : "clubLifecycleReopening",
+      "member" : "clubLifecycleReopening",
+      "ptBR" : "Reabrindo clube",
+      "section" : "Clubs",
+      "sourceLine" : 625,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Refreshing club",
+      "key" : "clubLifecycleRefreshing",
+      "member" : "clubLifecycleRefreshing",
+      "ptBR" : "Atualizando clube",
+      "section" : "Clubs",
+      "sourceLine" : 626,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Club closed",
+      "key" : "clubCloseSuccess",
+      "member" : "clubCloseSuccess",
+      "ptBR" : "Clube fechado",
+      "section" : "Clubs",
+      "sourceLine" : 627,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Club reopened",
+      "key" : "clubReopenSuccess",
+      "member" : "clubReopenSuccess",
+      "ptBR" : "Clube reaberto",
+      "section" : "Clubs",
+      "sourceLine" : 628,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Try again",
+      "key" : "clubLifecycleRetry",
+      "member" : "clubLifecycleRetry",
+      "ptBR" : "Tentar de novo",
+      "section" : "Clubs",
+      "sourceLine" : 629,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Refresh club",
+      "key" : "clubLifecycleRefresh",
+      "member" : "clubLifecycleRefresh",
+      "ptBR" : "Atualizar clube",
+      "section" : "Clubs",
+      "sourceLine" : 630,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The club was updated, but its content could not refresh. Try again.",
+      "key" : "clubLifecycleRefreshFailed",
+      "member" : "clubLifecycleRefreshFailed",
+      "ptBR" : "O clube foi atualizado, mas o conteúdo não pôde ser atualizado. Tente de novo.",
+      "section" : "Clubs",
+      "sourceLine" : 632,
+      "variant" : 1
+    },
+    {
+      "enUS" : "We couldn't reach the club. Try again to continue.",
+      "key" : "clubLifecycleConnectivityFailed",
+      "member" : "clubLifecycleConnectivityFailed",
+      "ptBR" : "Não foi possível acessar o clube. Tente de novo para continuar.",
+      "section" : "Clubs",
+      "sourceLine" : 638,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your access to this club changed. The available actions were updated.",
+      "key" : "clubLifecycleAccessChanged",
+      "member" : "clubLifecycleAccessChanged",
+      "ptBR" : "Seu acesso a este clube mudou. As ações disponíveis foram atualizadas.",
+      "section" : "Clubs",
+      "sourceLine" : 644,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This club is no longer available.",
+      "key" : "clubLifecycleNotFound",
+      "member" : "clubLifecycleNotFound",
+      "ptBR" : "Este clube não está mais disponível.",
+      "section" : "Clubs",
+      "sourceLine" : 650,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This club could not be updated. Refresh and try again.",
+      "key" : "clubLifecycleFailed",
+      "member" : "clubLifecycleFailed",
+      "ptBR" : "Não foi possível atualizar este clube. Atualize e tente de novo.",
+      "section" : "Clubs",
+      "sourceLine" : 656,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Leave club",
+      "key" : "clubLeaveAction",
+      "member" : "clubLeaveAction",
+      "ptBR" : "Sair do clube",
+      "section" : "Clubs",
+      "sourceLine" : 662,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Leave {name}",
+      "key" : "clubLeaveAccessibility",
+      "member" : "clubLeaveAccessibility",
+      "ptBR" : "Sair de {name}",
+      "section" : "Clubs",
+      "sourceLine" : 665,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Leave {name}?",
+      "key" : "clubLeaveTitle",
+      "member" : "clubLeaveTitle",
+      "ptBR" : "Sair de {name}?",
+      "section" : "Clubs",
+      "sourceLine" : 668,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Leaving {name} permanently removes your membership and ends your access to this private Club.",
+      "key" : "clubLeaveBody",
+      "member" : "clubLeaveBody",
+      "ptBR" : "Sair de {name} remove permanentemente sua participação e encerra seu acesso a este clube privado.",
+      "section" : "Clubs",
+      "sourceLine" : 671,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your membership in {name} is removed permanently.",
+      "key" : "clubLeaveFacts.1",
+      "member" : "clubLeaveFacts",
+      "ptBR" : "Sua participação em {name} será removida permanentemente.",
+      "section" : "Clubs",
+      "sourceLine" : 678,
+      "variant" : 1
+    },
+    {
+      "enUS" : "ClubReading participation and Club history for this membership are deleted.",
+      "key" : "clubLeaveFacts.2",
+      "member" : "clubLeaveFacts",
+      "ptBR" : "A participação em ClubReadings e o histórico do clube desta participação serão apagados.",
+      "section" : "Clubs",
+      "sourceLine" : 682,
+      "variant" : 2
+    },
+    {
+      "enUS" : "Your personal books, progress, notes, and ratings stay in your library.",
+      "key" : "clubLeaveFacts.3",
+      "member" : "clubLeaveFacts",
+      "ptBR" : "Seus livros, progresso, notas e avaliações pessoais continuam na sua biblioteca.",
+      "section" : "Clubs",
+      "sourceLine" : 686,
+      "variant" : 3
+    },
+    {
+      "enUS" : "Access to this private Club ends immediately.",
+      "key" : "clubLeaveFacts.4",
+      "member" : "clubLeaveFacts",
+      "ptBR" : "Seu acesso a este clube privado termina imediatamente.",
+      "section" : "Clubs",
+      "sourceLine" : 690,
+      "variant" : 4
+    },
+    {
+      "enUS" : "Rejoining requires another invitation and does not restore this Club history.",
+      "key" : "clubLeaveFacts.5",
+      "member" : "clubLeaveFacts",
+      "ptBR" : "Para voltar, você precisará de outro convite, e este histórico do clube não será restaurado.",
+      "section" : "Clubs",
+      "sourceLine" : 694,
+      "variant" : 5
+    },
+    {
+      "enUS" : "Leaving club",
+      "key" : "clubLeaveProgress",
+      "member" : "clubLeaveProgress",
+      "ptBR" : "Saindo do clube",
+      "section" : "Clubs",
+      "sourceLine" : 701,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Checking club access",
+      "key" : "clubLeaveConverging",
+      "member" : "clubLeaveConverging",
+      "ptBR" : "Conferindo acesso ao clube",
+      "section" : "Clubs",
+      "sourceLine" : 704,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Refreshing club",
+      "key" : "clubLeaveRefreshing",
+      "member" : "clubLeaveRefreshing",
+      "ptBR" : "Atualizando clube",
+      "section" : "Clubs",
+      "sourceLine" : 707,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Try again",
+      "key" : "clubLeaveRetry",
+      "member" : "clubLeaveRetry",
+      "ptBR" : "Tentar de novo",
+      "section" : "Clubs",
+      "sourceLine" : 709,
+      "variant" : 1
+    },
+    {
+      "enUS" : "You left the club.",
+      "key" : "clubLeaveSuccess",
+      "member" : "clubLeaveSuccess",
+      "ptBR" : "Você saiu do clube.",
+      "section" : "Clubs",
+      "sourceLine" : 711,
+      "variant" : 1
+    },
+    {
+      "enUS" : "You left the club. Your clubs were refreshed.",
+      "key" : "clubLeaveConverged",
+      "member" : "clubLeaveConverged",
+      "ptBR" : "Você saiu do clube. Seus clubes foram atualizados.",
+      "section" : "Clubs",
+      "sourceLine" : 714,
+      "variant" : 1
+    },
+    {
+      "enUS" : "You left the club, but your clubs could not refresh. Try again.",
+      "key" : "clubLeaveRefreshFailed",
+      "member" : "clubLeaveRefreshFailed",
+      "ptBR" : "Você saiu do clube, mas seus clubes não puderam ser atualizados. Tente de novo.",
+      "section" : "Clubs",
+      "sourceLine" : 717,
+      "variant" : 1
+    },
+    {
+      "enUS" : "We couldn't confirm that you left. Try again with the same request or cancel.",
+      "key" : "clubLeaveConnectivityFailed",
+      "member" : "clubLeaveConnectivityFailed",
+      "ptBR" : "Não foi possível confirmar sua saída. Tente de novo com a mesma solicitação ou cancele.",
+      "section" : "Clubs",
+      "sourceLine" : 723,
+      "variant" : 1
+    },
+    {
+      "enUS" : "We couldn't confirm your club access. Refresh and try again.",
+      "key" : "clubLeaveConvergenceRetry",
+      "member" : "clubLeaveConvergenceRetry",
+      "ptBR" : "Não foi possível confirmar seu acesso ao clube. Atualize e tente de novo.",
+      "section" : "Clubs",
+      "sourceLine" : 729,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This club is still in your list. Your membership was not removed locally. Refresh and try again.",
+      "key" : "clubLeaveStillPresent",
+      "member" : "clubLeaveStillPresent",
+      "ptBR" : "Este clube ainda está na sua lista. Sua participação não foi removida localmente. Atualize e tente de novo.",
+      "section" : "Clubs",
+      "sourceLine" : 735,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Transfer ownership before leaving this club.",
+      "key" : "clubLeaveOwnerRequired",
+      "member" : "clubLeaveOwnerRequired",
+      "ptBR" : "Transfira a propriedade antes de sair deste clube.",
+      "section" : "Clubs",
+      "sourceLine" : 741,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your club access changed. The available actions were updated.",
+      "key" : "clubLeaveAccessChanged",
+      "member" : "clubLeaveAccessChanged",
+      "ptBR" : "Seu acesso ao clube mudou. As ações disponíveis foram atualizadas.",
+      "section" : "Clubs",
+      "sourceLine" : 747,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This leave request was already used. Refresh the club or cancel.",
+      "key" : "clubLeaveIdempotencyFailed",
+      "member" : "clubLeaveIdempotencyFailed",
+      "ptBR" : "Esta solicitação de saída já foi usada. Atualize o clube ou cancele.",
+      "section" : "Clubs",
+      "sourceLine" : 753,
+      "variant" : 1
+    },
+    {
+      "enUS" : "We couldn't leave this club safely. Refresh and try again.",
+      "key" : "clubLeaveUnknownFailure",
+      "member" : "clubLeaveUnknownFailure",
+      "ptBR" : "Não foi possível sair deste clube com segurança. Atualize e tente de novo.",
+      "section" : "Clubs",
+      "sourceLine" : 759,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Members",
+      "key" : "clubMembersTitle",
+      "member" : "clubMembersTitle",
+      "ptBR" : "Integrantes",
+      "section" : "Clubs",
+      "sourceLine" : 764,
+      "variant" : 1
+    },
+    {
+      "enUS" : "No members yet.",
+      "key" : "clubNoMembers",
+      "member" : "clubNoMembers",
+      "ptBR" : "Nenhum integrante ainda.",
+      "section" : "Clubs",
+      "sourceLine" : 765,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Bookclub member",
+      "key" : "clubMemberFallback",
+      "member" : "clubMemberFallback",
+      "ptBR" : "Integrante do clube",
+      "section" : "Clubs",
+      "sourceLine" : 766,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Blocked",
+      "key" : "clubMemberBlocked",
+      "member" : "clubMemberBlocked",
+      "ptBR" : "Bloqueado",
+      "section" : "Clubs",
+      "sourceLine" : 767,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Books",
+      "key" : "clubBooksTitle",
+      "member" : "clubBooksTitle",
+      "ptBR" : "Livros",
+      "section" : "Clubs",
+      "sourceLine" : 768,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Add book",
+      "key" : "clubAddBookAction",
+      "member" : "clubAddBookAction",
+      "ptBR" : "Adicionar livro",
+      "section" : "Clubs",
+      "sourceLine" : 769,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Add a club book",
+      "key" : "clubAddBookTitle",
+      "member" : "clubAddBookTitle",
+      "ptBR" : "Adicionar livro ao clube",
+      "section" : "Clubs",
+      "sourceLine" : 770,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Title or author",
+      "key" : "clubBookSearchPlaceholder",
+      "member" : "clubBookSearchPlaceholder",
+      "ptBR" : "Título ou autor",
+      "section" : "Clubs",
+      "sourceLine" : 771,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Search for a title to add.",
+      "key" : "clubBookSearchEmpty",
+      "member" : "clubBookSearchEmpty",
+      "ptBR" : "Busque um título para adicionar.",
+      "section" : "Clubs",
+      "sourceLine" : 773,
+      "variant" : 1
+    },
+    {
+      "enUS" : "No books found. Try a different title.",
+      "key" : "clubBookSearchNoResults",
+      "member" : "clubBookSearchNoResults",
+      "ptBR" : "Nenhum livro encontrado. Tente outro título.",
+      "section" : "Clubs",
+      "sourceLine" : 776,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Book search is unavailable. Check your connection and try again.",
+      "key" : "clubBookSearchFailed",
+      "member" : "clubBookSearchFailed",
+      "ptBR" : "A busca de livros está indisponível. Confira sua conexão e tente de novo.",
+      "section" : "Clubs",
+      "sourceLine" : 779,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That book could not be added. Try again.",
+      "key" : "clubBookAddFailed",
+      "member" : "clubBookAddFailed",
+      "ptBR" : "Não foi possível adicionar esse livro. Tente de novo.",
+      "section" : "Clubs",
+      "sourceLine" : 782,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Added",
+      "key" : "clubBookAdded",
+      "member" : "clubBookAdded",
+      "ptBR" : "Adicionado",
+      "section" : "Clubs",
+      "sourceLine" : 784,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Already in club",
+      "key" : "clubBookAlreadyAdded",
+      "member" : "clubBookAlreadyAdded",
+      "ptBR" : "Já está no clube",
+      "section" : "Clubs",
+      "sourceLine" : 785,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Can't add this title",
+      "key" : "clubBookNotAddable",
+      "member" : "clubBookNotAddable",
+      "ptBR" : "Não é possível adicionar este título",
+      "section" : "Clubs",
+      "sourceLine" : 786,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Choose the first book together.",
+      "key" : "clubNoBooks",
+      "member" : "clubNoBooks",
+      "ptBR" : "Escolham o primeiro livro juntos.",
+      "section" : "Clubs",
+      "sourceLine" : 787,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Archive",
+      "key" : "clubBookArchiveAction",
+      "member" : "clubBookArchiveAction",
+      "ptBR" : "Arquivar",
+      "section" : "ClubBook management",
+      "sourceLine" : 791,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Make available",
+      "key" : "clubBookUnarchiveAction",
+      "member" : "clubBookUnarchiveAction",
+      "ptBR" : "Tornar disponível",
+      "section" : "ClubBook management",
+      "sourceLine" : 792,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Delete",
+      "key" : "clubBookDeleteAction",
+      "member" : "clubBookDeleteAction",
+      "ptBR" : "Excluir",
+      "section" : "ClubBook management",
+      "sourceLine" : 793,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Archive book",
+      "key" : "clubBookArchiveConfirm",
+      "member" : "clubBookArchiveConfirm",
+      "ptBR" : "Arquivar livro",
+      "section" : "ClubBook management",
+      "sourceLine" : 794,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Delete book",
+      "key" : "clubBookDeleteConfirm",
+      "member" : "clubBookDeleteConfirm",
+      "ptBR" : "Excluir livro",
+      "section" : "ClubBook management",
+      "sourceLine" : 795,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Archiving book",
+      "key" : "clubBookArchiveProgress",
+      "member" : "clubBookArchiveProgress",
+      "ptBR" : "Arquivando livro",
+      "section" : "ClubBook management",
+      "sourceLine" : 796,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Making book available",
+      "key" : "clubBookUnarchiveProgress",
+      "member" : "clubBookUnarchiveProgress",
+      "ptBR" : "Tornando livro disponível",
+      "section" : "ClubBook management",
+      "sourceLine" : 797,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Deleting book",
+      "key" : "clubBookDeleteProgress",
+      "member" : "clubBookDeleteProgress",
+      "ptBR" : "Excluindo livro",
+      "section" : "ClubBook management",
+      "sourceLine" : 798,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Refreshing club",
+      "key" : "clubBookRefreshProgress",
+      "member" : "clubBookRefreshProgress",
+      "ptBR" : "Atualizando clube",
+      "section" : "ClubBook management",
+      "sourceLine" : 799,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Try again",
+      "key" : "clubBookRetry",
+      "member" : "clubBookRetry",
+      "ptBR" : "Tentar de novo",
+      "section" : "ClubBook management",
+      "sourceLine" : 800,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Refresh club",
+      "key" : "clubBookRefreshAction",
+      "member" : "clubBookRefreshAction",
+      "ptBR" : "Atualizar clube",
+      "section" : "ClubBook management",
+      "sourceLine" : 801,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Archive book instead",
+      "key" : "clubBookArchiveAlternative",
+      "member" : "clubBookArchiveAlternative",
+      "ptBR" : "Arquivar livro em vez disso",
+      "section" : "ClubBook management",
+      "sourceLine" : 802,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Book state unavailable",
+      "key" : "clubBookStateUnavailable",
+      "member" : "clubBookStateUnavailable",
+      "ptBR" : "Estado do livro indisponível",
+      "section" : "ClubBook management",
+      "sourceLine" : 803,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Archive “{bookTitle}” from “{clubName}”?",
+      "key" : "clubBookManagementTitle.1",
+      "member" : "clubBookManagementTitle",
+      "ptBR" : "Arquivar “{bookTitle}” de “{clubName}”?",
+      "section" : "ClubBook management",
+      "sourceLine" : 812,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Delete “{bookTitle}” from “{clubName}”?",
+      "key" : "clubBookManagementTitle.2",
+      "member" : "clubBookManagementTitle",
+      "ptBR" : "Excluir “{bookTitle}” de “{clubName}”?",
+      "section" : "ClubBook management",
+      "sourceLine" : 817,
+      "variant" : 2
+    },
+    {
+      "enUS" : "Make “{bookTitle}” available in “{clubName}”",
+      "key" : "clubBookManagementTitle.3",
+      "member" : "clubBookManagementTitle",
+      "ptBR" : "Tornar “{bookTitle}” disponível em “{clubName}”",
+      "section" : "ClubBook management",
+      "sourceLine" : 822,
+      "variant" : 3
+    },
+    {
+      "enUS" : "Manage club book",
+      "key" : "clubBookManagementTitle.4",
+      "member" : "clubBookManagementTitle",
+      "ptBR" : "Gerenciar livro do clube",
+      "section" : "ClubBook management",
+      "sourceLine" : 827,
+      "variant" : 4
+    },
+    {
+      "enUS" : "{bookTitle} will leave the club's available collection. New ClubReadings cannot start while it is archived; existing readings and history remain. You can make it available again if capacity allows.",
+      "key" : "clubBookManagementBody.1",
+      "member" : "clubBookManagementBody",
+      "ptBR" : "{bookTitle} sairá da coleção disponível do clube. Novas ClubReadings não podem começar enquanto estiver arquivado; as leituras existentes e o histórico permanecem. Você pode torná-lo disponível de novo se houver capacidade.",
+      "section" : "ClubBook management",
+      "sourceLine" : 838,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This permanently removes only the ClubBook from {clubName}. Your personal book, ReadingRecord, pages, notes, ratings, and personal status stay unchanged. Delete is available only when this ClubBook has no ClubReading history.",
+      "key" : "clubBookManagementBody.2",
+      "member" : "clubBookManagementBody",
+      "ptBR" : "Isso remove permanentemente apenas o ClubBook de {clubName}. Seu livro pessoal, ReadingRecord, páginas, notas, avaliações e status pessoal permanecem iguais. A exclusão só está disponível quando este ClubBook não tem histórico de ClubReading.",
+      "section" : "ClubBook management",
+      "sourceLine" : 843,
+      "variant" : 2
+    },
+    {
+      "enUS" : "The book will return to the club's available collection when the server confirms it.",
+      "key" : "clubBookManagementBody.3",
+      "member" : "clubBookManagementBody",
+      "ptBR" : "O livro voltará para a coleção disponível do clube quando o servidor confirmar.",
+      "section" : "ClubBook management",
+      "sourceLine" : 848,
+      "variant" : 3
+    },
+    {
+      "enUS" : "Choose an action for this club book.",
+      "key" : "clubBookManagementBody.4",
+      "member" : "clubBookManagementBody",
+      "ptBR" : "Escolha uma ação para este livro do clube.",
+      "section" : "ClubBook management",
+      "sourceLine" : 853,
+      "variant" : 4
+    },
+    {
+      "enUS" : "Existing ClubReadings and their history stay in {clubName}.",
+      "key" : "clubBookManagementFacts.1",
+      "member" : "clubBookManagementFacts",
+      "ptBR" : "As ClubReadings existentes e seu histórico permanecem em {clubName}.",
+      "section" : "ClubBook management",
+      "sourceLine" : 868,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Archiving is reversible when the club has an available slot.",
+      "key" : "clubBookManagementFacts.2",
+      "member" : "clubBookManagementFacts",
+      "ptBR" : "Arquivar é reversível quando o clube tiver uma vaga disponível.",
+      "section" : "ClubBook management",
+      "sourceLine" : 872,
+      "variant" : 2
+    },
+    {
+      "enUS" : "Only this club's ClubBook is removed.",
+      "key" : "clubBookManagementFacts.3",
+      "member" : "clubBookManagementFacts",
+      "ptBR" : "Somente o ClubBook deste clube é removido.",
+      "section" : "ClubBook management",
+      "sourceLine" : 879,
+      "variant" : 3
+    },
+    {
+      "enUS" : "Archive is the alternative when you want to keep the book and its history.",
+      "key" : "clubBookManagementFacts.4",
+      "member" : "clubBookManagementFacts",
+      "ptBR" : "Arquivar é a alternativa quando você quer manter o livro e seu histórico.",
+      "section" : "ClubBook management",
+      "sourceLine" : 883,
+      "variant" : 4
+    },
+    {
+      "enUS" : "The server's current capacity policy decides whether it can return.",
+      "key" : "clubBookManagementFacts.5",
+      "member" : "clubBookManagementFacts",
+      "ptBR" : "A política de capacidade atual do servidor decide se ele pode voltar.",
+      "section" : "ClubBook management",
+      "sourceLine" : 890,
+      "variant" : 5
+    },
+    {
+      "enUS" : "Actions for {bookTitle}, {clubBookManagementStateText(state)}",
+      "key" : "clubBookManagementMenuAccessibility",
+      "member" : "clubBookManagementMenuAccessibility",
+      "ptBR" : "Ações para {bookTitle}, {clubBookManagementStateText(state)}",
+      "section" : "ClubBook management",
+      "sourceLine" : 904,
+      "variant" : 1
+    },
+    {
+      "enUS" : "available",
+      "key" : "clubBookManagementStateText",
+      "member" : "clubBookManagementStateText",
+      "ptBR" : "disponível",
+      "section" : "ClubBook management",
+      "sourceLine" : 913,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Archive {bookTitle}. Available ClubReadings will stop; existing history stays.",
+      "key" : "clubBookArchiveAccessibility",
+      "member" : "clubBookArchiveAccessibility",
+      "ptBR" : "Arquivar {bookTitle}. Novas ClubReadings disponíveis serão impedidas; o histórico existente permanece.",
+      "section" : "ClubBook management",
+      "sourceLine" : 922,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Keep “{bookTitle}” because it has reading history",
+      "key" : "clubBookInUseTitle",
+      "member" : "clubBookInUseTitle",
+      "ptBR" : "Mantenha “{bookTitle}” porque ele tem histórico de leitura",
+      "section" : "ClubBook management",
+      "sourceLine" : 929,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This ClubBook has ClubReading history, so it cannot be deleted. The book and its history stay in the vault. Archive it to keep the history without allowing new ClubReadings.",
+      "key" : "clubBookInUseBody",
+      "member" : "clubBookInUseBody",
+      "ptBR" : "Este ClubBook tem histórico de ClubReading, então não pode ser excluído. O livro e seu histórico permanecem no cofre. Arquive-o para manter o histórico sem permitir novas ClubReadings.",
+      "section" : "ClubBook management",
+      "sourceLine" : 936,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Available capacity: {available} of {maximum}.",
+      "key" : "clubBookCapacity",
+      "member" : "clubBookCapacity",
+      "ptBR" : "Capacidade disponível: {available} de {maximum}.",
+      "section" : "ClubBook management",
+      "sourceLine" : 943,
+      "variant" : 1
+    },
+    {
+      "enUS" : "We couldn't confirm this action. Try again with the same request.",
+      "key" : "clubBookManagementFailure.1",
+      "member" : "clubBookManagementFailure",
+      "ptBR" : "Não foi possível confirmar esta ação. Tente de novo com a mesma solicitação.",
+      "section" : "ClubBook management",
+      "sourceLine" : 955,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The server accepted the action, but the club could not refresh. Refresh before trying again.",
+      "key" : "clubBookManagementFailure.2",
+      "member" : "clubBookManagementFailure",
+      "ptBR" : "O servidor aceitou a ação, mas o clube não pôde ser atualizado. Atualize antes de tentar de novo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 960,
+      "variant" : 2
+    },
+    {
+      "enUS" : "The club has no available slot right now ({available} of {maximum} available). Refresh before trying again.",
+      "key" : "clubBookManagementFailure.3",
+      "member" : "clubBookManagementFailure",
+      "ptBR" : "O clube não tem vaga disponível agora ({available} de {maximum} disponíveis). Atualize antes de tentar de novo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 970,
+      "variant" : 3
+    },
+    {
+      "enUS" : "The club has no available slot right now. Refresh to see the current capacity.",
+      "key" : "clubBookManagementFailure.4",
+      "member" : "clubBookManagementFailure",
+      "ptBR" : "O clube não tem vaga disponível agora. Atualize para ver a capacidade atual.",
+      "section" : "ClubBook management",
+      "sourceLine" : 975,
+      "variant" : 4
+    },
+    {
+      "enUS" : "This book is not available for that action. The club was refreshed.",
+      "key" : "clubBookManagementFailure.5",
+      "member" : "clubBookManagementFailure",
+      "ptBR" : "Este livro não está disponível para essa ação. O clube foi atualizado.",
+      "section" : "ClubBook management",
+      "sourceLine" : 980,
+      "variant" : 5
+    },
+    {
+      "enUS" : "This ClubBook no longer exists. The club was refreshed.",
+      "key" : "clubBookManagementFailure.6",
+      "member" : "clubBookManagementFailure",
+      "ptBR" : "Este ClubBook não existe mais. O clube foi atualizado.",
+      "section" : "ClubBook management",
+      "sourceLine" : 985,
+      "variant" : 6
+    },
+    {
+      "enUS" : "This club is closed, so its books cannot be changed.",
+      "key" : "clubBookManagementFailure.7",
+      "member" : "clubBookManagementFailure",
+      "ptBR" : "Este clube está fechado, então seus livros não podem ser alterados.",
+      "section" : "ClubBook management",
+      "sourceLine" : 990,
+      "variant" : 7
+    },
+    {
+      "enUS" : "Your club access changed. The available actions were updated.",
+      "key" : "clubBookManagementFailure.8",
+      "member" : "clubBookManagementFailure",
+      "ptBR" : "Seu acesso ao clube mudou. As ações disponíveis foram atualizadas.",
+      "section" : "ClubBook management",
+      "sourceLine" : 995,
+      "variant" : 8
+    },
+    {
+      "enUS" : "This request ID was already used. Do not submit a new action from this screen.",
+      "key" : "clubBookManagementFailure.9",
+      "member" : "clubBookManagementFailure",
+      "ptBR" : "Este ID de solicitação já foi usado. Não envie uma nova ação por esta tela.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1000,
+      "variant" : 9
+    },
+    {
+      "enUS" : "The server returned a different book. The club was not changed locally; refresh before trying again.",
+      "key" : "clubBookManagementFailure.10",
+      "member" : "clubBookManagementFailure",
+      "ptBR" : "O servidor retornou outro livro. O clube não foi alterado localmente; atualize antes de tentar de novo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1005,
+      "variant" : 10
+    },
+    {
+      "enUS" : "The club book could not be changed safely. Refresh before trying again.",
+      "key" : "clubBookManagementFailure.11",
+      "member" : "clubBookManagementFailure",
+      "ptBR" : "Não foi possível alterar o livro do clube com segurança. Atualize antes de tentar de novo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1010,
+      "variant" : 11
+    },
+    {
+      "enUS" : "Book archived",
+      "key" : "clubBookArchivedToast",
+      "member" : "clubBookArchivedToast",
+      "ptBR" : "Livro arquivado",
+      "section" : "ClubBook management",
+      "sourceLine" : 1017,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Book is available again",
+      "key" : "clubBookUnarchivedToast",
+      "member" : "clubBookUnarchivedToast",
+      "ptBR" : "Livro disponível novamente",
+      "section" : "ClubBook management",
+      "sourceLine" : 1018,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Book removed from club",
+      "key" : "clubBookDeletedToast",
+      "member" : "clubBookDeletedToast",
+      "ptBR" : "Livro removido do clube",
+      "section" : "ClubBook management",
+      "sourceLine" : 1019,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Club image",
+      "key" : "clubImageLabel",
+      "member" : "clubImageLabel",
+      "ptBR" : "Imagem do clube",
+      "section" : "ClubBook management",
+      "sourceLine" : 1020,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Add image",
+      "key" : "clubImageAdd",
+      "member" : "clubImageAdd",
+      "ptBR" : "Adicionar imagem",
+      "section" : "ClubBook management",
+      "sourceLine" : 1021,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Change image",
+      "key" : "clubImageChange",
+      "member" : "clubImageChange",
+      "ptBR" : "Trocar imagem",
+      "section" : "ClubBook management",
+      "sourceLine" : 1022,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Remove image",
+      "key" : "clubImageRemove",
+      "member" : "clubImageRemove",
+      "ptBR" : "Remover imagem",
+      "section" : "ClubBook management",
+      "sourceLine" : 1023,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That image could not be used. Try another one.",
+      "key" : "clubImageFailed",
+      "member" : "clubImageFailed",
+      "ptBR" : "Não foi possível usar essa imagem. Tente outra.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1025,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That image is too large. Choose a simpler image.",
+      "key" : "clubImageTooLarge",
+      "member" : "clubImageTooLarge",
+      "ptBR" : "Essa imagem é grande demais. Escolha uma imagem mais simples.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1028,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Reading leaderboard",
+      "key" : "clubCompetitionTitle",
+      "member" : "clubCompetitionTitle",
+      "ptBR" : "Ranking de leitura",
+      "section" : "ClubBook management",
+      "sourceLine" : 1030,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Club actions",
+      "key" : "clubMoreActions",
+      "member" : "clubMoreActions",
+      "ptBR" : "Ações do clube",
+      "section" : "ClubBook management",
+      "sourceLine" : 1031,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Transfer ownership",
+      "key" : "clubTransferOwnershipAction",
+      "member" : "clubTransferOwnershipAction",
+      "ptBR" : "Transferir propriedade",
+      "section" : "ClubBook management",
+      "sourceLine" : 1033,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Transfer club ownership",
+      "key" : "clubTransferOwnershipTitle",
+      "member" : "clubTransferOwnershipTitle",
+      "ptBR" : "Transferir propriedade do clube",
+      "section" : "ClubBook management",
+      "sourceLine" : 1036,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Choose a member. The server will check whether the transfer is allowed.",
+      "key" : "clubTransferOwnershipSubtitle",
+      "member" : "clubTransferOwnershipSubtitle",
+      "ptBR" : "Escolha um integrante. O servidor verificará se a transferência é permitida.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1039,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Choose a new owner",
+      "key" : "clubTransferCandidatesTitle",
+      "member" : "clubTransferCandidatesTitle",
+      "ptBR" : "Escolha a nova pessoa proprietária",
+      "section" : "ClubBook management",
+      "sourceLine" : 1045,
+      "variant" : 1
+    },
+    {
+      "enUS" : "No member is currently available for ownership transfer.",
+      "key" : "clubTransferNoCandidates",
+      "member" : "clubTransferNoCandidates",
+      "ptBR" : "Nenhum integrante está disponível para transferir a propriedade agora.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1048,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Select a member to check the current transfer policy.",
+      "key" : "clubTransferSelectHint",
+      "member" : "clubTransferSelectHint",
+      "ptBR" : "Selecione um integrante para consultar a política atual de transferência.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1054,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Checking transfer eligibility",
+      "key" : "clubTransferPreviewing",
+      "member" : "clubTransferPreviewing",
+      "ptBR" : "Verificando se a transferência é permitida",
+      "section" : "ClubBook management",
+      "sourceLine" : 1060,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This member can become the club owner.",
+      "key" : "clubTransferEligible",
+      "member" : "clubTransferEligible",
+      "ptBR" : "Este integrante pode se tornar a pessoa proprietária do clube.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1063,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This transfer is not available right now.",
+      "key" : "clubTransferIneligible",
+      "member" : "clubTransferIneligible",
+      "ptBR" : "Esta transferência não está disponível agora.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1069,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Confirm transfer",
+      "key" : "clubTransferConfirm",
+      "member" : "clubTransferConfirm",
+      "ptBR" : "Confirmar transferência",
+      "section" : "ClubBook management",
+      "sourceLine" : 1074,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Cancel",
+      "key" : "clubTransferCancel",
+      "member" : "clubTransferCancel",
+      "ptBR" : "Cancelar",
+      "section" : "ClubBook management",
+      "sourceLine" : 1075,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Try again",
+      "key" : "clubTransferRetry",
+      "member" : "clubTransferRetry",
+      "ptBR" : "Tentar de novo",
+      "section" : "ClubBook management",
+      "sourceLine" : 1076,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Refresh club",
+      "key" : "clubTransferRefresh",
+      "member" : "clubTransferRefresh",
+      "ptBR" : "Atualizar clube",
+      "section" : "ClubBook management",
+      "sourceLine" : 1077,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Refreshing club",
+      "key" : "clubTransferRefreshing",
+      "member" : "clubTransferRefreshing",
+      "ptBR" : "Atualizando clube",
+      "section" : "ClubBook management",
+      "sourceLine" : 1078,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Transferring ownership",
+      "key" : "clubTransferCommitProgress",
+      "member" : "clubTransferCommitProgress",
+      "ptBR" : "Transferindo a propriedade",
+      "section" : "ClubBook management",
+      "sourceLine" : 1080,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Club ownership transferred",
+      "key" : "clubTransferSuccess",
+      "member" : "clubTransferSuccess",
+      "ptBR" : "Propriedade do clube transferida",
+      "section" : "ClubBook management",
+      "sourceLine" : 1083,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The server did not provide a reason. Refresh before trying again.",
+      "key" : "clubTransferUnknownReason",
+      "member" : "clubTransferUnknownReason",
+      "ptBR" : "O servidor não informou o motivo. Atualize antes de tentar de novo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1086,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That membership is no longer available. Refresh the club.",
+      "key" : "clubTransferMembershipNotFound",
+      "member" : "clubTransferMembershipNotFound",
+      "ptBR" : "Essa associação não está mais disponível. Atualize o clube.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1092,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That member is no longer active. Refresh the club.",
+      "key" : "clubTransferMembershipNotActive",
+      "member" : "clubTransferMembershipNotActive",
+      "ptBR" : "Esse integrante não está mais ativo. Atualize o clube.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1098,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The member's role changed. Refresh and preview again.",
+      "key" : "clubTransferMembershipRoleConflict",
+      "member" : "clubTransferMembershipRoleConflict",
+      "ptBR" : "A função do integrante mudou. Atualize e consulte novamente.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1104,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Owned clubs: {current} now, {after} after transfer, {max} maximum.",
+      "key" : "clubTransferPolicy",
+      "member" : "clubTransferPolicy",
+      "ptBR" : "Clubes próprios: {current} agora, {after} após a transferência, {max} no máximo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1110,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Owner",
+      "key" : "clubTransferRole.1",
+      "member" : "clubTransferRole",
+      "ptBR" : "Proprietário",
+      "section" : "ClubBook management",
+      "sourceLine" : 1117,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Admin",
+      "key" : "clubTransferRole.2",
+      "member" : "clubTransferRole",
+      "ptBR" : "Admin",
+      "section" : "ClubBook management",
+      "sourceLine" : 1118,
+      "variant" : 2
+    },
+    {
+      "enUS" : "Member",
+      "key" : "clubTransferRole.3",
+      "member" : "clubTransferRole",
+      "ptBR" : "Integrante",
+      "section" : "ClubBook management",
+      "sourceLine" : 1119,
+      "variant" : 3
+    },
+    {
+      "enUS" : "Role unavailable",
+      "key" : "clubTransferRole.4",
+      "member" : "clubTransferRole",
+      "ptBR" : "Função indisponível",
+      "section" : "ClubBook management",
+      "sourceLine" : 1120,
+      "variant" : 4
+    },
+    {
+      "enUS" : "Active",
+      "key" : "clubTransferState.1",
+      "member" : "clubTransferState",
+      "ptBR" : "Ativo",
+      "section" : "ClubBook management",
+      "sourceLine" : 1125,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Blocked",
+      "key" : "clubTransferState.2",
+      "member" : "clubTransferState",
+      "ptBR" : "Bloqueado",
+      "section" : "ClubBook management",
+      "sourceLine" : 1126,
+      "variant" : 2
+    },
+    {
+      "enUS" : "State unavailable",
+      "key" : "clubTransferState.3",
+      "member" : "clubTransferState",
+      "ptBR" : "Estado indisponível",
+      "section" : "ClubBook management",
+      "sourceLine" : 1127,
+      "variant" : 3
+    },
+    {
+      "enUS" : "Eligible for preview",
+      "key" : "clubTransferEligibility.1",
+      "member" : "clubTransferEligibility",
+      "ptBR" : "Elegível para consulta",
+      "section" : "ClubBook management",
+      "sourceLine" : 1133,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Not eligible",
+      "key" : "clubTransferEligibility.2",
+      "member" : "clubTransferEligibility",
+      "ptBR" : "Não elegível",
+      "section" : "ClubBook management",
+      "sourceLine" : 1135,
+      "variant" : 2
+    },
+    {
+      "enUS" : "Eligibility not checked",
+      "key" : "clubTransferEligibility.3",
+      "member" : "clubTransferEligibility",
+      "ptBR" : "Elegibilidade não consultada",
+      "section" : "ClubBook management",
+      "sourceLine" : 1137,
+      "variant" : 3
+    },
+    {
+      "enUS" : "This transfer would exceed the owner's club limit.",
+      "key" : "clubTransferRejection",
+      "member" : "clubTransferRejection",
+      "ptBR" : "Esta transferência ultrapassaria o limite de clubes próprios.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1147,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Make {candidateName} the owner of {clubName}?",
+      "key" : "clubTransferConfirmationTitle",
+      "member" : "clubTransferConfirmationTitle",
+      "ptBR" : "Tornar {candidateName} proprietário de {clubName}?",
+      "section" : "ClubBook management",
+      "sourceLine" : 1155,
+      "variant" : 1
+    },
+    {
+      "enUS" : "{candidateName} becomes the owner of {clubName} immediately.",
+      "key" : "clubTransferConfirmationConsequences.1",
+      "member" : "clubTransferConfirmationConsequences",
+      "ptBR" : "{candidateName} se torna proprietário de {clubName} imediatamente.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1165,
+      "variant" : 1
+    },
+    {
+      "enUS" : "You become an admin of the club.",
+      "key" : "clubTransferConfirmationConsequences.2",
+      "member" : "clubTransferConfirmationConsequences",
+      "ptBR" : "Você se torna admin do clube.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1169,
+      "variant" : 2
+    },
+    {
+      "enUS" : "Only the new owner can use owner-only actions.",
+      "key" : "clubTransferConfirmationConsequences.3",
+      "member" : "clubTransferConfirmationConsequences",
+      "ptBR" : "Somente a nova pessoa proprietária pode usar ações exclusivas de proprietário.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1173,
+      "variant" : 3
+    },
+    {
+      "enUS" : "You can leave this club only after the transfer succeeds.",
+      "key" : "clubTransferConfirmationConsequences.4",
+      "member" : "clubTransferConfirmationConsequences",
+      "ptBR" : "Você só poderá sair deste clube depois que a transferência for concluída.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1177,
+      "variant" : 4
+    },
+    {
+      "enUS" : "{name}, {clubTransferRole(role)}, {clubTransferState(state)}, {clubTransferEligibility(eligible)}",
+      "key" : "clubTransferAccessibility",
+      "member" : "clubTransferAccessibility",
+      "ptBR" : "{name}, {clubTransferRole(role)}, {clubTransferState(state)}, {clubTransferEligibility(eligible)}",
+      "section" : "ClubBook management",
+      "sourceLine" : 1189,
+      "variant" : 1
+    },
+    {
+      "enUS" : "We couldn't confirm the transfer. Retry with the same request.",
+      "key" : "clubTransferFailure.1",
+      "member" : "clubTransferFailure",
+      "ptBR" : "Não foi possível confirmar a transferência. Tente de novo com a mesma solicitação.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1197,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The server returned an unexpected transfer. Refresh the club.",
+      "key" : "clubTransferFailure.2",
+      "member" : "clubTransferFailure",
+      "ptBR" : "O servidor retornou uma transferência inesperada. Atualize o clube.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1202,
+      "variant" : 2
+    },
+    {
+      "enUS" : "The transfer was received, but the club could not refresh. Try again.",
+      "key" : "clubTransferFailure.3",
+      "member" : "clubTransferFailure",
+      "ptBR" : "A transferência foi recebida, mas o clube não pôde ser atualizado. Tente de novo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1207,
+      "variant" : 3
+    },
+    {
+      "enUS" : "The transfer could not be completed. Refresh before trying again.",
+      "key" : "clubTransferFailure.4",
+      "member" : "clubTransferFailure",
+      "ptBR" : "Não foi possível concluir a transferência. Atualize antes de tentar de novo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1212,
+      "variant" : 4
+    },
+    {
+      "enUS" : "This transfer would exceed your club limit. Preview again after refreshing.",
+      "key" : "clubTransferFailure.5",
+      "member" : "clubTransferFailure",
+      "ptBR" : "Esta transferência ultrapassaria seu limite de clubes. Atualize e consulte novamente.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1219,
+      "variant" : 5
+    },
+    {
+      "enUS" : "You no longer have permission to transfer this club. Refresh it.",
+      "key" : "clubTransferFailure.6",
+      "member" : "clubTransferFailure",
+      "ptBR" : "Você não tem mais permissão para transferir este clube. Atualize-o.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1233,
+      "variant" : 6
+    },
+    {
+      "enUS" : "This transfer request was already used. Do not submit it again.",
+      "key" : "clubTransferFailure.7",
+      "member" : "clubTransferFailure",
+      "ptBR" : "Esta solicitação de transferência já foi usada. Não a envie novamente.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1238,
+      "variant" : 7
+    },
+    {
+      "enUS" : "The server could not complete this transfer. Refresh before trying again.",
+      "key" : "clubTransferFailure.8",
+      "member" : "clubTransferFailure",
+      "ptBR" : "O servidor não pôde concluir esta transferência. Atualize antes de tentar de novo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1243,
+      "variant" : 8
+    },
+    {
+      "enUS" : "All books",
+      "key" : "clubLeaderboardAll",
+      "member" : "clubLeaderboardAll",
+      "ptBR" : "Todos os livros",
+      "section" : "ClubBook management",
+      "sourceLine" : 1250,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Leaderboard book",
+      "key" : "clubLeaderboardScope",
+      "member" : "clubLeaderboardScope",
+      "ptBR" : "Livro do ranking",
+      "section" : "ClubBook management",
+      "sourceLine" : 1251,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Rank {rank}",
+      "key" : "clubLeaderboardRank",
+      "member" : "clubLeaderboardRank",
+      "ptBR" : "Posição {rank}",
+      "section" : "ClubBook management",
+      "sourceLine" : 1253,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Start the club reading to build the leaderboard.",
+      "key" : "clubCompetitionEmpty",
+      "member" : "clubCompetitionEmpty",
+      "ptBR" : "Comecem a leitura do clube para montar o ranking.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1256,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Start reading",
+      "key" : "clubStartReading",
+      "member" : "clubStartReading",
+      "ptBR" : "Começar a ler",
+      "section" : "ClubBook management",
+      "sourceLine" : 1258,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Read again",
+      "key" : "clubReadAgain",
+      "member" : "clubReadAgain",
+      "ptBR" : "Ler de novo",
+      "section" : "ClubBook management",
+      "sourceLine" : 1259,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Reading now",
+      "key" : "clubReadingNow",
+      "member" : "clubReadingNow",
+      "ptBR" : "Lendo agora",
+      "section" : "ClubBook management",
+      "sourceLine" : 1260,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Paused",
+      "key" : "clubReadingPaused",
+      "member" : "clubReadingPaused",
+      "ptBR" : "Pausado",
+      "section" : "ClubBook management",
+      "sourceLine" : 1263,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Opens your notes and progress",
+      "key" : "clubOpenBookHint",
+      "member" : "clubOpenBookHint",
+      "ptBR" : "Abre suas notas e seu progresso",
+      "section" : "ClubBook management",
+      "sourceLine" : 1264,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Most active",
+      "key" : "clubMostReaders",
+      "member" : "clubMostReaders",
+      "ptBR" : "Mais ativo",
+      "section" : "ClubBook management",
+      "sourceLine" : 1265,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Not started",
+      "key" : "clubBookNotStarted",
+      "member" : "clubBookNotStarted",
+      "ptBR" : "Ainda não começou",
+      "section" : "ClubBook management",
+      "sourceLine" : 1266,
+      "variant" : 1
+    },
+    {
+      "enUS" : "1 reader now",
+      "key" : "clubReadingNowCount.1",
+      "member" : "clubReadingNowCount",
+      "ptBR" : "1 pessoa lendo agora",
+      "section" : "ClubBook management",
+      "sourceLine" : 1269,
+      "variant" : 1
+    },
+    {
+      "enUS" : "{count} readers now",
+      "key" : "clubReadingNowCount.2",
+      "member" : "clubReadingNowCount",
+      "ptBR" : "{count} pessoas lendo agora",
+      "section" : "ClubBook management",
+      "sourceLine" : 1271,
+      "variant" : 2
+    },
+    {
+      "enUS" : "Finished",
+      "key" : "clubReadingFinished",
+      "member" : "clubReadingFinished",
+      "ptBR" : "Concluído",
+      "section" : "ClubBook management",
+      "sourceLine" : 1273,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Book finished",
+      "key" : "clubBookFinished",
+      "member" : "clubBookFinished",
+      "ptBR" : "Livro concluído",
+      "section" : "ClubBook management",
+      "sourceLine" : 1274,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Archived",
+      "key" : "clubArchivedBook",
+      "member" : "clubArchivedBook",
+      "ptBR" : "Arquivado",
+      "section" : "ClubBook management",
+      "sourceLine" : 1275,
+      "variant" : 1
+    },
+    {
+      "enUS" : "{pages} pages left",
+      "key" : "clubPagesLeft",
+      "member" : "clubPagesLeft",
+      "ptBR" : "Faltam {pages} páginas",
+      "section" : "ClubBook management",
+      "sourceLine" : 1277,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Reading history",
+      "key" : "clubReadingsTitle",
+      "member" : "clubReadingsTitle",
+      "ptBR" : "Histórico de leitura",
+      "section" : "ClubBook management",
+      "sourceLine" : 1279,
+      "variant" : 1
+    },
+    {
+      "enUS" : "No shared reading yet.",
+      "key" : "clubNoReadings",
+      "member" : "clubNoReadings",
+      "ptBR" : "Nenhuma leitura compartilhada ainda.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1280,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Members",
+      "key" : "clubStatsMembers",
+      "member" : "clubStatsMembers",
+      "ptBR" : "Membros",
+      "section" : "ClubBook management",
+      "sourceLine" : 1281,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Books",
+      "key" : "clubStatsBooks",
+      "member" : "clubStatsBooks",
+      "ptBR" : "Livros",
+      "section" : "ClubBook management",
+      "sourceLine" : 1282,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Pages",
+      "key" : "clubStatsPages",
+      "member" : "clubStatsPages",
+      "ptBR" : "Páginas",
+      "section" : "ClubBook management",
+      "sourceLine" : 1283,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Days",
+      "key" : "clubStatsDays",
+      "member" : "clubStatsDays",
+      "ptBR" : "Dias",
+      "section" : "ClubBook management",
+      "sourceLine" : 1284,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Club settings",
+      "key" : "clubSettingsAction",
+      "member" : "clubSettingsAction",
+      "ptBR" : "Configurações do clube",
+      "section" : "ClubBook management",
+      "sourceLine" : 1285,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Club settings",
+      "key" : "clubSettingsTitle",
+      "member" : "clubSettingsTitle",
+      "ptBR" : "Configurações do clube",
+      "section" : "ClubBook management",
+      "sourceLine" : 1286,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Save changes",
+      "key" : "clubSettingsSave",
+      "member" : "clubSettingsSave",
+      "ptBR" : "Salvar alterações",
+      "section" : "ClubBook management",
+      "sourceLine" : 1287,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Club settings saved",
+      "key" : "clubSettingsSaved",
+      "member" : "clubSettingsSaved",
+      "ptBR" : "Configurações salvas",
+      "section" : "ClubBook management",
+      "sourceLine" : 1288,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Those changes could not be saved. Try again.",
+      "key" : "clubSettingsFailed",
+      "member" : "clubSettingsFailed",
+      "ptBR" : "Não foi possível salvar essas alterações. Tente de novo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1290,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Club name",
+      "key" : "clubSettingsNameLabel",
+      "member" : "clubSettingsNameLabel",
+      "ptBR" : "Nome do clube",
+      "section" : "ClubBook management",
+      "sourceLine" : 1292,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Description",
+      "key" : "clubSettingsDescriptionLabel",
+      "member" : "clubSettingsDescriptionLabel",
+      "ptBR" : "Descrição",
+      "section" : "ClubBook management",
+      "sourceLine" : 1293,
+      "variant" : 1
+    },
+    {
+      "enUS" : "What are you reading together?",
+      "key" : "clubSettingsDescriptionPlaceholder",
+      "member" : "clubSettingsDescriptionPlaceholder",
+      "ptBR" : "O que vocês estão lendo juntos?",
+      "section" : "ClubBook management",
+      "sourceLine" : 1294,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Start this book",
+      "key" : "clubReadingSetupTitle",
+      "member" : "clubReadingSetupTitle",
+      "ptBR" : "Começar este livro",
+      "section" : "ClubBook management",
+      "sourceLine" : 1295,
+      "variant" : 1
+    },
+    {
+      "enUS" : "You are already reading this. That reading joins the club.",
+      "key" : "clubReadingSetupImportSubtitle",
+      "member" : "clubReadingSetupImportSubtitle",
+      "ptBR" : "Você já está lendo este livro. Essa leitura entra no clube.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1299,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This starts a new reading in the club.",
+      "key" : "clubReadingSetupFreshSubtitle",
+      "member" : "clubReadingSetupFreshSubtitle",
+      "ptBR" : "Isso começa uma leitura nova no clube.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1305,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Start a new reading",
+      "key" : "clubStartFresh",
+      "member" : "clubStartFresh",
+      "ptBR" : "Começar uma leitura nova",
+      "section" : "ClubBook management",
+      "sourceLine" : 1310,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Use current reading",
+      "key" : "clubUseCurrentReading",
+      "member" : "clubUseCurrentReading",
+      "ptBR" : "Usar leitura atual",
+      "section" : "ClubBook management",
+      "sourceLine" : 1311,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Reading started",
+      "key" : "clubReadingStartedToast",
+      "member" : "clubReadingStartedToast",
+      "ptBR" : "Leitura iniciada",
+      "section" : "ClubBook management",
+      "sourceLine" : 1312,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Book added to the club",
+      "key" : "clubBookAddedToast",
+      "member" : "clubBookAddedToast",
+      "ptBR" : "Livro adicionado ao clube",
+      "section" : "ClubBook management",
+      "sourceLine" : 1313,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This book could not be added to your reading. Try again.",
+      "key" : "clubReadingSetupFailed",
+      "member" : "clubReadingSetupFailed",
+      "ptBR" : "Não foi possível adicionar este livro à sua leitura. Tente de novo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1315,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Delete club",
+      "key" : "clubDeleteAction",
+      "member" : "clubDeleteAction",
+      "ptBR" : "Excluir clube",
+      "section" : "ClubBook management",
+      "sourceLine" : 1317,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Delete this club?",
+      "key" : "clubDeleteTitle",
+      "member" : "clubDeleteTitle",
+      "ptBR" : "Excluir este clube?",
+      "section" : "ClubBook management",
+      "sourceLine" : 1318,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This permanently removes the club and its shared reading activity.",
+      "key" : "clubDeleteBody",
+      "member" : "clubDeleteBody",
+      "ptBR" : "Isso remove permanentemente o clube e sua atividade de leitura compartilhada.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1320,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Deletion is not available for this club yet. Finish the required club changes first.",
+      "key" : "clubDeleteUnavailable",
+      "member" : "clubDeleteUnavailable",
+      "ptBR" : "A exclusão ainda não está disponível para este clube. Conclua as mudanças necessárias primeiro.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1326,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This club could not be deleted. Review the club requirements and try again.",
+      "key" : "clubDeleteFailed",
+      "member" : "clubDeleteFailed",
+      "ptBR" : "Não foi possível excluir este clube. Revise os requisitos do clube e tente de novo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1332,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Member actions",
+      "key" : "clubMemberActions",
+      "member" : "clubMemberActions",
+      "ptBR" : "Ações do integrante",
+      "section" : "ClubBook management",
+      "sourceLine" : 1334,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Promote to admin",
+      "key" : "clubPromoteMember",
+      "member" : "clubPromoteMember",
+      "ptBR" : "Promover a admin",
+      "section" : "ClubBook management",
+      "sourceLine" : 1335,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Demote to member",
+      "key" : "clubDemoteMember",
+      "member" : "clubDemoteMember",
+      "ptBR" : "Rebaixar a integrante",
+      "section" : "ClubBook management",
+      "sourceLine" : 1336,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Now an admin",
+      "key" : "clubMemberPromotedToast",
+      "member" : "clubMemberPromotedToast",
+      "ptBR" : "Agora é admin",
+      "section" : "ClubBook management",
+      "sourceLine" : 1337,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Now a member",
+      "key" : "clubMemberDemotedToast",
+      "member" : "clubMemberDemotedToast",
+      "ptBR" : "Agora é integrante",
+      "section" : "ClubBook management",
+      "sourceLine" : 1338,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Member removed",
+      "key" : "clubMemberRemovedToast",
+      "member" : "clubMemberRemovedToast",
+      "ptBR" : "Integrante removido",
+      "section" : "ClubBook management",
+      "sourceLine" : 1339,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Remove member",
+      "key" : "clubRemoveMember",
+      "member" : "clubRemoveMember",
+      "ptBR" : "Remover integrante",
+      "section" : "ClubBook management",
+      "sourceLine" : 1340,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Remove this member?",
+      "key" : "clubRemoveMemberTitle",
+      "member" : "clubRemoveMemberTitle",
+      "ptBR" : "Remover este integrante?",
+      "section" : "ClubBook management",
+      "sourceLine" : 1341,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Their club reading activity will be removed from this club.",
+      "key" : "clubRemoveMemberBody",
+      "member" : "clubRemoveMemberBody",
+      "ptBR" : "A atividade de leitura deste integrante será removida deste clube.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1343,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Block member",
+      "key" : "clubBlockMember",
+      "member" : "clubBlockMember",
+      "ptBR" : "Bloquear integrante",
+      "section" : "ClubBook management",
+      "sourceLine" : 1345,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Unblock member",
+      "key" : "clubUnblockMember",
+      "member" : "clubUnblockMember",
+      "ptBR" : "Desbloquear integrante",
+      "section" : "ClubBook management",
+      "sourceLine" : 1346,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Block this member?",
+      "key" : "clubBlockMemberTitle",
+      "member" : "clubBlockMemberTitle",
+      "ptBR" : "Bloquear este integrante?",
+      "section" : "ClubBook management",
+      "sourceLine" : 1347,
+      "variant" : 1
+    },
+    {
+      "enUS" : "They stay on the roster, but their club readings close and any invite they sent stops working. You can unblock them later.",
+      "key" : "clubBlockMemberBody",
+      "member" : "clubBlockMemberBody",
+      "ptBR" : "Continua na lista de integrantes, mas as leituras no clube são encerradas e os convites enviados param de funcionar. Você pode desbloquear depois.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1349,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Member blocked",
+      "key" : "clubMemberBlockedToast",
+      "member" : "clubMemberBlockedToast",
+      "ptBR" : "Integrante bloqueado",
+      "section" : "ClubBook management",
+      "sourceLine" : 1354,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Member unblocked",
+      "key" : "clubMemberUnblockedToast",
+      "member" : "clubMemberUnblockedToast",
+      "ptBR" : "Integrante desbloqueado",
+      "section" : "ClubBook management",
+      "sourceLine" : 1355,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That member change could not be saved. Try again.",
+      "key" : "clubMemberActionFailed",
+      "member" : "clubMemberActionFailed",
+      "ptBR" : "Não foi possível salvar essa mudança de integrante. Tente de novo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1357,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Invite",
+      "key" : "clubInviteAction",
+      "member" : "clubInviteAction",
+      "ptBR" : "Convidar",
+      "section" : "ClubBook management",
+      "sourceLine" : 1359,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Invite someone",
+      "key" : "clubInviteTitle",
+      "member" : "clubInviteTitle",
+      "ptBR" : "Convidar alguém",
+      "section" : "ClubBook management",
+      "sourceLine" : 1360,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Create a one-time invite for this club. It expires in seven days.",
+      "key" : "clubInviteSubtitle",
+      "member" : "clubInviteSubtitle",
+      "ptBR" : "Crie um convite de uso único para este clube. Ele expira em sete dias.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1362,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Create invite",
+      "key" : "clubInviteCreate",
+      "member" : "clubInviteCreate",
+      "ptBR" : "Criar convite",
+      "section" : "ClubBook management",
+      "sourceLine" : 1367,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Creating invite",
+      "key" : "clubInviteCreating",
+      "member" : "clubInviteCreating",
+      "ptBR" : "Criando convite",
+      "section" : "ClubBook management",
+      "sourceLine" : 1368,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Share invite",
+      "key" : "clubInviteShare",
+      "member" : "clubInviteShare",
+      "ptBR" : "Compartilhar convite",
+      "section" : "ClubBook management",
+      "sourceLine" : 1369,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Bookclub invite for {clubName}",
+      "key" : "clubInviteShareSubject",
+      "member" : "clubInviteShareSubject",
+      "ptBR" : "Convite do Bookclub para {clubName}",
+      "section" : "ClubBook management",
+      "sourceLine" : 1371,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Join {clubName} on Bookclub.",
+      "key" : "clubInviteShareMessage",
+      "member" : "clubInviteShareMessage",
+      "ptBR" : "Entre em {clubName} no Bookclub.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1374,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Invite link",
+      "key" : "clubInviteLinkLabel",
+      "member" : "clubInviteLinkLabel",
+      "ptBR" : "Link do convite",
+      "section" : "ClubBook management",
+      "sourceLine" : 1379,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Share this link with the person you want to invite. It can be used once.",
+      "key" : "clubInviteLinkBody",
+      "member" : "clubInviteLinkBody",
+      "ptBR" : "Compartilhe este link com a pessoa que você quer convidar. Ele pode ser usado uma vez.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1381,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Invite token",
+      "key" : "clubInviteTokenLabel",
+      "member" : "clubInviteTokenLabel",
+      "ptBR" : "Token do convite",
+      "section" : "ClubBook management",
+      "sourceLine" : 1386,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Share this token with the person you want to invite. It can be used once.",
+      "key" : "clubInviteTokenBody",
+      "member" : "clubInviteTokenBody",
+      "ptBR" : "Compartilhe este token com a pessoa que você quer convidar. Ele pode ser usado uma vez.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1388,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your invite is ready.",
+      "key" : "clubInviteReady",
+      "member" : "clubInviteReady",
+      "ptBR" : "Seu convite está pronto.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1394,
+      "variant" : 1
+    },
+    {
+      "enUS" : "We couldn't create an invite. Check your connection and try again.",
+      "key" : "clubInviteFailed",
+      "member" : "clubInviteFailed",
+      "ptBR" : "Não foi possível criar um convite. Confira sua conexão e tente de novo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1397,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Invitations",
+      "key" : "clubInvitationsAction",
+      "member" : "clubInvitationsAction",
+      "ptBR" : "Convites",
+      "section" : "ClubBook management",
+      "sourceLine" : 1399,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Invitations",
+      "key" : "clubInvitationsTitle",
+      "member" : "clubInvitationsTitle",
+      "ptBR" : "Convites",
+      "section" : "ClubBook management",
+      "sourceLine" : 1400,
+      "variant" : 1
+    },
+    {
+      "enUS" : "No invitations yet.",
+      "key" : "clubInvitationsEmptyTitle",
+      "member" : "clubInvitationsEmptyTitle",
+      "ptBR" : "Nenhum convite ainda.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1401,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Create an invite to bring someone into this club.",
+      "key" : "clubInvitationsEmptyBody",
+      "member" : "clubInvitationsEmptyBody",
+      "ptBR" : "Crie um convite para trazer alguém para este clube.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1403,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Loading invitations",
+      "key" : "clubInvitationsLoading",
+      "member" : "clubInvitationsLoading",
+      "ptBR" : "Carregando convites",
+      "section" : "ClubBook management",
+      "sourceLine" : 1408,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Created",
+      "key" : "clubInvitationsCreatedLabel",
+      "member" : "clubInvitationsCreatedLabel",
+      "ptBR" : "Criado",
+      "section" : "ClubBook management",
+      "sourceLine" : 1409,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Expires",
+      "key" : "clubInvitationsExpiresLabel",
+      "member" : "clubInvitationsExpiresLabel",
+      "ptBR" : "Expira",
+      "section" : "ClubBook management",
+      "sourceLine" : 1410,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Created {date}",
+      "key" : "clubInvitationCreated",
+      "member" : "clubInvitationCreated",
+      "ptBR" : "Criado em {date}",
+      "section" : "ClubBook management",
+      "sourceLine" : 1412,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Expires {date}",
+      "key" : "clubInvitationExpires",
+      "member" : "clubInvitationExpires",
+      "ptBR" : "Expira em {date}",
+      "section" : "ClubBook management",
+      "sourceLine" : 1415,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Date unavailable",
+      "key" : "clubInvitationDateUnavailable",
+      "member" : "clubInvitationDateUnavailable",
+      "ptBR" : "Data indisponível",
+      "section" : "ClubBook management",
+      "sourceLine" : 1417,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Open",
+      "key" : "clubInvitationStatusOpen",
+      "member" : "clubInvitationStatusOpen",
+      "ptBR" : "Aberto",
+      "section" : "ClubBook management",
+      "sourceLine" : 1418,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Accepted",
+      "key" : "clubInvitationStatusAccepted",
+      "member" : "clubInvitationStatusAccepted",
+      "ptBR" : "Aceito",
+      "section" : "ClubBook management",
+      "sourceLine" : 1419,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Revoked",
+      "key" : "clubInvitationStatusRevoked",
+      "member" : "clubInvitationStatusRevoked",
+      "ptBR" : "Revogado",
+      "section" : "ClubBook management",
+      "sourceLine" : 1420,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Capacity rejected",
+      "key" : "clubInvitationStatusCapacityRejected",
+      "member" : "clubInvitationStatusCapacityRejected",
+      "ptBR" : "Recusado por lotação",
+      "section" : "ClubBook management",
+      "sourceLine" : 1422,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Creator blocked",
+      "key" : "clubInvitationStatusCreatorBlocked",
+      "member" : "clubInvitationStatusCreatorBlocked",
+      "ptBR" : "Criador bloqueado",
+      "section" : "ClubBook management",
+      "sourceLine" : 1425,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Expired",
+      "key" : "clubInvitationStatusExpired",
+      "member" : "clubInvitationStatusExpired",
+      "ptBR" : "Expirado",
+      "section" : "ClubBook management",
+      "sourceLine" : 1427,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Status unavailable",
+      "key" : "clubInvitationStatusUnavailable",
+      "member" : "clubInvitationStatusUnavailable",
+      "ptBR" : "Status indisponível",
+      "section" : "ClubBook management",
+      "sourceLine" : 1429,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This invite was used.",
+      "key" : "clubInvitationStatusAcceptedExplanation",
+      "member" : "clubInvitationStatusAcceptedExplanation",
+      "ptBR" : "Este convite foi usado.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1432,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This invite no longer works.",
+      "key" : "clubInvitationStatusRevokedExplanation",
+      "member" : "clubInvitationStatusRevokedExplanation",
+      "ptBR" : "Este convite não funciona mais.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1435,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The club had no open seat when it was used.",
+      "key" : "clubInvitationStatusCapacityRejectedExplanation",
+      "member" : "clubInvitationStatusCapacityRejectedExplanation",
+      "ptBR" : "O clube não tinha vaga quando ele foi usado.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1438,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The creator was blocked, so this invite stopped working.",
+      "key" : "clubInvitationStatusCreatorBlockedExplanation",
+      "member" : "clubInvitationStatusCreatorBlockedExplanation",
+      "ptBR" : "O criador foi bloqueado, então este convite parou de funcionar.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1441,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This invite passed its expiry date.",
+      "key" : "clubInvitationStatusExpiredExplanation",
+      "member" : "clubInvitationStatusExpiredExplanation",
+      "ptBR" : "Este convite passou da data de validade.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1444,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Revoke invite",
+      "key" : "clubInvitationRevokeAction",
+      "member" : "clubInvitationRevokeAction",
+      "ptBR" : "Revogar convite",
+      "section" : "ClubBook management",
+      "sourceLine" : 1446,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Revoke the invite from {createdDate}?",
+      "key" : "clubInvitationRevokeTitle",
+      "member" : "clubInvitationRevokeTitle",
+      "ptBR" : "Revogar o convite de {createdDate}?",
+      "section" : "ClubBook management",
+      "sourceLine" : 1448,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The existing link will stop working and cannot be restored.",
+      "key" : "clubInvitationRevokeBody",
+      "member" : "clubInvitationRevokeBody",
+      "ptBR" : "O link existente vai parar de funcionar e não poderá ser restaurado.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1451,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Revoke",
+      "key" : "clubInvitationRevokeConfirm",
+      "member" : "clubInvitationRevokeConfirm",
+      "ptBR" : "Revogar",
+      "section" : "ClubBook management",
+      "sourceLine" : 1456,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Invite revoked",
+      "key" : "clubInvitationRevokedToast",
+      "member" : "clubInvitationRevokedToast",
+      "ptBR" : "Convite revogado",
+      "section" : "ClubBook management",
+      "sourceLine" : 1457,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Invitations could not be loaded. Try again.",
+      "key" : "clubInvitationsInitialFailed",
+      "member" : "clubInvitationsInitialFailed",
+      "ptBR" : "Não foi possível carregar os convites. Tente de novo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1459,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Check your connection and try again.",
+      "key" : "clubInvitationsInitialFailureBody",
+      "member" : "clubInvitationsInitialFailureBody",
+      "ptBR" : "Confira sua conexão e tente de novo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1462,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The list could not be refreshed. Your invitations are still here.",
+      "key" : "clubInvitationsRefreshFailed",
+      "member" : "clubInvitationsRefreshFailed",
+      "ptBR" : "Não foi possível atualizar a lista. Seus convites continuam aqui.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1465,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Invitations could not be refreshed.",
+      "key" : "clubInvitationsRefreshFailedTitle",
+      "member" : "clubInvitationsRefreshFailedTitle",
+      "ptBR" : "Não foi possível atualizar os convites.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1468,
+      "variant" : 1
+    },
+    {
+      "enUS" : "You no longer have access to invitation management.",
+      "key" : "clubInvitationsLostAccess",
+      "member" : "clubInvitationsLostAccess",
+      "ptBR" : "Você não tem mais acesso ao gerenciamento de convites.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1471,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That invite is no longer available. The list was refreshed.",
+      "key" : "clubInvitationNoLongerAvailable",
+      "member" : "clubInvitationNoLongerAvailable",
+      "ptBR" : "Esse convite não está mais disponível. A lista foi atualizada.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1474,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That invite expired. The list was refreshed.",
+      "key" : "clubInvitationExpiredNotice",
+      "member" : "clubInvitationExpiredNotice",
+      "ptBR" : "Esse convite expirou. A lista foi atualizada.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1477,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That invite was already revoked. The list was refreshed.",
+      "key" : "clubInvitationAlreadyRevokedNotice",
+      "member" : "clubInvitationAlreadyRevokedNotice",
+      "ptBR" : "Esse convite já foi revogado. A lista foi atualizada.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1480,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That invite was already used. The list was refreshed.",
+      "key" : "clubInvitationAlreadyAcceptedNotice",
+      "member" : "clubInvitationAlreadyAcceptedNotice",
+      "ptBR" : "Esse convite já foi usado. A lista foi atualizada.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1483,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The club changed while you were revoking this invite. The list was refreshed.",
+      "key" : "clubInvitationConflictNotice",
+      "member" : "clubInvitationConflictNotice",
+      "ptBR" : "O clube mudou enquanto você revogava este convite. A lista foi atualizada.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1486,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The invite could not be revoked. Try again or cancel.",
+      "key" : "clubInvitationRevokeFailed",
+      "member" : "clubInvitationRevokeFailed",
+      "ptBR" : "Não foi possível revogar o convite. Tente de novo ou cancele.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1489,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Try again",
+      "key" : "clubInvitationRetry",
+      "member" : "clubInvitationRetry",
+      "ptBR" : "Tentar de novo",
+      "section" : "ClubBook management",
+      "sourceLine" : 1491,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This revoke could not be safely retried. Cancel and start again.",
+      "key" : "clubInvitationIdempotencyFailed",
+      "member" : "clubInvitationIdempotencyFailed",
+      "ptBR" : "Não foi possível repetir esta revogação com segurança. Cancele e comece de novo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1493,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Create a club",
+      "key" : "clubsCreateAccessibility",
+      "member" : "clubsCreateAccessibility",
+      "ptBR" : "Criar um clube",
+      "section" : "ClubBook management",
+      "sourceLine" : 1495,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Enter a club",
+      "key" : "clubsEnterAccessibility",
+      "member" : "clubsEnterAccessibility",
+      "ptBR" : "Entrar em um clube",
+      "section" : "ClubBook management",
+      "sourceLine" : 1496,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Enter a club",
+      "key" : "clubEnterTitle",
+      "member" : "clubEnterTitle",
+      "ptBR" : "Entrar em um clube",
+      "section" : "ClubBook management",
+      "sourceLine" : 1497,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Paste the invite token someone shared with you.",
+      "key" : "clubEnterSubtitle",
+      "member" : "clubEnterSubtitle",
+      "ptBR" : "Cole o token do convite que alguém compartilhou com você.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1499,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Invite token",
+      "key" : "clubEnterTokenLabel",
+      "member" : "clubEnterTokenLabel",
+      "ptBR" : "Token do convite",
+      "section" : "ClubBook management",
+      "sourceLine" : 1504,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Paste your token",
+      "key" : "clubEnterTokenPlaceholder",
+      "member" : "clubEnterTokenPlaceholder",
+      "ptBR" : "Cole seu token",
+      "section" : "ClubBook management",
+      "sourceLine" : 1505,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Enter club",
+      "key" : "clubEnterAction",
+      "member" : "clubEnterAction",
+      "ptBR" : "Entrar no clube",
+      "section" : "ClubBook management",
+      "sourceLine" : 1506,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Join club",
+      "key" : "clubInviteJoinAction",
+      "member" : "clubInviteJoinAction",
+      "ptBR" : "Entrar no clube",
+      "section" : "ClubBook management",
+      "sourceLine" : 1507,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Joining creates a membership in this club. Confirm when you are ready.",
+      "key" : "clubInviteJoinBody",
+      "member" : "clubInviteJoinBody",
+      "ptBR" : "Ao entrar, você cria uma participação neste clube. Confirme quando estiver pronto.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1509,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Entering club",
+      "key" : "clubEntering",
+      "member" : "clubEntering",
+      "ptBR" : "Entrando no clube",
+      "section" : "ClubBook management",
+      "sourceLine" : 1514,
+      "variant" : 1
+    },
+    {
+      "enUS" : "You joined the club.",
+      "key" : "clubEnteredNotice",
+      "member" : "clubEnteredNotice",
+      "ptBR" : "Você entrou no clube.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1515,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This invite has expired. Ask for a new one.",
+      "key" : "clubEnterFailed.1",
+      "member" : "clubEnterFailed",
+      "ptBR" : "Este convite expirou. Peça um novo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1522,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The sender revoked this invite. Ask for a new one.",
+      "key" : "clubEnterFailed.2",
+      "member" : "clubEnterFailed",
+      "ptBR" : "Quem enviou revogou este convite. Peça um novo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1524,
+      "variant" : 2
+    },
+    {
+      "enUS" : "This invite has already been used. Ask for a new one.",
+      "key" : "clubEnterFailed.3",
+      "member" : "clubEnterFailed",
+      "ptBR" : "Este convite já foi usado. Peça um novo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1526,
+      "variant" : 3
+    },
+    {
+      "enUS" : "You are already in this club.",
+      "key" : "clubEnterFailed.4",
+      "member" : "clubEnterFailed",
+      "ptBR" : "Você já está neste clube.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1528,
+      "variant" : 4
+    },
+    {
+      "enUS" : "This invite link is invalid. Ask for a new one.",
+      "key" : "clubEnterFailed.5",
+      "member" : "clubEnterFailed",
+      "ptBR" : "Este link de convite é inválido. Peça um novo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1530,
+      "variant" : 5
+    },
+    {
+      "enUS" : "This club has no open seat right now.",
+      "key" : "clubEnterFailed.6",
+      "member" : "clubEnterFailed",
+      "ptBR" : "Este clube não tem vaga agora.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1532,
+      "variant" : 6
+    },
+    {
+      "enUS" : "This club is closed. Ask an owner to reopen it.",
+      "key" : "clubEnterFailed.7",
+      "member" : "clubEnterFailed",
+      "ptBR" : "Este clube está fechado. Peça ao proprietário para reabri-lo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1534,
+      "variant" : 7
+    },
+    {
+      "enUS" : "You have reached your club limit. Leave a club and try again.",
+      "key" : "clubEnterFailed.8",
+      "member" : "clubEnterFailed",
+      "ptBR" : "Você atingiu o limite de clubes. Saia de um clube e tente de novo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1536,
+      "variant" : 8
+    },
+    {
+      "enUS" : "We couldn't confirm your session. Close this invite and try again.",
+      "key" : "clubEnterFailed.9",
+      "member" : "clubEnterFailed",
+      "ptBR" : "Não foi possível confirmar sua sessão. Feche este convite e tente de novo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1538,
+      "variant" : 9
+    },
+    {
+      "enUS" : "Your session ended. Sign in and try the invite again.",
+      "key" : "clubEnterFailed.10",
+      "member" : "clubEnterFailed",
+      "ptBR" : "Sua sessão terminou. Entre na conta e tente o convite novamente.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1540,
+      "variant" : 10
+    },
+    {
+      "enUS" : "Check your connection and try the invite again.",
+      "key" : "clubEnterFailed.11",
+      "member" : "clubEnterFailed",
+      "ptBR" : "Confira sua conexão e tente o convite novamente.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1544,
+      "variant" : 11
+    },
+    {
+      "enUS" : "We couldn't understand the server response. Try again later.",
+      "key" : "clubEnterFailed.12",
+      "member" : "clubEnterFailed",
+      "ptBR" : "Não foi possível entender a resposta do servidor. Tente novamente mais tarde.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1549,
+      "variant" : 12
+    },
+    {
+      "enUS" : "That invite could not be used. Check the token and try again.",
+      "key" : "clubEnterFailed.13",
+      "member" : "clubEnterFailed",
+      "ptBR" : "Não foi possível usar esse convite. Confira o token e tente de novo.",
+      "section" : "ClubBook management",
+      "sourceLine" : 1554,
+      "variant" : 13
+    },
+    {
+      "enUS" : "Reading",
+      "key" : "clubReading",
+      "member" : "clubReading",
+      "ptBR" : "Lendo",
+      "section" : "ClubBook management",
+      "sourceLine" : 1561,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Read",
+      "key" : "clubReadingRead",
+      "member" : "clubReadingRead",
+      "ptBR" : "Lido",
+      "section" : "ClubBook management",
+      "sourceLine" : 1562,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Dropped",
+      "key" : "clubReadingAbandoned",
+      "member" : "clubReadingAbandoned",
+      "ptBR" : "Abandonado",
+      "section" : "ClubBook management",
+      "sourceLine" : 1563,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Withdrawn",
+      "key" : "clubReadingWithdrawn",
+      "member" : "clubReadingWithdrawn",
+      "ptBR" : "Retirado",
+      "section" : "ClubBook management",
+      "sourceLine" : 1564,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Reading status unavailable",
+      "key" : "clubReadingUnavailable",
+      "member" : "clubReadingUnavailable",
+      "ptBR" : "Status da leitura indisponível",
+      "section" : "ClubBook management",
+      "sourceLine" : 1566,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Remove reading from club",
+      "key" : "clubRemoveReadingAction",
+      "member" : "clubRemoveReadingAction",
+      "ptBR" : "Retirar leitura do clube",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1581,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Remove {bookTitle} reading from the club",
+      "key" : "clubRemoveReadingAccessibility",
+      "member" : "clubRemoveReadingAccessibility",
+      "ptBR" : "Retirar a leitura de {bookTitle} do clube",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1584,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Opens a confirmation. Your personal reading stays unchanged.",
+      "key" : "clubRemoveReadingHint",
+      "member" : "clubRemoveReadingHint",
+      "ptBR" : "Abre uma confirmação. Sua leitura pessoal permanece igual.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1590,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Remove the reading of “{bookTitle}” from “{clubName}”?",
+      "key" : "clubRemoveReadingTitle",
+      "member" : "clubRemoveReadingTitle",
+      "ptBR" : "Retirar a leitura de “{bookTitle}” do clube “{clubName}”?",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1596,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This stops {bookTitle} from participating in {clubName}. Its Club progress is frozen and marked withdrawn. Your personal book, ReadingRecord, page, notes, rating, and personal status stay unchanged. This does not mark the personal book as abandoned.",
+      "key" : "clubRemoveReadingBody",
+      "member" : "clubRemoveReadingBody",
+      "ptBR" : "Isso tira {bookTitle} da participação em {clubName}. O progresso do clube fica congelado e marcado como retirado. Seu livro pessoal, ReadingRecord, página, notas, avaliação e status pessoal permanecem iguais. Isso não marca o livro pessoal como abandonado.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1602,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Only the Club participation for {bookTitle} in {clubName} changes.",
+      "key" : "clubRemoveReadingFacts.1",
+      "member" : "clubRemoveReadingFacts",
+      "ptBR" : "Somente a participação de {bookTitle} em {clubName} muda.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1609,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your personal library and ReadingRecord remain available.",
+      "key" : "clubRemoveReadingFacts.2",
+      "member" : "clubRemoveReadingFacts",
+      "ptBR" : "Sua biblioteca pessoal e o ReadingRecord continuam disponíveis.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1613,
+      "variant" : 2
+    },
+    {
+      "enUS" : "Remove reading",
+      "key" : "clubRemoveReadingConfirm",
+      "member" : "clubRemoveReadingConfirm",
+      "ptBR" : "Retirar leitura",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1620,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Removing reading",
+      "key" : "clubRemoveReadingInProgress",
+      "member" : "clubRemoveReadingInProgress",
+      "ptBR" : "Retirando leitura",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1623,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Refreshing club",
+      "key" : "clubRemoveReadingRefreshing",
+      "member" : "clubRemoveReadingRefreshing",
+      "ptBR" : "Atualizando clube",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1626,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Try again",
+      "key" : "clubRemoveReadingRetry",
+      "member" : "clubRemoveReadingRetry",
+      "ptBR" : "Tentar de novo",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1629,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Refresh club",
+      "key" : "clubRemoveReadingRefresh",
+      "member" : "clubRemoveReadingRefresh",
+      "ptBR" : "Atualizar clube",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1632,
+      "variant" : 1
+    },
+    {
+      "enUS" : "We couldn't reach the club. Try again with the same reading.",
+      "key" : "clubRemoveReadingConnectivityFailed",
+      "member" : "clubRemoveReadingConnectivityFailed",
+      "ptBR" : "Não foi possível acessar o clube. Tente de novo com a mesma leitura.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1635,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The reading was updated, but the club could not refresh. Try again.",
+      "key" : "clubRemoveReadingRefreshFailed",
+      "member" : "clubRemoveReadingRefreshFailed",
+      "ptBR" : "A leitura foi atualizada, mas o clube não pôde ser atualizado. Tente de novo.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1641,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This ClubReading is already resolved. The club was refreshed.",
+      "key" : "clubRemoveReadingNotActive",
+      "member" : "clubRemoveReadingNotActive",
+      "ptBR" : "Esta ClubReading já foi encerrada. O clube foi atualizado.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1647,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This ClubReading no longer exists. The club was refreshed.",
+      "key" : "clubRemoveReadingNotFound",
+      "member" : "clubRemoveReadingNotFound",
+      "ptBR" : "Esta ClubReading não existe mais. O clube foi atualizado.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1653,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This club is closed. Its readings were updated.",
+      "key" : "clubRemoveReadingClubClosed",
+      "member" : "clubRemoveReadingClubClosed",
+      "ptBR" : "Este clube está fechado. As leituras foram atualizadas.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1659,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your club access changed. The reading action was removed.",
+      "key" : "clubRemoveReadingMembershipInactive",
+      "member" : "clubRemoveReadingMembershipInactive",
+      "ptBR" : "Seu acesso ao clube mudou. A ação da leitura foi removida.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1665,
+      "variant" : 1
+    },
+    {
+      "enUS" : "You can no longer change this ClubReading. The club was refreshed.",
+      "key" : "clubRemoveReadingForbidden",
+      "member" : "clubRemoveReadingForbidden",
+      "ptBR" : "Você não pode mais alterar esta ClubReading. O clube foi atualizado.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1671,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This reading could not be safely removed. Cancel and start again.",
+      "key" : "clubRemoveReadingIdempotencyFailed",
+      "member" : "clubRemoveReadingIdempotencyFailed",
+      "ptBR" : "Não foi possível retirar esta leitura com segurança. Cancele e comece de novo.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1677,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The reading could not be removed. The club was refreshed; try again later.",
+      "key" : "clubRemoveReadingUnknown",
+      "member" : "clubRemoveReadingUnknown",
+      "ptBR" : "Não foi possível retirar a leitura. O clube foi atualizado; tente mais tarde.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1683,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Reading removed from club",
+      "key" : "clubRemoveReadingSuccess",
+      "member" : "clubRemoveReadingSuccess",
+      "ptBR" : "Leitura retirada do clube",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1689,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Club reading updated",
+      "key" : "clubRemoveReadingConverged",
+      "member" : "clubRemoveReadingConverged",
+      "ptBR" : "Leitura do clube atualizada",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1692,
+      "variant" : 1
+    },
+    {
+      "enUS" : "{pages} pages",
+      "key" : "clubPages",
+      "member" : "clubPages",
+      "ptBR" : "{pages} páginas",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1695,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Owner",
+      "key" : "clubMemberRole.1",
+      "member" : "clubMemberRole",
+      "ptBR" : "Dono",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1699,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Admin",
+      "key" : "clubMemberRole.2",
+      "member" : "clubMemberRole",
+      "ptBR" : "Admin",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1700,
+      "variant" : 2
+    },
+    {
+      "enUS" : "Member",
+      "key" : "clubMemberRole.3",
+      "member" : "clubMemberRole",
+      "ptBR" : "Integrante",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1701,
+      "variant" : 3
+    },
+    {
+      "enUS" : "The vault",
+      "key" : "clubVaultTitle",
+      "member" : "clubVaultTitle",
+      "ptBR" : "O cofre",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1707,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Opens what the club said about this book",
+      "key" : "clubVaultOpenHint",
+      "member" : "clubVaultOpenHint",
+      "ptBR" : "Abre o que o clube disse sobre este livro",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1709,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Opening the vault",
+      "key" : "clubVaultLoading",
+      "member" : "clubVaultLoading",
+      "ptBR" : "Abrindo o cofre",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1714,
+      "variant" : 1
+    },
+    {
+      "enUS" : "What the club said",
+      "key" : "clubVaultVerdictTitle",
+      "member" : "clubVaultVerdictTitle",
+      "ptBR" : "O que o clube disse",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1715,
+      "variant" : 1
+    },
+    {
+      "enUS" : "out of 5",
+      "key" : "clubVaultOutOfFive",
+      "member" : "clubVaultOutOfFive",
+      "ptBR" : "de 5",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1716,
+      "variant" : 1
+    },
+    {
+      "enUS" : "No stars yet",
+      "key" : "clubVaultUnrated",
+      "member" : "clubVaultUnrated",
+      "ptBR" : "Sem estrelas ainda",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1717,
+      "variant" : 1
+    },
+    {
+      "enUS" : "1 verdict",
+      "key" : "clubVaultVerdicts.1",
+      "member" : "clubVaultVerdicts",
+      "ptBR" : "1 veredito",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1720,
+      "variant" : 1
+    },
+    {
+      "enUS" : "{count} verdicts",
+      "key" : "clubVaultVerdicts.2",
+      "member" : "clubVaultVerdicts",
+      "ptBR" : "{count} vereditos",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1721,
+      "variant" : 2
+    },
+    {
+      "enUS" : "You",
+      "key" : "clubVaultYou",
+      "member" : "clubVaultYou",
+      "ptBR" : "Você",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1723,
+      "variant" : 1
+    },
+    {
+      "enUS" : "You haven't left anything here yet.",
+      "key" : "clubVaultYouEmpty",
+      "member" : "clubVaultYouEmpty",
+      "ptBR" : "Você ainda não deixou nada aqui.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1725,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your notes",
+      "key" : "clubVaultYourNotes",
+      "member" : "clubVaultYourNotes",
+      "ptBR" : "Suas notas",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1727,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Notes, no stars",
+      "key" : "clubVaultNotesOnly",
+      "member" : "clubVaultNotesOnly",
+      "ptBR" : "Anotações, sem estrelas",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1728,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Still reading",
+      "key" : "clubVaultStillReading",
+      "member" : "clubVaultStillReading",
+      "ptBR" : "Ainda lendo",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1729,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Nothing in the vault yet",
+      "key" : "clubVaultEmptyTitle",
+      "member" : "clubVaultEmptyTitle",
+      "ptBR" : "Nada no cofre ainda",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1730,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Nobody else in the club has read this one. Whatever you write about it lands here first.",
+      "key" : "clubVaultEmptyBody",
+      "member" : "clubVaultEmptyBody",
+      "ptBR" : "Ninguém mais do clube leu este livro. O que você escrever sobre ele chega aqui primeiro.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1732,
+      "variant" : 1
+    },
+    {
+      "enUS" : "1 reader gave it {star}",
+      "key" : "clubVaultStarCount.1",
+      "member" : "clubVaultStarCount",
+      "ptBR" : "1 leitor deu {star}",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1741,
+      "variant" : 1
+    },
+    {
+      "enUS" : "{count} readers gave it {star}",
+      "key" : "clubVaultStarCount.2",
+      "member" : "clubVaultStarCount",
+      "ptBR" : "{count} leitores deram {star}",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1742,
+      "variant" : 2
+    },
+    {
+      "enUS" : "{name} gave it {rating.formatted()} out of 5",
+      "key" : "clubVaultRatingValue",
+      "member" : "clubVaultRatingValue",
+      "ptBR" : "{name} deu {rating.formatted()} de 5",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1745,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The notes are in. Nobody has committed to a number.",
+      "key" : "clubVaultMood.1",
+      "member" : "clubVaultMood",
+      "ptBR" : "As anotações chegaram. Ninguém se comprometeu com uma nota.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1755,
+      "variant" : 1
+    },
+    {
+      "enUS" : "One verdict. It counts double until somebody disagrees.",
+      "key" : "clubVaultMood.2",
+      "member" : "clubVaultMood",
+      "ptBR" : "Um veredito. Vale em dobro até alguém discordar.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1761,
+      "variant" : 2
+    },
+    {
+      "enUS" : "Everyone landed on the same number. Suspicious.",
+      "key" : "clubVaultMood.3",
+      "member" : "clubVaultMood",
+      "ptBR" : "Todo mundo chegou no mesmo número. Suspeito.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1767,
+      "variant" : 3
+    },
+    {
+      "enUS" : "This one split the club down the middle.",
+      "key" : "clubVaultMood.4",
+      "member" : "clubVaultMood",
+      "ptBR" : "Este livro dividiu o clube ao meio.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1773,
+      "variant" : 4
+    },
+    {
+      "enUS" : "The club would defend this one in public.",
+      "key" : "clubVaultMood.5",
+      "member" : "clubVaultMood",
+      "ptBR" : "O clube defenderia este livro em público.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1779,
+      "variant" : 5
+    },
+    {
+      "enUS" : "The club approves, with notes.",
+      "key" : "clubVaultMood.6",
+      "member" : "clubVaultMood",
+      "ptBR" : "O clube aprova, com ressalvas.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1785,
+      "variant" : 6
+    },
+    {
+      "enUS" : "The club is being polite about this one.",
+      "key" : "clubVaultMood.7",
+      "member" : "clubVaultMood",
+      "ptBR" : "O clube está sendo educado com este livro.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1788,
+      "variant" : 7
+    },
+    {
+      "enUS" : "The club would like a word with whoever picked this.",
+      "key" : "clubVaultMood.8",
+      "member" : "clubVaultMood",
+      "ptBR" : "O clube quer uma conversa com quem escolheu este livro.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1793,
+      "variant" : 8
+    },
+    {
+      "enUS" : "No clubs yet",
+      "key" : "noClubsTitle",
+      "member" : "noClubsTitle",
+      "ptBR" : "Nenhum clube ainda",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1798,
+      "variant" : 1
+    },
+    {
+      "enUS" : "A club is a few people reading the same book at the same pace. Start one and invite whoever you want in it.",
+      "key" : "noClubsBody",
+      "member" : "noClubsBody",
+      "ptBR" : "Um clube é um grupo lendo o mesmo livro no mesmo ritmo. Crie o seu e convide quem você quiser.",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1800,
+      "variant" : 1
+    },
+    {
+      "enUS" : "You started it",
+      "key" : "clubOwnerBadge",
+      "member" : "clubOwnerBadge",
+      "ptBR" : "Você criou",
+      "section" : "ClubReading withdrawal",
+      "sourceLine" : 1805,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Library",
+      "key" : "libraryTitle",
+      "member" : "libraryTitle",
+      "ptBR" : "Biblioteca",
+      "section" : "Library",
+      "sourceLine" : 1809,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Grid view",
+      "key" : "libraryGridView",
+      "member" : "libraryGridView",
+      "ptBR" : "Visualização em grade",
+      "section" : "Library",
+      "sourceLine" : 1810,
+      "variant" : 1
+    },
+    {
+      "enUS" : "List view",
+      "key" : "libraryListView",
+      "member" : "libraryListView",
+      "ptBR" : "Visualização em lista",
+      "section" : "Library",
+      "sourceLine" : 1811,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Reading",
+      "key" : "libraryFilterReading",
+      "member" : "libraryFilterReading",
+      "ptBR" : "Lendo",
+      "section" : "Library",
+      "sourceLine" : 1812,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Paused",
+      "key" : "libraryFilterPaused",
+      "member" : "libraryFilterPaused",
+      "ptBR" : "Pausados",
+      "section" : "Library",
+      "sourceLine" : 1813,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Want to read",
+      "key" : "libraryFilterWantToRead",
+      "member" : "libraryFilterWantToRead",
+      "ptBR" : "Quero ler",
+      "section" : "Library",
+      "sourceLine" : 1814,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Finished",
+      "key" : "libraryFilterFinished",
+      "member" : "libraryFilterFinished",
+      "ptBR" : "Concluídos",
+      "section" : "Library",
+      "sourceLine" : 1815,
+      "variant" : 1
+    },
+    {
+      "enUS" : "All",
+      "key" : "libraryFilterAll",
+      "member" : "libraryFilterAll",
+      "ptBR" : "Todos",
+      "section" : "Library",
+      "sourceLine" : 1816,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your library is empty",
+      "key" : "libraryEmptyTitle",
+      "member" : "libraryEmptyTitle",
+      "ptBR" : "Sua biblioteca está vazia",
+      "section" : "Library",
+      "sourceLine" : 1818,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Every book you add lands here, with the page you're on and the notes you took.",
+      "key" : "libraryEmptyBody",
+      "member" : "libraryEmptyBody",
+      "ptBR" : "Todo livro que você adiciona fica aqui, com a página atual e as suas anotações.",
+      "section" : "Library",
+      "sourceLine" : 1821,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your next chapter is waiting",
+      "key" : "libraryReadingEmptyTitle",
+      "member" : "libraryReadingEmptyTitle",
+      "ptBR" : "Seu próximo capítulo está esperando",
+      "section" : "Library",
+      "sourceLine" : 1827,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Nothing is on hold",
+      "key" : "libraryPausedEmptyTitle",
+      "member" : "libraryPausedEmptyTitle",
+      "ptBR" : "Nada está em espera",
+      "section" : "Library",
+      "sourceLine" : 1830,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Make room for a maybe",
+      "key" : "libraryWantToReadEmptyTitle",
+      "member" : "libraryWantToReadEmptyTitle",
+      "ptBR" : "Abra espaço para um talvez",
+      "section" : "Library",
+      "sourceLine" : 1833,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The finished pages will land here",
+      "key" : "libraryFinishedEmptyTitle",
+      "member" : "libraryFinishedEmptyTitle",
+      "ptBR" : "As páginas concluídas vão ficar aqui",
+      "section" : "Library",
+      "sourceLine" : 1836,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Search by title or author to add a book. When it belongs here, it will appear in this view.",
+      "key" : "libraryFilterEmptyBody",
+      "member" : "libraryFilterEmptyBody",
+      "ptBR" : "Busque por título ou autor para adicionar um livro. Quando ele combinar com esta visão, aparecerá aqui.",
+      "section" : "Library",
+      "sourceLine" : 1839,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Search for a book",
+      "key" : "libraryFilterSearchAction",
+      "member" : "libraryFilterSearchAction",
+      "ptBR" : "Buscar um livro",
+      "section" : "Library",
+      "sourceLine" : 1845,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Finished",
+      "key" : "libraryFinishedBadge",
+      "member" : "libraryFinishedBadge",
+      "ptBR" : "Concluído",
+      "section" : "Library",
+      "sourceLine" : 1847,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your library didn't load. Pull to try again.",
+      "key" : "libraryLoadFailed",
+      "member" : "libraryLoadFailed",
+      "ptBR" : "Sua biblioteca não carregou. Puxe para tentar de novo.",
+      "section" : "Library",
+      "sourceLine" : 1849,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Try again",
+      "key" : "libraryRetry",
+      "member" : "libraryRetry",
+      "ptBR" : "Tentar de novo",
+      "section" : "Library",
+      "sourceLine" : 1854,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Loading your reading",
+      "key" : "homeLoading",
+      "member" : "homeLoading",
+      "ptBR" : "Carregando suas leituras",
+      "section" : "Library",
+      "sourceLine" : 1855,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Loading library",
+      "key" : "libraryLoading",
+      "member" : "libraryLoading",
+      "ptBR" : "Carregando biblioteca",
+      "section" : "Library",
+      "sourceLine" : 1856,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Loading clubs",
+      "key" : "clubsLoading",
+      "member" : "clubsLoading",
+      "ptBR" : "Carregando clubes",
+      "section" : "Library",
+      "sourceLine" : 1857,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Loading club",
+      "key" : "clubLoading",
+      "member" : "clubLoading",
+      "ptBR" : "Carregando clube",
+      "section" : "Library",
+      "sourceLine" : 1858,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Where did you stop?",
+      "key" : "bookUpdatePrompt",
+      "member" : "bookUpdatePrompt",
+      "ptBR" : "Onde você parou?",
+      "section" : "Book",
+      "sourceLine" : 1862,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Start reading",
+      "key" : "bookStartPrompt",
+      "member" : "bookStartPrompt",
+      "ptBR" : "Começar a ler",
+      "section" : "Book",
+      "sourceLine" : 1863,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Save",
+      "key" : "bookSavePage",
+      "member" : "bookSavePage",
+      "ptBR" : "Salvar",
+      "section" : "Book",
+      "sourceLine" : 1864,
+      "variant" : 1
+    },
+    {
+      "enUS" : "I finished it",
+      "key" : "bookFinishAction",
+      "member" : "bookFinishAction",
+      "ptBR" : "Terminei",
+      "section" : "Book",
+      "sourceLine" : 1865,
+      "variant" : 1
+    },
+    {
+      "enUS" : "You finished this book",
+      "key" : "bookFinishedTitle",
+      "member" : "bookFinishedTitle",
+      "ptBR" : "Você terminou este livro",
+      "section" : "Book",
+      "sourceLine" : 1866,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Read in {duration}",
+      "key" : "bookFinishedIn",
+      "member" : "bookFinishedIn",
+      "ptBR" : "Lido em {duration}",
+      "section" : "Book",
+      "sourceLine" : 1868,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Finished",
+      "key" : "bookFinishedNoDuration",
+      "member" : "bookFinishedNoDuration",
+      "ptBR" : "Concluído",
+      "section" : "Book",
+      "sourceLine" : 1870,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That was a good one.",
+      "key" : "bookCelebrationTitle",
+      "member" : "bookCelebrationTitle",
+      "ptBR" : "Essa foi boa.",
+      "section" : "Book",
+      "sourceLine" : 1872,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your finished books are waiting in the library.",
+      "key" : "bookCelebrationBody",
+      "member" : "bookCelebrationBody",
+      "ptBR" : "Seus livros concluídos estão esperando na biblioteca.",
+      "section" : "Book",
+      "sourceLine" : 1875,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Done",
+      "key" : "bookCelebrationDone",
+      "member" : "bookCelebrationDone",
+      "ptBR" : "Pronto",
+      "section" : "Book",
+      "sourceLine" : 1880,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your rating and notes are still editable.",
+      "key" : "bookFinishedEditable",
+      "member" : "bookFinishedEditable",
+      "ptBR" : "Sua nota e suas anotações continuam editáveis.",
+      "section" : "Book",
+      "sourceLine" : 1882,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Start again",
+      "key" : "bookStartAgain",
+      "member" : "bookStartAgain",
+      "ptBR" : "Começar de novo",
+      "section" : "Book",
+      "sourceLine" : 1887,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Read again",
+      "key" : "bookReadAgain",
+      "member" : "bookReadAgain",
+      "ptBR" : "Ler novamente",
+      "section" : "Book",
+      "sourceLine" : 1888,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Didn't finish?",
+      "key" : "bookDidNotFinish",
+      "member" : "bookDidNotFinish",
+      "ptBR" : "Não concluiu?",
+      "section" : "Book",
+      "sourceLine" : 1889,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This removes the mistaken completion. Your reading will restart at page 0 so you can set the right page.",
+      "key" : "bookDidNotFinishBody",
+      "member" : "bookDidNotFinishBody",
+      "ptBR" : "Isso remove a conclusão incorreta. Sua leitura recomeçará na página 0 para você ajustar a página.",
+      "section" : "Book",
+      "sourceLine" : 1891,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Correct completion",
+      "key" : "bookDidNotFinishConfirm",
+      "member" : "bookDidNotFinishConfirm",
+      "ptBR" : "Corrigir conclusão",
+      "section" : "Book",
+      "sourceLine" : 1897,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Completion corrected",
+      "key" : "bookCompletionCorrected",
+      "member" : "bookCompletionCorrected",
+      "ptBR" : "Conclusão corrigida",
+      "section" : "Book",
+      "sourceLine" : 1900,
+      "variant" : 1
+    },
+    {
+      "enUS" : "We couldn't finish the correction. Check the book and try again.",
+      "key" : "bookCompletionCorrectionFailed",
+      "member" : "bookCompletionCorrectionFailed",
+      "ptBR" : "Não foi possível concluir a correção. Confira o livro e tente de novo.",
+      "section" : "Book",
+      "sourceLine" : 1903,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Reading history",
+      "key" : "bookReadingHistoryTitle",
+      "member" : "bookReadingHistoryTitle",
+      "ptBR" : "Histórico de leitura",
+      "section" : "Book",
+      "sourceLine" : 1908,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Previous reading {number}",
+      "key" : "bookPreviousReading",
+      "member" : "bookPreviousReading",
+      "ptBR" : "Leitura anterior {number}",
+      "section" : "Book",
+      "sourceLine" : 1910,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Page {page} of {total}",
+      "key" : "bookReadingPages",
+      "member" : "bookReadingPages",
+      "ptBR" : "Página {page} de {total}",
+      "section" : "Book",
+      "sourceLine" : 1919,
+      "variant" : 1
+    },
+    {
+      "enUS" : "{count} min",
+      "key" : "bookDurationMinutes",
+      "member" : "bookDurationMinutes",
+      "ptBR" : "{count} min",
+      "section" : "Book",
+      "sourceLine" : 1926,
+      "variant" : 1
+    },
+    {
+      "enUS" : "{count} hr",
+      "key" : "bookDurationHours",
+      "member" : "bookDurationHours",
+      "ptBR" : "{count} h",
+      "section" : "Book",
+      "sourceLine" : 1929,
+      "variant" : 1
+    },
+    {
+      "enUS" : "{count} days",
+      "key" : "bookDurationDays",
+      "member" : "bookDurationDays",
+      "ptBR" : "{count} dias",
+      "section" : "Book",
+      "sourceLine" : 1932,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Page, out of {total}",
+      "key" : "bookPageField",
+      "member" : "bookPageField",
+      "ptBR" : "Página, de {total}",
+      "section" : "Book",
+      "sourceLine" : 1935,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your rating",
+      "key" : "bookRatingTitle",
+      "member" : "bookRatingTitle",
+      "ptBR" : "Sua nota",
+      "section" : "Book",
+      "sourceLine" : 1938,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Not rated",
+      "key" : "bookRatingEmpty",
+      "member" : "bookRatingEmpty",
+      "ptBR" : "Sem nota",
+      "section" : "Book",
+      "sourceLine" : 1939,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your notes",
+      "key" : "bookNotesTitle",
+      "member" : "bookNotesTitle",
+      "ptBR" : "Suas anotações",
+      "section" : "Book",
+      "sourceLine" : 1940,
+      "variant" : 1
+    },
+    {
+      "enUS" : "What do you have to say about this book?",
+      "key" : "bookNotesEmpty",
+      "member" : "bookNotesEmpty",
+      "ptBR" : "O que você tem a dizer sobre este livro?",
+      "section" : "Book",
+      "sourceLine" : 1942,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Write a note",
+      "key" : "bookNotePlaceholder",
+      "member" : "bookNotePlaceholder",
+      "ptBR" : "Escreva uma anotação",
+      "section" : "Book",
+      "sourceLine" : 1947,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Add note",
+      "key" : "bookAddNote",
+      "member" : "bookAddNote",
+      "ptBR" : "Adicionar anotação",
+      "section" : "Book",
+      "sourceLine" : 1948,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Delete note",
+      "key" : "bookDeleteNote",
+      "member" : "bookDeleteNote",
+      "ptBR" : "Excluir anotação",
+      "section" : "Book",
+      "sourceLine" : 1949,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Reading",
+      "key" : "bookStatusReading",
+      "member" : "bookStatusReading",
+      "ptBR" : "Lendo",
+      "section" : "Book",
+      "sourceLine" : 1951,
+      "variant" : 1
+    },
+    {
+      "enUS" : "With {clubName}",
+      "key" : "bookReadingWithClub",
+      "member" : "bookReadingWithClub",
+      "ptBR" : "Com {clubName}",
+      "section" : "Book",
+      "sourceLine" : 1955,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Reading with {clubName}",
+      "key" : "bookReadingWithClubAccessibility",
+      "member" : "bookReadingWithClubAccessibility",
+      "ptBR" : "Lendo com {clubName}",
+      "section" : "Book",
+      "sourceLine" : 1958,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Personal",
+      "key" : "bookReadingPersonal",
+      "member" : "bookReadingPersonal",
+      "ptBR" : "Pessoal",
+      "section" : "Book",
+      "sourceLine" : 1960,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Personal reading",
+      "key" : "bookReadingPersonalAccessibility",
+      "member" : "bookReadingPersonalAccessibility",
+      "ptBR" : "Leitura pessoal",
+      "section" : "Book",
+      "sourceLine" : 1962,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Paused",
+      "key" : "bookStatusPaused",
+      "member" : "bookStatusPaused",
+      "ptBR" : "Pausado",
+      "section" : "Book",
+      "sourceLine" : 1964,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Finished",
+      "key" : "bookStatusFinished",
+      "member" : "bookStatusFinished",
+      "ptBR" : "Concluído",
+      "section" : "Book",
+      "sourceLine" : 1965,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Dropped",
+      "key" : "bookStatusAbandoned",
+      "member" : "bookStatusAbandoned",
+      "ptBR" : "Abandonado",
+      "section" : "Book",
+      "sourceLine" : 1966,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Want to read",
+      "key" : "bookStatusWantToRead",
+      "member" : "bookStatusWantToRead",
+      "ptBR" : "Quero ler",
+      "section" : "Book",
+      "sourceLine" : 1967,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Not started",
+      "key" : "bookStatusNotStarted",
+      "member" : "bookStatusNotStarted",
+      "ptBR" : "Não iniciado",
+      "section" : "Book",
+      "sourceLine" : 1968,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Pause",
+      "key" : "bookPause",
+      "member" : "bookPause",
+      "ptBR" : "Pausar",
+      "section" : "Book",
+      "sourceLine" : 1970,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Pick it back up",
+      "key" : "bookResume",
+      "member" : "bookResume",
+      "ptBR" : "Voltar a ler",
+      "section" : "Book",
+      "sourceLine" : 1971,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Drop it",
+      "key" : "bookAbandon",
+      "member" : "bookAbandon",
+      "ptBR" : "Abandonar",
+      "section" : "Book",
+      "sourceLine" : 1972,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Start over",
+      "key" : "bookRestart",
+      "member" : "bookRestart",
+      "ptBR" : "Começar de novo",
+      "section" : "Book",
+      "sourceLine" : 1973,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Remove",
+      "key" : "bookRemove",
+      "member" : "bookRemove",
+      "ptBR" : "Remover",
+      "section" : "Book",
+      "sourceLine" : 1974,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Remove this book?",
+      "key" : "bookRemoveTitle",
+      "member" : "bookRemoveTitle",
+      "ptBR" : "Remover este livro?",
+      "section" : "Book",
+      "sourceLine" : 1975,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your rating, notes and progress go with it.",
+      "key" : "bookRemoveBody",
+      "member" : "bookRemoveBody",
+      "ptBR" : "Sua nota, suas anotações e seu progresso vão junto.",
+      "section" : "Book",
+      "sourceLine" : 1977,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Remove",
+      "key" : "bookRemoveConfirm",
+      "member" : "bookRemoveConfirm",
+      "ptBR" : "Remover",
+      "section" : "Book",
+      "sourceLine" : 1982,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Delete the {period} reading?",
+      "key" : "bookDeleteReadingTitle",
+      "member" : "bookDeleteReadingTitle",
+      "ptBR" : "Excluir a leitura de {period}?",
+      "section" : "Book",
+      "sourceLine" : 1984,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The pages and time from this reading will be removed.",
+      "key" : "bookDeleteReadingBody",
+      "member" : "bookDeleteReadingBody",
+      "ptBR" : "As páginas e o tempo dessa leitura serão removidos.",
+      "section" : "Book",
+      "sourceLine" : 1987,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Delete",
+      "key" : "bookDeleteReadingConfirm",
+      "member" : "bookDeleteReadingConfirm",
+      "ptBR" : "Excluir",
+      "section" : "Book",
+      "sourceLine" : 1992,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Delete {period} reading",
+      "key" : "bookDeleteReadingAction",
+      "member" : "bookDeleteReadingAction",
+      "ptBR" : "Excluir leitura de {period}",
+      "section" : "Book",
+      "sourceLine" : 1994,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Reading deleted",
+      "key" : "bookReadingDeleted",
+      "member" : "bookReadingDeleted",
+      "ptBR" : "Leitura excluída",
+      "section" : "Book",
+      "sourceLine" : 1996,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That reading could not be deleted. Try again.",
+      "key" : "bookReadingDeleteFailed",
+      "member" : "bookReadingDeleteFailed",
+      "ptBR" : "Não foi possível excluir essa leitura. Tente de novo.",
+      "section" : "Book",
+      "sourceLine" : 1998,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Cancel",
+      "key" : "bookCancel",
+      "member" : "bookCancel",
+      "ptBR" : "Cancelar",
+      "section" : "Book",
+      "sourceLine" : 2003,
+      "variant" : 1
+    },
+    {
+      "enUS" : "More",
+      "key" : "bookMoreActions",
+      "member" : "bookMoreActions",
+      "ptBR" : "Mais",
+      "section" : "Book",
+      "sourceLine" : 2004,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Back",
+      "key" : "backAction",
+      "member" : "backAction",
+      "ptBR" : "Voltar",
+      "section" : "Book",
+      "sourceLine" : 2005,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That didn't save. Try again.",
+      "key" : "bookUpdateFailed",
+      "member" : "bookUpdateFailed",
+      "ptBR" : "Isso não foi salvo. Tente de novo.",
+      "section" : "Book",
+      "sourceLine" : 2009,
+      "variant" : 1
+    },
+    {
+      "enUS" : "We couldn't load this book. Try again.",
+      "key" : "bookLoadFailed",
+      "member" : "bookLoadFailed",
+      "ptBR" : "Não foi possível carregar este livro. Tente de novo.",
+      "section" : "Book",
+      "sourceLine" : 2015,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Search",
+      "key" : "searchTitle",
+      "member" : "searchTitle",
+      "ptBR" : "Buscar",
+      "section" : "Search",
+      "sourceLine" : 2023,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Book details",
+      "key" : "searchDetailsTitle",
+      "member" : "searchDetailsTitle",
+      "ptBR" : "Detalhes do livro",
+      "section" : "Search",
+      "sourceLine" : 2024,
+      "variant" : 1
+    },
+    {
+      "enUS" : "More details",
+      "key" : "searchDetailsAction",
+      "member" : "searchDetailsAction",
+      "ptBR" : "Mais detalhes",
+      "section" : "Search",
+      "sourceLine" : 2025,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Title or author",
+      "key" : "searchPlaceholder",
+      "member" : "searchPlaceholder",
+      "ptBR" : "Título ou autor",
+      "section" : "Search",
+      "sourceLine" : 2027,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Searching books",
+      "key" : "searchLoading",
+      "member" : "searchLoading",
+      "ptBR" : "Buscando livros",
+      "section" : "Search",
+      "sourceLine" : 2029,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Find a book",
+      "key" : "searchIdleTitle",
+      "member" : "searchIdleTitle",
+      "ptBR" : "Encontre um livro",
+      "section" : "Search",
+      "sourceLine" : 2030,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Search by title or author to add it to your library.",
+      "key" : "searchIdleBody",
+      "member" : "searchIdleBody",
+      "ptBR" : "Busque por título ou autor para adicionar à sua biblioteca.",
+      "section" : "Search",
+      "sourceLine" : 2032,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Nothing for “{term}”.",
+      "key" : "searchNoResults",
+      "member" : "searchNoResults",
+      "ptBR" : "Nada para “{term}”.",
+      "section" : "Search",
+      "sourceLine" : 2038,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Clear search",
+      "key" : "searchClear",
+      "member" : "searchClear",
+      "ptBR" : "Limpar busca",
+      "section" : "Search",
+      "sourceLine" : 2040,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Add",
+      "key" : "searchAddAction",
+      "member" : "searchAddAction",
+      "ptBR" : "Adicionar",
+      "section" : "Search",
+      "sourceLine" : 2041,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Adding",
+      "key" : "searchAdding",
+      "member" : "searchAdding",
+      "ptBR" : "Adicionando",
+      "section" : "Search",
+      "sourceLine" : 2042,
+      "variant" : 1
+    },
+    {
+      "enUS" : "In your library",
+      "key" : "searchAdded",
+      "member" : "searchAdded",
+      "ptBR" : "Na sua biblioteca",
+      "section" : "Search",
+      "sourceLine" : 2043,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Show more",
+      "key" : "searchLoadMore",
+      "member" : "searchLoadMore",
+      "ptBR" : "Mostrar mais",
+      "section" : "Search",
+      "sourceLine" : 2044,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Publisher",
+      "key" : "searchPublisherLabel",
+      "member" : "searchPublisherLabel",
+      "ptBR" : "Editora",
+      "section" : "Search",
+      "sourceLine" : 2046,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Published",
+      "key" : "searchPublishedLabel",
+      "member" : "searchPublishedLabel",
+      "ptBR" : "Publicado",
+      "section" : "Search",
+      "sourceLine" : 2047,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Pages",
+      "key" : "searchPagesLabel",
+      "member" : "searchPagesLabel",
+      "ptBR" : "Páginas",
+      "section" : "Search",
+      "sourceLine" : 2048,
+      "variant" : 1
+    },
+    {
+      "enUS" : "About this book",
+      "key" : "searchDescriptionTitle",
+      "member" : "searchDescriptionTitle",
+      "ptBR" : "Sobre este livro",
+      "section" : "Search",
+      "sourceLine" : 2049,
+      "variant" : 1
+    },
+    {
+      "enUS" : "ISBN",
+      "key" : "searchIsbnLabel",
+      "member" : "searchIsbnLabel",
+      "ptBR" : "ISBN",
+      "section" : "Search",
+      "sourceLine" : 2050,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Language",
+      "key" : "searchLanguageLabel",
+      "member" : "searchLanguageLabel",
+      "ptBR" : "Idioma",
+      "section" : "Search",
+      "sourceLine" : 2051,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Category",
+      "key" : "searchCategoryLabel",
+      "member" : "searchCategoryLabel",
+      "ptBR" : "Categoria",
+      "section" : "Search",
+      "sourceLine" : 2052,
+      "variant" : 1
+    },
+    {
+      "enUS" : "1 rating",
+      "key" : "searchRatingCount.1",
+      "member" : "searchRatingCount",
+      "ptBR" : "1 avaliação",
+      "section" : "Search",
+      "sourceLine" : 2055,
+      "variant" : 1
+    },
+    {
+      "enUS" : "{count} ratings",
+      "key" : "searchRatingCount.2",
+      "member" : "searchRatingCount",
+      "ptBR" : "{count} avaliações",
+      "section" : "Search",
+      "sourceLine" : 2056,
+      "variant" : 2
+    },
+    {
+      "enUS" : "{pages} pages",
+      "key" : "searchPageCount",
+      "member" : "searchPageCount",
+      "ptBR" : "{pages} páginas",
+      "section" : "Search",
+      "sourceLine" : 2060,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Can't be added yet",
+      "key" : "searchNotAddable",
+      "member" : "searchNotAddable",
+      "ptBR" : "Ainda não pode ser adicionado",
+      "section" : "Search",
+      "sourceLine" : 2064,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The search didn't go through. Try again.",
+      "key" : "searchFailed",
+      "member" : "searchFailed",
+      "ptBR" : "A busca não funcionou. Tente de novo.",
+      "section" : "Search",
+      "sourceLine" : 2067,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The book catalogue isn't answering right now. Try again in a minute.",
+      "key" : "searchProviderDown",
+      "member" : "searchProviderDown",
+      "ptBR" : "O catálogo de livros não está respondendo agora. Tente de novo em um minuto.",
+      "section" : "Search",
+      "sourceLine" : 2073,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This edition has no page count, so there's nothing to track. Try another one.",
+      "key" : "searchNoPageCount",
+      "member" : "searchNoPageCount",
+      "ptBR" : "Esta edição não tem número de páginas, então não há o que acompanhar. Tente outra.",
+      "section" : "Search",
+      "sourceLine" : 2079,
+      "variant" : 1
+    },
+    {
+      "enUS" : "We couldn't add that book. Try again.",
+      "key" : "searchAddFailed",
+      "member" : "searchAddFailed",
+      "ptBR" : "Não foi possível adicionar esse livro. Tente de novo.",
+      "section" : "Search",
+      "sourceLine" : 2085,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Home",
+      "key" : "tabHome",
+      "member" : "tabHome",
+      "ptBR" : "Início",
+      "section" : "Tabs",
+      "sourceLine" : 2093,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Library",
+      "key" : "tabLibrary",
+      "member" : "tabLibrary",
+      "ptBR" : "Biblioteca",
+      "section" : "Tabs",
+      "sourceLine" : 2094,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Clubs",
+      "key" : "tabClubs",
+      "member" : "tabClubs",
+      "ptBR" : "Clubes",
+      "section" : "Tabs",
+      "sourceLine" : 2095,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Search",
+      "key" : "tabSearch",
+      "member" : "tabSearch",
+      "ptBR" : "Buscar",
+      "section" : "Tabs",
+      "sourceLine" : 2096,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Account",
+      "key" : "tabAccount",
+      "member" : "tabAccount",
+      "ptBR" : "Conta",
+      "section" : "Tabs",
+      "sourceLine" : 2097,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Account",
+      "key" : "accountTitle",
+      "member" : "accountTitle",
+      "ptBR" : "Conta",
+      "section" : "Account",
+      "sourceLine" : 2101,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Log out",
+      "key" : "signOutAction",
+      "member" : "signOutAction",
+      "ptBR" : "Sair da conta",
+      "section" : "Account",
+      "sourceLine" : 2102,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Profile",
+      "key" : "accountSectionProfile",
+      "member" : "accountSectionProfile",
+      "ptBR" : "Perfil",
+      "section" : "Account",
+      "sourceLine" : 2104,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Security",
+      "key" : "accountSectionSecurity",
+      "member" : "accountSectionSecurity",
+      "ptBR" : "Segurança",
+      "section" : "Account",
+      "sourceLine" : 2105,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Preferences",
+      "key" : "accountSectionPreferences",
+      "member" : "accountSectionPreferences",
+      "ptBR" : "Preferências",
+      "section" : "Account",
+      "sourceLine" : 2106,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Account",
+      "key" : "accountSectionDanger",
+      "member" : "accountSectionDanger",
+      "ptBR" : "Conta",
+      "section" : "Account",
+      "sourceLine" : 2107,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Name",
+      "key" : "accountNameRow",
+      "member" : "accountNameRow",
+      "ptBR" : "Nome",
+      "section" : "Account",
+      "sourceLine" : 2109,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Email",
+      "key" : "accountEmailRow",
+      "member" : "accountEmailRow",
+      "ptBR" : "E-mail",
+      "section" : "Account",
+      "sourceLine" : 2110,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Verified",
+      "key" : "accountEmailVerified",
+      "member" : "accountEmailVerified",
+      "ptBR" : "Verificado",
+      "section" : "Account",
+      "sourceLine" : 2111,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Not verified",
+      "key" : "accountEmailUnverified",
+      "member" : "accountEmailUnverified",
+      "ptBR" : "Não verificado",
+      "section" : "Account",
+      "sourceLine" : 2112,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Confirm your email",
+      "key" : "verifyEmailRow",
+      "member" : "verifyEmailRow",
+      "ptBR" : "Confirmar seu e-mail",
+      "section" : "Account",
+      "sourceLine" : 2114,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Confirmation sent. Open the link in your inbox.",
+      "key" : "verifyEmailSent",
+      "member" : "verifyEmailSent",
+      "ptBR" : "Confirmação enviada. Abra o link na sua caixa de entrada.",
+      "section" : "Account",
+      "sourceLine" : 2116,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Sending…",
+      "key" : "sendingValue",
+      "member" : "sendingValue",
+      "ptBR" : "Enviando…",
+      "section" : "Account",
+      "sourceLine" : 2121,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Password",
+      "key" : "changePasswordRow",
+      "member" : "changePasswordRow",
+      "ptBR" : "Senha",
+      "section" : "Account",
+      "sourceLine" : 2123,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Confirm your email first.",
+      "key" : "changePasswordNeedsEmail",
+      "member" : "changePasswordNeedsEmail",
+      "ptBR" : "Confirme seu e-mail primeiro.",
+      "section" : "Account",
+      "sourceLine" : 2125,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Change your password",
+      "key" : "changePasswordTitle",
+      "member" : "changePasswordTitle",
+      "ptBR" : "Trocar sua senha",
+      "section" : "Account",
+      "sourceLine" : 2127,
+      "variant" : 1
+    },
+    {
+      "enUS" : "We'll email a link to {email}. Open it to set a new password.",
+      "key" : "changePasswordBody",
+      "member" : "changePasswordBody",
+      "ptBR" : "Vamos enviar um link para {email}. Abra o link para definir uma nova senha.",
+      "section" : "Account",
+      "sourceLine" : 2129,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Send link",
+      "key" : "changePasswordSend",
+      "member" : "changePasswordSend",
+      "ptBR" : "Enviar link",
+      "section" : "Account",
+      "sourceLine" : 2134,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Link sent. Check your inbox.",
+      "key" : "changePasswordSent",
+      "member" : "changePasswordSent",
+      "ptBR" : "Link enviado. Confira sua caixa de entrada.",
+      "section" : "Account",
+      "sourceLine" : 2136,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Two-factor (2FA)",
+      "key" : "twoFactorRow",
+      "member" : "twoFactorRow",
+      "ptBR" : "Autenticação 2FA",
+      "section" : "Account",
+      "sourceLine" : 2142,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Soon",
+      "key" : "comingSoonValue",
+      "member" : "comingSoonValue",
+      "ptBR" : "Em breve",
+      "section" : "Account",
+      "sourceLine" : 2144,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Delete account",
+      "key" : "deleteAccountTitle",
+      "member" : "deleteAccountTitle",
+      "ptBR" : "Excluir conta",
+      "section" : "Account",
+      "sourceLine" : 2146,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This erases your library, your notes and every page you've marked. It cannot be undone.",
+      "key" : "deleteAccountBody",
+      "member" : "deleteAccountBody",
+      "ptBR" : "Isso apaga sua biblioteca, suas anotações e todas as páginas que você marcou. Não dá para desfazer.",
+      "section" : "Account",
+      "sourceLine" : 2148,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Delete account",
+      "key" : "deleteAccountAction",
+      "member" : "deleteAccountAction",
+      "ptBR" : "Excluir conta",
+      "section" : "Account",
+      "sourceLine" : 2153,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Delete your account?",
+      "key" : "deleteConfirmTitle",
+      "member" : "deleteConfirmTitle",
+      "ptBR" : "Excluir sua conta?",
+      "section" : "Account",
+      "sourceLine" : 2154,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Confirm with your password. Your library, your notes and your reading progress go with it.",
+      "key" : "deleteConfirmBody",
+      "member" : "deleteConfirmBody",
+      "ptBR" : "Confirme com sua senha. Sua biblioteca, suas anotações e seu progresso de leitura vão junto.",
+      "section" : "Account",
+      "sourceLine" : 2156,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Delete forever",
+      "key" : "deleteConfirmAction",
+      "member" : "deleteConfirmAction",
+      "ptBR" : "Excluir para sempre",
+      "section" : "Account",
+      "sourceLine" : 2161,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Cancel",
+      "key" : "cancelAction",
+      "member" : "cancelAction",
+      "ptBR" : "Cancelar",
+      "section" : "Account",
+      "sourceLine" : 2162,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Current password",
+      "key" : "currentPasswordLabel",
+      "member" : "currentPasswordLabel",
+      "ptBR" : "Senha atual",
+      "section" : "Account",
+      "sourceLine" : 2163,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That password isn't right.",
+      "key" : "deleteWrongPassword",
+      "member" : "deleteWrongPassword",
+      "ptBR" : "Essa senha não confere.",
+      "section" : "Account",
+      "sourceLine" : 2166,
+      "variant" : 1
+    },
+    {
+      "enUS" : "You still own a club. Hand it to another member or delete the club first.",
+      "key" : "deleteOwnsClub",
+      "member" : "deleteOwnsClub",
+      "ptBR" : "Você ainda é dono de um clube. Passe para outro membro ou exclua o clube antes.",
+      "section" : "Account",
+      "sourceLine" : 2169,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Language",
+      "key" : "languageLabel",
+      "member" : "languageLabel",
+      "ptBR" : "Idioma",
+      "section" : "Account settings",
+      "sourceLine" : 2177,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Theme",
+      "key" : "themeLabel",
+      "member" : "themeLabel",
+      "ptBR" : "Tema",
+      "section" : "Account settings",
+      "sourceLine" : 2178,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Light",
+      "key" : "themeLight",
+      "member" : "themeLight",
+      "ptBR" : "Claro",
+      "section" : "Account settings",
+      "sourceLine" : 2179,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Dark",
+      "key" : "themeDark",
+      "member" : "themeDark",
+      "ptBR" : "Escuro",
+      "section" : "Account settings",
+      "sourceLine" : 2180,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Photo",
+      "key" : "photoLabel",
+      "member" : "photoLabel",
+      "ptBR" : "Foto",
+      "section" : "Account settings",
+      "sourceLine" : 2182,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Choose photo",
+      "key" : "photoAdd",
+      "member" : "photoAdd",
+      "ptBR" : "Escolher foto",
+      "section" : "Account settings",
+      "sourceLine" : 2183,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Change photo",
+      "key" : "photoChange",
+      "member" : "photoChange",
+      "ptBR" : "Trocar foto",
+      "section" : "Account settings",
+      "sourceLine" : 2184,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Remove photo",
+      "key" : "photoRemove",
+      "member" : "photoRemove",
+      "ptBR" : "Remover foto",
+      "section" : "Account settings",
+      "sourceLine" : 2185,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Removing photo",
+      "key" : "photoRemoving",
+      "member" : "photoRemoving",
+      "ptBR" : "Removendo foto",
+      "section" : "Account settings",
+      "sourceLine" : 2186,
+      "variant" : 1
+    },
+    {
+      "enUS" : "We couldn't save that photo. Pick another one.",
+      "key" : "photoFailed",
+      "member" : "photoFailed",
+      "ptBR" : "Não foi possível salvar essa foto. Escolha outra.",
+      "section" : "Account settings",
+      "sourceLine" : 2188,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That photo is too large. Choose a simpler image.",
+      "key" : "photoTooLarge",
+      "member" : "photoTooLarge",
+      "ptBR" : "Essa foto é grande demais. Escolha uma imagem mais simples.",
+      "section" : "Account settings",
+      "sourceLine" : 2194,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Edit name",
+      "key" : "editName",
+      "member" : "editName",
+      "ptBR" : "Editar nome",
+      "section" : "Account settings",
+      "sourceLine" : 2199,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Save changes",
+      "key" : "saveChanges",
+      "member" : "saveChanges",
+      "ptBR" : "Salvar alterações",
+      "section" : "Account settings",
+      "sourceLine" : 2200,
+      "variant" : 1
+    },
+    {
+      "enUS" : "We couldn't update your profile. Try again.",
+      "key" : "profileUpdateFailed",
+      "member" : "profileUpdateFailed",
+      "ptBR" : "Não foi possível atualizar seu perfil. Tente de novo.",
+      "section" : "Account settings",
+      "sourceLine" : 2202,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Profile updated",
+      "key" : "profileUpdated",
+      "member" : "profileUpdated",
+      "ptBR" : "Perfil atualizado",
+      "section" : "Account settings",
+      "sourceLine" : 2207,
+      "variant" : 1
+    },
+    {
+      "enUS" : "A room for your next chapter.",
+      "key" : "launchTitle",
+      "member" : "launchTitle",
+      "ptBR" : "Um espaço para o próximo capítulo.",
+      "section" : "Launch",
+      "sourceLine" : 2212,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your library is getting ready.",
+      "key" : "launchSubtitle",
+      "member" : "launchSubtitle",
+      "ptBR" : "Sua biblioteca está preparando tudo.",
+      "section" : "Launch",
+      "sourceLine" : 2215,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Enter a valid email, like you@example.com.",
+      "key" : "enterValidEmail",
+      "member" : "enterValidEmail",
+      "ptBR" : "Digite um e-mail válido, como voce@exemplo.com.",
+      "section" : "Feedback",
+      "sourceLine" : 2221,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Enter your password.",
+      "key" : "enterPassword",
+      "member" : "enterPassword",
+      "ptBR" : "Digite sua senha.",
+      "section" : "Feedback",
+      "sourceLine" : 2226,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Enter your name.",
+      "key" : "enterName",
+      "member" : "enterName",
+      "ptBR" : "Digite seu nome.",
+      "section" : "Feedback",
+      "sourceLine" : 2227,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The password needs at least 8 characters.",
+      "key" : "passwordTooShort",
+      "member" : "passwordTooShort",
+      "ptBR" : "A senha precisa de pelo menos 8 caracteres.",
+      "section" : "Feedback",
+      "sourceLine" : 2229,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The passwords don't match.",
+      "key" : "passwordsDoNotMatch",
+      "member" : "passwordsDoNotMatch",
+      "ptBR" : "As senhas não são iguais.",
+      "section" : "Feedback",
+      "sourceLine" : 2235,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That email and password don't match. Check both and try again.",
+      "key" : "invalidCredentials",
+      "member" : "invalidCredentials",
+      "ptBR" : "Esse e-mail e senha não conferem. Revise os dois e tente de novo.",
+      "section" : "Feedback",
+      "sourceLine" : 2238,
+      "variant" : 1
+    },
+    {
+      "enUS" : "There's already an account with this email. Log in instead.",
+      "key" : "emailAlreadyRegistered",
+      "member" : "emailAlreadyRegistered",
+      "ptBR" : "Já existe uma conta com esse e-mail. Faça login.",
+      "section" : "Feedback",
+      "sourceLine" : 2244,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Confirm your email first. Check the link we sent you.",
+      "key" : "emailNotVerified",
+      "member" : "emailNotVerified",
+      "ptBR" : "Confirme seu e-mail primeiro. Abra o link que enviamos.",
+      "section" : "Feedback",
+      "sourceLine" : 2250,
+      "variant" : 1
+    },
+    {
+      "enUS" : "We couldn't finish that. Check your connection and try again.",
+      "key" : "authRequestFailed",
+      "member" : "authRequestFailed",
+      "ptBR" : "Não foi possível concluir. Confira sua conexão e tente de novo.",
+      "section" : "Feedback",
+      "sourceLine" : 2256,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The server didn't return a session. Try again.",
+      "key" : "sessionTokenMissing",
+      "member" : "sessionTokenMissing",
+      "ptBR" : "O servidor não retornou uma sessão. Tente de novo.",
+      "section" : "Feedback",
+      "sourceLine" : 2262,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This device wouldn't save your session, so you'll need to sign in again next time you open Bookclub.",
+      "key" : "sessionNotPersisted",
+      "member" : "sessionNotPersisted",
+      "ptBR" : "Este aparelho não guardou sua sessão, então você vai precisar entrar de novo na próxima vez que abrir o Bookclub.",
+      "section" : "Feedback",
+      "sourceLine" : 2268,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Secure storage is unavailable. Run the signed app from Xcode and try again.",
+      "key" : "authStorageUnavailable",
+      "member" : "authStorageUnavailable",
+      "ptBR" : "O armazenamento seguro não está disponível. Rode o app assinado pelo Xcode e tente de novo.",
+      "section" : "Feedback",
+      "sourceLine" : 2274,
+      "variant" : 1
+    },
+    {
+      "enUS" : "If an account exists for this address, a reset link is on its way.",
+      "key" : "resetRequested",
+      "member" : "resetRequested",
+      "ptBR" : "Se existir conta para este endereço, o link de redefinição está a caminho.",
+      "section" : "Feedback",
+      "sourceLine" : 2280,
+      "variant" : 1
+    }
+  ],
+  "generatedFrom" : "app-ios/Bookclub/AppSettings.swift",
+  "languages" : [
+    "en-US",
+    "pt-BR"
+  ],
+  "schemaVersion" : 1,
+  "sourceOfTruth" : "app-ios/Bookclub/BookclubCopy"
+}

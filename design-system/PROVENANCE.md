@@ -28,7 +28,7 @@ no follower graph. Most of the import was therefore spec for software nobody is 
 | `ui_kits/mobile_app/` | A React prototype of the cancelled feed product, including a Feed / Discover / Reading / You tab bar that was never adopted. |
 | `components/**/*.jsx`, `*.d.ts`, `*.card.html` | A React reference implementation for a product that ships SwiftUI and Compose. The contracts survive in `components.md`. |
 | `guidelines/*.html` | 19 rendered specimen cards. Their content is the tables in `foundations.md`. |
-| `tokens/*.css` | Web custom properties nothing consumed. `foundations.md` is now canonical; each platform mirrors it in one file. |
+| `tokens/*.css` | Web custom properties nothing consumed. iOS now owns the live values; `foundations.md` and each platform theme mirror them. |
 | `styles.css`, `_ds_bundle.js`, `_ds_manifest.json`, `_adherence.oxlintrc.json`, `thumbnail.html`, `.thumbnail` | Web delivery and Claude Design tooling. |
 | `uploads/` (2.2 MB) | Reference screenshots of the cancelled product. |
 | `SKILL.md` | Superseded by `.claude/skills/bookclub-design/`. |
@@ -37,9 +37,9 @@ no follower graph. Most of the import was therefore spec for software nobody is 
 | `Tooltip`, `Select`, `Dialog`, `Tabs`, `IconButton`, `Icon` | Pointer and web patterns, or wrappers around things a native platform already has. See "Removed" in `components.md`. |
 | Hashtag genres, social-proof counts, Sprints, streaks, Squad / Nook / Shelf vocabulary | Voice and features belonging to the cancelled product. |
 
-**There is no `tokens.json`.** A machine-readable token file that no build step reads is exactly
-the kind of dead weight this restructure removed. Canonical values live in the `foundations.md`
-tables; each platform mirrors them in exactly one file, and that mirror is reviewable.
+**There is no independent `tokens.json`.** `BookclubTheme.swift` is the live value source.
+`foundations.md` and `Theme.kt` are reviewable mirrors, and parity automation checks the values
+that can be compared mechanically.
 
 ## Known gaps — ask, do not invent
 
@@ -47,7 +47,7 @@ tables; each platform mirrors them in exactly one file, and that mirror is revie
 | --- | --- | --- |
 | **No icon set.** The brief substituted Lucide; nothing was ever delivered. | iOS draws SF Symbols. | An SVG set in `assets/icons/`, generated into platform families. |
 | **No cover art, no photography.** | Book covers render as typeset placeholders. | Cover images from the API, plus a real placeholder treatment. |
-| **The dark theme was not in the original brief.** The brief defined none and said not to invent one; the product owner asked for one anyway. | A dark column is now **authored** in `foundations.md` and mirrored 1:1 in `BookclubTheme.swift` — it is not derived. The primary was corrected from `#b3c5ff` (85% lightness, read as pale periwinkle when used as a fill) to `#5c7cff`, approved by the product owner. | The remaining dark values outside the primary ramp have not been reviewed against a filled-surface role the way the primary now has. |
+| **The dark theme was not in the original brief.** | The current iOS view palette is authoritative: dark primary is `#b3c5ff`, on-primary is `#00256e`, and primary-container is `#0d3392`. The portable and Android mirrors use those exact values. | A deliberate iOS redesign followed by regenerated mirrors. |
 | **The reading-room artwork is a 1320px re-export**, not the original. | Used near full-bleed on auth, where the softness is visible. | The original at 2048px or wider in `assets/illustration/`, then re-run the generator. |
 | **No logo file.** | The product owner's illustrated artwork stands in as `BrandMark`. | A real mark, or a decision that the artwork *is* the mark. |
 | **No image host.** A club image and a book cover both travel as a *string field* on the resource, and the API rejects one much over 2KB. | `AppSettings.imageReference` has to squeeze a picked club photo to a **64×64 JPEG at quality 0.2** to make it fit — the smallest of three sizes and three qualities it tries. There is nothing wrong with the reader's photo; that is simply the largest thing the field can hold. The iOS club header therefore stopped drawing it at 240pt (where it was visibly blocky) and draws it at 48–72pt in `ClubMark`, with typeset initials on an accent pair when there is none. `ClubImageCache` also keeps the full local selection in memory, so it looks right on the picking device until relaunch and nowhere else. | An upload endpoint returning a URL — for club images and cover art both. Until then the header must not promise a photograph. |
@@ -62,8 +62,6 @@ tables; each platform mirrors them in exactly one file, and that mirror is revie
 
 This is no longer a vendored mirror. **Edit these files directly**; there is nothing upstream to
 round-trip to, and re-importing the Claude Design project would restore the cancelled feed
-product. If a design decision changes, change the file that states it — `foundations.md` for a
-value, `components.md` for a contract, `platforms/*.md` for an implementation note — and update
-the platform mirror in the same commit.
-
-A deviation is only a deviation once it is written down. `platforms/ios.md` carries the table.
+product. If a product decision changes, change the iOS implementation first. Update
+`foundations.md`, `components.md`, the screen matrix, visual baselines, and `Theme.kt` in the same
+change. A platform-native substitution is complete only once its platform document records it.
