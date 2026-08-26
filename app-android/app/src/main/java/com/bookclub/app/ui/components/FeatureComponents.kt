@@ -3,9 +3,15 @@ package com.bookclub.app.ui.components
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +21,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,7 +30,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarHalf
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -32,24 +42,35 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.Image
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.bookclub.app.ui.theme.BookclubIconSize
+import com.bookclub.app.ui.theme.BookclubMotion
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
@@ -57,6 +78,7 @@ import java.io.File
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 @Composable
 fun BookclubSectionTitle(title: String, modifier: Modifier = Modifier) {
@@ -398,6 +420,121 @@ fun BookclubClubMark(
 }
 
 @Composable
+fun BookclubClubTape(
+    clubName: String,
+    active: Boolean,
+    accessibilityLabel: String,
+    modifier: Modifier = Modifier,
+) {
+    val accent = BookclubThemeValues.accents.forKey(clubName)
+    var segmentWidth by remember(clubName) { mutableIntStateOf(0) }
+    val transition = rememberInfiniteTransition(label = "club tape")
+    val movingOffset by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = -segmentWidth.toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(BookclubMotion.tapeMillis, easing = LinearEasing),
+        ),
+        label = "club tape offset",
+    )
+
+    @Composable
+    fun Segment(measure: Boolean) {
+        Row(
+            modifier = Modifier
+                .then(if (measure) Modifier.onSizeChanged { segmentWidth = it.width } else Modifier)
+                .padding(end = BookclubSpace.stackSm),
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            repeat(3) {
+                Icon(
+                    Icons.Filled.Star,
+                    contentDescription = null,
+                    modifier = Modifier.size(BookclubIconSize.extraSmall),
+                    tint = accent.ink,
+                )
+                Text(
+                    clubName,
+                    style = BookclubThemeValues.type.labelBold,
+                    color = accent.ink,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(BookclubSpace.controlHeightSm)
+            .clip(RoundedCornerShape(BookclubRadius.pill))
+            .background(accent.fill)
+            .alpha(if (active) 1f else BookclubMotion.clubTapeInactiveSaturation)
+            .clearAndSetSemantics { contentDescription = accessibilityLabel },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Row(
+            modifier = Modifier.offset {
+                IntOffset(if (active && segmentWidth > 0) movingOffset.roundToInt() else 0, 0)
+            },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            repeat(4) { Segment(measure = it == 0) }
+        }
+    }
+}
+
+@Composable
+fun BookclubFinishCelebration(
+    title: String,
+    body: String,
+    doneLabel: String,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(BookclubThemeValues.colors.onSurface.copy(alpha = 0.12f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            modifier = Modifier.padding(BookclubSpace.containerMargin).widthIn(max = 320.dp),
+            shape = RoundedCornerShape(BookclubRadius.card),
+            color = BookclubThemeValues.colors.surfaceContainerLowest,
+            shadowElevation = 8.dp,
+        ) {
+            Column(
+                modifier = Modifier.padding(BookclubSpace.cardPadding),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+            ) {
+                Icon(
+                    Icons.Outlined.CheckCircle,
+                    contentDescription = null,
+                    modifier = Modifier.size(42.dp),
+                    tint = BookclubThemeValues.colors.tertiary,
+                )
+                Text(
+                    title,
+                    style = BookclubThemeValues.type.headlineMedium,
+                    color = BookclubThemeValues.colors.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    body,
+                    style = BookclubThemeValues.type.bodyMedium,
+                    color = BookclubThemeValues.colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                BookclubButton(doneLabel, onDismiss, modifier = Modifier.widthIn(max = 180.dp))
+            }
+        }
+    }
+}
+
+@Composable
 fun BookclubRating(
     value: Double?,
     accessibilityValue: String,
@@ -407,38 +544,62 @@ fun BookclubRating(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .then(
-                if (onChange == null) {
-                    Modifier.clearAndSetSemantics {
-                        contentDescription = accessibilityValue
-                        stateDescription = displayValue.toString()
+            .clearAndSetSemantics {
+                contentDescription = accessibilityValue
+                stateDescription = value?.let(::formatRatingValue).orEmpty()
+                if (onChange != null) {
+                    progressBarRangeInfo = ProgressBarRangeInfo(displayValue.toFloat(), 0f..5f, 9)
+                    setProgress { requested ->
+                        val next = (requested * 2f).roundToInt().coerceIn(0, 10) / 2.0
+                        onChange(if (next == 0.0) null else next)
+                        true
                     }
-                } else {
-                    Modifier
                 }
-            ),
+            },
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         (1..5).forEach { star ->
-            val selected = displayValue >= star
-            IconButton(
-                onClick = {
-                    val next = star.toDouble()
-                    onChange?.invoke(if (value == next) null else next)
-                },
-                enabled = onChange != null,
-                modifier = Modifier.size(BookclubSpace.minimumTouchTarget),
+            val fill = (displayValue - (star - 1)).coerceIn(0.0, 1.0)
+            val touch = if (onChange == null) Modifier else Modifier.pointerInput(value, star) {
+                detectTapGestures { offset ->
+                    val next = star.toDouble() - if (offset.x < size.width / 2f) 0.5 else 0.0
+                    onChange(if (value == next) null else next)
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(BookclubSpace.minimumTouchTarget)
+                    .then(touch),
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    Icons.Filled.Star,
-                    contentDescription = if (onChange == null) null else "$accessibilityValue: $star",
-                    tint = if (selected) BookclubThemeValues.grades.goldDeep
+                    when {
+                        fill >= 1.0 -> Icons.Filled.Star
+                        fill >= 0.5 -> Icons.Filled.StarHalf
+                        else -> Icons.Outlined.Star
+                    },
+                    contentDescription = null,
+                    tint = if (fill > 0.0) gradeColor(star)
                     else BookclubThemeValues.colors.outlineVariant,
+                    modifier = Modifier.size(30.dp),
                 )
             }
         }
     }
 }
+
+@Composable
+private fun gradeColor(star: Int): Color = when (star) {
+    1 -> BookclubThemeValues.grades.one
+    2 -> BookclubThemeValues.grades.two
+    3 -> BookclubThemeValues.grades.three
+    4 -> BookclubThemeValues.grades.four
+    else -> BookclubThemeValues.grades.goldDeep
+}
+
+private fun formatRatingValue(value: Double): String =
+    if (value % 1.0 == 0.0) value.toInt().toString() else value.toString()
 
 @Composable
 fun BookclubSkeletonRows(label: String, rows: Int = 3) {

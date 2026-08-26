@@ -8,7 +8,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -235,7 +238,11 @@ fun AccountSheet(
     val account = state.product.account
     val language = state.language
     Column(
-        modifier = Modifier.fillMaxWidth().padding(BookclubSpace.containerMargin),
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .imePadding()
+            .padding(BookclubSpace.containerMargin),
         verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd),
     ) {
         when (sheet) {

@@ -59,6 +59,7 @@ class MainActivity : ComponentActivity() {
                         showSheet = sessionViewModel::showSheet,
                         dismissSheet = sessionViewModel::dismissSheet,
                         clearToast = sessionViewModel::clearToast,
+                        dismissFinishCelebration = sessionViewModel::dismissFinishCelebration,
                         loadProduct = sessionViewModel::loadProduct,
                         selectLibraryFilter = sessionViewModel::selectLibraryFilter,
                         setLibraryGrid = sessionViewModel::setLibraryGrid,
@@ -115,6 +116,8 @@ class MainActivity : ComponentActivity() {
                         leaveClub = { clubId -> sessionViewModel.leaveClub(clubId) },
                         deleteClub = sessionViewModel::deleteClub,
                         addClubBook = sessionViewModel::addClubBook,
+                        updateClubBookSearchTerm = sessionViewModel::updateClubBookSearchTerm,
+                        submitClubBookSearch = sessionViewModel::submitClubBookSearch,
                         mutateClubBook = { clubId, clubBookId, mutation ->
                             sessionViewModel.mutateClubBook(clubId, clubBookId, mutation)
                         },

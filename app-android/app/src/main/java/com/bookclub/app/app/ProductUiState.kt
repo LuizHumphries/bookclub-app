@@ -73,6 +73,12 @@ data class ClubsUiState(
     val createPointPolicy: String = "not_eligible",
     val isCreating: Boolean = false,
     val createError: String? = null,
+    val bookPickerTerm: String = "",
+    val bookPickerResults: List<SearchBook> = emptyList(),
+    val bookPickerIsSearching: Boolean = false,
+    val bookPickerHasSearched: Boolean = false,
+    val bookPickerAddingId: String? = null,
+    val bookPickerError: String? = null,
     val settingsImageReferences: Map<String, String?> = emptyMap(),
     val imageErrors: Map<String, String> = emptyMap(),
     val invitationToken: String = "",
@@ -80,6 +86,7 @@ data class ClubsUiState(
     val invitationError: String? = null,
     val issuedInvitations: Map<String, IssuedClubInvitation> = emptyMap(),
     val invitationRows: Map<String, List<ClubInvitation>> = emptyMap(),
+    val invitationLoadingClubIds: Set<String> = emptySet(),
     val invitationNotices: Map<String, String> = emptyMap(),
     val sharedEntries: Map<String, List<SharedClubBookEntry>> = emptyMap(),
     val sharedLoadingKeys: Set<String> = emptySet(),
@@ -89,6 +96,7 @@ data class ClubsUiState(
     val isMutating: Boolean = false,
     val mutationMessage: String? = null,
     val mutationFailed: Boolean = false,
+    val departedClubIds: Set<String> = emptySet(),
 )
 
 sealed interface ProductSheet {
@@ -129,5 +137,7 @@ data class ProductUiState(
     val search: SearchUiState = SearchUiState(),
     val clubs: ClubsUiState = ClubsUiState(),
     val sheet: ProductSheet? = null,
+    val sheetBackStack: List<ProductSheet> = emptyList(),
     val toast: String? = null,
+    val finishCelebrationBookId: String? = null,
 )

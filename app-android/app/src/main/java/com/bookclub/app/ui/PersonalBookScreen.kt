@@ -2,6 +2,8 @@ package com.bookclub.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,7 +37,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -64,6 +66,7 @@ import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubCover
+import com.bookclub.app.ui.components.BookclubClubTape
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubPage
 import com.bookclub.app.ui.components.BookclubProgressDial
@@ -105,22 +108,15 @@ fun PersonalBookScreen(
 
     BookclubPage {
         connectedClub?.let { club ->
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = BookclubThemeValues.colors.primaryFixed,
-                contentColor = BookclubThemeValues.colors.onPrimaryFixedVariant,
-                shape = RoundedCornerShape(BookclubRadius.small),
-            ) {
-                Text(
-                    copy.text(
-                        "bookReadingWithClub",
-                        language,
-                        parameters = mapOf("clubName" to club.name),
-                    ),
-                    modifier = Modifier.padding(horizontal = BookclubSpace.cardPadding, vertical = BookclubSpace.s1),
-                    style = BookclubThemeValues.type.labelBold,
-                )
-            }
+            BookclubClubTape(
+                clubName = club.name,
+                active = entry.status == ReadingStatus.Reading,
+                accessibilityLabel = copy.text(
+                    "bookReadingWithClubAccessibility",
+                    language,
+                    parameters = mapOf("clubName" to club.name),
+                ),
+            )
         }
 
         BookclubBackHeader(
@@ -522,7 +518,11 @@ private fun PageSheet(
 @Composable
 private fun SheetColumn(content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(BookclubSpace.containerMargin),
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .imePadding()
+            .padding(BookclubSpace.containerMargin),
         verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd),
     ) {
         content()
