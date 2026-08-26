@@ -8,20 +8,32 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
@@ -39,8 +51,10 @@ import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubPage
 import com.bookclub.app.ui.components.BookclubSettingsGroup
 import com.bookclub.app.ui.components.BookclubSettingsRow
-import com.bookclub.app.ui.components.BookclubStatusBadge
 import com.bookclub.app.ui.theme.BookclubSpace
+import com.bookclub.app.ui.theme.BookclubIconSize
+import com.bookclub.app.ui.theme.BookclubLayout
+import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -55,6 +69,7 @@ fun AccountScreen(
 ) {
     val language = state.language
     val account = state.product.account
+    val stackIdentity = LocalDensity.current.fontScale >= BookclubLayout.accessibilityStackFontScale
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -69,7 +84,19 @@ fun AccountScreen(
     }
 
     BookclubPage {
-        Row(
+        if (stackIdentity) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+            ) {
+                BookclubAvatar(
+                    name = user.displayName,
+                    localPath = account.localImagePath,
+                    remoteReference = user.image,
+                )
+                AccountIdentity(user, copy, language)
+            }
+        } else Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
             verticalAlignment = Alignment.Top,
@@ -79,30 +106,7 @@ fun AccountScreen(
                 localPath = account.localImagePath,
                 remoteReference = user.image,
             )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
-            ) {
-                Text(
-                    user.displayName,
-                    style = BookclubThemeValues.type.headlineLarge,
-                    color = BookclubThemeValues.colors.onSurface,
-                )
-                if (!user.email.isNullOrBlank() && user.email != user.displayName) {
-                    Text(
-                        user.email,
-                        style = BookclubThemeValues.type.bodyMedium,
-                        color = BookclubThemeValues.colors.onSurfaceVariant,
-                    )
-                }
-                BookclubStatusBadge(
-                    text = copy.text(
-                        if (user.emailVerified == true) "accountEmailVerified" else "accountEmailUnverified",
-                        language,
-                    ),
-                    positive = user.emailVerified == true,
-                )
-            }
+            AccountIdentity(user, copy, language, Modifier.weight(1f))
         }
 
         if (account.sessionIsMemoryOnly) {
@@ -128,7 +132,12 @@ fun AccountScreen(
                             },
                             enabled = !account.isUpdatingProfile,
                         ) {
-                            if (account.isUpdatingProfile) CircularProgressIndicator()
+                            if (account.isUpdatingProfile) {
+                                CircularProgressIndicator(
+                                    Modifier.size(BookclubIconSize.large),
+                                    strokeWidth = 2.dp,
+                                )
+                            }
                             else Text(
                                 copy.text(
                                     if (!user.image.isNullOrBlank() || account.localImagePath != null) "photoChange" else "photoAdd",
@@ -144,6 +153,7 @@ fun AccountScreen(
                 title = copy.text("accountNameRow", language),
                 value = user.displayName,
                 onClick = actions.startNameEdit,
+                showsChevron = true,
             )
             BookclubDivider()
             BookclubSettingsRow(
@@ -155,10 +165,11 @@ fun AccountScreen(
                 BookclubSettingsRow(
                     title = copy.text("verifyEmailRow", language),
                     note = account.verificationMessage,
+                    actionTone = true,
                     enabled = !account.isSendingVerification,
                     onClick = actions.sendVerificationEmail,
                     trailing = if (account.isSendingVerification) {
-                        { CircularProgressIndicator() }
+                        { Text(copy.text("sendingValue", language), color = BookclubThemeValues.colors.onSurfaceVariant) }
                     } else null,
                 )
             }
@@ -170,6 +181,7 @@ fun AccountScreen(
                 note = if (user.emailVerified == true) null else copy.text("changePasswordNeedsEmail", language),
                 enabled = user.emailVerified == true,
                 onClick = if (user.emailVerified == true) actions.startPasswordChange else null,
+                showsChevron = user.emailVerified == true,
             )
             BookclubDivider()
             BookclubSettingsRow(
@@ -179,8 +191,17 @@ fun AccountScreen(
         }
 
         BookclubSettingsGroup(copy.text("accountSectionPreferences", language)) {
-            Column(Modifier.padding(BookclubSpace.cardPadding)) {
-                Text(copy.text("languageLabel", language), style = BookclubThemeValues.type.bodyMedium)
+            Column(
+                modifier = Modifier.padding(
+                    horizontal = BookclubSpace.cardPadding,
+                    vertical = BookclubSpace.stackSm,
+                ),
+                verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+            ) {
+                Text(
+                    copy.text("languageLabel", language),
+                    style = BookclubThemeValues.type.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                     ProductLanguage.entries.forEach { option ->
                         BookclubChip(
@@ -192,8 +213,17 @@ fun AccountScreen(
                 }
             }
             BookclubDivider()
-            Column(Modifier.padding(BookclubSpace.cardPadding)) {
-                Text(copy.text("themeLabel", language), style = BookclubThemeValues.type.bodyMedium)
+            Column(
+                modifier = Modifier.padding(
+                    horizontal = BookclubSpace.cardPadding,
+                    vertical = BookclubSpace.stackSm,
+                ),
+                verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+            ) {
+                Text(
+                    copy.text("themeLabel", language),
+                    style = BookclubThemeValues.type.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                     BookclubChip(
                         copy.text("themeLight", language),
@@ -212,9 +242,12 @@ fun AccountScreen(
         BookclubSettingsGroup(copy.text("accountSectionDanger", language)) {
             BookclubSettingsRow(
                 title = copy.text("signOutAction", language),
+                actionTone = true,
                 enabled = !state.form.isSubmitting,
                 onClick = actions.signOut,
-                trailing = if (state.form.isSubmitting) ({ CircularProgressIndicator() }) else null,
+                trailing = if (state.form.isSubmitting) ({
+                    CircularProgressIndicator(Modifier.size(BookclubIconSize.large), strokeWidth = 2.dp)
+                }) else null,
             )
             BookclubDivider()
             BookclubSettingsRow(
@@ -222,6 +255,65 @@ fun AccountScreen(
                 note = copy.text("deleteAccountBody", language),
                 destructive = true,
                 onClick = actions.startDeleteAccount,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AccountIdentity(
+    user: AuthUser,
+    copy: ProductCopy,
+    language: ProductLanguage,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
+    ) {
+        Text(
+            user.displayName,
+            style = BookclubThemeValues.type.headlineLarge,
+            color = BookclubThemeValues.colors.onSurface,
+        )
+        if (!user.email.isNullOrBlank() && user.email != user.displayName) {
+            Text(
+                user.email,
+                style = BookclubThemeValues.type.bodyMedium,
+                color = BookclubThemeValues.colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        AccountVerificationBadge(user.emailVerified == true, copy, language)
+    }
+}
+
+@Composable
+private fun AccountVerificationBadge(
+    verified: Boolean,
+    copy: ProductCopy,
+    language: ProductLanguage,
+) {
+    val accent = if (verified) BookclubThemeValues.colors.primary else BookclubThemeValues.colors.secondary
+    Surface(
+        color = accent.copy(alpha = 0.10f),
+        contentColor = accent,
+        shape = RoundedCornerShape(BookclubRadius.pill),
+    ) {
+        Row(
+            modifier = Modifier.height(24.dp).padding(horizontal = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                if (verified) Icons.Filled.Verified else Icons.Outlined.Email,
+                contentDescription = null,
+                modifier = Modifier.size(BookclubIconSize.extraSmall),
+            )
+            Text(
+                copy.text(if (verified) "accountEmailVerified" else "accountEmailUnverified", language),
+                style = BookclubThemeValues.type.labelSmall,
             )
         }
     }
@@ -297,6 +389,7 @@ fun AccountSheet(
                 BookclubButton(
                     copy.text("deleteConfirmAction", language),
                     actions.confirmDeleteAccount,
+                    variant = BookclubButtonVariant.Danger,
                     isLoading = account.isDeleting,
                 )
             }

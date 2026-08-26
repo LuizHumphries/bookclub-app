@@ -55,11 +55,11 @@ rendering, and icons may differ. Compare these invariant layers:
 5. Empty/loading/error placement.
 6. Accessibility labels, values, target sizes, and Reduce Motion outcome.
 
-Android preview definitions live under `app-android/app/src/screenshotTest/`; their five reviewed
-references live under `app-android/app/src/screenshotTestDebug/reference/`. They cover the English
-light landing, Portuguese dark sign-in, English light Library empty state, Portuguese dark Account
-at 200% text, and the shared component contracts. CI runs `validateDebugScreenshotTest` and fails
-on pixel drift. Any intentional native substitution is recorded in
+Android preview definitions live under `app-android/app/src/screenshotTest/`; their eight reviewed
+references live under `app-android/app/src/screenshotTestDebug/reference/`. They mirror the full
+iOS set above with the same populated synthetic Library, Clubs, connected personal-book, and
+Account states, plus the two auth states and shared component contracts. CI runs
+`validateDebugScreenshotTest` and fails on pixel drift. Any intentional native substitution is recorded in
 `design-system/platforms/android.md`; an undocumented mismatch is a parity defect.
 
 ## Record Android

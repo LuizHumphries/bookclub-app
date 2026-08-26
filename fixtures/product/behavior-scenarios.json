@@ -143,7 +143,7 @@
       "area": "personal-reading",
       "given": ["an open personal reading record has a page-count snapshot"],
       "action": "save a page from Home, personal book, or Club vault",
-      "expect": ["send an absolute page through recordReadingProgress", "bound input to the applicable snapshot", "update the shared LibraryStore projection", "keep the editor open with an actionable error on failure"],
+      "expect": ["send an absolute page through recordReadingProgress", "bound input to the applicable snapshot", "update the shared LibraryStore projection", "dismiss the editor when the save task finishes and show an actionable error on the presenting surface when it fails"],
       "iosEvidence": ["BookPageSheet", "LibraryStore.setPage"]
     },
     {

@@ -2,11 +2,11 @@
 
 Native Kotlin/Jetpack Compose foundation derived from the current iOS implementation.
 
-This foundation includes the pinned build, iOS-mirrored theme/components, generated bilingual copy
-catalog, full OpenAPI operation registry, typed OkHttp transport, Android-Keystore credential store,
-strict app-link parser, Firebase Messaging token/payload boundary, route inventory, unit tests, and
-Compose screenshot previews. It is not yet the full implementation of every screen in
-`docs/product/screen-matrix.md`; those rows are the completion checklist.
+The app implements the current iOS route and state matrix in native Compose: signed-out/auth-link
+flows, the five-tab shell, Home, Library, Search, Account, personal books, and Club create/detail/
+vault/member/invitation/lifecycle/transfer flows. It also includes the full OpenAPI registry, typed
+OkHttp transport, Android-Keystore credential storage, strict app links, Firebase Messaging
+token/payload boundaries, unit/runtime tests, and deterministic screenshot coverage.
 
 ## Requirements
 
@@ -48,6 +48,6 @@ behavior fixtures are exposed to the app/test source sets from `../fixtures/prod
 and fork them. Android-specific native substitutions are in
 `../design-system/platforms/android.md`.
 
-The five reviewed Compose references are committed under
+The eight reviewed Compose references are committed under
 `app/src/screenshotTestDebug/reference/`. Use `updateDebugScreenshotTest` only when intentionally
 recording a reviewed product-baseline change; CI uses `validateDebugScreenshotTest`.

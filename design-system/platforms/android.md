@@ -24,16 +24,12 @@ the implementation status; it cannot redefine an iOS decision.
 
 ## Current parity status
 
-The executable foundation covers launch/session restoration, account landing, sign in, account
-creation, password-reset request and link, email-verification link, the five-tab signed-in shell,
-basic empty roots, language/light–dark choices, strict app links, FCM notification routing, and
-transport/security primitives.
-
-It is not yet a 1:1 implementation of the entire matrix. Home data/stats, Library data/filters,
-search/results, full Account groups, personal-book state, and Club creation/detail/vault/member/
-invitation flows still need Compose feature implementations. `docs/product/screen-matrix.md` is the
-completion checklist, and `fixtures/product/behavior-scenarios.json` contains the acceptance
-outcomes. A route enum or placeholder title does not count as parity for a row.
+The executable app covers launch/session restoration, every signed-out and auth-link route, the
+five-tab shell, Home data/stats, Library filters/layouts, Search/result detail, the complete Account
+groups, personal-book state/history, and Club creation/detail/vault/member/invitation/lifecycle/
+withdrawal/transfer flows. The Compose screens use the iOS projections, server capability gates,
+copy catalog, retry ownership, accepted-mutation overlays, and deep-link replacement fences named
+in `docs/product/screen-matrix.md` and `fixtures/product/behavior-scenarios.json`.
 
 ## Theme mirror
 
@@ -47,9 +43,8 @@ shadows mirror `BookclubTheme.swift`. All feature Composables resolve values thr
   44pt minimum; visual chip geometry remains 36dp inside that target.
 - The hype gradient retains bottom-leading to top-trailing direction and its fixed cobalt/sunset
   colors in both appearances.
-- Repeating and bounded Compose animations must honor the system animator-duration scale. A
-  future Club-tape implementation must also stop under Remove Animations and render inactive
-  eligible states at `0.45` saturation.
+- Repeating and bounded Compose animations honor the system animator-duration scale. Club tape
+  motion stops under Remove Animations and inactive eligible states render at `0.45` saturation.
 
 ## Native substitutions
 
@@ -109,8 +104,8 @@ From `app-android/` with JDK 17 and Android SDK 37.0:
 ```
 
 The first command checks compilation, lint, transport, copy, deep-link, and push unit tests. The
-second compares five reviewed deterministic references, including Portuguese/dark mode at 200%
-text. Use `updateDebugScreenshotTest` only to record an intentional, visually reviewed baseline
+second compares eight reviewed deterministic references matching the iOS fixture matrix,
+including Portuguese/dark and accessibility-text coverage. Use `updateDebugScreenshotTest` only to record an intentional, visually reviewed baseline
 change; CI never updates references.
 
 From the repository root, `scripts/parity/check-product-parity.sh` regenerates iOS copy and checks

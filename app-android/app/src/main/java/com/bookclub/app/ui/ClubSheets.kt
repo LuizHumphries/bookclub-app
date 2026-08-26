@@ -9,26 +9,39 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ArrowCircleDown
+import androidx.compose.material.icons.outlined.ArrowCircleUp
 import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material.icons.outlined.PersonRemove
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -66,12 +79,16 @@ import com.bookclub.app.core.product.SearchBook
 import com.bookclub.app.ui.components.BookclubAvatar
 import com.bookclub.app.ui.components.BookclubBadge
 import com.bookclub.app.ui.components.BookclubButton
+import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubChip
 import com.bookclub.app.ui.components.BookclubCover
+import com.bookclub.app.ui.components.BookclubDivider
+import com.bookclub.app.ui.components.BookclubEmptyState
 import com.bookclub.app.ui.components.BookclubField
 import com.bookclub.app.ui.components.BookclubNotice
+import com.bookclub.app.ui.components.BookclubSearchField
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
@@ -88,8 +105,13 @@ fun ClubSheet(
 ) {
     when (sheet) {
         ProductSheet.EnterClub -> ClubSheetColumn {
-            EnterClubContent("", state, copy, actions)
-            CancelSheet(state.language, copy, actions)
+            EnterClubContent(state.product.clubs.invitationIsInbound, state, copy, actions)
+            CancelSheet(
+                state.language,
+                copy,
+                actions,
+                enabled = !state.product.clubs.isAcceptingInvitation,
+            )
         }
         ProductSheet.ClubRulesInfo -> ClubRulesInfoSheet(state.language, copy, actions)
         is ProductSheet.ClubReadingSetup -> ClubReadingSetupSheet(sheet, state, copy, actions)
@@ -112,7 +134,7 @@ fun ClubSheet(
 @Composable
 private fun ClubRulesInfoSheet(language: ProductLanguage, copy: ProductCopy, actions: BookclubActions) {
     ClubSheetColumn {
-        BookclubCard {
+        BookclubCard(contentPadding = BookclubSpace.cardPaddingLg) {
             Text(copy.text("clubRulesInfoTitle", language), style = BookclubThemeValues.type.headlineMedium)
             Text(
                 copy.text("clubRulesInfoIntro", language),
@@ -121,6 +143,7 @@ private fun ClubRulesInfoSheet(language: ProductLanguage, copy: ProductCopy, act
             )
         }
         RulesBlock(
+            Icons.Outlined.FileDownload,
             copy.text("clubRuleImportInfoTitle", language),
             copy.text("clubRuleImportInfoBody", language),
             listOf(
@@ -130,6 +153,7 @@ private fun ClubRulesInfoSheet(language: ProductLanguage, copy: ProductCopy, act
             ),
         )
         RulesBlock(
+            Icons.Outlined.AutoAwesome,
             copy.text("clubRulePointsInfoTitle", language),
             copy.text("clubRulePointsInfoBody", language),
             listOf(
@@ -142,14 +166,44 @@ private fun ClubRulesInfoSheet(language: ProductLanguage, copy: ProductCopy, act
 }
 
 @Composable
-private fun RulesBlock(title: String, body: String, facts: List<String>) {
-    BookclubCard {
-        Text(title, style = BookclubThemeValues.type.headlineSmall)
+private fun RulesBlock(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    body: String,
+    facts: List<String>,
+) {
+    BookclubCard(
+        contentPadding = BookclubSpace.cardPaddingLg,
+        contentSpacing = BookclubSpace.stackMd,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier.size(BookclubSpace.minimumTouchTarget)
+                    .background(
+                        BookclubThemeValues.colors.primary.copy(alpha = 0.10f),
+                        RoundedCornerShape(BookclubRadius.small),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, contentDescription = null, tint = BookclubThemeValues.colors.primary)
+            }
+            Text(title, style = BookclubThemeValues.type.headlineSmall)
+        }
         Text(body, style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant)
-        facts.forEach { fact ->
-            Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm), verticalAlignment = Alignment.Top) {
-                Icon(Icons.Outlined.Check, contentDescription = null, tint = BookclubThemeValues.colors.primary)
-                Text(fact, modifier = Modifier.weight(1f), style = BookclubThemeValues.type.bodyMedium)
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+            facts.forEach { fact ->
+                Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm), verticalAlignment = Alignment.Top) {
+                    Icon(
+                        Icons.Outlined.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp).padding(top = 3.dp),
+                        tint = BookclubThemeValues.colors.primary,
+                    )
+                    Text(fact, modifier = Modifier.weight(1f), style = BookclubThemeValues.type.bodyMedium)
+                }
             }
         }
     }
@@ -178,7 +232,7 @@ private fun ClubReadingSetupSheet(
         if (!canStart) BookclubNotice(copy.text("clubClosedNotice", language), false)
         if (book != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter), verticalAlignment = Alignment.Top) {
-                BookclubCover(book.book.title, book.book.normalizedCoverUrl, width = 96.dp)
+                BookclubCover(book.book.title, book.book.normalizedCoverUrl, width = 136.dp)
                 Column(Modifier.weight(1f)) {
                     Text(book.book.title, style = BookclubThemeValues.type.headlineMedium)
                     Text(
@@ -226,8 +280,12 @@ private fun ClubSettingsSheet(
     val capabilities = clubCapabilities(snapshot)
     var name by remember(club.id) { mutableStateOf(club.name) }
     var description by remember(club.id) { mutableStateOf(club.description.orEmpty()) }
-    var importPolicy by remember(club.id) { mutableStateOf(club.importCountingPolicy ?: "after_import") }
-    var pointPolicy by remember(club.id) { mutableStateOf(club.importedReadingPointPolicy ?: "not_eligible") }
+    var importPolicy by remember(club.id) {
+        mutableStateOf(club.importCountingPolicy?.takeIf { it in setOf("forbidden", "after_import", "full_record") })
+    }
+    var pointPolicy by remember(club.id) {
+        mutableStateOf(club.importedReadingPointPolicy?.takeIf { it in setOf("eligible", "not_eligible") })
+    }
     val staged = state.product.clubs.settingsImageReferences
     val imageReference = if (staged.containsKey(clubId)) staged[clubId] else club.image
     val context = LocalContext.current
@@ -242,7 +300,13 @@ private fun ClubSettingsSheet(
     }
     ClubSheetColumn {
         Text(copy.text("clubSettingsTitle", language), style = BookclubThemeValues.type.headlineMedium)
-        if (capabilities.canSettings) {
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackLg)) {
+            if (club.state != "open") {
+                BookclubNotice(
+                    copy.text(if (club.state == "closed") "clubClosedNotice" else "clubUnknownStateNotice", language),
+                    false,
+                )
+            }
             ClubImagePicker(
                 name,
                 imageReference,
@@ -265,7 +329,7 @@ private fun ClubSettingsSheet(
                     shape = RoundedCornerShape(BookclubRadius.input),
                 )
             }
-            BookclubCard {
+            BookclubCard(contentSpacing = BookclubSpace.stackMd) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         copy.text("clubRulesTitle", language),
@@ -288,6 +352,7 @@ private fun ClubSettingsSheet(
                         "full_record" to copy.text("clubRuleImportFullRecord", language),
                     ),
                     importPolicy,
+                    showsSelectionLabel = false,
                 ) { importPolicy = it }
                 ClubPolicyPicker(
                     copy.text("clubRulePointsLabel", language),
@@ -296,6 +361,7 @@ private fun ClubSettingsSheet(
                         "not_eligible" to copy.text("clubRulePointsNotEligible", language),
                     ),
                     pointPolicy,
+                    showsSelectionLabel = false,
                 ) { pointPolicy = it }
             }
             ClubMutationNotice(state, copy)
@@ -311,15 +377,17 @@ private fun ClubSettingsSheet(
                         pointPolicy,
                     )
                 },
-                enabled = name.trim().isNotEmpty(),
+                enabled = capabilities.canSettings && name.trim().isNotEmpty(),
                 isLoading = state.product.clubs.isMutating,
             )
-        }
-        if (capabilities.canDelete) {
-            TextButton(
-                onClick = { actions.showSheet(ProductSheet.ClubDelete(clubId)) },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(copy.text("clubDeleteAction", language), color = BookclubThemeValues.colors.error) }
+            if (capabilities.canDelete) {
+                BookclubButton(
+                    copy.text("clubDeleteAction", language),
+                    onClick = { actions.showSheet(ProductSheet.ClubDelete(clubId)) },
+                    variant = BookclubButtonVariant.Danger,
+                    size = BookclubButtonSize.Medium,
+                )
+            }
         }
         CancelSheet(language, copy, actions)
     }
@@ -328,19 +396,36 @@ private fun ClubSettingsSheet(
 @Composable
 private fun ClubDeleteSheet(clubId: String, state: BookclubUiState, copy: ProductCopy, actions: BookclubActions) {
     val language = state.language
-    val canDelete = state.product.clubs.snapshots[clubId]?.let(::clubCapabilities)?.canDelete == true
+    val snapshot = state.product.clubs.snapshots[clubId]
+    val canDelete = snapshot?.let(::clubCapabilities)?.canDelete == true
     ClubSheetColumn {
-        Text(copy.text("clubDeleteTitle", language), style = BookclubThemeValues.type.headlineMedium)
-        Text(copy.text("clubDeleteBody", language), style = BookclubThemeValues.type.bodyMedium)
-        if (!canDelete) BookclubNotice(copy.text("clubDeleteUnavailable", language), true)
-        ClubMutationNotice(state, copy)
-        BookclubButton(
-            copy.text("clubDeleteAction", language),
-            onClick = { actions.deleteClub(clubId) },
-            enabled = canDelete,
-            isLoading = state.product.clubs.isMutating,
-        )
-        CancelSheet(language, copy, actions)
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+            Text(copy.text("clubDeleteTitle", language), style = BookclubThemeValues.type.headlineMedium)
+            Text(
+                snapshot?.club?.name.orEmpty(),
+                style = BookclubThemeValues.type.bodyLarge,
+            )
+            Text(
+                copy.text("clubDeleteBody", language),
+                style = BookclubThemeValues.type.bodyMedium,
+                color = BookclubThemeValues.colors.onSurfaceVariant,
+            )
+            if (!canDelete) BookclubNotice(copy.text("clubDeleteUnavailable", language), true)
+            ClubMutationNotice(state, copy)
+            BookclubButton(
+                copy.text("clubDeleteAction", language),
+                onClick = { actions.deleteClub(clubId) },
+                variant = BookclubButtonVariant.Danger,
+                enabled = canDelete,
+                isLoading = state.product.clubs.isMutating,
+            )
+            BookclubButton(
+                copy.text("cancelAction", language),
+                onClick = actions.dismissSheet,
+                variant = BookclubButtonVariant.Text,
+                size = BookclubButtonSize.Medium,
+            )
+        }
     }
 }
 
@@ -356,29 +441,37 @@ private fun ClubBookPickerSheet(
     val canAdd = snapshot?.let(::clubCapabilities)?.canAddBook == true
     val clubs = state.product.clubs
     ClubSheetColumn {
-        Text(copy.text("clubAddBookTitle", language), style = BookclubThemeValues.type.headlineMedium)
-        OutlinedTextField(
-            value = clubs.bookPickerTerm,
-            onValueChange = actions.updateClubBookSearchTerm,
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(copy.text("clubBookSearchPlaceholder", language)) },
-            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-            singleLine = true,
-            shape = RoundedCornerShape(BookclubRadius.input),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { actions.submitClubBookSearch() }),
-        )
-        when {
-            clubs.bookPickerError != null -> BookclubNotice(clubs.bookPickerError, true)
-            clubs.bookPickerIsSearching -> CircularProgressIndicator(color = BookclubThemeValues.colors.primary)
-            clubs.bookPickerResults.isEmpty() -> Text(
-                copy.text(if (!clubs.bookPickerHasSearched) "clubBookSearchEmpty" else "clubBookSearchNoResults", language),
-                style = BookclubThemeValues.type.bodyMedium,
-                color = BookclubThemeValues.colors.onSurfaceVariant,
+        Text(copy.text("clubAddBookTitle", language), style = BookclubThemeValues.type.headlineLarge)
+        if (canAdd) {
+            BookclubSearchField(
+                placeholder = copy.text("clubBookSearchPlaceholder", language),
+                value = clubs.bookPickerTerm,
+                onValueChange = actions.updateClubBookSearchTerm,
+                clearLabel = copy.text("searchClear", language),
+                onSubmit = actions.submitClubBookSearch,
             )
-            else -> clubs.bookPickerResults.forEach { item ->
-                ClubBookSearchRow(item, snapshot, canAdd, state, copy, language, actions, clubId)
+            when {
+                clubs.bookPickerError != null -> BookclubNotice(clubs.bookPickerError, true)
+                clubs.bookPickerIsSearching -> ClubBookSearchLoading(copy.text("clubLoading", language))
+                clubs.bookPickerResults.isEmpty() && !clubs.bookPickerHasSearched -> BookclubEmptyState(
+                    title = copy.text("clubBooksTitle", language),
+                    body = copy.text("clubBookSearchEmpty", language),
+                    icon = Icons.Outlined.AutoStories,
+                    accent = BookclubThemeValues.accents.amber,
+                )
+                clubs.bookPickerResults.isEmpty() -> Text(
+                    copy.text("clubBookSearchNoResults", language),
+                    style = BookclubThemeValues.type.bodyMedium,
+                    color = BookclubThemeValues.colors.onSurfaceVariant,
+                )
+                else -> Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
+                    clubs.bookPickerResults.forEach { item ->
+                        ClubBookSearchRow(item, snapshot, true, state, copy, language, actions, clubId)
+                    }
+                }
             }
+        } else {
+            BookclubNotice(copy.text("clubClosedNotice", language), false)
         }
         CancelSheet(language, copy, actions)
     }
@@ -402,25 +495,100 @@ private fun ClubBookSearchRow(
     val adding = state.product.clubs.bookPickerAddingId == item.id
     BookclubCard {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
-            BookclubCover(item.title, item.normalizedCoverUrl, width = 52.dp)
-            Column(Modifier.weight(1f)) {
-                Text(item.title, style = BookclubThemeValues.type.bodyMedium, maxLines = 2)
+            BookclubCover(item.title, item.normalizedCoverUrl, width = 56.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+                Text(item.title, style = BookclubThemeValues.type.headlineSmall)
                 Text(
                     item.authorLine,
                     style = BookclubThemeValues.type.labelSmall,
                     color = BookclubThemeValues.colors.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                 )
+                when {
+                    existing -> Row(
+                        modifier = Modifier.padding(top = BookclubSpace.s1),
+                        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Outlined.CheckCircle,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = BookclubThemeValues.colors.primary,
+                        )
+                        Text(
+                            copy.text("clubBookAlreadyAdded", language),
+                            style = BookclubThemeValues.type.labelBold,
+                            color = BookclubThemeValues.colors.primary,
+                        )
+                    }
+                    adding -> CircularProgressIndicator(
+                        Modifier.padding(top = BookclubSpace.s1).size(24.dp),
+                        color = BookclubThemeValues.colors.primary,
+                    )
+                    !item.isAddable -> Text(
+                        copy.text("clubBookNotAddable", language),
+                        modifier = Modifier.padding(top = BookclubSpace.s1),
+                        style = BookclubThemeValues.type.labelSmall,
+                        color = BookclubThemeValues.colors.onSurfaceVariant,
+                    )
+                    else -> BookclubButton(
+                        copy.text("clubAddBookAction", language),
+                        onClick = { actions.addClubBook(clubId, item.id) },
+                        modifier = Modifier.padding(top = BookclubSpace.s1),
+                        variant = BookclubButtonVariant.Tonal,
+                        size = BookclubButtonSize.Small,
+                        fullWidth = false,
+                        enabled = canAdd && state.product.clubs.bookPickerAddingId == null,
+                    )
+                }
             }
-            when {
-                existing -> BookclubBadge(copy.text("clubBookAlreadyAdded", language))
-                adding -> CircularProgressIndicator(Modifier.size(24.dp), color = BookclubThemeValues.colors.primary)
-                !item.isAddable -> Text(copy.text("clubBookNotAddable", language), style = BookclubThemeValues.type.labelSmall)
-                else -> Button(
-                    onClick = { actions.addClubBook(clubId, item.id) },
-                    enabled = canAdd && state.product.clubs.bookPickerAddingId == null,
-                    shape = RoundedCornerShape(BookclubRadius.pill),
-                ) { Text(copy.text("clubAddBookAction", language)) }
+        }
+    }
+}
+
+@Composable
+private fun ClubBookSearchLoading(label: String) {
+    Column(
+        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = label },
+        verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
+    ) {
+        repeat(3) {
+            Row(
+                modifier = Modifier.fillMaxWidth()
+                    .background(
+                        BookclubThemeValues.colors.surfaceContainerLowest,
+                        RoundedCornerShape(BookclubRadius.card),
+                    )
+                    .padding(BookclubSpace.cardPadding),
+                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
+            ) {
+                Box(
+                    Modifier.size(width = 56.dp, height = 84.dp)
+                        .background(
+                            BookclubThemeValues.colors.surfaceContainerHigh,
+                            RoundedCornerShape(BookclubRadius.cover),
+                        )
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+                ) {
+                    Box(
+                        Modifier.width(BookclubSpace.s6 * 2).height(BookclubSpace.stackSm)
+                            .background(
+                                BookclubThemeValues.colors.surfaceContainerHigh,
+                                RoundedCornerShape(BookclubRadius.small),
+                            )
+                    )
+                    Box(
+                        Modifier.width(BookclubSpace.s6 * 3).height(BookclubSpace.s1)
+                            .background(
+                                BookclubThemeValues.colors.surfaceContainerHigh,
+                                RoundedCornerShape(BookclubRadius.small),
+                            )
+                    )
+                }
             }
         }
     }
@@ -432,58 +600,82 @@ private fun ClubInviteSheet(clubId: String, state: BookclubUiState, copy: Produc
     val snapshot = state.product.clubs.snapshots[clubId]
     val club = snapshot?.club
     val issued = state.product.clubs.issuedInvitations[clubId]
+    val canIssue = snapshot?.let(::clubCapabilities)?.canInvite == true
     val context = LocalContext.current
     ClubSheetColumn {
-        Text(copy.text("clubInviteTitle", language), style = BookclubThemeValues.type.headlineMedium)
+        if (!canIssue) {
+            BookclubNotice(copy.text("clubClosedNotice", language), false)
+        }
+        Text(copy.text("clubInviteTitle", language), style = BookclubThemeValues.type.headlineLarge)
         Text(
             copy.text("clubInviteSubtitle", language),
-            style = BookclubThemeValues.type.bodyMedium,
+            style = BookclubThemeValues.type.bodyLarge,
             color = BookclubThemeValues.colors.onSurfaceVariant,
         )
-        if (issued == null) {
-            ClubMutationNotice(state, copy)
-            BookclubButton(
-                copy.text(if (state.product.clubs.isMutating) "clubInviteCreating" else "clubInviteCreate", language),
-                onClick = { actions.issueInvitation(clubId) },
-                enabled = snapshot?.let(::clubCapabilities)?.canInvite == true,
-                isLoading = state.product.clubs.isMutating,
-            )
-        } else {
-            BookclubNotice(copy.text("clubInviteReady", language), false)
+        if (canIssue && issued == null) {
+            BookclubCard(
+                contentPadding = BookclubSpace.cardPaddingLg,
+                contentSpacing = BookclubSpace.stackMd,
+            ) {
+                Text(copy.text("clubInviteReady", language), style = BookclubThemeValues.type.headlineSmall)
+                BookclubButton(
+                    copy.text("clubInviteCreate", language),
+                    onClick = { actions.issueInvitation(clubId) },
+                    size = BookclubButtonSize.Medium,
+                    isLoading = state.product.clubs.isMutating,
+                )
+            }
+        } else if (canIssue && issued != null) {
             val shareValue = issued.shareUrl.takeIf(String::isNotBlank) ?: issued.token
             val hasShareUrl = issued.shareUrl.isNotBlank()
-            InviteValue(
-                copy.text(if (hasShareUrl) "clubInviteLinkLabel" else "clubInviteTokenLabel", language),
-                shareValue,
-                copy.text(if (hasShareUrl) "clubInviteLinkBody" else "clubInviteTokenBody", language),
-            )
-            BookclubButton(
-                copy.text("clubInviteShare", language),
-                onClick = {
-                    val message = "${copy.text("clubInviteShareMessage", language, parameters = mapOf("clubName" to club?.name.orEmpty()))}\n$shareValue"
-                    val intent = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_SUBJECT, copy.text("clubInviteShareSubject", language, parameters = mapOf("clubName" to club?.name.orEmpty())))
-                        putExtra(Intent.EXTRA_TEXT, message)
-                    }
-                    context.startActivity(Intent.createChooser(intent, copy.text("clubInviteShare", language)))
-                },
-            )
+            BookclubCard(
+                contentPadding = BookclubSpace.cardPaddingLg,
+                contentSpacing = BookclubSpace.stackMd,
+            ) {
+                Text(copy.text("clubInviteReady", language), style = BookclubThemeValues.type.headlineSmall)
+                InviteValue(
+                    copy.text(if (hasShareUrl) "clubInviteLinkLabel" else "clubInviteTokenLabel", language),
+                    shareValue,
+                    copy.text(if (hasShareUrl) "clubInviteLinkBody" else "clubInviteTokenBody", language),
+                )
+                BookclubButton(
+                    copy.text("clubInviteShare", language),
+                    onClick = {
+                        val message = "${copy.text("clubInviteShareMessage", language, parameters = mapOf("clubName" to club?.name.orEmpty()))}\n$shareValue"
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_SUBJECT, copy.text("clubInviteShareSubject", language, parameters = mapOf("clubName" to club?.name.orEmpty())))
+                            putExtra(Intent.EXTRA_TEXT, message)
+                        }
+                        context.startActivity(Intent.createChooser(intent, copy.text("clubInviteShare", language)))
+                    },
+                    size = BookclubButtonSize.Medium,
+                    fullWidth = false,
+                    leadingIcon = Icons.Outlined.Share,
+                )
+            }
         }
-        CancelSheet(language, copy, actions)
+        ClubMutationNotice(state, copy)
+        BookclubButton(
+            copy.text("cancelAction", language),
+            onClick = actions.dismissSheet,
+            variant = BookclubButtonVariant.Text,
+            size = BookclubButtonSize.Medium,
+            enabled = !state.product.clubs.isMutating,
+        )
     }
 }
 
 @Composable
 private fun InviteValue(title: String, value: String, body: String) {
-    BookclubCard {
+    Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
         Text(title, style = BookclubThemeValues.type.labelBold)
         Text(
             value,
             modifier = Modifier.clearAndSetSemantics { contentDescription = title },
-            style = BookclubThemeValues.type.bodyMedium,
+            style = BookclubThemeValues.type.labelSmall,
         )
-        Text(body, style = BookclubThemeValues.type.labelSmall, color = BookclubThemeValues.colors.onSurfaceVariant)
+        Text(body, style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant)
     }
 }
 
@@ -498,45 +690,119 @@ private fun ClubMemberActionsSheet(
     val snapshot = state.product.clubs.snapshots[sheet.clubId] ?: return
     val membership = snapshot.memberships.firstOrNull { it.id == sheet.membershipId } ?: return
     val name = membership.user?.name ?: copy.text("clubMemberFallback", language)
+    val isClubWritable = clubCapabilities(snapshot).canManageMembers
+    val memberActions = listOf("promote", "demote", "unblock", "block").filter {
+        isClubWritable && it in membership.availableActions.orEmpty()
+    }
     ClubSheetColumn {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
-            BookclubAvatar(name, null, membership.user?.image, size = 48.dp)
-            Column {
-                Text(name, style = BookclubThemeValues.type.headlineSmall)
-                Text(membership.role, style = BookclubThemeValues.type.labelSmall)
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+            Text(copy.text("clubMemberActions", language), style = BookclubThemeValues.type.headlineMedium)
+            Text(
+                name,
+                style = BookclubThemeValues.type.bodyLarge,
+                color = BookclubThemeValues.colors.onSurfaceVariant,
+            )
+            if (!isClubWritable) {
+                BookclubNotice(copy.text("clubClosedNotice", language), false)
             }
-        }
-        Text(copy.text("clubMemberActions", language), style = BookclubThemeValues.type.headlineMedium)
-        membership.availableActions.orEmpty().filter {
-            it in setOf("promote", "demote", "block", "unblock", "remove")
-        }.forEach { action ->
-            val key = when (action) {
-                "promote" -> "clubPromoteMember"
-                "demote" -> "clubDemoteMember"
-                "block" -> "clubBlockMember"
-                "unblock" -> "clubUnblockMember"
-                else -> "clubRemoveMember"
+            ClubMutationNotice(state, copy)
+            if (memberActions.isNotEmpty()) {
+                BookclubCard(contentPadding = BookclubSpace.zero, contentSpacing = BookclubSpace.zero) {
+                    memberActions.forEachIndexed { index, action ->
+                        ClubMemberActionRow(
+                            action = action,
+                            language = language,
+                            copy = copy,
+                            enabled = !state.product.clubs.isMutating,
+                        ) {
+                            if (action == "block") {
+                                actions.showSheet(ProductSheet.ClubMemberConfirm(sheet.clubId, sheet.membershipId, action))
+                            } else {
+                                val mutation = when (action) {
+                                    "promote" -> MembershipMutation.Promote
+                                    "demote" -> MembershipMutation.Demote
+                                    else -> MembershipMutation.Unblock
+                                }
+                                actions.changeMembership(sheet.clubId, sheet.membershipId, mutation)
+                            }
+                        }
+                        if (index != memberActions.lastIndex) BookclubDivider()
+                    }
+                }
+            }
+            if (isClubWritable && "remove" in membership.availableActions.orEmpty()) {
+                BookclubButton(
+                    copy.text("clubRemoveMember", language),
+                    onClick = {
+                        actions.showSheet(ProductSheet.ClubMemberConfirm(sheet.clubId, sheet.membershipId, "remove"))
+                    },
+                    variant = BookclubButtonVariant.Danger,
+                    size = BookclubButtonSize.Medium,
+                    fullWidth = false,
+                    enabled = !state.product.clubs.isMutating,
+                    leadingIcon = Icons.Outlined.PersonRemove,
+                )
             }
             BookclubButton(
-                copy.text(key, language),
-                onClick = {
-                    if (action in setOf("block", "remove")) {
-                        actions.showSheet(ProductSheet.ClubMemberConfirm(sheet.clubId, sheet.membershipId, action))
-                    } else {
-                        val mutation = when (action) {
-                            "promote" -> MembershipMutation.Promote
-                            "demote" -> MembershipMutation.Demote
-                            else -> MembershipMutation.Unblock
-                        }
-                        actions.changeMembership(sheet.clubId, sheet.membershipId, mutation)
-                    }
-                },
-                variant = if (action in setOf("block", "remove")) BookclubButtonVariant.Ghost else BookclubButtonVariant.Text,
-                enabled = !state.product.clubs.isMutating,
+                copy.text("cancelAction", language),
+                onClick = actions.dismissSheet,
+                variant = BookclubButtonVariant.Text,
+                size = BookclubButtonSize.Small,
+                fullWidth = false,
             )
         }
-        ClubMutationNotice(state, copy)
-        CancelSheet(language, copy, actions)
+    }
+}
+
+@Composable
+private fun ClubMemberActionRow(
+    action: String,
+    language: ProductLanguage,
+    copy: ProductCopy,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val titleKey = when (action) {
+        "promote" -> "clubPromoteMember"
+        "demote" -> "clubDemoteMember"
+        "unblock" -> "clubUnblockMember"
+        else -> "clubBlockMember"
+    }
+    val icon = when (action) {
+        "promote" -> Icons.Outlined.ArrowCircleUp
+        "demote" -> Icons.Outlined.ArrowCircleDown
+        "unblock" -> Icons.Outlined.LockOpen
+        else -> Icons.Outlined.Block
+    }
+    val tint = when (action) {
+        "promote", "unblock" -> BookclubThemeValues.colors.primary
+        "block" -> BookclubThemeValues.colors.error
+        else -> BookclubThemeValues.colors.onSurfaceVariant
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .heightIn(min = BookclubSpace.controlHeight)
+            .padding(horizontal = BookclubSpace.cardPaddingLg),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
+    ) {
+        Box(Modifier.size(BookclubSpace.minimumTouchTarget), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = tint)
+        }
+        Text(
+            copy.text(titleKey, language),
+            modifier = Modifier.weight(1f),
+            style = BookclubThemeValues.type.bodyMedium,
+            color = if (action == "block") BookclubThemeValues.colors.error
+            else BookclubThemeValues.colors.onSurface,
+        )
+        Icon(
+            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+            contentDescription = null,
+            modifier = Modifier.size(14.dp),
+            tint = BookclubThemeValues.colors.outline,
+        )
     }
 }
 
@@ -549,25 +815,40 @@ private fun ClubMemberConfirmSheet(
 ) {
     val language = state.language
     val blocking = sheet.action == "block"
+    val membership = state.product.clubs.snapshots[sheet.clubId]
+        ?.memberships?.firstOrNull { it.id == sheet.membershipId }
+    val memberName = membership?.user?.name ?: copy.text("clubMemberFallback", language)
     ClubSheetColumn {
-        Text(
-            copy.text(if (blocking) "clubBlockMemberTitle" else "clubRemoveMemberTitle", language),
-            style = BookclubThemeValues.type.headlineMedium,
-        )
-        Text(
-            copy.text(if (blocking) "clubBlockMemberBody" else "clubRemoveMemberBody", language),
-            style = BookclubThemeValues.type.bodyMedium,
-        )
-        ClubMutationNotice(state, copy)
-        BookclubButton(
-            copy.text(if (blocking) "clubBlockMember" else "clubRemoveMember", language),
-            onClick = {
-                if (blocking) actions.changeMembership(sheet.clubId, sheet.membershipId, MembershipMutation.Block)
-                else actions.removeMembership(sheet.clubId, sheet.membershipId)
-            },
-            isLoading = state.product.clubs.isMutating,
-        )
-        CancelSheet(language, copy, actions)
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+            Text(
+                copy.text(if (blocking) "clubBlockMemberTitle" else "clubRemoveMemberTitle", language),
+                style = BookclubThemeValues.type.headlineMedium,
+            )
+            Text(memberName, style = BookclubThemeValues.type.bodyLarge)
+            Text(
+                copy.text(if (blocking) "clubBlockMemberBody" else "clubRemoveMemberBody", language),
+                style = BookclubThemeValues.type.bodyMedium,
+                color = BookclubThemeValues.colors.onSurfaceVariant,
+            )
+            ClubMutationNotice(state, copy)
+            BookclubButton(
+                copy.text(if (blocking) "clubBlockMember" else "clubRemoveMember", language),
+                onClick = {
+                    if (blocking) actions.changeMembership(sheet.clubId, sheet.membershipId, MembershipMutation.Block)
+                    else actions.removeMembership(sheet.clubId, sheet.membershipId)
+                },
+                variant = BookclubButtonVariant.Danger,
+                size = BookclubButtonSize.Medium,
+                isLoading = state.product.clubs.isMutating,
+            )
+            BookclubButton(
+                copy.text("cancelAction", language),
+                onClick = actions.dismissSheet,
+                variant = BookclubButtonVariant.Text,
+                size = BookclubButtonSize.Small,
+                fullWidth = false,
+            )
+        }
     }
 }
 
@@ -588,14 +869,16 @@ private fun ClubLifecycleSheet(
         Text(
             copy.text("clubCloseBody", language, parameters = mapOf("name" to club.name)),
             style = BookclubThemeValues.type.bodyMedium,
+            color = BookclubThemeValues.colors.onSurfaceVariant,
         )
         ClubMutationNotice(state, copy)
         BookclubButton(
             copy.text("clubCloseAction", language),
             onClick = { actions.closeOrReopenClub(sheet.clubId, false) },
+            variant = BookclubButtonVariant.Danger,
             isLoading = state.product.clubs.isMutating,
         )
-        CancelSheet(language, copy, actions)
+        CancelSheet(language, copy, actions, enabled = !state.product.clubs.isMutating)
     }
 }
 
@@ -612,11 +895,12 @@ private fun ClubLeaveSheet(clubId: String, state: BookclubUiState, copy: Product
         Text(
             copy.text("clubLeaveBody", language, parameters = mapOf("name" to snapshot.club.name)),
             style = BookclubThemeValues.type.bodyMedium,
+            color = BookclubThemeValues.colors.onSurfaceVariant,
         )
-        BookclubCard {
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
             (1..5).forEach { variant ->
                 Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm), verticalAlignment = Alignment.Top) {
-                    Icon(Icons.Outlined.Check, contentDescription = null, tint = BookclubThemeValues.colors.primary)
+                    Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = BookclubThemeValues.colors.primary)
                     Text(
                         copy.text(
                             "clubLeaveFacts",
@@ -634,10 +918,11 @@ private fun ClubLeaveSheet(clubId: String, state: BookclubUiState, copy: Product
         BookclubButton(
             copy.text("clubLeaveAction", language),
             onClick = { actions.leaveClub(clubId) },
+            variant = BookclubButtonVariant.Danger,
             enabled = canLeave,
             isLoading = state.product.clubs.isMutating,
         )
-        CancelSheet(language, copy, actions)
+        CancelSheet(language, copy, actions, enabled = !state.product.clubs.isMutating)
     }
 }
 
@@ -652,39 +937,43 @@ private fun ClubBookManagementSheet(
     val snapshot = state.product.clubs.snapshots[sheet.clubId] ?: return
     val book = snapshot.books.firstOrNull { it.id == sheet.clubBookId } ?: return
     val variant = when (sheet.intent) { "archive" -> 1; "delete" -> 2; "unarchive" -> 3; else -> 4 }
+    val isInUse = state.product.clubs.mutationErrorCode == "CLUB_BOOK_IN_USE"
     ClubSheetColumn {
         Text(
-            copy.text(
-                "clubBookManagementTitle",
-                language,
-                variant = variant,
-                parameters = mapOf("bookTitle" to book.book.title, "clubName" to snapshot.club.name),
-            ),
+            if (isInUse) {
+                copy.text("clubBookInUseTitle", language, parameters = mapOf("bookTitle" to book.book.title))
+            } else copy.text(
+                    "clubBookManagementTitle",
+                    language,
+                    variant = variant,
+                    parameters = mapOf("bookTitle" to book.book.title, "clubName" to snapshot.club.name),
+                ),
             style = BookclubThemeValues.type.headlineMedium,
         )
         Text(
-            copy.text(
+            if (isInUse) copy.text("clubBookInUseBody", language) else copy.text(
                 "clubBookManagementBody",
                 language,
                 variant = variant,
                 parameters = mapOf("bookTitle" to book.book.title, "clubName" to snapshot.club.name),
             ),
             style = BookclubThemeValues.type.bodyMedium,
+            color = BookclubThemeValues.colors.onSurfaceVariant,
         )
         if (sheet.intent == "archive") {
-            BookclubCard {
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
                 (1..2).forEach { fact ->
                     Text(
-                        "• ${copy.text("clubBookManagementFacts", language, variant = fact, parameters = mapOf("clubName" to snapshot.club.name))}",
+                        copy.text("clubBookManagementFacts", language, variant = fact, parameters = mapOf("clubName" to snapshot.club.name)),
                         style = BookclubThemeValues.type.bodyMedium,
                     )
                 }
             }
         } else if (sheet.intent == "delete") {
-            BookclubCard {
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
                 (3..4).forEach { fact ->
                     Text(
-                        "• ${copy.text("clubBookManagementFacts", language, variant = fact, parameters = mapOf("clubName" to snapshot.club.name))}",
+                        copy.text("clubBookManagementFacts", language, variant = fact, parameters = mapOf("clubName" to snapshot.club.name)),
                         style = BookclubThemeValues.type.bodyMedium,
                     )
                 }
@@ -706,26 +995,36 @@ private fun ClubBookManagementSheet(
                 )
             }
         }
-        ClubMutationNotice(state, copy)
-        BookclubButton(
-            copy.text(
-                when (sheet.intent) {
-                    "archive" -> "clubBookArchiveConfirm"
-                    "delete" -> "clubBookDeleteConfirm"
-                    else -> "clubBookUnarchiveAction"
+        if (!isInUse) ClubMutationNotice(state, copy)
+        if (isInUse) {
+            BookclubButton(
+                copy.text("clubBookArchiveAlternative", language),
+                onClick = {
+                    actions.showSheet(ProductSheet.ClubBookManagement(sheet.clubId, sheet.clubBookId, "archive"))
                 },
-                language,
-            ),
-            onClick = {
-                when (sheet.intent) {
-                    "archive" -> actions.mutateClubBook(sheet.clubId, sheet.clubBookId, ClubBookMutation.Archive)
-                    "unarchive" -> actions.mutateClubBook(sheet.clubId, sheet.clubBookId, ClubBookMutation.Unarchive)
-                    "delete" -> actions.deleteClubBook(sheet.clubId, sheet.clubBookId)
-                }
-            },
-            isLoading = state.product.clubs.isMutating,
-        )
-        CancelSheet(language, copy, actions)
+            )
+        } else {
+            BookclubButton(
+                copy.text(
+                    when (sheet.intent) {
+                        "archive" -> "clubBookArchiveConfirm"
+                        "delete" -> "clubBookDeleteConfirm"
+                        else -> "clubBookUnarchiveAction"
+                    },
+                    language,
+                ),
+                onClick = {
+                    when (sheet.intent) {
+                        "archive" -> actions.mutateClubBook(sheet.clubId, sheet.clubBookId, ClubBookMutation.Archive)
+                        "unarchive" -> actions.mutateClubBook(sheet.clubId, sheet.clubBookId, ClubBookMutation.Unarchive)
+                        "delete" -> actions.deleteClubBook(sheet.clubId, sheet.clubBookId)
+                    }
+                },
+                variant = if (sheet.intent == "delete") BookclubButtonVariant.Danger else BookclubButtonVariant.Solid,
+                isLoading = state.product.clubs.isMutating,
+            )
+        }
+        CancelSheet(language, copy, actions, enabled = !state.product.clubs.isMutating)
     }
 }
 
@@ -756,16 +1055,17 @@ private fun ClubReadingWithdrawalSheet(
                 parameters = mapOf("bookTitle" to book.book.title, "clubName" to snapshot.club.name),
             ),
             style = BookclubThemeValues.type.bodyMedium,
+            color = BookclubThemeValues.colors.onSurfaceVariant,
         )
-        BookclubCard {
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
             (1..2).forEach { variant ->
                 Text(
-                    "• ${copy.text(
+                    copy.text(
                         "clubRemoveReadingFacts",
                         language,
                         variant = variant,
                         parameters = mapOf("bookTitle" to book.book.title, "clubName" to snapshot.club.name),
-                    )}",
+                    ),
                     style = BookclubThemeValues.type.bodyMedium,
                 )
             }
@@ -774,9 +1074,10 @@ private fun ClubReadingWithdrawalSheet(
         BookclubButton(
             copy.text("clubRemoveReadingConfirm", language),
             onClick = { actions.withdrawClubReading(sheet.clubId, sheet.readingId) },
+            variant = BookclubButtonVariant.Danger,
             isLoading = state.product.clubs.isMutating,
         )
-        CancelSheet(language, copy, actions)
+        CancelSheet(language, copy, actions, enabled = !state.product.clubs.isMutating)
     }
 }
 
@@ -795,19 +1096,24 @@ private fun InvitationRevokeSheet(
             copy.text(
                 "clubInvitationRevokeTitle",
                 language,
-                parameters = mapOf("createdDate" to invitation.createdAt.take(10)),
+                parameters = mapOf("createdDate" to localizedDate(invitation.createdAt, language, copy)),
             ),
             style = BookclubThemeValues.type.headlineMedium,
         )
-        Text(copy.text("clubInvitationRevokeBody", language), style = BookclubThemeValues.type.bodyMedium)
+        Text(
+            copy.text("clubInvitationRevokeBody", language),
+            style = BookclubThemeValues.type.bodyMedium,
+            color = BookclubThemeValues.colors.onSurfaceVariant,
+        )
         ClubMutationNotice(state, copy)
         BookclubButton(
             copy.text("clubInvitationRevokeConfirm", language),
             onClick = { actions.revokeInvitation(sheet.clubId, sheet.invitationId) },
+            variant = BookclubButtonVariant.Danger,
             enabled = invitation.isOpen,
             isLoading = state.product.clubs.isMutating,
         )
-        CancelSheet(language, copy, actions)
+        CancelSheet(language, copy, actions, enabled = !state.product.clubs.isMutating)
     }
 }
 
@@ -832,7 +1138,7 @@ private fun TransferConfirmationSheet(
             ),
             style = BookclubThemeValues.type.headlineLarge,
         )
-        BookclubCard {
+        BookclubCard(contentPadding = BookclubSpace.cardPaddingLg) {
             (1..4).forEach { variant ->
                 Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm), verticalAlignment = Alignment.Top) {
                     Icon(Icons.Outlined.Check, contentDescription = null, tint = BookclubThemeValues.colors.primary)
@@ -868,10 +1174,11 @@ private fun TransferConfirmationSheet(
         BookclubButton(
             copy.text("clubTransferConfirm", language),
             onClick = { actions.transferOwnership(sheet.clubId, sheet.candidateMembershipId) },
+            variant = BookclubButtonVariant.Danger,
             enabled = preview?.eligible == true,
             isLoading = state.product.clubs.isMutating,
         )
-        CancelSheet(language, copy, actions)
+        CancelSheet(language, copy, actions, enabled = !state.product.clubs.isMutating)
     }
 }
 
@@ -881,8 +1188,19 @@ private fun ClubMutationNotice(state: BookclubUiState, copy: ProductCopy) {
 }
 
 @Composable
-private fun CancelSheet(language: ProductLanguage, copy: ProductCopy, actions: BookclubActions) {
-    BookclubButton(copy.text("cancelAction", language), actions.dismissSheet, variant = BookclubButtonVariant.Text)
+private fun CancelSheet(
+    language: ProductLanguage,
+    copy: ProductCopy,
+    actions: BookclubActions,
+    enabled: Boolean = true,
+) {
+    BookclubButton(
+        copy.text("cancelAction", language),
+        actions.dismissSheet,
+        variant = BookclubButtonVariant.Text,
+        size = BookclubButtonSize.Medium,
+        enabled = enabled,
+    )
 }
 
 @Composable
