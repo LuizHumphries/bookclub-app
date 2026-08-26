@@ -11,16 +11,39 @@ import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.network.ApiFailure
+import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiResult
 import com.bookclub.app.core.push.PushDestination
 import com.bookclub.app.core.push.PushPayload
+import com.bookclub.app.core.product.ProductRepository
+import com.bookclub.app.core.product.LibraryEntry
+import com.bookclub.app.core.product.LibraryFilter
+import com.bookclub.app.core.product.Club
+import com.bookclub.app.core.product.ClubBook
+import com.bookclub.app.core.product.ClubBookMutation
+import com.bookclub.app.core.product.ClubMembership
+import com.bookclub.app.core.product.MembershipMutation
+import com.bookclub.app.core.product.ReadingRecord
+import com.bookclub.app.core.product.ReadingStatus
+import com.bookclub.app.core.product.ReadingTransition
+import com.bookclub.app.core.product.SearchBook
+import com.bookclub.app.core.product.UserBook
 import com.bookclub.app.core.settings.AppPreferences
 import com.bookclub.app.core.settings.BookclubAppearance
+import com.bookclub.app.core.settings.ProfileImageStore
+import com.bookclub.app.core.settings.ProfileImageException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.withContext
 
 enum class AccountField {
     Name,
@@ -55,12 +78,15 @@ data class BookclubUiState(
     val selectedTab: AppTab = AppTab.Home,
     val detailRoute: AppRoute? = null,
     val appearance: BookclubAppearance = BookclubAppearance.Light,
+    val product: ProductUiState = ProductUiState(),
 )
 
 class SessionViewModel(
     private val repository: AuthRepository,
+    private val productRepository: ProductRepository,
     private val copy: ProductCopy,
     private val preferences: AppPreferences,
+    private val profileImages: ProfileImageStore,
 ) : ViewModel() {
     private val initialPreferences = preferences.load()
     private val mutableState = MutableStateFlow(
@@ -73,6 +99,10 @@ class SessionViewModel(
 
     private var pendingPush: PushDestination? = null
     private var pendingInvitationToken: String? = null
+    private var productLoadJob: Job? = null
+    private var productHasLoaded = false
+    private var searchJob: Job? = null
+    private var searchGeneration = 0L
 
     init {
         viewModelScope.launch { applyAuthResult(repository.restoreSession()) }
@@ -120,6 +150,1302 @@ class SessionViewModel(
     fun setAppearance(appearance: BookclubAppearance) {
         preferences.setAppearance(appearance)
         mutableState.update { it.copy(appearance = appearance) }
+    }
+
+    fun openDetail(route: AppRoute) {
+        mutableState.update { current ->
+            val selectedTab = when (route) {
+                is AppRoute.Club,
+                is AppRoute.ClubBook,
+                is AppRoute.ClubInvitations,
+                is AppRoute.ClubOwnershipTransfer,
+                AppRoute.CreateClub,
+                is AppRoute.EnterClub -> AppTab.Clubs
+                else -> current.selectedTab
+            }
+            current.copy(selectedTab = selectedTab, detailRoute = route)
+        }
+        when (route) {
+            is AppRoute.Club -> loadClub(route.clubId)
+            is AppRoute.ClubBook -> {
+                loadClub(route.clubId)
+                loadSharedClubBook(route.clubId, route.clubBookId)
+            }
+            is AppRoute.ClubInvitations -> loadInvitations(route.clubId)
+            else -> Unit
+        }
+    }
+
+    fun closeDetail() {
+        mutableState.update { it.copy(detailRoute = null) }
+    }
+
+    fun showSheet(sheet: ProductSheet) {
+        mutableState.update { current ->
+            current.copy(product = current.product.copy(sheet = sheet))
+        }
+    }
+
+    fun dismissSheet() {
+        mutableState.update { current ->
+            current.copy(product = current.product.copy(sheet = null))
+        }
+    }
+
+    fun clearToast() {
+        mutableState.update { current ->
+            current.copy(product = current.product.copy(toast = null))
+        }
+    }
+
+    fun loadProduct(force: Boolean = false) {
+        if (!force && productHasLoaded) return
+        if (productLoadJob?.isActive == true) return
+        productLoadJob = viewModelScope.launch {
+            val initial = !productHasLoaded
+            mutableState.update { current ->
+                current.copy(
+                    product = current.product.copy(
+                        library = current.product.library.copy(
+                            isInitialLoad = initial,
+                            isLoading = true,
+                        ),
+                        clubs = current.product.clubs.copy(isLoadingList = true),
+                    )
+                )
+            }
+
+            supervisorScope {
+                val books = async { runCatching { productRepository.listUserBooks() } }
+                val records = async { runCatching { productRepository.listReadingRecords() } }
+                val clubs = async {
+                    runCatching {
+                        val rows = productRepository.listClubs()
+                        val snapshots = supervisorScope {
+                            rows.map { club ->
+                                async { productRepository.getClubSummarySnapshot(club) }
+                            }.awaitAll()
+                        }
+                        rows to snapshots.associateBy { it.club.id }
+                    }
+                }
+                val bookResult = books.await()
+                val recordResult = records.await()
+                val clubResult = clubs.await()
+
+                mutableState.update { current ->
+                    val old = current.product.library
+                    val librarySucceeded = bookResult.isSuccess && recordResult.isSuccess
+                    val entries = if (librarySucceeded) {
+                        joinLibrary(bookResult.getOrThrow(), recordResult.getOrThrow())
+                    } else {
+                        old.entries
+                    }
+                    val nextFilter = if (initial && librarySucceeded) preferredFilter(entries) else old.filter
+                    val clubProjection = clubResult.getOrNull()
+                    current.copy(
+                        product = current.product.copy(
+                            library = old.copy(
+                                entries = entries,
+                                clubs = clubProjection?.first ?: old.clubs,
+                                isInitialLoad = false,
+                                isLoading = false,
+                                libraryLoadFailed = !librarySucceeded,
+                                clubsLoadFailed = clubResult.isFailure,
+                                filter = nextFilter,
+                            ),
+                            clubs = current.product.clubs.copy(
+                                snapshots = clubProjection?.second ?: current.product.clubs.snapshots,
+                                isLoadingList = false,
+                                listError = if (clubResult.isFailure) {
+                                    copy.text("clubsLoadFailed", current.language)
+                                } else null,
+                            ),
+                        )
+                    )
+                }
+                productHasLoaded = bookResult.isSuccess && recordResult.isSuccess && clubResult.isSuccess
+            }
+        }
+    }
+
+    fun selectLibraryFilter(filter: LibraryFilter) {
+        mutableState.update { current ->
+            current.copy(
+                product = current.product.copy(
+                    library = current.product.library.copy(filter = filter)
+                )
+            )
+        }
+    }
+
+    fun setLibraryGrid(showsGrid: Boolean) {
+        mutableState.update { current ->
+            current.copy(
+                product = current.product.copy(
+                    library = current.product.library.copy(showsGrid = showsGrid)
+                )
+            )
+        }
+    }
+
+    fun startNameEdit() {
+        val user = (mutableState.value.session as? SessionState.Authenticated)?.user ?: return
+        mutableState.update { current ->
+            current.copy(
+                product = current.product.copy(
+                    account = current.product.account.copy(
+                        isEditingName = true,
+                        draftName = user.name.orEmpty(),
+                        profileError = null,
+                    ),
+                    sheet = ProductSheet.EditName,
+                )
+            )
+        }
+    }
+
+    fun updateDraftName(value: String) {
+        mutableState.update { current ->
+            current.copy(
+                product = current.product.copy(
+                    account = current.product.account.copy(draftName = value, profileError = null)
+                )
+            )
+        }
+    }
+
+    fun saveName() {
+        val name = mutableState.value.product.account.draftName.trim()
+        if (name.isEmpty()) {
+            updateAccountState { it.copy(profileError = copy.text("enterName", mutableState.value.language)) }
+            return
+        }
+        updateAccountState { it.copy(isUpdatingProfile = true, profileError = null) }
+        viewModelScope.launch {
+            when (val result = repository.updateName(name)) {
+                is AuthResult.Authenticated -> {
+                    installAuthenticatedUser(result.user)
+                    mutableState.update { current ->
+                        current.copy(
+                            product = current.product.copy(
+                                account = current.product.account.copy(
+                                    isUpdatingProfile = false,
+                                    isEditingName = false,
+                                    draftName = "",
+                                    profileError = null,
+                                ),
+                                sheet = null,
+                                toast = copy.text("savedToast", current.language),
+                            )
+                        )
+                    }
+                }
+                is AuthResult.Failure -> updateAccountState {
+                    it.copy(
+                        isUpdatingProfile = false,
+                        profileError = authMessage(result.reason, mutableState.value.language),
+                    )
+                }
+                AuthResult.SignedOut -> Unit
+            }
+        }
+    }
+
+    fun selectProfileImage(data: ByteArray) {
+        updateAccountState { it.copy(isUpdatingProfile = true, profileError = null) }
+        viewModelScope.launch {
+            val normalized = runCatching {
+                withContext(Dispatchers.Default) { profileImages.portableReference(data) }
+            }
+            if (normalized.isFailure) {
+                val key = if ((normalized.exceptionOrNull() as? ProfileImageException)?.message == "tooLarge") {
+                    "photoTooLarge"
+                } else {
+                    "photoFailed"
+                }
+                updateAccountState {
+                    it.copy(
+                        isUpdatingProfile = false,
+                        profileError = copy.text(key, mutableState.value.language),
+                    )
+                }
+                return@launch
+            }
+
+            when (val result = repository.updateImage(normalized.getOrThrow())) {
+                is AuthResult.Authenticated -> {
+                    val path = runCatching {
+                        withContext(Dispatchers.IO) { profileImages.storeThumbnail(data) }
+                    }.getOrNull()
+                    installAuthenticatedUser(result.user)
+                    mutableState.update { current ->
+                        current.copy(
+                            product = current.product.copy(
+                                account = current.product.account.copy(
+                                    isUpdatingProfile = false,
+                                    profileError = if (path == null) copy.text("photoFailed", current.language) else null,
+                                    localImagePath = path ?: current.product.account.localImagePath,
+                                ),
+                                toast = if (path != null) copy.text("savedToast", current.language) else current.product.toast,
+                            )
+                        )
+                    }
+                }
+                is AuthResult.Failure -> updateAccountState {
+                    it.copy(
+                        isUpdatingProfile = false,
+                        profileError = authMessage(result.reason, mutableState.value.language),
+                    )
+                }
+                AuthResult.SignedOut -> Unit
+            }
+        }
+    }
+
+    fun removeProfileImage() {
+        updateAccountState { it.copy(isUpdatingProfile = true, profileError = null) }
+        viewModelScope.launch {
+            when (val result = repository.updateImage(null)) {
+                is AuthResult.Authenticated -> {
+                    withContext(Dispatchers.IO) { profileImages.clear() }
+                    installAuthenticatedUser(result.user)
+                    mutableState.update { current ->
+                        current.copy(
+                            product = current.product.copy(
+                                account = current.product.account.copy(
+                                    isUpdatingProfile = false,
+                                    localImagePath = null,
+                                ),
+                                toast = copy.text("savedToast", current.language),
+                            )
+                        )
+                    }
+                }
+                is AuthResult.Failure -> updateAccountState {
+                    it.copy(
+                        isUpdatingProfile = false,
+                        profileError = authMessage(result.reason, mutableState.value.language),
+                    )
+                }
+                AuthResult.SignedOut -> Unit
+            }
+        }
+    }
+
+    fun sendVerificationEmail() {
+        updateAccountState { it.copy(isSendingVerification = true, verificationMessage = null) }
+        viewModelScope.launch {
+            val result = repository.requestEmailVerification()
+            updateAccountState {
+                it.copy(
+                    isSendingVerification = false,
+                    verificationMessage = if (result is ApiResult.Success) {
+                        copy.text("verifyEmailSent", mutableState.value.language)
+                    } else {
+                        apiMessage((result as ApiResult.Failure).failure, mutableState.value.language)
+                    },
+                )
+            }
+        }
+    }
+
+    fun startPasswordChange() {
+        mutableState.update { current ->
+            current.copy(
+                product = current.product.copy(
+                    account = current.product.account.copy(
+                        isChangingPassword = true,
+                        resetMessage = null,
+                        resetFailed = false,
+                    ),
+                    sheet = ProductSheet.ChangePassword,
+                )
+            )
+        }
+    }
+
+    fun sendAccountPasswordReset() {
+        val email = (mutableState.value.session as? SessionState.Authenticated)?.user?.email.orEmpty()
+        if (email.isBlank()) return
+        updateAccountState { it.copy(isSendingResetLink = true, resetMessage = null) }
+        viewModelScope.launch {
+            val result = repository.requestPasswordReset(email)
+            updateAccountState {
+                it.copy(
+                    isSendingResetLink = false,
+                    resetMessage = if (result is ApiResult.Success) {
+                        copy.text("changePasswordSent", mutableState.value.language)
+                    } else {
+                        apiMessage((result as ApiResult.Failure).failure, mutableState.value.language)
+                    },
+                    resetFailed = result is ApiResult.Failure,
+                )
+            }
+        }
+    }
+
+    fun startDeleteAccount() {
+        mutableState.update { current ->
+            current.copy(
+                product = current.product.copy(
+                    account = current.product.account.copy(
+                        isConfirmingDelete = true,
+                        deletePassword = "",
+                        deleteError = null,
+                    ),
+                    sheet = ProductSheet.DeleteAccount,
+                )
+            )
+        }
+    }
+
+    fun updateDeletePassword(value: String) {
+        updateAccountState { it.copy(deletePassword = value, deleteError = null) }
+    }
+
+    fun toggleDeletePasswordVisibility() {
+        updateAccountState { it.copy(deletePasswordVisible = !it.deletePasswordVisible) }
+    }
+
+    fun confirmDeleteAccount() {
+        val password = mutableState.value.product.account.deletePassword
+        if (password.isEmpty()) {
+            updateAccountState {
+                it.copy(deleteError = copy.text("enterPassword", mutableState.value.language))
+            }
+            return
+        }
+        updateAccountState { it.copy(isDeleting = true, deleteError = null) }
+        viewModelScope.launch {
+            when (val result = repository.deleteAccount(password)) {
+                AuthResult.SignedOut -> applyAuthResult(result)
+                is AuthResult.Failure -> updateAccountState {
+                    val code = (result.reason as? AuthFailure.Api)
+                        ?.failure
+                        .let { failure -> (failure as? ApiFailure.UnexpectedStatus)?.code?.rawValue }
+                    val messageKey = when (code) {
+                        "INVALID_PASSWORD" -> "deleteWrongPassword"
+                        "CLUB_OWNERSHIP_TRANSFER_REQUIRED", "OWNERSHIP_TRANSFER_REQUIRED" -> "deleteOwnsClub"
+                        else -> null
+                    }
+                    it.copy(
+                        isDeleting = false,
+                        deleteError = messageKey?.let { key -> copy.text(key, mutableState.value.language) }
+                            ?: authMessage(result.reason, mutableState.value.language),
+                    )
+                }
+                is AuthResult.Authenticated -> Unit
+            }
+        }
+    }
+
+    fun updateBookPage(userBookId: String, page: Int, finish: Boolean) {
+        val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId } ?: return
+        val bounded = page.coerceIn(0, entry.pageCount.coerceAtLeast(0))
+        setLibraryMutation(userBookId, true)
+        viewModelScope.launch {
+            runCatching {
+                val startingRecord = entry.currentRecord?.takeIf {
+                    it.readingStatus in setOf(ReadingStatus.Reading, ReadingStatus.Paused, ReadingStatus.Unknown)
+                } ?: productRepository.createReadingRecord(userBookId)
+                var updated = productRepository.recordProgress(startingRecord.id, bounded)
+                if (finish && updated.readingStatus != ReadingStatus.Completed) {
+                    updated = productRepository.transitionReading(updated.id, ReadingTransition.Complete)
+                }
+                updated
+            }.onSuccess { updated ->
+                applyReadingRecord(updated)
+                mutableState.update { current ->
+                    current.copy(
+                        product = current.product.copy(
+                            library = current.product.library.copy(
+                                mutatingIds = current.product.library.mutatingIds - userBookId,
+                                operationErrors = current.product.library.operationErrors - userBookId,
+                            ),
+                            sheet = null,
+                            toast = if (finish) copy.text("bookCelebrationTitle", current.language)
+                            else copy.text("savedToast", current.language),
+                        )
+                    )
+                }
+            }.onFailure {
+                setLibraryError(userBookId, copy.text("bookUpdateFailed", mutableState.value.language))
+            }
+        }
+    }
+
+    fun startOrResumeReading(userBookId: String) {
+        val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId } ?: return
+        setLibraryMutation(userBookId, true)
+        viewModelScope.launch {
+            runCatching {
+                when (entry.status) {
+                    ReadingStatus.Reading -> entry.currentRecord
+                    ReadingStatus.Paused -> productRepository.transitionReading(
+                        entry.currentRecord!!.id,
+                        ReadingTransition.Resume,
+                    )
+                    else -> productRepository.createReadingRecord(userBookId)
+                }
+            }.onSuccess { record ->
+                record?.let(::applyReadingRecord)
+                finishLibraryMutation(userBookId, copy.text("savedToast", mutableState.value.language))
+            }.onFailure {
+                setLibraryError(userBookId, copy.text("bookUpdateFailed", mutableState.value.language))
+            }
+        }
+    }
+
+    fun transitionReading(userBookId: String, transition: ReadingTransition) {
+        val record = mutableState.value.product.library.entries
+            .firstOrNull { it.id == userBookId }
+            ?.currentRecord ?: return
+        setLibraryMutation(userBookId, true)
+        viewModelScope.launch {
+            runCatching { productRepository.transitionReading(record.id, transition) }
+                .onSuccess {
+                    applyReadingRecord(it, removeRecordId = if (transition == ReadingTransition.Reset) record.id else null)
+                    finishLibraryMutation(userBookId, copy.text("savedToast", mutableState.value.language))
+                }
+                .onFailure {
+                    setLibraryError(userBookId, copy.text("bookUpdateFailed", mutableState.value.language))
+                }
+        }
+    }
+
+    fun correctCompletion(userBookId: String) {
+        val record = mutableState.value.product.library.entries
+            .firstOrNull { it.id == userBookId }
+            ?.currentRecord
+            ?.takeIf { it.readingStatus == ReadingStatus.Completed } ?: return
+        setLibraryMutation(userBookId, true)
+        viewModelScope.launch {
+            runCatching {
+                productRepository.deleteReadingRecord(record.id)
+                productRepository.createReadingRecord(userBookId)
+            }.onSuccess {
+                removeReadingRecordLocally(userBookId, record.id)
+                applyReadingRecord(it)
+                finishLibraryMutation(userBookId, copy.text("bookCompletionCorrected", mutableState.value.language))
+            }.onFailure {
+                setLibraryError(userBookId, copy.text("bookCompletionCorrectionFailed", mutableState.value.language))
+            }
+        }
+    }
+
+    fun setBookRating(userBookId: String, rating: Double?) {
+        setLibraryMutation(userBookId, true)
+        viewModelScope.launch {
+            runCatching {
+                productRepository.updateUserBook(
+                    id = userBookId,
+                    rating = rating,
+                    includeRating = true,
+                )
+            }.onSuccess {
+                applyUserBook(it)
+                finishLibraryMutation(userBookId, copy.text("savedToast", mutableState.value.language))
+            }.onFailure {
+                setLibraryError(userBookId, copy.text("bookUpdateFailed", mutableState.value.language))
+            }
+        }
+    }
+
+    fun setBookNotes(userBookId: String, notes: List<String>) {
+        setLibraryMutation(userBookId, true)
+        viewModelScope.launch {
+            runCatching { productRepository.updateUserBook(id = userBookId, notes = notes) }
+                .onSuccess {
+                    applyUserBook(it)
+                    finishLibraryMutation(userBookId, copy.text("savedToast", mutableState.value.language))
+                }
+                .onFailure {
+                    setLibraryError(userBookId, copy.text("bookUpdateFailed", mutableState.value.language))
+                }
+        }
+    }
+
+    fun removeBook(userBookId: String) {
+        setLibraryMutation(userBookId, true)
+        viewModelScope.launch {
+            runCatching { productRepository.deleteUserBook(userBookId) }
+                .onSuccess {
+                    mutableState.update { current ->
+                        current.copy(
+                            detailRoute = null,
+                            product = current.product.copy(
+                                library = current.product.library.copy(
+                                    entries = current.product.library.entries.filterNot { it.id == userBookId },
+                                    mutatingIds = current.product.library.mutatingIds - userBookId,
+                                ),
+                                sheet = null,
+                            )
+                        )
+                    }
+                }
+                .onFailure {
+                    setLibraryError(userBookId, copy.text("bookUpdateFailed", mutableState.value.language))
+                }
+        }
+    }
+
+    fun deleteReading(userBookId: String, recordId: String) {
+        setLibraryMutation(userBookId, true)
+        viewModelScope.launch {
+            runCatching { productRepository.deleteReadingRecord(recordId) }
+                .onSuccess {
+                    removeReadingRecordLocally(userBookId, recordId)
+                    finishLibraryMutation(userBookId, copy.text("bookReadingDeleted", mutableState.value.language))
+                    dismissSheet()
+                }
+                .onFailure {
+                    setLibraryError(userBookId, copy.text("bookReadingDeleteFailed", mutableState.value.language))
+                }
+        }
+    }
+
+    fun updateSearchTerm(value: String) {
+        searchGeneration += 1
+        val generation = searchGeneration
+        searchJob?.cancel()
+        mutableState.update { current ->
+            val clear = value.trim().length < 2
+            current.copy(
+                product = current.product.copy(
+                    search = current.product.search.copy(
+                        term = value,
+                        submittedTerm = if (clear) "" else current.product.search.submittedTerm,
+                        results = if (clear) emptyList() else current.product.search.results,
+                        errorMessage = null,
+                        isSearching = false,
+                    )
+                )
+            )
+        }
+        val term = value.trim()
+        if (term.length < 2) return
+        searchJob = viewModelScope.launch {
+            delay(400)
+            runSearch(term, generation)
+        }
+    }
+
+    fun submitSearch() {
+        val term = mutableState.value.product.search.term.trim()
+        if (term.isEmpty()) return
+        searchGeneration += 1
+        val generation = searchGeneration
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch { runSearch(term, generation) }
+    }
+
+    fun loadMoreSearch() {
+        val search = mutableState.value.product.search
+        if (!search.hasNextPage || search.isSearching || search.isLoadingMore || search.submittedTerm.isEmpty()) return
+        mutableState.update { current ->
+            current.copy(
+                product = current.product.copy(
+                    search = current.product.search.copy(isLoadingMore = true, errorMessage = null)
+                )
+            )
+        }
+        viewModelScope.launch {
+            runCatching {
+                productRepository.searchBooks(search.submittedTerm, search.page + 1)
+            }.onSuccess { page ->
+                mutableState.update { current ->
+                    if (current.product.search.submittedTerm != search.submittedTerm) return@update current
+                    current.copy(
+                        product = current.product.copy(
+                            search = current.product.search.copy(
+                                results = current.product.search.results + page.items,
+                                page = page.page,
+                                hasNextPage = page.hasNextPage,
+                                isLoadingMore = false,
+                            )
+                        )
+                    )
+                }
+            }.onFailure {
+                updateSearchFailure(it, loadingMore = true)
+            }
+        }
+    }
+
+    fun addSearchBook(itemId: String) {
+        val state = mutableState.value
+        val item = state.product.search.results.firstOrNull { it.id == itemId } ?: return
+        if (state.product.search.addingId != null || !item.isAddable || isSearchBookOwned(item)) return
+        mutableState.update { current ->
+            current.copy(
+                product = current.product.copy(
+                    search = current.product.search.copy(
+                        addingId = item.id,
+                        addErrorMessage = null,
+                    )
+                )
+            )
+        }
+        viewModelScope.launch {
+            runCatching {
+                productRepository.addUserBook(
+                    externalId = item.externalId!!,
+                    mutationId = ProductRepository.mutationId(),
+                )
+            }.onSuccess { userBook ->
+                insertUserBook(userBook)
+                mutableState.update { current ->
+                    current.copy(
+                        detailRoute = AppRoute.PersonalBook(userBook.id),
+                        product = current.product.copy(
+                            search = current.product.search.copy(
+                                addingId = null,
+                                addedIds = current.product.search.addedIds + item.id,
+                            )
+                        )
+                    )
+                }
+            }.onFailure { error ->
+                mutableState.update { current ->
+                    current.copy(
+                        product = current.product.copy(
+                            search = current.product.search.copy(
+                                addingId = null,
+                                addErrorMessage = searchError(error, current.language, add = true),
+                            )
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun openSearchDetail(itemId: String) {
+        mutableState.update { current ->
+            current.copy(
+                detailRoute = AppRoute.SearchBookDetail(itemId),
+                product = current.product.copy(
+                    search = current.product.search.copy(detailItemId = itemId)
+                )
+            )
+        }
+    }
+
+    fun loadClub(clubId: String, force: Boolean = false) {
+        val clubsState = mutableState.value.product.clubs
+        if (!force && (clubsState.snapshots.containsKey(clubId) || clubId in clubsState.loadingClubIds)) return
+        mutableState.update { current ->
+            current.copy(
+                product = current.product.copy(
+                    clubs = current.product.clubs.copy(
+                        loadingClubIds = current.product.clubs.loadingClubIds + clubId,
+                        detailErrors = current.product.clubs.detailErrors - clubId,
+                    )
+                )
+            )
+        }
+        viewModelScope.launch {
+            runCatching { productRepository.getClubSnapshot(clubId) }
+                .onSuccess { snapshot ->
+                    mutableState.update { current ->
+                        current.copy(
+                            product = current.product.copy(
+                                library = current.product.library.copy(
+                                    clubs = upsertClub(current.product.library.clubs, snapshot.club)
+                                ),
+                                clubs = current.product.clubs.copy(
+                                    snapshots = current.product.clubs.snapshots + (clubId to snapshot),
+                                    loadingClubIds = current.product.clubs.loadingClubIds - clubId,
+                                    detailErrors = current.product.clubs.detailErrors - clubId,
+                                )
+                            )
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    mutableState.update { current ->
+                        current.copy(
+                            product = current.product.copy(
+                                clubs = current.product.clubs.copy(
+                                    loadingClubIds = current.product.clubs.loadingClubIds - clubId,
+                                    detailErrors = current.product.clubs.detailErrors +
+                                        (clubId to clubError(error, current.language, "clubLoadFailed")),
+                                )
+                            )
+                        )
+                    }
+                }
+        }
+    }
+
+    fun updateCreateClubName(value: String) = updateClubsState { it.copy(createName = value, createError = null) }
+    fun updateCreateClubDescription(value: String) = updateClubsState {
+        it.copy(createDescription = value, createError = null)
+    }
+    fun setCreateClubPolicies(importPolicy: String, pointPolicy: String) = updateClubsState {
+        it.copy(createImportPolicy = importPolicy, createPointPolicy = pointPolicy)
+    }
+
+    fun selectCreateClubImage(data: ByteArray) = prepareClubImage(null, data)
+
+    fun removeCreateClubImage() = updateClubsState {
+        it.copy(createImageReference = null, imageErrors = it.imageErrors - CREATE_CLUB_IMAGE_KEY)
+    }
+
+    fun selectClubSettingsImage(clubId: String, data: ByteArray) = prepareClubImage(clubId, data)
+
+    fun removeClubSettingsImage(clubId: String) = updateClubsState {
+        it.copy(
+            settingsImageReferences = it.settingsImageReferences + (clubId to null),
+            imageErrors = it.imageErrors - clubId,
+        )
+    }
+
+    fun createClub() {
+        val clubs = mutableState.value.product.clubs
+        val name = clubs.createName.trim()
+        if (name.isEmpty()) {
+            updateClubsState { it.copy(createError = copy.text("enterName", mutableState.value.language)) }
+            return
+        }
+        updateClubsState { it.copy(isCreating = true, createError = null) }
+        viewModelScope.launch {
+            runCatching {
+                var club = productRepository.createClub(
+                    name = name,
+                    description = clubs.createDescription.trim().ifBlank { null },
+                    image = clubs.createImageReference,
+                )
+                club = productRepository.updateClub(
+                    id = club.id,
+                    importCountingPolicy = clubs.createImportPolicy,
+                    importedReadingPointPolicy = clubs.createPointPolicy,
+                )
+                club
+            }.onSuccess { club ->
+                mutableState.update { current ->
+                    current.copy(
+                        selectedTab = AppTab.Clubs,
+                        detailRoute = AppRoute.Club(club.id),
+                        product = current.product.copy(
+                            library = current.product.library.copy(
+                                clubs = upsertClub(current.product.library.clubs, club, front = true)
+                            ),
+                            clubs = current.product.clubs.copy(
+                                isCreating = false,
+                                createName = "",
+                                createDescription = "",
+                                createImageReference = null,
+                                createImportPolicy = "after_import",
+                                createPointPolicy = "not_eligible",
+                                imageErrors = current.product.clubs.imageErrors - CREATE_CLUB_IMAGE_KEY,
+                                createError = null,
+                            ),
+                            toast = copy.text("savedToast", current.language),
+                        )
+                    )
+                }
+                loadClub(club.id, force = true)
+            }.onFailure { error ->
+                updateClubsState {
+                    it.copy(
+                        isCreating = false,
+                        createError = clubError(error, mutableState.value.language, "clubCreateFailed"),
+                    )
+                }
+            }
+        }
+    }
+
+    fun updateInvitationToken(value: String) = updateClubsState {
+        it.copy(invitationToken = value, invitationError = null)
+    }
+
+    fun acceptInvitation(tokenOverride: String? = null) {
+        val token = (tokenOverride ?: mutableState.value.product.clubs.invitationToken).trim()
+        if (!InvitationTokenPolicy.isValid(token)) {
+            updateClubsState { it.copy(invitationError = copy.text("clubEnterFailed", mutableState.value.language)) }
+            return
+        }
+        updateClubsState { it.copy(isAcceptingInvitation = true, invitationError = null) }
+        val mutationId = ProductRepository.mutationId()
+        viewModelScope.launch {
+            runCatching { productRepository.acceptInvitation(token, mutationId) }
+                .onSuccess { club ->
+                    mutableState.update { current ->
+                        current.copy(
+                            selectedTab = AppTab.Clubs,
+                            detailRoute = AppRoute.Club(club.id),
+                            product = current.product.copy(
+                                library = current.product.library.copy(
+                                    clubs = upsertClub(current.product.library.clubs, club, front = true)
+                                ),
+                                clubs = current.product.clubs.copy(
+                                    invitationToken = "",
+                                    isAcceptingInvitation = false,
+                                    invitationError = null,
+                                ),
+                                sheet = null,
+                                toast = copy.text("clubEnteredNotice", current.language),
+                            )
+                        )
+                    }
+                    loadClub(club.id, force = true)
+                }
+                .onFailure { error ->
+                    val status = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)?.status
+                    if (status == 401) {
+                        pendingInvitationToken = token
+                        mutableState.update { current -> current.copy(session = SessionState.SignedOut) }
+                    } else {
+                        updateClubsState {
+                            it.copy(
+                                isAcceptingInvitation = false,
+                                invitationError = clubError(error, mutableState.value.language, "clubEnterFailed"),
+                            )
+                        }
+                    }
+                }
+        }
+    }
+
+    fun issueInvitation(clubId: String) {
+        setClubMutation(active = true)
+        val mutationId = ProductRepository.mutationId()
+        viewModelScope.launch {
+            runCatching { productRepository.createInvitation(clubId, mutationId) }
+                .onSuccess { issued ->
+                    mutableState.update { current ->
+                        current.copy(
+                            product = current.product.copy(
+                                clubs = current.product.clubs.copy(
+                                    isMutating = false,
+                                    issuedInvitations = current.product.clubs.issuedInvitations + (clubId to issued),
+                                    mutationMessage = null,
+                                )
+                            )
+                        )
+                    }
+                }
+                .onFailure { setClubFailure(it, "clubInviteFailed") }
+        }
+    }
+
+    fun loadInvitations(clubId: String) {
+        viewModelScope.launch {
+            runCatching { productRepository.listInvitations(clubId) }
+                .onSuccess { rows ->
+                    updateClubsState {
+                        it.copy(
+                            invitationRows = it.invitationRows + (clubId to rows),
+                            invitationNotices = it.invitationNotices - clubId,
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    val hasRows = mutableState.value.product.clubs.invitationRows[clubId] != null
+                    updateClubsState {
+                        it.copy(
+                            invitationNotices = it.invitationNotices + (
+                                clubId to copy.text(
+                                    if (hasRows) "clubInvitationsRefreshFailed" else "clubInvitationsInitialFailed",
+                                    mutableState.value.language,
+                                )
+                            )
+                        )
+                    }
+                }
+        }
+    }
+
+    fun revokeInvitation(clubId: String, invitationId: String) {
+        val row = mutableState.value.product.clubs.invitationRows[clubId]
+            ?.firstOrNull { it.id == invitationId }
+        if (row?.isOpen != true) return
+        setClubMutation(active = true)
+        val mutationId = ProductRepository.mutationId()
+        viewModelScope.launch {
+            runCatching { productRepository.revokeInvitation(clubId, invitationId, mutationId) }
+                .onSuccess { returned ->
+                    updateClubsState { state ->
+                        state.copy(
+                            isMutating = false,
+                            invitationRows = state.invitationRows + (
+                                clubId to state.invitationRows[clubId].orEmpty().map {
+                                    if (it.id == returned.id) returned else it
+                                }
+                            ),
+                            mutationMessage = null,
+                        )
+                    }
+                    dismissSheet()
+                    showToast("clubInvitationRevokedToast")
+                }
+                .onFailure { setClubFailure(it, "clubInvitationRevokeFailed") }
+        }
+    }
+
+    fun loadSharedClubBook(clubId: String, clubBookId: String) {
+        val key = "$clubId:$clubBookId"
+        if (key in mutableState.value.product.clubs.sharedLoadingKeys) return
+        updateClubsState {
+            it.copy(
+                sharedLoadingKeys = it.sharedLoadingKeys + key,
+                sharedErrors = it.sharedErrors - key,
+            )
+        }
+        viewModelScope.launch {
+            runCatching { productRepository.sharedClubBook(clubId, clubBookId) }
+                .onSuccess { rows ->
+                    updateClubsState {
+                        it.copy(
+                            sharedEntries = it.sharedEntries + (key to rows),
+                            sharedLoadingKeys = it.sharedLoadingKeys - key,
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    updateClubsState {
+                        it.copy(
+                            sharedLoadingKeys = it.sharedLoadingKeys - key,
+                            sharedErrors = it.sharedErrors +
+                                (key to clubError(error, mutableState.value.language, "clubLoadFailed")),
+                        )
+                    }
+                }
+        }
+    }
+
+    fun createClubReading(
+        clubId: String,
+        clubBookId: String,
+        selection: String,
+        readingRecordId: String?,
+    ) {
+        setClubMutation(active = true)
+        viewModelScope.launch {
+            runCatching {
+                if (selection == "start_new") {
+                    val clubBook = mutableState.value.product.clubs.snapshots[clubId]
+                        ?.books?.firstOrNull { it.id == clubBookId }
+                    val alreadyOwned = clubBook?.let { target ->
+                        mutableState.value.product.library.entries.any { entry ->
+                            entry.book.id == target.book.id ||
+                                (!target.book.externalId.isNullOrBlank() && target.book.externalId == entry.book.externalId)
+                        }
+                    } == true
+                    if (!alreadyOwned && !clubBook?.book?.externalId.isNullOrBlank()) {
+                        runCatching {
+                            productRepository.addUserBook(
+                                externalId = clubBook!!.book.externalId!!,
+                                mutationId = ProductRepository.mutationId(),
+                            )
+                        }.getOrNull()?.let(::insertUserBook)
+                    }
+                }
+                productRepository.createClubReading(clubId, clubBookId, selection, readingRecordId)
+            }.onSuccess {
+                dismissSheet()
+                setClubMutation(active = false)
+                showToast("clubReadingStartedToast")
+                productHasLoaded = false
+                loadProduct(force = true)
+                loadClub(clubId, force = true)
+            }.onFailure { setClubFailure(it, "clubReadingSetupFailed") }
+        }
+    }
+
+    fun withdrawClubReading(clubId: String, readingId: String, mutationId: String = ProductRepository.mutationId()) {
+        setClubMutation(active = true)
+        viewModelScope.launch {
+            runCatching { productRepository.withdrawClubReading(clubId, readingId, mutationId) }
+                .onSuccess {
+                    setClubMutation(active = false)
+                    dismissSheet()
+                    showToast("clubRemoveReadingSuccess")
+                    loadClub(clubId, force = true)
+                }
+                .onFailure { setClubFailure(it, "clubRemoveReadingUnknown") }
+        }
+    }
+
+    fun changeMembership(clubId: String, membershipId: String, action: MembershipMutation) {
+        setClubMutation(active = true)
+        viewModelScope.launch {
+            runCatching { productRepository.changeMembership(clubId, membershipId, action) }
+                .onSuccess { membership ->
+                    replaceMembership(clubId, membership)
+                    setClubMutation(active = false)
+                    dismissSheet()
+                    showToast(
+                        when (action) {
+                            MembershipMutation.Promote -> "clubMemberPromotedToast"
+                            MembershipMutation.Demote -> "clubMemberDemotedToast"
+                            MembershipMutation.Block -> "clubMemberBlockedToast"
+                            MembershipMutation.Unblock -> "clubMemberUnblockedToast"
+                        }
+                    )
+                }
+                .onFailure { setClubFailure(it, "clubMemberActionFailed") }
+        }
+    }
+
+    fun removeMembership(clubId: String, membershipId: String) {
+        setClubMutation(active = true)
+        viewModelScope.launch {
+            runCatching { productRepository.removeMembership(clubId, membershipId) }
+                .onSuccess {
+                    mutableState.update { current ->
+                        val snapshot = current.product.clubs.snapshots[clubId]
+                        current.copy(
+                            product = current.product.copy(
+                                clubs = current.product.clubs.copy(
+                                    isMutating = false,
+                                    snapshots = if (snapshot == null) current.product.clubs.snapshots else
+                                        current.product.clubs.snapshots + (
+                                            clubId to snapshot.copy(
+                                                memberships = snapshot.memberships.filterNot { it.id == membershipId }
+                                            )
+                                        ),
+                                ),
+                                sheet = null,
+                                toast = copy.text("clubMemberRemovedToast", current.language),
+                            )
+                        )
+                    }
+                }
+                .onFailure { setClubFailure(it, "clubMemberActionFailed") }
+        }
+    }
+
+    fun updateClubSettings(
+        clubId: String,
+        name: String,
+        description: String?,
+        image: String?,
+        importPolicy: String?,
+        pointPolicy: String?,
+    ) {
+        if (name.trim().isEmpty()) {
+            setClubFailure(null, "clubSettingsFailed")
+            return
+        }
+        setClubMutation(active = true)
+        viewModelScope.launch {
+            runCatching {
+                productRepository.updateClub(
+                    id = clubId,
+                    name = name.trim(),
+                    description = description,
+                    image = image,
+                    includeDescription = true,
+                    includeImage = true,
+                    importCountingPolicy = importPolicy,
+                    importedReadingPointPolicy = pointPolicy,
+                )
+            }.onSuccess { club ->
+                installClubProjection(club)
+                updateClubsState {
+                    it.copy(
+                        settingsImageReferences = it.settingsImageReferences - clubId,
+                        imageErrors = it.imageErrors - clubId,
+                    )
+                }
+                setClubMutation(active = false)
+                dismissSheet()
+                showToast("clubSettingsSaved")
+                loadClub(clubId, force = true)
+            }.onFailure { setClubFailure(it, "clubSettingsFailed") }
+        }
+    }
+
+    fun closeOrReopenClub(clubId: String, reopen: Boolean, mutationId: String = ProductRepository.mutationId()) {
+        setClubMutation(active = true)
+        viewModelScope.launch {
+            runCatching {
+                if (reopen) productRepository.reopenClub(clubId, mutationId)
+                else productRepository.closeClub(clubId, mutationId)
+            }.onSuccess { club ->
+                // The accepted mutation projection wins before any refresh.
+                installClubProjection(club)
+                setClubMutation(active = false)
+                dismissSheet()
+                showToast(if (reopen) "clubReopenSuccess" else "clubCloseSuccess")
+                loadClub(clubId, force = true)
+            }.onFailure {
+                setClubFailure(it, if (reopen) "clubLifecycleFailed" else "clubLifecycleFailed")
+            }
+        }
+    }
+
+    fun leaveClub(clubId: String, mutationId: String = ProductRepository.mutationId()) {
+        val club = mutableState.value.product.clubs.snapshots[clubId]?.club
+            ?: mutableState.value.product.library.clubs.firstOrNull { it.id == clubId }
+        if (club?.viewerMembership?.role == "owner") {
+            dismissSheet()
+            openDetail(AppRoute.ClubOwnershipTransfer(clubId))
+            return
+        }
+        setClubMutation(active = true)
+        viewModelScope.launch {
+            runCatching { productRepository.leaveClub(clubId, mutationId) }
+                .onSuccess {
+                    removeClubLocally(clubId)
+                    productHasLoaded = false
+                    loadProduct(force = true)
+                    showToast("clubLeaveSuccess")
+                }
+                .onFailure { error ->
+                    val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)?.code?.rawValue
+                    if (code in setOf("CLUB_OWNERSHIP_TRANSFER_REQUIRED", "OWNERSHIP_TRANSFER_REQUIRED")) {
+                        setClubMutation(active = false)
+                        dismissSheet()
+                        openDetail(AppRoute.ClubOwnershipTransfer(clubId))
+                    } else {
+                        setClubFailure(error, "clubLeaveUnknownFailure")
+                    }
+                }
+        }
+    }
+
+    fun deleteClub(clubId: String) {
+        setClubMutation(active = true)
+        viewModelScope.launch {
+            runCatching { productRepository.deleteClub(clubId) }
+                .onSuccess {
+                    removeClubLocally(clubId)
+                    showToast("clubDeleteAction")
+                }
+                .onFailure { setClubFailure(it, "clubDeleteFailed") }
+        }
+    }
+
+    fun addClubBook(clubId: String, searchBookId: String) {
+        val item = mutableState.value.product.search.results.firstOrNull { it.id == searchBookId }
+        val externalId = item?.externalId ?: return
+        setClubMutation(active = true)
+        viewModelScope.launch {
+            runCatching { productRepository.createClubBook(clubId, externalId) }
+                .onSuccess {
+                    setClubMutation(active = false)
+                    dismissSheet()
+                    showToast("clubBookAddedToast")
+                    loadClub(clubId, force = true)
+                }
+                .onFailure { setClubFailure(it, "clubBookAddFailed") }
+        }
+    }
+
+    fun mutateClubBook(
+        clubId: String,
+        clubBookId: String,
+        mutation: ClubBookMutation,
+        mutationId: String = ProductRepository.mutationId(),
+    ) {
+        setClubMutation(active = true)
+        viewModelScope.launch {
+            runCatching { productRepository.mutateClubBook(clubId, clubBookId, mutation, mutationId) }
+                .onSuccess { returned ->
+                    replaceClubBook(clubId, returned)
+                    setClubMutation(active = false)
+                    dismissSheet()
+                    showToast(
+                        if (mutation == ClubBookMutation.Archive) "clubBookArchivedToast"
+                        else "clubBookUnarchivedToast"
+                    )
+                    loadClub(clubId, force = true)
+                }
+                .onFailure { setClubFailure(it, "clubBookManagementFailure") }
+        }
+    }
+
+    fun deleteClubBook(
+        clubId: String,
+        clubBookId: String,
+        mutationId: String = ProductRepository.mutationId(),
+    ) {
+        setClubMutation(active = true)
+        viewModelScope.launch {
+            runCatching { productRepository.deleteClubBook(clubId, clubBookId, mutationId) }
+                .onSuccess {
+                    mutableState.update { current ->
+                        val snapshot = current.product.clubs.snapshots[clubId]
+                        current.copy(
+                            detailRoute = AppRoute.Club(clubId),
+                            product = current.product.copy(
+                                clubs = current.product.clubs.copy(
+                                    isMutating = false,
+                                    snapshots = if (snapshot == null) current.product.clubs.snapshots else
+                                        current.product.clubs.snapshots + (
+                                            clubId to snapshot.copy(
+                                                books = snapshot.books.filterNot { it.id == clubBookId }
+                                            )
+                                        ),
+                                ),
+                                sheet = null,
+                                toast = copy.text("clubBookDeletedToast", current.language),
+                            )
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)?.code?.rawValue
+                    setClubFailure(
+                        error,
+                        if (code == "CLUB_BOOK_IN_USE") "clubBookInUseBody" else "clubBookManagementFailure",
+                    )
+                }
+        }
+    }
+
+    fun previewOwnershipTransfer(clubId: String, candidateId: String) {
+        updateClubsState {
+            it.copy(
+                selectedTransferCandidate = candidateId,
+                transferPreviews = it.transferPreviews - clubId,
+                mutationMessage = null,
+            )
+        }
+        viewModelScope.launch {
+            runCatching { productRepository.previewOwnershipTransfer(clubId, candidateId) }
+                .onSuccess { preview ->
+                    updateClubsState { current ->
+                        if (current.selectedTransferCandidate != candidateId) current
+                        else current.copy(transferPreviews = current.transferPreviews + (clubId to preview))
+                    }
+                }
+                .onFailure { error ->
+                    if (mutableState.value.product.clubs.selectedTransferCandidate == candidateId) {
+                        setClubFailure(error, "clubTransferFailure")
+                    }
+                }
+        }
+    }
+
+    fun transferOwnership(
+        clubId: String,
+        candidateId: String,
+        mutationId: String = ProductRepository.mutationId(),
+    ) {
+        val preview = mutableState.value.product.clubs.transferPreviews[clubId]
+        if (preview?.eligible != true || preview.candidateMembershipId != candidateId ||
+            mutableState.value.product.clubs.selectedTransferCandidate != candidateId
+        ) return
+        setClubMutation(active = true)
+        viewModelScope.launch {
+            runCatching { productRepository.transferOwnership(clubId, candidateId, mutationId) }
+                .onSuccess { result ->
+                    installClubProjection(result.club)
+                    replaceMembership(clubId, result.newOwnerMembership)
+                    replaceMembership(clubId, result.previousOwnerMembership)
+                    setClubMutation(active = false)
+                    dismissSheet()
+                    showToast("clubTransferSuccess")
+                    loadClub(clubId, force = true)
+                }
+                .onFailure { setClubFailure(it, "clubTransferFailure") }
+        }
     }
 
     fun signIn() {
@@ -299,6 +1625,13 @@ class SessionViewModel(
                     session = SessionState.Authenticated(result.user),
                     authRoute = AppRoute.AccountLanding,
                     form = AuthFormState(),
+                    product = current.product.copy(
+                        account = current.product.account.copy(
+                            sessionIsMemoryOnly = repository.sessionIsMemoryOnly,
+                            localImagePath = profileImages.currentPath(),
+                        ),
+                        library = current.product.library.copy(isInitialLoad = !productHasLoaded),
+                    ),
                 )
                 AuthResult.SignedOut -> current.copy(
                     session = SessionState.SignedOut,
@@ -306,6 +1639,7 @@ class SessionViewModel(
                     form = AuthFormState(),
                     selectedTab = AppTab.Home,
                     detailRoute = null,
+                    product = ProductUiState(),
                 )
                 is AuthResult.Failure -> current.copy(
                     session = SessionState.SignedOut,
@@ -319,10 +1653,15 @@ class SessionViewModel(
             }
         }
         if (result is AuthResult.Authenticated) {
+            loadProduct()
             pendingInvitationToken?.let(::openInvitation)
             pendingInvitationToken = null
             pendingPush?.let(::openPush)
             pendingPush = null
+        } else if (result is AuthResult.SignedOut) {
+            productHasLoaded = false
+            productLoadJob?.cancel()
+            searchJob?.cancel()
         }
     }
 
@@ -352,6 +1691,396 @@ class SessionViewModel(
                     detailRoute = AppRoute.PersonalBook(destination.userBookId),
                 )
             }
+        }
+    }
+
+    private fun updateAccountState(transform: (AccountUiState) -> AccountUiState) {
+        mutableState.update { current ->
+            current.copy(
+                product = current.product.copy(account = transform(current.product.account))
+            )
+        }
+    }
+
+    private fun installAuthenticatedUser(user: AuthUser) {
+        mutableState.update { current -> current.copy(session = SessionState.Authenticated(user)) }
+    }
+
+    private fun joinLibrary(
+        userBooks: List<UserBook>,
+        records: List<ReadingRecord>,
+    ): List<LibraryEntry> {
+        val grouped = records.groupBy(ReadingRecord::userBookId)
+        return userBooks.map { userBook ->
+            val history = grouped[userBook.id].orEmpty().sortedByDescending(ReadingRecord::updatedAt)
+            LibraryEntry(userBook, history.firstOrNull(), history)
+        }.sortedWith(compareByDescending<LibraryEntry> { it.lastActivity })
+    }
+
+    private fun preferredFilter(entries: List<LibraryEntry>): LibraryFilter = listOf(
+        LibraryFilter.Reading,
+        LibraryFilter.Paused,
+        LibraryFilter.WantToRead,
+        LibraryFilter.Finished,
+        LibraryFilter.All,
+    ).firstOrNull { filter -> entriesForFilter(entries, filter).isNotEmpty() } ?: LibraryFilter.Reading
+
+    private fun entriesForFilter(
+        entries: List<LibraryEntry>,
+        filter: LibraryFilter,
+    ): List<LibraryEntry> = when (filter) {
+        LibraryFilter.All -> entries
+        LibraryFilter.Reading -> entries.filter { it.status in setOf(ReadingStatus.Reading, ReadingStatus.Unknown) }
+        LibraryFilter.Paused -> entries.filter { it.status == ReadingStatus.Paused }
+        LibraryFilter.WantToRead -> entries.filter(LibraryEntry::isWantToRead)
+        LibraryFilter.Finished -> entries.filter(LibraryEntry::isFinished)
+    }
+
+    private fun setLibraryMutation(id: String, active: Boolean) {
+        mutableState.update { current ->
+            val library = current.product.library
+            current.copy(
+                product = current.product.copy(
+                    library = library.copy(
+                        mutatingIds = if (active) library.mutatingIds + id else library.mutatingIds - id,
+                        operationErrors = library.operationErrors - id,
+                    )
+                )
+            )
+        }
+    }
+
+    private fun setLibraryError(id: String, message: String) {
+        mutableState.update { current ->
+            val library = current.product.library
+            current.copy(
+                product = current.product.copy(
+                    library = library.copy(
+                        mutatingIds = library.mutatingIds - id,
+                        operationErrors = library.operationErrors + (id to message),
+                    )
+                )
+            )
+        }
+    }
+
+    private fun finishLibraryMutation(id: String, toast: String) {
+        mutableState.update { current ->
+            val library = current.product.library
+            current.copy(
+                product = current.product.copy(
+                    library = library.copy(
+                        mutatingIds = library.mutatingIds - id,
+                        operationErrors = library.operationErrors - id,
+                    ),
+                    toast = toast,
+                )
+            )
+        }
+    }
+
+    private fun applyUserBook(userBook: UserBook) {
+        mutableState.update { current ->
+            val entries = current.product.library.entries.map { entry ->
+                if (entry.id == userBook.id) entry.copy(userBook = userBook) else entry
+            }
+            current.copy(
+                product = current.product.copy(
+                    library = current.product.library.copy(entries = entries)
+                )
+            )
+        }
+    }
+
+    private fun insertUserBook(userBook: UserBook) {
+        mutableState.update { current ->
+            val existing = current.product.library.entries.firstOrNull { it.id == userBook.id }
+            val entry = existing?.copy(userBook = userBook)
+                ?: LibraryEntry(userBook, currentRecord = null, history = emptyList())
+            current.copy(
+                product = current.product.copy(
+                    library = current.product.library.copy(
+                        entries = listOf(entry) + current.product.library.entries.filterNot { it.id == userBook.id }
+                    )
+                )
+            )
+        }
+    }
+
+    private fun applyReadingRecord(record: ReadingRecord, removeRecordId: String? = null) {
+        mutableState.update { current ->
+            val updated = current.product.library.entries.map { entry ->
+                if (entry.id != record.userBookId) return@map entry
+                val history = (entry.history.filterNot {
+                    it.id == record.id || it.id == removeRecordId
+                } + record).sortedByDescending(ReadingRecord::updatedAt)
+                entry.copy(currentRecord = record, history = history)
+            }
+            val promoted = updated.firstOrNull { it.id == record.userBookId }
+            val ordered = if (promoted == null) updated else listOf(promoted) + updated.filterNot { it.id == promoted.id }
+            current.copy(
+                product = current.product.copy(
+                    library = current.product.library.copy(entries = ordered)
+                )
+            )
+        }
+    }
+
+    private fun removeReadingRecordLocally(userBookId: String, recordId: String) {
+        mutableState.update { current ->
+            val entries = current.product.library.entries.map { entry ->
+                if (entry.id != userBookId) return@map entry
+                val history = entry.history.filterNot { it.id == recordId }
+                entry.copy(
+                    currentRecord = if (entry.currentRecord?.id == recordId) {
+                        history.maxByOrNull(ReadingRecord::updatedAt)
+                    } else {
+                        entry.currentRecord
+                    },
+                    history = history,
+                )
+            }
+            current.copy(
+                product = current.product.copy(
+                    library = current.product.library.copy(entries = entries)
+                )
+            )
+        }
+    }
+
+    private suspend fun runSearch(query: String, generation: Long) {
+        mutableState.update { current ->
+            current.copy(
+                product = current.product.copy(
+                    search = current.product.search.copy(isSearching = true, errorMessage = null)
+                )
+            )
+        }
+        runCatching { productRepository.searchBooks(query, 1) }
+            .onSuccess { page ->
+                if (generation != searchGeneration) return@onSuccess
+                mutableState.update { current ->
+                    current.copy(
+                        product = current.product.copy(
+                            search = current.product.search.copy(
+                                submittedTerm = query,
+                                results = page.items,
+                                page = page.page,
+                                hasNextPage = page.hasNextPage,
+                                isSearching = false,
+                                errorMessage = null,
+                            )
+                        )
+                    )
+                }
+            }
+            .onFailure { error ->
+                if (generation != searchGeneration) return@onFailure
+                updateSearchFailure(error, loadingMore = false, submittedTerm = query)
+            }
+    }
+
+    private fun updateSearchFailure(
+        error: Throwable,
+        loadingMore: Boolean,
+        submittedTerm: String? = null,
+    ) {
+        mutableState.update { current ->
+            current.copy(
+                product = current.product.copy(
+                    search = current.product.search.copy(
+                        submittedTerm = submittedTerm ?: current.product.search.submittedTerm,
+                        results = if (loadingMore) current.product.search.results else emptyList(),
+                        hasNextPage = if (loadingMore) current.product.search.hasNextPage else false,
+                        isSearching = false,
+                        isLoadingMore = false,
+                        errorMessage = searchError(error, current.language),
+                    )
+                )
+            )
+        }
+    }
+
+    private fun searchError(error: Throwable, language: ProductLanguage, add: Boolean = false): String {
+        val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)?.code?.rawValue
+        return when (code) {
+            "BAD_GATEWAY" -> copy.text("searchProviderDown", language)
+            "PAGE_COUNT_EXCEEDED", "UNPROCESSABLE_ENTITY" -> copy.text("searchNoPageCount", language)
+            else -> copy.text(if (add) "searchAddFailed" else "searchFailed", language)
+        }
+    }
+
+    private fun isSearchBookOwned(item: SearchBook): Boolean = mutableState.value.product.library.entries.any { entry ->
+        item.bookId?.let { it == entry.book.id } == true ||
+            (!item.externalId.isNullOrBlank() && item.externalId == entry.book.externalId)
+    }
+
+    private fun updateClubsState(transform: (ClubsUiState) -> ClubsUiState) {
+        mutableState.update { current ->
+            current.copy(
+                product = current.product.copy(clubs = transform(current.product.clubs))
+            )
+        }
+    }
+
+    private fun prepareClubImage(clubId: String?, data: ByteArray) {
+        val key = clubId ?: CREATE_CLUB_IMAGE_KEY
+        updateClubsState { it.copy(imageErrors = it.imageErrors - key) }
+        viewModelScope.launch {
+            runCatching {
+                withContext(Dispatchers.Default) { profileImages.portableReference(data) }
+            }.onSuccess { reference ->
+                updateClubsState {
+                    if (clubId == null) {
+                        it.copy(createImageReference = reference, imageErrors = it.imageErrors - key)
+                    } else {
+                        it.copy(
+                            settingsImageReferences = it.settingsImageReferences + (clubId to reference),
+                            imageErrors = it.imageErrors - key,
+                        )
+                    }
+                }
+            }.onFailure { error ->
+                val messageKey = if ((error as? ProfileImageException)?.message == "tooLarge") {
+                    "clubImageTooLarge"
+                } else {
+                    "clubImageFailed"
+                }
+                updateClubsState {
+                    it.copy(imageErrors = it.imageErrors + (key to copy.text(messageKey, mutableState.value.language)))
+                }
+            }
+        }
+    }
+
+    private fun setClubMutation(active: Boolean) {
+        updateClubsState {
+            it.copy(
+                isMutating = active,
+                mutationMessage = if (active) null else it.mutationMessage,
+                mutationFailed = false,
+            )
+        }
+    }
+
+    private fun setClubFailure(error: Throwable?, fallbackKey: String) {
+        updateClubsState {
+            it.copy(
+                isMutating = false,
+                mutationMessage = clubError(error, mutableState.value.language, fallbackKey),
+                mutationFailed = true,
+            )
+        }
+    }
+
+    private fun clubError(
+        error: Throwable?,
+        language: ProductLanguage,
+        fallbackKey: String,
+    ): String {
+        val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)?.code?.rawValue
+        val key = when (code) {
+            "CLUB_CAPACITY_REACHED" -> "clubEnterFailed"
+            "INVITATION_ALREADY_ACCEPTED" -> "clubInvitationAlreadyAcceptedNotice"
+            "INVITATION_EXPIRED" -> "clubInvitationExpiredNotice"
+            "INVITATION_REVOKED" -> "clubInvitationAlreadyRevokedNotice"
+            "CLUB_CLOSED" -> "clubClosedNotice"
+            "CLUB_BOOK_LIMIT_REACHED" -> "clubBookCapacity"
+            "CLUB_BOOK_IN_USE" -> "clubBookInUseBody"
+            "MEMBERSHIP_NOT_FOUND", "MEMBERSHIP_NOT_ACTIVE" -> "clubMemberActionFailed"
+            "FORBIDDEN" -> "clubLifecycleAccessChanged"
+            else -> fallbackKey
+        }
+        return copy.text(key, language)
+    }
+
+    private fun showToast(key: String) {
+        mutableState.update { current ->
+            current.copy(product = current.product.copy(toast = copy.text(key, current.language)))
+        }
+    }
+
+    private fun upsertClub(clubs: List<Club>, club: Club, front: Boolean = false): List<Club> {
+        val rest = clubs.filterNot { it.id == club.id }
+        if (front) return listOf(club) + rest
+        val originalIndex = clubs.indexOfFirst { it.id == club.id }
+        if (originalIndex < 0) return rest + club
+        return rest.toMutableList().also { it.add(originalIndex.coerceAtMost(it.size), club) }
+    }
+
+    private fun installClubProjection(club: Club) {
+        mutableState.update { current ->
+            val snapshot = current.product.clubs.snapshots[club.id]
+            current.copy(
+                product = current.product.copy(
+                    library = current.product.library.copy(
+                        clubs = upsertClub(current.product.library.clubs, club)
+                    ),
+                    clubs = current.product.clubs.copy(
+                        snapshots = if (snapshot == null) current.product.clubs.snapshots else
+                            current.product.clubs.snapshots + (club.id to snapshot.copy(club = club))
+                    )
+                )
+            )
+        }
+    }
+
+    private fun removeClubLocally(clubId: String) {
+        mutableState.update { current ->
+            val routeBelongsToClub = when (val route = current.detailRoute) {
+                is AppRoute.Club -> route.clubId == clubId
+                is AppRoute.ClubBook -> route.clubId == clubId
+                is AppRoute.ClubInvitations -> route.clubId == clubId
+                is AppRoute.ClubOwnershipTransfer -> route.clubId == clubId
+                else -> false
+            }
+            current.copy(
+                detailRoute = if (routeBelongsToClub) null else current.detailRoute,
+                product = current.product.copy(
+                    library = current.product.library.copy(
+                        clubs = current.product.library.clubs.filterNot { it.id == clubId }
+                    ),
+                    clubs = current.product.clubs.copy(
+                        isMutating = false,
+                        snapshots = current.product.clubs.snapshots - clubId,
+                    ),
+                    sheet = null,
+                )
+            )
+        }
+    }
+
+    private fun replaceMembership(clubId: String, membership: ClubMembership) {
+        mutableState.update { current ->
+            val snapshot = current.product.clubs.snapshots[clubId] ?: return@update current
+            val memberships = snapshot.memberships.map {
+                if (it.id == membership.id) membership else it
+            }.let { rows -> if (rows.none { it.id == membership.id }) rows + membership else rows }
+            current.copy(
+                product = current.product.copy(
+                    clubs = current.product.clubs.copy(
+                        snapshots = current.product.clubs.snapshots +
+                            (clubId to snapshot.copy(memberships = memberships))
+                    )
+                )
+            )
+        }
+    }
+
+    private fun replaceClubBook(clubId: String, clubBook: ClubBook) {
+        mutableState.update { current ->
+            val snapshot = current.product.clubs.snapshots[clubId] ?: return@update current
+            val books = snapshot.books.map {
+                if (it.id == clubBook.id) clubBook else it
+            }.let { rows -> if (rows.none { it.id == clubBook.id }) rows + clubBook else rows }
+            current.copy(
+                product = current.product.copy(
+                    clubs = current.product.clubs.copy(
+                        snapshots = current.product.clubs.snapshots +
+                            (clubId to snapshot.copy(books = books))
+                    )
+                )
+            )
         }
     }
 
@@ -419,15 +2148,21 @@ class SessionViewModel(
         messageIsError = true,
     )
 
+    private companion object {
+        const val CREATE_CLUB_IMAGE_KEY = "__create__"
+    }
+
     class Factory(
         private val repository: AuthRepository,
+        private val productRepository: ProductRepository,
         private val copy: ProductCopy,
         private val preferences: AppPreferences,
+        private val profileImages: ProfileImageStore,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             require(modelClass.isAssignableFrom(SessionViewModel::class.java))
-            return SessionViewModel(repository, copy, preferences) as T
+            return SessionViewModel(repository, productRepository, copy, preferences, profileImages) as T
         }
     }
 }

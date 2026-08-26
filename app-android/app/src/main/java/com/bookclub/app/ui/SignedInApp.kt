@@ -1,0 +1,113 @@
+package com.bookclub.app.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import com.bookclub.app.app.AppRoute
+import com.bookclub.app.app.AppTab
+import com.bookclub.app.app.BookclubUiState
+import com.bookclub.app.app.ProductSheet
+import com.bookclub.app.core.auth.AuthUser
+import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.ui.components.BookclubTabBar
+import com.bookclub.app.ui.components.BookclubTabItem
+import com.bookclub.app.ui.theme.BookclubThemeValues
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SignedInApp(
+    state: BookclubUiState,
+    user: AuthUser,
+    copy: ProductCopy,
+    actions: BookclubActions,
+) {
+    val language = state.language
+    val snackbar = remember { SnackbarHostState() }
+    val tabs = listOf(
+        BookclubTabItem(AppTab.Home, copy.text("tabHome", language), Icons.Outlined.Home, Icons.Filled.Home),
+        BookclubTabItem(
+            AppTab.Library,
+            copy.text("tabLibrary", language),
+            Icons.AutoMirrored.Outlined.MenuBook,
+            Icons.AutoMirrored.Filled.MenuBook,
+        ),
+        BookclubTabItem(AppTab.Clubs, copy.text("tabClubs", language), Icons.Outlined.Groups, Icons.Filled.Groups),
+        BookclubTabItem(AppTab.Search, copy.text("tabSearch", language), Icons.Outlined.Search, Icons.Filled.Search),
+        BookclubTabItem(
+            AppTab.Account,
+            copy.text("tabAccount", language),
+            Icons.Outlined.AccountCircle,
+            Icons.Filled.AccountCircle,
+        ),
+    )
+
+    LaunchedEffect(Unit) { actions.loadProduct(false) }
+    LaunchedEffect(state.product.toast) {
+        state.product.toast?.let {
+            snackbar.showSnackbar(it)
+            actions.clearToast()
+        }
+    }
+    BackHandler(enabled = state.detailRoute != null) { actions.closeDetail() }
+
+    Scaffold(
+        containerColor = BookclubThemeValues.colors.surface,
+        snackbarHost = { SnackbarHost(snackbar) },
+        bottomBar = { BookclubTabBar(tabs, state.selectedTab, actions.selectTab) },
+    ) { padding ->
+        Box(Modifier.padding(padding)) {
+            when (val route = state.detailRoute) {
+                null -> when (state.selectedTab) {
+                    AppTab.Home -> HomeScreen(state, user, copy, actions)
+                    AppTab.Library -> LibraryScreen(state, copy, actions)
+                    AppTab.Clubs -> ClubsScreen(state, copy, actions)
+                    AppTab.Search -> SearchScreen(state, copy, actions)
+                    AppTab.Account -> AccountScreen(state, user, copy, actions)
+                }
+                is AppRoute.PersonalBook -> PersonalBookScreen(route.userBookId, state, copy, actions)
+                is AppRoute.SearchBookDetail -> SearchBookDetailScreen(route.searchBookId, state, copy, actions)
+                AppRoute.CreateClub -> CreateClubScreen(state, copy, actions)
+                is AppRoute.Club -> ClubDetailScreen(route.clubId, state, copy, actions)
+                is AppRoute.ClubBook -> ClubVaultScreen(route.clubId, route.clubBookId, state, copy, actions)
+                is AppRoute.ClubInvitations -> ClubInvitationsScreen(route.clubId, state, copy, actions)
+                is AppRoute.ClubOwnershipTransfer -> OwnershipTransferScreen(route.clubId, state, copy, actions)
+                is AppRoute.EnterClub -> EnterClubScreen(route.invitationToken, state, copy, actions)
+                else -> HomeScreen(state, user, copy, actions)
+            }
+        }
+    }
+
+    state.product.sheet?.let { sheet ->
+        ModalBottomSheet(onDismissRequest = actions.dismissSheet) {
+            when (sheet) {
+                ProductSheet.EditName,
+                ProductSheet.ChangePassword,
+                ProductSheet.DeleteAccount -> AccountSheet(sheet, state, user, copy, actions)
+                is ProductSheet.Page,
+                is ProductSheet.DeleteReading,
+                is ProductSheet.RemoveBook -> BookSheet(sheet, state, copy, actions)
+                else -> ClubSheet(sheet, state, copy, actions)
+            }
+        }
+    }
+}

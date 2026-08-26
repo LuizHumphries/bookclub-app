@@ -1,0 +1,422 @@
+package com.bookclub.app.core.product
+
+import com.bookclub.app.core.network.ApiClient
+import com.bookclub.app.core.network.OperationId
+import com.bookclub.app.core.network.executeDecoded
+import com.bookclub.app.core.network.executeEmpty
+import java.util.UUID
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+class ProductRepository(private val client: ApiClient) {
+    suspend fun listUserBooks(pageLimit: Int = 10): List<UserBook> = allPages(
+        operation = OperationId.LIST_USER_BOOKS,
+        pageLimit = pageLimit,
+    )
+
+    suspend fun listReadingRecords(pageLimit: Int = 10): List<ReadingRecord> = allPages(
+        operation = OperationId.LIST_READING_RECORDS,
+        pageLimit = pageLimit,
+    )
+
+    private suspend inline fun <reified T> allPages(
+        operation: OperationId,
+        pageLimit: Int,
+    ): List<T> {
+        val result = mutableListOf<T>()
+        var page = 1
+        while (page <= pageLimit) {
+            val response: PagedResponse<T> = client.executeDecoded(
+                operation = operation,
+                queryParameters = listOf("page" to page.toString(), "limit" to "100"),
+            )
+            result += response.items
+            if (!response.hasNextPage) break
+            page += 1
+        }
+        return result
+    }
+
+    suspend fun getUserBook(id: String): UserBook = client.executeDecoded(
+        OperationId.GET_USER_BOOK,
+        pathParameters = mapOf("userBookId" to id),
+    )
+
+    suspend fun searchBooks(query: String, page: Int, limit: Int = 20): PagedResponse<SearchBook> =
+        client.executeDecoded(
+            OperationId.SEARCH_BOOKS,
+            queryParameters = listOf(
+                "query" to query,
+                "page" to page.toString(),
+                "limit" to limit.toString(),
+            ),
+        )
+
+    suspend fun addUserBook(externalId: String, mutationId: String = mutationId()): UserBook =
+        client.executeDecoded(
+            OperationId.CREATE_USER_BOOK,
+            jsonBody = body(
+                "source" to JsonPrimitive("google_books"),
+                "externalId" to JsonPrimitive(externalId),
+                "clientMutationId" to JsonPrimitive(mutationId),
+            ),
+        )
+
+    suspend fun updateUserBook(
+        id: String,
+        rating: Double? = null,
+        includeRating: Boolean = false,
+        notes: List<String>? = null,
+        mutationId: String = mutationId(),
+    ): UserBook {
+        val request = buildJsonObject {
+            put("clientMutationId", mutationId)
+            if (includeRating) put("rating", rating?.let(::JsonPrimitive) ?: JsonNull)
+            notes?.let { values -> put("notes", JsonArray(values.map(::JsonPrimitive))) }
+        }
+        return client.executeDecoded(
+            OperationId.UPDATE_USER_BOOK,
+            pathParameters = mapOf("userBookId" to id),
+            jsonBody = request.toString(),
+        )
+    }
+
+    suspend fun deleteUserBook(id: String, mutationId: String = mutationId()) = client.executeEmpty(
+        OperationId.DELETE_USER_BOOK,
+        pathParameters = mapOf("userBookId" to id),
+        jsonBody = mutationBody(mutationId),
+    )
+
+    suspend fun createReadingRecord(id: String, mutationId: String = mutationId()): ReadingRecord =
+        client.executeDecoded(
+            OperationId.CREATE_READING_RECORD,
+            pathParameters = mapOf("userBookId" to id),
+            jsonBody = body(
+                "entryMode" to JsonPrimitive("live"),
+                "clientMutationId" to JsonPrimitive(mutationId),
+            ),
+        )
+
+    suspend fun recordProgress(
+        recordId: String,
+        page: Int,
+        mutationId: String = mutationId(),
+    ): ReadingRecord = client.executeDecoded(
+        OperationId.RECORD_READING_PROGRESS,
+        pathParameters = mapOf("readingRecordId" to recordId),
+        jsonBody = body(
+            "page" to JsonPrimitive(page),
+            "clientMutationId" to JsonPrimitive(mutationId),
+        ),
+    )
+
+    suspend fun transitionReading(
+        recordId: String,
+        transition: ReadingTransition,
+        mutationId: String = mutationId(),
+    ): ReadingRecord = client.executeDecoded(
+        transition.operation,
+        pathParameters = mapOf("readingRecordId" to recordId),
+        jsonBody = mutationBody(mutationId),
+    )
+
+    suspend fun deleteReadingRecord(recordId: String, mutationId: String = mutationId()) =
+        client.executeEmpty(
+            OperationId.DELETE_READING_RECORD,
+            pathParameters = mapOf("readingRecordId" to recordId),
+            jsonBody = mutationBody(mutationId),
+        )
+
+    suspend fun listClubs(): List<Club> = client.executeDecoded(OperationId.LIST_CLUBS)
+
+    suspend fun getClub(id: String): Club = client.executeDecoded(
+        OperationId.GET_CLUB,
+        pathParameters = mapOf("clubId" to id),
+    )
+
+    suspend fun getClubSnapshot(id: String): ClubSnapshot = coroutineScope {
+        val club = async { getClub(id) }
+        val memberships = async { listClubMemberships(id) }
+        val books = async { listClubBooks(id) }
+        val readings = async { listClubReadings(id) }
+        val membershipResult = memberships.await()
+        val bookResult = books.await()
+        ClubSnapshot(
+            club = club.await(),
+            memberships = membershipResult.memberships,
+            membershipPolicy = membershipResult.policy,
+            books = bookResult.clubBooks,
+            bookPolicy = bookResult.policy,
+            readings = readings.await(),
+        )
+    }
+
+    /**
+     * Mirrors the iOS club-list fan-out: the list response remains useful even when one
+     * of its supporting member/book/reading requests fails. Detail refreshes stay strict
+     * through [getClubSnapshot].
+     */
+    suspend fun getClubSummarySnapshot(club: Club): ClubSnapshot = coroutineScope {
+        val memberships = async { runCatching { listClubMemberships(club.id) } }
+        val books = async { runCatching { listClubBooks(club.id) } }
+        val readings = async { runCatching { listClubReadings(club.id) } }
+        val membershipResult = memberships.await().getOrNull()
+        val bookResult = books.await().getOrNull()
+        ClubSnapshot(
+            club = club,
+            memberships = membershipResult?.memberships.orEmpty(),
+            membershipPolicy = membershipResult?.policy,
+            books = bookResult?.clubBooks.orEmpty(),
+            bookPolicy = bookResult?.policy,
+            readings = readings.await().getOrDefault(emptyList()),
+        )
+    }
+
+    suspend fun createClub(
+        name: String,
+        description: String?,
+        image: String?,
+        mutationId: String = mutationId(),
+    ): Club = client.executeDecoded(
+        OperationId.CREATE_CLUB,
+        jsonBody = buildJsonObject {
+            put("name", name)
+            put("description", description?.let(::JsonPrimitive) ?: JsonNull)
+            put("image", image?.let(::JsonPrimitive) ?: JsonNull)
+            put("clientMutationId", mutationId)
+        }.toString(),
+    )
+
+    suspend fun updateClub(
+        id: String,
+        name: String? = null,
+        description: String? = null,
+        image: String? = null,
+        includeDescription: Boolean = false,
+        includeImage: Boolean = false,
+        importCountingPolicy: String? = null,
+        importedReadingPointPolicy: String? = null,
+        mutationId: String = mutationId(),
+    ): Club = client.executeDecoded(
+        OperationId.UPDATE_CLUB,
+        pathParameters = mapOf("clubId" to id),
+        jsonBody = buildJsonObject {
+            name?.let { put("name", it) }
+            if (includeDescription) put("description", description?.let(::JsonPrimitive) ?: JsonNull)
+            if (includeImage) put("image", image?.let(::JsonPrimitive) ?: JsonNull)
+            importCountingPolicy?.let { put("importCountingPolicy", it) }
+            importedReadingPointPolicy?.let { put("importedReadingPointPolicy", it) }
+            put("clientMutationId", mutationId)
+        }.toString(),
+    )
+
+    suspend fun deleteClub(id: String, mutationId: String = mutationId()) = client.executeEmpty(
+        OperationId.DELETE_CLUB,
+        pathParameters = mapOf("clubId" to id),
+        jsonBody = mutationBody(mutationId),
+    )
+
+    suspend fun closeClub(id: String, mutationId: String): Club = client.executeDecoded(
+        OperationId.CLOSE_CLUB,
+        pathParameters = mapOf("clubId" to id),
+        jsonBody = mutationBody(mutationId),
+    )
+
+    suspend fun reopenClub(id: String, mutationId: String): Club = client.executeDecoded(
+        OperationId.REOPEN_CLUB,
+        pathParameters = mapOf("clubId" to id),
+        jsonBody = mutationBody(mutationId),
+    )
+
+    suspend fun leaveClub(id: String, mutationId: String) = client.executeEmpty(
+        OperationId.LEAVE_CLUB,
+        pathParameters = mapOf("clubId" to id),
+        jsonBody = mutationBody(mutationId),
+    )
+
+    suspend fun listClubMemberships(id: String): ClubMembershipsResponse = client.executeDecoded(
+        OperationId.LIST_CLUB_MEMBERSHIPS,
+        pathParameters = mapOf("clubId" to id),
+    )
+
+    suspend fun changeMembership(
+        clubId: String,
+        membershipId: String,
+        action: MembershipMutation,
+        mutationId: String = mutationId(),
+    ): ClubMembership = client.executeDecoded(
+        action.operation,
+        pathParameters = mapOf("clubId" to clubId, "membershipId" to membershipId),
+        jsonBody = mutationBody(mutationId),
+    )
+
+    suspend fun removeMembership(
+        clubId: String,
+        membershipId: String,
+        mutationId: String = mutationId(),
+    ) = client.executeEmpty(
+        OperationId.REMOVE_CLUB_MEMBERSHIP,
+        pathParameters = mapOf("clubId" to clubId, "membershipId" to membershipId),
+        jsonBody = mutationBody(mutationId),
+    )
+
+    suspend fun listClubBooks(id: String): ClubBooksResponse = client.executeDecoded(
+        OperationId.LIST_CLUB_BOOKS,
+        pathParameters = mapOf("clubId" to id),
+    )
+
+    suspend fun createClubBook(
+        clubId: String,
+        externalId: String,
+        mutationId: String = mutationId(),
+    ): ClubBook = client.executeDecoded(
+        OperationId.CREATE_CLUB_BOOK,
+        pathParameters = mapOf("clubId" to clubId),
+        jsonBody = body(
+            "source" to JsonPrimitive("google_books"),
+            "externalId" to JsonPrimitive(externalId),
+            "clientMutationId" to JsonPrimitive(mutationId),
+        ),
+    )
+
+    suspend fun mutateClubBook(
+        clubId: String,
+        clubBookId: String,
+        mutation: ClubBookMutation,
+        mutationId: String,
+    ): ClubBook = client.executeDecoded(
+        mutation.operation,
+        pathParameters = mapOf("clubId" to clubId, "clubBookId" to clubBookId),
+        jsonBody = mutationBody(mutationId),
+    )
+
+    suspend fun deleteClubBook(clubId: String, clubBookId: String, mutationId: String) =
+        client.executeEmpty(
+            OperationId.DELETE_CLUB_BOOK,
+            pathParameters = mapOf("clubId" to clubId, "clubBookId" to clubBookId),
+            jsonBody = mutationBody(mutationId),
+        )
+
+    suspend fun sharedClubBook(clubId: String, clubBookId: String): List<SharedClubBookEntry> =
+        client.executeDecoded(
+            OperationId.LIST_CLUB_BOOK_SHARED,
+            pathParameters = mapOf("clubId" to clubId, "clubBookId" to clubBookId),
+        )
+
+    suspend fun listClubReadings(id: String): List<ClubReading> =
+        client.executeDecoded<ClubReadingsResponse>(
+            OperationId.LIST_CLUB_READINGS,
+            pathParameters = mapOf("clubId" to id),
+        ).readings
+
+    suspend fun createClubReading(
+        clubId: String,
+        clubBookId: String,
+        selection: String,
+        readingRecordId: String?,
+        mutationId: String = mutationId(),
+    ): ClubReading = client.executeDecoded(
+        OperationId.CREATE_CLUB_READING,
+        pathParameters = mapOf("clubId" to clubId),
+        jsonBody = buildJsonObject {
+            put("selection", selection)
+            put("clubBookId", clubBookId)
+            readingRecordId?.let { put("readingRecordId", it) }
+            put("clientMutationId", mutationId)
+        }.toString(),
+    )
+
+    suspend fun withdrawClubReading(
+        clubId: String,
+        readingId: String,
+        mutationId: String,
+    ): ClubReading = client.executeDecoded(
+        OperationId.WITHDRAW_CLUB_READING,
+        pathParameters = mapOf("clubId" to clubId, "readingId" to readingId),
+        jsonBody = mutationBody(mutationId),
+    )
+
+    suspend fun createInvitation(clubId: String, mutationId: String): IssuedClubInvitation =
+        client.executeDecoded(
+            OperationId.CREATE_CLUB_INVITATION,
+            pathParameters = mapOf("clubId" to clubId),
+            jsonBody = mutationBody(mutationId),
+        )
+
+    suspend fun listInvitations(clubId: String): List<ClubInvitation> = client.executeDecoded(
+        OperationId.LIST_CLUB_INVITATIONS,
+        pathParameters = mapOf("clubId" to clubId),
+    )
+
+    suspend fun revokeInvitation(
+        clubId: String,
+        invitationId: String,
+        mutationId: String,
+    ): ClubInvitation = client.executeDecoded(
+        OperationId.REVOKE_CLUB_INVITATION,
+        pathParameters = mapOf("clubId" to clubId, "invitationId" to invitationId),
+        jsonBody = mutationBody(mutationId),
+    )
+
+    suspend fun acceptInvitation(token: String, mutationId: String): Club = client.executeDecoded(
+        OperationId.ACCEPT_CLUB_INVITATION,
+        pathParameters = mapOf("token" to token),
+        jsonBody = mutationBody(mutationId),
+    )
+
+    suspend fun previewOwnershipTransfer(clubId: String, candidateId: String): OwnershipTransferPreview =
+        client.executeDecoded(
+            OperationId.PREVIEW_CLUB_OWNERSHIP_TRANSFER,
+            pathParameters = mapOf("clubId" to clubId),
+            jsonBody = body("candidateMembershipId" to JsonPrimitive(candidateId)),
+        )
+
+    suspend fun transferOwnership(
+        clubId: String,
+        candidateId: String,
+        mutationId: String,
+    ): OwnershipTransferResult = client.executeDecoded(
+        OperationId.TRANSFER_CLUB_OWNERSHIP,
+        pathParameters = mapOf("clubId" to clubId),
+        jsonBody = body(
+            "candidateMembershipId" to JsonPrimitive(candidateId),
+            "clientMutationId" to JsonPrimitive(mutationId),
+        ),
+    )
+
+    companion object {
+        fun mutationId(): String = UUID.randomUUID().toString()
+
+        private fun mutationBody(id: String): String = body("clientMutationId" to JsonPrimitive(id))
+
+        private fun body(vararg values: Pair<String, JsonElement>): String =
+            JsonObject(values.toMap()).toString()
+    }
+}
+
+enum class ReadingTransition(val operation: OperationId) {
+    Complete(OperationId.COMPLETE_READING_RECORD),
+    Pause(OperationId.PAUSE_READING_RECORD),
+    Resume(OperationId.RESUME_READING_RECORD),
+    Abandon(OperationId.ABANDON_READING_RECORD),
+    Reset(OperationId.RESET_READING_RECORD),
+}
+
+enum class MembershipMutation(val operation: OperationId) {
+    Promote(OperationId.PROMOTE_CLUB_MEMBERSHIP),
+    Demote(OperationId.DEMOTE_CLUB_MEMBERSHIP),
+    Block(OperationId.BLOCK_CLUB_MEMBERSHIP),
+    Unblock(OperationId.UNBLOCK_CLUB_MEMBERSHIP),
+}
+
+enum class ClubBookMutation(val operation: OperationId) {
+    Archive(OperationId.ARCHIVE_CLUB_BOOK),
+    Unarchive(OperationId.UNARCHIVE_CLUB_BOOK),
+}

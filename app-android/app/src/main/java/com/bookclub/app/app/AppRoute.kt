@@ -18,6 +18,7 @@ sealed interface AppRoute {
     data object Account : AppRoute
 
     data class PersonalBook(val userBookId: String) : AppRoute
+    data class SearchBookDetail(val searchBookId: String) : AppRoute
     data object CreateClub : AppRoute
     data class Club(val clubId: String) : AppRoute
     data class ClubBook(val clubId: String, val clubBookId: String) : AppRoute

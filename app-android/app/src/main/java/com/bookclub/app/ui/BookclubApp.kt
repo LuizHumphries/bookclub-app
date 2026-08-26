@@ -60,6 +60,11 @@ import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.settings.BookclubAppearance
+import com.bookclub.app.core.product.ClubBookMutation
+import com.bookclub.app.core.product.LibraryFilter
+import com.bookclub.app.core.product.MembershipMutation
+import com.bookclub.app.core.product.ReadingTransition
+import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.ui.components.BookclubAuthHeader
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonVariant
@@ -95,6 +100,68 @@ data class BookclubActions(
     val signOut: () -> Unit = {},
     val setLanguage: (ProductLanguage) -> Unit = {},
     val setAppearance: (BookclubAppearance) -> Unit = {},
+    val openDetail: (AppRoute) -> Unit = {},
+    val closeDetail: () -> Unit = {},
+    val showSheet: (ProductSheet) -> Unit = {},
+    val dismissSheet: () -> Unit = {},
+    val clearToast: () -> Unit = {},
+    val loadProduct: (Boolean) -> Unit = {},
+    val selectLibraryFilter: (LibraryFilter) -> Unit = {},
+    val setLibraryGrid: (Boolean) -> Unit = {},
+    val updateBookPage: (String, Int, Boolean) -> Unit = { _, _, _ -> },
+    val startOrResumeReading: (String) -> Unit = {},
+    val transitionReading: (String, ReadingTransition) -> Unit = { _, _ -> },
+    val correctCompletion: (String) -> Unit = {},
+    val setBookRating: (String, Double?) -> Unit = { _, _ -> },
+    val setBookNotes: (String, List<String>) -> Unit = { _, _ -> },
+    val removeBook: (String) -> Unit = {},
+    val deleteReading: (String, String) -> Unit = { _, _ -> },
+    val startNameEdit: () -> Unit = {},
+    val updateDraftName: (String) -> Unit = {},
+    val saveName: () -> Unit = {},
+    val selectProfileImage: (ByteArray) -> Unit = {},
+    val removeProfileImage: () -> Unit = {},
+    val sendVerificationEmail: () -> Unit = {},
+    val startPasswordChange: () -> Unit = {},
+    val sendAccountPasswordReset: () -> Unit = {},
+    val startDeleteAccount: () -> Unit = {},
+    val updateDeletePassword: (String) -> Unit = {},
+    val toggleDeletePasswordVisibility: () -> Unit = {},
+    val confirmDeleteAccount: () -> Unit = {},
+    val updateSearchTerm: (String) -> Unit = {},
+    val submitSearch: () -> Unit = {},
+    val loadMoreSearch: () -> Unit = {},
+    val addSearchBook: (String) -> Unit = {},
+    val openSearchDetail: (String) -> Unit = {},
+    val loadClub: (String, Boolean) -> Unit = { _, _ -> },
+    val updateCreateClubName: (String) -> Unit = {},
+    val updateCreateClubDescription: (String) -> Unit = {},
+    val selectCreateClubImage: (ByteArray) -> Unit = {},
+    val removeCreateClubImage: () -> Unit = {},
+    val selectClubSettingsImage: (String, ByteArray) -> Unit = { _, _ -> },
+    val removeClubSettingsImage: (String) -> Unit = {},
+    val setCreateClubPolicies: (String, String) -> Unit = { _, _ -> },
+    val createClub: () -> Unit = {},
+    val updateInvitationToken: (String) -> Unit = {},
+    val acceptInvitation: (String?) -> Unit = {},
+    val issueInvitation: (String) -> Unit = {},
+    val loadInvitations: (String) -> Unit = {},
+    val revokeInvitation: (String, String) -> Unit = { _, _ -> },
+    val loadSharedClubBook: (String, String) -> Unit = { _, _ -> },
+    val createClubReading: (String, String, String, String?) -> Unit = { _, _, _, _ -> },
+    val withdrawClubReading: (String, String) -> Unit = { _, _ -> },
+    val changeMembership: (String, String, MembershipMutation) -> Unit = { _, _, _ -> },
+    val removeMembership: (String, String) -> Unit = { _, _ -> },
+    val updateClubSettings: (String, String, String?, String?, String?, String?) -> Unit =
+        { _, _, _, _, _, _ -> },
+    val closeOrReopenClub: (String, Boolean) -> Unit = { _, _ -> },
+    val leaveClub: (String) -> Unit = {},
+    val deleteClub: (String) -> Unit = {},
+    val addClubBook: (String, String) -> Unit = { _, _ -> },
+    val mutateClubBook: (String, String, ClubBookMutation) -> Unit = { _, _, _ -> },
+    val deleteClubBook: (String, String) -> Unit = { _, _ -> },
+    val previewOwnershipTransfer: (String, String) -> Unit = { _, _ -> },
+    val transferOwnership: (String, String) -> Unit = { _, _ -> },
 )
 
 @Composable
@@ -108,7 +175,7 @@ fun BookclubApp(
     when {
         isExternalAuthRoute -> SignedOutFlow(state, copy, actions)
         state.session is SessionState.Restoring -> LaunchScreen()
-        state.session is SessionState.Authenticated -> AuthenticatedShell(
+        state.session is SessionState.Authenticated -> SignedInApp(
             state = state,
             user = state.session.user,
             copy = copy,

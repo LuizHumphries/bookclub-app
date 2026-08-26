@@ -24,8 +24,10 @@ class MainActivity : ComponentActivity() {
             this,
             SessionViewModel.Factory(
                 repository = dependencies.authRepository,
+                productRepository = dependencies.productRepository,
                 copy = dependencies.copy,
                 preferences = dependencies.preferences,
+                profileImages = dependencies.profileImages,
             ),
         )[SessionViewModel::class.java]
         sessionViewModel.handleIntent(intent)
@@ -52,6 +54,77 @@ class MainActivity : ComponentActivity() {
                         signOut = sessionViewModel::signOut,
                         setLanguage = sessionViewModel::setLanguage,
                         setAppearance = sessionViewModel::setAppearance,
+                        openDetail = sessionViewModel::openDetail,
+                        closeDetail = sessionViewModel::closeDetail,
+                        showSheet = sessionViewModel::showSheet,
+                        dismissSheet = sessionViewModel::dismissSheet,
+                        clearToast = sessionViewModel::clearToast,
+                        loadProduct = sessionViewModel::loadProduct,
+                        selectLibraryFilter = sessionViewModel::selectLibraryFilter,
+                        setLibraryGrid = sessionViewModel::setLibraryGrid,
+                        updateBookPage = sessionViewModel::updateBookPage,
+                        startOrResumeReading = sessionViewModel::startOrResumeReading,
+                        transitionReading = sessionViewModel::transitionReading,
+                        correctCompletion = sessionViewModel::correctCompletion,
+                        setBookRating = sessionViewModel::setBookRating,
+                        setBookNotes = sessionViewModel::setBookNotes,
+                        removeBook = sessionViewModel::removeBook,
+                        deleteReading = sessionViewModel::deleteReading,
+                        startNameEdit = sessionViewModel::startNameEdit,
+                        updateDraftName = sessionViewModel::updateDraftName,
+                        saveName = sessionViewModel::saveName,
+                        selectProfileImage = sessionViewModel::selectProfileImage,
+                        removeProfileImage = sessionViewModel::removeProfileImage,
+                        sendVerificationEmail = sessionViewModel::sendVerificationEmail,
+                        startPasswordChange = sessionViewModel::startPasswordChange,
+                        sendAccountPasswordReset = sessionViewModel::sendAccountPasswordReset,
+                        startDeleteAccount = sessionViewModel::startDeleteAccount,
+                        updateDeletePassword = sessionViewModel::updateDeletePassword,
+                        toggleDeletePasswordVisibility = sessionViewModel::toggleDeletePasswordVisibility,
+                        confirmDeleteAccount = sessionViewModel::confirmDeleteAccount,
+                        updateSearchTerm = sessionViewModel::updateSearchTerm,
+                        submitSearch = sessionViewModel::submitSearch,
+                        loadMoreSearch = sessionViewModel::loadMoreSearch,
+                        addSearchBook = sessionViewModel::addSearchBook,
+                        openSearchDetail = sessionViewModel::openSearchDetail,
+                        loadClub = sessionViewModel::loadClub,
+                        updateCreateClubName = sessionViewModel::updateCreateClubName,
+                        updateCreateClubDescription = sessionViewModel::updateCreateClubDescription,
+                        selectCreateClubImage = sessionViewModel::selectCreateClubImage,
+                        removeCreateClubImage = sessionViewModel::removeCreateClubImage,
+                        selectClubSettingsImage = sessionViewModel::selectClubSettingsImage,
+                        removeClubSettingsImage = sessionViewModel::removeClubSettingsImage,
+                        setCreateClubPolicies = sessionViewModel::setCreateClubPolicies,
+                        createClub = sessionViewModel::createClub,
+                        updateInvitationToken = sessionViewModel::updateInvitationToken,
+                        acceptInvitation = sessionViewModel::acceptInvitation,
+                        issueInvitation = sessionViewModel::issueInvitation,
+                        loadInvitations = sessionViewModel::loadInvitations,
+                        revokeInvitation = sessionViewModel::revokeInvitation,
+                        loadSharedClubBook = sessionViewModel::loadSharedClubBook,
+                        createClubReading = sessionViewModel::createClubReading,
+                        withdrawClubReading = { clubId, readingId ->
+                            sessionViewModel.withdrawClubReading(clubId, readingId)
+                        },
+                        changeMembership = sessionViewModel::changeMembership,
+                        removeMembership = sessionViewModel::removeMembership,
+                        updateClubSettings = sessionViewModel::updateClubSettings,
+                        closeOrReopenClub = { clubId, reopen ->
+                            sessionViewModel.closeOrReopenClub(clubId, reopen)
+                        },
+                        leaveClub = { clubId -> sessionViewModel.leaveClub(clubId) },
+                        deleteClub = sessionViewModel::deleteClub,
+                        addClubBook = sessionViewModel::addClubBook,
+                        mutateClubBook = { clubId, clubBookId, mutation ->
+                            sessionViewModel.mutateClubBook(clubId, clubBookId, mutation)
+                        },
+                        deleteClubBook = { clubId, clubBookId ->
+                            sessionViewModel.deleteClubBook(clubId, clubBookId)
+                        },
+                        previewOwnershipTransfer = sessionViewModel::previewOwnershipTransfer,
+                        transferOwnership = { clubId, candidateId ->
+                            sessionViewModel.transferOwnership(clubId, candidateId)
+                        },
                     ),
                 )
             }

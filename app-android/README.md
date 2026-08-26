@@ -21,6 +21,12 @@ From this directory:
 ./gradlew validateDebugScreenshotTest
 ```
 
+With an emulator or physical device connected:
+
+```sh
+./gradlew connectedDebugAndroidTest
+```
+
 The checked-in builds use `https://bookclub-api-staging.vercel.app`. Production is intentionally
 not configured. Debug cleartext is not enabled by default; add a local-only network security setup
 when actively using `http://10.0.2.2:3000`, then keep it out of release.

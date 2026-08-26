@@ -1,0 +1,133 @@
+package com.bookclub.app.app
+
+import com.bookclub.app.core.product.Club
+import com.bookclub.app.core.product.ClubInvitation
+import com.bookclub.app.core.product.ClubSnapshot
+import com.bookclub.app.core.product.IssuedClubInvitation
+import com.bookclub.app.core.product.LibraryEntry
+import com.bookclub.app.core.product.LibraryFilter
+import com.bookclub.app.core.product.OwnershipTransferPreview
+import com.bookclub.app.core.product.SearchBook
+import com.bookclub.app.core.product.SharedClubBookEntry
+
+data class AccountUiState(
+    val message: String? = null,
+    val messageIsError: Boolean = false,
+    val isEditingName: Boolean = false,
+    val draftName: String = "",
+    val isUpdatingProfile: Boolean = false,
+    val profileError: String? = null,
+    val isSendingVerification: Boolean = false,
+    val verificationMessage: String? = null,
+    val isChangingPassword: Boolean = false,
+    val isSendingResetLink: Boolean = false,
+    val resetMessage: String? = null,
+    val resetFailed: Boolean = false,
+    val isConfirmingDelete: Boolean = false,
+    val deletePassword: String = "",
+    val deletePasswordVisible: Boolean = false,
+    val isDeleting: Boolean = false,
+    val deleteError: String? = null,
+    val localImagePath: String? = null,
+    val sessionIsMemoryOnly: Boolean = false,
+)
+
+data class LibraryUiState(
+    val entries: List<LibraryEntry> = emptyList(),
+    val clubs: List<Club> = emptyList(),
+    val isInitialLoad: Boolean = true,
+    val isLoading: Boolean = false,
+    val libraryLoadFailed: Boolean = false,
+    val clubsLoadFailed: Boolean = false,
+    val filter: LibraryFilter = LibraryFilter.Reading,
+    val showsGrid: Boolean = true,
+    val mutatingIds: Set<String> = emptySet(),
+    val operationErrors: Map<String, String> = emptyMap(),
+)
+
+data class SearchUiState(
+    val term: String = "",
+    val submittedTerm: String = "",
+    val results: List<SearchBook> = emptyList(),
+    val page: Int = 1,
+    val hasNextPage: Boolean = false,
+    val isSearching: Boolean = false,
+    val isLoadingMore: Boolean = false,
+    val errorMessage: String? = null,
+    val addingId: String? = null,
+    val addedIds: Set<String> = emptySet(),
+    val addErrorMessage: String? = null,
+    val detailItemId: String? = null,
+)
+
+data class ClubsUiState(
+    val isLoadingList: Boolean = true,
+    val listError: String? = null,
+    val snapshots: Map<String, ClubSnapshot> = emptyMap(),
+    val loadingClubIds: Set<String> = emptySet(),
+    val detailErrors: Map<String, String> = emptyMap(),
+    val createName: String = "",
+    val createDescription: String = "",
+    val createImageReference: String? = null,
+    val createImportPolicy: String = "after_import",
+    val createPointPolicy: String = "not_eligible",
+    val isCreating: Boolean = false,
+    val createError: String? = null,
+    val settingsImageReferences: Map<String, String?> = emptyMap(),
+    val imageErrors: Map<String, String> = emptyMap(),
+    val invitationToken: String = "",
+    val isAcceptingInvitation: Boolean = false,
+    val invitationError: String? = null,
+    val issuedInvitations: Map<String, IssuedClubInvitation> = emptyMap(),
+    val invitationRows: Map<String, List<ClubInvitation>> = emptyMap(),
+    val invitationNotices: Map<String, String> = emptyMap(),
+    val sharedEntries: Map<String, List<SharedClubBookEntry>> = emptyMap(),
+    val sharedLoadingKeys: Set<String> = emptySet(),
+    val sharedErrors: Map<String, String> = emptyMap(),
+    val transferPreviews: Map<String, OwnershipTransferPreview> = emptyMap(),
+    val selectedTransferCandidate: String? = null,
+    val isMutating: Boolean = false,
+    val mutationMessage: String? = null,
+    val mutationFailed: Boolean = false,
+)
+
+sealed interface ProductSheet {
+    data class Page(val userBookId: String) : ProductSheet
+    data object EditName : ProductSheet
+    data object ChangePassword : ProductSheet
+    data object DeleteAccount : ProductSheet
+    data object EnterClub : ProductSheet
+    data object ClubRulesInfo : ProductSheet
+    data class ClubReadingSetup(val clubId: String, val clubBookId: String) : ProductSheet
+    data class ClubSettings(val clubId: String) : ProductSheet
+    data class ClubDelete(val clubId: String) : ProductSheet
+    data class ClubBookPicker(val clubId: String) : ProductSheet
+    data class ClubInvite(val clubId: String) : ProductSheet
+    data class ClubMemberActions(val clubId: String, val membershipId: String) : ProductSheet
+    data class ClubMemberConfirm(
+        val clubId: String,
+        val membershipId: String,
+        val action: String,
+    ) : ProductSheet
+    data class ClubLifecycle(val clubId: String, val action: String) : ProductSheet
+    data class ClubLeave(val clubId: String) : ProductSheet
+    data class ClubBookManagement(
+        val clubId: String,
+        val clubBookId: String,
+        val intent: String,
+    ) : ProductSheet
+    data class ClubReadingWithdrawal(val clubId: String, val readingId: String) : ProductSheet
+    data class InvitationRevoke(val clubId: String, val invitationId: String) : ProductSheet
+    data class TransferConfirmation(val clubId: String, val candidateMembershipId: String) : ProductSheet
+    data class DeleteReading(val userBookId: String, val readingRecordId: String) : ProductSheet
+    data class RemoveBook(val userBookId: String) : ProductSheet
+}
+
+data class ProductUiState(
+    val account: AccountUiState = AccountUiState(),
+    val library: LibraryUiState = LibraryUiState(),
+    val search: SearchUiState = SearchUiState(),
+    val clubs: ClubsUiState = ClubsUiState(),
+    val sheet: ProductSheet? = null,
+    val toast: String? = null,
+)
