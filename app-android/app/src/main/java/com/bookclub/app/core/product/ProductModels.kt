@@ -304,7 +304,12 @@ data class LibraryEntry(
     val isWantToRead: Boolean get() = currentRecord == null
     val isFinished: Boolean get() = status == ReadingStatus.Completed
     val isOpen: Boolean get() = status == null || status in setOf(ReadingStatus.Reading, ReadingStatus.Paused, ReadingStatus.Unknown)
-    val previousReadings: List<ReadingRecord> get() = history.filterNot { it.id == currentRecord?.id }
+    val previousReadings: List<ReadingRecord>
+        get() = history
+            .filterNot { it.id == currentRecord?.id }
+            .sortedByDescending { record ->
+                runCatching { Instant.parse(record.updatedAt) }.getOrNull() ?: Instant.MIN
+            }
     val lastActivity: Instant?
         get() = runCatching { Instant.parse(currentRecord?.updatedAt ?: userBook.updatedAt) }.getOrNull()
 }

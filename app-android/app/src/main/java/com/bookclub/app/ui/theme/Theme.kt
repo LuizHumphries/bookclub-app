@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -283,18 +284,42 @@ object BookclubMotion {
 
 object BookclubLayout {
     const val authHeroFraction = 0.58f
+    const val launchHeroFraction = 0.68f
+    const val authHeroTopCropFraction = 0.16f
+    const val readingRoomAspectRatio = 1402f / 1122f
+    const val authPatternTint = 0.06f
+    const val authPatternFadeInFraction = 0.32f
+    const val authPatternFadeOutFraction = 0.68f
     const val heroFadeStartFraction = 0.34f
     const val heroFadeMiddleFraction = 0.66f
     const val accessibilityStackFontScale = 1.5f
+    const val leaderboardRankAlpha = 0.18f
+    const val leaderboardFirstRankAlpha = 0.24f
     const val fullAlpha = 1f
     const val transparentAlpha = 0f
 }
 
-private val Fraunces = FontFamily(
-    Font(R.font.fraunces_variable, FontWeight.Bold),
-    Font(R.font.fraunces_variable, FontWeight.ExtraBold),
-    Font(R.font.fraunces_variable, FontWeight.Black),
+private fun fraunces(
+    weight: FontWeight,
+    opticalSize: Int,
+    wonk: Float = 0f,
+) = FontFamily(
+    Font(
+        resId = R.font.fraunces_variable,
+        weight = weight,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(weight.weight),
+            FontVariation.opticalSizing(opticalSize.sp),
+            FontVariation.Setting("SOFT", 22f),
+            FontVariation.Setting("WONK", wonk),
+        ),
+    )
 )
+
+private val FrauncesDisplay = fraunces(FontWeight.Black, opticalSize = 48, wonk = 1f)
+private val FrauncesHeadlineLarge = fraunces(FontWeight.ExtraBold, opticalSize = 28)
+private val FrauncesHeadlineMedium = fraunces(FontWeight.Bold, opticalSize = 24)
+private val FrauncesHeadlineSmall = fraunces(FontWeight.Bold, opticalSize = 20)
 private val PlusJakartaSans = FontFamily(
     Font(R.font.plus_jakarta_sans_variable, FontWeight.Normal),
     Font(R.font.plus_jakarta_sans_variable, FontWeight.Medium),
@@ -315,27 +340,27 @@ data class BookclubType(
 
 private val Type = BookclubType(
     displayLarge = TextStyle(
-        fontFamily = Fraunces,
+        fontFamily = FrauncesDisplay,
         fontWeight = FontWeight.Black,
         fontSize = 48.sp,
         lineHeight = 56.sp,
         letterSpacing = (-0.96).sp,
     ),
     headlineLarge = TextStyle(
-        fontFamily = Fraunces,
+        fontFamily = FrauncesHeadlineLarge,
         fontWeight = FontWeight.ExtraBold,
         fontSize = 28.sp,
         lineHeight = 34.sp,
         letterSpacing = (-0.28).sp,
     ),
     headlineMedium = TextStyle(
-        fontFamily = Fraunces,
+        fontFamily = FrauncesHeadlineMedium,
         fontWeight = FontWeight.Bold,
         fontSize = 24.sp,
         lineHeight = 32.sp,
     ),
     headlineSmall = TextStyle(
-        fontFamily = Fraunces,
+        fontFamily = FrauncesHeadlineSmall,
         fontWeight = FontWeight.Bold,
         fontSize = 20.sp,
         lineHeight = 28.sp,

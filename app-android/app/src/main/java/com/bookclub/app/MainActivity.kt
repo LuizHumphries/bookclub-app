@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity() {
                         closeDetail = sessionViewModel::closeDetail,
                         showSheet = sessionViewModel::showSheet,
                         dismissSheet = sessionViewModel::dismissSheet,
+                        dismissInvitationSheet = sessionViewModel::dismissInvitationSheet,
                         clearToast = sessionViewModel::clearToast,
                         dismissFinishCelebration = sessionViewModel::dismissFinishCelebration,
                         loadProduct = sessionViewModel::loadProduct,

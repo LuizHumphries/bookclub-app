@@ -66,6 +66,7 @@ data class ClubsUiState(
     val snapshots: Map<String, ClubSnapshot> = emptyMap(),
     val loadingClubIds: Set<String> = emptySet(),
     val detailErrors: Map<String, String> = emptyMap(),
+    val acceptedMutationRefreshClubIds: Set<String> = emptySet(),
     val createName: String = "",
     val createDescription: String = "",
     val createImageReference: String? = null,
@@ -82,6 +83,8 @@ data class ClubsUiState(
     val settingsImageReferences: Map<String, String?> = emptyMap(),
     val imageErrors: Map<String, String> = emptyMap(),
     val invitationToken: String = "",
+    val invitationIsInbound: Boolean = false,
+    val invitationIntentId: Long = 0L,
     val isAcceptingInvitation: Boolean = false,
     val invitationError: String? = null,
     val issuedInvitations: Map<String, IssuedClubInvitation> = emptyMap(),
@@ -96,6 +99,7 @@ data class ClubsUiState(
     val isMutating: Boolean = false,
     val mutationMessage: String? = null,
     val mutationFailed: Boolean = false,
+    val mutationErrorCode: String? = null,
     val departedClubIds: Set<String> = emptySet(),
 )
 

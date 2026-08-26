@@ -126,7 +126,15 @@ fun SignedInApp(
                 state.product.clubs.bookPickerAddingId != null
         }
         ModalBottomSheet(
-            onDismissRequest = { if (!blocksDismissal) actions.dismissSheet() },
+            onDismissRequest = {
+                if (!blocksDismissal) {
+                    if (sheet == ProductSheet.EnterClub) {
+                        actions.dismissInvitationSheet(state.product.clubs.invitationIntentId)
+                    } else {
+                        actions.dismissSheet()
+                    }
+                }
+            },
         ) {
             when (sheet) {
                 ProductSheet.EditName,
