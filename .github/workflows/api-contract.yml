@@ -16,7 +16,7 @@ jobs:
     runs-on: macos-26
     steps:
       - name: Check out application repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Validate committed contract
         run: ./scripts/contracts/check-bookclub-api.sh
@@ -45,7 +45,7 @@ jobs:
       GIT_TERMINAL_PROMPT: "0"
     steps:
       - name: Check out application repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Fetch backend main at a resolved commit
         id: fetch-backend

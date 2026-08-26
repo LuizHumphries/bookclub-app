@@ -3,8 +3,8 @@ import UIKit
 
 // MARK: - Tokens
 //
-// Mirrors `design-system/foundations.md`. Values are literal on purpose: they are
-// auditable line by line against the CSS. Nothing outside this file may hardcode a
+// `design-system/foundations.md` mirrors these live iOS values. Values are literal on purpose:
+// they are auditable line by line across platforms. Nothing outside this file may hardcode a
 // colour, radius, spacing, shadow, or type size.
 
 extension Color {
@@ -26,13 +26,10 @@ extension Color {
     }
 }
 
-/// `design-system/foundations.md` — Colour. Both columns, hex for hex: that file is
-/// canonical, and a platform that disagrees with it is the defect.
+/// Colour source of truth. `design-system/foundations.md` and Android copy both columns hex for
+/// hex; a mirror that disagrees with this implementation is the defect.
 ///
-/// Only the roles it names are mirrored here. `onTertiary`, `tertiaryContainer`,
-/// `surfaceContainerLow`, `surfaceContainer` and `outline` are the ramp this app needed
-/// and the file does not carry; they are the one place to look when a colour is absent
-/// from foundations.
+/// All roles used by a view are defined here, including the extended surface and tertiary ramps.
 enum BookclubColor {
     // Semantic roles
     static let primary = Color.bookclub(light: 0x2447e0, dark: 0xb3c5ff)   // Electric Cobalt
@@ -87,6 +84,13 @@ enum BookclubColor {
     static let leaderboardRank = onSurfaceVariant.opacity(0.18)
     /// First place is the same kind of atmospheric mark as the leaderboard artwork.
     static let leaderboardFirstRank = primary.opacity(0.24)
+}
+
+/// State emphasis that changes how an existing colour is perceived without inventing a
+/// second palette. An inactive Club tape keeps its content accent, but with enough colour
+/// removed to feel quiet rather than disabled.
+enum BookclubEmphasis {
+    static let clubTapeInactiveSaturation = 0.45
 }
 
 extension LinearGradient {
@@ -161,8 +165,7 @@ struct BookclubAccent: Hashable, Sendable {
 
 /// The five rungs a rating can land on. Warm the whole way up and unmistakably gold at
 /// the top: a five is the loudest thing a reader ever says about a book, and it should
-/// look like it. Not in `foundations.md` — the file has no rating scale — so it lives
-/// here with the accents it is derived from.
+/// look like it. The documentation and Android mirrors copy this ramp from here.
 enum BookclubGrade {
     static let one = Color.bookclub(light: 0x8f6b52, dark: 0xd2ab8d)
     static let two = Color.bookclub(light: 0xa87a2c, dark: 0xe2b76a)
@@ -1394,7 +1397,18 @@ private struct BookclubTapeWidthKey: PreferenceKey {
 /// tape across the top of the page: the club identity repeats with small star marks,
 /// and the strip moves only to keep a live shared reading visible at a glance.
 struct BookclubClubTape: View {
+    enum Activity: Equatable {
+        case reading
+        case inactive
+
+        var animates: Bool { self == .reading }
+        var saturation: Double {
+            self == .reading ? 1 : BookclubEmphasis.clubTapeInactiveSaturation
+        }
+    }
+
     let clubName: String
+    let activity: Activity
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var offset: CGFloat = 0
@@ -1404,6 +1418,10 @@ struct BookclubClubTape: View {
         BookclubAccent.forKey(clubName)
     }
 
+    private var shouldAnimate: Bool {
+        activity.animates && !reduceMotion
+    }
+
     var body: some View {
         GeometryReader { _ in
             HStack(spacing: 0) {
@@ -1411,31 +1429,22 @@ struct BookclubClubTape: View {
                     tapeSegment
                 }
             }
-            .offset(x: reduceMotion ? 0 : offset)
+            .offset(x: shouldAnimate ? offset : 0)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .clipped()
             .background(accent.fill)
+            .saturation(activity.saturation)
             .clipShape(Capsule())
             .onPreferenceChange(BookclubTapeWidthKey.self) { width in
                 guard width > 0, abs(width - segmentWidth) > 0.5 else { return }
                 segmentWidth = width
-                offset = 0
-
-                guard !reduceMotion else { return }
-                withAnimation(BookclubMotion.tape) {
-                    offset = -width
-                }
+                updateMotion(for: width)
             }
-            .onChange(of: reduceMotion) { _, isReduced in
-                guard segmentWidth > 0 else { return }
-                if isReduced {
-                    withAnimation(nil) { offset = 0 }
-                } else {
-                    offset = 0
-                    withAnimation(BookclubMotion.tape) {
-                        offset = -segmentWidth
-                    }
-                }
+            .onChange(of: reduceMotion) { _, _ in
+                updateMotion(for: segmentWidth)
+            }
+            .onChange(of: activity) { _, _ in
+                updateMotion(for: segmentWidth)
             }
         }
         .frame(height: BookclubSpace.controlHeightSm)
@@ -1443,27 +1452,37 @@ struct BookclubClubTape: View {
     }
 
     private var tapeSegment: some View {
-        HStack(spacing: BookclubSpace.stackMd) {
+        HStack(spacing: BookclubSpace.stackSm) {
             ForEach(0..<3, id: \.self) { _ in
-                HStack(spacing: BookclubSpace.stackSm) {
-                    Text(clubName)
-                        .bookclubText(.labelBold)
-                        .foregroundStyle(accent.ink)
-                        .lineLimit(1)
+                Image(systemName: "star.fill")
+                    .bookclubIcon(BookclubIcon.xs)
+                    .foregroundStyle(accent.ink)
+                    .accessibilityHidden(true)
 
-                    Image(systemName: "star.fill")
-                        .bookclubIcon(BookclubIcon.xs)
-                        .foregroundStyle(accent.ink)
-                        .accessibilityHidden(true)
-                }
+                Text(clubName)
+                    .bookclubText(.labelBold)
+                    .foregroundStyle(accent.ink)
+                    .lineLimit(1)
             }
         }
-        .padding(.horizontal, BookclubSpace.stackMd)
+        // The trailing space becomes the next segment's star-to-text rhythm. Keeping it
+        // equal to the stack spacing makes every star-name-star interval identical,
+        // including the invisible animation seam.
+        .padding(.trailing, BookclubSpace.stackSm)
         .fixedSize(horizontal: true, vertical: false)
         .background {
             GeometryReader { proxy in
                 Color.clear.preference(key: BookclubTapeWidthKey.self, value: proxy.size.width)
             }
+        }
+    }
+
+    private func updateMotion(for width: CGFloat) {
+        guard width > 0 else { return }
+        withAnimation(nil) { offset = 0 }
+        guard shouldAnimate else { return }
+        withAnimation(BookclubMotion.tape) {
+            offset = -width
         }
     }
 }

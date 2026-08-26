@@ -1,0 +1,238 @@
+package com.bookclub.app.core.network
+
+import com.bookclub.app.core.security.CredentialKey
+import com.bookclub.app.core.security.CredentialStore
+import java.io.IOException
+import kotlin.coroutines.resume
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.HttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+
+@Serializable
+data class ApiErrorEnvelope(
+    val code: String,
+    val message: String,
+)
+
+data class ApiErrorCode(
+    val rawValue: String,
+    val isKnown: Boolean = rawValue in KnownValues,
+) {
+    companion object {
+        private val KnownValues = setOf(
+            "BAD_GATEWAY",
+            "BAD_REQUEST",
+            "CLUB_BOOK_IN_USE",
+            "CLUB_BOOK_LIMIT_REACHED",
+            "CLUB_BOOK_NOT_AVAILABLE",
+            "CLUB_BOOK_NOT_FOUND",
+            "CLUB_CAPACITY_REACHED",
+            "CLUB_CLOSED",
+            "CLUB_NOT_CLOSED",
+            "CLUB_OWNERSHIP_TRANSFER_REQUIRED",
+            "CLUB_READING_ALREADY_EXISTS",
+            "CLUB_READING_NOT_ACTIVE",
+            "CLUB_READING_NOT_FOUND",
+            "DATABASE_BAD_CONNECTION",
+            "EMAIL_ALREADY_VERIFIED",
+            "FORBIDDEN",
+            "IDEMPOTENCY_KEY_REUSED",
+            "INTERNAL_SERVER_ERROR",
+            "INVALID_BODY",
+            "INVALID_EMAIL_OR_PASSWORD",
+            "INVALID_PASSWORD",
+            "INVALID_PARAMS",
+            "INVALID_QUERY",
+            "INVALID_READING_RECORD_TRANSITION",
+            "INVALID_TOKEN",
+            "INVITATION_ALREADY_ACCEPTED",
+            "INVITATION_EXPIRED",
+            "INVITATION_NOT_FOUND",
+            "INVITATION_REVOKED",
+            "MEMBERSHIP_ALREADY_EXISTS",
+            "MEMBERSHIP_NOT_ACTIVE",
+            "MEMBERSHIP_NOT_BLOCKED",
+            "MEMBERSHIP_NOT_FOUND",
+            "MEMBERSHIP_ROLE_CONFLICT",
+            "NOT_FOUND",
+            "OWNERSHIP_TRANSFER_REQUIRED",
+            "PAGE_COUNT_EXCEEDED",
+            "PASSWORD_TOO_LONG",
+            "PASSWORD_TOO_SHORT",
+            "READING_RECORD_CONNECTED",
+            "TOKEN_EXPIRED",
+            "UNAUTHORIZED",
+            "UNPROCESSABLE_ENTITY",
+            "USER_BOOK_CONNECTED",
+            "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL",
+            "USER_CLUB_LIMIT_REACHED",
+        )
+    }
+}
+
+sealed interface ApiFailure {
+    data class Transport(val cause: IOException) : ApiFailure
+    data class InvalidRequest(val reason: String) : ApiFailure
+    data class UnexpectedStatus(
+        val status: Int,
+        val code: ApiErrorCode?,
+        val serverMessage: String?,
+    ) : ApiFailure
+
+    data class UnexpectedBody(val operationId: String, val status: Int) : ApiFailure
+}
+
+sealed interface ApiResult {
+    data class Success(
+        val operation: OperationId,
+        val status: Int,
+        val body: String,
+        val headers: Map<String, List<String>>,
+    ) : ApiResult
+
+    data class Failure(val failure: ApiFailure) : ApiResult
+}
+
+class ApiClient(
+    private val baseUrl: HttpUrl,
+    private val httpClient: OkHttpClient,
+    private val credentials: CredentialStore,
+    val json: Json = Json {
+        // Swift Decodable ignores response fields it does not model. Android must do the
+        // same so an additive server response cannot sign a reader out on one platform.
+        ignoreUnknownKeys = true
+        explicitNulls = false
+    },
+) {
+    suspend fun execute(
+        operation: OperationId,
+        pathParameters: Map<String, String> = emptyMap(),
+        queryParameters: List<Pair<String, String>> = emptyList(),
+        jsonBody: String? = null,
+        authenticated: Boolean = true,
+    ): ApiResult {
+        val request = try {
+            buildRequest(operation, pathParameters, queryParameters, jsonBody, authenticated)
+        } catch (error: IllegalArgumentException) {
+            return ApiResult.Failure(ApiFailure.InvalidRequest(error.message ?: "invalid request"))
+        }
+
+        return when (val network = httpClient.newCall(request).await()) {
+            is NetworkResult.Failure -> ApiResult.Failure(ApiFailure.Transport(network.error))
+            is NetworkResult.Value -> consume(operation, network.response)
+        }
+    }
+
+    private fun buildRequest(
+        operation: OperationId,
+        pathParameters: Map<String, String>,
+        queryParameters: List<Pair<String, String>>,
+        jsonBody: String?,
+        authenticated: Boolean,
+    ): Request {
+        val expectedParameters = Placeholder.findAll(operation.pathTemplate)
+            .map { match -> match.groupValues[1] }
+            .toSet()
+        require(pathParameters.keys == expectedParameters) {
+            "${operation.wireName} requires path parameters $expectedParameters"
+        }
+
+        val urlBuilder = baseUrl.newBuilder()
+        operation.pathTemplate.trim('/').split('/').forEach { segment ->
+            val placeholder = WholePlaceholder.matchEntire(segment)?.groupValues?.get(1)
+            urlBuilder.addPathSegment(placeholder?.let(pathParameters::getValue) ?: segment)
+        }
+        queryParameters.forEach { (name, value) -> urlBuilder.addQueryParameter(name, value) }
+
+        val requestBuilder = Request.Builder()
+            .url(urlBuilder.build())
+            .header("Accept", JsonMediaType.toString())
+
+        if (authenticated) {
+            credentials.read(CredentialKey.SessionToken)?.takeIf(String::isNotBlank)?.let { token ->
+                requestBuilder.header("Authorization", "Bearer $token")
+            }
+        }
+
+        val body = jsonBody?.toRequestBody(JsonMediaType)
+        val emptyBody = ByteArray(0).toRequestBody(null)
+        when (operation.method) {
+            HttpMethod.GET -> requestBuilder.get()
+            HttpMethod.POST -> requestBuilder.post(body ?: emptyBody)
+            HttpMethod.PATCH -> requestBuilder.patch(body ?: emptyBody)
+            HttpMethod.DELETE -> if (body == null) requestBuilder.delete() else requestBuilder.delete(body)
+        }
+
+        return requestBuilder.build()
+    }
+
+    private fun consume(operation: OperationId, response: Response): ApiResult = response.use {
+        // OkHttp header lookup is case-insensitive. Capture rotation headers on every response,
+        // before feature code has a chance to decode or discard the body.
+        response.header("set-auth-token")
+            ?.takeIf(String::isNotBlank)
+            ?.let { token -> credentials.write(CredentialKey.SessionToken, token) }
+
+        val bytes = response.body.bytes()
+        val body = bytes.toString(Charsets.UTF_8)
+        if (response.code !in operation.successStatuses) {
+            val envelope = runCatching { json.decodeFromString<ApiErrorEnvelope>(body) }.getOrNull()
+            return ApiResult.Failure(
+                ApiFailure.UnexpectedStatus(
+                    status = response.code,
+                    code = envelope?.code?.let(::ApiErrorCode),
+                    serverMessage = envelope?.message,
+                )
+            )
+        }
+
+        if (operation.expectsEmptyBody && bytes.isNotEmpty()) {
+            return ApiResult.Failure(ApiFailure.UnexpectedBody(operation.wireName, response.code))
+        }
+
+        ApiResult.Success(
+            operation = operation,
+            status = response.code,
+            body = body,
+            headers = response.headers.toMultimap(),
+        )
+    }
+
+    private sealed interface NetworkResult {
+        data class Value(val response: Response) : NetworkResult
+        data class Failure(val error: IOException) : NetworkResult
+    }
+
+    private suspend fun Call.await(): NetworkResult = suspendCancellableCoroutine { continuation ->
+        continuation.invokeOnCancellation { cancel() }
+        enqueue(
+            object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    if (continuation.isActive) continuation.resume(NetworkResult.Failure(e))
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    if (continuation.isActive) {
+                        continuation.resume(NetworkResult.Value(response))
+                    } else {
+                        response.close()
+                    }
+                }
+            }
+        )
+    }
+
+    private companion object {
+        val JsonMediaType = "application/json".toMediaType()
+        val Placeholder = Regex("\\{([^}]+)}")
+        val WholePlaceholder = Regex("^\\{([^}]+)}$")
+    }
+}

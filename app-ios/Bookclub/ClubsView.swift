@@ -591,6 +591,25 @@ struct ClubSnapshot: Sendable {
         let activeReaderCount = book.map { book in
             max(1, latestOpenReadingByMember.values.filter { $0.clubBookId == book.id }.count)
         } ?? 1
+        let viewerReadingBookIDs: Set<String>
+        if let viewerMembershipID = club.viewerMembership?.id {
+            viewerReadingBookIDs = Set(readings.lazy.compactMap { reading -> String? in
+                guard reading.clubMembershipId == viewerMembershipID,
+                      reading.outcome != "withdrawn" else {
+                    return nil
+                }
+                return reading.clubBookId
+            })
+        } else {
+            viewerReadingBookIDs = []
+        }
+        let bookConnections = books.map { clubBook in
+            ClubBookConnection(
+                bookID: clubBook.book.id,
+                externalID: clubBook.book.externalId,
+                hasViewerReading: viewerReadingBookIDs.contains(clubBook.id)
+            )
+        }
 
         return ClubSummary(
             apiClub: club,
@@ -603,7 +622,8 @@ struct ClubSnapshot: Sendable {
                     readerCount: activeReaderCount
                 )
             },
-            bookCount: books.count
+            bookCount: books.count,
+            bookConnections: bookConnections
         )
     }
 }

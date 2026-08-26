@@ -45,6 +45,12 @@ Use these sources in descending order when they disagree:
    directory records implemented architecture and accepted decisions.
 5. This document explains client consequences and bootstrap sequencing.
 
+For client product behavior, the current views under `app-ios/Bookclub/` are authoritative.
+`docs/product/`, `fixtures/product/`, `design-system/`, and Android mirror that implementation.
+When one of those artifacts differs from current iOS behavior, bring the artifact into parity;
+do not change iOS merely to satisfy stale documentation. OpenAPI remains authoritative for what
+the clients may send and receive.
+
 The backend repository is
 [`LuizHumphries/bookclub-api`](https://github.com/LuizHumphries/bookclub-api).
 When the API contract changes, synchronize the OpenAPI snapshot first, inspect
@@ -113,10 +119,12 @@ Before changing product behavior, API integration, authentication, persistence,
 or navigation, read `CONTEXT.md` and the relevant platform's `AGENTS.md`.
 
 The versioned OpenAPI file in `contracts/` is the transport source of truth.
-For user-visible behavior changes, assess every implemented application.
-Keep platform build and test commands inside their respective app directories.
-Never commit credentials, bearer tokens, invitation tokens, or authentication
-link tokens.
+The current iOS implementation in `app-ios/Bookclub/` is the product source of
+truth for visible behavior, layout, copy, navigation, and state. Documentation
+and Android mirror iOS. Keep platform build and test commands inside their
+respective app directories. Never commit credentials, bearer tokens,
+invitation tokens, authentication-link tokens, FCM registration tokens, or
+Firebase service-account material.
 ```
 
 Add platform-specific commands and conventions to each nested `AGENTS.md` after
@@ -644,19 +652,23 @@ operational secrets and both stores can exercise the same supported MVP.
 Record these in `docs/decisions/` as they are made:
 
 - final application repository and product naming;
-- iOS bundle ID, Android application ID, minimum OS versions, and signing owners;
 - production API origin;
 - verified HTTPS domain and exact universal/app-link association;
-- generated versus handwritten OpenAPI clients per platform;
 - local cache scope and whether pending connectivity retries survive restarts;
-- navigation, design system, accessibility, and localization baselines;
 - analytics/crash provider and its token-redaction policy;
-- CI runners, release lanes, and store ownership.
+- signing owners, release lanes, and store ownership.
 
-Push notifications, public Club discovery, numerical Club points, shared reading
-rounds, common deadlines, chat, a paid plan, and automatic cross-device offline
-sync are not implemented backend capabilities. Treat them as future product
-work, not placeholders in the first clients.
+The implemented native baseline is recorded in `docs/decisions/2026-08-25-android-foundation.md`:
+`com.bookclub.app`, Android API 26 minimum, Compose, a handwritten operation-ID-traceable
+transport boundary, Android Keystore-protected credentials, Firebase Cloud Messaging, and
+GitHub Actions. Inngest remains server-side and delivers through FCM; mobile clients never carry
+an Inngest event key.
+
+Public Club discovery, numerical Club points, shared reading rounds, common deadlines, chat, a
+paid plan, and automatic cross-device offline sync are not implemented backend capabilities.
+Push delivery is scaffolded in Android, but device registration is not active until the OpenAPI
+contract publishes registration operations. Treat the remaining items as future product work,
+not placeholders in the first clients.
 
 ## First Codex task
 

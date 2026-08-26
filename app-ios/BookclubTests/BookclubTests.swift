@@ -103,6 +103,58 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(snapshot.clubBookPolicy?.availableClubBooks, 3)
     }
 
+    func testClubSummaryPublishesEveryViewerBookConnectionNotOnlyHomeFocus() {
+        let viewer = makeTestMembership(role: "member")
+        let current = makeTestClubBook(id: contractFixtureUUID(20), state: "available")
+        let paused = makeTestClubBook(id: contractFixtureUUID(21), state: "available")
+        let resolved = makeTestClubBook(id: contractFixtureUUID(22), state: "archived")
+        let withdrawn = makeTestClubBook(id: contractFixtureUUID(23), state: "archived")
+        let snapshot = ClubSnapshot(
+            club: makeTestClub(viewerMembership: viewer),
+            memberships: [viewer],
+            membershipPolicy: nil,
+            books: [current, paused, resolved, withdrawn],
+            readings: [
+                makeClubReading(
+                    id: contractFixtureUUID(30),
+                    membershipID: viewer.id,
+                    bookID: current.id,
+                    outcome: nil
+                ),
+                // The Club wire cannot expose a private ReadingRecord's paused status, so
+                // this remains an open ClubReading even though it is no longer Home focus.
+                makeClubReading(
+                    id: contractFixtureUUID(31),
+                    membershipID: viewer.id,
+                    bookID: paused.id,
+                    outcome: nil
+                ),
+                makeClubReading(
+                    id: contractFixtureUUID(32),
+                    membershipID: viewer.id,
+                    bookID: resolved.id,
+                    outcome: "read"
+                ),
+                makeClubReading(
+                    id: contractFixtureUUID(33),
+                    membershipID: viewer.id,
+                    bookID: withdrawn.id,
+                    outcome: "withdrawn"
+                )
+            ]
+        )
+
+        let connections = Dictionary(
+            uniqueKeysWithValues: snapshot.summary.bookConnections.map {
+                ($0.bookID, $0.hasViewerReading)
+            }
+        )
+        XCTAssertEqual(connections[current.book.id], true)
+        XCTAssertEqual(connections[paused.book.id], true)
+        XCTAssertEqual(connections[resolved.book.id], true)
+        XCTAssertEqual(connections[withdrawn.book.id], false)
+    }
+
     func testClubBookManagementCapabilityRequiresMatchingActiveOwnerOrAdminAndOpenClub() {
         let available = makeTestClubBook(state: "available")
         let owner = makeTestMembership(role: "owner")
@@ -1449,6 +1501,81 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(store.preferredLibraryFilter, .reading)
     }
 
+    func testBookScreenClubConnectionIncludesPausedBookOutsideHomeFocus() {
+        let focus = makeLibraryEntry(id: "focus", status: .reading)
+        let paused = makeLibraryEntry(id: "paused", status: .paused)
+        let club = ClubSummary(
+            id: "club-reading",
+            name: "Thursday readers",
+            memberCount: 4,
+            isOwner: false,
+            reading: ClubReading(
+                book: BookSummary(focus.book),
+                targetPage: 100,
+                readerPage: 12
+            ),
+            bookConnections: [
+                ClubBookConnection(
+                    bookID: focus.book.id,
+                    externalID: focus.book.externalId,
+                    hasViewerReading: true
+                ),
+                ClubBookConnection(
+                    bookID: paused.book.id,
+                    externalID: paused.book.externalId,
+                    hasViewerReading: true
+                )
+            ]
+        )
+        let store = LibraryStore(books: [focus, paused], clubs: [club])
+
+        XCTAssertEqual(store.connectedClub(for: paused)?.id, club.id)
+    }
+
+    func testBookScreenClubConnectionIncludesClubOriginWantToReadByProviderIdentity() {
+        let clubBook = ClubBookConnection(
+            bookID: "catalogue-club",
+            externalID: "provider-shared",
+            hasViewerReading: false
+        )
+        let club = ClubSummary(
+            id: "club-want",
+            name: "Thursday readers",
+            memberCount: 4,
+            isOwner: false,
+            reading: nil,
+            bookConnections: [clubBook]
+        )
+        let clubOrigin = makeLibraryEntry(
+            id: "club-origin",
+            status: nil,
+            externalID: "provider-shared",
+            bookID: "catalogue-personal",
+            origin: "club"
+        )
+        let personalOrigin = makeLibraryEntry(
+            id: "personal-origin",
+            status: nil,
+            externalID: "provider-shared",
+            bookID: "catalogue-personal",
+            origin: "personal"
+        )
+        let store = LibraryStore(clubs: [club])
+
+        XCTAssertEqual(store.connectedClub(for: clubOrigin)?.id, club.id)
+        XCTAssertNil(store.connectedClub(for: personalOrigin))
+    }
+
+    func testClubTapeMotionAndEmphasisFollowReadingState() {
+        XCTAssertTrue(BookclubClubTape.Activity.reading.animates)
+        XCTAssertEqual(BookclubClubTape.Activity.reading.saturation, 1)
+        XCTAssertFalse(BookclubClubTape.Activity.inactive.animates)
+        XCTAssertEqual(
+            BookclubClubTape.Activity.inactive.saturation,
+            BookclubEmphasis.clubTapeInactiveSaturation
+        )
+    }
+
     func testAcceptedClubRemainsVisibleAndRoutesWhenUnrelatedReloadsFail() async throws {
         let tokenStore = InMemoryTokenStore()
         try tokenStore.save("session-token-accepted-club")
@@ -2381,7 +2508,8 @@ final class BookclubTests: XCTestCase {
         id: String,
         status: ReadingStatus?,
         externalID: String? = nil,
-        bookID: String? = nil
+        bookID: String? = nil,
+        origin: String = "personal"
     ) -> LibraryBook {
         let book = APIBook(
             id: bookID ?? "book-\(id)", source: "google_books", externalId: externalID ?? id,
@@ -2400,7 +2528,7 @@ final class BookclubTests: XCTestCase {
         }
         return LibraryBook(
             userBook: APIUserBook(
-                id: id, origin: "personal", rating: nil, notes: [],
+                id: id, origin: origin, rating: nil, notes: [],
                 createdAt: "2026-08-01T00:00:00Z", updatedAt: "2026-08-01T00:00:00Z", book: book
             ),
             record: record

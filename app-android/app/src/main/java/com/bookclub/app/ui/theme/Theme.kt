@@ -1,0 +1,436 @@
+package com.bookclub.app.ui.theme
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.bookclub.app.R
+
+@Immutable
+data class BookclubPalette(
+    val primary: Color,
+    val onPrimary: Color,
+    val primaryContainer: Color,
+    val primaryFixed: Color,
+    val onPrimaryFixedVariant: Color,
+    val secondary: Color,
+    val secondaryContainer: Color,
+    val tertiary: Color,
+    val onTertiary: Color,
+    val tertiaryContainer: Color,
+    val error: Color,
+    val errorContainer: Color,
+    val onErrorContainer: Color,
+    val surface: Color,
+    val surfaceContainerLowest: Color,
+    val surfaceContainerLow: Color,
+    val surfaceContainer: Color,
+    val surfaceContainerHigh: Color,
+    val onSurface: Color,
+    val onSurfaceVariant: Color,
+    val outline: Color,
+    val outlineVariant: Color,
+    val gradientStart: Color,
+    val gradientEnd: Color,
+    val onGradient: Color,
+)
+
+private val LightPalette = BookclubPalette(
+    primary = Color(0xFF2447E0),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFF3F63FF),
+    primaryFixed = Color(0xFFDDE1FF),
+    onPrimaryFixedVariant = Color(0xFF0A2BB3),
+    secondary = Color(0xFFA53B22),
+    secondaryContainer = Color(0xFFFE7D5E),
+    tertiary = Color(0xFF00685C),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFF008375),
+    error = Color(0xFFBA1A1A),
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002),
+    surface = Color(0xFFF8F9FA),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF3F4F5),
+    surfaceContainer = Color(0xFFEDEEEF),
+    surfaceContainerHigh = Color(0xFFE1E3E4),
+    onSurface = Color(0xFF191C1D),
+    onSurfaceVariant = Color(0xFF414755),
+    outline = Color(0xFF757A8A),
+    outlineVariant = Color(0xFFC6CAD8),
+    gradientStart = Color(0xFF2447E0),
+    gradientEnd = Color(0xFFFE7D5E),
+    onGradient = Color(0xFFFFFFFF),
+)
+
+private val DarkPalette = BookclubPalette(
+    primary = Color(0xFFB3C5FF),
+    onPrimary = Color(0xFF00256E),
+    primaryContainer = Color(0xFF0D3392),
+    primaryFixed = Color(0xFF28324A),
+    onPrimaryFixedVariant = Color(0xFFC8D3FF),
+    secondary = Color(0xFFFFB59F),
+    secondaryContainer = Color(0xFF7A2C14),
+    tertiary = Color(0xFF62FAE3),
+    onTertiary = Color(0xFF003731),
+    tertiaryContainer = Color(0xFF008375),
+    error = Color(0xFFFFB4AB),
+    errorContainer = Color(0xFF5C0F0C),
+    onErrorContainer = Color(0xFFFFDAD6),
+    surface = Color(0xFF121416),
+    surfaceContainerLowest = Color(0xFF1C1F21),
+    surfaceContainerLow = Color(0xFF17191B),
+    surfaceContainer = Color(0xFF212426),
+    surfaceContainerHigh = Color(0xFF2B2F31),
+    onSurface = Color(0xFFE3E2E6),
+    onSurfaceVariant = Color(0xFFC3C7CF),
+    outline = Color(0xFF8D91A0),
+    outlineVariant = Color(0xFF43474E),
+    gradientStart = Color(0xFF2447E0),
+    gradientEnd = Color(0xFFFE7D5E),
+    onGradient = Color(0xFFFFFFFF),
+)
+
+private val LightScheme = lightColorScheme(
+    primary = LightPalette.primary,
+    onPrimary = LightPalette.onPrimary,
+    primaryContainer = LightPalette.primaryContainer,
+    secondary = LightPalette.secondary,
+    secondaryContainer = LightPalette.secondaryContainer,
+    tertiary = LightPalette.tertiary,
+    onTertiary = LightPalette.onTertiary,
+    tertiaryContainer = LightPalette.tertiaryContainer,
+    error = LightPalette.error,
+    errorContainer = LightPalette.errorContainer,
+    onErrorContainer = LightPalette.onErrorContainer,
+    surface = LightPalette.surface,
+    onSurface = LightPalette.onSurface,
+    surfaceVariant = LightPalette.surfaceContainerLow,
+    onSurfaceVariant = LightPalette.onSurfaceVariant,
+    outline = LightPalette.outline,
+    outlineVariant = LightPalette.outlineVariant,
+)
+
+private val DarkScheme = darkColorScheme(
+    primary = DarkPalette.primary,
+    onPrimary = DarkPalette.onPrimary,
+    primaryContainer = DarkPalette.primaryContainer,
+    secondary = DarkPalette.secondary,
+    secondaryContainer = DarkPalette.secondaryContainer,
+    tertiary = DarkPalette.tertiary,
+    onTertiary = DarkPalette.onTertiary,
+    tertiaryContainer = DarkPalette.tertiaryContainer,
+    error = DarkPalette.error,
+    errorContainer = DarkPalette.errorContainer,
+    onErrorContainer = DarkPalette.onErrorContainer,
+    surface = DarkPalette.surface,
+    onSurface = DarkPalette.onSurface,
+    surfaceVariant = DarkPalette.surfaceContainerLow,
+    onSurfaceVariant = DarkPalette.onSurfaceVariant,
+    outline = DarkPalette.outline,
+    outlineVariant = DarkPalette.outlineVariant,
+)
+
+@Immutable
+data class BookclubAccent(val fill: Color, val ink: Color)
+
+@Immutable
+data class BookclubAccents(
+    val cobalt: BookclubAccent,
+    val sunset: BookclubAccent,
+    val amber: BookclubAccent,
+    val clay: BookclubAccent,
+    val lagoon: BookclubAccent,
+    val moss: BookclubAccent,
+) {
+    val all: List<BookclubAccent> get() = listOf(cobalt, sunset, amber, clay, lagoon, moss)
+
+    fun forKey(key: String): BookclubAccent {
+        var hash = 5381UL
+        key.lowercase().forEach { character -> hash = hash * 33UL + character.code.toULong() }
+        return all[(hash % all.size.toULong()).toInt()]
+    }
+}
+
+private val LightAccents = BookclubAccents(
+    cobalt = BookclubAccent(Color(0xFFDDE3FF), Color(0xFF1636B8)),
+    sunset = BookclubAccent(Color(0xFFFFDCD0), Color(0xFF9C3418)),
+    amber = BookclubAccent(Color(0xFFFFE5B3), Color(0xFF744C00)),
+    clay = BookclubAccent(Color(0xFFFFD9DE), Color(0xFF9D2F48)),
+    lagoon = BookclubAccent(Color(0xFFC9E7F5), Color(0xFF0D4F6C)),
+    moss = BookclubAccent(Color(0xFFDCECC4), Color(0xFF3E5A1E)),
+)
+
+private val DarkAccents = BookclubAccents(
+    cobalt = BookclubAccent(Color(0xFF1D2C62), Color(0xFFC7D3FF)),
+    sunset = BookclubAccent(Color(0xFF5B2416), Color(0xFFFFCBB8)),
+    amber = BookclubAccent(Color(0xFF4D3200), Color(0xFFFFD591)),
+    clay = BookclubAccent(Color(0xFF5C1F2C), Color(0xFFFFC9D1)),
+    lagoon = BookclubAccent(Color(0xFF0D3C51), Color(0xFFB6DFF2)),
+    moss = BookclubAccent(Color(0xFF2C3D16), Color(0xFFCFE3B3)),
+)
+
+@Immutable
+data class BookclubGradePalette(
+    val one: Color,
+    val two: Color,
+    val three: Color,
+    val four: Color,
+    val goldDeep: Color,
+    val goldLight: Color,
+)
+
+private val LightGrades = BookclubGradePalette(
+    one = Color(0xFF8F6B52),
+    two = Color(0xFFA87A2C),
+    three = Color(0xFFBB8A12),
+    four = Color(0xFFC99404),
+    goldDeep = Color(0xFFC98F00),
+    goldLight = Color(0xFFF3C53F),
+)
+
+private val DarkGrades = BookclubGradePalette(
+    one = Color(0xFFD2AB8D),
+    two = Color(0xFFE2B76A),
+    three = Color(0xFFF0C64A),
+    four = Color(0xFFF8D045),
+    goldDeep = Color(0xFFF5C020),
+    goldLight = Color(0xFFFFE392),
+)
+
+object BookclubSpace {
+    val zero = 0.dp
+    val micro = 4.dp
+    val s1 = 8.dp
+    val stackXs = 10.dp
+    val s2 = 16.dp
+    val containerMargin = 20.dp
+    val s3 = 24.dp
+    val s4 = 32.dp
+    val s5 = 40.dp
+    val s6 = 48.dp
+    val stackSm = 12.dp
+    val gutter = 16.dp
+    val stackMd = 24.dp
+    val stackLg = 40.dp
+    val cardPadding = 16.dp
+    val cardPaddingLg = 24.dp
+    val clubArtworkWidth = 180.dp
+    val floatingActionCompact = 50.dp
+    val floatingAction = 56.dp
+    val floatingActionProminent = 64.dp
+    val controlHeight = 56.dp
+    val controlHeightSm = 40.dp
+    val chipHeight = 36.dp
+    val badgeHeight = 28.dp
+    val minimumTouchTarget = 48.dp
+    val actionMenuWidth = 208.dp
+    val tabBarHeight = 76.dp
+    val tabIndicatorWidth = 56.dp
+    val tabIndicatorHeight = 36.dp
+    val heroMinimumHeight = 340.dp
+    val heroMaximumHeight = 520.dp
+    val emptyArtwork = 48.dp
+    val emptyIcon = 22.dp
+}
+
+object BookclubRadius {
+    val small = 8.dp
+    val card = 24.dp
+    val input = 32.dp
+    val floatingAction = 20.dp
+    val cover = 4.dp
+    val pill = 999.dp
+    val ghostBorder = 2.dp
+    val hairline = 1.dp
+    val avatarRing = 2.dp
+}
+
+object BookclubIconSize {
+    val extraSmall = 12.dp
+    val small = 14.dp
+    val medium = 18.dp
+    val large = 20.dp
+    val extraLarge = 24.dp
+    val floatingAction = 30.dp
+    val tab = 22.dp
+    val search = 17.dp
+}
+
+object BookclubMotion {
+    const val fastMillis = 120
+    const val baseMillis = 200
+    const val slowMillis = 360
+    const val burstMillis = 600
+    const val tapeMillis = 18_000
+    const val authBackdropMillis = 48_000
+    const val pressScale = 0.98f
+    const val clubTapeInactiveSaturation = 0.45f
+}
+
+object BookclubLayout {
+    const val authHeroFraction = 0.58f
+    const val heroFadeStartFraction = 0.34f
+    const val heroFadeMiddleFraction = 0.66f
+    const val accessibilityStackFontScale = 1.5f
+    const val fullAlpha = 1f
+    const val transparentAlpha = 0f
+}
+
+private val Fraunces = FontFamily(
+    Font(R.font.fraunces_variable, FontWeight.Bold),
+    Font(R.font.fraunces_variable, FontWeight.ExtraBold),
+    Font(R.font.fraunces_variable, FontWeight.Black),
+)
+private val PlusJakartaSans = FontFamily(
+    Font(R.font.plus_jakarta_sans_variable, FontWeight.Normal),
+    Font(R.font.plus_jakarta_sans_variable, FontWeight.Medium),
+    Font(R.font.plus_jakarta_sans_variable, FontWeight.Bold),
+)
+
+@Immutable
+data class BookclubType(
+    val displayLarge: TextStyle,
+    val headlineLarge: TextStyle,
+    val headlineMedium: TextStyle,
+    val headlineSmall: TextStyle,
+    val bodyLarge: TextStyle,
+    val bodyMedium: TextStyle,
+    val labelBold: TextStyle,
+    val labelSmall: TextStyle,
+)
+
+private val Type = BookclubType(
+    displayLarge = TextStyle(
+        fontFamily = Fraunces,
+        fontWeight = FontWeight.Black,
+        fontSize = 48.sp,
+        lineHeight = 56.sp,
+        letterSpacing = (-0.96).sp,
+    ),
+    headlineLarge = TextStyle(
+        fontFamily = Fraunces,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 28.sp,
+        lineHeight = 34.sp,
+        letterSpacing = (-0.28).sp,
+    ),
+    headlineMedium = TextStyle(
+        fontFamily = Fraunces,
+        fontWeight = FontWeight.Bold,
+        fontSize = 24.sp,
+        lineHeight = 32.sp,
+    ),
+    headlineSmall = TextStyle(
+        fontFamily = Fraunces,
+        fontWeight = FontWeight.Bold,
+        fontSize = 20.sp,
+        lineHeight = 28.sp,
+    ),
+    bodyLarge = TextStyle(
+        fontFamily = PlusJakartaSans,
+        fontWeight = FontWeight.Normal,
+        fontSize = 18.sp,
+        lineHeight = 28.sp,
+    ),
+    bodyMedium = TextStyle(
+        fontFamily = PlusJakartaSans,
+        fontWeight = FontWeight.Normal,
+        fontSize = 16.sp,
+        lineHeight = 24.sp,
+    ),
+    labelBold = TextStyle(
+        fontFamily = PlusJakartaSans,
+        fontWeight = FontWeight.Bold,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+    ),
+    labelSmall = TextStyle(
+        fontFamily = PlusJakartaSans,
+        fontWeight = FontWeight.Medium,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+    ),
+)
+
+private val LocalPalette = staticCompositionLocalOf { LightPalette }
+private val LocalAccents = staticCompositionLocalOf { LightAccents }
+private val LocalGrades = staticCompositionLocalOf { LightGrades }
+private val LocalType = staticCompositionLocalOf { Type }
+
+object BookclubThemeValues {
+    val colors: BookclubPalette
+        @Composable @ReadOnlyComposable get() = LocalPalette.current
+    val accents: BookclubAccents
+        @Composable @ReadOnlyComposable get() = LocalAccents.current
+    val grades: BookclubGradePalette
+        @Composable @ReadOnlyComposable get() = LocalGrades.current
+    val type: BookclubType
+        @Composable @ReadOnlyComposable get() = LocalType.current
+
+    val hypeGradient: Brush
+        @Composable @ReadOnlyComposable get() = Brush.linearGradient(
+            colors = listOf(colors.gradientStart, colors.gradientEnd),
+            start = Offset(0f, Float.POSITIVE_INFINITY),
+            end = Offset(Float.POSITIVE_INFINITY, 0f),
+        )
+}
+
+@Composable
+fun BookclubTheme(
+    darkTheme: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val palette = if (darkTheme) DarkPalette else LightPalette
+    val accents = if (darkTheme) DarkAccents else LightAccents
+    val grades = if (darkTheme) DarkGrades else LightGrades
+
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalPalette provides palette,
+        LocalAccents provides accents,
+        LocalGrades provides grades,
+        LocalType provides Type,
+    ) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkScheme else LightScheme,
+            typography = androidx.compose.material3.Typography(
+                displayLarge = Type.displayLarge,
+                headlineLarge = Type.headlineLarge,
+                headlineMedium = Type.headlineMedium,
+                headlineSmall = Type.headlineSmall,
+                bodyLarge = Type.bodyLarge,
+                bodyMedium = Type.bodyMedium,
+                labelLarge = Type.labelBold,
+                labelSmall = Type.labelSmall,
+            ),
+            content = content,
+        )
+    }
+}
+
+@Immutable
+data class BookclubShadow(val color: Color, val elevation: Dp)
+
+object BookclubShadows {
+    @Composable
+    fun level1() = BookclubShadow(BookclubThemeValues.colors.primary.copy(alpha = 0.08f), 10.dp)
+
+    @Composable
+    fun level2() = BookclubShadow(BookclubThemeValues.colors.primary.copy(alpha = 0.12f), 14.dp)
+
+    @Composable
+    fun level3() = BookclubShadow(BookclubThemeValues.colors.primary.copy(alpha = 0.16f), 20.dp)
+}

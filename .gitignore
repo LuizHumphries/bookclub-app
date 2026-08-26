@@ -60,3 +60,18 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+
+# Android / Gradle
+app-android/.gradle/
+app-android/local.properties
+app-android/**/build/
+app-android/.idea/
+app-android/captures/
+*.iml
+
+# Firebase and signing material (never commit)
+app-android/app/google-services.json
+**/service-account*.json
+**/*.jks
+**/*.keystore
+keystore.properties

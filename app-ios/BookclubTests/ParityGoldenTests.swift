@@ -1,0 +1,532 @@
+import CoreGraphics
+import SwiftUI
+import UIKit
+import XCTest
+@testable import Bookclub
+
+@MainActor
+private final class SilentAccessibilityAnnouncer: AccessibilityAnnouncing {
+    func announce(_ message: String) {}
+}
+
+@MainActor
+final class ParityGoldenTests: XCTestCase {
+    private let canvas = CGSize(width: 393, height: 852)
+
+    func testIOSProductGoldensMatchCurrentViews() throws {
+        let cases = makeCases()
+        XCTAssertFalse(cases.isEmpty)
+
+        for golden in cases {
+            try XCTContext.runActivity(named: golden.name) { _ in
+                let actual = try render(golden)
+                try assertOrRecord(actual, named: golden.name)
+            }
+        }
+    }
+
+    private struct GoldenCase {
+        let name: String
+        let language: AppLanguage
+        let theme: AppTheme
+        var dynamicType: DynamicTypeSize = .large
+        let content: () -> AnyView
+    }
+
+    private func makeCases() -> [GoldenCase] {
+        let store = makeStore()
+
+        return [
+            GoldenCase(
+                name: "auth-landing-en-light",
+                language: .englishUS,
+                theme: .light,
+                content: {
+                    AnyView(AccountLandingView(model: AccountViewModel(), onNavigate: { _ in }))
+                }
+            ),
+            GoldenCase(
+                name: "auth-sign-in-pt-dark",
+                language: .portugueseBR,
+                theme: .dark,
+                content: {
+                    let model = AccountViewModel()
+                    model.email = "leitora@exemplo.com"
+                    return AnyView(
+                        SignInView(
+                            model: model,
+                            onNavigate: { _ in },
+                            onReturnToLanding: {}
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "library-all-en-light",
+                language: .englishUS,
+                theme: .light,
+                content: {
+                    AnyView(
+                        LibraryView(
+                            store: store,
+                            filter: .constant(.all),
+                            onNavigate: { _ in },
+                            onOpenBook: { _ in }
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "library-all-pt-large-text",
+                language: .portugueseBR,
+                theme: .light,
+                dynamicType: .accessibility2,
+                content: {
+                    AnyView(
+                        LibraryView(
+                            store: store,
+                            filter: .constant(.all),
+                            onNavigate: { _ in },
+                            onOpenBook: { _ in }
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "clubs-populated-en-dark",
+                language: .englishUS,
+                theme: .dark,
+                content: {
+                    AnyView(
+                        ClubsView(
+                            store: store,
+                            invitationCoordinator: AppLinkCoordinator()
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "personal-book-club-tape-en-light",
+                language: .englishUS,
+                theme: .light,
+                content: {
+                    AnyView(UserBookView(bookID: Self.readingUserBookID, store: store))
+                }
+            ),
+            GoldenCase(
+                name: "account-pt-dark",
+                language: .portugueseBR,
+                theme: .dark,
+                content: {
+                    AnyView(
+                        AccountTabView(
+                            user: AuthUser(
+                                id: "reader-1",
+                                name: "Marina Costa",
+                                email: "marina@exemplo.com",
+                                emailVerified: true,
+                                image: nil
+                            ),
+                            model: AccountTabViewModel()
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "component-contracts-en-light",
+                language: .englishUS,
+                theme: .light,
+                content: { AnyView(ParityComponentCatalog()) }
+            )
+        ]
+    }
+
+    private func render(_ golden: GoldenCase) throws -> UIImage {
+        let suite = "ParityGoldenTests.\(golden.name)"
+        guard let defaults = UserDefaults(suiteName: suite) else {
+            throw SnapshotError.couldNotCreateSettings
+        }
+        defaults.removePersistentDomain(forName: suite)
+        let profileDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("bookclub-parity-\(golden.name)", isDirectory: true)
+        let settings = AppSettings(
+            defaults: defaults,
+            profileImages: ProfileImageStore(directory: profileDirectory)
+        )
+        settings.setLanguage(golden.language)
+        settings.theme = golden.theme
+
+        let toastCenter = BookclubToastCenter(announcer: SilentAccessibilityAnnouncer())
+        let content = NavigationStack {
+            golden.content()
+        }
+        .environment(settings)
+        .environment(toastCenter)
+        .environment(\.locale, golden.language.locale)
+        .dynamicTypeSize(golden.dynamicType)
+        .preferredColorScheme(golden.theme.colorScheme)
+        .frame(width: canvas.width, height: canvas.height, alignment: .top)
+        .background(BookclubColor.surface)
+
+        // ImageRenderer does not lay out ScrollView/NavigationStack-backed product pages
+        // reliably off-window. A real hosting controller exercises the same UIKit/SwiftUI
+        // bridge as the app and gives scroll content a concrete viewport.
+        let host = UIHostingController(rootView: content)
+        host.view.frame = CGRect(origin: .zero, size: canvas)
+        host.view.backgroundColor = UIColor(BookclubColor.surface)
+        host.view.overrideUserInterfaceStyle = golden.theme == .dark ? .dark : .light
+
+        let window = UIWindow(frame: CGRect(origin: .zero, size: canvas))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+
+        let animationsWereEnabled = UIView.areAnimationsEnabled
+        UIView.setAnimationsEnabled(false)
+        defer {
+            UIView.setAnimationsEnabled(animationsWereEnabled)
+            window.isHidden = true
+        }
+
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: canvas, format: format).image { _ in
+            guard host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true) else {
+                host.view.layer.render(in: UIGraphicsGetCurrentContext()!)
+                return
+            }
+        }
+    }
+
+    private func assertOrRecord(_ actual: UIImage, named name: String) throws {
+        let url = baselineDirectory.appendingPathComponent("\(name).png")
+        if isRecording {
+            try FileManager.default.createDirectory(
+                at: baselineDirectory,
+                withIntermediateDirectories: true
+            )
+            guard let png = actual.pngData() else { throw SnapshotError.pngEncodingFailed }
+            try png.write(to: url, options: .atomic)
+            return
+        }
+
+        guard let expected = UIImage(contentsOfFile: url.path) else {
+            XCTFail("Missing baseline \(url.path). Record with RECORD_PARITY_GOLDENS=1.")
+            return
+        }
+
+        let difference = try pixelDifference(expected, actual)
+        if difference.meanChannelDelta > 0.002 || difference.changedPixelRatio > 0.01 {
+            let expectedAttachment = XCTAttachment(image: expected)
+            expectedAttachment.name = "\(name)-expected"
+            expectedAttachment.lifetime = .keepAlways
+            add(expectedAttachment)
+
+            let actualAttachment = XCTAttachment(image: actual)
+            actualAttachment.name = "\(name)-actual"
+            actualAttachment.lifetime = .keepAlways
+            add(actualAttachment)
+
+            XCTFail(
+                "Golden \(name) changed: mean channel delta " +
+                String(format: "%.5f", difference.meanChannelDelta) +
+                ", changed pixels " + String(format: "%.3f%%", difference.changedPixelRatio * 100)
+            )
+        }
+    }
+
+    private var isRecording: Bool {
+        let environment = ProcessInfo.processInfo.environment
+        return environment["RECORD_PARITY_GOLDENS"] == "1" ||
+            environment["TEST_RUNNER_RECORD_PARITY_GOLDENS"] == "1"
+    }
+
+    private var baselineDirectory: URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // BookclubTests
+            .deletingLastPathComponent() // app-ios
+            .deletingLastPathComponent() // repository
+            .appendingPathComponent("docs/product/visual-baselines/ios", isDirectory: true)
+    }
+
+    private struct Difference {
+        let meanChannelDelta: Double
+        let changedPixelRatio: Double
+    }
+
+    private func pixelDifference(_ expected: UIImage, _ actual: UIImage) throws -> Difference {
+        guard let expectedImage = expected.cgImage, let actualImage = actual.cgImage,
+              expectedImage.width == actualImage.width,
+              expectedImage.height == actualImage.height else {
+            throw SnapshotError.dimensionMismatch
+        }
+
+        let expectedBytes = try rgbaBytes(expectedImage)
+        let actualBytes = try rgbaBytes(actualImage)
+        var totalDelta: UInt64 = 0
+        var changedPixels = 0
+        let pixelCount = expectedImage.width * expectedImage.height
+
+        for pixel in 0..<pixelCount {
+            let offset = pixel * 4
+            var pixelChanged = false
+            for channel in 0..<4 {
+                let delta = abs(Int(expectedBytes[offset + channel]) - Int(actualBytes[offset + channel]))
+                totalDelta += UInt64(delta)
+                pixelChanged = pixelChanged || delta > 2
+            }
+            if pixelChanged { changedPixels += 1 }
+        }
+
+        return Difference(
+            meanChannelDelta: Double(totalDelta) / Double(pixelCount * 4 * 255),
+            changedPixelRatio: Double(changedPixels) / Double(pixelCount)
+        )
+    }
+
+    private func rgbaBytes(_ image: CGImage) throws -> [UInt8] {
+        let width = image.width
+        let height = image.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(
+                data: &bytes,
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bytesPerRow: width * 4,
+                space: colorSpace,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+              ) else {
+            throw SnapshotError.pixelDecodeFailed
+        }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return bytes
+    }
+
+    private enum SnapshotError: Error {
+        case couldNotCreateSettings
+        case pngEncodingFailed
+        case dimensionMismatch
+        case pixelDecodeFailed
+    }
+
+    private static let readingUserBookID = "00000000-0000-4000-8000-000000000101"
+
+    private func makeStore() -> LibraryStore {
+        let readingBook = makeBook(
+            id: "00000000-0000-4000-8000-000000000001",
+            externalID: "google-reading-room",
+            title: "The Invisible Life of Addie LaRue",
+            author: "V. E. Schwab",
+            pages: 448
+        )
+        let pausedBook = makeBook(
+            id: "00000000-0000-4000-8000-000000000002",
+            externalID: "google-paused",
+            title: "Tomorrow, and Tomorrow, and Tomorrow",
+            author: "Gabrielle Zevin",
+            pages: 416
+        )
+        let nextBook = makeBook(
+            id: "00000000-0000-4000-8000-000000000003",
+            externalID: "google-next",
+            title: "A Psalm for the Wild-Built",
+            author: "Becky Chambers",
+            pages: 160
+        )
+        let finishedBook = makeBook(
+            id: "00000000-0000-4000-8000-000000000004",
+            externalID: "google-finished",
+            title: "The Song of Achilles",
+            author: "Madeline Miller",
+            pages: 384
+        )
+
+        let reading = makeLibraryBook(
+            userBookID: Self.readingUserBookID,
+            book: readingBook,
+            status: .reading,
+            page: 143,
+            rating: 4.5,
+            notes: ["The deal with the dark keeps changing shape."]
+        )
+        let paused = makeLibraryBook(
+            userBookID: "00000000-0000-4000-8000-000000000102",
+            book: pausedBook,
+            status: .paused,
+            page: 92,
+            rating: 4,
+            notes: []
+        )
+        let wantToRead = makeLibraryBook(
+            userBookID: "00000000-0000-4000-8000-000000000103",
+            book: nextBook,
+            status: nil,
+            page: 0,
+            rating: nil,
+            notes: []
+        )
+        let finished = makeLibraryBook(
+            userBookID: "00000000-0000-4000-8000-000000000104",
+            book: finishedBook,
+            status: .completed,
+            page: 384,
+            rating: 5,
+            notes: ["Tender and devastating."]
+        )
+
+        let clubBook = BookSummary(
+            id: readingBook.id,
+            title: readingBook.title,
+            author: readingBook.authorLine,
+            coverURL: nil,
+            pageCount: readingBook.pageCount
+        )
+        let clubs = [
+            ClubSummary(
+                id: "00000000-0000-4000-8000-000000000201",
+                name: "After Hours",
+                memberCount: 8,
+                isOwner: true,
+                reading: ClubReading(
+                    book: clubBook,
+                    targetPage: 170,
+                    readerPage: 143,
+                    readerCount: 5
+                ),
+                description: "Books worth staying up for.",
+                bookCount: 4,
+                bookConnections: [
+                    ClubBookConnection(
+                        bookID: readingBook.id,
+                        externalID: readingBook.externalId,
+                        hasViewerReading: true
+                    )
+                ]
+            ),
+            ClubSummary(
+                id: "00000000-0000-4000-8000-000000000202",
+                name: "Sunday Margins",
+                memberCount: 5,
+                isOwner: false,
+                reading: nil,
+                description: "Slow reads and loud notes.",
+                bookCount: 2
+            )
+        ]
+
+        return LibraryStore(books: [reading, paused, wantToRead, finished], clubs: clubs)
+    }
+
+    private func makeBook(
+        id: String,
+        externalID: String,
+        title: String,
+        author: String,
+        pages: Int
+    ) -> APIBook {
+        APIBook(
+            id: id,
+            source: "google_books",
+            externalId: externalID,
+            title: title,
+            subtitle: nil,
+            description: nil,
+            authors: [author],
+            pageCount: pages,
+            publisher: "Fixture Press",
+            publishedDate: "2024",
+            mainCategory: "Fiction",
+            categories: ["Fiction"],
+            coverImageUrl: nil,
+            language: "en",
+            averageRating: nil,
+            ratingsCount: nil
+        )
+    }
+
+    private func makeLibraryBook(
+        userBookID: String,
+        book: APIBook,
+        status: ReadingStatus?,
+        page: Int,
+        rating: Double?,
+        notes: [String]
+    ) -> LibraryBook {
+        let userBook = APIUserBook(
+            id: userBookID,
+            origin: "personal",
+            rating: rating,
+            notes: notes,
+            createdAt: "2026-07-01T12:00:00Z",
+            updatedAt: "2026-08-20T12:00:00Z",
+            book: book
+        )
+        guard let status else { return LibraryBook(userBook: userBook, record: nil) }
+        let record = APIReadingRecord(
+            id: userBookID.replacingOccurrences(of: "000101", with: "000301"),
+            userBookId: userBookID,
+            status: status,
+            currentPage: page,
+            totalPagesSnapshot: book.pageCount,
+            startedAt: "2026-08-01T12:00:00Z",
+            completedAt: status == .completed ? "2026-08-18T12:00:00Z" : nil,
+            updatedAt: "2026-08-20T12:00:00Z",
+            book: book
+        )
+        return LibraryBook(userBook: userBook, record: record, history: [record])
+    }
+}
+
+private struct ParityComponentCatalog: View {
+    var body: some View {
+        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+            Text("Component contracts")
+                .bookclubText(.headlineLg)
+                .foregroundStyle(BookclubColor.onSurface)
+
+            HStack(spacing: BookclubSpace.s1) {
+                BookclubChip(label: "Reading", isSelected: true, action: {})
+                BookclubChip(label: "Paused", isSelected: false, action: {})
+            }
+
+            Button("Primary action") {}
+                .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
+
+            Button("Quiet action") {}
+                .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md))
+
+            BookclubNotice(text: "Your changes are ready.", tone: .success)
+
+            HStack(spacing: BookclubSpace.stackMd) {
+                BookclubCover(title: "No cover needed", size: .md)
+                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    BookclubReadingDial(page: 143, pageCount: 448)
+                    BookclubRatingMark(rating: 4.5, accessibilityLabel: "4.5 out of 5")
+                }
+            }
+
+            BookclubRatingStars(
+                rating: 3.5,
+                onChange: { _ in },
+                accessibilityLabel: "Rating"
+            )
+
+            BookclubEmptyState(
+                title: "Nothing here yet",
+                message: "The action explains the next useful move.",
+                glyph: "book.closed",
+                accent: .moss
+            ) {
+                Button("Add book") {}
+                    .buttonStyle(
+                        BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false)
+                    )
+            }
+        }
+        .toolbar(.hidden, for: .navigationBar)
+    }
+}

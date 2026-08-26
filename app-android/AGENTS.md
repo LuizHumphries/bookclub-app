@@ -1,0 +1,54 @@
+# Bookclub Android
+
+This is a native Kotlin/Jetpack Compose application. The current iOS implementation under
+`../app-ios/Bookclub/` is the product source of truth; Android reproduces its observable behavior
+with Android-native presentation.
+
+Before behavior/UI/navigation/auth/persistence work, read root `CONTEXT.md`,
+`../docs/product/README.md`, the affected `screen-matrix.md` rows and behavior scenarios, and
+`../design-system/platforms/android.md`. OpenAPI is authoritative for HTTP transport only.
+
+## Build and test
+
+Run from `app-android/` with JDK 17 and Android SDK 37.0 installed:
+
+```sh
+./gradlew lintDebug testDebugUnitTest assembleDebug
+./gradlew validateDebugScreenshotTest
+```
+
+Record screenshot references only after visual review:
+
+```sh
+./gradlew updateDebugScreenshotTest
+```
+
+The namespace/application ID is `com.bookclub.app`; Debug and Staging append `.debug` and
+`.staging`. Minimum SDK is 26. Compile/target SDK is 37. Keep Gradle commands inside this folder.
+
+## Product parity
+
+- A deliberate product change begins in iOS, then updates shared fixtures and this app.
+- `ui/theme/Theme.kt` is Android's only literal source for colors, spacing, radii, shadows,
+  durations, icon sizes, and type sizes. It mirrors `BookclubTheme.swift`.
+- Product strings come from the generated `fixtures/product/copy-catalog.json` asset. Do not put
+  visible product copy in a Composable.
+- Record Material/SF Symbol/native primitive substitutions in
+  `../design-system/platforms/android.md`; do not reinterpret state, actions, order, or meaning.
+- Preserve TalkBack semantics, font scaling, 48dp Android touch targets (never smaller than iOS's
+  44pt target), dark mode, and system animator-duration accessibility settings.
+
+## Transport and secrets
+
+`OperationId.kt` must contain exactly the operation IDs/paths/success statuses in the committed
+OpenAPI snapshot. `ApiClient` alone builds URLs/headers/JSON requests. Preserve strict documented
+success statuses, empty 202/204 bodies, JSON DELETE bodies, unknown error codes, and
+`Set-Auth-Token` capture.
+
+Bearer and FCM tokens use `AndroidKeystoreCredentialStore`. Never log or store bearer, auth-link,
+invitation, or FCM tokens in DataStore/SharedPreferences plaintext. Do not commit
+`google-services.json`, signing keys, Firebase service accounts, or Inngest keys.
+
+Firebase Messaging is the mobile push SDK. Inngest is server-only: it handles backend events and
+calls FCM with server credentials. Device registration remains disabled until matching operations
+exist in the versioned OpenAPI contract; never invent an endpoint.

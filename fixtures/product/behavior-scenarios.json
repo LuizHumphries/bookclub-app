@@ -1,0 +1,417 @@
+{
+  "schemaVersion": 1,
+  "sourceOfTruth": "current app-ios views, models, services, and tests",
+  "scenarios": [
+    {
+      "id": "auth.restore.valid-session",
+      "area": "authentication",
+      "given": ["a bearer token exists in protected storage", "the current-user response is valid"],
+      "action": "launch the application",
+      "expect": ["show the launch gate while restoration is unresolved", "capture any replacement Set-Auth-Token header", "enter the signed-in shell without flashing account landing"],
+      "iosEvidence": ["ContentView.AuthSessionLifecycle", "BookclubTests.testAuthServiceCapturesTokenAndRestoresSession"]
+    },
+    {
+      "id": "auth.restore.expired-session",
+      "area": "authentication",
+      "given": ["a bearer token exists", "the current-user request returns an expired/unauthorized session"],
+      "action": "restore the session",
+      "expect": ["delete the protected token", "clear the authenticated user", "show account landing"],
+      "iosEvidence": ["AuthService.refreshCurrentUser", "BookclubTests.testActiveSceneClearsAnExpiredSessionDuringTheRefetch"]
+    },
+    {
+      "id": "auth.storage.memory-only",
+      "area": "authentication",
+      "given": ["sign-in succeeds", "protected storage refuses the token write"],
+      "action": "finish sign-in",
+      "expect": ["keep the token only for the current process", "enter the signed-in shell", "show the Account warning that the session will not survive relaunch", "never fall back to ordinary preferences"],
+      "iosEvidence": ["ResilientTokenStore", "BookclubTests.testSignInSurvivesAKeychainThatRefusesAndSaysTheSessionIsMemoryOnly"]
+    },
+    {
+      "id": "auth.sign-in.validation",
+      "area": "authentication",
+      "given": ["email and/or password is empty"],
+      "action": "submit sign in",
+      "expect": ["make no network request", "show localized field-specific errors", "editing one field clears only that field's error"],
+      "iosEvidence": ["AccountViewModel.validateSignIn", "BookclubTests.testSignInValidationRequiresEmailAndPassword", "BookclubTests.testEditingAFieldClearsOnlyItsOwnError"]
+    },
+    {
+      "id": "auth.password-reset.non-enumerating",
+      "area": "authentication",
+      "given": ["an email-shaped value is submitted"],
+      "action": "request a password reset",
+      "expect": ["send requestPasswordReset", "show the same success message whether or not an account exists", "do not expose server account existence"],
+      "iosEvidence": ["PasswordResetView", "BookclubTests.testPasswordResetUsesNonEnumeratingSuccessMessage"]
+    },
+    {
+      "id": "auth.link.replacement",
+      "area": "deep-link",
+      "given": ["an auth-link screen is processing token A", "a valid token B arrives"],
+      "action": "replace the pending auth link",
+      "expect": ["token B starts a fresh screen lifetime", "a late result for token A cannot change token B's screen", "tokens are never persisted or logged"],
+      "iosEvidence": ["ContentView.AuthLinkView", "BookclubTests.testPasswordResetIgnoresResultAfterTheResetScreenIsReplaced"]
+    },
+    {
+      "id": "auth.sign-out.local-convergence",
+      "area": "authentication",
+      "given": ["a signed-in or already-expired session"],
+      "action": "tap Sign out once",
+      "expect": ["request signOut for this session", "clear local token and user even when the server says the session is already gone", "clear pending invitation intent on explicit sign-out"],
+      "iosEvidence": ["AccountTabViewModel.signOut", "BookclubTests.testSignOutStillClearsTheDeviceWhenTheSessionIsAlreadyGone", "BookclubTests.testInvitationLifecycleHooksRetainRestorePendingAndExplicitlyClearSignOut"]
+    },
+    {
+      "id": "auth.delete.requires-password",
+      "area": "account",
+      "given": ["the delete-account sheet is open", "current password is empty"],
+      "action": "confirm deletion",
+      "expect": ["make no request", "show the localized password requirement inside the sheet", "keep the sheet open"],
+      "iosEvidence": ["DeleteAccountSheet", "BookclubTests.testDeleteAccountRefusesAnEmptyPasswordWithoutCallingTheServer"]
+    },
+    {
+      "id": "auth.profile.atomic-image-update",
+      "area": "account",
+      "given": ["the user selects a valid image"],
+      "action": "save the profile image",
+      "expect": ["normalize a compact portable image reference", "send updateAccount first", "store/show the local thumbnail only after the server update succeeds", "preserve the old image on failure"],
+      "iosEvidence": ["AccountTabView.ProfileGroup.store", "BookclubTests.testAuthServicePatchesNameAndImageAndRefreshesTheUser", "BookclubTests.testProfileImageReferenceIsCompactAndPortable"]
+    },
+    {
+      "id": "settings.language.region-then-user",
+      "area": "settings",
+      "given": ["the reader has not chosen a language"],
+      "action": "resolve the device/region language and later let the reader choose",
+      "expect": ["map supported Brazilian region to Portuguese and otherwise fall back to English", "persist the explicit choice", "never overwrite that choice on a later region refresh"],
+      "iosEvidence": ["AppSettings", "BookclubTests.testSettingsFallsBackToEnglishWhenRegionIsUnknown", "BookclubTests.testChosenLanguageSurvivesTheRegionRefresh"]
+    },
+    {
+      "id": "navigation.club-selects-clubs-tab",
+      "area": "navigation",
+      "given": ["a Club is opened from Home, an invitation, or another tab"],
+      "action": "navigate to the Club detail",
+      "expect": ["select the Clubs tab", "make the Clubs list the navigation root", "push exactly one matching Club detail"],
+      "iosEvidence": ["AppShellNavigationState.navigate", "AppShellView"]
+    },
+    {
+      "id": "navigation.book-preserves-origin-tab",
+      "area": "navigation",
+      "given": ["a personal book is opened from a signed-in tab"],
+      "action": "navigate to personal book",
+      "expect": ["keep the originating tab selected", "replace the current pushed path with the book", "do not duplicate the same book at path top"],
+      "iosEvidence": ["AppShellNavigationState.open", "AppShellView"]
+    },
+    {
+      "id": "navigation.departed-club-tombstone",
+      "area": "navigation",
+      "given": ["the viewer leaves or is removed from Club X", "a stale event still contains Club X"],
+      "action": "process the departure then the stale event",
+      "expect": ["remove every detail/vault/invitation route for X", "refuse the stale route", "allow X again only after authoritative publication or a fresh accepted invitation"],
+      "iosEvidence": ["AppShellNavigationState.markClubDeparted", "BookclubTests.testDepartedClubReconcilesAuthoritativeRejoinAndInvitationCreatesNewIntent"]
+    },
+    {
+      "id": "library.initial-load-skeleton",
+      "area": "library",
+      "given": ["no first load has resolved"],
+      "action": "render Home, Library, or Clubs",
+      "expect": ["show a content-shaped skeleton", "do not show zero statistics or an empty-state message for one frame", "honor Reduce Motion by keeping shimmer static"],
+      "iosEvidence": ["LibraryStore.isInitialLoad", "HomeLoadingState", "LibraryLoadingState", "ClubsLoadingState"]
+    },
+    {
+      "id": "library.filter.reading-is-exact",
+      "area": "library",
+      "given": ["records include reading, paused, completed, abandoned, and an unknown future state"],
+      "action": "apply Library filters",
+      "expect": ["Reading contains reading and unknown-live fallback only", "Paused contains paused", "Finished contains completed", "abandoned remains reachable from All", "Want to read contains owned books without a live/spent pass as iOS projects them"],
+      "iosEvidence": ["LibraryStore.entries(for:)", "BookclubTests.testLibraryPreferredFilterFollowsReadingPriority"]
+    },
+    {
+      "id": "library.partial-domain-load",
+      "area": "library",
+      "given": ["personal-library requests fail", "Club list succeeds"],
+      "action": "perform global reload",
+      "expect": ["publish the successful Club domain", "show an error for the failed domain", "do not discard valid existing projections"],
+      "iosEvidence": ["LibraryStore.reload", "BookclubTests.testGlobalReloadAppliesClubsWhenLibraryDomainFails"]
+    },
+    {
+      "id": "search.serialized-add-handoff",
+      "area": "search",
+      "given": ["two search results are addable", "the first add is in flight"],
+      "action": "attempt to add both",
+      "expect": ["serialize add operations", "publish the first created user book into the shared library before accepting the second", "open the created personal book", "retire temporary added overlays after authoritative handoff"],
+      "iosEvidence": ["SearchViewModel", "BookclubTests.testSearchSerializesAddsUntilTheFirstBookIsHandedToShell"]
+    },
+    {
+      "id": "reading.progress.absolute",
+      "area": "personal-reading",
+      "given": ["an open personal reading record has a page-count snapshot"],
+      "action": "save a page from Home, personal book, or Club vault",
+      "expect": ["send an absolute page through recordReadingProgress", "bound input to the applicable snapshot", "update the shared LibraryStore projection", "keep the editor open with an actionable error on failure"],
+      "iosEvidence": ["BookPageSheet", "LibraryStore.setPage"]
+    },
+    {
+      "id": "reading.history-preserved-on-reread",
+      "area": "personal-reading",
+      "given": ["a completed reading record exists"],
+      "action": "choose Read again",
+      "expect": ["create a new active reading pass", "retain the completed pass in chronological history", "derive duration/pages per pass"],
+      "iosEvidence": ["UserBookView", "BookclubTests.testReadAgainCreatesNewPassAndKeepsCompletedRecord", "BookclubTests.testReadingHistoryKeepsEarlierPassesAndCalculatesDuration"]
+    },
+    {
+      "id": "reading.delete-history-eligibility",
+      "area": "personal-reading",
+      "given": ["a historical reading pass is not connected to a Club reading"],
+      "action": "confirm deletion of that pass",
+      "expect": ["send deleteReadingRecord with a mutation ID", "remove only that pass after success", "never expose the action for a connected/ineligible pass"],
+      "iosEvidence": ["UserBookView.readingHistorySection", "BookclubTests.testDeleteReadingRecordUsesAuthenticatedDeleteAndMutationID"]
+    },
+    {
+      "id": "reading.club-tape-eligibility",
+      "area": "personal-reading",
+      "given": ["the personal book matches any viewer Club reading by catalogue ID or provider ID"],
+      "action": "render the personal-book screen",
+      "expect": ["show the Club tape for open, paused, resolved, and Club-origin pre-reading states", "do not limit matching to the Club Home-focus reading", "use the matching Club's stable content accent"],
+      "iosEvidence": ["ClubBookConnection", "BookclubTests.testBookScreenClubConnectionIncludesPausedBookOutsideHomeFocus", "BookclubTests.testBookScreenClubConnectionIncludesClubOriginWantToReadByProviderIdentity"]
+    },
+    {
+      "id": "reading.club-tape-motion",
+      "area": "visual-state",
+      "given": ["a Club tape is eligible"],
+      "action": "derive emphasis from the personal ReadingRecord state",
+      "expect": ["reading animates at full saturation", "all other states are static at 45 percent saturation", "Reduce Motion always makes it static", "the repeated seam uses one stack-sm interval"],
+      "iosEvidence": ["BookclubClubTape", "BookclubEmphasis.clubTapeInactiveSaturation", "BookclubTests.testClubTapeMotionAndEmphasisFollowReadingState"]
+    },
+    {
+      "id": "club.invite-link-validation",
+      "area": "invitation",
+      "given": ["an invite URL or manually entered token"],
+      "action": "parse it before acceptance",
+      "expect": ["accept only the configured custom/HTTPS families", "require only a token query item", "require a URL-safe 32-to-256-character invitation token", "reject hostile host/port/path/query variants before network"],
+      "iosEvidence": ["AppDeepLink", "InvitationTokenPolicy", "BookclubTests.testAppDeepLinkRejectsHostileInvitationLinksAndUnrelatedQueries", "BookclubTests.testManualInvitationRejectsContractInvalidTokensBeforeIntentOrPost"]
+    },
+    {
+      "id": "club.invite-intent-replacement",
+      "area": "invitation",
+      "given": ["invite intent A is presented", "valid invite B arrives"],
+      "action": "replace the pending intent and later dismiss A's presentation",
+      "expect": ["show B without stacking another sheet", "A's dismissal cannot clear B", "deduplicate the same intent", "keep at most one token in memory"],
+      "iosEvidence": ["AppLinkCoordinator", "BookclubTests.testPendingInvitationCoordinatorReplacesDeduplicatesAndClearsInMemory", "BookclubTests.testInvitationSheetDismissClearsRetryableFailureButNotReplacement"]
+    },
+    {
+      "id": "club.invite-auth-handoff-once",
+      "area": "invitation",
+      "given": ["acceptance returns unauthorized", "the invite must cross authentication"],
+      "action": "hand off to sign-in and resume",
+      "expect": ["preserve the pending invite in memory", "perform one authentication handoff", "resume the same intent after sign-in", "do not loop unauthorized handoffs"],
+      "iosEvidence": ["InvitationAcceptanceCoordinator", "BookclubTests.testInvitationAcceptanceUsesOneAuthenticationHandoffAndKeepsIntentOwnership"]
+    },
+    {
+      "id": "club.invite-accepted-overlay",
+      "area": "invitation",
+      "given": ["acceptClubInvitation returns a Club", "an immediate listClubs response is stale or another domain fails"],
+      "action": "publish acceptance then reload",
+      "expect": ["install and route to the returned Club immediately", "keep an accepted overlay through the first stale reconciliation", "retire it only after an authoritative later response"],
+      "iosEvidence": ["LibraryStore.acceptedClubOverlay", "BookclubTests.testAcceptedClubRemainsVisibleAndRoutesWhenUnrelatedReloadsFail", "BookclubTests.testAcceptedOverlaySurvivesFirstReconciliationAndRetiresOnLaterResponse"]
+    },
+    {
+      "id": "club.invitation-issue-capability",
+      "area": "club-invitations",
+      "given": ["the Club is open", "viewer membership is active owner/admin with issue capability"],
+      "action": "derive Invite action visibility",
+      "expect": ["show Invite even when the current membership count is at capacity or policy is absent", "hide for active ordinary member, blocked/inactive/missing membership, or closed Club", "let the server enforce capacity on acceptance"],
+      "iosEvidence": ["ClubAccess.canIssueInvitation", "BookclubTests.testInvitationIssueCapabilityAllowsActiveOwnerWhenMembershipIsFull", "BookclubTests.testInvitationIssueCapabilityRequiresActiveOwnerOrAdminInOpenClub"]
+    },
+    {
+      "id": "club.active-reader-one-book",
+      "area": "club-detail",
+      "given": ["one member has multiple open historical Club readings"],
+      "action": "derive active-reader counts and leaderboard",
+      "expect": ["attribute the member only to their most recently started open reading", "make per-book counts sum to the active-reader strip", "derive most-active flame from the same counts"],
+      "iosEvidence": ["ClubBooks.activeReaderCounts", "ClubCompetition"]
+    },
+    {
+      "id": "club.detail.server-action-gating",
+      "area": "club-detail",
+      "given": ["Club state, viewer membership, and availableActions are loaded"],
+      "action": "derive menus and mutation controls",
+      "expect": ["derive edit, delete, lifecycle, invitation, membership, transfer, leave, and book controls independently", "never infer them from role alone", "fail closed for missing/unknown state/action", "keep readable content"],
+      "iosEvidence": ["ClubDetailSurfaceCapabilities", "BookclubTests.testClubDetailCapabilitiesUseIndependentServerActionsForDeleteEditAndLifecycle", "BookclubTests.testClubDetailSurfaceFailsClosedForMissingOrInactiveViewerAndNonManagerBookControls"]
+    },
+    {
+      "id": "club.closed-read-only",
+      "area": "club-detail",
+      "given": ["Club state is closed or unknown"],
+      "action": "render Club detail",
+      "expect": ["show existing identity, books, verdict/history content", "hide open-only mutation controls", "show Reopen only with the exact server action", "never reactivate withdrawn readings after reopen"],
+      "iosEvidence": ["ClubDetailSurfaceCapabilities", "BookclubTests.testClubReadOnlyFailsClosedForClosedAndUnknownStates", "BookclubTests.testLifecycleReopenProjectionNeverReactivatesWithdrawnReadings"]
+    },
+    {
+      "id": "club.start-reading-one-valid-move",
+      "area": "club-reading",
+      "given": ["the selected Club book may or may not have an open personal record"],
+      "action": "open reading setup",
+      "expect": ["offer import existing only for reading/paused personal record", "otherwise offer start new", "do not show an unavailable alternative as disabled", "reload the shelf after success because other records may be paused server-side"],
+      "iosEvidence": ["ClubReadingSetupSheet.openRecordID", "ClubDetailView reading-setup callback"]
+    },
+    {
+      "id": "club.withdraw-preserves-personal-reading",
+      "area": "club-reading",
+      "given": ["the viewer owns an active Club reading linked to a personal record"],
+      "action": "confirm withdrawal",
+      "expect": ["send withdrawClubReading", "set only the Club reading outcome to withdrawn", "keep personal book, record, page, notes, rating, and status", "say this distinction in both languages"],
+      "iosEvidence": ["ClubReadingWithdrawalCoordinator", "BookclubTests.testWithdrawalCopyDistinguishesClubRemovalFromPersonalAbandonmentInBothLanguages"]
+    },
+    {
+      "id": "club.vault-average-includes-viewer",
+      "area": "club-vault",
+      "given": ["listClubBookShared omits the viewer", "the viewer has a private rating for the same book"],
+      "action": "compute Club verdict summary",
+      "expect": ["include the viewer's rating in average and spread", "show a distribution rail only from two total verdicts", "expose each bucket count to accessibility"],
+      "iosEvidence": ["ClubVaultVerdicts", "ClubVaultSpread"]
+    },
+    {
+      "id": "club.member-block-confirmed-unblock-immediate",
+      "area": "club-membership",
+      "given": ["server availableActions includes block or unblock"],
+      "action": "select the action",
+      "expect": ["block opens a confirmation naming reading/invitation consequences", "unblock sends immediately", "both use semantic action styling", "returned membership replaces matching identity"],
+      "iosEvidence": ["ClubMemberActionsSheet", "ClubMemberConfirmSheet"]
+    },
+    {
+      "id": "club.leave-owner-transfer-required",
+      "area": "club-membership",
+      "given": ["the viewer is owner and leave is not permitted until ownership transfer"],
+      "action": "attempt to leave",
+      "expect": ["do not post leaveClub", "refresh authoritative actions", "route only to ownership transfer when required", "preserve the recoverable leave intent according to iOS coordinator state"],
+      "iosEvidence": ["ClubLeaveCoordinator", "BookclubTests.testLeaveCoordinatorOwnershipRequiredRefreshesAndOnlyRoutesTransfer"]
+    },
+    {
+      "id": "club.leave-success-order",
+      "area": "club-membership",
+      "given": ["leaveClub returns the exact empty 204 success"],
+      "action": "complete leave",
+      "expect": ["remove/tombstone the Club locally", "dismiss every route for it", "then reload collections", "do not decode or tolerate a body on 204"],
+      "iosEvidence": ["ClubLeaveCoordinator", "BookclubContractTests.testLeaveClubPostsStrictMutationWithBearerAnd204WithoutDecoding", "BookclubTests.testLeaveCoordinator204CleanupOrderAndReloadFollowDismissal"]
+    },
+    {
+      "id": "club.lifecycle-returned-projection-first",
+      "area": "club-lifecycle",
+      "given": ["closeClub or reopenClub returns an accepted Club projection"],
+      "action": "complete the mutation",
+      "expect": ["install the returned Club in service/store before any refresh or announcement", "fence stale requests started before the mutation", "on refresh failure preserve the accepted projection and retry GET only"],
+      "iosEvidence": ["ClubLifecycleCoordinator", "BookclubTests.testLifecycleCloseInstallsReturnedClubBeforeOneRefreshLibraryReloadAndAnnouncement", "BookclubTests.testLifecycleRefreshFailurePreservesReturnedClubAndRetryDoesNotRepeatMutation"]
+    },
+    {
+      "id": "club.book-delete-only-without-history",
+      "area": "club-book",
+      "given": ["a ClubBook management sheet is open"],
+      "action": "derive archive/unarchive/delete capabilities",
+      "expect": ["allow delete only when the server/capability says there is no ClubReading history", "map CLUB_BOOK_IN_USE to an archive resolution", "preserve all personal-book and personal-record data", "delete only after exact empty 204"],
+      "iosEvidence": ["ClubBookManagementCapability", "BookclubTests.testClubBookDeleteRemovesOnlyAfter204AndLeavesPersonalDataUntouched", "BookclubTests.testClubBookInUseKeepsBookAndOffersArchiveWithoutWithdrawalCopy"]
+    },
+    {
+      "id": "club.book-ambiguous-retry-id",
+      "area": "club-book",
+      "given": ["an archive/unarchive/delete attempt has an ambiguous connectivity failure"],
+      "action": "retry the same logical intent",
+      "expect": ["reuse the original clientMutationId", "a new confirmed intent gets a new ID", "after an accepted response, refresh retry never reposts the mutation"],
+      "iosEvidence": ["ClubBookManagementCoordinator", "BookclubTests.testArchivePreservesClubReadingsAndUsesOneMutationIDOnAmbiguousRetry", "BookclubTests.testNewClubBookActionGetsADifferentMutationID"]
+    },
+    {
+      "id": "club.invitation-list-preserves-rows-on-error",
+      "area": "club-invitations",
+      "given": ["invitation rows were loaded", "a later refresh fails"],
+      "action": "apply the failure",
+      "expect": ["keep existing rows visible", "show a recoverable notice", "do not become the loaded-empty state", "ignore stale earlier refresh responses"],
+      "iosEvidence": ["ClubInvitationsCoordinator", "BookclubTests.testInvitationRefreshFailurePreservesRowsAndNeverBecomesEmpty", "BookclubTests.testInvitationRefreshGenerationIgnoresStaleResponse"]
+    },
+    {
+      "id": "club.invitation-revoke-exact-open",
+      "area": "club-invitations",
+      "given": ["an invitation has any known or unknown status"],
+      "action": "derive revoke availability",
+      "expect": ["enable revoke only for exact open", "render text for terminal and unknown statuses", "disable conflicting row actions in flight", "replace only the returned matching row"],
+      "iosEvidence": ["ClubInvitationStatusPresentation", "BookclubTests.testInvitationCoordinatorOnlyAllowsExactOpenStatusToRevoke", "BookclubTests.testInvitationRevokeUsesStableMutationIDAndReplacesOnlyReturnedRow"]
+    },
+    {
+      "id": "club.transfer-preview-identity-fence",
+      "area": "ownership-transfer",
+      "given": ["candidate A preview is in flight", "candidate B becomes selected"],
+      "action": "receive A's late preview",
+      "expect": ["ignore A's preview", "enable confirmation only for an eligible preview matching B and current policy", "unknown/nil rejection never enables confirmation"],
+      "iosEvidence": ["OwnershipTransferCoordinator", "BookclubTests.testOwnershipTransferLatePreviewACannotReplaceSelectedPreviewB", "BookclubTests.testOwnershipTransferIneligibleNilAndUnknownReasonsNeverEnableConfirm"]
+    },
+    {
+      "id": "transport.success-status-is-operation-specific",
+      "area": "transport",
+      "given": ["an HTTP response is in the broad 2xx range"],
+      "action": "complete a typed operation",
+      "expect": ["accept only the status documented for that operation", "decode no body for documented empty 202/204", "reject a body where strict empty success is required", "never invent a resource from missing/malformed success JSON"],
+      "iosEvidence": ["APIClient", "BookclubContractTests.testInvitationIssueAndAcceptanceReject202DespiteValidResponseBodies", "BookclubContractTests.testLeaveClubRejectsA204WithAResponseBody"]
+    },
+    {
+      "id": "transport.error-code-unknown-preserved",
+      "area": "transport",
+      "given": ["the standard error envelope contains a code unknown to this client"],
+      "action": "decode the error",
+      "expect": ["preserve the raw code as unknown", "do not fail error-envelope decoding", "never branch on the human-readable server message"],
+      "iosEvidence": ["APIErrorCode", "BookclubContractTests.testAPIClientPreservesUnknownErrorCodeFromTheStandardEnvelope"]
+    },
+    {
+      "id": "transport.mutation-id-lifetime",
+      "area": "transport",
+      "given": ["a mutation requires clientMutationId"],
+      "action": "create, retry, cancel, or start another logical intent",
+      "expect": ["create the ID at the point the user confirms the intent", "reuse it only for an ambiguous retry of that intent", "clear it on explicit cancel or deterministic terminal failure", "use a distinct ID for a later intent"],
+      "iosEvidence": ["ClubService command gates", "BookclubTests.testCreateInvitationReusesMutationIDAfterConnectivityRetry", "BookclubTests.testOwnershipTransferCreatesMutationIDOnlyAtConfirmAndIgnoresDuplicateConfirm"]
+    },
+    {
+      "id": "transport.secret-redaction",
+      "area": "security",
+      "given": ["a request, response, deep link, push payload, or diagnostic contains a bearer/auth/invite/FCM token"],
+      "action": "log or report diagnostics",
+      "expect": ["omit or redact the secret", "never persist auth/invite link tokens outside the protected/in-memory owner", "never commit credentials in fixtures"],
+      "iosEvidence": ["APIClient", "AppLinkCoordinator", "AuthTokenStore"]
+    },
+    {
+      "id": "push.token-protected-and-unregistered-without-contract",
+      "area": "push",
+      "given": ["Firebase returns or rotates an FCM registration token", "OpenAPI still has no registration operation"],
+      "action": "handle the token",
+      "expect": ["store it with platform-protected credentials", "never log it", "mark synchronization pending", "make no undocumented HTTP request", "retry registration only after a versioned operation exists"],
+      "iosEvidence": ["docs/product/README.md known contract boundary"],
+      "androidEvidence": ["SecureCredentialStore", "PushTokenSynchronizer"]
+    },
+    {
+      "id": "push.notification-route-shared-parser",
+      "area": "push",
+      "given": ["an allowed FCM data payload is tapped"],
+      "action": "route the notification",
+      "expect": ["convert typed payload data into the same internal destination as an app link", "validate host/path/token policy with the shared parser", "queue private routes across authentication", "drop unknown versions/types safely"],
+      "iosEvidence": ["AppDeepLink", "AppLinkCoordinator"],
+      "androidEvidence": ["PushPayload", "AppLinkParser"]
+    },
+    {
+      "id": "push.inngest-server-only",
+      "area": "push",
+      "given": ["a backend domain event should notify a device"],
+      "action": "dispatch the notification workflow",
+      "expect": ["emit/handle the Inngest event on trusted server infrastructure", "send FCM with server credentials", "put neither an Inngest event key nor Firebase service account in either mobile app", "keep mobile payload data non-sensitive"],
+      "iosEvidence": ["CONTEXT.md release boundary"],
+      "androidEvidence": ["fixtures/product/push-events.json"]
+    },
+    {
+      "id": "accessibility.reduce-motion-final-state",
+      "area": "accessibility",
+      "given": ["Reduce Motion is enabled"],
+      "action": "render any animated state change",
+      "expect": ["preserve the final semantic state", "stop Club tape and skeleton shimmer loops", "remove tab matched-geometry/bounce and celebration motion", "do not remove progress or success information"],
+      "iosEvidence": ["BookclubMotion", "BookclubClubTape", "BookclubTabBar", "BookclubFinishCelebration"]
+    },
+    {
+      "id": "accessibility.rating-single-readout",
+      "area": "accessibility",
+      "given": ["a rating is displayed rather than edited"],
+      "action": "navigate with assistive technology",
+      "expect": ["announce one localized rating value", "do not expose five decorative stars as focus stops", "keep five full-width targets only when editing a rating"],
+      "iosEvidence": ["BookclubRatingMark", "BookclubRatingStars", "BookclubGradeNumeral"]
+    }
+  ]
+}

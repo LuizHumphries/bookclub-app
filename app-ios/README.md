@@ -9,9 +9,10 @@ Native Swift/SwiftUI iOS client foundation for Bookclub.
 3. Run with `⌘R`.
 
 The shared `Bookclub` scheme runs with the Staging configuration and points to
-the shared staging API. Debug points to `http://localhost:3000` and allows local
-networking for development. Release currently uses staging until the production
-API origin is decided; do not distribute a Release build yet.
+the shared staging API. The checked-in Debug and Release configurations also
+currently point to staging. Change only `Config/Debug.xcconfig` for a local API
+session and do not commit an unintended origin. Release must not be distributed
+until the production API origin and signing settings are decided.
 
 ## Command-line checks
 
@@ -32,6 +33,10 @@ xcodebuild -project Bookclub.xcodeproj -scheme Bookclub \
 The project targets iOS 17 or newer. Account auth uses native `URLSession`,
 stores the bearer session in Keychain, and restores the session through
 `GET /v1/auth/me` on launch.
+
+The live iOS views are the product source of truth. The Android parity inventory,
+shared behavior fixtures, copy catalog, and visual-baseline procedure are under
+`../docs/product/` and `../fixtures/product/`.
 
 For sign-in testing, run the app from Xcode or use a normally signed simulator
 build. `CODE_SIGNING_ALLOWED=NO` is suitable for compile/test checks only; an

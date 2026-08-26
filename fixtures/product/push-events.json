@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "status": "client scaffolded; server registration blocked by missing OpenAPI operations",
+  "registration": {
+    "active": false,
+    "missingOperationIds": [
+      "registerPushDevice",
+      "unregisterPushDevice"
+    ],
+    "rule": "Do not invent endpoints. Activate token synchronization only after these or equivalent operations land in the versioned OpenAPI contract."
+  },
+  "notificationPermission": {
+    "manifestDeclared": true,
+    "runtimePromptActive": false,
+    "activationRule": "Choose and document the user-visible prompt timing when server device registration is available; do not present a dead permission prompt before notifications can be delivered."
+  },
+  "fcmDataEnvelope": {
+    "required": [
+      "schemaVersion",
+      "type"
+    ],
+    "allowedKeys": [
+      "schemaVersion",
+      "type",
+      "clubId",
+      "clubBookId",
+      "userBookId"
+    ],
+    "maximumSchemaVersion": 1,
+    "unknownTypeBehavior": "drop route and open the authenticated root only after an explicit notification tap",
+    "secretRule": "Never put bearer tokens, auth-link tokens, invitation tokens, FCM registration tokens, email addresses, notes, ratings, or reading progress in notification data."
+  },
+  "routes": [
+    {
+      "type": "home",
+      "requiredKeys": [],
+      "destination": "signed-in Home tab"
+    },
+    {
+      "type": "club",
+      "requiredKeys": [
+        "clubId"
+      ],
+      "validation": "clubId is a UUID string",
+      "destination": "Clubs tab then Club detail"
+    },
+    {
+      "type": "clubBook",
+      "requiredKeys": [
+        "clubId",
+        "clubBookId"
+      ],
+      "validation": "both identifiers are UUID strings",
+      "destination": "Clubs tab then Club detail then Club vault"
+    },
+    {
+      "type": "userBook",
+      "requiredKeys": [
+        "userBookId"
+      ],
+      "validation": "userBookId is a UUID string",
+      "destination": "personal-book route over the current signed-in tab"
+    }
+  ],
+  "invitationNotification": {
+    "routeEnabled": false,
+    "reason": "Invitation acceptance currently requires a capability token and the API has no authenticated incoming-invitations lookup. Do not place that token in FCM data. A future server contract must provide a safe indirection before enabling this route."
+  },
+  "inngest": {
+    "runtime": "trusted backend only",
+    "mobileSDK": false,
+    "eventKeyInMobile": false,
+    "delivery": "An Inngest function handles a backend domain event and calls FCM HTTP v1 with server-held credentials, using a durable step. Mobile receives only the allow-listed FCM data envelope.",
+    "plannedServerEvents": [
+      {
+        "name": "bookclub/club.reading.started",
+        "routeType": "clubBook"
+      },
+      {
+        "name": "bookclub/club.updated",
+        "routeType": "club"
+      },
+      {
+        "name": "bookclub/user-book.reminder.due",
+        "routeType": "userBook"
+      }
+    ]
+  }
+}

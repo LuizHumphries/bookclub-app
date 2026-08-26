@@ -1,6 +1,8 @@
 # Bookclub design system — the non-negotiables
 
-Short on purpose. Read it every time. Detail lives in `foundations.md` and `components.md`.
+Short on purpose. Read it every time. These rules describe the current iOS product; the SwiftUI
+views settle any ambiguity. Detail lives in `foundations.md`, `components.md`, and the shared
+screen matrix.
 
 ## What this system is for
 
@@ -19,8 +21,9 @@ part of this system.
    picked from the content itself so it never changes between launches, and **never** to mean
    something — a colour that carries meaning is a role, not an accent. This is a reading app for
    teenagers: an all-cobalt screen is not restraint, it is a bank.
-3. **Never hardcode** a colour, radius, spacing, shadow, duration or type size in a screen.
-   Each platform mirrors `foundations.md` in exactly one file and everything else resolves from it.
+3. **Centralize new values.** iOS keeps reusable colour, radius, spacing, shadow, duration and type
+   values in `BookclubTheme.swift`; Android keeps its mirror in `Theme.kt`. Existing iOS view
+   geometry is authoritative until intentionally refactored.
 4. **The gradient is not decoration.** `gradient-hype` (45°, cobalt → sunset) belongs to the Hype
    action and nothing else. Primary buttons are **solid cobalt**. A gradient button is the single
    fastest way to make this app look generated.
@@ -43,8 +46,9 @@ what to do next and never blame the reader. **Never explain our own gaps to the 
 this needs a server change", "this only lives on your phone", "coming in a later version" are
 notes about the build, not about their account. If a thing cannot be done yet, the UI does not
 offer it and says nothing. The one exception is a condition the reader can actually clear — "confirm
-your email first" is a next step, not an apology. Portuguese and English are written side by side in
-one place per platform — no literal strings in a screen.
+your email first" is a next step, not an apology. Portuguese and English are authored side by side
+in `BookclubCopy`. The generated shared copy catalog is the Android handoff and is checked against
+that iOS source in CI.
 
 ## When something is missing
 

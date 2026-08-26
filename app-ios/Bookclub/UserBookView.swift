@@ -70,12 +70,7 @@ struct UserBookView: View {
     @ViewBuilder
     private func content(_ entry: LibraryBook) -> some View {
         BookclubPage(topPadding: BookclubSpace.stackSm, showsPattern: false) {
-            if let club = connectedClub(for: entry) {
-                BookclubClubTape(clubName: club.name)
-                    .accessibilityLabel(copy.bookReadingWithClubAccessibility(club.name))
-            }
-
-            header(entry)
+            topSection(entry)
 
             if entry.isFinished {
                 finishedPanel(entry)
@@ -94,6 +89,27 @@ struct UserBookView: View {
             if let errorMessage {
                 BookclubNotice(text: errorMessage, isError: true)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func topSection(_ entry: LibraryBook) -> some View {
+        if let club = store.connectedClub(for: entry) {
+            VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                BookclubClubTape(clubName: club.name, activity: tapeActivity(for: entry))
+                    .accessibilityLabel(copy.bookReadingWithClubAccessibility(club.name))
+
+                header(entry)
+            }
+        } else {
+            header(entry)
+        }
+    }
+
+    private func tapeActivity(for entry: LibraryBook) -> BookclubClubTape.Activity {
+        switch entry.status {
+        case .reading: .reading
+        case .none, .paused, .completed, .abandoned, .unknown: .inactive
         }
     }
 
@@ -303,10 +319,6 @@ struct UserBookView: View {
         let mint = entry.status == .reading || entry.status == .completed
 
         return BookclubBadge(label: statusLabel(entry), tone: mint ? .progress : .neutral)
-    }
-
-    private func connectedClub(for entry: LibraryBook) -> ClubSummary? {
-        store.clubs.first { $0.reading?.book.id == entry.book.id }
     }
 
     private func statusLabel(_ entry: LibraryBook) -> String {

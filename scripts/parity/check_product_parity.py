@@ -1,0 +1,320 @@
+#!/usr/bin/env python3
+"""Fail fast when an iOS-derived product contract drifts from its Android mirror."""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def fail(message: str) -> None:
+    raise AssertionError(message)
+
+
+def load_json(relative: str) -> object:
+    with (ROOT / relative).open(encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def empty_success(response: dict[str, object]) -> bool:
+    content = response.get("content")
+    if not isinstance(content, dict):
+        return True
+    for media in content.values():
+        if not isinstance(media, dict):
+            return False
+        schema = media.get("schema")
+        if not isinstance(schema, dict):
+            continue
+        if set(schema) - {"description", "title"}:
+            return False
+    return True
+
+
+def contract_operations(spec: dict[str, object]) -> set[tuple[object, ...]]:
+    operations: set[tuple[object, ...]] = set()
+    methods = {"get", "post", "patch", "delete"}
+    for path, path_item in spec["paths"].items():
+        for method, operation in path_item.items():
+            if method not in methods:
+                continue
+            successes = tuple(
+                sorted(int(status) for status in operation["responses"] if re.fullmatch(r"2\d\d", status))
+            )
+            operations.add(
+                (
+                    operation["operationId"],
+                    method.upper(),
+                    path,
+                    successes,
+                    all(empty_success(operation["responses"][str(status)]) for status in successes),
+                )
+            )
+    return operations
+
+
+def android_operations() -> set[tuple[object, ...]]:
+    source = (
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/core/network/OperationId.kt"
+    ).read_text(encoding="utf-8")
+    pattern = re.compile(
+        r'^\s*[A-Z0-9_]+\("([^"]+)", HttpMethod\.([A-Z]+), "([^"]+)", '
+        r"setOf\(([^)]*)\)(?:, (true|false))?\),?",
+        re.MULTILINE,
+    )
+    operations = set()
+    for match in pattern.finditer(source):
+        operations.add(
+            (
+                match.group(1),
+                match.group(2),
+                match.group(3),
+                tuple(sorted(int(value) for value in re.findall(r"\d+", match.group(4)))),
+                match.group(5) == "true",
+            )
+        )
+    return operations
+
+
+def contract_error_codes(spec: dict[str, object]) -> set[str]:
+    codes: set[str] = set()
+    for path_item in spec["paths"].values():
+        for operation in path_item.values():
+            if not isinstance(operation, dict):
+                continue
+            for response in operation.get("responses", {}).values():
+                try:
+                    values = response["content"]["application/json"]["schema"]["properties"]["code"]["enum"]
+                except (KeyError, TypeError):
+                    continue
+                codes.update(values)
+    return codes
+
+
+def android_error_codes() -> set[str]:
+    source = (
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/core/network/ApiClient.kt"
+    ).read_text(encoding="utf-8")
+    match = re.search(r"KnownValues = setOf\((.*?)\n\s*\)", source, re.DOTALL)
+    if match is None:
+        fail("Android KnownValues error-code registry is missing")
+    return set(re.findall(r'"([A-Z][A-Z0-9_]+)"', match.group(1)))
+
+
+def parse_kotlin_palette(source: str, constructor: str) -> dict[str, str]:
+    match = re.search(
+        rf"private val {constructor} = BookclubPalette\((.*?)\n\)", source, re.DOTALL
+    )
+    if match is None:
+        fail(f"Android {constructor} palette is missing")
+    return {
+        name: value.lower()
+        for name, value in re.findall(r"(\w+)\s*=\s*Color\(0xFF([0-9A-Fa-f]{6})\)", match.group(1))
+    }
+
+
+def check_theme() -> None:
+    swift = (ROOT / "app-ios/Bookclub/BookclubTheme.swift").read_text(encoding="utf-8")
+    kotlin = (
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt"
+    ).read_text(encoding="utf-8")
+    color_block = swift.split("enum BookclubColor {", 1)[1].split("enum BookclubEmphasis", 1)[0]
+    ios_light: dict[str, str] = {}
+    ios_dark: dict[str, str] = {}
+    for name, light, dark in re.findall(
+        r"static let (\w+) = Color\.bookclub\(light: 0x([0-9a-fA-F]{6}), dark: 0x([0-9a-fA-F]{6})\)",
+        color_block,
+    ):
+        ios_light[name] = light.lower()
+        ios_dark[name] = dark.lower()
+    for name, value in re.findall(r"static let (\w+) = Color\(hex: 0x([0-9a-fA-F]{6})\)", color_block):
+        ios_light[name] = value.lower()
+        ios_dark[name] = value.lower()
+
+    android_light = parse_kotlin_palette(kotlin, "LightPalette")
+    android_dark = parse_kotlin_palette(kotlin, "DarkPalette")
+    if ios_light != android_light:
+        fail(f"Android light palette drifted from iOS: {ios_light.items() ^ android_light.items()}")
+    if ios_dark != android_dark:
+        fail(f"Android dark palette drifted from iOS: {ios_dark.items() ^ android_dark.items()}")
+
+    ios_pairs = Counter(
+        (light.lower(), dark.lower())
+        for light, dark in re.findall(
+            r"\.bookclub\(light: 0x([0-9a-fA-F]{6}), dark: 0x([0-9a-fA-F]{6})\)",
+            swift,
+        )
+    )
+    # The canonical role map above provides a name-by-name failure. For extended accents and
+    # grades, require every iOS light/dark pair to occur together in Android's theme source.
+    for light, dark in ios_pairs:
+        light_literal = f"Color(0xFF{light.upper()})"
+        dark_literal = f"Color(0xFF{dark.upper()})"
+        if light_literal not in kotlin or dark_literal not in kotlin:
+            fail(f"Android theme is missing iOS colour pair {light}/{dark}")
+
+    saturation = re.search(r"clubTapeInactiveSaturation\s*=\s*([0-9.]+)", swift)
+    if saturation is None or f"clubTapeInactiveSaturation = {saturation.group(1)}f" not in kotlin:
+        fail("Club-tape inactive saturation drifted from iOS")
+
+
+def check_copy_catalog() -> None:
+    catalog = load_json("fixtures/product/copy-catalog.json")
+    if catalog["schemaVersion"] != 1 or "BookclubCopy" not in catalog["sourceOfTruth"]:
+        fail("copy catalog does not identify current iOS BookclubCopy as its source")
+    entries = catalog["entries"]
+    if catalog["count"] != len(entries):
+        fail("copy catalog count is stale")
+    keys = [entry["key"] for entry in entries]
+    if len(keys) != len(set(keys)):
+        fail("copy catalog contains duplicate keys")
+    if any(not entry["enUS"] or not entry["ptBR"] for entry in entries):
+        fail("copy catalog contains an empty language variant")
+
+
+def check_behavior_and_screens() -> None:
+    behavior = load_json("fixtures/product/behavior-scenarios.json")
+    scenarios = behavior["scenarios"]
+    identifiers = [scenario["id"] for scenario in scenarios]
+    if len(identifiers) != len(set(identifiers)) or not identifiers:
+        fail("behavior scenario IDs must be non-empty and unique")
+    ios_source = "\n".join(
+        path.read_text(encoding="utf-8", errors="ignore")
+        for directory in (ROOT / "app-ios/Bookclub", ROOT / "app-ios/BookclubTests")
+        for path in directory.glob("*.swift")
+    )
+    for scenario in scenarios:
+        if not scenario.get("given") or not scenario.get("expect") or not scenario.get("iosEvidence"):
+            fail(f"behavior scenario {scenario['id']} is incomplete")
+        for evidence in scenario["iosEvidence"]:
+            candidate_path = evidence.split(maxsplit=1)[0]
+            if (ROOT / candidate_path).is_file():
+                continue
+            symbol = re.split(r"[.:\s]", evidence, maxsplit=1)[0]
+            if symbol not in ios_source:
+                fail(f"iOS evidence '{evidence}' for {scenario['id']} no longer resolves")
+
+    matrix = (ROOT / "docs/product/screen-matrix.md").read_text(encoding="utf-8")
+    for required in (
+        "`auth.landing`",
+        "`auth.sign-in`",
+        "`tab.home`",
+        "`tab.library`",
+        "`tab.clubs`",
+        "`tab.search`",
+        "`tab.account`",
+        "`book.personal`",
+        "`club.detail`",
+        "`club.vault`",
+    ):
+        if required not in matrix:
+            fail(f"screen matrix lost required iOS surface: {required}")
+
+
+def check_push(spec: dict[str, object]) -> None:
+    push = load_json("fixtures/product/push-events.json")
+    if push["registration"]["active"] is not False:
+        fail("push registration cannot be active without a transport operation")
+    if push["notificationPermission"]["runtimePromptActive"] is not False:
+        fail("notification permission cannot be requested while push registration is inactive")
+    operation_names = {operation[0].lower() for operation in contract_operations(spec)}
+    if any("push" in name or "notification" in name or "device" in name for name in operation_names):
+        fail("OpenAPI now appears to contain push registration; revisit the intentionally blocked seam")
+    kotlin = (
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/core/push/PushPayload.kt"
+    ).read_text(encoding="utf-8")
+    for route in push["routes"]:
+        if f'"{route["type"]}"' not in kotlin:
+            fail(f"Android push parser is missing route type {route['type']}")
+    if push["inngest"]["mobileSDK"] or push["inngest"]["eventKeyInMobile"]:
+        fail("Inngest must remain server-only")
+
+
+def check_visuals() -> None:
+    expected_ios = {
+        "auth-landing-en-light.png",
+        "auth-sign-in-pt-dark.png",
+        "library-all-en-light.png",
+        "library-all-pt-large-text.png",
+        "clubs-populated-en-dark.png",
+        "personal-book-club-tape-en-light.png",
+        "account-pt-dark.png",
+        "component-contracts-en-light.png",
+    }
+    baseline_dir = ROOT / "docs/product/visual-baselines/ios"
+    actual = {path.name for path in baseline_dir.glob("*.png")}
+    if expected_ios != actual:
+        fail(
+            f"iOS visual baseline set drifted: expected {sorted(expected_ios)}, got {sorted(actual)}"
+        )
+    for path in baseline_dir.glob("*.png"):
+        if path.read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
+            fail(f"visual baseline is not a PNG: {path}")
+    previews = (
+        ROOT / "app-android/app/src/screenshotTest/kotlin/com/bookclub/app/ParityScreenshotPreviews.kt"
+    ).read_text(encoding="utf-8")
+    if previews.count("@PreviewTest") < 5:
+        fail("Android screenshot coverage must retain at least five deterministic previews")
+
+    expected_android = {
+        "AccountPortugueseDarkLargeTextPreview_account-pt-dark-large-text_0b34f268_0.png",
+        "AuthLandingEnglishLightPreview_auth-landing-en-light_70647d45_0.png",
+        "AuthSignInPortugueseDarkPreview_auth-sign-in-pt-dark_e2a9cb0e_0.png",
+        "ComponentContractsEnglishLightPreview_component-contracts-en-light_5b53a796_0.png",
+        "LibraryEnglishLightPreview_library-empty-en-light_cb930bf4_0.png",
+    }
+    android_baseline_dir = (
+        ROOT
+        / "app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt"
+    )
+    actual_android = {path.name for path in android_baseline_dir.glob("*.png")}
+    if expected_android != actual_android:
+        fail(
+            "Android visual baseline set drifted: "
+            f"expected {sorted(expected_android)}, got {sorted(actual_android)}"
+        )
+    for path in android_baseline_dir.glob("*.png"):
+        if path.read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
+            fail(f"Android visual baseline is not a PNG: {path}")
+
+
+def main() -> int:
+    spec = load_json("contracts/bookclub-api-v1.openapi.json")
+    expected_operations = contract_operations(spec)
+    actual_operations = android_operations()
+    if expected_operations != actual_operations:
+        fail(
+            "Android operation registry drifted from OpenAPI\n"
+            f"missing={sorted(expected_operations - actual_operations)}\n"
+            f"extra={sorted(actual_operations - expected_operations)}"
+        )
+    expected_codes = contract_error_codes(spec)
+    actual_codes = android_error_codes()
+    if expected_codes != actual_codes:
+        fail(
+            "Android error-code registry drifted from OpenAPI\n"
+            f"missing={sorted(expected_codes - actual_codes)}\n"
+            f"extra={sorted(actual_codes - expected_codes)}"
+        )
+
+    check_copy_catalog()
+    check_behavior_and_screens()
+    check_theme()
+    check_push(spec)
+    check_visuals()
+    print("Product parity fixtures, iOS evidence, Android mirrors, and OpenAPI registry agree.")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except AssertionError as error:
+        print(f"parity check failed: {error}", file=sys.stderr)
+        raise SystemExit(1)

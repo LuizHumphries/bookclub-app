@@ -132,6 +132,25 @@ struct ClubReading: Hashable, Sendable {
     var isOnPace: Bool { readerPage >= targetPage }
 }
 
+/// One book that can connect a personal library entry back to a Club.
+///
+/// `ClubSummary.reading` deliberately carries only the viewer's latest open reading for
+/// the Home card. A book screen needs a different answer: every ClubBook the viewer has
+/// participated in, including one whose private ReadingRecord is now paused. Catalogue
+/// identity wins, with the provider identity as the fallback used everywhere else that
+/// joins a ClubBook to the library.
+struct ClubBookConnection: Hashable, Sendable {
+    let bookID: String
+    let externalID: String?
+    let hasViewerReading: Bool
+
+    func matches(_ book: APIBook) -> Bool {
+        if bookID == book.id { return true }
+        guard let externalID, !externalID.isEmpty else { return false }
+        return externalID == book.externalId
+    }
+}
+
 struct ClubSummary: Identifiable, Hashable, Sendable {
     let id: String
     let name: String
@@ -141,6 +160,10 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
     let isOwner: Bool
     /// Nil while a club exists but has not started a book.
     let reading: ClubReading?
+    /// Every ClubBook identity plus whether the viewer has participated in its Club
+    /// reading. This is intentionally broader than `reading`, which remains the single
+    /// focus reading used by Home.
+    let bookConnections: [ClubBookConnection]
     let state: ClubState
 
     init(
@@ -151,6 +174,7 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
         reading: ClubReading?,
         description: String? = nil,
         bookCount: Int = 0,
+        bookConnections: [ClubBookConnection] = [],
         state: ClubState = .open
     ) {
         self.id = id
@@ -160,6 +184,7 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
         self.bookCount = bookCount
         self.isOwner = isOwner
         self.reading = reading
+        self.bookConnections = bookConnections
         self.state = state
     }
 
@@ -167,7 +192,13 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
         self.init(apiClub: apiClub, memberCount: 0, reading: nil)
     }
 
-    init(apiClub: APIClub, memberCount: Int, reading: ClubReading?, bookCount: Int = 0) {
+    init(
+        apiClub: APIClub,
+        memberCount: Int,
+        reading: ClubReading?,
+        bookCount: Int = 0,
+        bookConnections: [ClubBookConnection] = []
+    ) {
         self.init(
             id: apiClub.id,
             name: apiClub.name,
@@ -176,6 +207,7 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
             reading: reading,
             description: apiClub.description,
             bookCount: bookCount,
+            bookConnections: bookConnections,
             state: apiClub.state
         )
     }
@@ -323,6 +355,38 @@ final class LibraryStore {
 
     func book(id: String) -> LibraryBook? {
         books.first { $0.id == id }
+    }
+
+    /// The Club connection shown on a personal book screen.
+    ///
+    /// A Club summary's focus reading is only one book, so it cannot be used as the
+    /// eligibility test here. Prefer an actual viewer ClubReading for the matching
+    /// ClubBook. A `club`-origin UserBook is the fallback for the short interval before
+    /// its reading projection arrives, including a Club-added book still in want-to-read.
+    func connectedClub(for entry: LibraryBook) -> ClubSummary? {
+        var clubOriginMatch: ClubSummary?
+
+        for club in clubs {
+            if club.reading?.book.id == entry.book.id {
+                return club
+            }
+
+            guard let connection = club.bookConnections.first(where: {
+                $0.matches(entry.book)
+            }) else {
+                continue
+            }
+
+            if connection.hasViewerReading {
+                return club
+            }
+
+            if entry.userBook.origin == "club", clubOriginMatch == nil {
+                clubOriginMatch = club
+            }
+        }
+
+        return clubOriginMatch
     }
 
     // MARK: Loading
@@ -607,7 +671,8 @@ final class LibraryStore {
             apiClub: club,
             memberCount: existing?.memberCount ?? 1,
             reading: existing?.reading,
-            bookCount: existing?.bookCount ?? 0
+            bookCount: existing?.bookCount ?? 0,
+            bookConnections: existing?.bookConnections ?? []
         )
 
         acceptedClubOverlays[club.id] = AcceptedClubOverlay(
@@ -637,7 +702,8 @@ final class LibraryStore {
             apiClub: club,
             memberCount: existing?.memberCount ?? 0,
             reading: existing?.reading,
-            bookCount: existing?.bookCount ?? 0
+            bookCount: existing?.bookCount ?? 0,
+            bookConnections: existing?.bookConnections ?? []
         )
         if let index = clubs.firstIndex(where: { $0.id == club.id }) {
             clubs[index] = summary
