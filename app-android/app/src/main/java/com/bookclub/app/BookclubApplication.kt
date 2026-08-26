@@ -5,17 +5,21 @@ import com.bookclub.app.core.auth.AuthRepository
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.push.PushTokenSynchronizer
+import com.bookclub.app.core.product.ProductRepository
 import com.bookclub.app.core.security.AndroidKeystoreCredentialStore
 import com.bookclub.app.core.security.ResilientCredentialStore
 import com.bookclub.app.core.settings.AppPreferences
+import com.bookclub.app.core.settings.ProfileImageStore
 import okhttp3.OkHttpClient
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
 data class BookclubDependencies(
     val authRepository: AuthRepository,
+    val productRepository: ProductRepository,
     val copy: ProductCopy,
     val pushTokenSynchronizer: PushTokenSynchronizer,
     val preferences: AppPreferences,
+    val profileImages: ProfileImageStore,
 )
 
 class BookclubApplication : Application() {
@@ -33,9 +37,11 @@ class BookclubApplication : Application() {
         )
         dependencies = BookclubDependencies(
             authRepository = AuthRepository(apiClient, credentials),
+            productRepository = ProductRepository(apiClient),
             copy = ProductCopy.load(this),
             pushTokenSynchronizer = PushTokenSynchronizer(credentials),
             preferences = AppPreferences(this),
+            profileImages = ProfileImageStore(this),
         )
     }
 }

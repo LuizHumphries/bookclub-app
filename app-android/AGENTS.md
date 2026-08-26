@@ -17,6 +17,12 @@ Run from `app-android/` with JDK 17 and Android SDK 37.0 installed:
 ./gradlew validateDebugScreenshotTest
 ```
 
+With an emulator or physical device connected, run the Android-runtime regression tests:
+
+```sh
+./gradlew connectedDebugAndroidTest
+```
+
 Record screenshot references only after visual review:
 
 ```sh

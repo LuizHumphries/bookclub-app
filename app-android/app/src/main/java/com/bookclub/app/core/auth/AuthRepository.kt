@@ -6,8 +6,13 @@ import com.bookclub.app.core.network.ApiResult
 import com.bookclub.app.core.network.OperationId
 import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.core.security.CredentialStore
+import com.bookclub.app.core.security.ResilientCredentialStore
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 @Serializable
 data class AuthUser(
@@ -38,6 +43,9 @@ private data class SignUpRequest(
 private data class SignOutRequest(val session: String = "this")
 
 @Serializable
+private data class DeleteAccountRequest(val password: String)
+
+@Serializable
 private data class PasswordResetRequest(val email: String)
 
 @Serializable
@@ -66,6 +74,9 @@ class AuthRepository(
     private val client: ApiClient,
     private val credentials: CredentialStore,
 ) {
+    val sessionIsMemoryOnly: Boolean
+        get() = (credentials as? ResilientCredentialStore)?.sessionIsMemoryOnly == true
+
     suspend fun restoreSession(): AuthResult {
         if (credentials.read(CredentialKey.SessionToken).isNullOrBlank()) return AuthResult.SignedOut
         return when (val result = client.execute(OperationId.GET_SESSION)) {
@@ -132,6 +143,47 @@ class AuthRepository(
                 }
             }
         }
+    }
+
+    suspend fun refreshUser(): AuthResult = when (val result = client.execute(OperationId.GET_SESSION)) {
+        is ApiResult.Success -> decodeUser(result.body)
+        is ApiResult.Failure -> AuthResult.Failure(AuthFailure.Api(result.failure))
+    }
+
+    suspend fun updateName(name: String): AuthResult = updateAccount(
+        buildJsonObject { put("name", name) }.toString()
+    )
+
+    suspend fun updateImage(image: String?): AuthResult = updateAccount(
+        buildJsonObject { put("image", image?.let(::JsonPrimitive) ?: JsonNull) }
+            .toString()
+    )
+
+    private suspend fun updateAccount(body: String): AuthResult = when (
+        val result = client.execute(
+            operation = OperationId.UPDATE_ACCOUNT,
+            jsonBody = body,
+        )
+    ) {
+        is ApiResult.Success -> decodeUser(result.body)
+        is ApiResult.Failure -> AuthResult.Failure(AuthFailure.Api(result.failure))
+    }
+
+    suspend fun requestEmailVerification(): ApiResult = client.execute(
+        operation = OperationId.REQUEST_EMAIL_VERIFICATION,
+    )
+
+    suspend fun deleteAccount(password: String): AuthResult = when (
+        val result = client.execute(
+            operation = OperationId.DELETE_ACCOUNT,
+            jsonBody = client.json.encodeToString(DeleteAccountRequest(password)),
+        )
+    ) {
+        is ApiResult.Success -> {
+            credentials.delete(CredentialKey.SessionToken)
+            AuthResult.SignedOut
+        }
+        is ApiResult.Failure -> AuthResult.Failure(AuthFailure.Api(result.failure))
     }
 
     suspend fun requestPasswordReset(email: String): ApiResult = client.execute(

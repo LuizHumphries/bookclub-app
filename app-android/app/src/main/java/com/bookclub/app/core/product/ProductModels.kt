@@ -1,0 +1,314 @@
+package com.bookclub.app.core.product
+
+import java.time.Instant
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
+
+@Serializable
+data class CatalogBook(
+    val id: String = "",
+    val source: String = "",
+    val externalId: String? = null,
+    val title: String = "",
+    val subtitle: String? = null,
+    val description: String? = null,
+    val authors: List<String> = emptyList(),
+    val pageCount: Int = 0,
+    val publisher: String = "",
+    val publishedDate: String? = null,
+    val mainCategory: String? = null,
+    val categories: List<String> = emptyList(),
+    val coverImageUrl: String? = null,
+    val language: String? = null,
+    val averageRating: JsonElement? = null,
+    val ratingsCount: Int? = null,
+    val isbn10: String? = null,
+    val isbn13: String? = null,
+) {
+    val authorLine: String get() = authors.takeIf(List<String>::isNotEmpty)?.joinToString(", ") ?: publisher
+    val publishedYear: String? get() = publishedDate?.takeIf { it.length >= 4 }?.take(4)
+    val normalizedCoverUrl: String? get() = coverImageUrl?.replaceFirst("http://", "https://")
+    val averageRatingValue: Double?
+        get() = when (val value = averageRating) {
+            null, JsonNull -> null
+            is JsonPrimitive -> value.doubleOrNull ?: value.content.toDoubleOrNull()
+            else -> null
+        }
+}
+
+@Serializable
+data class UserBook(
+    val id: String,
+    val origin: String = "personal",
+    val rating: Double? = null,
+    val notes: List<String> = emptyList(),
+    val createdAt: String = "",
+    val updatedAt: String = "",
+    val book: CatalogBook,
+)
+
+enum class ReadingStatus(val wireValue: String) {
+    Reading("reading"),
+    Paused("paused"),
+    Completed("completed"),
+    Abandoned("abandoned"),
+    Unknown("unknown");
+
+    companion object {
+        fun fromWire(value: String): ReadingStatus = entries.firstOrNull { it.wireValue == value } ?: Unknown
+    }
+}
+
+@Serializable
+data class ReadingRecord(
+    val id: String,
+    val userBookId: String,
+    private val status: String = "unknown",
+    val currentPage: Int = 0,
+    val totalPagesSnapshot: Int = 0,
+    val startedAt: String? = null,
+    val pausedAt: String? = null,
+    val completedAt: String? = null,
+    val abandonedAt: String? = null,
+    val declaredCompletionDate: String? = null,
+    val entryMode: String? = null,
+    val origin: String? = null,
+    val createdAt: String = "",
+    val updatedAt: String = "",
+    val book: CatalogBook,
+) {
+    val readingStatus: ReadingStatus get() = ReadingStatus.fromWire(status)
+    val pageCount: Int get() = totalPagesSnapshot.takeIf { it > 0 } ?: book.pageCount
+}
+
+@Serializable
+data class PagedResponse<T>(
+    val items: List<T> = emptyList(),
+    val page: Int = 1,
+    val limit: Int = 0,
+    val hasNextPage: Boolean = false,
+)
+
+@Serializable
+data class SearchBook(
+    @SerialName("id") val bookId: String? = null,
+    val source: String = "",
+    val externalId: String? = null,
+    val title: String = "",
+    val subtitle: String? = null,
+    val authors: List<String> = emptyList(),
+    val pageCount: Int? = null,
+    val publisher: String = "",
+    val coverImageUrl: String? = null,
+    val averageRating: JsonElement? = null,
+    val ratingsCount: Int? = null,
+    val description: String? = null,
+    val publishedDate: String? = null,
+    val mainCategory: String? = null,
+    val categories: List<String> = emptyList(),
+    val language: String? = null,
+    val isbn10: String? = null,
+    val isbn13: String? = null,
+) {
+    val id: String get() = bookId ?: externalId ?: title
+    val authorLine: String get() = authors.takeIf(List<String>::isNotEmpty)?.joinToString(", ") ?: publisher
+    val isAddable: Boolean get() = source == "google_books" && !externalId.isNullOrBlank()
+    val publishedYear: String? get() = publishedDate?.takeIf { it.length >= 4 }?.take(4)
+    val normalizedCoverUrl: String? get() = coverImageUrl?.replaceFirst("http://", "https://")
+    val averageRatingValue: Double?
+        get() = when (val value = averageRating) {
+            null, JsonNull -> null
+            is JsonPrimitive -> value.doubleOrNull ?: value.content.toDoubleOrNull()
+            else -> null
+        }
+    val isbnLine: String? get() = listOfNotNull(isbn13, isbn10).filter(String::isNotBlank).joinToString(" / ").ifBlank { null }
+}
+
+@Serializable
+data class ClubUser(
+    val id: String = "",
+    val name: String? = null,
+    val image: String? = null,
+)
+
+@Serializable
+data class ClubMembership(
+    val id: String,
+    val role: String = "member",
+    val state: String = "unknown",
+    val joinedAt: String? = null,
+    val blockedAt: String? = null,
+    val createdAt: String = "",
+    val updatedAt: String = "",
+    val user: ClubUser? = null,
+    val availableActions: List<String>? = null,
+)
+
+@Serializable
+data class Club(
+    val id: String,
+    val name: String,
+    val description: String? = null,
+    val image: String? = null,
+    val state: String = "unknown",
+    val importCountingPolicy: String? = null,
+    val importedReadingPointPolicy: String? = null,
+    val closedAt: String? = null,
+    val createdAt: String? = null,
+    val updatedAt: String? = null,
+    val viewerMembership: ClubMembership? = null,
+    val availableActions: List<String> = emptyList(),
+) {
+    val isOpen: Boolean get() = state == "open"
+    val canManage: Boolean
+        get() = viewerMembership?.state == "active" && viewerMembership.role in setOf("owner", "admin")
+}
+
+@Serializable
+data class ClubMembershipPolicy(
+    val maxMembershipsPerClub: Int? = null,
+    val totalMemberships: Int? = null,
+)
+
+@Serializable
+data class ClubMembershipsResponse(
+    val memberships: List<ClubMembership> = emptyList(),
+    val policy: ClubMembershipPolicy? = null,
+)
+
+@Serializable
+data class ClubBook(
+    val id: String,
+    val clubId: String,
+    val state: String = "unknown",
+    val registeredAt: String? = null,
+    val archivedAt: String? = null,
+    val createdAt: String? = null,
+    val updatedAt: String? = null,
+    val book: CatalogBook,
+)
+
+@Serializable
+data class ClubBookPolicy(
+    val maxAvailableClubBooks: Int? = null,
+    val availableClubBooks: Int? = null,
+)
+
+@Serializable
+data class ClubBooksResponse(
+    val clubBooks: List<ClubBook> = emptyList(),
+    val policy: ClubBookPolicy? = null,
+)
+
+@Serializable
+data class ClubReading(
+    val id: String,
+    val clubMembershipId: String,
+    val clubBookId: String,
+    val recordSelection: String? = null,
+    val importCountingPolicySnapshot: String? = null,
+    val pointEligible: Boolean? = null,
+    val trackedPages: Int? = null,
+    val outcome: String? = null,
+    val startedAt: String? = null,
+    val resolvedAt: String? = null,
+) {
+    val isOpen: Boolean get() = outcome == null
+}
+
+@Serializable
+data class ClubReadingsResponse(val readings: List<ClubReading> = emptyList())
+
+@Serializable
+data class SharedClubBookEntry(
+    val membershipId: String,
+    val user: ClubUser,
+    val rating: Double? = null,
+    val notes: List<String> = emptyList(),
+    val trackedPages: Int = 0,
+)
+
+@Serializable
+data class ClubInvitation(
+    val id: String,
+    val clubId: String = "",
+    val creatorMembershipId: String = "",
+    val status: String = "unknown",
+    val closeReason: String? = null,
+    val acceptedMembershipId: String? = null,
+    val createdAt: String = "",
+    val expiresAt: String = "",
+    val closedAt: String? = null,
+) {
+    val isOpen: Boolean get() = status == "open"
+}
+
+@Serializable
+data class IssuedClubInvitation(
+    val invitation: ClubInvitation,
+    val token: String,
+    val shareUrl: String,
+)
+
+@Serializable
+data class OwnershipTransferPolicy(
+    val maxOpenOwnedClubs: Int = 0,
+    val openOwnedClubs: Int = 0,
+    val openOwnedClubsAfterTransfer: Int = 0,
+)
+
+@Serializable
+data class OwnershipTransferPreview(
+    val candidateMembershipId: String,
+    val eligible: Boolean,
+    val rejectionReason: String? = null,
+    val policy: OwnershipTransferPolicy? = null,
+)
+
+@Serializable
+data class OwnershipTransferResult(
+    val club: Club,
+    val newOwnerMembership: ClubMembership,
+    val previousOwnerMembership: ClubMembership,
+)
+
+data class LibraryEntry(
+    val userBook: UserBook,
+    val currentRecord: ReadingRecord?,
+    val history: List<ReadingRecord>,
+) {
+    val id: String get() = userBook.id
+    val book: CatalogBook get() = userBook.book
+    val status: ReadingStatus? get() = currentRecord?.readingStatus
+    val currentPage: Int get() = currentRecord?.currentPage ?: 0
+    val pageCount: Int get() = currentRecord?.pageCount ?: book.pageCount
+    val fraction: Float
+        get() = if (pageCount <= 0) 0f else (currentPage.toFloat() / pageCount.toFloat()).coerceIn(0f, 1f)
+    val isWantToRead: Boolean get() = currentRecord == null
+    val isFinished: Boolean get() = status == ReadingStatus.Completed
+    val isOpen: Boolean get() = status == null || status in setOf(ReadingStatus.Reading, ReadingStatus.Paused, ReadingStatus.Unknown)
+    val previousReadings: List<ReadingRecord> get() = history.filterNot { it.id == currentRecord?.id }
+    val lastActivity: Instant?
+        get() = runCatching { Instant.parse(currentRecord?.updatedAt ?: userBook.updatedAt) }.getOrNull()
+}
+
+enum class LibraryFilter {
+    Reading,
+    Paused,
+    WantToRead,
+    Finished,
+    All,
+}
+
+data class ClubSnapshot(
+    val club: Club,
+    val memberships: List<ClubMembership>,
+    val membershipPolicy: ClubMembershipPolicy?,
+    val books: List<ClubBook>,
+    val bookPolicy: ClubBookPolicy?,
+    val readings: List<ClubReading>,
+)

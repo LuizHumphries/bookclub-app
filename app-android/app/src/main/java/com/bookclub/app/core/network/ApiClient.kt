@@ -232,7 +232,7 @@ class ApiClient(
 
     private companion object {
         val JsonMediaType = "application/json".toMediaType()
-        val Placeholder = Regex("\\{([^}]+)}")
-        val WholePlaceholder = Regex("^\\{([^}]+)}$")
+        val Placeholder = Regex("\\{([^}]+)\\}")
+        val WholePlaceholder = Regex("^\\{([^}]+)\\}$")
     }
 }
