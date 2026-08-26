@@ -383,7 +383,10 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
     val language = state.language
     val entries = libraryEntries(library.entries, library.filter)
 
-    BookclubPage {
+    BookclubPage(
+        isRefreshing = library.isLoading && !library.isInitialLoad,
+        onRefresh = { actions.loadProduct(true) },
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 copy.text("libraryTitle", language),
@@ -845,7 +848,7 @@ fun SearchBookDetailScreen(
                 )
             }
         }
-        item.description?.takeIf(String::isNotBlank)?.let {
+        item.readableDescription?.let {
             BookclubSectionTitle(copy.text("searchDescriptionTitle", language))
             Text(it, style = BookclubThemeValues.type.bodyMedium)
         }

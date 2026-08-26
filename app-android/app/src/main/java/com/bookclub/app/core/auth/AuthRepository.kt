@@ -22,7 +22,7 @@ data class AuthUser(
     val emailVerified: Boolean? = null,
     val image: String? = null,
 ) {
-    val displayName: String get() = name?.takeIf(String::isNotBlank) ?: email.orEmpty()
+    val displayName: String get() = name?.takeIf(String::isNotBlank) ?: email ?: "Bookclub reader"
 }
 
 @Serializable

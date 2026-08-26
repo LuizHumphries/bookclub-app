@@ -1,5 +1,6 @@
 package com.bookclub.app.core.product
 
+import android.text.Html
 import java.time.Instant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -126,6 +127,18 @@ data class SearchBook(
             else -> null
         }
     val isbnLine: String? get() = listOfNotNull(isbn13, isbn10).filter(String::isNotBlank).joinToString(" / ").ifBlank { null }
+    val readableDescription: String?
+        get() {
+            val raw = description?.trim()?.takeIf(String::isNotEmpty) ?: return null
+            val decoded = Html.fromHtml(raw, Html.FROM_HTML_MODE_LEGACY).toString()
+            return decoded
+                .replace('\u00A0', ' ')
+                .lineSequence()
+                .map { it.replace(Regex("[\\t ]+"), " ").trim() }
+                .filter(String::isNotEmpty)
+                .joinToString("\n\n")
+                .ifBlank { null }
+        }
 }
 
 @Serializable

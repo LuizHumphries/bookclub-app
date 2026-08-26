@@ -77,6 +77,7 @@ data class BookclubUiState(
     val form: AuthFormState = AuthFormState(),
     val selectedTab: AppTab = AppTab.Home,
     val detailRoute: AppRoute? = null,
+    val detailBackStack: List<AppRoute> = emptyList(),
     val appearance: BookclubAppearance = BookclubAppearance.Light,
     val product: ProductUiState = ProductUiState(),
 )
@@ -101,8 +102,14 @@ class SessionViewModel(
     private var pendingInvitationToken: String? = null
     private var productLoadJob: Job? = null
     private var productHasLoaded = false
+    private var productLoadGeneration = 0L
+    private val clubRemovalGenerations = mutableMapOf<String, Long>()
+    private val clubLoadGenerations = mutableMapOf<String, Long>()
+    private val invitationLoadGenerations = mutableMapOf<String, Long>()
     private var searchJob: Job? = null
     private var searchGeneration = 0L
+    private var clubBookSearchJob: Job? = null
+    private var clubBookSearchGeneration = 0L
 
     init {
         viewModelScope.launch { applyAuthResult(repository.restoreSession()) }
@@ -138,7 +145,7 @@ class SessionViewModel(
     fun selectTab(tab: AppTab) {
         mutableState.update { current ->
             if (current.selectedTab == tab) current
-            else current.copy(selectedTab = tab, detailRoute = null)
+            else current.copy(selectedTab = tab, detailRoute = null, detailBackStack = emptyList())
         }
     }
 
@@ -154,6 +161,10 @@ class SessionViewModel(
 
     fun openDetail(route: AppRoute) {
         mutableState.update { current ->
+            val routeClubId = route.clubIdOrNull()
+            if (routeClubId != null && routeClubId in current.product.clubs.departedClubIds) {
+                return@update current
+            }
             val selectedTab = when (route) {
                 is AppRoute.Club,
                 is AppRoute.ClubBook,
@@ -163,7 +174,22 @@ class SessionViewModel(
                 is AppRoute.EnterClub -> AppTab.Clubs
                 else -> current.selectedTab
             }
-            current.copy(selectedTab = selectedTab, detailRoute = route)
+            if (current.detailRoute == route && current.selectedTab == selectedTab) {
+                return@update current
+            }
+            val switchesTab = current.selectedTab != selectedTab
+            val replacesPath = switchesTab || route is AppRoute.Club || route == AppRoute.CreateClub ||
+                route is AppRoute.EnterClub || route is AppRoute.SearchBookDetail ||
+                (route is AppRoute.PersonalBook && current.detailRoute !is AppRoute.ClubBook)
+            val history = when {
+                replacesPath || current.detailRoute == null -> emptyList()
+                else -> current.detailBackStack + current.detailRoute
+            }
+            current.copy(
+                selectedTab = selectedTab,
+                detailRoute = route,
+                detailBackStack = history,
+            )
         }
         when (route) {
             is AppRoute.Club -> loadClub(route.clubId)
@@ -177,18 +203,99 @@ class SessionViewModel(
     }
 
     fun closeDetail() {
-        mutableState.update { it.copy(detailRoute = null) }
+        mutableState.update(::popDetail)
     }
 
     fun showSheet(sheet: ProductSheet) {
         mutableState.update { current ->
-            current.copy(product = current.product.copy(sheet = sheet))
+            if (current.product.sheet == sheet) return@update current
+            val clubs = when (sheet) {
+                is ProductSheet.ClubBookPicker -> current.product.clubs.resetBookPicker()
+                is ProductSheet.ClubInvite -> current.product.clubs.copy(
+                    issuedInvitations = current.product.clubs.issuedInvitations - sheet.clubId,
+                )
+                else -> current.product.clubs
+            }.copy(mutationMessage = null, mutationFailed = false)
+            current.copy(
+                product = current.product.copy(
+                    clubs = clubs,
+                    sheet = sheet,
+                    sheetBackStack = current.product.sheet?.let {
+                        current.product.sheetBackStack + it
+                    } ?: emptyList(),
+                )
+            )
         }
     }
 
     fun dismissSheet() {
+        clubBookSearchGeneration += 1L
+        clubBookSearchJob?.cancel()
         mutableState.update { current ->
-            current.copy(product = current.product.copy(sheet = null))
+            val sheet = current.product.sheet
+            var clubs = current.product.clubs.resetBookPicker().copy(
+                mutationMessage = null,
+                mutationFailed = false,
+            )
+            clubs = when (sheet) {
+                is ProductSheet.ClubInvite -> clubs.copy(
+                    issuedInvitations = clubs.issuedInvitations - sheet.clubId,
+                )
+                is ProductSheet.ClubSettings -> clubs.copy(
+                    settingsImageReferences = clubs.settingsImageReferences - sheet.clubId,
+                    imageErrors = clubs.imageErrors - sheet.clubId,
+                )
+                ProductSheet.EnterClub -> clubs.copy(
+                    invitationToken = "",
+                    invitationError = null,
+                )
+                else -> clubs
+            }
+            val account = when (sheet) {
+                ProductSheet.EditName -> current.product.account.copy(
+                    isEditingName = false,
+                    draftName = "",
+                    profileError = null,
+                )
+                ProductSheet.ChangePassword -> current.product.account.copy(
+                    isChangingPassword = false,
+                    resetMessage = null,
+                    resetFailed = false,
+                )
+                ProductSheet.DeleteAccount -> current.product.account.copy(
+                    isConfirmingDelete = false,
+                    deletePassword = "",
+                    deleteError = null,
+                )
+                else -> current.product.account
+            }
+            val previous = current.product.sheetBackStack.lastOrNull()
+            current.copy(
+                product = current.product.copy(
+                    account = account,
+                    clubs = clubs,
+                    sheet = previous,
+                    sheetBackStack = if (previous == null) emptyList()
+                    else current.product.sheetBackStack.dropLast(1),
+                )
+            )
+        }
+    }
+
+    private fun closeAllSheets() {
+        clubBookSearchGeneration += 1L
+        clubBookSearchJob?.cancel()
+        mutableState.update { current ->
+            current.copy(
+                product = current.product.copy(
+                    clubs = current.product.clubs.resetBookPicker().copy(
+                        mutationMessage = null,
+                        mutationFailed = false,
+                    ),
+                    sheet = null,
+                    sheetBackStack = emptyList(),
+                )
+            )
         }
     }
 
@@ -198,9 +305,21 @@ class SessionViewModel(
         }
     }
 
+    fun dismissFinishCelebration() {
+        mutableState.update { current ->
+            current.copy(
+                product = current.product.copy(finishCelebrationBookId = null)
+            )
+        }
+    }
+
     fun loadProduct(force: Boolean = false) {
         if (!force && productHasLoaded) return
-        if (productLoadJob?.isActive == true) return
+        if (productLoadJob?.isActive == true) {
+            if (!force) return
+            productLoadJob?.cancel()
+        }
+        val generation = ++productLoadGeneration
         productLoadJob = viewModelScope.launch {
             val initial = !productHasLoaded
             mutableState.update { current ->
@@ -233,38 +352,49 @@ class SessionViewModel(
                 val recordResult = records.await()
                 val clubResult = clubs.await()
 
-                mutableState.update { current ->
-                    val old = current.product.library
-                    val librarySucceeded = bookResult.isSuccess && recordResult.isSuccess
-                    val entries = if (librarySucceeded) {
-                        joinLibrary(bookResult.getOrThrow(), recordResult.getOrThrow())
-                    } else {
-                        old.entries
-                    }
-                    val nextFilter = if (initial && librarySucceeded) preferredFilter(entries) else old.filter
-                    val clubProjection = clubResult.getOrNull()
-                    current.copy(
-                        product = current.product.copy(
-                            library = old.copy(
-                                entries = entries,
-                                clubs = clubProjection?.first ?: old.clubs,
-                                isInitialLoad = false,
-                                isLoading = false,
-                                libraryLoadFailed = !librarySucceeded,
-                                clubsLoadFailed = clubResult.isFailure,
-                                filter = nextFilter,
-                            ),
-                            clubs = current.product.clubs.copy(
-                                snapshots = clubProjection?.second ?: current.product.clubs.snapshots,
-                                isLoadingList = false,
-                                listError = if (clubResult.isFailure) {
-                                    copy.text("clubsLoadFailed", current.language)
-                                } else null,
-                            ),
+                if (generation == productLoadGeneration) {
+                    mutableState.update { current ->
+                        val old = current.product.library
+                        val librarySucceeded = bookResult.isSuccess && recordResult.isSuccess
+                        val entries = if (librarySucceeded) {
+                            joinLibrary(bookResult.getOrThrow(), recordResult.getOrThrow())
+                        } else {
+                            old.entries
+                        }
+                        val nextFilter = if (initial && librarySucceeded) preferredFilter(entries) else old.filter
+                        val clubProjection = clubResult.getOrNull()
+                        val fetchedIds = clubProjection?.first?.mapTo(mutableSetOf(), Club::id).orEmpty()
+                        val retiredDepartures = current.product.clubs.departedClubIds.filterTo(mutableSetOf()) { id ->
+                            id !in fetchedIds && generation > (clubRemovalGenerations[id] ?: Long.MAX_VALUE)
+                        }
+                        retiredDepartures.forEach(clubRemovalGenerations::remove)
+                        val departed = current.product.clubs.departedClubIds - retiredDepartures
+                        val visibleClubs = clubProjection?.first?.filterNot { it.id in departed }
+                        val visibleSnapshots = clubProjection?.second?.filterKeys { it !in departed }
+                        current.copy(
+                            product = current.product.copy(
+                                library = old.copy(
+                                    entries = entries,
+                                    clubs = visibleClubs ?: old.clubs,
+                                    isInitialLoad = false,
+                                    isLoading = false,
+                                    libraryLoadFailed = !librarySucceeded,
+                                    clubsLoadFailed = clubResult.isFailure,
+                                    filter = nextFilter,
+                                ),
+                                clubs = current.product.clubs.copy(
+                                    snapshots = visibleSnapshots ?: current.product.clubs.snapshots,
+                                    isLoadingList = false,
+                                    listError = if (clubResult.isFailure) {
+                                        copy.text("clubsLoadFailed", current.language)
+                                    } else null,
+                                    departedClubIds = departed,
+                                ),
+                            )
                         )
-                    )
+                    }
+                    productHasLoaded = bookResult.isSuccess && recordResult.isSuccess && clubResult.isSuccess
                 }
-                productHasLoaded = bookResult.isSuccess && recordResult.isSuccess && clubResult.isSuccess
             }
         }
     }
@@ -336,6 +466,7 @@ class SessionViewModel(
                                     profileError = null,
                                 ),
                                 sheet = null,
+                                sheetBackStack = emptyList(),
                                 toast = copy.text("savedToast", current.language),
                             )
                         )
@@ -564,8 +695,13 @@ class SessionViewModel(
                                 operationErrors = current.product.library.operationErrors - userBookId,
                             ),
                             sheet = null,
-                            toast = if (finish) copy.text("bookCelebrationTitle", current.language)
-                            else copy.text("savedToast", current.language),
+                            sheetBackStack = emptyList(),
+                            toast = if (!finish || current.detailRoute is AppRoute.ClubBook) {
+                                copy.text("savedToast", current.language)
+                            } else current.product.toast,
+                            finishCelebrationBookId = if (finish && current.detailRoute !is AppRoute.ClubBook) {
+                                userBookId
+                            } else current.product.finishCelebrationBookId,
                         )
                     )
                 }
@@ -606,7 +742,22 @@ class SessionViewModel(
             runCatching { productRepository.transitionReading(record.id, transition) }
                 .onSuccess {
                     applyReadingRecord(it, removeRecordId = if (transition == ReadingTransition.Reset) record.id else null)
-                    finishLibraryMutation(userBookId, copy.text("savedToast", mutableState.value.language))
+                    if (transition == ReadingTransition.Complete) {
+                        mutableState.update { current ->
+                            val library = current.product.library
+                            current.copy(
+                                product = current.product.copy(
+                                    library = library.copy(
+                                        mutatingIds = library.mutatingIds - userBookId,
+                                        operationErrors = library.operationErrors - userBookId,
+                                    ),
+                                    finishCelebrationBookId = userBookId,
+                                )
+                            )
+                        }
+                    } else {
+                        finishLibraryMutation(userBookId, copy.text("savedToast", mutableState.value.language))
+                    }
                 }
                 .onFailure {
                     setLibraryError(userBookId, copy.text("bookUpdateFailed", mutableState.value.language))
@@ -672,14 +823,14 @@ class SessionViewModel(
             runCatching { productRepository.deleteUserBook(userBookId) }
                 .onSuccess {
                     mutableState.update { current ->
-                        current.copy(
-                            detailRoute = null,
+                        popDetail(current).copy(
                             product = current.product.copy(
                                 library = current.product.library.copy(
                                     entries = current.product.library.entries.filterNot { it.id == userBookId },
                                     mutatingIds = current.product.library.mutatingIds - userBookId,
                                 ),
                                 sheet = null,
+                                sheetBackStack = emptyList(),
                             )
                         )
                     }
@@ -697,7 +848,7 @@ class SessionViewModel(
                 .onSuccess {
                     removeReadingRecordLocally(userBookId, recordId)
                     finishLibraryMutation(userBookId, copy.text("bookReadingDeleted", mutableState.value.language))
-                    dismissSheet()
+                    closeAllSheets()
                 }
                 .onFailure {
                     setLibraryError(userBookId, copy.text("bookReadingDeleteFailed", mutableState.value.language))
@@ -798,6 +949,7 @@ class SessionViewModel(
                 mutableState.update { current ->
                     current.copy(
                         detailRoute = AppRoute.PersonalBook(userBook.id),
+                        detailBackStack = emptyList(),
                         product = current.product.copy(
                             search = current.product.search.copy(
                                 addingId = null,
@@ -824,17 +976,20 @@ class SessionViewModel(
     fun openSearchDetail(itemId: String) {
         mutableState.update { current ->
             current.copy(
-                detailRoute = AppRoute.SearchBookDetail(itemId),
                 product = current.product.copy(
                     search = current.product.search.copy(detailItemId = itemId)
                 )
             )
         }
+        openDetail(AppRoute.SearchBookDetail(itemId))
     }
 
     fun loadClub(clubId: String, force: Boolean = false) {
         val clubsState = mutableState.value.product.clubs
+        if (clubId in clubsState.departedClubIds) return
         if (!force && (clubsState.snapshots.containsKey(clubId) || clubId in clubsState.loadingClubIds)) return
+        val generation = (clubLoadGenerations[clubId] ?: 0L) + 1L
+        clubLoadGenerations[clubId] = generation
         mutableState.update { current ->
             current.copy(
                 product = current.product.copy(
@@ -849,6 +1004,9 @@ class SessionViewModel(
             runCatching { productRepository.getClubSnapshot(clubId) }
                 .onSuccess { snapshot ->
                     mutableState.update { current ->
+                        if (clubLoadGenerations[clubId] != generation ||
+                            clubId in current.product.clubs.departedClubIds
+                        ) return@update current
                         current.copy(
                             product = current.product.copy(
                                 library = current.product.library.copy(
@@ -865,6 +1023,7 @@ class SessionViewModel(
                 }
                 .onFailure { error ->
                     mutableState.update { current ->
+                        if (clubLoadGenerations[clubId] != generation) return@update current
                         current.copy(
                             product = current.product.copy(
                                 clubs = current.product.clubs.copy(
@@ -917,17 +1076,21 @@ class SessionViewModel(
                     description = clubs.createDescription.trim().ifBlank { null },
                     image = clubs.createImageReference,
                 )
-                club = productRepository.updateClub(
-                    id = club.id,
-                    importCountingPolicy = clubs.createImportPolicy,
-                    importedReadingPointPolicy = clubs.createPointPolicy,
-                )
+                if (clubs.createImportPolicy != "after_import" || clubs.createPointPolicy != "not_eligible") {
+                    club = productRepository.updateClub(
+                        id = club.id,
+                        importCountingPolicy = clubs.createImportPolicy,
+                        importedReadingPointPolicy = clubs.createPointPolicy,
+                    )
+                }
                 club
             }.onSuccess { club ->
+                clubRemovalGenerations.remove(club.id)
                 mutableState.update { current ->
                     current.copy(
                         selectedTab = AppTab.Clubs,
                         detailRoute = AppRoute.Club(club.id),
+                        detailBackStack = emptyList(),
                         product = current.product.copy(
                             library = current.product.library.copy(
                                 clubs = upsertClub(current.product.library.clubs, club, front = true)
@@ -941,6 +1104,7 @@ class SessionViewModel(
                                 createPointPolicy = "not_eligible",
                                 imageErrors = current.product.clubs.imageErrors - CREATE_CLUB_IMAGE_KEY,
                                 createError = null,
+                                departedClubIds = current.product.clubs.departedClubIds - club.id,
                             ),
                             toast = copy.text("savedToast", current.language),
                         )
@@ -973,10 +1137,12 @@ class SessionViewModel(
         viewModelScope.launch {
             runCatching { productRepository.acceptInvitation(token, mutationId) }
                 .onSuccess { club ->
+                    clubRemovalGenerations.remove(club.id)
                     mutableState.update { current ->
                         current.copy(
                             selectedTab = AppTab.Clubs,
                             detailRoute = AppRoute.Club(club.id),
+                            detailBackStack = emptyList(),
                             product = current.product.copy(
                                 library = current.product.library.copy(
                                     clubs = upsertClub(current.product.library.clubs, club, front = true)
@@ -985,8 +1151,10 @@ class SessionViewModel(
                                     invitationToken = "",
                                     isAcceptingInvitation = false,
                                     invitationError = null,
+                                    departedClubIds = current.product.clubs.departedClubIds - club.id,
                                 ),
                                 sheet = null,
+                                sheetBackStack = emptyList(),
                                 toast = copy.text("clubEnteredNotice", current.language),
                             )
                         )
@@ -1033,20 +1201,31 @@ class SessionViewModel(
     }
 
     fun loadInvitations(clubId: String) {
+        val generation = (invitationLoadGenerations[clubId] ?: 0L) + 1L
+        invitationLoadGenerations[clubId] = generation
+        updateClubsState {
+            it.copy(
+                invitationLoadingClubIds = it.invitationLoadingClubIds + clubId,
+                invitationNotices = it.invitationNotices - clubId,
+            )
+        }
         viewModelScope.launch {
             runCatching { productRepository.listInvitations(clubId) }
                 .onSuccess { rows ->
                     updateClubsState {
-                        it.copy(
+                        if (invitationLoadGenerations[clubId] != generation) it else it.copy(
                             invitationRows = it.invitationRows + (clubId to rows),
+                            invitationLoadingClubIds = it.invitationLoadingClubIds - clubId,
                             invitationNotices = it.invitationNotices - clubId,
                         )
                     }
                 }
                 .onFailure { error ->
+                    if (invitationLoadGenerations[clubId] != generation) return@onFailure
                     val hasRows = mutableState.value.product.clubs.invitationRows[clubId] != null
                     updateClubsState {
                         it.copy(
+                            invitationLoadingClubIds = it.invitationLoadingClubIds - clubId,
                             invitationNotices = it.invitationNotices + (
                                 clubId to copy.text(
                                     if (hasRows) "clubInvitationsRefreshFailed" else "clubInvitationsInitialFailed",
@@ -1079,7 +1258,7 @@ class SessionViewModel(
                             mutationMessage = null,
                         )
                     }
-                    dismissSheet()
+                    closeAllSheets()
                     showToast("clubInvitationRevokedToast")
                 }
                 .onFailure { setClubFailure(it, "clubInvitationRevokeFailed") }
@@ -1146,7 +1325,7 @@ class SessionViewModel(
                 }
                 productRepository.createClubReading(clubId, clubBookId, selection, readingRecordId)
             }.onSuccess {
-                dismissSheet()
+                closeAllSheets()
                 setClubMutation(active = false)
                 showToast("clubReadingStartedToast")
                 productHasLoaded = false
@@ -1162,7 +1341,7 @@ class SessionViewModel(
             runCatching { productRepository.withdrawClubReading(clubId, readingId, mutationId) }
                 .onSuccess {
                     setClubMutation(active = false)
-                    dismissSheet()
+                    closeAllSheets()
                     showToast("clubRemoveReadingSuccess")
                     loadClub(clubId, force = true)
                 }
@@ -1177,7 +1356,7 @@ class SessionViewModel(
                 .onSuccess { membership ->
                     replaceMembership(clubId, membership)
                     setClubMutation(active = false)
-                    dismissSheet()
+                    closeAllSheets()
                     showToast(
                         when (action) {
                             MembershipMutation.Promote -> "clubMemberPromotedToast"
@@ -1210,6 +1389,7 @@ class SessionViewModel(
                                         ),
                                 ),
                                 sheet = null,
+                                sheetBackStack = emptyList(),
                                 toast = copy.text("clubMemberRemovedToast", current.language),
                             )
                         )
@@ -1253,7 +1433,7 @@ class SessionViewModel(
                     )
                 }
                 setClubMutation(active = false)
-                dismissSheet()
+                closeAllSheets()
                 showToast("clubSettingsSaved")
                 loadClub(clubId, force = true)
             }.onFailure { setClubFailure(it, "clubSettingsFailed") }
@@ -1270,7 +1450,7 @@ class SessionViewModel(
                 // The accepted mutation projection wins before any refresh.
                 installClubProjection(club)
                 setClubMutation(active = false)
-                dismissSheet()
+                closeAllSheets()
                 showToast(if (reopen) "clubReopenSuccess" else "clubCloseSuccess")
                 loadClub(clubId, force = true)
             }.onFailure {
@@ -1283,7 +1463,7 @@ class SessionViewModel(
         val club = mutableState.value.product.clubs.snapshots[clubId]?.club
             ?: mutableState.value.product.library.clubs.firstOrNull { it.id == clubId }
         if (club?.viewerMembership?.role == "owner") {
-            dismissSheet()
+            closeAllSheets()
             openDetail(AppRoute.ClubOwnershipTransfer(clubId))
             return
         }
@@ -1300,7 +1480,7 @@ class SessionViewModel(
                     val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)?.code?.rawValue
                     if (code in setOf("CLUB_OWNERSHIP_TRANSFER_REQUIRED", "OWNERSHIP_TRANSFER_REQUIRED")) {
                         setClubMutation(active = false)
-                        dismissSheet()
+                        closeAllSheets()
                         openDetail(AppRoute.ClubOwnershipTransfer(clubId))
                     } else {
                         setClubFailure(error, "clubLeaveUnknownFailure")
@@ -1322,18 +1502,74 @@ class SessionViewModel(
     }
 
     fun addClubBook(clubId: String, searchBookId: String) {
-        val item = mutableState.value.product.search.results.firstOrNull { it.id == searchBookId }
+        val item = mutableState.value.product.clubs.bookPickerResults.firstOrNull { it.id == searchBookId }
         val externalId = item?.externalId ?: return
-        setClubMutation(active = true)
+        updateClubsState {
+            it.copy(
+                bookPickerAddingId = searchBookId,
+                bookPickerError = null,
+                mutationMessage = null,
+                mutationFailed = false,
+            )
+        }
         viewModelScope.launch {
             runCatching { productRepository.createClubBook(clubId, externalId) }
-                .onSuccess {
-                    setClubMutation(active = false)
-                    dismissSheet()
+                .onSuccess { clubBook ->
+                    replaceClubBook(clubId, clubBook)
+                    closeAllSheets()
                     showToast("clubBookAddedToast")
                     loadClub(clubId, force = true)
                 }
-                .onFailure { setClubFailure(it, "clubBookAddFailed") }
+                .onFailure {
+                    updateClubsState { clubs ->
+                        clubs.copy(
+                            bookPickerAddingId = null,
+                            bookPickerError = copy.text("clubBookAddFailed", mutableState.value.language),
+                        )
+                    }
+                }
+        }
+    }
+
+    fun updateClubBookSearchTerm(value: String) {
+        updateClubsState { it.copy(bookPickerTerm = value, bookPickerError = null) }
+    }
+
+    fun submitClubBookSearch() {
+        val query = mutableState.value.product.clubs.bookPickerTerm.trim()
+        if (query.length < 2) return
+        clubBookSearchGeneration += 1L
+        val generation = clubBookSearchGeneration
+        clubBookSearchJob?.cancel()
+        updateClubsState {
+            it.copy(
+                bookPickerIsSearching = true,
+                bookPickerHasSearched = true,
+                bookPickerError = null,
+            )
+        }
+        clubBookSearchJob = viewModelScope.launch {
+            runCatching { productRepository.searchBooks(query, 1) }
+                .onSuccess { page ->
+                    if (generation != clubBookSearchGeneration) return@onSuccess
+                    updateClubsState {
+                        it.copy(
+                            bookPickerResults = page.items,
+                            bookPickerIsSearching = false,
+                            bookPickerError = null,
+                        )
+                    }
+                }
+                .onFailure {
+                    if (generation != clubBookSearchGeneration) return@onFailure
+                    updateClubsState { clubs ->
+                        clubs.copy(
+                            bookPickerResults = emptyList(),
+                            bookPickerIsSearching = false,
+                            bookPickerError = copy.text("clubBookSearchFailed", mutableState.value.language),
+                        )
+                    }
+                }
         }
     }
 
@@ -1349,7 +1585,7 @@ class SessionViewModel(
                 .onSuccess { returned ->
                     replaceClubBook(clubId, returned)
                     setClubMutation(active = false)
-                    dismissSheet()
+                    closeAllSheets()
                     showToast(
                         if (mutation == ClubBookMutation.Archive) "clubBookArchivedToast"
                         else "clubBookUnarchivedToast"
@@ -1373,6 +1609,7 @@ class SessionViewModel(
                         val snapshot = current.product.clubs.snapshots[clubId]
                         current.copy(
                             detailRoute = AppRoute.Club(clubId),
+                            detailBackStack = emptyList(),
                             product = current.product.copy(
                                 clubs = current.product.clubs.copy(
                                     isMutating = false,
@@ -1384,6 +1621,7 @@ class SessionViewModel(
                                         ),
                                 ),
                                 sheet = null,
+                                sheetBackStack = emptyList(),
                                 toast = copy.text("clubBookDeletedToast", current.language),
                             )
                         )
@@ -1440,7 +1678,7 @@ class SessionViewModel(
                     replaceMembership(clubId, result.newOwnerMembership)
                     replaceMembership(clubId, result.previousOwnerMembership)
                     setClubMutation(active = false)
-                    dismissSheet()
+                    closeAllSheets()
                     showToast("clubTransferSuccess")
                     loadClub(clubId, force = true)
                 }
@@ -1639,6 +1877,7 @@ class SessionViewModel(
                     form = AuthFormState(),
                     selectedTab = AppTab.Home,
                     detailRoute = null,
+                    detailBackStack = emptyList(),
                     product = ProductUiState(),
                 )
                 is AuthResult.Failure -> current.copy(
@@ -1660,8 +1899,13 @@ class SessionViewModel(
             pendingPush = null
         } else if (result is AuthResult.SignedOut) {
             productHasLoaded = false
+            productLoadGeneration += 1L
+            clubRemovalGenerations.clear()
+            clubLoadGenerations.clear()
+            invitationLoadGenerations.clear()
             productLoadJob?.cancel()
             searchJob?.cancel()
+            clubBookSearchJob?.cancel()
         }
     }
 
@@ -1669,27 +1913,35 @@ class SessionViewModel(
         mutableState.update { current ->
             current.copy(
                 selectedTab = AppTab.Clubs,
-                detailRoute = AppRoute.EnterClub(token),
+                detailRoute = null,
+                detailBackStack = emptyList(),
+                product = current.product.copy(
+                    clubs = current.product.clubs.copy(
+                        invitationToken = token,
+                        invitationError = null,
+                    ),
+                    sheet = ProductSheet.EnterClub,
+                ),
             )
         }
     }
 
     private fun openPush(destination: PushDestination) {
-        mutableState.update { current ->
-            when (destination) {
-                PushDestination.Home -> current.copy(selectedTab = AppTab.Home, detailRoute = null)
-                is PushDestination.Club -> current.copy(
-                    selectedTab = AppTab.Clubs,
-                    detailRoute = AppRoute.Club(destination.clubId),
+        when (destination) {
+            PushDestination.Home -> mutableState.update { current ->
+                current.copy(
+                    selectedTab = AppTab.Home,
+                    detailRoute = null,
+                    detailBackStack = emptyList(),
                 )
-                is PushDestination.ClubBook -> current.copy(
-                    selectedTab = AppTab.Clubs,
-                    detailRoute = AppRoute.ClubBook(destination.clubId, destination.clubBookId),
-                )
-                is PushDestination.UserBook -> current.copy(
-                    selectedTab = AppTab.Library,
-                    detailRoute = AppRoute.PersonalBook(destination.userBookId),
-                )
+            }
+            is PushDestination.Club -> openDetail(AppRoute.Club(destination.clubId))
+            is PushDestination.ClubBook -> openDetail(
+                AppRoute.ClubBook(destination.clubId, destination.clubBookId)
+            )
+            is PushDestination.UserBook -> {
+                mutableState.update { it.copy(selectedTab = AppTab.Library) }
+                openDetail(AppRoute.PersonalBook(destination.userBookId))
             }
         }
     }
@@ -2026,16 +2278,16 @@ class SessionViewModel(
     }
 
     private fun removeClubLocally(clubId: String) {
+        clubRemovalGenerations[clubId] = productLoadGeneration
+        clubLoadGenerations[clubId] = (clubLoadGenerations[clubId] ?: 0L) + 1L
+        invitationLoadGenerations[clubId] = (invitationLoadGenerations[clubId] ?: 0L) + 1L
         mutableState.update { current ->
-            val routeBelongsToClub = when (val route = current.detailRoute) {
-                is AppRoute.Club -> route.clubId == clubId
-                is AppRoute.ClubBook -> route.clubId == clubId
-                is AppRoute.ClubInvitations -> route.clubId == clubId
-                is AppRoute.ClubOwnershipTransfer -> route.clubId == clubId
-                else -> false
-            }
+            val retainedPath = (current.detailBackStack + listOfNotNull(current.detailRoute))
+                .filterNot { it.clubIdOrNull() == clubId }
+            val retainedRoute = retainedPath.lastOrNull()
             current.copy(
-                detailRoute = if (routeBelongsToClub) null else current.detailRoute,
+                detailRoute = retainedRoute,
+                detailBackStack = if (retainedRoute == null) emptyList() else retainedPath.dropLast(1),
                 product = current.product.copy(
                     library = current.product.library.copy(
                         clubs = current.product.library.clubs.filterNot { it.id == clubId }
@@ -2043,8 +2295,14 @@ class SessionViewModel(
                     clubs = current.product.clubs.copy(
                         isMutating = false,
                         snapshots = current.product.clubs.snapshots - clubId,
+                        invitationRows = current.product.clubs.invitationRows - clubId,
+                        issuedInvitations = current.product.clubs.issuedInvitations - clubId,
+                        transferPreviews = current.product.clubs.transferPreviews - clubId,
+                        departedClubIds = current.product.clubs.departedClubIds + clubId,
+                        mutationMessage = null,
                     ),
                     sheet = null,
+                    sheetBackStack = emptyList(),
                 )
             )
         }
@@ -2166,3 +2424,28 @@ class SessionViewModel(
         }
     }
 }
+
+private fun popDetail(state: BookclubUiState): BookclubUiState {
+    val previous = state.detailBackStack.lastOrNull()
+    return state.copy(
+        detailRoute = previous,
+        detailBackStack = if (previous == null) emptyList() else state.detailBackStack.dropLast(1),
+    )
+}
+
+private fun AppRoute.clubIdOrNull(): String? = when (this) {
+    is AppRoute.Club -> clubId
+    is AppRoute.ClubBook -> clubId
+    is AppRoute.ClubInvitations -> clubId
+    is AppRoute.ClubOwnershipTransfer -> clubId
+    else -> null
+}
+
+private fun ClubsUiState.resetBookPicker(): ClubsUiState = copy(
+    bookPickerTerm = "",
+    bookPickerResults = emptyList(),
+    bookPickerIsSearching = false,
+    bookPickerHasSearched = false,
+    bookPickerAddingId = null,
+    bookPickerError = null,
+)

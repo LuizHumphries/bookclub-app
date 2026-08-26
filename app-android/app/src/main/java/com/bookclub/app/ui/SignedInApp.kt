@@ -2,6 +2,7 @@ package com.bookclub.app.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -31,6 +32,7 @@ import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.ui.components.BookclubTabBar
 import com.bookclub.app.ui.components.BookclubTabItem
+import com.bookclub.app.ui.components.BookclubFinishCelebration
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,7 +70,12 @@ fun SignedInApp(
             actions.clearToast()
         }
     }
-    BackHandler(enabled = state.detailRoute != null) { actions.closeDetail() }
+    BackHandler(enabled = state.product.finishCelebrationBookId != null) {
+        actions.dismissFinishCelebration()
+    }
+    BackHandler(
+        enabled = state.detailRoute != null && state.product.finishCelebrationBookId == null,
+    ) { actions.closeDetail() }
 
     Scaffold(
         containerColor = BookclubThemeValues.colors.surface,
@@ -94,11 +101,33 @@ fun SignedInApp(
                 is AppRoute.EnterClub -> EnterClubScreen(route.invitationToken, state, copy, actions)
                 else -> HomeScreen(state, user, copy, actions)
             }
+            if (state.product.finishCelebrationBookId != null) {
+                BookclubFinishCelebration(
+                    title = copy.text("bookCelebrationTitle", language),
+                    body = copy.text("bookCelebrationBody", language),
+                    doneLabel = copy.text("bookCelebrationDone", language),
+                    onDismiss = actions.dismissFinishCelebration,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
     }
 
     state.product.sheet?.let { sheet ->
-        ModalBottomSheet(onDismissRequest = actions.dismissSheet) {
+        val blocksDismissal = when (sheet) {
+            ProductSheet.EditName -> state.product.account.isUpdatingProfile
+            ProductSheet.ChangePassword -> state.product.account.isSendingResetLink
+            ProductSheet.DeleteAccount -> state.product.account.isDeleting
+            is ProductSheet.Page,
+            is ProductSheet.DeleteReading,
+            is ProductSheet.RemoveBook -> state.product.library.mutatingIds.isNotEmpty()
+            ProductSheet.EnterClub -> state.product.clubs.isAcceptingInvitation
+            else -> state.product.clubs.isMutating || state.product.clubs.isCreating ||
+                state.product.clubs.bookPickerAddingId != null
+        }
+        ModalBottomSheet(
+            onDismissRequest = { if (!blocksDismissal) actions.dismissSheet() },
+        ) {
             when (sheet) {
                 ProductSheet.EditName,
                 ProductSheet.ChangePassword,

@@ -40,7 +40,7 @@ import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material.icons.outlined.Trophy
+import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -461,7 +461,10 @@ fun ClubDetailScreen(
 
     val capabilities = clubCapabilities(snapshot)
     Box(Modifier.fillMaxSize()) {
-        BookclubPage {
+        BookclubPage(
+            isRefreshing = isLoading,
+            onRefresh = { actions.loadClub(clubId, true) },
+        ) {
             ClubDetailTopBar(snapshot, capabilities, state, copy, actions)
             ClubIdentity(snapshot, copy, language)
             if (snapshot.club.state != "open") {
@@ -787,7 +790,7 @@ private fun ClubLeaderboard(snapshot: ClubSnapshot, copy: ProductCopy, language:
         .mapValues { (_, values) -> values.sumOf { it.trackedPages ?: 0 } }
         .entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
     if (pages.isEmpty()) {
-        ClubEmptyRow(Icons.Outlined.Trophy, copy.text("clubCompetitionEmpty", language))
+        ClubEmptyRow(Icons.Outlined.EmojiEvents, copy.text("clubCompetitionEmpty", language))
         return
     }
     BookclubCard {
@@ -951,7 +954,7 @@ internal fun clubCapabilities(snapshot: ClubSnapshot): ClubCapabilities {
         canClose = active && "close_club" in club.availableActions,
         canReopen = active && "reopen_club" in club.availableActions,
         canLeave = club.state != "unknown" && viewer?.state in setOf("active", "blocked") &&
-            viewer.availableActions?.contains("leave_club") == true,
+            viewer?.availableActions?.contains("leave_club") == true,
         canTransfer = active && candidates.isNotEmpty(),
     )
 }
@@ -1028,7 +1031,14 @@ fun ClubVaultScreen(
     val canManage = clubCapabilities(snapshot).canAddBook
     var menuOpen by remember(clubId, clubBookId) { mutableStateOf(false) }
 
-    BookclubPage {
+    BookclubPage(
+        isRefreshing = (clubId in state.product.clubs.loadingClubIds ||
+            key in state.product.clubs.sharedLoadingKeys) && shared != null,
+        onRefresh = {
+            actions.loadClub(clubId, true)
+            actions.loadSharedClubBook(clubId, clubBookId)
+        },
+    ) {
         BookclubBackHeader(
             copy.text("backAction", language),
             actions.closeDetail,
@@ -1299,19 +1309,25 @@ fun ClubInvitationsScreen(
         actions.loadClub(clubId, false)
         actions.loadInvitations(clubId)
     }
-    BookclubPage {
+    BookclubPage(
+        isRefreshing = clubId in state.product.clubs.invitationLoadingClubIds && rows != null,
+        onRefresh = { actions.loadInvitations(clubId) },
+    ) {
         BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
         Text(copy.text("clubInvitationsTitle", language), style = BookclubThemeValues.type.headlineLarge)
         state.product.clubs.invitationNotices[clubId]?.let { BookclubNotice(it, true) }
+        val isLoading = clubId in state.product.clubs.invitationLoadingClubIds
+        val loadNotice = state.product.clubs.invitationNotices[clubId]
         when {
-            rows == null -> BookclubSkeletonRows(copy.text("clubInvitationsLoading", language), rows = 3)
-            rows.isEmpty() && state.product.clubs.invitationNotices[clubId] != null -> BookclubEmptyState(
+            rows == null && isLoading -> BookclubSkeletonRows(copy.text("clubInvitationsLoading", language), rows = 3)
+            rows == null && loadNotice != null -> BookclubEmptyState(
                 copy.text("clubInvitationsInitialFailed", language),
                 copy.text("clubInvitationsInitialFailureBody", language),
                 Icons.Outlined.Email,
                 action = copy.text("clubRetry", language),
                 onAction = { actions.loadInvitations(clubId) },
             )
+            rows == null -> BookclubSkeletonRows(copy.text("clubInvitationsLoading", language), rows = 3)
             rows.isEmpty() -> BookclubEmptyState(
                 copy.text("clubInvitationsEmptyTitle", language),
                 copy.text("clubInvitationsEmptyBody", language),
@@ -1437,11 +1453,11 @@ fun OwnershipTransferScreen(
                     ),
                     true,
                 )
-                OwnershipPolicyLine(preview.policy, copy, language)
+                preview.policy?.let { OwnershipPolicyLine(it, copy, language) }
             }
             else -> {
                 BookclubNotice(copy.text("clubTransferEligible", language), false)
-                OwnershipPolicyLine(preview.policy, copy, language)
+                preview.policy?.let { OwnershipPolicyLine(it, copy, language) }
                 BookclubButton(
                     copy.text("clubTransferConfirm", language),
                     onClick = { actions.showSheet(ProductSheet.TransferConfirmation(clubId, selected)) },
