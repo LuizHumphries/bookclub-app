@@ -29,6 +29,11 @@ API development is needed, change only `Config/Debug.xcconfig` while working and
 unintended origin. Release still uses staging and must not be distributed until production origin,
 signing, and release Firebase configuration are explicitly decided.
 
+The scheme's Archive action intentionally uses `Staging`, whose bundle ID is
+`com.bookclub.app.staging` and whose manual profile is `Bookclub Staging App Store`. Preserve that
+boundary until production distribution is explicitly configured. The account-owner workflow is in
+`../docs/release/staging-distribution.md`.
+
 ## Product and navigation
 
 - `ContentView` owns the launch/session/auth gate and auth links.

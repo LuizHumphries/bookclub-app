@@ -56,6 +56,23 @@ jobs:
         working-directory: app-android
         run: ./gradlew --no-daemon lintDebug testDebugUnitTest assembleDebug
 
+      - name: Build release-like staging bundle with an ephemeral CI upload key
+        working-directory: app-android
+        env:
+          BOOKCLUB_ANDROID_UPLOAD_STORE_FILE: ${{ runner.temp }}/bookclub-ci-upload.jks
+          BOOKCLUB_ANDROID_UPLOAD_STORE_PASSWORD: bookclub-ci-only
+          BOOKCLUB_ANDROID_UPLOAD_KEY_ALIAS: bookclub-ci-upload
+          BOOKCLUB_ANDROID_UPLOAD_KEY_PASSWORD: bookclub-ci-only
+        run: |
+          keytool -genkeypair -noprompt \
+            -keystore "$BOOKCLUB_ANDROID_UPLOAD_STORE_FILE" \
+            -storepass "$BOOKCLUB_ANDROID_UPLOAD_STORE_PASSWORD" \
+            -keypass "$BOOKCLUB_ANDROID_UPLOAD_KEY_PASSWORD" \
+            -alias "$BOOKCLUB_ANDROID_UPLOAD_KEY_ALIAS" \
+            -keyalg RSA -keysize 2048 -validity 1 \
+            -dname "CN=Bookclub CI,OU=CI,O=Bookclub,L=CI,ST=CI,C=BR"
+          ./gradlew --no-daemon lintStaging bundleStaging
+
       - name: Validate Android parity goldens
         working-directory: app-android
         run: ./gradlew --no-daemon validateDebugScreenshotTest
