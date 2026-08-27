@@ -29,6 +29,12 @@ Record screenshot references only after visual review:
 ./gradlew updateDebugScreenshotTest
 ```
 
+Staging packaging is a distribution boundary. It inherits the release optimizer/shrinker and must
+never fall back to debug signing. `assembleStaging` and `bundleStaging` require the four
+`BOOKCLUB_ANDROID_UPLOAD_*` environment variables and a keystore outside the repository; follow
+`../docs/release/staging-distribution.md`. CI uses an ephemeral key only to prove the release-like
+variant builds and never publishes that artifact.
+
 The namespace/application ID is `com.bookclub.app`; Debug and Staging append `.debug` and
 `.staging`. Minimum SDK is 26. Compile/target SDK is 37. Keep Gradle commands inside this folder.
 

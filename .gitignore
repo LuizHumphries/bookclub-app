@@ -13,6 +13,12 @@ xcuserdata/
 *.dSYM.zip
 *.dSYM
 
+# Apple signing and App Store Connect credentials
+**/*.mobileprovision
+**/*.provisionprofile
+**/*.p12
+**/*.p8
+
 ## Playgrounds
 timeline.xctimeline
 playground.xcworkspace
@@ -74,4 +80,5 @@ app-android/app/google-services.json
 **/service-account*.json
 **/*.jks
 **/*.keystore
+**/*.pepk
 keystore.properties

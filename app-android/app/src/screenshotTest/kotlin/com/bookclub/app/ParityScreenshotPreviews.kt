@@ -165,6 +165,7 @@ fun HomeClosedOwnerEnglishLightPreview() {
             (state.session as SessionState.Authenticated).user,
             copy,
             BookclubActions(),
+            greetingHour = 18,
         )
     }
 }
@@ -185,6 +186,7 @@ fun HomeOpenNoBookEnglishLightPreview() {
             (state.session as SessionState.Authenticated).user,
             copy,
             BookclubActions(),
+            greetingHour = 18,
         )
     }
 }

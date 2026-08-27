@@ -31,6 +31,23 @@ The checked-in builds use `https://bookclub-api-staging.vercel.app`. Production 
 not configured. Debug cleartext is not enabled by default; add a local-only network security setup
 when actively using `http://10.0.2.2:3000`, then keep it out of release.
 
+## Staging distribution
+
+The staging variant is release-like: it is optimized, shrunk, non-debuggable, and uses the
+`com.bookclub.app.staging` application ID. Packaging an APK or AAB requires a permanent upload
+keystore outside this repository through these environment variables:
+
+```text
+BOOKCLUB_ANDROID_UPLOAD_STORE_FILE
+BOOKCLUB_ANDROID_UPLOAD_STORE_PASSWORD
+BOOKCLUB_ANDROID_UPLOAD_KEY_ALIAS
+BOOKCLUB_ANDROID_UPLOAD_KEY_PASSWORD
+```
+
+Without all four values, `assembleStaging` and `bundleStaging` fail intentionally instead of
+producing an unsigned or debug-signed artifact. The exact key-generation, build, Google Play
+Internal testing, and Android App Links steps are in `../docs/release/staging-distribution.md`.
+
 ## Firebase
 
 The Firebase Messaging SDK is compiled through the Firebase BoM. To activate a local Firebase app,

@@ -1,3 +1,5 @@
+import java.io.File
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -11,11 +13,82 @@ if (file("google-services.json").isFile) {
     apply(plugin = "com.google.gms.google-services")
 }
 
+abstract class VerifyStagingSigningTask : org.gradle.api.DefaultTask() {
+    @get:org.gradle.api.tasks.Input
+    abstract val missingVariableNames: org.gradle.api.provider.ListProperty<String>
+
+    @get:org.gradle.api.tasks.Input
+    abstract val storeFilePath: org.gradle.api.provider.Property<String>
+
+    @get:org.gradle.api.tasks.Input
+    abstract val repositoryRootPath: org.gradle.api.provider.Property<String>
+
+    @org.gradle.api.tasks.TaskAction
+    fun verify() {
+        val missing = missingVariableNames.get()
+        check(missing.isEmpty()) {
+            "Missing Android staging signing environment variables: ${missing.joinToString()}. " +
+                "Follow the repository's docs/release/staging-distribution.md."
+        }
+
+        val configuredStore = File(storeFilePath.get())
+        check(configuredStore.isAbsolute) {
+            "BOOKCLUB_ANDROID_UPLOAD_STORE_FILE must be an absolute path."
+        }
+        check(configuredStore.isFile) {
+            "Android upload keystore does not exist: $configuredStore"
+        }
+
+        val repositoryRoot = File(repositoryRootPath.get()).canonicalFile.toPath()
+        val canonicalStore = configuredStore.canonicalFile.toPath()
+        check(!canonicalStore.startsWith(repositoryRoot)) {
+            "Keep the Android upload keystore outside the repository: $canonicalStore"
+        }
+    }
+}
+
+val stagingSigningEnvironment = linkedMapOf(
+    "BOOKCLUB_ANDROID_UPLOAD_STORE_FILE" to
+        providers.environmentVariable("BOOKCLUB_ANDROID_UPLOAD_STORE_FILE"),
+    "BOOKCLUB_ANDROID_UPLOAD_STORE_PASSWORD" to
+        providers.environmentVariable("BOOKCLUB_ANDROID_UPLOAD_STORE_PASSWORD"),
+    "BOOKCLUB_ANDROID_UPLOAD_KEY_ALIAS" to
+        providers.environmentVariable("BOOKCLUB_ANDROID_UPLOAD_KEY_ALIAS"),
+    "BOOKCLUB_ANDROID_UPLOAD_KEY_PASSWORD" to
+        providers.environmentVariable("BOOKCLUB_ANDROID_UPLOAD_KEY_PASSWORD")
+)
+val missingStagingSigningVariables = stagingSigningEnvironment
+    .filterValues { it.orNull.isNullOrBlank() }
+    .keys
+    .sorted()
+val stagingSigningConfigured = missingStagingSigningVariables.isEmpty()
+
 android {
     namespace = "com.bookclub.app"
     compileSdk = 37
     compileSdkMinor = 0
     buildToolsVersion = "36.0.0"
+
+    signingConfigs {
+        if (stagingSigningConfigured) {
+            create("stagingUpload") {
+                storeFile = file(
+                    stagingSigningEnvironment
+                        .getValue("BOOKCLUB_ANDROID_UPLOAD_STORE_FILE")
+                        .get()
+                )
+                storePassword = stagingSigningEnvironment
+                    .getValue("BOOKCLUB_ANDROID_UPLOAD_STORE_PASSWORD")
+                    .get()
+                keyAlias = stagingSigningEnvironment
+                    .getValue("BOOKCLUB_ANDROID_UPLOAD_KEY_ALIAS")
+                    .get()
+                keyPassword = stagingSigningEnvironment
+                    .getValue("BOOKCLUB_ANDROID_UPLOAD_KEY_PASSWORD")
+                    .get()
+            }
+        }
+    }
 
     defaultConfig {
         applicationId = "com.bookclub.app"
@@ -45,12 +118,6 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
-        create("staging") {
-            initWith(getByName("debug"))
-            applicationIdSuffix = ".staging"
-            versionNameSuffix = "-staging"
-            matchingFallbacks += listOf("debug")
-        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -59,6 +126,15 @@ android {
                 "proguard-rules.pro"
             )
             // Production origin is intentionally undecided; do not distribute this build.
+        }
+        create("staging") {
+            // Friend-testing builds exercise the same optimization/shrinking path as release,
+            // but keep the staging package and API so they can coexist with production later.
+            initWith(getByName("release"))
+            applicationIdSuffix = ".staging"
+            versionNameSuffix = "-staging"
+            matchingFallbacks += listOf("release")
+            signingConfig = signingConfigs.findByName("stagingUpload")
         }
     }
 
@@ -91,6 +167,24 @@ android {
     }
 
     experimentalProperties["android.experimental.enableScreenshotTest"] = true
+}
+
+val verifyStagingSigning by tasks.registering(VerifyStagingSigningTask::class) {
+    group = "verification"
+    description = "Refuses to package a staging artifact without the permanent upload key."
+    missingVariableNames.set(missingStagingSigningVariables)
+    storeFilePath.set(
+        stagingSigningEnvironment
+            .getValue("BOOKCLUB_ANDROID_UPLOAD_STORE_FILE")
+            .orElse("")
+    )
+    repositoryRootPath.set(rootProject.projectDir.parentFile.absolutePath)
+}
+
+tasks.matching {
+    it.name == "packageStaging" || it.name == "packageStagingBundle"
+}.configureEach {
+    dependsOn(verifyStagingSigning)
 }
 
 dependencies {

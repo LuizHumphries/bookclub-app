@@ -90,6 +90,7 @@ fun HomeScreen(
     user: AuthUser,
     copy: ProductCopy,
     actions: BookclubActions,
+    greetingHour: Int = LocalTime.now().hour,
 ) {
     val language = state.language
     val library = state.product.library
@@ -106,11 +107,7 @@ fun HomeScreen(
                 copy.text(
                     "homeGreeting",
                     language,
-                    variant = when (LocalTime.now().hour) {
-                        in 0..11 -> 1
-                        in 12..17 -> 2
-                        else -> 3
-                    },
+                    variant = homeGreetingVariant(greetingHour),
                 ),
                 style = BookclubThemeValues.type.bodyLarge,
                 color = BookclubThemeValues.colors.onSurfaceVariant,
@@ -177,6 +174,12 @@ fun HomeScreen(
             }
         }
     }
+}
+
+internal fun homeGreetingVariant(hour: Int): Int = when (hour) {
+    in 5..11 -> 1
+    in 12..17 -> 2
+    else -> 3
 }
 
 @Composable
