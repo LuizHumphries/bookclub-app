@@ -45,6 +45,7 @@ import com.bookclub.app.ui.BookclubActions
 import com.bookclub.app.ui.BookclubApp
 import com.bookclub.app.ui.AccountScreen
 import com.bookclub.app.ui.ClubsScreen
+import com.bookclub.app.ui.HomeScreen
 import com.bookclub.app.ui.LibraryScreen
 import com.bookclub.app.ui.PersonalBookScreen
 import com.bookclub.app.ui.components.BookclubButton
@@ -146,6 +147,46 @@ fun ClubsPopulatedEnglishDarkPreview() {
             product = parityProduct(),
         ),
     ) { state, copy -> ClubsScreen(state, copy, BookclubActions()) }
+}
+
+@PreviewTest
+@Preview(name = "home-closed-owner-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun HomeClosedOwnerEnglishLightPreview() {
+    PreviewScreen(
+        state = BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            selectedTab = AppTab.Home,
+            product = homeClubProduct(closed = true),
+        ),
+    ) { state, copy ->
+        HomeScreen(
+            state,
+            (state.session as SessionState.Authenticated).user,
+            copy,
+            BookclubActions(),
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "home-open-no-book-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun HomeOpenNoBookEnglishLightPreview() {
+    PreviewScreen(
+        state = BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            selectedTab = AppTab.Home,
+            product = homeClubProduct(closed = false),
+        ),
+    ) { state, copy ->
+        HomeScreen(
+            state,
+            (state.session as SessionState.Authenticated).user,
+            copy,
+            BookclubActions(),
+        )
+    }
 }
 
 @PreviewTest
@@ -267,6 +308,96 @@ private const val READING_USER_BOOK_ID = "00000000-0000-4000-8000-000000000101"
 private const val VIEWER_MEMBERSHIP_ID = "00000000-0000-4000-8000-000000000401"
 private const val AFTER_HOURS_ID = "00000000-0000-4000-8000-000000000201"
 private const val SUNDAY_MARGINS_ID = "00000000-0000-4000-8000-000000000202"
+
+private fun homeClubProduct(closed: Boolean): ProductUiState {
+    val homeReading = fixtureEntry(
+        userBookId = "00000000-0000-4000-8000-000000000121",
+        book = fixtureBook(
+            id = "00000000-0000-4000-8000-000000000021",
+            externalId = "fixture-home-reading",
+            title = "The Left Hand of Darkness",
+            author = "Ursula K. Le Guin",
+            pages = 304,
+        ),
+        status = "reading",
+        page = 74,
+        rating = null,
+        notes = emptyList(),
+    )
+    val membership = ClubMembership(
+        id = VIEWER_MEMBERSHIP_ID,
+        role = if (closed) "owner" else "member",
+        state = "active",
+        joinedAt = "2026-07-01T12:00:00Z",
+        user = ClubUser(id = "reader-1", name = "Avery"),
+    )
+    val memberCount = if (closed) 8 else 5
+    val memberships = listOf(membership) + (2..memberCount).map { index ->
+        ClubMembership(
+            id = "00000000-0000-4000-8000-00000000042$index",
+            role = "member",
+            state = "active",
+            joinedAt = "2026-07-0${index}T12:00:00Z",
+            user = ClubUser(id = "home-reader-$index", name = "Reader $index"),
+        )
+    }
+    val club = Club(
+        id = if (closed) AFTER_HOURS_ID else SUNDAY_MARGINS_ID,
+        name = if (closed) "After Hours" else "Sunday Margins",
+        description = if (closed) "Books worth staying up for." else "Slow reads and loud notes.",
+        state = if (closed) "closed" else "open",
+        createdAt = "2026-07-01T12:00:00Z",
+        viewerMembership = membership,
+        availableActions = if (closed) listOf("reopen_club") else emptyList(),
+    )
+    val staleBook = fixtureBook(
+        id = "00000000-0000-4000-8000-000000000011",
+        externalId = "fixture-stale-closed-reading",
+        title = "A Stale Closed Reading",
+        author = "Fixture Author",
+        pages = 320,
+    )
+    val clubBook = ClubBook(
+        id = "00000000-0000-4000-8000-000000000511",
+        clubId = club.id,
+        state = "available",
+        book = staleBook,
+    )
+    val snapshot = ClubSnapshot(
+        club = club,
+        memberships = memberships,
+        membershipPolicy = ClubMembershipPolicy(
+            maxMembershipsPerClub = 12,
+            totalMemberships = memberships.size,
+        ),
+        books = if (closed) listOf(clubBook) else emptyList(),
+        bookPolicy = ClubBookPolicy(
+            maxAvailableClubBooks = 8,
+            availableClubBooks = if (closed) 1 else 0,
+        ),
+        readings = if (closed) listOf(
+            ClubReading(
+                id = "00000000-0000-4000-8000-000000000611",
+                clubMembershipId = membership.id,
+                clubBookId = clubBook.id,
+                trackedPages = 143,
+                startedAt = "2026-08-10T12:00:00Z",
+            )
+        ) else emptyList(),
+    )
+    return ProductUiState(
+        library = LibraryUiState(
+            entries = listOf(homeReading),
+            clubs = listOf(club),
+            isInitialLoad = false,
+            filter = LibraryFilter.All,
+        ),
+        clubs = ClubsUiState(
+            isLoadingList = false,
+            snapshots = mapOf(club.id to snapshot),
+        ),
+    )
+}
 
 private fun parityProduct(): ProductUiState {
     val readingBook = fixtureBook(

@@ -860,23 +860,42 @@ private fun ClubLifecycleSheet(
     actions: BookclubActions,
 ) {
     val language = state.language
-    val club = state.product.clubs.snapshots[sheet.clubId]?.club ?: return
+    val isReopen = sheet.action == "reopen"
+    val isClose = sheet.action == "close"
+    if (!isReopen && !isClose) return
+    val snapshot = state.product.clubs.snapshots[sheet.clubId]
+    val club = snapshot?.club ?: state.product.library.clubs.firstOrNull { it.id == sheet.clubId } ?: return
+    val canConfirm = if (isReopen) {
+        canReopenClub(club) && (snapshot == null || clubCapabilities(snapshot).canReopen)
+    } else {
+        snapshot?.let(::clubCapabilities)?.canClose == true
+    }
     ClubSheetColumn {
         Text(
-            copy.text("clubCloseTitle", language, parameters = mapOf("name" to club.name)),
+            copy.text(
+                if (isReopen) "clubReopenTitle" else "clubCloseTitle",
+                language,
+                parameters = mapOf("name" to club.name),
+            ),
             style = BookclubThemeValues.type.headlineMedium,
         )
         Text(
-            copy.text("clubCloseBody", language, parameters = mapOf("name" to club.name)),
+            copy.text(
+                if (isReopen) "clubReopenBody" else "clubCloseBody",
+                language,
+                parameters = mapOf("name" to club.name),
+            ),
             style = BookclubThemeValues.type.bodyMedium,
             color = BookclubThemeValues.colors.onSurfaceVariant,
         )
         ClubMutationNotice(state, copy)
         BookclubButton(
-            copy.text("clubCloseAction", language),
-            onClick = { actions.closeOrReopenClub(sheet.clubId, false) },
-            variant = BookclubButtonVariant.Danger,
+            copy.text(if (isReopen) "clubReopenAction" else "clubCloseAction", language),
+            onClick = { actions.closeOrReopenClub(sheet.clubId, isReopen) },
+            variant = if (isReopen) BookclubButtonVariant.Solid else BookclubButtonVariant.Danger,
+            enabled = canConfirm,
             isLoading = state.product.clubs.isMutating,
+            leadingIcon = if (isReopen) Icons.Outlined.LockOpen else null,
         )
         CancelSheet(language, copy, actions, enabled = !state.product.clubs.isMutating)
     }

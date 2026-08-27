@@ -16,11 +16,13 @@ struct HomeView: View {
     var namespace: Namespace.ID?
     let onNavigate: (HomeRoute) -> Void
     let onOpenBook: (String) -> Void
+    let onReopenClub: (String, String) async throws -> Void
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var isShowingFinishCelebration = false
+    @State private var clubPendingReopen: ClubSummary?
 
     /// Read once when the screen appears rather than inside `body`. `Calendar.current`
     /// copies the current calendar on every access, and the greeting cannot change
@@ -66,6 +68,13 @@ struct HomeView: View {
         )
         .toolbar(.hidden, for: .navigationBar)
         .task { await store.loadIfNeeded() }
+        .sheet(item: $clubPendingReopen) { club in
+            HomeClubReopenSheet(
+                club: club,
+                copy: copy,
+                onReopen: onReopenClub
+            )
+        }
     }
 
     @ViewBuilder
@@ -103,9 +112,12 @@ struct HomeView: View {
             BookclubSectionHeader(title: copy.homeClubSection)
 
             if let club = store.focusClub {
-                ClubPaceCard(club: club, copy: copy) {
-                    onNavigate(.club(club.id))
-                }
+                ClubPaceCard(
+                    club: club,
+                    copy: copy,
+                    onOpen: { onNavigate(.club(club.id)) },
+                    onRequestReopen: { clubPendingReopen = club }
+                )
             } else {
                 BookclubEmptyState(
                     title: copy.noClubsTitle,
@@ -380,110 +392,281 @@ private struct HomeLoadingState: View {
 
 // MARK: - Club
 
+enum HomeClubCardContent: Equatable {
+    case closed(canReopen: Bool)
+    case reading
+    case noBook
+
+    static func resolve(_ club: ClubSummary) -> HomeClubCardContent {
+        if club.state == .closed {
+            return .closed(canReopen: club.canReopen)
+        }
+        return club.reading == nil ? .noBook : .reading
+    }
+}
+
 /// Home shows one club — the one you are behind on, if any. The list is the Clubs tab.
 private struct ClubPaceCard: View {
     let club: ClubSummary
     let copy: BookclubCopy
     let onOpen: () -> Void
+    let onRequestReopen: () -> Void
+
+    private var content: HomeClubCardContent {
+        .resolve(club)
+    }
 
     var body: some View {
-        Button(action: onOpen) {
-            BookclubCard(padding: 0) {
-                VStack(spacing: 0) {
-                    HStack(alignment: .top, spacing: BookclubSpace.gutter) {
-                        // The club's own mark, the same one its screen leads with, so
-                        // tapping this lands somewhere that looks like where you were.
-                        // It replaced a generic `person.3.fill` in a cobalt tile, which
-                        // said "club" on a card under a heading that already said it.
-                        ClubMark(name: club.name, size: .md)
+        BookclubCard(padding: 0) {
+            VStack(spacing: 0) {
+                header
 
-                        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                            // There was an all-caps tracked-out "READING ROOM" label
-                            // above this name. `foundations.md` bans the device outright
-                            // and rule 10 fixes the word: it is a Club.
-                            Text(club.name)
-                                .bookclubText(.headlineSm)
-                                .foregroundStyle(BookclubColor.onSurface)
-                                .multilineTextAlignment(.leading)
-                                .fixedSize(horizontal: false, vertical: true)
-
-                            Text(copy.clubSummary(club.memberCount, club.bookCount))
-                                .bookclubText(.labelSm)
-                                .foregroundStyle(BookclubColor.onSurfaceVariant)
-
-                            if let description = club.description?.trimmingCharacters(
-                                in: .whitespacesAndNewlines
-                            ), !description.isEmpty {
-                                Text(description)
-                                    .bookclubText(.labelSm)
-                                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                    .lineLimit(2)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-
-                        Image(systemName: "chevron.right")
-                            .bookclubIcon(BookclubIcon.sm)
-                            .foregroundStyle(BookclubColor.outline)
-                    }
-                    .padding(BookclubSpace.cardPaddingLg)
-
-                    HStack(alignment: .top, spacing: BookclubSpace.gutter) {
-                        if let reading = club.reading {
-                            BookclubCover(title: reading.book.title, url: reading.book.coverURL, size: .md)
-                        } else {
-                            BookclubCoverPlaceholder(size: .md)
-                        }
-
-                        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                            if let reading = club.reading {
-                                Text(reading.book.title)
-                                    .bookclubText(.bodyMd)
-                                    .foregroundStyle(BookclubColor.onSurface)
-                                    .lineLimit(2)
-                                    .fixedSize(horizontal: false, vertical: true)
-
-                                Text(reading.book.author)
-                                    .bookclubText(.labelSm)
-                                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                    .lineLimit(1)
-
-                                Spacer(minLength: 0)
-
-                                VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                                    Text(
-                                        reading.readerCount == 1
-                                            ? copy.clubYouAreReading
-                                            : copy.clubActiveReaderCount(reading.readerCount)
-                                    )
-                                        .bookclubText(.labelSm)
-                                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-
-                                    BookclubProgressBar(
-                                        fraction: reading.fraction,
-                                        label: copy.homePageOf(reading.readerPage, reading.targetPage),
-                                        showsPercent: false
-                                    )
-                                }
-                            } else {
-                                Text(copy.clubNoBookYet)
-                                    .bookclubText(.bodyMd)
-                                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                        .frame(
-                            minHeight: BookclubCover.Size.md.height,
-                            alignment: .top
-                        )
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .padding(.horizontal, BookclubSpace.cardPaddingLg)
-                    .padding(.bottom, BookclubSpace.cardPaddingLg)
+                switch content {
+                case let .closed(canReopen):
+                    closedContent(canReopen: canReopen)
+                case .reading:
+                    readingContent
+                case .noBook:
+                    noBookContent
                 }
             }
         }
+    }
+
+    private var header: some View {
+        Button(action: onOpen) {
+            HStack(alignment: .top, spacing: BookclubSpace.gutter) {
+                ClubMark(name: club.name, size: .md)
+
+                VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                    Text(club.name)
+                        .bookclubText(.headlineSm)
+                        .foregroundStyle(BookclubColor.onSurface)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text(copy.clubSummary(club.memberCount, club.bookCount))
+                        .bookclubText(.labelSm)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+
+                    if let description = club.description?.trimmingCharacters(
+                        in: .whitespacesAndNewlines
+                    ), !description.isEmpty {
+                        Text(description)
+                            .bookclubText(.labelSm)
+                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Image(systemName: "chevron.right")
+                    .bookclubIcon(BookclubIcon.sm)
+                    .foregroundStyle(BookclubColor.outline)
+            }
+            .padding(BookclubSpace.cardPaddingLg)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
         .buttonStyle(BookclubPressStyle())
+    }
+
+    private var readingContent: some View {
+        Button(action: onOpen) {
+            if let reading = club.reading {
+                HStack(alignment: .top, spacing: BookclubSpace.gutter) {
+                    BookclubCover(
+                        title: reading.book.title,
+                        url: reading.book.coverURL,
+                        size: .md
+                    )
+
+                    VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                        Text(reading.book.title)
+                            .bookclubText(.bodyMd)
+                            .foregroundStyle(BookclubColor.onSurface)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        Text(reading.book.author)
+                            .bookclubText(.labelSm)
+                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+                            .lineLimit(1)
+
+                        Spacer(minLength: 0)
+
+                        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                            Text(
+                                reading.readerCount == 1
+                                    ? copy.clubYouAreReading
+                                    : copy.clubActiveReaderCount(reading.readerCount)
+                            )
+                                .bookclubText(.labelSm)
+                                .foregroundStyle(BookclubColor.onSurfaceVariant)
+
+                            BookclubProgressBar(
+                                fraction: reading.fraction,
+                                label: copy.homePageOf(reading.readerPage, reading.targetPage),
+                                showsPercent: false
+                            )
+                        }
+                    }
+                    .frame(minHeight: BookclubCover.Size.md.height, alignment: .top)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.horizontal, BookclubSpace.cardPaddingLg)
+                .padding(.bottom, BookclubSpace.cardPaddingLg)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+        }
+        .buttonStyle(BookclubPressStyle())
+    }
+
+    private var noBookContent: some View {
+        Button(action: onOpen) {
+            Text(copy.clubNoBookYet)
+                .bookclubText(.bodyMd)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(
+                    maxWidth: .infinity,
+                    minHeight: BookclubSpace.tapTarget,
+                    alignment: .leading
+                )
+                .padding(.horizontal, BookclubSpace.cardPaddingLg)
+                .padding(.bottom, BookclubSpace.cardPaddingLg)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(BookclubPressStyle())
+    }
+
+    @ViewBuilder
+    private func closedContent(canReopen: Bool) -> some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+            HStack(spacing: BookclubSpace.stackSm) {
+                Image(systemName: "lock.fill")
+                    .bookclubIcon(BookclubIcon.md)
+                    .foregroundStyle(BookclubColor.primary)
+
+                Text(copy.homeClubClosed)
+                    .bookclubText(.bodyMd)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+
+            if canReopen {
+                Button(action: onRequestReopen) {
+                    Label(copy.clubReopenAction, systemImage: "lock.open")
+                }
+                .buttonStyle(
+                    BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false)
+                )
+            }
+        }
+        .padding(.horizontal, BookclubSpace.cardPaddingLg)
+        .padding(.bottom, BookclubSpace.cardPaddingLg)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct HomeClubReopenSheet: View {
+    let club: ClubSummary
+    let copy: BookclubCopy
+    let onReopen: (String, String) async throws -> Void
+
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var isWorking = false
+    @State private var errorMessage: String?
+    @State private var mutationID: String?
+
+    private var actionTitle: String {
+        if isWorking { return copy.clubLifecycleReopening }
+        if errorMessage != nil { return copy.clubLifecycleRetry }
+        return copy.clubReopenAction
+    }
+
+    var body: some View {
+        BookclubPage(
+            topPadding: BookclubSpace.stackMd,
+            bottomPadding: BookclubSpace.stackLg,
+            showsPattern: false
+        ) {
+            Text(copy.clubReopenTitle(club.name))
+                .bookclubText(.headlineMd)
+                .foregroundStyle(BookclubColor.onSurface)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+
+            Text(copy.clubReopenBody(club.name))
+                .bookclubText(.bodyMd)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if let errorMessage {
+                BookclubNotice(text: errorMessage, isError: true)
+                    .accessibilityLabel(errorMessage)
+            }
+
+            Button {
+                Task { await reopen() }
+            } label: {
+                Text(actionTitle)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(
+                BookclubButtonStyle(
+                    variant: .solid,
+                    size: .lg,
+                    isLoading: isWorking
+                )
+            )
+            .disabled(isWorking || !club.canReopen)
+            .accessibilityLabel(actionTitle)
+
+            Button(copy.cancelAction) {
+                dismiss()
+            }
+            .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
+            .disabled(isWorking)
+        }
+        .interactiveDismissDisabled(isWorking)
+        .bookclubSheet([.medium])
+    }
+
+    private func reopen() async {
+        guard !isWorking, club.canReopen else { return }
+
+        let currentMutationID = mutationID ?? UUID().uuidString
+        mutationID = currentMutationID
+        errorMessage = nil
+        isWorking = true
+        defer { isWorking = false }
+
+        do {
+            try await onReopen(club.id, currentMutationID)
+            dismiss()
+        } catch is CancellationError {
+            mutationID = nil
+        } catch {
+            if isConnectivity(error) {
+                errorMessage = copy.clubLifecycleConnectivityFailed
+            } else {
+                mutationID = nil
+                errorMessage = copy.clubLifecycleFailed
+            }
+        }
+    }
+
+    private func isConnectivity(_ error: Error) -> Bool {
+        if let apiError = error as? APIClientError,
+           case .transport = apiError {
+            return true
+        }
+        return error is URLError
     }
 }

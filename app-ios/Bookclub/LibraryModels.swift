@@ -158,6 +158,9 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
     let memberCount: Int
     let bookCount: Int
     let isOwner: Bool
+    /// Home may offer the lifecycle action only when the current server projection
+    /// identifies an active owner and explicitly advertises `reopen_club`.
+    let canReopen: Bool
     /// Nil while a club exists but has not started a book.
     let reading: ClubReading?
     /// Every ClubBook identity plus whether the viewer has participated in its Club
@@ -175,7 +178,8 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
         description: String? = nil,
         bookCount: Int = 0,
         bookConnections: [ClubBookConnection] = [],
-        state: ClubState = .open
+        state: ClubState = .open,
+        canReopen: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -183,6 +187,7 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
         self.memberCount = memberCount
         self.bookCount = bookCount
         self.isOwner = isOwner
+        self.canReopen = state == .closed && isOwner && canReopen
         self.reading = reading
         self.bookConnections = bookConnections
         self.state = state
@@ -208,7 +213,9 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
             description: apiClub.description,
             bookCount: bookCount,
             bookConnections: bookConnections,
-            state: apiClub.state
+            state: apiClub.state,
+            canReopen: apiClub.viewerMembership?.state == "active"
+                && apiClub.canLifecycle(.reopen)
         )
     }
 }

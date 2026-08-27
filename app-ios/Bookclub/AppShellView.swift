@@ -167,7 +167,8 @@ struct AppShellView: View {
                         store: store,
                         namespace: covers,
                         onNavigate: navigate,
-                        onOpenBook: open
+                        onOpenBook: open,
+                        onReopenClub: reopenClubFromHome
                     )
                 case .library:
                     LibraryView(
@@ -360,6 +361,21 @@ struct AppShellView: View {
 
     private func open(bookID: String) {
         navigation.open(bookID: bookID)
+    }
+
+    private func reopenClubFromHome(
+        clubID: String,
+        mutationID: String
+    ) async throws {
+        let reopened = try await clubService.reopenClub(
+            id: clubID,
+            mutationID: mutationID
+        )
+        // The accepted command projection wins before any eventually consistent list
+        // response. A failed reload must not put the lock back on this Home card.
+        store.updateClubProjection(reopened)
+        _ = await store.reload()
+        toasts.show(copy.clubReopenSuccess)
     }
 }
 

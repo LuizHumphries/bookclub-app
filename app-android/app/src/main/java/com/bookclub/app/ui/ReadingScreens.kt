@@ -30,6 +30,8 @@ import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -68,7 +70,6 @@ import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubChip
 import com.bookclub.app.ui.components.BookclubClubMark
 import com.bookclub.app.ui.components.BookclubCover
-import com.bookclub.app.ui.components.BookclubCoverPlaceholder
 import com.bookclub.app.ui.components.BookclubEmptyState
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubPage
@@ -161,9 +162,17 @@ fun HomeScreen(
                         onAction = { actions.openDetail(AppRoute.CreateClub) },
                     )
                 } else {
-                    HomeClubCard(focusClub, copy, language) {
-                        actions.openDetail(AppRoute.Club(focusClub.club.id))
-                    }
+                    HomeClubCard(
+                        projection = focusClub,
+                        copy = copy,
+                        language = language,
+                        onOpen = { actions.openDetail(AppRoute.Club(focusClub.club.id)) },
+                        onReopen = {
+                            actions.showSheet(
+                                ProductSheet.ClubLifecycle(focusClub.club.id, "reopen")
+                            )
+                        },
+                    )
                 }
             }
         }
@@ -318,6 +327,36 @@ private data class HomeClubProjection(
     val readerCount: Int,
 )
 
+internal enum class HomeClubCardContent {
+    Closed,
+    Reading,
+    NoBook,
+}
+
+internal data class HomeClubCardPresentation(
+    val content: HomeClubCardContent,
+    val canReopen: Boolean,
+)
+
+internal fun canReopenClub(club: Club): Boolean {
+    val viewer = club.viewerMembership
+    return club.state == "closed" && viewer?.role == "owner" && viewer.state == "active" &&
+        "reopen_club" in club.availableActions
+}
+
+internal fun homeClubCardPresentation(club: Club, hasBook: Boolean): HomeClubCardPresentation {
+    if (club.state == "closed") {
+        return HomeClubCardPresentation(
+            content = HomeClubCardContent.Closed,
+            canReopen = canReopenClub(club),
+        )
+    }
+    return HomeClubCardPresentation(
+        content = if (hasBook) HomeClubCardContent.Reading else HomeClubCardContent.NoBook,
+        canReopen = false,
+    )
+}
+
 private fun homeClubProjections(
     clubs: List<Club>,
     snapshots: Map<String, ClubSnapshot>,
@@ -345,16 +384,20 @@ private fun HomeClubCard(
     copy: ProductCopy,
     language: ProductLanguage,
     onOpen: () -> Unit,
+    onReopen: () -> Unit,
 ) {
     val memberCount = projection.snapshot?.memberships?.count { it.state == "active" } ?: 0
     val bookCount = projection.snapshot?.books?.size ?: 0
+    val presentation = homeClubCardPresentation(projection.club, projection.viewerBook != null)
     BookclubCard(
-        onClick = onOpen,
         contentPadding = 0.dp,
         contentSpacing = 0.dp,
     ) {
         Row(
-            modifier = Modifier.padding(BookclubSpace.cardPaddingLg),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onOpen)
+                .padding(BookclubSpace.cardPaddingLg),
             horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
             verticalAlignment = Alignment.Top,
         ) {
@@ -384,53 +427,99 @@ private fun HomeClubCard(
             )
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = BookclubSpace.cardPaddingLg)
-                .padding(bottom = BookclubSpace.cardPaddingLg),
-            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
-            verticalAlignment = Alignment.Top,
-        ) {
-            val clubBook = projection.viewerBook
-            if (clubBook == null) {
-                BookclubCoverPlaceholder(width = 84.dp)
+        when (presentation.content) {
+            HomeClubCardContent.Closed -> Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = BookclubSpace.cardPaddingLg)
+                    .padding(bottom = BookclubSpace.cardPaddingLg),
+                verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd),
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Outlined.Lock,
+                        contentDescription = null,
+                        modifier = Modifier.size(BookclubIconSize.medium),
+                        tint = BookclubThemeValues.colors.primary,
+                    )
+                    Text(
+                        copy.text("homeClubClosed", language),
+                        style = BookclubThemeValues.type.bodyMedium,
+                        color = BookclubThemeValues.colors.onSurfaceVariant,
+                    )
+                }
+                if (presentation.canReopen) {
+                    BookclubButton(
+                        label = copy.text("clubReopenAction", language),
+                        onClick = onReopen,
+                        variant = BookclubButtonVariant.Solid,
+                        size = BookclubButtonSize.Medium,
+                        fullWidth = false,
+                        leadingIcon = Icons.Outlined.LockOpen,
+                    )
+                }
+            }
+
+            HomeClubCardContent.NoBook -> Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable(role = Role.Button, onClick = onOpen)
+                    .padding(horizontal = BookclubSpace.cardPaddingLg)
+                    .padding(bottom = BookclubSpace.cardPaddingLg),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     copy.text("clubNoBookYet", language),
                     modifier = Modifier.weight(1f),
                     style = BookclubThemeValues.type.bodyMedium,
                     color = BookclubThemeValues.colors.onSurfaceVariant,
                 )
-            } else {
-                BookclubCover(clubBook.book.title, clubBook.book.normalizedCoverUrl, width = 84.dp)
-                Column(
-                    modifier = Modifier.weight(1f).heightIn(min = 126.dp),
-                    verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+            }
+
+            HomeClubCardContent.Reading -> projection.viewerBook?.let { clubBook ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(role = Role.Button, onClick = onOpen)
+                        .padding(horizontal = BookclubSpace.cardPaddingLg)
+                        .padding(bottom = BookclubSpace.cardPaddingLg),
+                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
+                    verticalAlignment = Alignment.Top,
                 ) {
-                    Text(clubBook.book.title, style = BookclubThemeValues.type.bodyMedium, maxLines = 2)
-                    Text(
-                        clubBook.book.authorLine,
-                        style = BookclubThemeValues.type.labelSmall,
-                        color = BookclubThemeValues.colors.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        if (projection.readerCount == 1) copy.text("clubYouAreReading", language)
-                        else copy.text(
-                            "clubActiveReaderCount",
-                            language,
-                            variant = 2,
-                            parameters = mapOf("count" to projection.readerCount.toString()),
-                        ),
-                        style = BookclubThemeValues.type.labelSmall,
-                        color = BookclubThemeValues.colors.onSurfaceVariant,
-                    )
-                    BookclubProgressBar(
-                        fraction = if (clubBook.book.pageCount <= 0) 0f
-                        else projection.viewerPage.toFloat() / clubBook.book.pageCount.toFloat(),
-                        label = pageLine(copy, language, projection.viewerPage, clubBook.book.pageCount),
-                    )
+                    BookclubCover(clubBook.book.title, clubBook.book.normalizedCoverUrl, width = 84.dp)
+                    Column(
+                        modifier = Modifier.weight(1f).heightIn(min = 126.dp),
+                        verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+                    ) {
+                        Text(clubBook.book.title, style = BookclubThemeValues.type.bodyMedium, maxLines = 2)
+                        Text(
+                            clubBook.book.authorLine,
+                            style = BookclubThemeValues.type.labelSmall,
+                            color = BookclubThemeValues.colors.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            if (projection.readerCount == 1) copy.text("clubYouAreReading", language)
+                            else copy.text(
+                                "clubActiveReaderCount",
+                                language,
+                                variant = 2,
+                                parameters = mapOf("count" to projection.readerCount.toString()),
+                            ),
+                            style = BookclubThemeValues.type.labelSmall,
+                            color = BookclubThemeValues.colors.onSurfaceVariant,
+                        )
+                        BookclubProgressBar(
+                            fraction = if (clubBook.book.pageCount <= 0) 0f
+                            else projection.viewerPage.toFloat() / clubBook.book.pageCount.toFloat(),
+                            label = pageLine(copy, language, projection.viewerPage, clubBook.book.pageCount),
+                        )
+                    }
                 }
             }
         }

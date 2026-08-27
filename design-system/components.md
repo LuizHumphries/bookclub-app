@@ -57,6 +57,19 @@ one book or one club, coloured from that book or club (see Accents in `foundatio
 a card — same radius, same shadow, still no border. Two tinted cards in one viewport is one too
 many, and a tinted card never carries body copy longer than a couple of lines.
 
+### Home Club card
+
+The Home Club card has three mutually exclusive content states. An open Club with a current
+reading shows its real cover and progress. An open Club without one shows only “No book chosen
+yet”; it does not synthesize a cover or broken-image placeholder. A closed Club always replaces
+either state with a primary lock and “This club is closed.”
+
+The Club identity/header still opens Club detail. A closed card adds a solid “Reopen club” action
+only for an active owner whose server projection includes `reopen_club`; every other viewer sees
+the lock state without a lifecycle action. Reopen presents a native confirmation surface before
+the request. Because this card can contain that second action, its identity and content regions
+own the detail tap instead of making the enclosing card one nested interactive target.
+
 ---
 
 ## Field

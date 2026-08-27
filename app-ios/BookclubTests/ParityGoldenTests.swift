@@ -14,7 +14,14 @@ final class ParityGoldenTests: XCTestCase {
     private let canvas = CGSize(width: 393, height: 852)
 
     func testIOSProductGoldensMatchCurrentViews() throws {
-        let cases = makeCases()
+        try assertGoldens(makeCases())
+    }
+
+    func testIOSHomeClubStateGoldensMatchCurrentViews() throws {
+        try assertGoldens(makeHomeClubCases())
+    }
+
+    private func assertGoldens(_ cases: [GoldenCase]) throws {
         XCTAssertFalse(cases.isEmpty)
 
         for golden in cases {
@@ -137,6 +144,82 @@ final class ParityGoldenTests: XCTestCase {
                 language: .englishUS,
                 theme: .light,
                 content: { AnyView(ParityComponentCatalog()) }
+            )
+        ]
+    }
+
+    private func makeHomeClubCases() -> [GoldenCase] {
+        let closedOwnerStore = makeHomeStore(
+            club: ClubSummary(
+                id: "00000000-0000-4000-8000-000000000211",
+                name: "After Hours",
+                memberCount: 8,
+                isOwner: true,
+                reading: ClubReading(
+                    book: BookSummary(
+                        id: "00000000-0000-4000-8000-000000000011",
+                        title: "A Stale Closed Reading",
+                        author: "Fixture Author",
+                        coverURL: nil,
+                        pageCount: 320
+                    ),
+                    targetPage: 170,
+                    readerPage: 143,
+                    readerCount: 5
+                ),
+                description: "Books worth staying up for.",
+                bookCount: 1,
+                state: .closed,
+                canReopen: true
+            )
+        )
+        let openNoBookStore = makeHomeStore(
+            club: ClubSummary(
+                id: "00000000-0000-4000-8000-000000000212",
+                name: "Sunday Margins",
+                memberCount: 5,
+                isOwner: false,
+                reading: nil,
+                description: "Slow reads and loud notes.",
+                bookCount: 0,
+                state: .open
+            )
+        )
+
+        return [
+            GoldenCase(
+                name: "home-closed-owner-en-light",
+                language: .englishUS,
+                theme: .light,
+                content: {
+                    AnyView(
+                        HomeView(
+                            userName: "Avery",
+                            store: closedOwnerStore,
+                            namespace: nil,
+                            onNavigate: { _ in },
+                            onOpenBook: { _ in },
+                            onReopenClub: { _, _ in }
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "home-open-no-book-en-light",
+                language: .englishUS,
+                theme: .light,
+                content: {
+                    AnyView(
+                        HomeView(
+                            userName: "Avery",
+                            store: openNoBookStore,
+                            namespace: nil,
+                            onNavigate: { _ in },
+                            onOpenBook: { _ in },
+                            onReopenClub: { _, _ in }
+                        )
+                    )
+                }
             )
         ]
     }
@@ -314,6 +397,25 @@ final class ParityGoldenTests: XCTestCase {
     }
 
     private static let readingUserBookID = "00000000-0000-4000-8000-000000000101"
+
+    private func makeHomeStore(club: ClubSummary) -> LibraryStore {
+        let book = makeBook(
+            id: "00000000-0000-4000-8000-000000000021",
+            externalID: "fixture-home-reading",
+            title: "The Left Hand of Darkness",
+            author: "Ursula K. Le Guin",
+            pages: 304
+        )
+        let reading = makeLibraryBook(
+            userBookID: "00000000-0000-4000-8000-000000000121",
+            book: book,
+            status: .reading,
+            page: 74,
+            rating: nil,
+            notes: []
+        )
+        return LibraryStore(books: [reading], clubs: [club])
+    }
 
     private func makeStore() -> LibraryStore {
         let readingBook = makeBook(
