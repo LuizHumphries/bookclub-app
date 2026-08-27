@@ -115,6 +115,15 @@
       "iosEvidence": ["LibraryStore.isInitialLoad", "HomeLoadingState", "LibraryLoadingState", "ClubsLoadingState"]
     },
     {
+      "id": "home.club-card-lifecycle-state",
+      "area": "home",
+      "given": ["Home has a current Club projection", "the Club may be open or closed", "the viewer may or may not be its active owner with reopen_club"],
+      "action": "render and interact with the Home Club card",
+      "expect": ["a closed Club replaces book and no-book content with a lock and closed message", "show Reopen only to an active owner with the exact server action and confirm before posting", "show no lifecycle CTA to every other viewer", "an open Club without a current book shows only the no-book message and no cover placeholder"],
+      "iosEvidence": ["HomeClubCardContent", "HomeClubReopenSheet", "BookclubTests.testHomeClubCardSeparatesClosedAndOpenNoBookStates"],
+      "androidEvidence": ["homeClubCardPresentation", "HomeClubCardPresentationTest"]
+    },
+    {
       "id": "library.filter.reading-is-exact",
       "area": "library",
       "given": ["records include reading, paused, completed, abandoned, and an unknown future state"],

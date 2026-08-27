@@ -155,6 +155,82 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(connections[withdrawn.book.id], false)
     }
 
+    func testHomeClubCardSeparatesClosedAndOpenNoBookStates() {
+        let reading = ClubReading(
+            book: BookSummary(
+                id: contractFixtureUUID(40),
+                title: "The visible book",
+                author: "A Reader",
+                coverURL: nil,
+                pageCount: 240
+            ),
+            targetPage: 240,
+            readerPage: 80
+        )
+        let owner = makeTestMembership(role: "owner")
+        let blockedOwner = makeTestMembership(role: "owner", state: "blocked")
+        let member = makeTestMembership(role: "member")
+        let closedOwner = ClubSummary(
+            apiClub: makeTestClub(
+                state: .closed,
+                viewerMembership: owner,
+                availableActions: [.reopen]
+            ),
+            memberCount: 3,
+            reading: reading
+        )
+        let closedMember = ClubSummary(
+            apiClub: makeTestClub(
+                state: .closed,
+                viewerMembership: member,
+                availableActions: [.reopen]
+            ),
+            memberCount: 3,
+            reading: nil
+        )
+        let closedBlockedOwner = ClubSummary(
+            apiClub: makeTestClub(
+                state: .closed,
+                viewerMembership: blockedOwner,
+                availableActions: [.reopen]
+            ),
+            memberCount: 3,
+            reading: nil
+        )
+        let closedOwnerWithoutAction = ClubSummary(
+            apiClub: makeTestClub(state: .closed, viewerMembership: owner),
+            memberCount: 3,
+            reading: nil
+        )
+        let openWithoutBook = ClubSummary(
+            apiClub: makeTestClub(state: .open, viewerMembership: member),
+            memberCount: 3,
+            reading: nil
+        )
+        let openWithBook = ClubSummary(
+            apiClub: makeTestClub(state: .open, viewerMembership: member),
+            memberCount: 3,
+            reading: reading
+        )
+
+        XCTAssertEqual(HomeClubCardContent.resolve(closedOwner), .closed(canReopen: true))
+        XCTAssertEqual(HomeClubCardContent.resolve(closedMember), .closed(canReopen: false))
+        XCTAssertEqual(HomeClubCardContent.resolve(closedBlockedOwner), .closed(canReopen: false))
+        XCTAssertEqual(HomeClubCardContent.resolve(closedOwnerWithoutAction), .closed(canReopen: false))
+        XCTAssertEqual(HomeClubCardContent.resolve(openWithoutBook), .noBook)
+        XCTAssertEqual(HomeClubCardContent.resolve(openWithBook), .reading)
+    }
+
+    func testHomeClosedClubAndReopenConfirmationCopyIsLocalized() {
+        let english = BookclubCopy(language: .englishUS)
+        let portuguese = BookclubCopy(language: .portugueseBR)
+
+        XCTAssertEqual(english.homeClubClosed, "This club is closed.")
+        XCTAssertEqual(portuguese.homeClubClosed, "Este clube está fechado.")
+        XCTAssertEqual(english.clubReopenTitle("After Hours"), "Reopen After Hours?")
+        XCTAssertEqual(portuguese.clubReopenTitle("Depois da Meia-Noite"), "Reabrir Depois da Meia-Noite?")
+    }
+
     func testClubBookManagementCapabilityRequiresMatchingActiveOwnerOrAdminAndOpenClub() {
         let available = makeTestClubBook(state: "available")
         let owner = makeTestMembership(role: "owner")

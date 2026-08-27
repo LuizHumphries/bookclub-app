@@ -483,6 +483,9 @@ struct BookclubCopy {
     var clubNoBookYet: String {
         localized("No book chosen yet", "Nenhum livro escolhido ainda")
     }
+    var homeClubClosed: String {
+        localized("This club is closed.", "Este clube está fechado.")
+    }
 
     // MARK: Clubs
     //
@@ -600,6 +603,15 @@ struct BookclubCopy {
     var clubStateUnavailable: String { localized("State unavailable", "Estado indisponível") }
     var clubCloseAction: String { localized("Close club", "Fechar clube") }
     var clubReopenAction: String { localized("Reopen club", "Reabrir clube") }
+    func clubReopenTitle(_ name: String) -> String {
+        localized("Reopen \(name)?", "Reabrir \(name)?")
+    }
+    func clubReopenBody(_ name: String) -> String {
+        localized(
+            "\(name) will become active again. New invitations, books, and club readings can be created. Previously withdrawn club readings stay closed.",
+            "\(name) ficará ativo novamente. Novos convites, livros e leituras do clube poderão ser criados. As leituras do clube encerradas anteriormente continuarão encerradas."
+        )
+    }
     func clubCloseTitle(_ name: String) -> String {
         localized("Close \(name)?", "Fechar \(name)?")
     }
