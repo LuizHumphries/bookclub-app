@@ -1,5 +1,5 @@
 {
-  "count" : 640,
+  "count" : 641,
   "entries" : [
     {
       "enUS" : "Read together.",
@@ -5465,12 +5465,21 @@
       "variant" : 1
     },
     {
+      "enUS" : "Close",
+      "key" : "closeAction",
+      "member" : "closeAction",
+      "ptBR" : "Fechar",
+      "section" : "Account",
+      "sourceLine" : 2173,
+      "variant" : 1
+    },
+    {
       "enUS" : "Current password",
       "key" : "currentPasswordLabel",
       "member" : "currentPasswordLabel",
       "ptBR" : "Senha atual",
       "section" : "Account",
-      "sourceLine" : 2173,
+      "sourceLine" : 2174,
       "variant" : 1
     },
     {
@@ -5479,7 +5488,7 @@
       "member" : "deleteWrongPassword",
       "ptBR" : "Essa senha não confere.",
       "section" : "Account",
-      "sourceLine" : 2176,
+      "sourceLine" : 2177,
       "variant" : 1
     },
     {
@@ -5488,7 +5497,7 @@
       "member" : "deleteOwnsClub",
       "ptBR" : "Você ainda é dono de um clube. Passe para outro membro ou exclua o clube antes.",
       "section" : "Account",
-      "sourceLine" : 2179,
+      "sourceLine" : 2180,
       "variant" : 1
     },
     {
@@ -5497,7 +5506,7 @@
       "member" : "languageLabel",
       "ptBR" : "Idioma",
       "section" : "Account settings",
-      "sourceLine" : 2187,
+      "sourceLine" : 2188,
       "variant" : 1
     },
     {
@@ -5506,7 +5515,7 @@
       "member" : "themeLabel",
       "ptBR" : "Tema",
       "section" : "Account settings",
-      "sourceLine" : 2188,
+      "sourceLine" : 2189,
       "variant" : 1
     },
     {
@@ -5515,7 +5524,7 @@
       "member" : "themeLight",
       "ptBR" : "Claro",
       "section" : "Account settings",
-      "sourceLine" : 2189,
+      "sourceLine" : 2190,
       "variant" : 1
     },
     {
@@ -5524,7 +5533,7 @@
       "member" : "themeDark",
       "ptBR" : "Escuro",
       "section" : "Account settings",
-      "sourceLine" : 2190,
+      "sourceLine" : 2191,
       "variant" : 1
     },
     {
@@ -5533,7 +5542,7 @@
       "member" : "photoLabel",
       "ptBR" : "Foto",
       "section" : "Account settings",
-      "sourceLine" : 2192,
+      "sourceLine" : 2193,
       "variant" : 1
     },
     {
@@ -5542,7 +5551,7 @@
       "member" : "photoAdd",
       "ptBR" : "Escolher foto",
       "section" : "Account settings",
-      "sourceLine" : 2193,
+      "sourceLine" : 2194,
       "variant" : 1
     },
     {
@@ -5551,7 +5560,7 @@
       "member" : "photoChange",
       "ptBR" : "Trocar foto",
       "section" : "Account settings",
-      "sourceLine" : 2194,
+      "sourceLine" : 2195,
       "variant" : 1
     },
     {
@@ -5560,7 +5569,7 @@
       "member" : "photoRemove",
       "ptBR" : "Remover foto",
       "section" : "Account settings",
-      "sourceLine" : 2195,
+      "sourceLine" : 2196,
       "variant" : 1
     },
     {
@@ -5569,7 +5578,7 @@
       "member" : "photoRemoving",
       "ptBR" : "Removendo foto",
       "section" : "Account settings",
-      "sourceLine" : 2196,
+      "sourceLine" : 2197,
       "variant" : 1
     },
     {
@@ -5578,7 +5587,7 @@
       "member" : "photoFailed",
       "ptBR" : "Não foi possível salvar essa foto. Escolha outra.",
       "section" : "Account settings",
-      "sourceLine" : 2198,
+      "sourceLine" : 2199,
       "variant" : 1
     },
     {
@@ -5587,7 +5596,7 @@
       "member" : "photoTooLarge",
       "ptBR" : "Essa foto é grande demais. Escolha uma imagem mais simples.",
       "section" : "Account settings",
-      "sourceLine" : 2204,
+      "sourceLine" : 2205,
       "variant" : 1
     },
     {
@@ -5596,7 +5605,7 @@
       "member" : "editName",
       "ptBR" : "Editar nome",
       "section" : "Account settings",
-      "sourceLine" : 2209,
+      "sourceLine" : 2210,
       "variant" : 1
     },
     {
@@ -5605,7 +5614,7 @@
       "member" : "saveChanges",
       "ptBR" : "Salvar alterações",
       "section" : "Account settings",
-      "sourceLine" : 2210,
+      "sourceLine" : 2211,
       "variant" : 1
     },
     {
@@ -5614,7 +5623,7 @@
       "member" : "profileUpdateFailed",
       "ptBR" : "Não foi possível atualizar seu perfil. Tente de novo.",
       "section" : "Account settings",
-      "sourceLine" : 2212,
+      "sourceLine" : 2213,
       "variant" : 1
     },
     {
@@ -5623,7 +5632,7 @@
       "member" : "profileUpdated",
       "ptBR" : "Perfil atualizado",
       "section" : "Account settings",
-      "sourceLine" : 2217,
+      "sourceLine" : 2218,
       "variant" : 1
     },
     {
@@ -5632,7 +5641,7 @@
       "member" : "launchTitle",
       "ptBR" : "Um espaço para o próximo capítulo.",
       "section" : "Launch",
-      "sourceLine" : 2222,
+      "sourceLine" : 2223,
       "variant" : 1
     },
     {
@@ -5641,7 +5650,7 @@
       "member" : "launchSubtitle",
       "ptBR" : "Sua biblioteca está preparando tudo.",
       "section" : "Launch",
-      "sourceLine" : 2225,
+      "sourceLine" : 2226,
       "variant" : 1
     },
     {
@@ -5650,7 +5659,7 @@
       "member" : "enterValidEmail",
       "ptBR" : "Digite um e-mail válido, como voce@exemplo.com.",
       "section" : "Feedback",
-      "sourceLine" : 2231,
+      "sourceLine" : 2232,
       "variant" : 1
     },
     {
@@ -5659,7 +5668,7 @@
       "member" : "enterPassword",
       "ptBR" : "Digite sua senha.",
       "section" : "Feedback",
-      "sourceLine" : 2236,
+      "sourceLine" : 2237,
       "variant" : 1
     },
     {
@@ -5668,7 +5677,7 @@
       "member" : "enterName",
       "ptBR" : "Digite seu nome.",
       "section" : "Feedback",
-      "sourceLine" : 2237,
+      "sourceLine" : 2238,
       "variant" : 1
     },
     {
@@ -5677,7 +5686,7 @@
       "member" : "passwordTooShort",
       "ptBR" : "A senha precisa de pelo menos 8 caracteres.",
       "section" : "Feedback",
-      "sourceLine" : 2239,
+      "sourceLine" : 2240,
       "variant" : 1
     },
     {
@@ -5686,7 +5695,7 @@
       "member" : "passwordsDoNotMatch",
       "ptBR" : "As senhas não são iguais.",
       "section" : "Feedback",
-      "sourceLine" : 2245,
+      "sourceLine" : 2246,
       "variant" : 1
     },
     {
@@ -5695,7 +5704,7 @@
       "member" : "invalidCredentials",
       "ptBR" : "Esse e-mail e senha não conferem. Revise os dois e tente de novo.",
       "section" : "Feedback",
-      "sourceLine" : 2248,
+      "sourceLine" : 2249,
       "variant" : 1
     },
     {
@@ -5704,7 +5713,7 @@
       "member" : "emailAlreadyRegistered",
       "ptBR" : "Já existe uma conta com esse e-mail. Faça login.",
       "section" : "Feedback",
-      "sourceLine" : 2254,
+      "sourceLine" : 2255,
       "variant" : 1
     },
     {
@@ -5713,7 +5722,7 @@
       "member" : "emailNotVerified",
       "ptBR" : "Confirme seu e-mail primeiro. Abra o link que enviamos.",
       "section" : "Feedback",
-      "sourceLine" : 2260,
+      "sourceLine" : 2261,
       "variant" : 1
     },
     {
@@ -5722,7 +5731,7 @@
       "member" : "authRequestFailed",
       "ptBR" : "Não foi possível concluir. Confira sua conexão e tente de novo.",
       "section" : "Feedback",
-      "sourceLine" : 2266,
+      "sourceLine" : 2267,
       "variant" : 1
     },
     {
@@ -5731,7 +5740,7 @@
       "member" : "sessionTokenMissing",
       "ptBR" : "O servidor não retornou uma sessão. Tente de novo.",
       "section" : "Feedback",
-      "sourceLine" : 2272,
+      "sourceLine" : 2273,
       "variant" : 1
     },
     {
@@ -5740,7 +5749,7 @@
       "member" : "sessionNotPersisted",
       "ptBR" : "Este aparelho não guardou sua sessão, então você vai precisar entrar de novo na próxima vez que abrir o Bookclub.",
       "section" : "Feedback",
-      "sourceLine" : 2278,
+      "sourceLine" : 2279,
       "variant" : 1
     },
     {
@@ -5749,7 +5758,7 @@
       "member" : "authStorageUnavailable",
       "ptBR" : "O armazenamento seguro não está disponível. Rode o app assinado pelo Xcode e tente de novo.",
       "section" : "Feedback",
-      "sourceLine" : 2284,
+      "sourceLine" : 2285,
       "variant" : 1
     },
     {
@@ -5758,7 +5767,7 @@
       "member" : "resetRequested",
       "ptBR" : "Se existir conta para este endereço, o link de redefinição está a caminho.",
       "section" : "Feedback",
-      "sourceLine" : 2290,
+      "sourceLine" : 2291,
       "variant" : 1
     }
   ],

@@ -2170,6 +2170,7 @@ struct BookclubCopy {
     }
     var deleteConfirmAction: String { localized("Delete forever", "Excluir para sempre") }
     var cancelAction: String { localized("Cancel", "Cancelar") }
+    var closeAction: String { localized("Close", "Fechar") }
     var currentPasswordLabel: String { localized("Current password", "Senha atual") }
 
     var deleteWrongPassword: String {
