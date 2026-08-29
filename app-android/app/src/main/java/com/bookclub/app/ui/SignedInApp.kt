@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -107,43 +108,57 @@ fun SignedInApp(
                     body = copy.text("bookCelebrationBody", language),
                     doneLabel = copy.text("bookCelebrationDone", language),
                     onDismiss = actions.dismissFinishCelebration,
-                    modifier = Modifier.fillMaxSize(),
                 )
             }
         }
     }
 
     state.product.sheet?.let { sheet ->
-        val blocksDismissal = when (sheet) {
-            ProductSheet.EditName -> state.product.account.isUpdatingProfile
-            ProductSheet.ChangePassword -> state.product.account.isSendingResetLink
-            ProductSheet.DeleteAccount -> state.product.account.isDeleting
-            is ProductSheet.Page,
-            is ProductSheet.DeleteReading,
-            is ProductSheet.RemoveBook -> state.product.library.mutatingIds.isNotEmpty()
-            ProductSheet.EnterClub -> state.product.clubs.isAcceptingInvitation
-            else -> state.product.clubs.isMutating || state.product.clubs.isCreating ||
-                state.product.clubs.bookPickerAddingId != null
-        }
-        ModalBottomSheet(
-            onDismissRequest = {
-                if (!blocksDismissal) {
-                    if (sheet == ProductSheet.EnterClub) {
-                        actions.dismissInvitationSheet(state.product.clubs.invitationIntentId)
-                    } else {
-                        actions.dismissSheet()
-                    }
-                }
-            },
-        ) {
-            when (sheet) {
-                ProductSheet.EditName,
-                ProductSheet.ChangePassword,
-                ProductSheet.DeleteAccount -> AccountSheet(sheet, state, user, copy, actions)
+        val isClubConfirmation = sheet is ProductSheet.ClubDelete ||
+            sheet is ProductSheet.ClubMemberConfirm ||
+            sheet is ProductSheet.InvitationRevoke
+        if (isClubConfirmation) {
+            ClubConfirmationDialog(sheet, state, copy, actions)
+        } else {
+            val modalSheetState = rememberModalBottomSheetState()
+            val issuedInvite = (sheet as? ProductSheet.ClubInvite)?.let {
+                state.product.clubs.issuedInvitations[it.clubId]
+            }
+            LaunchedEffect(sheet, issuedInvite?.invitation?.id) {
+                if (issuedInvite != null) modalSheetState.expand()
+            }
+            val blocksDismissal = when (sheet) {
+                ProductSheet.EditName -> state.product.account.isUpdatingProfile
+                ProductSheet.ChangePassword -> state.product.account.isSendingResetLink
+                ProductSheet.DeleteAccount -> state.product.account.isDeleting
                 is ProductSheet.Page,
                 is ProductSheet.DeleteReading,
-                is ProductSheet.RemoveBook -> BookSheet(sheet, state, copy, actions)
-                else -> ClubSheet(sheet, state, copy, actions)
+                is ProductSheet.RemoveBook -> state.product.library.mutatingIds.isNotEmpty()
+                ProductSheet.EnterClub -> state.product.clubs.isAcceptingInvitation
+                else -> state.product.clubs.isMutating || state.product.clubs.isCreating ||
+                    state.product.clubs.bookPickerAddingId != null
+            }
+            ModalBottomSheet(
+                sheetState = modalSheetState,
+                onDismissRequest = {
+                    if (!blocksDismissal) {
+                        if (sheet == ProductSheet.EnterClub) {
+                            actions.dismissInvitationSheet(state.product.clubs.invitationIntentId)
+                        } else {
+                            actions.dismissSheet()
+                        }
+                    }
+                },
+            ) {
+                when (sheet) {
+                    ProductSheet.EditName,
+                    ProductSheet.ChangePassword,
+                    ProductSheet.DeleteAccount -> AccountSheet(sheet, state, user, copy, actions)
+                    is ProductSheet.Page,
+                    is ProductSheet.DeleteReading,
+                    is ProductSheet.RemoveBook -> BookSheet(sheet, state, copy, actions)
+                    else -> ClubSheet(sheet, state, copy, actions)
+                }
             }
         }
     }

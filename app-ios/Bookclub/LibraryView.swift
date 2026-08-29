@@ -59,7 +59,7 @@ struct LibraryView: View {
                         title: copy.libraryEmptyTitle,
                         message: copy.libraryLoadFailed,
                         glyph: "arrow.clockwise",
-                        accent: .clay
+                        tone: .neutral
                     ) {
                         Button(copy.libraryRetry) {
                             Task { await store.reload() }
@@ -355,7 +355,7 @@ private struct LibraryTile: View {
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                 cover
 
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: BookclubSpace.micro) {
                     Text(entry.title)
                         .bookclubText(.labelBold)
                         .foregroundStyle(BookclubColor.onSurface)
@@ -401,7 +401,7 @@ private struct LibraryTile: View {
     @ViewBuilder
     private var footer: some View {
         if entry.isFinished {
-            HStack(spacing: 4) {
+            HStack(spacing: BookclubSpace.micro) {
                 Image(systemName: "checkmark.circle.fill")
                     .bookclubIcon(BookclubIcon.xs)
 
@@ -409,15 +409,15 @@ private struct LibraryTile: View {
                     .bookclubText(.labelSm)
             }
             .foregroundStyle(BookclubColor.tertiary)
-            .frame(height: 18)
+            .frame(height: BookclubSpace.rowFooterHeight)
         } else if entry.hasStarted {
             BookclubProgressBar(fraction: entry.fraction, showsPercent: false)
-                .frame(height: 18)
+                .frame(height: BookclubSpace.rowFooterHeight)
         } else {
             Text(copy.bookStatusWantToRead)
                 .bookclubText(.labelSm)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
-                .frame(height: 18)
+                .frame(height: BookclubSpace.rowFooterHeight)
         }
     }
 }

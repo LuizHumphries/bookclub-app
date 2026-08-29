@@ -585,10 +585,16 @@ struct ClubLeaveSheet: View {
 
             VStack(alignment: .leading, spacing: BookclubSpace.gutter) {
                 ForEach(Array(copy.clubLeaveFacts(clubName).enumerated()), id: \.offset) { _, fact in
-                    Label(fact, systemImage: "checkmark.circle")
-                        .bookclubText(.bodyMd)
-                        .foregroundStyle(BookclubColor.onSurface)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Label {
+                        Text(fact)
+                            .bookclubText(.bodyMd)
+                            .foregroundStyle(BookclubColor.onSurface)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: "checkmark.circle")
+                            .bookclubIcon(BookclubIcon.md)
+                            .foregroundStyle(BookclubColor.onSurface)
+                    }
                 }
             }
             .accessibilityElement(children: .combine)
@@ -607,17 +613,16 @@ struct ClubLeaveSheet: View {
                     }
                 }
             } label: {
-                HStack(spacing: BookclubSpace.stackSm) {
-                    if isWorking {
-                        ProgressView()
-                            .tint(BookclubColor.onErrorContainer)
-                            .accessibilityLabel(actionTitle)
-                    }
-                    Text(actionTitle)
-                }
-                .frame(maxWidth: .infinity)
+                Text(actionTitle)
+                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(BookclubButtonStyle(variant: .danger, size: .lg))
+            .buttonStyle(
+                BookclubButtonStyle(
+                    variant: .danger,
+                    size: .lg,
+                    isLoading: isWorking
+                )
+            )
             .disabled(
                 isWorking
                     || phase == .accessChanged

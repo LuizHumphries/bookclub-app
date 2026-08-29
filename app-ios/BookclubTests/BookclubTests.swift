@@ -85,6 +85,55 @@ final class BookclubTests: XCTestCase {
         )
     }
 
+    func testResolvedClubReadingKeepsItsOutcomeAndNeverOffersASecondClubUse() {
+        for (rawOutcome, expectedStatus) in [
+            ("read", ClubBookParticipationPresentation.Status.read),
+            ("abandoned", .abandoned),
+            ("withdrawn", .withdrawn),
+            ("future_outcome", .unknownOutcome)
+        ] {
+            let presentation = ClubBookParticipationPresentation.resolve(
+                bookState: .available,
+                activeReading: nil,
+                latestReading: makeClubReading(outcome: rawOutcome),
+                personalStatus: .completed
+            )
+
+            XCTAssertEqual(presentation.status, expectedStatus, rawOutcome)
+            XCTAssertNil(presentation.action, rawOutcome)
+        }
+    }
+
+    func testClubActivityProjectionKeepsOnlyEachMembersLatestOpenReading() {
+        let memberID = contractFixtureUUID(3)
+        let older = makeClubReading(
+            id: contractFixtureUUID(10),
+            membershipID: memberID,
+            bookID: contractFixtureUUID(20),
+            outcome: nil,
+            startedAt: "2026-08-24T00:00:00Z"
+        )
+        let newer = makeClubReading(
+            id: contractFixtureUUID(11),
+            membershipID: memberID,
+            bookID: contractFixtureUUID(21),
+            outcome: nil,
+            startedAt: "2026-08-25T00:00:00Z"
+        )
+        let resolved = makeClubReading(
+            id: contractFixtureUUID(12),
+            membershipID: contractFixtureUUID(4),
+            bookID: contractFixtureUUID(22),
+            outcome: "read",
+            startedAt: "2026-08-26T00:00:00Z"
+        )
+
+        let projection = latestOpenClubReadingsByMembership([older, resolved, newer])
+
+        XCTAssertEqual(projection.count, 1)
+        XCTAssertEqual(projection[memberID]?.id, newer.id)
+    }
+
     func testClubBookPolicyTravelsFromListResultIntoSnapshot() throws {
         let result = try JSONDecoder().decode(
             APIClubBooksResponse.self,
@@ -6016,7 +6065,7 @@ final class BookclubTests: XCTestCase {
         )
     }
 
-    func testLifecycleCopyNamesClubAndListsEveryCloseConsequenceInBothLanguages() {
+    func testLifecycleCopyNamesClubAndExplainsReadOnlyPreservationInBothLanguages() {
         let english = BookclubCopy(language: .englishUS)
         let portuguese = BookclubCopy(language: .portugueseBR)
 
@@ -6025,11 +6074,11 @@ final class BookclubTests: XCTestCase {
         XCTAssertTrue(englishBody.contains("invitations"))
         XCTAssertTrue(englishBody.contains("ClubBooks"))
         XCTAssertTrue(englishBody.contains("ClubReadings"))
-        XCTAssertTrue(englishBody.contains("withdrawn"))
+        XCTAssertTrue(englishBody.contains("stay connected"))
         XCTAssertTrue(englishBody.contains("progress"))
         XCTAssertTrue(englishBody.contains("notes"))
         XCTAssertTrue(englishBody.contains("ratings"))
-        XCTAssertTrue(englishBody.contains("does not reactivate"))
+        XCTAssertFalse(englishBody.contains("withdrawn"))
         XCTAssertTrue(english.clubCloseTitle("Thursday readers").contains("Thursday readers"))
 
         let portugueseBody = portuguese.clubCloseBody("Leitores de quinta")
@@ -6037,11 +6086,11 @@ final class BookclubTests: XCTestCase {
         XCTAssertTrue(portugueseBody.contains("convites"))
         XCTAssertTrue(portugueseBody.contains("ClubBooks"))
         XCTAssertTrue(portugueseBody.contains("ClubReadings"))
-        XCTAssertTrue(portugueseBody.contains("encerradas"))
+        XCTAssertTrue(portugueseBody.contains("continuam vinculadas"))
         XCTAssertTrue(portugueseBody.contains("progresso"))
-        XCTAssertTrue(portugueseBody.contains("notas"))
+        XCTAssertTrue(portugueseBody.lowercased().contains("notas"))
         XCTAssertTrue(portugueseBody.contains("avaliações"))
-        XCTAssertTrue(portugueseBody.contains("não reativa"))
+        XCTAssertFalse(portugueseBody.contains("encerradas"))
         XCTAssertTrue(portuguese.clubCloseTitle("Leitores de quinta").contains("Leitores de quinta"))
     }
 
@@ -8623,7 +8672,8 @@ final class BookclubTests: XCTestCase {
         id: String = contractFixtureUUID(10),
         membershipID: String = contractFixtureUUID(3),
         bookID: String = contractFixtureUUID(20),
-        outcome: String?
+        outcome: String?,
+        startedAt: String = "2026-08-24T00:00:00Z"
     ) -> APIClubReading {
         APIClubReading(
             id: id,
@@ -8634,7 +8684,7 @@ final class BookclubTests: XCTestCase {
             pointEligible: true,
             trackedPages: 24,
             outcome: outcome,
-            startedAt: "2026-08-24T00:00:00Z",
+            startedAt: startedAt,
             resolvedAt: outcome == nil ? nil : "2026-08-24T01:00:00Z"
         )
     }

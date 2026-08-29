@@ -955,17 +955,16 @@ struct ClubBookManagementSheet: View {
                         }
                     }
                 } label: {
-                    HStack(spacing: BookclubSpace.stackSm) {
-                        if isWorking {
-                            ProgressView()
-                                .tint(intent == .delete ? BookclubColor.onErrorContainer : BookclubColor.onPrimary)
-                                .accessibilityLabel(primaryTitle)
-                        }
-                        Text(primaryTitle)
-                    }
-                    .frame(maxWidth: .infinity)
+                    Text(primaryTitle)
+                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(BookclubButtonStyle(variant: primaryVariant, size: .lg))
+                .buttonStyle(
+                    BookclubButtonStyle(
+                        variant: primaryVariant,
+                        size: .lg,
+                        isLoading: isWorking
+                    )
+                )
                 .disabled(isWorking)
                 .accessibilityLabel(primaryTitle)
             }

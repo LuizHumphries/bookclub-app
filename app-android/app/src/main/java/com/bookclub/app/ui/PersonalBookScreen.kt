@@ -1,10 +1,6 @@
 package com.bookclub.app.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,9 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -36,15 +29,12 @@ import androidx.compose.material.icons.outlined.StopCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -54,10 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
@@ -76,13 +63,17 @@ import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.components.BookclubClubTape
+import com.bookclub.app.ui.components.BookclubDropdownMenuItem
+import com.bookclub.app.ui.components.BookclubField
+import com.bookclub.app.ui.components.BookclubIconButton
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubPage
 import com.bookclub.app.ui.components.BookclubProgressDial
 import com.bookclub.app.ui.components.BookclubRating
 import com.bookclub.app.ui.components.BookclubSectionTitle
+import com.bookclub.app.ui.components.BookclubTextButton
 import com.bookclub.app.ui.theme.BookclubIconSize
-import com.bookclub.app.ui.theme.BookclubRadius
+import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import java.time.Duration
@@ -135,18 +126,23 @@ fun PersonalBookScreen(
                     onBack = actions.closeDetail,
                     trailing = {
                         Box {
-                            IconButton(onClick = { menuOpen = true }, enabled = !isWorking) {
-                                if (isWorking) {
-                                    CircularProgressIndicator(Modifier.size(22.dp), color = BookclubThemeValues.colors.primary)
-                                } else {
-                                    Icon(Icons.Outlined.MoreHoriz, contentDescription = copy.text("bookMoreActions", language))
-                                }
+                            if (isWorking) {
+                                CircularProgressIndicator(
+                                    Modifier.size(BookclubIconSize.extraLarge),
+                                    color = BookclubThemeValues.colors.primary,
+                                )
+                            } else {
+                                BookclubIconButton(
+                                    icon = Icons.Outlined.MoreHoriz,
+                                    contentDescription = copy.text("bookMoreActions", language),
+                                    onClick = { menuOpen = true },
+                                )
                             }
                             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                 bookMenuActions(entry).forEach { action ->
-                                    DropdownMenuItem(
-                                        text = { Text(bookMenuLabel(action, copy, language)) },
-                                        leadingIcon = { Icon(bookMenuIcon(action), contentDescription = null) },
+                                    BookclubDropdownMenuItem(
+                                        label = bookMenuLabel(action, copy, language),
+                                        icon = bookMenuIcon(action),
                                         onClick = {
                                             menuOpen = false
                                             when (action) {
@@ -159,9 +155,10 @@ fun PersonalBookScreen(
                                     )
                                 }
                                 HorizontalDivider()
-                                DropdownMenuItem(
-                                    text = { Text(copy.text("bookRemove", language), color = BookclubThemeValues.colors.error) },
-                                    leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = BookclubThemeValues.colors.error) },
+                                BookclubDropdownMenuItem(
+                                    label = copy.text("bookRemove", language),
+                                    icon = Icons.Outlined.Delete,
+                                    destructive = true,
                                     onClick = {
                                         menuOpen = false
                                         actions.showSheet(ProductSheet.RemoveBook(entry.id))
@@ -173,8 +170,15 @@ fun PersonalBookScreen(
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd), verticalAlignment = Alignment.Top) {
-                    BookclubCover(entry.book.title, entry.book.normalizedCoverUrl, width = 136.dp)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    BookclubCover(
+                        entry.book.title,
+                        entry.book.normalizedCoverUrl,
+                        width = BookclubSpace.coverWidthLg,
+                    )
+                    Column(
+                        Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(BookclubSpace.detailMetadataGap),
+                    ) {
                         Text(entry.book.title, style = BookclubThemeValues.type.headlineMedium)
                         Text(
                             entry.book.authorLine,
@@ -197,7 +201,7 @@ fun PersonalBookScreen(
                                     BookclubBadgeTone.Neutral
                                 },
                             )
-                            bookCategory(entry)?.let { category -> BookCategoryBadge(category) }
+                            bookCategory(entry)?.let { category -> BookclubBadge(category) }
                         }
                     }
                 }
@@ -208,16 +212,22 @@ fun PersonalBookScreen(
             FinishedPanel(entry, copy, language, isWorking, actions) { correctConfirmation = true }
         } else {
             BookclubCard(
-                modifier = Modifier.alpha(if (isWorking) 0.6f else 1f),
+                modifier = Modifier.alpha(
+                    if (isWorking) BookclubLayout.disabledAlpha else BookclubLayout.fullAlpha,
+                ),
                 onClick = if (isWorking) null else ({ actions.showSheet(ProductSheet.Page(entry.id)) }),
-                containerColor = BookclubThemeValues.colors.tertiary.copy(alpha = 0.10f),
+                containerColor = BookclubThemeValues.colors.tertiaryTint10,
+                contentPadding = BookclubSpace.cardPadding,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
                     BookclubProgressDial(
                         fraction = entry.fraction,
                         text = entry.currentRecord?.let { "${(entry.fraction * 100).roundToInt()}%" },
                     )
-                    Column(Modifier.weight(1f)) {
+                    Column(
+                        Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(BookclubSpace.tightGap),
+                    ) {
                         Text(
                             copy.text(if (entry.currentRecord == null) "bookStartPrompt" else "bookUpdatePrompt", language),
                             style = BookclubThemeValues.type.headlineSmall,
@@ -243,7 +253,7 @@ fun PersonalBookScreen(
         if (entry.previousReadings.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
                 BookclubSectionTitle(copy.text("bookReadingHistoryTitle", language))
-                BookclubCard(contentPadding = 0.dp, contentSpacing = 0.dp) {
+                BookclubCard(contentPadding = BookclubSpace.zero, contentSpacing = BookclubSpace.zero) {
                     entry.previousReadings.forEachIndexed { index, record ->
                         ReadingHistoryRow(entry, record, index, copy, language) {
                             actions.showSheet(ProductSheet.DeleteReading(entry.id, record.id))
@@ -270,7 +280,7 @@ fun PersonalBookScreen(
 
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
             BookclubSectionTitle(copy.text("bookNotesTitle", language))
-            BookclubCard {
+            BookclubCard(contentPadding = BookclubSpace.cardPadding) {
                 if (entry.userBook.notes.isEmpty()) {
                     Text(
                         copy.text("bookNotesEmpty", language),
@@ -281,7 +291,9 @@ fun PersonalBookScreen(
                     entry.userBook.notes.forEachIndexed { index, note ->
                         Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm), verticalAlignment = Alignment.Top) {
                             Text(note, modifier = Modifier.weight(1f), style = BookclubThemeValues.type.bodyMedium)
-                            IconButton(
+                            BookclubIconButton(
+                                icon = Icons.Outlined.Close,
+                                contentDescription = copy.text("bookDeleteNote", language),
                                 onClick = {
                                     actions.setBookNotes(
                                         entry.id,
@@ -289,68 +301,31 @@ fun PersonalBookScreen(
                                     )
                                 },
                                 enabled = !isWorking,
-                            ) {
-                                Icon(
-                                    Icons.Outlined.Close,
-                                    contentDescription = copy.text("bookDeleteNote", language),
-                                    modifier = Modifier.size(BookclubIconSize.small),
-                                )
-                            }
+                                iconSize = BookclubIconSize.small,
+                            )
                         }
                         if (index != entry.userBook.notes.lastIndex) HorizontalDivider(color = BookclubThemeValues.colors.outlineVariant)
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                        if (draftNote.isEmpty()) {
-                            Text(
-                                copy.text("bookNotePlaceholder", language),
-                                style = BookclubThemeValues.type.bodyMedium,
-                                color = BookclubThemeValues.colors.onSurfaceVariant.copy(alpha = 0.55f),
-                            )
+                val note = draftNote.trim()
+                BookclubField(
+                    label = copy.text("bookNotesTitle", language),
+                    placeholder = copy.text("bookNotePlaceholder", language),
+                    value = draftNote,
+                    onValueChange = { draftNote = it },
+                    enabled = !isWorking,
+                    minLines = 1,
+                    maxLines = 4,
+                    onTrailingAction = {
+                        if (note.isNotEmpty()) {
+                            draftNote = ""
+                            actions.setBookNotes(entry.id, entry.userBook.notes + note)
                         }
-                        BasicTextField(
-                            value = draftNote,
-                            onValueChange = { draftNote = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !isWorking,
-                            textStyle = BookclubThemeValues.type.bodyMedium.copy(
-                                color = BookclubThemeValues.colors.onSurface,
-                            ),
-                            cursorBrush = SolidColor(BookclubThemeValues.colors.primary),
-                            maxLines = 4,
-                        )
-                    }
-                    val note = draftNote.trim()
-                    IconButton(
-                        onClick = {
-                            if (note.isNotEmpty()) {
-                                draftNote = ""
-                                actions.setBookNotes(entry.id, entry.userBook.notes + note)
-                            }
-                        },
-                        enabled = note.isNotEmpty() && !isWorking,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .background(
-                                    if (note.isNotEmpty()) BookclubThemeValues.colors.primary
-                                    else BookclubThemeValues.colors.surfaceContainerHigh,
-                                    CircleShape,
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.Outlined.ArrowUpward,
-                                contentDescription = copy.text("bookAddNote", language),
-                                tint = if (note.isNotEmpty()) BookclubThemeValues.colors.onPrimary
-                                else BookclubThemeValues.colors.onSurfaceVariant,
-                                modifier = Modifier.size(BookclubIconSize.medium),
-                            )
-                        }
-                    }
-                }
+                    },
+                    trailingActionLabel = copy.text("bookAddNote", language),
+                    trailingActionIcon = Icons.Outlined.ArrowUpward,
+                    trailingActionEnabled = note.isNotEmpty() && !isWorking,
+                )
             }
         }
 
@@ -363,35 +338,22 @@ fun PersonalBookScreen(
             title = { Text(copy.text("bookDidNotFinish", language)) },
             text = { Text(copy.text("bookDidNotFinishBody", language)) },
             confirmButton = {
-                TextButton(onClick = {
-                    correctConfirmation = false
-                    actions.correctCompletion(entry.id)
-                }) {
-                    Text(copy.text("bookDidNotFinishConfirm", language), color = BookclubThemeValues.colors.error)
-                }
+                BookclubTextButton(
+                    label = copy.text("bookDidNotFinishConfirm", language),
+                    onClick = {
+                        correctConfirmation = false
+                        actions.correctCompletion(entry.id)
+                    },
+                    color = BookclubThemeValues.colors.error,
+                )
             },
             dismissButton = {
-                TextButton(onClick = { correctConfirmation = false }) { Text(copy.text("bookCancel", language)) }
+                BookclubTextButton(
+                    label = copy.text("bookCancel", language),
+                    onClick = { correctConfirmation = false },
+                )
             },
         )
-    }
-}
-
-@Composable
-private fun BookCategoryBadge(label: String) {
-    Surface(
-        modifier = Modifier.height(26.dp),
-        shape = RoundedCornerShape(BookclubRadius.small),
-        color = androidx.compose.ui.graphics.Color.Transparent,
-        contentColor = BookclubThemeValues.colors.onSurfaceVariant,
-        border = BorderStroke(BookclubRadius.hairline, BookclubThemeValues.colors.outlineVariant),
-    ) {
-        Box(
-            modifier = Modifier.padding(horizontal = BookclubSpace.s1),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(label, style = BookclubThemeValues.type.labelSmall, maxLines = 1)
-        }
     }
 }
 
@@ -404,13 +366,13 @@ private fun FinishedPanel(
     actions: BookclubActions,
     onCorrect: () -> Unit,
 ) {
-    BookclubCard(containerColor = BookclubThemeValues.colors.tertiary.copy(alpha = 0.10f)) {
+    BookclubCard(contentPadding = BookclubSpace.cardPadding) {
         Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter), verticalAlignment = Alignment.Top) {
             Icon(
                 Icons.Filled.CheckCircle,
                 contentDescription = null,
                 tint = BookclubThemeValues.colors.tertiary,
-                modifier = Modifier.size(30.dp),
+                modifier = Modifier.size(BookclubIconSize.rating),
             )
             Column(Modifier.weight(1f)) {
                 Text(copy.text("bookFinishedTitle", language), style = BookclubThemeValues.type.headlineSmall)
@@ -475,17 +437,16 @@ private fun ReadingHistoryRow(
                 maxLines = 2,
             )
         }
-        IconButton(onClick = onDelete) {
-            Icon(
-                Icons.Outlined.Close,
-                contentDescription = copy.text(
-                    "bookDeleteReadingAction",
-                    language,
-                    parameters = mapOf("period" to period),
-                ),
-                tint = BookclubThemeValues.colors.error,
-            )
-        }
+        BookclubIconButton(
+            icon = Icons.Outlined.Close,
+            contentDescription = copy.text(
+                "bookDeleteReadingAction",
+                language,
+                parameters = mapOf("period" to period),
+            ),
+            onClick = onDelete,
+            tint = BookclubThemeValues.colors.error,
+        )
     }
 }
 
@@ -585,7 +546,7 @@ private fun PageSheet(
             colors = SliderDefaults.colors(
                 thumbColor = BookclubThemeValues.colors.tertiary,
                 activeTrackColor = BookclubThemeValues.colors.tertiary,
-                inactiveTrackColor = BookclubThemeValues.colors.tertiary.copy(alpha = 0.16f),
+                inactiveTrackColor = BookclubThemeValues.colors.tertiaryTint16,
             ),
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {

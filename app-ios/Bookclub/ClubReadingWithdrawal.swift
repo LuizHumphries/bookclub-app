@@ -572,17 +572,16 @@ struct ClubReadingWithdrawalSheet: View {
                         }
                     }
                 } label: {
-                    HStack(spacing: BookclubSpace.stackSm) {
-                        if isWorking {
-                            ProgressView()
-                                .tint(BookclubColor.onErrorContainer)
-                                .accessibilityLabel(primaryTitle)
-                        }
-                        Text(primaryTitle)
-                    }
-                    .frame(maxWidth: .infinity)
+                    Text(primaryTitle)
+                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(BookclubButtonStyle(variant: .danger, size: .lg))
+                .buttonStyle(
+                    BookclubButtonStyle(
+                        variant: .danger,
+                        size: .lg,
+                        isLoading: isWorking
+                    )
+                )
                 .disabled(isWorking)
                 .accessibilityLabel(primaryTitle)
             }

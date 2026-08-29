@@ -248,8 +248,8 @@
       "area": "club-detail",
       "given": ["Club state is closed or unknown"],
       "action": "render Club detail",
-      "expect": ["show existing identity, books, verdict/history content", "hide open-only mutation controls", "show Reopen only with the exact server action", "never reactivate withdrawn readings after reopen"],
-      "iosEvidence": ["ClubDetailSurfaceCapabilities", "BookclubTests.testClubReadOnlyFailsClosedForClosedAndUnknownStates", "BookclubTests.testLifecycleReopenProjectionNeverReactivatesWithdrawnReadings"]
+      "expect": ["show existing identity, books, verdict/history content", "hide open-only mutation controls", "show Reopen only with the exact server action", "preserve existing active ClubReadings and their progress through close and reopen"],
+      "iosEvidence": ["ClubDetailSurfaceCapabilities", "ClubBookParticipationPresentation", "BookclubTests.testClubReadOnlyFailsClosedForClosedAndUnknownStates", "BookclubTests.testLifecycleCopyNamesClubAndExplainsReadOnlyPreservationInBothLanguages"]
     },
     {
       "id": "club.start-reading-one-valid-move",

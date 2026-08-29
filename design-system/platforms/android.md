@@ -41,6 +41,9 @@ shadows mirror `BookclubTheme.swift`. All feature Composables resolve values thr
 - Plus Jakarta Sans Variable maps to every body/label/input role.
 - Android uses a 48dp interactive minimum, which is the native-accessibility increase over iOS's
   44pt minimum; visual chip geometry remains 36dp inside that target.
+- Material star vectors have tighter visible bounds than SF Symbols. The interactive rating uses a
+  36dp vector box to match the rendered proportion of iOS's 30pt stars; the larger box is optical
+  compensation, not a larger product token.
 - The hype gradient retains bottom-leading to top-trailing direction and its fixed cobalt/sunset
   colors in both appearances.
 - Repeating and bounded Compose animations honor the system animator-duration scale. Club tape
@@ -53,7 +56,7 @@ shadows mirror `BookclubTheme.swift`. All feature Composables resolve values thr
 | SF Symbols | Material Icons/vector assets with the closest semantic glyph | Meaning, selected state, localized content description, and target size. |
 | `NavigationStack` back control | Predictive/system back plus Material back glyph | Same route exit and unsaved-work rule. |
 | `TabView`-style custom inset bar | Custom Compose solid bar with active tonal capsule | Five items, exact order, tab/path reset rules, labels, and selected meaning. |
-| `sheet` | Material modal bottom sheet or full-screen dialog according to content height | Same decision, state lifetime, dismissal, action order, and retry ownership. |
+| `sheet` | Material modal bottom sheet or full-screen dialog according to content height | Same decision, state lifetime, dismissal, action order, and retry ownership. The invitation sheet expands when the issued-link state grows, and the compact member sheet suppresses overscroll while retaining genuine overflow. |
 | `confirmationDialog` / destructive menu role | Material alert dialog/menu with error-semantic action | Same named consequences and cancel/no-request behavior. |
 | `Menu` | Material dropdown/overflow menu | Server-gated items, order, and destructive semantics. |
 | `ShareLink` / activity sheet | Android Sharesheet intent | Only the server-provided invitation share value crosses the boundary. |

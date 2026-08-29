@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,12 +15,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.outlined.Email
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -30,10 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
@@ -42,6 +35,8 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.settings.BookclubAppearance
 import com.bookclub.app.ui.components.BookclubAvatar
+import com.bookclub.app.ui.components.BookclubBadge
+import com.bookclub.app.ui.components.BookclubBadgeTone
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubChip
@@ -51,6 +46,7 @@ import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubPage
 import com.bookclub.app.ui.components.BookclubSettingsGroup
 import com.bookclub.app.ui.components.BookclubSettingsRow
+import com.bookclub.app.ui.components.BookclubTextButton
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubLayout
@@ -121,30 +117,27 @@ fun AccountScreen(
                 trailing = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (!user.image.isNullOrBlank() || account.localImagePath != null) {
-                            TextButton(
+                            BookclubTextButton(
+                                label = copy.text("photoRemove", language),
                                 onClick = actions.removeProfileImage,
                                 enabled = !account.isUpdatingProfile,
-                            ) { Text(copy.text("photoRemove", language)) }
+                            )
                         }
-                        TextButton(
+                        BookclubTextButton(
+                            label = copy.text(
+                                if (!user.image.isNullOrBlank() || account.localImagePath != null) {
+                                    "photoChange"
+                                } else {
+                                    "photoAdd"
+                                },
+                                language,
+                            ),
                             onClick = {
                                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                             },
                             enabled = !account.isUpdatingProfile,
-                        ) {
-                            if (account.isUpdatingProfile) {
-                                CircularProgressIndicator(
-                                    Modifier.size(BookclubIconSize.large),
-                                    strokeWidth = 2.dp,
-                                )
-                            }
-                            else Text(
-                                copy.text(
-                                    if (!user.image.isNullOrBlank() || account.localImagePath != null) "photoChange" else "photoAdd",
-                                    language,
-                                )
-                            )
-                        }
+                            isLoading = account.isUpdatingProfile,
+                        )
                     }
                 },
             )
@@ -183,11 +176,6 @@ fun AccountScreen(
                 onClick = if (user.emailVerified == true) actions.startPasswordChange else null,
                 showsChevron = user.emailVerified == true,
             )
-            BookclubDivider()
-            BookclubSettingsRow(
-                title = copy.text("twoFactorRow", language),
-                value = copy.text("comingSoonValue", language),
-            )
         }
 
         BookclubSettingsGroup(copy.text("accountSectionPreferences", language)) {
@@ -200,7 +188,7 @@ fun AccountScreen(
             ) {
                 Text(
                     copy.text("languageLabel", language),
-                    style = BookclubThemeValues.type.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    style = BookclubThemeValues.type.bodyMedium,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                     ProductLanguage.entries.forEach { option ->
@@ -222,7 +210,7 @@ fun AccountScreen(
             ) {
                 Text(
                     copy.text("themeLabel", language),
-                    style = BookclubThemeValues.type.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    style = BookclubThemeValues.type.bodyMedium,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                     BookclubChip(
@@ -246,7 +234,10 @@ fun AccountScreen(
                 enabled = !state.form.isSubmitting,
                 onClick = actions.signOut,
                 trailing = if (state.form.isSubmitting) ({
-                    CircularProgressIndicator(Modifier.size(BookclubIconSize.large), strokeWidth = 2.dp)
+                    CircularProgressIndicator(
+                        Modifier.size(BookclubIconSize.large),
+                        strokeWidth = BookclubRadius.ghostBorder,
+                    )
                 }) else null,
             )
             BookclubDivider()
@@ -295,28 +286,11 @@ private fun AccountVerificationBadge(
     copy: ProductCopy,
     language: ProductLanguage,
 ) {
-    val accent = if (verified) BookclubThemeValues.colors.primary else BookclubThemeValues.colors.secondary
-    Surface(
-        color = accent.copy(alpha = 0.10f),
-        contentColor = accent,
-        shape = RoundedCornerShape(BookclubRadius.pill),
-    ) {
-        Row(
-            modifier = Modifier.height(24.dp).padding(horizontal = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                if (verified) Icons.Filled.Verified else Icons.Outlined.Email,
-                contentDescription = null,
-                modifier = Modifier.size(BookclubIconSize.extraSmall),
-            )
-            Text(
-                copy.text(if (verified) "accountEmailVerified" else "accountEmailUnverified", language),
-                style = BookclubThemeValues.type.labelSmall,
-            )
-        }
-    }
+    BookclubBadge(
+        label = copy.text(if (verified) "accountEmailVerified" else "accountEmailUnverified", language),
+        tone = if (verified) BookclubBadgeTone.Primary else BookclubBadgeTone.Neutral,
+        leadingIcon = if (verified) Icons.Filled.Verified else null,
+    )
 }
 
 @Composable

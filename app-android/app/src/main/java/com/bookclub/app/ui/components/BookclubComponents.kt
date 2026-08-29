@@ -1,5 +1,6 @@
 package com.bookclub.app.ui.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -9,15 +10,19 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Indication
+import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,32 +48,35 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -77,8 +85,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.node.DelegatableNode
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.LayoutModifierNode
+import androidx.compose.ui.node.invalidatePlacement
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import com.bookclub.app.R
 import com.bookclub.app.ui.theme.BookclubAccent
 import com.bookclub.app.app.AppTab
@@ -86,9 +100,12 @@ import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubMotion
 import com.bookclub.app.ui.theme.BookclubRadius
+import com.bookclub.app.ui.theme.BookclubShadow
 import com.bookclub.app.ui.theme.BookclubShadows
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 enum class BookclubButtonVariant {
     Solid,
@@ -98,9 +115,327 @@ enum class BookclubButtonVariant {
     Ghost,
 }
 
+/**
+ * The shared interaction treatment for Bookclub actions: a brief 98% press scale and a tighter,
+ * cobalt-tinted shadow. It intentionally has no ripple so every platform action feels consistent.
+ */
+private data class BookclubPressIndication(
+    val shadowColor: Color,
+    val pressShadowElevation: Dp,
+    val restingShadowColor: Color,
+    val restingShadowElevation: Dp,
+    val shape: Shape,
+) : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): DelegatableNode =
+        BookclubPressIndicationNode(
+            interactionSource = interactionSource,
+            shadowColor = shadowColor,
+            pressShadowElevation = pressShadowElevation,
+            restingShadowColor = restingShadowColor,
+            restingShadowElevation = restingShadowElevation,
+            shape = shape,
+        )
+}
+
+private class BookclubPressIndicationNode(
+    private val interactionSource: InteractionSource,
+    private val shadowColor: Color,
+    private val pressShadowElevation: Dp,
+    private val restingShadowColor: Color,
+    private val restingShadowElevation: Dp,
+    private val shape: Shape,
+) : Modifier.Node(), LayoutModifierNode, DrawModifierNode {
+    private var pressCount = 0
+    private var animationJob: Job? = null
+    private var scale = Animatable(1f)
+
+    override fun onAttach() {
+        coroutineScope.launch {
+            interactionSource.interactions.collect { interaction ->
+                when (interaction) {
+                    is PressInteraction.Press -> pressCount += 1
+                    is PressInteraction.Release,
+                    is PressInteraction.Cancel -> pressCount = (pressCount - 1).coerceAtLeast(0)
+                    else -> Unit
+                }
+                if (isAttached) invalidatePlacement()
+
+                animationJob?.cancel()
+                val targetScale = if (pressCount > 0) BookclubMotion.pressScale else 1f
+                animationJob = coroutineScope.launch {
+                    scale.animateTo(
+                        targetValue = targetScale,
+                        animationSpec = tween(
+                            durationMillis = BookclubMotion.fastMillis,
+                            easing = BookclubMotion.pressEasing,
+                        ),
+                    ) {
+                        if (isAttached) invalidatePlacement()
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onDetach() {
+        animationJob?.cancel()
+        animationJob = null
+        pressCount = 0
+        scale = Animatable(1f)
+    }
+
+    override fun MeasureScope.measure(
+        measurable: Measurable,
+        constraints: Constraints,
+    ): MeasureResult {
+        val placeable = measurable.measure(constraints)
+        return layout(placeable.width, placeable.height) {
+            placeable.placeWithLayer(0, 0) {
+                val pressed = pressCount > 0
+                scaleX = scale.value
+                scaleY = scale.value
+                shadowElevation = if (pressed) pressShadowElevation.toPx() else restingShadowElevation.toPx()
+                ambientShadowColor = if (pressed) shadowColor else restingShadowColor
+                spotShadowColor = if (pressed) shadowColor else restingShadowColor
+                shape = this@BookclubPressIndicationNode.shape
+            }
+        }
+    }
+
+    override fun ContentDrawScope.draw() {
+        drawContent()
+    }
+}
+
+/**
+ * Returns the shared press indication for custom clickables that cannot use [Modifier.bookclubPress].
+ * Prefer [Modifier.bookclubPress] when the interaction is a regular click.
+ */
+@Composable
+fun rememberBookclubPressIndication(
+    shape: Shape = RectangleShape,
+    restingShadow: BookclubShadow? = null,
+): Indication {
+    val shadow = BookclubShadows.press()
+    val restingColor = restingShadow?.color ?: Color.Transparent
+    val restingElevation = restingShadow?.elevation ?: 0.dp
+    return remember(shape, shadow.color, shadow.elevation, restingColor, restingElevation) {
+        BookclubPressIndication(
+            shadowColor = shadow.color,
+            pressShadowElevation = shadow.elevation,
+            restingShadowColor = restingColor,
+            restingShadowElevation = restingElevation,
+            shape = shape,
+        )
+    }
+}
+
+/**
+ * Applies Bookclub's press scale/shadow and click semantics to a raw clickable.
+ *
+ * Use this in downstream screens instead of adding [Modifier.clickable] directly. The modifier
+ * owns the interaction source, indication, and button role; do not add a second clickable.
+ */
+@Composable
+fun Modifier.bookclubPress(
+    enabled: Boolean = true,
+    onClickLabel: String? = null,
+    role: Role? = Role.Button,
+    shape: Shape = RectangleShape,
+    restingShadow: BookclubShadow? = null,
+    interactionSource: MutableInteractionSource? = null,
+    showIndication: Boolean = true,
+    onClick: () -> Unit,
+): Modifier {
+    val resolvedInteractionSource = interactionSource ?: remember { MutableInteractionSource() }
+    val pressIndication = rememberBookclubPressIndication(shape, restingShadow)
+    return clickable(
+        interactionSource = resolvedInteractionSource,
+        indication = if (showIndication) pressIndication else null,
+        enabled = enabled,
+        onClickLabel = onClickLabel,
+        role = role,
+        onClick = onClick,
+    )
+}
+
+/** Applies the same Bookclub press treatment while preserving selectable semantics. */
+@Composable
+fun Modifier.bookclubSelectable(
+    selected: Boolean,
+    enabled: Boolean = true,
+    role: Role? = null,
+    shape: Shape = RectangleShape,
+    onClick: () -> Unit,
+): Modifier {
+    val interactionSource = remember { MutableInteractionSource() }
+    val indication = rememberBookclubPressIndication(shape)
+    return selectable(
+        selected = selected,
+        interactionSource = interactionSource,
+        indication = indication,
+        enabled = enabled,
+        role = role,
+        onClick = onClick,
+    )
+}
+
+/** A ripple-free 48dp icon action for shared shell and feature components. */
+@Composable
+fun BookclubIconButton(
+    icon: ImageVector,
+    contentDescription: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    tint: Color = BookclubThemeValues.colors.onSurface,
+    iconSize: Dp = BookclubIconSize.medium,
+    shape: Shape = CircleShape,
+) {
+    Box(
+        modifier = modifier
+            .size(BookclubSpace.minimumTouchTarget)
+            .bookclubPress(
+                enabled = enabled,
+                role = Role.Button,
+                shape = shape,
+                onClick = onClick,
+            )
+            .clip(shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(iconSize),
+            tint = tint,
+        )
+    }
+}
+
+/** A ripple-free floating action with the same resting-to-pressed shadow transition as cards. */
+@Composable
+fun BookclubFloatingActionButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = BookclubSpace.floatingAction,
+    shape: Shape = RoundedCornerShape(BookclubRadius.floatingAction),
+    containerColor: Color = BookclubThemeValues.colors.primary,
+    contentColor: Color = BookclubThemeValues.colors.onPrimary,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val restingShadow = BookclubShadows.level2()
+    Surface(
+        modifier = modifier
+            .size(size)
+            .bookclubPress(
+                role = Role.Button,
+                shape = shape,
+                restingShadow = restingShadow,
+                onClick = onClick,
+            ),
+        shape = shape,
+        color = containerColor,
+        contentColor = contentColor,
+        shadowElevation = 0.dp,
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center, content = content)
+    }
+}
+
+/** A compact semantic text action for native dialog slots and dense settings rows. */
+@Composable
+fun BookclubTextButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isLoading: Boolean = false,
+    color: Color = BookclubThemeValues.colors.primary,
+) {
+    val isInteractive = enabled && !isLoading
+    val shape = RoundedCornerShape(BookclubRadius.pill)
+    Box(
+        modifier = modifier
+            .heightIn(min = BookclubSpace.minimumTouchTarget)
+            .alpha(if (enabled) BookclubLayout.fullAlpha else BookclubLayout.disabledAlpha)
+            .bookclubPress(
+                enabled = isInteractive,
+                role = Role.Button,
+                shape = shape,
+                onClick = onClick,
+            )
+            .padding(horizontal = BookclubSpace.stackSm),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            modifier = Modifier.alpha(
+                if (isLoading) BookclubLayout.transparentAlpha else BookclubLayout.fullAlpha,
+            ),
+            style = BookclubThemeValues.type.labelBold,
+            color = color,
+        )
+        if (isLoading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(BookclubIconSize.large),
+                strokeWidth = BookclubRadius.ghostBorder,
+                color = color,
+            )
+        }
+    }
+}
+
+/** A native-menu row with Bookclub's no-ripple press treatment. */
+@Composable
+fun BookclubDropdownMenuItem(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+    destructive: Boolean = false,
+) {
+    val foreground = if (destructive) {
+        BookclubThemeValues.colors.error
+    } else {
+        BookclubThemeValues.colors.onSurface
+    }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .alpha(if (enabled) BookclubLayout.fullAlpha else BookclubLayout.disabledAlpha)
+            .bookclubPress(
+                enabled = enabled,
+                role = Role.Button,
+                shape = RoundedCornerShape(BookclubRadius.small),
+                onClick = onClick,
+            )
+            .heightIn(min = BookclubSpace.minimumTouchTarget)
+            .padding(horizontal = BookclubSpace.cardPadding),
+        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        icon?.let {
+            Icon(
+                imageVector = it,
+                contentDescription = null,
+                modifier = Modifier.size(BookclubIconSize.medium),
+                tint = foreground,
+            )
+        }
+        Text(
+            label,
+            modifier = Modifier.weight(1f),
+            style = BookclubThemeValues.type.bodyMedium,
+            color = foreground,
+        )
+    }
+}
+
 enum class BookclubButtonSize(val height: Dp, val horizontalPadding: Dp) {
     Large(BookclubSpace.controlHeight, 28.dp),
-    Medium(48.dp, 24.dp),
+    Medium(BookclubSpace.controlHeightMd, 24.dp),
     Small(BookclubSpace.controlHeightSm, 18.dp),
 }
 
@@ -118,10 +453,16 @@ fun BookclubButton(
 ) {
     val colors = BookclubThemeValues.colors
     val shape = RoundedCornerShape(BookclubRadius.pill)
+    val isInteractive = enabled && !isLoading
+    val restingShadow = if (variant == BookclubButtonVariant.Solid && isInteractive) {
+        BookclubShadows.level1()
+    } else {
+        null
+    }
     val buttonModifier = modifier
         .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
         .height(size.height)
-    val contentPadding = PaddingValues(horizontal = if (fullWidth) 0.dp else size.horizontalPadding)
+        .alpha(if (enabled) BookclubLayout.fullAlpha else BookclubLayout.disabledAlpha)
     val foreground = when (variant) {
         BookclubButtonVariant.Solid -> colors.onPrimary
         BookclubButtonVariant.Tonal -> colors.onPrimaryFixedVariant
@@ -129,15 +470,41 @@ fun BookclubButton(
         BookclubButtonVariant.Text,
         BookclubButtonVariant.Ghost -> colors.primary
     }
-    val content: @Composable () -> Unit = {
-        if (isLoading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(BookclubIconSize.large),
-                strokeWidth = BookclubRadius.ghostBorder,
-                color = foreground,
-            )
+
+    val containerColor = when (variant) {
+        BookclubButtonVariant.Solid -> colors.primary
+        BookclubButtonVariant.Tonal -> colors.primaryFixed
+        BookclubButtonVariant.Danger -> colors.errorContainer
+        BookclubButtonVariant.Text,
+        BookclubButtonVariant.Ghost -> Color.Transparent
+    }
+    Surface(
+        modifier = buttonModifier.bookclubPress(
+            enabled = isInteractive,
+            role = Role.Button,
+            shape = shape,
+            restingShadow = restingShadow,
+            onClick = onClick,
+        ),
+        shape = shape,
+        color = containerColor,
+        contentColor = foreground,
+        border = if (variant == BookclubButtonVariant.Ghost) {
+            BorderStroke(BookclubRadius.ghostBorder, colors.primary)
         } else {
+            null
+        },
+        shadowElevation = 0.dp,
+    ) {
+        Box(
+            modifier = (if (fullWidth) Modifier.fillMaxWidth() else Modifier)
+                .padding(horizontal = if (fullWidth) 0.dp else size.horizontalPadding),
+            contentAlignment = Alignment.Center,
+        ) {
             Row(
+                modifier = Modifier.alpha(
+                    if (isLoading) BookclubLayout.transparentAlpha else BookclubLayout.fullAlpha,
+                ),
                 horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -157,68 +524,14 @@ fun BookclubButton(
                     },
                 )
             }
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(BookclubIconSize.large),
+                    strokeWidth = BookclubRadius.ghostBorder,
+                    color = foreground,
+                )
+            }
         }
-    }
-
-    when (variant) {
-        BookclubButtonVariant.Solid -> Button(
-            onClick = onClick,
-            modifier = buttonModifier,
-            enabled = enabled && !isLoading,
-            shape = shape,
-            contentPadding = contentPadding,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = colors.primary,
-                contentColor = colors.onPrimary,
-            ),
-            content = { content() },
-        )
-        BookclubButtonVariant.Tonal -> Button(
-            onClick = onClick,
-            modifier = buttonModifier,
-            enabled = enabled && !isLoading,
-            shape = shape,
-            contentPadding = contentPadding,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = colors.primaryFixed,
-                contentColor = colors.onPrimaryFixedVariant,
-            ),
-            content = { content() },
-        )
-        BookclubButtonVariant.Danger -> Button(
-            onClick = onClick,
-            modifier = buttonModifier,
-            enabled = enabled && !isLoading,
-            shape = shape,
-            contentPadding = contentPadding,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = colors.errorContainer,
-                contentColor = colors.onErrorContainer,
-            ),
-            content = { content() },
-        )
-        BookclubButtonVariant.Text -> TextButton(
-            onClick = onClick,
-            modifier = buttonModifier,
-            enabled = enabled && !isLoading,
-            shape = shape,
-            contentPadding = contentPadding,
-            colors = ButtonDefaults.textButtonColors(contentColor = colors.primary),
-            content = { content() },
-        )
-        BookclubButtonVariant.Ghost -> Button(
-            onClick = onClick,
-            modifier = buttonModifier,
-            enabled = enabled && !isLoading,
-            shape = shape,
-            contentPadding = contentPadding,
-            border = BorderStroke(BookclubRadius.ghostBorder, colors.primary),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color.Transparent,
-                contentColor = colors.primary,
-            ),
-            content = { content() },
-        )
     }
 }
 
@@ -238,8 +551,17 @@ fun BookclubField(
     enabled: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    minLines: Int = 1,
+    maxLines: Int = 1,
+    onTrailingAction: (() -> Unit)? = null,
+    trailingActionLabel: String = "",
+    trailingActionIcon: ImageVector = Icons.Outlined.ArrowUpward,
+    trailingActionEnabled: Boolean = true,
 ) {
     val colors = BookclubThemeValues.colors
+    val resolvedMinLines = minLines.coerceIn(1, 6)
+    val resolvedMaxLines = maxLines.coerceIn(resolvedMinLines, 6)
+    val isSingleLine = resolvedMinLines == 1 && resolvedMaxLines == 1
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
@@ -254,28 +576,46 @@ fun BookclubField(
             onValueChange = onValueChange,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(BookclubSpace.controlHeight),
+                .then(
+                    if (isSingleLine) Modifier.height(BookclubSpace.controlHeight)
+                    else Modifier.heightIn(min = BookclubSpace.controlHeight),
+                ),
             placeholder = if (placeholder.isEmpty()) null else {
                 { Text(placeholder, style = BookclubThemeValues.type.bodyMedium) }
             },
             textStyle = BookclubThemeValues.type.bodyMedium,
             enabled = enabled,
             isError = errorMessage != null,
-            singleLine = true,
+            singleLine = isSingleLine,
+            minLines = resolvedMinLines,
+            maxLines = resolvedMaxLines,
             shape = RoundedCornerShape(BookclubRadius.input),
             visualTransformation = if (secure && !revealed) {
                 PasswordVisualTransformation()
             } else {
                 VisualTransformation.None
             },
-            trailingIcon = if (secure && onToggleVisibility != null) {
+            trailingIcon = if ((secure && onToggleVisibility != null) || onTrailingAction != null) {
                 {
-                    IconButton(onClick = onToggleVisibility, enabled = enabled) {
-                        Icon(
-                            imageVector = if (revealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                            contentDescription = if (revealed) hideLabel else revealLabel,
-                            modifier = Modifier.size(BookclubIconSize.medium),
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (secure && onToggleVisibility != null) {
+                            BookclubIconButton(
+                                icon = if (revealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                contentDescription = if (revealed) hideLabel else revealLabel,
+                                onClick = onToggleVisibility,
+                                enabled = enabled,
+                                tint = colors.onSurfaceVariant,
+                            )
+                        }
+                        onTrailingAction?.let { action ->
+                            BookclubIconButton(
+                                icon = trailingActionIcon,
+                                contentDescription = trailingActionLabel,
+                                onClick = action,
+                                enabled = enabled && trailingActionEnabled,
+                                tint = colors.primary,
+                            )
+                        }
                     }
                 }
             } else {
@@ -294,7 +634,7 @@ fun BookclubField(
             ),
         )
         Row(
-            modifier = Modifier.heightIn(min = 16.dp),
+            modifier = Modifier.heightIn(min = BookclubSpace.rowFooterHeight),
             horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -412,7 +752,7 @@ private fun BookclubPatternBackground() {
                                     0f to surface,
                                     BookclubLayout.authPatternFadeInFraction to Color.Transparent,
                                     BookclubLayout.authPatternFadeOutFraction to Color.Transparent,
-                                    1f to surface,
+                                    BookclubLayout.fullAlpha to surface,
                                 )
                             )
                     )
@@ -516,10 +856,9 @@ fun BookclubInlineLink(
     Text(
         text = label,
         modifier = modifier
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
+            .bookclubPress(
                 role = Role.Button,
+                shape = RoundedCornerShape(BookclubRadius.pill),
                 onClick = onClick,
             )
             .padding(vertical = BookclubSpace.stackSm),
@@ -539,7 +878,12 @@ fun BookclubChip(
     Box(
         modifier = modifier
             .height(BookclubSpace.minimumTouchTarget)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+            .bookclubSelectable(
+                selected = selected,
+                role = Role.RadioButton,
+                shape = RoundedCornerShape(BookclubRadius.pill),
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -585,9 +929,12 @@ fun BookclubSearchField(
         },
         trailingIcon = if (value.isNotEmpty()) {
             {
-                IconButton(onClick = { onValueChange("") }) {
-                    Icon(Icons.Outlined.Clear, contentDescription = clearLabel)
-                }
+                BookclubIconButton(
+                    icon = Icons.Outlined.Clear,
+                    contentDescription = clearLabel,
+                    onClick = { onValueChange("") },
+                    tint = BookclubThemeValues.colors.onSurfaceVariant,
+                )
             }
         } else {
             null
@@ -626,6 +973,12 @@ fun BookclubFooterLink(
     }
 }
 
+/** The glyph tile may describe content with an accent or remain neutral for a transport failure. */
+sealed interface BookclubEmptyStateTone {
+    data object Neutral : BookclubEmptyStateTone
+    data class Accent(val value: BookclubAccent) : BookclubEmptyStateTone
+}
+
 @Composable
 fun BookclubEmptyState(
     title: String,
@@ -633,15 +986,27 @@ fun BookclubEmptyState(
     icon: ImageVector,
     modifier: Modifier = Modifier,
     accent: BookclubAccent? = null,
+    tone: BookclubEmptyStateTone? = null,
     action: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
-    val resolvedAccent = accent ?: BookclubThemeValues.accents.cobalt
+    val colors = BookclubThemeValues.colors
+    val resolvedTone = tone ?: BookclubEmptyStateTone.Accent(
+        accent ?: BookclubThemeValues.accents.cobalt,
+    )
+    val artworkFill = when (resolvedTone) {
+        BookclubEmptyStateTone.Neutral -> colors.surfaceContainerHigh
+        is BookclubEmptyStateTone.Accent -> resolvedTone.value.fill
+    }
+    val artworkInk = when (resolvedTone) {
+        BookclubEmptyStateTone.Neutral -> colors.onSurfaceVariant
+        is BookclubEmptyStateTone.Accent -> resolvedTone.value.ink
+    }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(BookclubRadius.card),
-        color = BookclubThemeValues.colors.surfaceContainerLowest,
-        shadowElevation = 2.dp,
+        color = colors.surfaceContainerLowest,
+        shadowElevation = BookclubShadows.level1().elevation,
     ) {
         Column(
             modifier = Modifier.padding(BookclubSpace.cardPaddingLg),
@@ -651,14 +1016,14 @@ fun BookclubEmptyState(
             Box(
                 modifier = Modifier
                     .size(BookclubSpace.emptyArtwork)
-                    .background(resolvedAccent.fill, RoundedCornerShape(BookclubRadius.small)),
+                    .background(artworkFill, RoundedCornerShape(BookclubRadius.small)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     modifier = Modifier.size(BookclubSpace.emptyIcon),
-                    tint = resolvedAccent.ink,
+                    tint = artworkInk,
                 )
             }
             Text(
@@ -702,63 +1067,81 @@ fun BookclubTabBar(
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = colors.surfaceContainerLowest,
-        shadowElevation = BookclubShadows.level2().elevation,
+        shadowElevation = 0.dp,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = BookclubSpace.tabBarHeight)
-                .navigationBarsPadding()
-                .padding(horizontal = BookclubSpace.s1, vertical = BookclubSpace.micro),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            items.forEach { item ->
-                val selected = item.tab == selection
-                val scale by animateFloatAsState(
-                    targetValue = if (selected) 1f else BookclubMotion.pressScale,
-                    animationSpec = tween(BookclubMotion.baseMillis),
-                    label = "tab-scale",
-                )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .selectable(
-                            selected = selected,
-                            role = Role.Tab,
-                            onClick = { onSelect(item.tab) },
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(BookclubSpace.dividerHeight)
+                    .background(colors.outlineVariant),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = BookclubSpace.tabBarHeight)
+                    .navigationBarsPadding()
+                    .padding(horizontal = BookclubSpace.s1, vertical = BookclubSpace.micro),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                items.forEach { item ->
+                    val selected = item.tab == selection
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (selected) {
+                            BookclubLayout.fullAlpha
+                        } else {
+                            BookclubLayout.inactiveTabIconScale
+                        },
+                        animationSpec = tween(
+                            durationMillis = BookclubMotion.baseMillis,
+                            easing = BookclubMotion.pressEasing,
                         ),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
-                ) {
-                    Box(
+                        label = "tab-icon-scale",
+                    )
+                    Column(
                         modifier = Modifier
-                            .width(BookclubSpace.tabIndicatorWidth)
-                            .height(BookclubSpace.tabIndicatorHeight)
-                            .background(
-                                if (selected) colors.primaryFixed else Color.Transparent,
-                                RoundedCornerShape(BookclubRadius.pill),
+                            .weight(1f)
+                            .bookclubSelectable(
+                                selected = selected,
+                                role = Role.Tab,
+                                shape = RoundedCornerShape(BookclubRadius.pill),
+                                onClick = { onSelect(item.tab) },
                             ),
-                        contentAlignment = Alignment.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
                     ) {
-                        Icon(
-                            imageVector = if (selected) item.selectedIcon else item.icon,
-                            contentDescription = null,
+                        Box(
                             modifier = Modifier
-                                .size(BookclubIconSize.tab)
-                                .scale(scale),
-                            tint = if (selected) colors.onPrimaryFixedVariant else colors.onSurfaceVariant,
+                                .width(BookclubSpace.tabIndicatorWidth)
+                                .height(BookclubSpace.tabIndicatorHeight)
+                                .background(
+                                    if (selected) colors.primaryFixed else Color.Transparent,
+                                    RoundedCornerShape(BookclubRadius.pill),
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = if (selected) item.selectedIcon else item.icon,
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .size(BookclubIconSize.tab)
+                                    .scale(iconScale),
+                                tint = if (selected) colors.onPrimaryFixedVariant else colors.onSurfaceVariant,
+                            )
+                        }
+                        Text(
+                            item.label,
+                            modifier = Modifier.fillMaxWidth(),
+                            style = BookclubThemeValues.type.labelSmall,
+                            color = if (selected) colors.primary else colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
                         )
                     }
-                    Text(
-                        item.label,
-                        modifier = Modifier.fillMaxWidth(),
-                        style = BookclubThemeValues.type.labelSmall,
-                        color = if (selected) colors.primary else colors.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                    )
                 }
             }
         }

@@ -200,6 +200,8 @@ enum BookclubGrade {
 
 /// `design-system/foundations.md` — Space. 8pt base.
 enum BookclubSpace {
+    /// Micro rhythm for tightly-related text and icon-label pairs.
+    static let micro: CGFloat = 4
     static let s1: CGFloat = 8
     static let s2: CGFloat = 16
     static let s3: CGFloat = 24
@@ -220,6 +222,13 @@ enum BookclubSpace {
 
     static let cardPadding: CGFloat = 16
     static let cardPaddingLg: CGFloat = 24
+    /// Fixed footer slot used by compact library tiles.
+    static let rowFooterHeight: CGFloat = 18
+    /// Profile identity avatar; list avatars use the default size below.
+    static let avatarProfile: CGFloat = 84
+    static let avatarDefault: CGFloat = 44
+    /// Home's compact progress dial.
+    static let readingDial: CGFloat = 56
     /// Width of the atmospheric illustration that sits at the trailing edge of the first-place
     /// leaderboard row.
     static let clubArtworkWidth: CGFloat = 180
@@ -235,6 +244,9 @@ enum BookclubSpace {
     static let badgeHeight: CGFloat = 28
     static let tapTarget: CGFloat = 44
     static let actionMenuWidth: CGFloat = 208
+    /// Initial height for the short member-action drawer. The medium detent remains
+    /// available for accessibility text sizes and unusually large action sets.
+    static let memberActionsSheetHeight: CGFloat = 360
 }
 
 /// `design-system/foundations.md` — Shape.
@@ -247,7 +259,7 @@ enum BookclubRadius {
     static let floatingAction: CGFloat = 20
     /// Book covers stay deliberately sharp to protect cover art integrity.
     static let cover: CGFloat = 4
-    static let pill: CGFloat = 9999
+    static let pill: CGFloat = 999
 
     static let ghostBorder: CGFloat = 2
     static let hairline: CGFloat = 1
@@ -357,6 +369,19 @@ extension View {
     func bookclubSheet(_ detents: Set<PresentationDetent> = [.medium]) -> some View {
         self
             .presentationDetents(detents)
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(BookclubRadius.card)
+            .presentationBackground(BookclubColor.surface)
+    }
+
+    /// The same sheet chrome for content whose ideal height changes while the
+    /// sheet is open, such as an invitation that reveals its share payload.
+    func bookclubSheet(
+        _ detents: Set<PresentationDetent>,
+        selection: Binding<PresentationDetent>
+    ) -> some View {
+        self
+            .presentationDetents(detents, selection: selection)
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(BookclubRadius.card)
             .presentationBackground(BookclubColor.surface)
@@ -812,8 +837,8 @@ struct BookclubFloatingAction: View {
 }
 
 /// A group of things that belong together and are separable from the page.
-/// 24pt radius, no border by default, cobalt ambient shadow. A most-active Club book adds
-/// its one explicit status outline at the call site.
+/// 24pt radius, no border, cobalt ambient shadow. Status signals belong in the content,
+/// not on a card outline.
 struct BookclubCard<Content: View>: View {
     var padding: CGFloat = 0
     /// Almost always the default. One card is allowed to carry a `BookclubAccent.fill`:
@@ -851,8 +876,21 @@ struct BookclubField: View {
     var revealLabel: String = "Show password"
     var hideLabel: String = "Hide password"
     var onSubmit: () -> Void = {}
+    /// Multiline fields keep the same label, border and focus/error treatment as
+    /// single-line fields while allowing the caller to choose the text geometry.
+    var axis: Axis = .horizontal
+    var lineLimit: ClosedRange<Int> = 1...1
+    var minHeight: CGFloat = BookclubSpace.controlHeight
+    var fieldAlignment: Alignment = .center
 
     private var hasError: Bool { errorMessage != nil }
+
+    private var verticalPadding: CGFloat {
+        switch axis {
+        case .horizontal: return 0
+        case .vertical: return BookclubSpace.stackMd
+        }
+    }
 
     private var border: Color {
         if hasError { return BookclubColor.error }
@@ -874,7 +912,7 @@ struct BookclubField: View {
                     if isSecure && !isRevealed.wrappedValue {
                         SecureField(placeholder, text: $text)
                     } else {
-                        TextField(placeholder, text: $text)
+                        TextField(placeholder, text: $text, axis: axis)
                     }
                 }
                 .bookclubText(.bodyMd)
@@ -884,6 +922,7 @@ struct BookclubField: View {
                 .autocorrectionDisabled()
                 .keyboardType(keyboardType)
                 .submitLabel(submitLabel)
+                .lineLimit(lineLimit)
                 .onSubmit(onSubmit)
 
                 if showsVisibilityToggle {
@@ -902,7 +941,8 @@ struct BookclubField: View {
             }
             .padding(.leading, 20)
             .padding(.trailing, showsVisibilityToggle ? 6 : 20)
-            .frame(height: BookclubSpace.controlHeight)
+            .padding(.vertical, verticalPadding)
+            .frame(minHeight: minHeight, alignment: fieldAlignment)
             .background(BookclubColor.surfaceContainerLowest)
             .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.input, style: .continuous))
             .overlay {
@@ -1097,7 +1137,7 @@ struct BookclubAvatar: View {
     var remoteImage: UIImage? = nil
     var remoteURL: URL? = nil
     var name: String = ""
-    var size: CGFloat = 44
+    var size: CGFloat = BookclubSpace.avatarDefault
 
     private var accent: BookclubAccent { BookclubAccent.forKey(name) }
 
@@ -1335,7 +1375,7 @@ struct BookclubViewModeToggle: View {
 struct BookclubBadge: View {
     /// `components.md`: tones map to the colour **roles**, or to an accent pair for a
     /// fact that is not a status. Nothing here is free to pick a colour by hand.
-    enum Tone {
+    enum Tone: Equatable {
         /// A settled fact with no state in it. The quietest badge there is.
         case neutral
         /// Cobalt. A role or a permission — something acted on somewhere else.
@@ -1344,6 +1384,8 @@ struct BookclubBadge: View {
         /// than a pale ground, so the 10% tint is the one quiet mint surface the ramp has.
         case progress
         case error
+        /// A warm, non-status fact. Ratings use the amber accent pair.
+        case rating
         /// A fact that is **not** a status: which club a book is being read with. Ink on
         /// its own fill at 100%, never a role colour at low opacity.
         case accent(BookclubAccent)
@@ -1354,6 +1396,7 @@ struct BookclubBadge: View {
             case .primary: return BookclubColor.primaryFixed
             case .progress: return BookclubColor.tertiaryTint10
             case .error: return BookclubColor.errorContainer
+            case .rating: return BookclubAccent.amber.fill
             case let .accent(accent): return accent.fill
             }
         }
@@ -1364,6 +1407,7 @@ struct BookclubBadge: View {
             case .primary: return BookclubColor.onPrimaryFixedVariant
             case .progress: return BookclubColor.tertiary
             case .error: return BookclubColor.onErrorContainer
+            case .rating: return BookclubAccent.amber.ink
             case let .accent(accent): return accent.ink
             }
         }
@@ -1371,17 +1415,32 @@ struct BookclubBadge: View {
 
     let label: String
     var tone: Tone = .neutral
+    /// Optional semantic mark. Most badges stay text-only; identity facts such as
+    /// account verification may carry one small symbol without inventing a new shape.
+    var systemImage: String? = nil
+
+    private var resolvedSystemImage: String? {
+        systemImage ?? (tone == .rating ? "star.fill" : nil)
+    }
 
     var body: some View {
-        Text(label)
-            .bookclubText(.labelSm)
-            .foregroundStyle(tone.ink)
-            .lineLimit(1)
-            .padding(.horizontal, BookclubSpace.stackSm)
-            .frame(minHeight: BookclubSpace.badgeHeight)
-            .background(tone.fill)
-            .clipShape(Capsule())
-            .accessibilityAddTraits(.isStaticText)
+        HStack(spacing: BookclubSpace.micro) {
+            if let resolvedSystemImage {
+                Image(systemName: resolvedSystemImage)
+                    .bookclubIcon(BookclubIcon.xs)
+                    .accessibilityHidden(true)
+            }
+
+            Text(label)
+                .bookclubText(.labelSm)
+                .lineLimit(1)
+        }
+        .foregroundStyle(tone.ink)
+        .padding(.horizontal, BookclubSpace.stackSm)
+        .frame(minHeight: BookclubSpace.badgeHeight)
+        .background(tone.fill)
+        .clipShape(Capsule())
+        .accessibilityAddTraits(.isStaticText)
     }
 }
 
@@ -1759,6 +1818,9 @@ struct BookclubPage<Content: View>: View {
     var topPadding: CGFloat = BookclubSpace.stackMd
     var bottomPadding: CGFloat = BookclubSpace.s6
     var showsPattern = true
+    /// Full-screen pages cover the device status-bar inset while sheets already
+    /// receive their own presentation safe area and must not paint that band again.
+    var showsTopScrim = true
     @ViewBuilder let content: () -> Content
 
     @State private var topInset: CGFloat = 0
@@ -1778,7 +1840,9 @@ struct BookclubPage<Content: View>: View {
         // whatever is scrolling passes straight under the clock and the island. The band
         // covers that strip and fades out below it — nothing is pushed down, so no page
         // loses a screenful of room to a status bar.
-        .overlay(alignment: .top) { topScrim }
+        .overlay(alignment: .top) {
+            if showsTopScrim { topScrim }
+        }
         .background {
             ZStack {
                 BookclubColor.surface
@@ -1792,7 +1856,9 @@ struct BookclubPage<Content: View>: View {
             // above the bar, so the page never exposes a system-white stripe at the end.
             .ignoresSafeArea(.container, edges: [.top, .horizontal, .bottom])
         }
-        .onAppear { topInset = BookclubWindow.topInset }
+        .onAppear {
+            topInset = showsTopScrim ? BookclubWindow.topInset : 0
+        }
     }
 
     /// The band is the device's own inset plus a short fade, so nothing here guesses at a
@@ -2024,18 +2090,69 @@ struct BookclubCover: View {
     }
 }
 
+/// The glyph tile can identify content with an accent pair, or stay neutral when the
+/// empty state describes a transport failure rather than a missing content type.
+enum BookclubEmptyStateTone {
+    case neutral
+    case accent(BookclubAccent)
+
+    var fill: Color {
+        switch self {
+        case .neutral: return BookclubColor.surfaceContainerHigh
+        case let .accent(accent): return accent.fill
+        }
+    }
+
+    var ink: Color {
+        switch self {
+        case .neutral: return BookclubColor.onSurfaceVariant
+        case let .accent(accent): return accent.ink
+        }
+    }
+}
+
 /// What a screen shows when it has nothing yet: one line saying what is missing, one
 /// saying what it will hold, and the actions that fill it.
 ///
-/// One mark is allowed here and nowhere else: a glyph on a tinted tile, naming what the
-/// screen will hold once it holds something.
+/// One mark is allowed here and nowhere else: a glyph on an accent or neutral tile, naming
+/// what the screen will hold or why a transport failure needs attention.
 struct BookclubEmptyState<Actions: View>: View {
     let title: String
     let message: String
     /// SF Symbol naming what the screen will hold once it holds something.
-    var glyph: String?
-    var accent: BookclubAccent = .cobalt
+    let glyph: String?
+    let tone: BookclubEmptyStateTone
     @ViewBuilder var actions: () -> Actions
+
+    init(
+        title: String,
+        message: String,
+        glyph: String? = nil,
+        accent: BookclubAccent = .cobalt,
+        @ViewBuilder actions: @escaping () -> Actions
+    ) {
+        self.init(
+            title: title,
+            message: message,
+            glyph: glyph,
+            tone: .accent(accent),
+            actions: actions
+        )
+    }
+
+    init(
+        title: String,
+        message: String,
+        glyph: String? = nil,
+        tone: BookclubEmptyStateTone,
+        @ViewBuilder actions: @escaping () -> Actions
+    ) {
+        self.title = title
+        self.message = message
+        self.glyph = glyph
+        self.tone = tone
+        self.actions = actions
+    }
 
     var body: some View {
         BookclubCard(padding: BookclubSpace.cardPaddingLg) {
@@ -2043,9 +2160,9 @@ struct BookclubEmptyState<Actions: View>: View {
                 if let glyph {
                     Image(systemName: glyph)
                         .font(.system(size: 22, weight: .medium))
-                        .foregroundStyle(accent.ink)
+                        .foregroundStyle(tone.ink)
                         .frame(width: 48, height: 48)
-                        .background(accent.fill)
+                        .background(tone.fill)
                         .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
                         .padding(.bottom, 4)
                         .accessibilityHidden(true)
