@@ -926,24 +926,16 @@ struct ClubOwnershipTransferView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
-                header
-                candidateList
-                stateContent
+        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+            header
+            candidateList
+            stateContent
+
+            Button(copy.clubTransferCancel) {
+                _ = coordinator.dismiss()
             }
-            .navigationTitle(copy.clubTransferOwnershipTitle)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(copy.clubTransferCancel) {
-                        _ = coordinator.dismiss()
-                    }
-                    .bookclubText(.labelBold)
-                    .foregroundStyle(BookclubColor.primary)
-                    .disabled(!coordinator.canDismiss)
-                }
-            }
+            .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
+            .disabled(!coordinator.canDismiss)
         }
         .interactiveDismissDisabled(!coordinator.canDismiss)
         .bookclubSheet([.medium, .large])
@@ -1264,7 +1256,7 @@ private struct OwnershipTransferCandidateRow: View {
             .padding(.vertical, BookclubSpace.stackSm)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(BookclubPressStyle())
         .disabled(!isEnabled)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
@@ -1289,74 +1281,68 @@ private struct ClubOwnershipTransferConfirmationView: View {
     let cancel: () -> Void
 
     var body: some View {
-        NavigationStack {
-            BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
-                Text(
-                    copy.clubTransferConfirmationTitle(
-                        clubName: clubName,
-                        candidateName: candidate.user?.name ?? copy.clubMemberFallback
-                    )
+        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+            Text(
+                copy.clubTransferConfirmationTitle(
+                    clubName: clubName,
+                    candidateName: candidate.user?.name ?? copy.clubMemberFallback
                 )
-                .bookclubText(.headlineLg)
-                .foregroundStyle(BookclubColor.onSurface)
-                .accessibilityAddTraits(.isHeader)
+            )
+            .bookclubText(.headlineLg)
+            .foregroundStyle(BookclubColor.onSurface)
+            .accessibilityAddTraits(.isHeader)
 
-                BookclubCard(padding: BookclubSpace.cardPaddingLg) {
-                    VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                        ForEach(
-                            copy.clubTransferConfirmationConsequences(
-                                clubName: clubName,
-                                candidateName: candidate.user?.name ?? copy.clubMemberFallback
-                            ),
-                            id: \.self
-                        ) { consequence in
-                            Label(consequence, systemImage: "checkmark.circle")
+            BookclubCard(padding: BookclubSpace.cardPaddingLg) {
+                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    ForEach(
+                        copy.clubTransferConfirmationConsequences(
+                            clubName: clubName,
+                            candidateName: candidate.user?.name ?? copy.clubMemberFallback
+                        ),
+                        id: \.self
+                    ) { consequence in
+                        Label {
+                            Text(consequence)
                                 .bookclubText(.bodyMd)
                                 .foregroundStyle(BookclubColor.onSurface)
                                 .fixedSize(horizontal: false, vertical: true)
+                        } icon: {
+                            Image(systemName: "checkmark.circle")
+                                .bookclubIcon(BookclubIcon.md)
+                                .foregroundStyle(BookclubColor.onSurface)
                         }
-
-                        Text(
-                            copy.clubTransferPolicy(
-                                current: policy.openOwnedClubs,
-                                after: policy.openOwnedClubsAfterTransfer,
-                                max: policy.maxOpenOwnedClubs
-                            )
-                        )
-                        .bookclubText(.labelSm)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
                     }
-                }
 
-                Button(action: confirm) {
-                    Text(copy.clubTransferConfirm)
-                }
-                .buttonStyle(
-                    BookclubButtonStyle(
-                        variant: .danger,
-                        size: .lg,
-                        isLoading: isWorking
+                    Text(
+                        copy.clubTransferPolicy(
+                            current: policy.openOwnedClubs,
+                            after: policy.openOwnedClubsAfterTransfer,
+                            max: policy.maxOpenOwnedClubs
+                        )
                     )
-                )
-                .disabled(isWorking)
-                .accessibilityLabel(
-                    isWorking ? copy.clubTransferCommitProgress : copy.clubTransferConfirm
-                )
-
-                Button(copy.clubTransferCancel, action: cancel)
-                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
-                    .disabled(isWorking)
-            }
-            .navigationTitle(copy.clubTransferConfirm)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(copy.clubTransferCancel, action: cancel)
-                        .bookclubText(.labelBold)
-                        .foregroundStyle(BookclubColor.primary)
-                        .disabled(isWorking)
+                    .bookclubText(.bodyMd)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
                 }
             }
+
+            Button(action: confirm) {
+                Text(copy.clubTransferConfirm)
+            }
+            .buttonStyle(
+                BookclubButtonStyle(
+                    variant: .danger,
+                    size: .lg,
+                    isLoading: isWorking
+                )
+            )
+            .disabled(isWorking)
+            .accessibilityLabel(
+                isWorking ? copy.clubTransferCommitProgress : copy.clubTransferConfirm
+            )
+
+            Button(copy.clubTransferCancel, action: cancel)
+                .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
+                .disabled(isWorking)
         }
         .interactiveDismissDisabled(isWorking)
         .bookclubSheet([.medium])

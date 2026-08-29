@@ -377,8 +377,10 @@ model in place.
 
 A `Club` is private and undiscoverable. A user sees a Club only through a current
 Membership. States are `open` and `closed`. A closed Club is reversible but
-read-only; closing withdraws active ClubReadings without changing their personal
-ReadingRecords.
+read-only; closing preserves active ClubReadings and their personal
+ReadingRecord connections. Personal reading actions may continue changing Club
+progress and outcomes while the Club is closed, and reopening keeps those same
+ClubReadings.
 
 Membership roles are `owner`, `admin`, and `member`; states are `active` and
 `blocked`. The API returns viewer-specific `availableActions` for Clubs and

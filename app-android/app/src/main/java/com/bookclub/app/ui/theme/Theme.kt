@@ -3,6 +3,7 @@ package com.bookclub.app.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -47,7 +48,19 @@ data class BookclubPalette(
     val gradientStart: Color,
     val gradientEnd: Color,
     val onGradient: Color,
-)
+) {
+    /** A low-opacity primary wash for semantic surfaces and press states. */
+    val primaryTint10: Color get() = primary.copy(alpha = 0.10f)
+
+    /** The subtle neutral edge used to keep book covers legible on matching surfaces. */
+    val onSurfaceTint10: Color get() = onSurface.copy(alpha = 0.10f)
+
+    /** A low-opacity progress wash for semantic surfaces. */
+    val tertiaryTint10: Color get() = tertiary.copy(alpha = 0.10f)
+
+    /** The low-opacity progress track tint shared by reading surfaces. */
+    val tertiaryTint16: Color get() = tertiary.copy(alpha = 0.16f)
+}
 
 private val LightPalette = BookclubPalette(
     primary = Color(0xFF2447E0),
@@ -229,12 +242,32 @@ object BookclubSpace {
     val stackLg = 40.dp
     val cardPadding = 16.dp
     val cardPaddingLg = 24.dp
+    val bottomContentInset = 112.dp
+    val tightGap = 2.dp
+    val rowFooterHeight = 18.dp
+    val avatarProfile = 84.dp
+    val avatarDefault = 44.dp
+    val readingDial = 56.dp
+    val readingDialLarge = 76.dp
+    val coverWidthLg = 136.dp
+    val coverWidthHero = 116.dp
+    val coverWidthMd = 84.dp
+    val coverWidthSm = 56.dp
+    val coverInset = 10.dp
+    val coverInsetSm = 6.dp
+    val dividerHeight = 1.dp
+    val progressBarHeight = 8.dp
+    val skeletonRowHeight = 112.dp
+    val homeClubMinHeight = 126.dp
+    val detailMetadataGap = 6.dp
     val clubArtworkWidth = 180.dp
     val floatingActionCompact = 50.dp
     val floatingAction = 56.dp
     val floatingActionProminent = 64.dp
     val controlHeight = 56.dp
+    val controlHeightMd = 48.dp
     val controlHeightSm = 40.dp
+    val clubMarkLarge = 72.dp
     val chipHeight = 36.dp
     val badgeHeight = 28.dp
     val minimumTouchTarget = 48.dp
@@ -269,6 +302,11 @@ object BookclubIconSize {
     val floatingAction = 30.dp
     val tab = 22.dp
     val search = 17.dp
+    val celebration = 42.dp
+    // Material stars have less optical mass than 30pt SF Symbols; 36dp keeps
+    // the visible star size in parity while the 48dp touch target stays fixed.
+    val rating = 36.dp
+    val coverPlaceholderSmall = 15.dp
 }
 
 object BookclubMotion {
@@ -280,6 +318,7 @@ object BookclubMotion {
     const val authBackdropMillis = 48_000
     const val pressScale = 0.98f
     const val clubTapeInactiveSaturation = 0.45f
+    val pressEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 }
 
 object BookclubLayout {
@@ -292,6 +331,13 @@ object BookclubLayout {
     const val authPatternFadeOutFraction = 0.68f
     const val heroFadeStartFraction = 0.34f
     const val heroFadeMiddleFraction = 0.66f
+    const val authHeroGradientHeightFraction = 0.68f
+    const val authHeroFadeStartFraction = 0.55f
+    const val authHeroFadeEndFraction = 0.8f
+    const val authHeroSurfaceFadeAlpha = 0.9f
+    const val inactiveTabIconScale = 0.94f
+    const val sheetScrimAlpha = 0.32f
+    const val disabledAlpha = 0.38f
     const val accessibilityStackFontScale = 1.5f
     const val leaderboardRankAlpha = 0.18f
     const val leaderboardFirstRankAlpha = 0.24f
@@ -436,6 +482,8 @@ fun BookclubTheme(
                 headlineLarge = Type.headlineLarge,
                 headlineMedium = Type.headlineMedium,
                 headlineSmall = Type.headlineSmall,
+                titleLarge = Type.headlineMedium,
+                titleMedium = Type.headlineMedium,
                 bodyLarge = Type.bodyLarge,
                 bodyMedium = Type.bodyMedium,
                 labelLarge = Type.labelBold,
@@ -458,4 +506,12 @@ object BookclubShadows {
 
     @Composable
     fun level3() = BookclubShadow(BookclubThemeValues.colors.primary.copy(alpha = 0.16f), 20.dp)
+
+    /** The lighter, tighter shadow used while an interactive element is pressed. */
+    @Composable
+    fun press() = BookclubShadow(BookclubThemeValues.colors.primary.copy(alpha = 0.10f), 4.dp)
+
+    /** The stronger ambient shadow reserved for the Hype action. */
+    @Composable
+    fun cta() = BookclubShadow(BookclubThemeValues.colors.primary.copy(alpha = 0.32f), 12.dp)
 }

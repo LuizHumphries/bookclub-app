@@ -100,6 +100,13 @@ struct ClubVaultView: View {
         // cover. Repeating it in the navigation bar would be the same words twice.
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let book, canManageClubBooks, book.typedState.isKnown {
+                ToolbarItem(placement: .topBarTrailing) {
+                    managementMenu(for: book)
+                }
+            }
+        }
         .task(id: clubBookID) { await load() }
         .refreshable { await load() }
         .onAppear {
@@ -310,10 +317,6 @@ struct ClubVaultView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-
-            if canManageClubBooks, book.typedState.isKnown {
-                managementMenu(for: book)
-            }
         }
     }
 
@@ -339,7 +342,7 @@ struct ClubVaultView: View {
                 EmptyView()
             }
         } label: {
-            Image(systemName: "ellipsis.circle")
+            Image(systemName: "ellipsis")
                 .bookclubIcon(BookclubIcon.md)
                 .foregroundStyle(BookclubColor.primary)
                 .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
@@ -821,7 +824,10 @@ private struct ClubVaultProgress: View {
 
     var body: some View {
         Button(action: action) {
-            BookclubCard(padding: BookclubSpace.cardPadding, fill: BookclubColor.tertiaryTint10) {
+            BookclubCard(
+                padding: BookclubSpace.cardPadding,
+                fill: BookclubColor.tertiaryTint10
+            ) {
                 HStack(spacing: BookclubSpace.gutter) {
                     BookclubReadingDial(
                         page: entry.hasStarted ? entry.currentPage : nil,
@@ -830,7 +836,7 @@ private struct ClubVaultProgress: View {
                         showsPercent: true
                     )
 
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: BookclubSpace.micro) {
                         Text(entry.hasStarted ? copy.bookUpdatePrompt : copy.bookStartPrompt)
                             .bookclubText(.headlineSm)
                             .foregroundStyle(BookclubColor.onSurface)
@@ -848,7 +854,7 @@ private struct ClubVaultProgress: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
+                        .bookclubIcon(BookclubIcon.xs)
                         .foregroundStyle(BookclubColor.tertiary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

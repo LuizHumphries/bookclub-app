@@ -20,7 +20,7 @@ The only action affordance. Pill, always.
 | `tonal` | `primary-fixed` | `on-primary-fixed-variant` | none | Quiet actions inside cards and empty states. |
 | `text` | none | `primary` | none | Inline and tertiary. No minimum width. |
 | `danger` | `error-container` | `on-error-container` | none | Delete, leave, sign out. |
-| `hype` | `gradient-hype` | white | `level-2` | **Hype only.** See `foundations.md`. |
+| `hype` | `gradient-hype` | white | `cta` | **Hype only.** See `foundations.md`. |
 
 Sizes: `lg` 56 / 28 horizontal padding · `md` 48 / 24 · `sm` 40 / 18. Labels 1–3 words, sentence
 case, never uppercase. Press is scale `.98` and reduced blur — no colour change, no ripple.
@@ -69,6 +69,14 @@ only for an active owner whose server projection includes `reopen_club`; every o
 the lock state without a lifecycle action. Reopen presents a native confirmation surface before
 the request. Because this card can contain that second action, its identity and content regions
 own the detail tap instead of making the enclosing card one nested interactive target.
+
+### Reading progress card
+
+The personal-book and owned Club-vault page editor is one continuous
+`tertiary-tint-10` card. The prompt, page total, progress control and disclosure indicator do not
+split into independently coloured bands. Mint is semantic here: this surface edits reading
+progress, so the disclosure indicator uses `tertiary` too. Home stat values and their labels are
+centered inside equal-width cells.
 
 ---
 
@@ -144,6 +152,8 @@ is ink on its own fill at 100%, never a role colour at low opacity.
 
 Badges state facts ("3 capítulos", "Lido"). They do not count other people's attention.
 A warning that something is *wrong* is `error`; "one thing left to do" is not an error.
+The verified-account fact uses the `primary` tone with a filled verification-seal icon. It must not
+fall back to the low-emphasis neutral badge used for unverified state.
 
 ## Club reading tape
 
@@ -233,8 +243,16 @@ anchor reliably, it double-draws chrome and shadow, and it clips at the screen e
 If you find one, replace it with `Menu`.
 
 Content is a title at `headline-md`, body, then actions stacked full-width — solid first,
-`text` cancel below. Height is content-driven up to 90% of the screen, then it scrolls internally.
-Slides in over 360ms; instant under reduce motion.
+`text` cancel below. A utility-only dismissal may instead be an accessible X in the header, as in
+Club reading setup. Height is content-driven up to 90% of the screen, then it scrolls internally;
+layout spacers never manufacture empty height between copy and its action. A sheet whose content
+grows after an async result expands to reveal that result. Slides in over 360ms; instant under
+reduce motion.
+
+The member-action sheet is the compact exception with a fixed/content-sized presentation. Its
+title and member name have safe top spacing, all available actions share one card, and Remove is a
+full-width `error-container` row with `on-error-container` icon and label. It does not scroll or
+bounce while the content fits, while real overflow remains reachable at accessibility text sizes.
 
 Destructive confirmation always names the object: "Excluir sua conta?" — not "Tem certeza?".
 

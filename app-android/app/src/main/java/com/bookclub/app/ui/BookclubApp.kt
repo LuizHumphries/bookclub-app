@@ -22,8 +22,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,7 +35,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import com.bookclub.app.R
 import com.bookclub.app.app.AccountField
 import com.bookclub.app.app.AppRoute
@@ -59,6 +56,7 @@ import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubField
 import com.bookclub.app.ui.components.BookclubFooterLink
 import com.bookclub.app.ui.components.BookclubInlineLink
+import com.bookclub.app.ui.components.BookclubIconButton
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubPage
 import com.bookclub.app.ui.theme.BookclubIconSize
@@ -204,7 +202,7 @@ private fun LaunchScreen(state: BookclubUiState, copy: ProductCopy) {
             CircularProgressIndicator(
                 modifier = Modifier.size(BookclubIconSize.extraLarge),
                 color = colors.primary,
-                strokeWidth = 2.dp,
+                strokeWidth = BookclubRadius.ghostBorder,
             )
         }
     }
@@ -308,13 +306,15 @@ private fun BookclubHeroArtwork(heightFraction: Float) {
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .fillMaxHeight(0.68f)
+                    .fillMaxHeight(BookclubLayout.authHeroGradientHeightFraction)
                     .background(
                         Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            0.55f to surface.copy(alpha = 0.9f),
-                            0.8f to surface,
-                            1f to surface,
+                            BookclubLayout.transparentAlpha to Color.Transparent,
+                            BookclubLayout.authHeroFadeStartFraction to surface.copy(
+                                alpha = BookclubLayout.authHeroSurfaceFadeAlpha,
+                            ),
+                            BookclubLayout.authHeroFadeEndFraction to surface,
+                            BookclubLayout.fullAlpha to surface,
                         )
                     )
             )
@@ -655,13 +655,12 @@ private fun AuthPageWithBack(
 ) {
     BackHandler(onBack = onBack)
     BookclubPage(topPadding = BookclubSpace.s2, showsPattern = true) {
-        IconButton(onClick = onBack) {
-            Icon(
-                Icons.AutoMirrored.Outlined.ArrowBack,
-                contentDescription = backLabel,
-                tint = BookclubThemeValues.colors.primary,
-            )
-        }
+        BookclubIconButton(
+            icon = Icons.AutoMirrored.Outlined.ArrowBack,
+            contentDescription = backLabel,
+            onClick = onBack,
+            tint = BookclubThemeValues.colors.primary,
+        )
         content()
     }
 }

@@ -123,7 +123,7 @@ struct UserBookView: View {
                     dismiss()
                 } label: {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 17, weight: .semibold))
+                        .bookclubIcon(BookclubIcon.sm)
                         .foregroundStyle(BookclubColor.onSurface)
                         .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
                         .contentShape(Rectangle())
@@ -165,7 +165,7 @@ struct UserBookView: View {
                     }
                 } label: {
                     Image(systemName: "ellipsis")
-                        .font(.system(size: 17, weight: .semibold))
+                        .bookclubIcon(BookclubIcon.sm)
                         .foregroundStyle(BookclubColor.onSurface)
                         .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
                         .contentShape(Rectangle())
@@ -287,20 +287,10 @@ struct UserBookView: View {
         return (leaf?.isEmpty == false ? leaf : name)
     }
 
-    /// Outlined and square-cornered against the status pill's filled capsule. What the
-    /// book *is* and where the reader *is in it* are different kinds of fact, and two
-    /// capsules side by side would read as one row of the same thing.
+    /// The shared neutral badge keeps the category fact on the same geometry as
+    /// the status badge without adding a meaning-bearing stroke.
     private func categoryBadge(_ name: String) -> some View {
-        Text(name)
-            .bookclubText(.labelSm)
-            .foregroundStyle(BookclubColor.onSurfaceVariant)
-            .lineLimit(1)
-            .padding(.horizontal, 8)
-            .frame(height: 26)
-            .overlay(
-                RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
-                    .stroke(BookclubColor.outlineVariant, lineWidth: BookclubRadius.hairline)
-            )
+        BookclubBadge(label: name, tone: .neutral)
     }
 
     @ViewBuilder
@@ -709,7 +699,10 @@ struct UserBookView: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    .frame(width: 32, height: 32)
+                    .frame(
+                        width: BookclubSpace.tapTarget,
+                        height: BookclubSpace.tapTarget
+                    )
                     .contentShape(Rectangle())
             }
             .buttonStyle(BookclubPressStyle(scale: 0.9))
@@ -799,15 +792,15 @@ struct BookclubFinishCelebration: View {
             destination: CGSize(width: -82, height: -48), rotation: -18, delay: 0.00
         ),
         Spark(
-            id: 1, symbol: "star.fill", color: BookclubColor.secondary,
+            id: 1, symbol: "star.fill", color: BookclubColor.onSurfaceVariant,
             destination: CGSize(width: -36, height: -78), rotation: 14, delay: 0.04
         ),
         Spark(
-            id: 2, symbol: "sparkle", color: BookclubColor.tertiary,
+            id: 2, symbol: "sparkle", color: BookclubColor.outline,
             destination: CGSize(width: 34, height: -82), rotation: -12, delay: 0.08
         ),
         Spark(
-            id: 3, symbol: "star.fill", color: BookclubGrade.goldLight,
+            id: 3, symbol: "star.fill", color: BookclubColor.onSurface,
             destination: CGSize(width: 82, height: -46), rotation: 18, delay: 0.12
         )
     ]
@@ -976,8 +969,6 @@ struct BookPageSheet: View {
                 .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
                 .disabled(entry.isFinished)
             }
-
-            Spacer(minLength: 0)
 
             Button(copy.bookSavePage) {
                 save(page: current, finishing: savesAtLastPage)

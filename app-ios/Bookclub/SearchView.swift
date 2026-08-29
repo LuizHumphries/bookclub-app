@@ -1,5 +1,9 @@
 import SwiftUI
 
+private func formattedRating(_ rating: BookSearchItem.Rating) -> String {
+    rating.value.formatted(.number.precision(.fractionLength(0...1)))
+}
+
 /// Book search. Books only — clubs are never searchable.
 ///
 /// `GET /v1/books/search` answers with the API's own catalogue and Google Books in one
@@ -140,7 +144,10 @@ private struct SearchResultRow: View {
                                     }
 
                                     if let rating = item.averageRating {
-                                        RatingBadge(value: rating.value)
+                                        BookclubBadge(
+                                            label: formattedRating(rating),
+                                            tone: .rating
+                                        )
                                     }
                                 }
                             }
@@ -177,7 +184,7 @@ private struct SearchResultRow: View {
     @ViewBuilder
     private var addControl: some View {
         if isAdded {
-            HStack(spacing: 4) {
+            HStack(spacing: BookclubSpace.micro) {
                 Image(systemName: "checkmark.circle.fill")
                     .bookclubIcon(BookclubIcon.xs)
 
@@ -299,7 +306,7 @@ private struct BookSearchDetailView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: BookclubSpace.s1) {
                         ForEach(item.categories, id: \.self) { category in
-                            BookclubChip(label: category, isSelected: false) {}
+                            BookclubBadge(label: category)
                         }
                     }
                 }
@@ -308,7 +315,10 @@ private struct BookSearchDetailView: View {
 
             if let rating = item.averageRating {
                 HStack(spacing: BookclubSpace.s1) {
-                    RatingBadge(value: rating.value)
+                    BookclubBadge(
+                        label: formattedRating(rating),
+                        tone: .rating
+                    )
                     if let ratingsCount = item.ratingsCount, ratingsCount > 0 {
                         Text(copy.searchRatingCount(ratingsCount))
                             .bookclubText(.labelSm)
@@ -340,7 +350,7 @@ private struct BookSearchDetailView: View {
     }
 
     private func detailFact(title: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: BookclubSpace.micro) {
             Text(title)
                 .bookclubText(.labelSm)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
@@ -369,26 +379,5 @@ private struct BookSearchDetailView: View {
 private extension String {
     var nilIfEmpty: String? {
         isEmpty ? nil : self
-    }
-}
-
-/// The one place amber appears in a list: a rating is the only warm fact a search row
-/// carries, and a shelf of results needs something that is not grey.
-private struct RatingBadge: View {
-    let value: Double
-
-    var body: some View {
-        HStack(spacing: 3) {
-            Image(systemName: "star.fill")
-                .bookclubIcon(BookclubIcon.xs)
-
-            Text(value.formatted(.number.precision(.fractionLength(0...1))))
-                .bookclubText(.labelSm)
-        }
-        .foregroundStyle(BookclubAccent.amber.ink)
-        .padding(.horizontal, 7)
-        .frame(height: 20)
-        .background(BookclubAccent.amber.fill)
-        .clipShape(Capsule())
     }
 }

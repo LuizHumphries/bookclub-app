@@ -602,7 +602,7 @@ struct ClubInvitationsView: View {
                             title: copy.clubInvitationsInitialFailed,
                             message: copy.clubInvitationsInitialFailureBody,
                             glyph: "envelope",
-                            accent: .sunset
+                            accent: .lagoon
                         ) {
                             Button(copy.clubRetry) {
                                 Task { await coordinator.load() }
@@ -615,7 +615,7 @@ struct ClubInvitationsView: View {
                             title: copy.clubInvitationsRefreshFailedTitle,
                             message: copy.clubInvitationsRefreshFailed,
                             glyph: "envelope",
-                            accent: .sunset
+                            accent: .lagoon
                         ) {
                             Button(copy.clubRetry) {
                                 Task { await coordinator.refresh() }
@@ -886,13 +886,16 @@ private struct ClubInvitationRevokeSheet: View {
                 Button {
                     Task { await onConfirm() }
                 } label: {
-                    HStack(spacing: BookclubSpace.stackSm) {
-                        if isWorking { ProgressView().tint(BookclubColor.onErrorContainer) }
-                        Text(confirmLabel)
-                    }
+                    Text(confirmLabel)
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(BookclubButtonStyle(variant: .danger, size: .lg))
+                .buttonStyle(
+                    BookclubButtonStyle(
+                        variant: .danger,
+                        size: .lg,
+                        isLoading: isWorking
+                    )
+                )
                 .disabled(isWorking)
             }
 

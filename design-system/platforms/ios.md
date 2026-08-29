@@ -110,6 +110,8 @@ present them.
   records as a side effect.
 - A member contributes to one active-reader count at a time: their most recently started open Club
   reading. The most-active book and leaderboard derive from the same projection.
+- Terminal ClubReading outcomes are presented exactly as `read`, `abandoned`, or `withdrawn`; a
+  resolved reading never exposes a second Club use for the same ClubBook.
 - Club roles and server-provided available actions gate management UI. Do not reconstruct
   permissions from labels or local guesses.
 - Blocking and removing are confirmed; unblocking is immediate. Blocking can withdraw readings and
@@ -120,7 +122,8 @@ present them.
 - Club invitations do not reserve member capacity. Capacity is enforced when an invitation is
   accepted.
 - Closed Clubs are read-only. Actions that mutate membership, books, invitations, or readings are
-  absent rather than merely disabled when iOS omits them.
+  absent rather than merely disabled when iOS omits them. Closing preserves active ClubReadings,
+  their personal ReadingRecord links, pages, notes, and outcomes; reopening exposes those same rows.
 - Home statistics are computed locally from the loaded library because the OpenAPI contract has no
   statistics or achievement endpoint.
 - There are no product-screen entrance animations. Skeleton shimmer, the active Club tape, and the

@@ -608,8 +608,8 @@ struct BookclubCopy {
     }
     func clubReopenBody(_ name: String) -> String {
         localized(
-            "\(name) will become active again. New invitations, books, and club readings can be created. Previously withdrawn club readings stay closed.",
-            "\(name) ficará ativo novamente. Novos convites, livros e leituras do clube poderão ser criados. As leituras do clube encerradas anteriormente continuarão encerradas."
+            "\(name) will become active again. New invitations, books, and club readings can be created. Existing ClubReadings, progress, and outcomes remain available.",
+            "\(name) ficará ativo novamente. Novos convites, livros e leituras do clube poderão ser criados. As ClubReadings existentes, o progresso e os resultados continuam disponíveis."
         )
     }
     func clubCloseTitle(_ name: String) -> String {
@@ -617,8 +617,8 @@ struct BookclubCopy {
     }
     func clubCloseBody(_ name: String) -> String {
         localized(
-            "\(name) will become read-only. You won't be able to create new invitations, ClubBooks, or ClubReadings. Active ClubReadings will be withdrawn. Your personal reading progress, notes, and ratings stay preserved. Reopening later does not reactivate withdrawn ClubReadings.",
-            "\(name) ficará somente leitura. Você não poderá criar novos convites, ClubBooks ou ClubReadings. As ClubReadings ativas serão encerradas. Seu progresso pessoal de leitura, notas e avaliações serão preservados. Reabrir depois não reativa ClubReadings encerradas."
+            "\(name) will become read-only. You won't be able to create new invitations, ClubBooks, or ClubReadings. Existing ClubReadings stay connected to their personal readings, so Club progress and outcomes remain available while the club is closed and after it reopens. Personal notes and ratings stay unchanged.",
+            "\(name) ficará somente leitura. Você não poderá criar novos convites, ClubBooks ou ClubReadings. As ClubReadings existentes continuam vinculadas às leituras pessoais; o progresso e os resultados do clube permanecem disponíveis enquanto ele estiver fechado e depois de reaberto. Notas e avaliações pessoais não mudam."
         )
     }
     var clubClosedNotice: String {
@@ -1265,7 +1265,10 @@ struct BookclubCopy {
         localized("Rank \(rank)", "Posição \(rank)")
     }
     var clubCompetitionEmpty: String {
-        localized("Start the club reading to build the leaderboard.", "Comecem a leitura do clube para montar o ranking.")
+        localized(
+            "No club reading is active right now.",
+            "Nenhuma leitura do clube está ativa agora."
+        )
     }
     var clubStartReading: String { localized("Start reading", "Começar a ler") }
     var clubReadAgain: String { localized("Read again", "Ler de novo") }
@@ -2150,11 +2153,6 @@ struct BookclubCopy {
             "Link enviado. Confira sua caixa de entrada."
         )
     }
-    var twoFactorRow: String {
-        localized("Two-factor (2FA)", "Autenticação 2FA")
-    }
-    var comingSoonValue: String { localized("Soon", "Em breve") }
-
     var deleteAccountTitle: String { localized("Delete account", "Excluir conta") }
     var deleteAccountBody: String {
         localized(

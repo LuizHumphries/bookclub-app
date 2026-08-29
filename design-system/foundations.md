@@ -1,9 +1,10 @@
 # Foundations mirror
 
-This is the human-readable mirror of the values currently implemented by
-`app-ios/Bookclub/BookclubTheme.swift`. The iOS implementation is the product source of truth.
-Android mirrors this file in `app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt`.
-If this document or Android disagrees with iOS, update the mirror; do not reinterpret the value.
+This is the human-readable contract for the values implemented by
+`app-ios/Bookclub/BookclubTheme.swift` and mirrored in
+`app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt`. Shared product tokens follow the
+iOS implementation as the source of truth. Platform-native Android geometry is documented alongside
+them so it remains reviewable, but it does not redefine a shared iOS token.
 
 ---
 
@@ -38,6 +39,10 @@ Two ramps per role: light first, dark second. These are the exact values in the 
 
 The dark primary is intentionally the pale `#b3c5ff` used by the current iOS views. Its paired
 foreground is `#00256e`. This mirror records that behavior; a future visual change begins in iOS.
+
+Low-opacity semantic tints are derived from the active palette, never stored as independent hues:
+`primary-tint-10`, `tertiary-tint-10`, `tertiary-tint-16`, and `on-surface-tint-10`. The last is
+reserved for the subtle 0.5px edge that keeps a book cover visible against a matching surface.
 
 **Surfaces are never pure grey.** Every neutral leans cobalt.
 
@@ -111,7 +116,7 @@ Two families, both variable, both bundled from `/assets/fonts`:
 | Token | Size / line | Family & weight | Tracking |
 | --- | --- | --- | --- |
 | `display-lg` | 48 / 56 | Fraunces 900, `WONK 1` | `-0.02em` |
-| `headline-lg` | 32 / 40 (28 / 34 mobile) | Fraunces 800 | `-0.01em` |
+| `headline-lg` | 28 / 34 | Fraunces 800 | `-0.01em` |
 | `headline-md` | 24 / 32 | Fraunces 700 | — |
 | `headline-sm` | 20 / 28 | Fraunces 700 | — |
 | `body-lg` | 18 / 28 | Plus Jakarta Sans 400 | — |
@@ -140,7 +145,10 @@ Two families, both variable, both bundled from `/assets/fonts`:
 
 | Token | Value | Use |
 | --- | --- | --- |
+| `tight-gap` | 2 | Optical separation inside compact metadata. |
+| `micro` | 4 | Tightly related text and icon-label pairs. |
 | `s1` | 8 | Smallest grid unit. |
+| `stack-xs` | 10 | Compact vertical stack where 8 is too tight and 12 is too loose. |
 | `s2` | 16 | Two grid units. |
 | `s3` | 24 | Three grid units. |
 | `s4` | 32 | Four grid units. |
@@ -153,18 +161,68 @@ Two families, both variable, both bundled from `/assets/fonts`:
 | `container-margin` | 20 | Page margin on mobile. |
 | `card-padding` | 16 | Dense card inset. |
 | `card-padding-lg` | 24 | Default card inset. |
+| `bottom-content-inset` | 112 | Clears the persistent bottom navigation and floating actions. |
+| `row-footer-height` | 18 | Stable footer slot in compact library tiles. |
+| `avatar-profile` | 84 | Account identity avatar. |
+| `avatar-default` | 44 | Default avatar in rows and lists. |
+| `reading-dial` | 56 | Compact Home reading-progress dial. |
+| `reading-dial-lg` | 76 | Large reading-progress dial. |
+| `cover-lg` | 136 | Large detail cover. |
+| `cover-hero` | 116 | Home hero cover. |
+| `cover-md` | 84 | Standard list/detail cover. |
+| `cover-sm` | 56 | Compact list cover. |
+| `cover-inset` | 10 | Placeholder title inset on standard covers. |
+| `cover-inset-sm` | 6 | Placeholder title inset on compact covers. |
+| `divider-height` | 1 | List and settings separator. |
+| `progress-bar-height` | 8 | Reading-progress track. |
+| `skeleton-row-height` | 112 | Shared loading-row geometry. |
+| `home-club-min-height` | 126 | Stable Home Club card body. |
+| `detail-metadata-gap` | 6 | Compact detail metadata stack. |
 | `club-artwork-width` | 180 | Trailing illustration slot on the first-place reading leaderboard row. |
 | `floating-action-compact` | 50 | Secondary bottom-right action, about 10% smaller than the standard action. |
 | `floating-action` | 56 | Standard bottom-right floating action. |
 | `floating-action-prominent` | 64 | Create action, with a 30px icon. |
 | `control-height` | 56 | Standard input and large control. |
+| `control-height-md` | 48 | Medium button/control. |
 | `control-height-sm` | 40 | Small button/control. |
+| `club-mark-lg` | 72 | Large circular Club identity mark. |
+| `chip-height` | 36 | Interactive chip paint. |
 | `badge-height` | 28 | Non-interactive badge paint. |
-| `tap-target` | 44 | Minimum. Applies to the hit area, not the paint. |
+| `minimum-touch-target` | 44 iOS / 48 Android | Native minimum hit area; it does not enlarge the paint. |
 | `action-menu-width` | 208 | Compact member/action sheet content width. |
+| `tab-bar-height` | 76 | Android bottom-tab band. |
+| `tab-indicator` | 56 × 36 | Android selected-tab pill. |
+| `hero-height` | 340–520 | Android auth hero clamp across compact and tall screens. |
+| `empty-artwork` | 48 | Shared empty-state artwork frame. |
+| `empty-icon` | 22 | Shared empty-state symbol. |
 
 Button heights are 56 / 48 / 40. Card padding never goes below 16. A screen breathes at `stack-lg`
 between blocks — cramming blocks at `gutter` is what makes a layout look like a form.
+
+### Layout and state constants
+
+These constants keep platform-native compositions deterministic without creating new colour or
+spacing roles.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `auth-hero-fraction` | `.58` | Auth screen hero share. |
+| `launch-hero-fraction` | `.68` | Launch screen hero share. |
+| `auth-hero-top-crop` | `.16` | Auth artwork top crop. |
+| `reading-room-aspect` | `1402 / 1122` | Auth/reading-room artwork ratio. |
+| `auth-pattern-tint` | `.06` | Decorative auth pattern opacity. |
+| `auth-pattern-fade` | `.32 → .68` | Decorative pattern fade interval. |
+| `hero-fade` | `.34 → .66` | Hero-to-surface fade interval. |
+| `auth-hero-gradient-height` | `.68` | Auth hero gradient coverage. |
+| `auth-hero-fade` | `.55 → .80` | Auth hero artwork fade interval. |
+| `auth-hero-surface-alpha` | `.90` | Auth hero terminal surface opacity. |
+| `inactive-tab-icon-scale` | `.94` | Android inactive tab glyph scale. |
+| `sheet-scrim-alpha` | `.32` | Android modal sheet scrim. |
+| `disabled-alpha` | `.38` | Disabled control content. |
+| `accessibility-stack-font-scale` | `1.5` | Switch from side-by-side to stacked layouts. |
+| `leaderboard-rank-alpha` | `.18` | Atmospheric rank numeral. |
+| `leaderboard-first-rank-alpha` | `.24` | First-place rank numeral. |
+| `opacity-endpoints` | `0 / 1` | Shared transparent and fully opaque endpoints. |
 
 ---
 
@@ -195,6 +253,7 @@ Ambient, cobalt-tinted, **never neutral black**. Cards get shadow, never a borde
 | `level-1` | `0 10px 30px rgba(36,71,224,.08)` | Cards |
 | `level-2` | `0 14px 40px rgba(36,71,224,.12)` | Sheets |
 | `level-3` | `0 20px 56px rgba(36,71,224,.16)` | Modals |
+| `cta` | `0 12px 28px rgba(36,71,224,.32)` | Gradient Hype actions |
 | `press` | `0 4px 12px rgba(36,71,224,.10)` | Any pressed element |
 
 The current iOS tab bar is a solid `surface-container-lowest` band with a hairline. Sheets use
@@ -217,6 +276,8 @@ its ambient shadow. This is the one status-driven card outline; every other card
 | Club tape pass | 18s | `cubic-bezier(.37,0,.63,1)`, linear seam, repeats |
 | Auth backdrop drift | 48s | linear, repeats |
 
+- Android's inactive tab glyph uses its own `.94` scale constant. It is not an alias for the
+  `.98` press scale, which remains reserved for an active press gesture.
 - **Press is scale `.98` plus reduced shadow blur.** That is the whole tactile vocabulary.
 - Animate **transform and opacity only**. Never height, width, or position.
 - Nothing loops except the auth backdrop, and that is one 48s linear drift. Product screens have
@@ -236,10 +297,11 @@ its ambient shadow. This is the one status-driven card outline; every other card
 delivered, and iOS currently draws SF Symbols instead. Both are placeholders — see
 `PROVENANCE.md`.
 
-The shared size ramp is 12 / 14 / 18 / 20 / 24. Current iOS view-specific exceptions are a 17pt
-search glyph, 22pt tab glyphs, and the 30pt prominent floating-action glyph. Android must preserve
-the rendered proportions even when its icon font or vector bounds differ. Use one icon family,
-inherit the semantic foreground, and never substitute emoji or Unicode symbols for icons.
+The shared size ramp is 12 / 14 / 18 / 20 / 24. Named exceptions are the 15pt compact cover
+placeholder, 17pt search glyph, 22pt tab and empty-state glyphs, 30pt prominent floating-action
+and rating glyphs, and 42pt celebration glyph. Android must preserve the rendered proportions even
+when its icon font or vector bounds differ. Use one icon family, inherit the semantic foreground,
+and never substitute emoji or Unicode symbols for icons.
 
 ---
 

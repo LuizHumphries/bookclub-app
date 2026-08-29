@@ -182,7 +182,7 @@ private struct ReadingCard: View {
                 HStack(alignment: .top, spacing: BookclubSpace.gutter) {
                     cover
 
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: BookclubSpace.micro) {
                         Text(reading.title)
                             .bookclubText(.headlineSm)
                             .foregroundStyle(BookclubColor.onSurface)
@@ -198,7 +198,7 @@ private struct ReadingCard: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(BookclubSpace.cardPadding)
+                .padding(BookclubSpace.cardPaddingLg)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(BookclubColor.surfaceContainerLowest)
             }
@@ -207,13 +207,7 @@ private struct ReadingCard: View {
             updateStrip
 
             if let errorMessage {
-                Text(errorMessage)
-                    .bookclubText(.labelSm)
-                    .foregroundStyle(BookclubColor.error)
-                    .padding(.horizontal, BookclubSpace.cardPadding)
-                    .padding(.bottom, BookclubSpace.stackSm)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(BookclubColor.tertiaryTint16)
+                BookclubNotice(text: errorMessage, tone: .error)
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
@@ -245,7 +239,7 @@ private struct ReadingCard: View {
 
     @ViewBuilder
     private var cover: some View {
-        let art = BookclubCover(title: reading.title, url: reading.coverURL, size: .md)
+        let art = BookclubCover(title: reading.title, url: reading.coverURL, size: .hero)
 
         if let namespace {
             art.bookclubZoomSource(id: reading.id, in: namespace)
@@ -261,7 +255,7 @@ private struct ReadingCard: View {
             isEditingPage = true
         } label: {
             HStack(spacing: BookclubSpace.gutter) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: BookclubSpace.micro) {
                     Text(reading.hasStarted ? copy.bookUpdatePrompt : copy.bookStartPrompt)
                         .bookclubText(.headlineSm)
                         .foregroundStyle(BookclubColor.onSurface)
@@ -282,12 +276,12 @@ private struct ReadingCard: View {
                 BookclubReadingDial(
                     page: reading.hasStarted ? reading.currentPage : nil,
                     pageCount: reading.pageCount,
-                    diameter: 56,
+                    diameter: BookclubSpace.readingDial,
                     label: copy.bookUpdatePrompt,
                     showsPercent: true
                 )
             }
-            .padding(.horizontal, BookclubSpace.cardPadding)
+            .padding(.horizontal, BookclubSpace.cardPaddingLg)
             .padding(.vertical, BookclubSpace.stackSm)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(BookclubColor.tertiaryTint16)
@@ -333,7 +327,7 @@ private struct ReadingStats: View {
     var body: some View {
         let counts = counts
 
-        BookclubCard(padding: BookclubSpace.cardPadding) {
+        BookclubCard(padding: BookclubSpace.cardPaddingLg) {
             HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
                 tile(counts.onTheGo, copy.homeStatsReading, ink: BookclubColor.onSurface)
                 tile(counts.wantToRead, copy.homeStatsWantToRead, ink: BookclubColor.onSurface)
@@ -346,19 +340,21 @@ private struct ReadingStats: View {
     }
 
     private func tile(_ value: Int, _ label: String, ink: Color) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .center, spacing: 0) {
             Text(value.formatted())
                 .bookclubText(.headlineMd)
                 .foregroundStyle(ink)
                 .monospacedDigit()
                 .contentTransition(.numericText(value: Double(value)))
+                .frame(maxWidth: .infinity, alignment: .center)
 
             Text(label)
                 .bookclubText(.labelSm)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .center)
         .accessibilityElement(children: .combine)
     }
 }

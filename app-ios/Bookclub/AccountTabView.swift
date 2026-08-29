@@ -97,7 +97,7 @@ private struct IdentityHeader: View {
                 remoteImage: user?.image?.bookclubImage,
                 remoteURL: user?.image?.bookclubImageURL,
                 name: user?.displayName ?? "",
-                size: 84
+                size: BookclubSpace.avatarProfile
             )
 
             VStack(alignment: .leading, spacing: 4) {
@@ -123,29 +123,18 @@ private struct IdentityHeader: View {
     }
 }
 
-/// Confirmed reads calm, unconfirmed reads warm — sunset, not the error hue: nothing
-/// has gone wrong, there is just one step left.
+/// A verified address is a confirmed permission boundary, so it carries the
+/// cobalt role tone and seal instead of receding as a neutral metadata chip.
 private struct VerificationBadge: View {
     let isVerified: Bool
     let copy: BookclubCopy
 
-    private var accent: Color {
-        isVerified ? BookclubColor.primary : BookclubColor.secondary
-    }
-
     var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: isVerified ? "checkmark.seal.fill" : "envelope.badge")
-                .bookclubIcon(BookclubIcon.xs)
-
-            Text(isVerified ? copy.accountEmailVerified : copy.accountEmailUnverified)
-                .bookclubText(.labelSm)
-        }
-        .foregroundStyle(accent)
-        .padding(.horizontal, 10)
-        .frame(height: 24)
-        .background(accent.opacity(0.10))
-        .clipShape(Capsule())
+        BookclubBadge(
+            label: isVerified ? copy.accountEmailVerified : copy.accountEmailUnverified,
+            tone: isVerified ? .primary : .neutral,
+            systemImage: isVerified ? "checkmark.seal.fill" : "envelope.badge"
+        )
     }
 }
 
@@ -330,8 +319,6 @@ private struct EditNameSheet: View {
                 .focused($isFocused)
             }
 
-            Spacer(minLength: 0)
-
             VStack(spacing: BookclubSpace.stackSm) {
                 Button {
                     submit()
@@ -385,12 +372,6 @@ private struct SecurityGroup: View {
                 note: isEmailVerified ? nil : copy.changePasswordNeedsEmail,
                 action: isEmailVerified ? { model.startPasswordChange() } : nil
             )
-
-            BookclubRowDivider()
-
-            BookclubSettingsRow(title: copy.twoFactorRow) {
-                BookclubSettingsValue(text: copy.comingSoonValue)
-            }
         }
     }
 }
