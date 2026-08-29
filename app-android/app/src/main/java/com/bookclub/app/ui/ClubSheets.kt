@@ -157,7 +157,12 @@ private fun ClubRulesInfoSheet(language: ProductLanguage, copy: ProductCopy, act
                 copy.text("clubRulePointsNotEligibleInfo", language),
             ),
         )
-        CancelSheet(language, copy, actions)
+        BookclubButton(
+            copy.text("closeAction", language),
+            actions.dismissSheet,
+            variant = BookclubButtonVariant.Text,
+            size = BookclubButtonSize.Medium,
+        )
     }
 }
 
