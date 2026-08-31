@@ -8,6 +8,14 @@ import org.junit.Test
 
 class ClubBookParticipationPresentationTest {
     @Test
+    fun collectionCompactsOnlyMultiBookShelvesIntoADeck() {
+        assertEquals(ClubBookCollectionPresentation.Empty, clubBookCollectionPresentation(0))
+        assertEquals(ClubBookCollectionPresentation.Single, clubBookCollectionPresentation(1))
+        assertEquals(ClubBookCollectionPresentation.Deck, clubBookCollectionPresentation(2))
+        assertEquals(ClubBookCollectionPresentation.Deck, clubBookCollectionPresentation(7))
+    }
+
+    @Test
     fun resolvedClubReadingKeepsItsOutcomeAndNeverOffersASecondClubUse() {
         val expected = mapOf(
             "read" to ClubBookParticipationStatus.Read,

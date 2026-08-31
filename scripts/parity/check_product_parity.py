@@ -243,6 +243,7 @@ def check_visuals() -> None:
         "library-all-en-light.png",
         "library-all-pt-large-text.png",
         "clubs-populated-en-dark.png",
+        "club-book-vault-en-light.png",
         "home-closed-owner-en-light.png",
         "home-open-no-book-en-light.png",
         "personal-book-club-tape-en-light.png",
@@ -261,13 +262,14 @@ def check_visuals() -> None:
     previews = (
         ROOT / "app-android/app/src/screenshotTest/kotlin/com/bookclub/app/ParityScreenshotPreviews.kt"
     ).read_text(encoding="utf-8")
-    if previews.count("@PreviewTest") < 10:
-        fail("Android screenshot coverage must retain all ten deterministic iOS parity previews")
+    if previews.count("@PreviewTest") < 11:
+        fail("Android screenshot coverage must retain all eleven deterministic iOS parity previews")
 
     expected_android = {
         "AccountPortugueseDarkPreview_account-pt-dark_882eb063_0.png",
         "AuthLandingEnglishLightPreview_auth-landing-en-light_b1900401_0.png",
         "AuthSignInPortugueseDarkPreview_auth-sign-in-pt-dark_28d41f32_0.png",
+        "ClubBookVaultEnglishLightPreview_club-book-vault-en-light_6138fe7e_0.png",
         "ClubsPopulatedEnglishDarkPreview_clubs-populated-en-dark_0ada61c0_0.png",
         "ComponentContractsEnglishLightPreview_component-contracts-en-light_4dec3377_0.png",
         "HomeClosedOwnerEnglishLightPreview_home-closed-owner-en-light_2cd0e1c8_0.png",

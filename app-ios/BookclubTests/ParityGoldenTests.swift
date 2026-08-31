@@ -21,6 +21,10 @@ final class ParityGoldenTests: XCTestCase {
         try assertGoldens(makeHomeClubCases())
     }
 
+    func testIOSClubBookVaultGoldenMatchesCurrentView() throws {
+        try assertGoldens([makeClubBookVaultCase()])
+    }
+
     private func assertGoldens(_ cases: [GoldenCase]) throws {
         XCTAssertFalse(cases.isEmpty)
 
@@ -146,6 +150,17 @@ final class ParityGoldenTests: XCTestCase {
                 content: { AnyView(ParityComponentCatalog()) }
             )
         ]
+    }
+
+    private func makeClubBookVaultCase() -> GoldenCase {
+        GoldenCase(
+            name: "club-book-vault-en-light",
+            language: .englishUS,
+            theme: .light,
+            content: {
+                AnyView(ParityClubBookVaultCatalog(language: .englishUS))
+            }
+        )
     }
 
     private func makeHomeClubCases() -> [GoldenCase] {
@@ -580,6 +595,69 @@ final class ParityGoldenTests: XCTestCase {
             book: book
         )
         return LibraryBook(userBook: userBook, record: record, history: [record])
+    }
+}
+
+private struct ParityClubBookVaultCatalog: View {
+    let language: AppLanguage
+
+    private let books = [
+        ("The Left Hand of Darkness", "Ursula K. Le Guin"),
+        ("Tomorrow, and Tomorrow, and Tomorrow", "Gabrielle Zevin"),
+        ("A Psalm for the Wild-Built", "Becky Chambers")
+    ].enumerated().map { index, fixture in
+        APIClubBook(
+            id: "00000000-0000-4000-8000-00000000040\(index)",
+            clubId: "00000000-0000-4000-8000-000000000201",
+            state: "available",
+            registeredAt: "2026-08-24T00:00:00Z",
+            archivedAt: nil,
+            createdAt: "2026-08-24T00:00:00Z",
+            updatedAt: "2026-08-24T00:00:00Z",
+            book: APIBook(
+                id: "00000000-0000-4000-8000-00000000050\(index)",
+                source: "google_books",
+                externalId: "golden-vault-\(index)",
+                title: fixture.0,
+                subtitle: nil,
+                description: nil,
+                authors: [fixture.1],
+                pageCount: 240 + (index * 40),
+                publisher: "Fixture Press",
+                publishedDate: "2026",
+                mainCategory: "Fiction",
+                categories: ["Fiction"],
+                coverImageUrl: nil,
+                language: "en",
+                averageRating: nil,
+                ratingsCount: nil
+            )
+        )
+    }
+
+    var body: some View {
+        let copy = BookclubCopy(language: language)
+
+        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+            Text("Club book vault")
+                .bookclubText(.headlineLg)
+                .foregroundStyle(BookclubColor.onSurface)
+
+            ClubBookVaultCard(
+                books: books,
+                totalBookCount: books.count,
+                isExpanded: false,
+                copy: copy
+            )
+
+            ClubBookVaultCard(
+                books: books,
+                totalBookCount: books.count,
+                isExpanded: true,
+                copy: copy
+            )
+        }
+        .toolbar(.hidden, for: .navigationBar)
     }
 }
 

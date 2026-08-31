@@ -85,6 +85,13 @@ final class BookclubTests: XCTestCase {
         )
     }
 
+    func testClubBookCollectionCompactsOnlyMultiBookShelvesIntoADeck() {
+        XCTAssertEqual(ClubBookCollectionPresentation.resolve(bookCount: 0), .empty)
+        XCTAssertEqual(ClubBookCollectionPresentation.resolve(bookCount: 1), .single)
+        XCTAssertEqual(ClubBookCollectionPresentation.resolve(bookCount: 2), .deck)
+        XCTAssertEqual(ClubBookCollectionPresentation.resolve(bookCount: 7), .deck)
+    }
+
     func testResolvedClubReadingKeepsItsOutcomeAndNeverOffersASecondClubUse() {
         for (rawOutcome, expectedStatus) in [
             ("read", ClubBookParticipationPresentation.Status.read),

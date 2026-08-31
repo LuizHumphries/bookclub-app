@@ -126,8 +126,10 @@ present them.
   their personal ReadingRecord links, pages, notes, and outcomes; reopening exposes those same rows.
 - Home statistics are computed locally from the loaded library because the OpenAPI contract has no
   statistics or achievement endpoint.
-- There are no product-screen entrance animations. Skeleton shimmer, the active Club tape, and the
-  explicit finish celebration are the bounded motion exceptions, all honoring Reduce Motion.
+- There are no product-screen entrance animations. Skeleton shimmer, the active Club tape, the
+  explicit finish celebration, and the user-triggered Club book vault disclosure are the bounded
+  motion exceptions, all honoring Reduce Motion. The vault starts compact only for two or more books;
+  zero uses the composed empty card and one preserves the existing full row.
 
 ## Native presentation
 

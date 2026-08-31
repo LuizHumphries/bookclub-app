@@ -44,6 +44,7 @@ import com.bookclub.app.core.settings.BookclubAppearance
 import com.bookclub.app.ui.BookclubActions
 import com.bookclub.app.ui.BookclubApp
 import com.bookclub.app.ui.AccountScreen
+import com.bookclub.app.ui.ClubBookVaultCard
 import com.bookclub.app.ui.ClubsScreen
 import com.bookclub.app.ui.HomeScreen
 import com.bookclub.app.ui.LibraryScreen
@@ -147,6 +148,49 @@ fun ClubsPopulatedEnglishDarkPreview() {
             product = parityProduct(),
         ),
     ) { state, copy -> ClubsScreen(state, copy, BookclubActions()) }
+}
+
+@PreviewTest
+@Preview(name = "club-book-vault-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun ClubBookVaultEnglishLightPreview() {
+    val copy = ProductCopy.load(LocalContext.current)
+    val books = vaultBooks()
+    BookclubTheme {
+        BookclubPage(topPadding = BookclubSpace.s2, showsPattern = false) {
+            androidx.compose.material3.Text(
+                "Club book vault",
+                style = BookclubThemeValues.type.headlineLarge,
+                color = BookclubThemeValues.colors.onSurface,
+            )
+            ClubBookVaultCard(
+                books = books,
+                countLabel = copy.text(
+                    "clubBookVaultCount",
+                    ProductLanguage.EnglishUS,
+                    variant = 2,
+                    parameters = mapOf("count" to books.size.toString()),
+                ),
+                isExpanded = false,
+                copy = copy,
+                language = ProductLanguage.EnglishUS,
+                onToggle = {},
+            )
+            ClubBookVaultCard(
+                books = books,
+                countLabel = copy.text(
+                    "clubBookVaultCount",
+                    ProductLanguage.EnglishUS,
+                    variant = 2,
+                    parameters = mapOf("count" to books.size.toString()),
+                ),
+                isExpanded = true,
+                copy = copy,
+                language = ProductLanguage.EnglishUS,
+                onToggle = {},
+            )
+        }
+    }
 }
 
 @PreviewTest
@@ -310,6 +354,37 @@ private const val READING_USER_BOOK_ID = "00000000-0000-4000-8000-000000000101"
 private const val VIEWER_MEMBERSHIP_ID = "00000000-0000-4000-8000-000000000401"
 private const val AFTER_HOURS_ID = "00000000-0000-4000-8000-000000000201"
 private const val SUNDAY_MARGINS_ID = "00000000-0000-4000-8000-000000000202"
+
+private fun vaultBooks(): List<ClubBook> = listOf(
+    fixtureBook(
+        id = "00000000-0000-4000-8000-000000000501",
+        externalId = "golden-vault-1",
+        title = "The Left Hand of Darkness",
+        author = "Ursula K. Le Guin",
+        pages = 304,
+    ),
+    fixtureBook(
+        id = "00000000-0000-4000-8000-000000000502",
+        externalId = "golden-vault-2",
+        title = "Tomorrow, and Tomorrow, and Tomorrow",
+        author = "Gabrielle Zevin",
+        pages = 416,
+    ),
+    fixtureBook(
+        id = "00000000-0000-4000-8000-000000000503",
+        externalId = "golden-vault-3",
+        title = "A Psalm for the Wild-Built",
+        author = "Becky Chambers",
+        pages = 160,
+    ),
+).mapIndexed { index, book ->
+    ClubBook(
+        id = "00000000-0000-4000-8000-00000000040$index",
+        clubId = AFTER_HOURS_ID,
+        state = "available",
+        book = book,
+    )
+}
 
 private fun homeClubProduct(closed: Boolean): ProductUiState {
     val homeReading = fixtureEntry(

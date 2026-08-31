@@ -312,6 +312,8 @@ object BookclubIconSize {
 object BookclubMotion {
     const val fastMillis = 120
     const val baseMillis = 200
+    const val vaultCloseMillis = 180
+    const val vaultOpenMillis = 260
     const val slowMillis = 360
     const val burstMillis = 600
     const val tapeMillis = 18_000
@@ -319,6 +321,51 @@ object BookclubMotion {
     const val pressScale = 0.98f
     const val clubTapeInactiveSaturation = 0.45f
     val pressEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+    val vaultEasing = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
+}
+
+object BookclubBookDeck {
+    const val maximumVisibleCovers = 3
+    const val maximumStaggeredRows = 3
+
+    val artworkWidth = 144.dp
+    val artworkHeight = 104.dp
+    val collapsedSpread = 32.dp
+    val expandedSpread = 40.dp
+    val twoCoverSpread = 18.dp
+    val featuredLift = 10.dp
+    val rearDrop = 8.dp
+    const val sideRotation = 6f
+    const val expandedSideRotation = 9f
+    val rowEntryOffset = 8.dp
+    const val rowStaggerMillis = 40
+
+    fun horizontalOffset(index: Int, count: Int, isExpanded: Boolean): Dp {
+        if (count == 2) return if (index == 0) twoCoverSpread else -twoCoverSpread
+
+        val spread = if (isExpanded) expandedSpread else collapsedSpread
+        return when (index) {
+            1 -> -spread
+            2 -> spread
+            else -> 0.dp
+        }
+    }
+
+    fun verticalOffset(index: Int): Dp = if (index == 0) -featuredLift else rearDrop
+
+    fun rotation(index: Int, count: Int, isExpanded: Boolean): Float {
+        val degrees = if (isExpanded) expandedSideRotation else sideRotation
+        if (count == 2) return if (index == 0) degrees * 0.5f else -degrees
+
+        return when (index) {
+            1 -> -degrees
+            2 -> degrees
+            else -> 0f
+        }
+    }
+
+    fun rowDelayMillis(index: Int): Int =
+        minOf(index, maximumStaggeredRows - 1) * rowStaggerMillis
 }
 
 object BookclubLayout {
