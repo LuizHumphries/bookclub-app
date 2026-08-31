@@ -177,6 +177,32 @@ fall back from one horizontal row to a short vertical stack when the language ne
 They communicate shared activity, never a private score or a page target. The signals stay still
 on product screens. If a future live-momentum treatment is restored, it must stop under Reduce Motion.
 
+## Club book collection
+
+The Club detail Books section changes presentation by collection size without changing the books,
+their order, or their actions:
+
+- Zero books uses the shared composed empty-state card with the books mark, a direct title, and copy
+  explaining that the first book still needs to be added. It does not invent a broken cover or add a
+  second Add-book action beside the existing floating action.
+- One book renders the existing full `ClubBookRow` directly. Its cover, status, activity, Start
+  reading action, most-active signal, and per-book vault route are unchanged.
+- Two or more books render one interactive Book vault card first. It previews at most three real
+  covers. The first cover sits 10px above the side covers; two covers separate by 18px, while three
+  covers use a 32px resting fan. Opening widens that fan to 40px and rotates the side covers from 6
+  to 9 degrees.
+
+The Book vault card is a disclosure, not a destination. It reports the localized book count and its
+expanded/collapsed state, and its action label changes between Open vault and Close vault. Opening
+reveals the exact existing book rows beneath it at `gutter` spacing; closing is always available from
+the same card. The rows keep stable book IDs and all original navigation and mutation behavior.
+
+Open uses the 260ms drawer curve and a 40ms row stagger capped after the third row. Close uses the
+faster 180ms curve with no stagger. Deck covers animate only transform; row entrances use transform
+and opacity. The native disclosure container owns the one bounded layout interpolation required to
+make following sections move with the revealed list. Reduce Motion and Android's zero animator scale
+show the final state without positional choreography.
+
 ## Club book illustration
 
 A non-interactive trailing background treatment for the first-place reading leaderboard row. It

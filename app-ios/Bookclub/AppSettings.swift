@@ -796,7 +796,36 @@ struct BookclubCopy {
     var clubBookAdded: String { localized("Added", "Adicionado") }
     var clubBookAlreadyAdded: String { localized("Already in club", "Já está no clube") }
     var clubBookNotAddable: String { localized("Can't add this title", "Não é possível adicionar este título") }
-    var clubNoBooks: String { localized("Choose the first book together.", "Escolham o primeiro livro juntos.") }
+    var clubNoBooksTitle: String { localized("No books here yet", "Nenhum livro por aqui ainda") }
+    var clubNoBooks: String {
+        localized(
+            "The first book needs to be added before the club can read together.",
+            "O primeiro livro precisa ser adicionado antes de o clube começar a ler junto."
+        )
+    }
+    var clubBookVaultTitle: String { localized("Book vault", "Cofre de livros") }
+    func clubBookVaultCount(_ count: Int) -> String {
+        if count == 1 {
+            return localized("1 book", "1 livro")
+        }
+        return localized("\(count) books", "\(count) livros")
+    }
+    var clubBookVaultOpenAction: String { localized("Open vault", "Abrir cofre") }
+    var clubBookVaultCloseAction: String { localized("Close vault", "Fechar cofre") }
+    var clubBookVaultOpenHint: String {
+        localized(
+            "Shows every club book as a list.",
+            "Mostra todos os livros do clube em uma lista."
+        )
+    }
+    var clubBookVaultCloseHint: String {
+        localized(
+            "Hides the club book list.",
+            "Oculta a lista de livros do clube."
+        )
+    }
+    var clubBookVaultExpanded: String { localized("Expanded", "Expandido") }
+    var clubBookVaultCollapsed: String { localized("Collapsed", "Recolhido") }
 
     // MARK: ClubBook management
 

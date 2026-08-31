@@ -48,6 +48,9 @@ shadows mirror `BookclubTheme.swift`. All feature Composables resolve values thr
   colors in both appearances.
 - Repeating and bounded Compose animations honor the system animator-duration scale. Club tape
   motion stops under Remove Animations and inactive eligible states render at `0.45` saturation.
+- Club detail mirrors the iOS zero/single/deck book-collection states. Compose uses one clickable
+  Book vault card and native visibility/layout interpolation for the inline rows; cover fanning and
+  row entry remain transform/opacity motion, and a zero animator scale resolves immediately.
 
 ## Native substitutions
 

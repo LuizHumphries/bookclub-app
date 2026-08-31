@@ -236,6 +236,14 @@
       "iosEvidence": ["ClubBooks.activeReaderCounts", "ClubCompetition"]
     },
     {
+      "id": "club.detail.book-collection-density",
+      "area": "club-detail",
+      "given": ["the Club book collection has zero, one, or multiple books"],
+      "action": "render and interact with the Books section",
+      "expect": ["show a composed add-needed empty card for zero books", "show the existing full book row directly for one book", "show one compact three-cover-at-most deck for two or more books", "raise the lead cover above the side covers", "expand and collapse the unchanged book rows without a request", "keep every row action and vault route available after expansion", "report count and disclosure state to assistive technology", "remove positional motion under Reduce Motion or zero animator scale"],
+      "iosEvidence": ["ClubBookCollectionPresentation", "ClubBooks", "BookclubTests.testClubBookCollectionCompactsOnlyMultiBookShelvesIntoADeck"]
+    },
+    {
       "id": "club.detail.server-action-gating",
       "area": "club-detail",
       "given": ["Club state, viewer membership, and availableActions are loaded"],

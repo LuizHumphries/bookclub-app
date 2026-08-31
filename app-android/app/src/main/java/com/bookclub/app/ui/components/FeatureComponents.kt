@@ -108,6 +108,7 @@ fun BookclubSectionTitle(title: String, modifier: Modifier = Modifier) {
 fun BookclubCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
     containerColor: Color = BookclubThemeValues.colors.surfaceContainerLowest,
     contentPadding: Dp = BookclubSpace.cardPaddingLg,
     contentSpacing: Dp = BookclubSpace.stackSm,
@@ -118,6 +119,7 @@ fun BookclubCard(
     val restingShadow = BookclubShadows.level1()
     val interactionModifier = when {
         onClick != null -> Modifier.bookclubPress(
+            onClickLabel = onClickLabel,
             role = Role.Button,
             shape = shape,
             restingShadow = restingShadow,

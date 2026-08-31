@@ -15,6 +15,7 @@ system accessibility value is read-only in this renderer.
 | `library-all-en-light.png` | Filters, view toggle, typeset covers, book state metadata. |
 | `library-all-pt-large-text.png` | Portuguese wrapping at Accessibility 2 Dynamic Type. |
 | `clubs-populated-en-dark.png` | Club cards and the stacked Enter/Create floating actions in dark mode. |
+| `club-book-vault-en-light.png` | Closed/open multi-book vault card, raised lead cover, and cover-fan geometry. |
 | `home-closed-owner-en-light.png` | Closed Home Club state with lock and owner-only reopen action, even when stale reading data exists. |
 | `home-open-no-book-en-light.png` | Open Home Club state with the text-only no-book message and no cover placeholder. |
 | `personal-book-club-tape-en-light.png` | Connected-book tape, cover, progress, rating, notes, and history. |
@@ -57,7 +58,7 @@ rendering, and icons may differ. Compare these invariant layers:
 5. Empty/loading/error placement.
 6. Accessibility labels, values, target sizes, and Reduce Motion outcome.
 
-Android preview definitions live under `app-android/app/src/screenshotTest/`; their ten reviewed
+Android preview definitions live under `app-android/app/src/screenshotTest/`; their eleven reviewed
 references live under `app-android/app/src/screenshotTestDebug/reference/`. They mirror the full
 iOS set above with the same populated synthetic Library, Clubs, connected personal-book, and
 Account states, plus the two auth states and shared component contracts. CI runs

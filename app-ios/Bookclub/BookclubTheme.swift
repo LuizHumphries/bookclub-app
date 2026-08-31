@@ -337,6 +337,8 @@ extension View {
 enum BookclubMotion {
     static let durationFast: Double = 0.120
     static let durationBase: Double = 0.200
+    static let durationVaultClose: Double = 0.180
+    static let durationVaultOpen: Double = 0.260
     static let durationSlow: Double = 0.360
     static let durationBurst: Double = 0.600
 
@@ -353,11 +355,83 @@ enum BookclubMotion {
         .repeatForever(autoreverses: false)
     /// Press feedback.
     static let press = Animation.timingCurve(0.2, 0, 0, 1, duration: durationFast)
+    /// The Club book deck opens like a compact drawer. The strong ease-out responds on
+    /// the first frame and remains below the 300ms UI-motion budget.
+    static let vaultOpen = Animation.timingCurve(
+        0.32,
+        0.72,
+        0,
+        1,
+        duration: durationVaultOpen
+    )
+    /// Closing is deliberately faster than opening so the system response never feels
+    /// like a second decision.
+    static let vaultClose = Animation.timingCurve(
+        0.32,
+        0.72,
+        0,
+        1,
+        duration: durationVaultClose
+    )
     /// Exits are deliberately faster than entrances — `cubic-bezier(.2,0,0,1)`, 200ms.
     static let exit = Animation.timingCurve(0.2, 0, 0, 1, duration: durationBase)
     /// The finish-celebration spark burst — expressive, but slower, since it is the one
     /// moment on the whole screen that is meant to be watched rather than glanced past.
     static let burst = Animation.timingCurve(0.05, 0.7, 0.1, 1, duration: durationBurst)
+}
+
+/// Geometry for the compact Club book deck. It previews at most three covers, keeps the
+/// first book physically higher than the rest, and fans the side covers a little farther
+/// when the disclosure is open.
+enum BookclubBookDeck {
+    static let maximumVisibleCovers = 3
+    static let maximumStaggeredRows = 3
+
+    static let artworkWidth: CGFloat = 144
+    static let artworkHeight: CGFloat = 104
+    static let collapsedSpread: CGFloat = 32
+    static let expandedSpread: CGFloat = 40
+    static let twoCoverSpread: CGFloat = 18
+    static let featuredLift: CGFloat = 10
+    static let rearDrop: CGFloat = 8
+    static let sideRotation: Double = 6
+    static let expandedSideRotation: Double = 9
+    static let rowEntryOffset: CGFloat = 8
+    static let rowStagger: Double = 0.040
+
+    static func horizontalOffset(index: Int, count: Int, isExpanded: Bool) -> CGFloat {
+        if count == 2 {
+            return index == 0 ? twoCoverSpread : -twoCoverSpread
+        }
+
+        let spread = isExpanded ? expandedSpread : collapsedSpread
+        switch index {
+        case 1: return -spread
+        case 2: return spread
+        default: return 0
+        }
+    }
+
+    static func verticalOffset(index: Int) -> CGFloat {
+        index == 0 ? -featuredLift : rearDrop
+    }
+
+    static func rotation(index: Int, count: Int, isExpanded: Bool) -> Angle {
+        let degrees = isExpanded ? expandedSideRotation : sideRotation
+        if count == 2 {
+            return .degrees(index == 0 ? degrees * 0.5 : -degrees)
+        }
+
+        switch index {
+        case 1: return .degrees(-degrees)
+        case 2: return .degrees(degrees)
+        default: return .zero
+        }
+    }
+
+    static func rowDelay(index: Int) -> Double {
+        Double(min(index, maximumStaggeredRows - 1)) * rowStagger
+    }
 }
 
 extension View {
