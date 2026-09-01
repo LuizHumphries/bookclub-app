@@ -57,12 +57,12 @@ An Android-only visual adaptation is allowed only for a platform-native primitiv
 substitution in `design-system/platforms/android.md`; do not silently change the decision,
 information hierarchy, or action order.
 
-## Known contract boundary
+## Known engagement boundary
 
-The current OpenAPI snapshot has no device-registration or notification-preference operation.
-Android includes the Firebase SDK, protected token storage, notification routing, and a disabled
-registration seam, but must not invent a URL or send a token to an undocumented endpoint. Inngest
-runs only on trusted server infrastructure and sends FCM messages from there. No mobile binary may
-contain an Inngest event key or Firebase service-account credential. The Android 13+ notification
-permission prompt remains inactive until registration/delivery exist and its timing is approved as
-a user-visible product decision.
+The current OpenAPI snapshot versions engagement settings and push-installation registration.
+Those operations are registered by the clients for transport completeness, but this change does
+not activate notification preferences, token upload, or a permission prompt. Android retains its
+protected token storage and notification routing seam in the deferred state until the prompt
+timing and settings experience are implemented as a deliberate product change. Inngest remains
+trusted backend infrastructure only. No mobile binary may contain an Inngest event key or Firebase
+service-account credential.

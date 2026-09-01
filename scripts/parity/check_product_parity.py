@@ -39,7 +39,7 @@ def empty_success(response: dict[str, object]) -> bool:
 
 def contract_operations(spec: dict[str, object]) -> set[tuple[object, ...]]:
     operations: set[tuple[object, ...]] = set()
-    methods = {"get", "post", "patch", "delete"}
+    methods = {"get", "post", "put", "patch", "delete"}
     for path, path_item in spec["paths"].items():
         for method, operation in path_item.items():
             if method not in methods:
@@ -220,12 +220,15 @@ def check_behavior_and_screens() -> None:
 def check_push(spec: dict[str, object]) -> None:
     push = load_json("fixtures/product/push-events.json")
     if push["registration"]["active"] is not False:
-        fail("push registration cannot be active without a transport operation")
+        fail("push registration activation is outside this product change")
     if push["notificationPermission"]["runtimePromptActive"] is not False:
-        fail("notification permission cannot be requested while push registration is inactive")
+        fail("notification permission cannot be requested while client registration is deferred")
     operation_names = {operation[0].lower() for operation in contract_operations(spec)}
-    if any("push" in name or "notification" in name or "device" in name for name in operation_names):
-        fail("OpenAPI now appears to contain push registration; revisit the intentionally blocked seam")
+    expected_registration = {
+        operation.lower() for operation in push["registration"]["availableOperationIds"]
+    }
+    if not expected_registration <= operation_names:
+        fail("versioned push-installation operations are missing from OpenAPI")
     kotlin = (
         ROOT / "app-android/app/src/main/java/com/bookclub/app/core/push/PushPayload.kt"
     ).read_text(encoding="utf-8")

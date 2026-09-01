@@ -238,10 +238,18 @@
     {
       "id": "club.active-reader-one-book",
       "area": "club-detail",
-      "given": ["one member has multiple open historical Club readings"],
+      "given": ["one member has active, pending, and suspended Club readings"],
       "action": "derive active-reader counts and leaderboard",
-      "expect": ["attribute the member only to their most recently started open reading", "make per-book counts sum to the active-reader strip", "derive most-active flame from the same counts"],
+      "expect": ["attribute the member only to their most recently started lifecycle-active reading", "exclude pending and suspended rows", "make per-book counts sum to the active-reader strip", "derive most-active flame from the same counts"],
       "iosEvidence": ["ClubBooks.activeReaderCounts", "ClubCompetition"]
+    },
+    {
+      "id": "club.rules.atomic-shared-reading-create",
+      "area": "club-create",
+      "given": ["the owner chooses Shared Reading and changes any initial rule"],
+      "action": "create the Club",
+      "expect": ["keep Free Choice as the default when no change is made", "send reading mode, duration, late-join, import-counting, and imported-point rules in one createClub body", "create one mutation ID", "make no follow-up updateClub request"],
+      "iosEvidence": ["CreateClubView", "ClubMutationRequest", "LibraryStore.createClub"]
     },
     {
       "id": "club.leaderboard-all-book-filters",
@@ -282,6 +290,22 @@
       "action": "open reading setup",
       "expect": ["offer import existing only for reading/paused personal record", "otherwise offer start new", "do not show an unavailable alternative as disabled", "reload the shelf after success because other records may be paused server-side"],
       "iosEvidence": ["ClubReadingSetupSheet.openRecordID", "ClubDetailView reading-setup callback"]
+    },
+    {
+      "id": "club.shared-reading-random-preview",
+      "area": "club-shared-reading",
+      "given": ["the Club is in Shared Reading mode", "the viewer is an active Owner or Admin", "zero, one, or many unused available ClubBooks may exist"],
+      "action": "open setup and choose the randomizer",
+      "expect": ["exclude every ClubBook already retained by a round", "show explicit no-candidate guidance for zero", "preview the sole candidate without auto-confirming for one", "preview and reroll locally for many", "make no request until explicit confirmation", "create the selected round through createSharedReadingRound with start time and duration"],
+      "iosEvidence": ["SharedReadingView.eligibleBooks", "SharedReadingSetupSheet"]
+    },
+    {
+      "id": "club.shared-reading-member-selection",
+      "area": "club-shared-reading",
+      "given": ["the active round contains the viewer's pending or suspended ClubReading"],
+      "action": "join the round or inspect a suspended reading",
+      "expect": ["never show another member's action controls", "offer start fresh and matching eligible Reading/Paused/Completed imports for pending", "after the deadline offer only an eligible Completed import", "show suspended guidance without an invalid Shared Reading activation action", "offer Resume through activateClubReading only after the Club returns to Free Choice", "exclude both lifecycle states from Home, counts, most-active, and leaderboard until active"],
+      "iosEvidence": ["SharedReadingView", "APIClubReading.isLifecycleActive", "latestOpenClubReadingsByMembership"]
     },
     {
       "id": "club.withdraw-preserves-personal-reading",
@@ -404,12 +428,12 @@
       "iosEvidence": ["APIClient", "AppLinkCoordinator", "AuthTokenStore"]
     },
     {
-      "id": "push.token-protected-and-unregistered-without-contract",
+      "id": "push.token-protected-and-deferred-after-contract",
       "area": "push",
-      "given": ["Firebase returns or rotates an FCM registration token", "OpenAPI still has no registration operation"],
+      "given": ["Firebase returns or rotates an FCM registration token", "OpenAPI includes versioned push-installation operations", "client notification activation is outside the current product change"],
       "action": "handle the token",
-      "expect": ["store it with platform-protected credentials", "never log it", "mark synchronization pending", "make no undocumented HTTP request", "retry registration only after a versioned operation exists"],
-      "iosEvidence": ["docs/product/README.md known contract boundary"],
+      "expect": ["store it with platform-protected credentials", "never log it", "mark synchronization pending", "make no registration request yet", "keep synchronization deferred until permission timing and engagement settings are implemented"],
+      "iosEvidence": ["docs/product/README.md known engagement boundary"],
       "androidEvidence": ["SecureCredentialStore", "PushTokenSynchronizer"]
     },
     {

@@ -183,6 +183,11 @@ class ProductRepository(private val client: ApiClient) {
         name: String,
         description: String?,
         image: String?,
+        readingMode: String = "free_choice",
+        sharedReadingDurationDays: Int = 30,
+        lateJoinPolicy: String = "wait_for_next",
+        importCountingPolicy: String = "after_import",
+        importedReadingPointPolicy: String = "not_eligible",
         mutationId: String = mutationId(),
     ): Club = client.executeDecoded(
         OperationId.CREATE_CLUB,
@@ -191,6 +196,11 @@ class ProductRepository(private val client: ApiClient) {
             put("description", description?.let(::JsonPrimitive) ?: JsonNull)
             put("image", image?.let(::JsonPrimitive) ?: JsonNull)
             put("clientMutationId", mutationId)
+            put("readingMode", readingMode)
+            put("sharedReadingDurationDays", sharedReadingDurationDays)
+            put("lateJoinPolicy", lateJoinPolicy)
+            put("importCountingPolicy", importCountingPolicy)
+            put("importedReadingPointPolicy", importedReadingPointPolicy)
         }.toString(),
     )
 
@@ -203,6 +213,9 @@ class ProductRepository(private val client: ApiClient) {
         includeImage: Boolean = false,
         importCountingPolicy: String? = null,
         importedReadingPointPolicy: String? = null,
+        readingMode: String? = null,
+        sharedReadingDurationDays: Int? = null,
+        lateJoinPolicy: String? = null,
         mutationId: String = mutationId(),
     ): Club = client.executeDecoded(
         OperationId.UPDATE_CLUB,
@@ -213,6 +226,9 @@ class ProductRepository(private val client: ApiClient) {
             if (includeImage) put("image", image?.let(::JsonPrimitive) ?: JsonNull)
             importCountingPolicy?.let { put("importCountingPolicy", it) }
             importedReadingPointPolicy?.let { put("importedReadingPointPolicy", it) }
+            readingMode?.let { put("readingMode", it) }
+            sharedReadingDurationDays?.let { put("sharedReadingDurationDays", it) }
+            lateJoinPolicy?.let { put("lateJoinPolicy", it) }
             put("clientMutationId", mutationId)
         }.toString(),
     )
@@ -332,6 +348,116 @@ class ProductRepository(private val client: ApiClient) {
             put("clientMutationId", mutationId)
         }.toString(),
     )
+
+    suspend fun selectPendingClubReading(
+        clubId: String,
+        readingId: String,
+        selection: String,
+        readingRecordId: String? = null,
+        mutationId: String = mutationId(),
+    ): ClubReading = client.executeDecoded(
+        OperationId.SELECT_PENDING_CLUB_READING,
+        pathParameters = mapOf("clubId" to clubId, "readingId" to readingId),
+        jsonBody = buildJsonObject {
+            put("selection", selection)
+            readingRecordId?.let { put("readingRecordId", it) }
+            put("clientMutationId", mutationId)
+        }.toString(),
+    )
+
+    suspend fun activateClubReading(
+        clubId: String,
+        readingId: String,
+        mutationId: String = mutationId(),
+    ): ClubReading = client.executeDecoded(
+        OperationId.ACTIVATE_CLUB_READING,
+        pathParameters = mapOf("clubId" to clubId, "readingId" to readingId),
+        jsonBody = mutationBody(mutationId),
+    )
+
+    suspend fun listSharedReadingRounds(clubId: String): List<SharedReadingRound> =
+        client.executeDecoded<SharedReadingRoundsResponse>(
+            OperationId.LIST_SHARED_READING_ROUNDS,
+            pathParameters = mapOf("clubId" to clubId),
+        ).rounds
+
+    suspend fun createSharedReadingRound(
+        clubId: String,
+        clubBookId: String,
+        startsAt: String? = null,
+        durationDays: Int? = null,
+        mutationId: String = mutationId(),
+    ): SharedReadingRound = client.executeDecoded(
+        OperationId.CREATE_SHARED_READING_ROUND,
+        pathParameters = mapOf("clubId" to clubId),
+        jsonBody = buildJsonObject {
+            put("clubBookId", clubBookId)
+            startsAt?.let { put("startsAt", it) }
+            durationDays?.let { put("durationDays", it) }
+            put("clientMutationId", mutationId)
+        }.toString(),
+    )
+
+    suspend fun getSharedReadingRound(clubId: String, roundId: String): SharedReadingRound =
+        client.executeDecoded(
+            OperationId.GET_SHARED_READING_ROUND,
+            pathParameters = mapOf("clubId" to clubId, "roundId" to roundId),
+        )
+
+    suspend fun patchSharedReadingRound(
+        clubId: String,
+        roundId: String,
+        clubBookId: String? = null,
+        startsAt: String? = null,
+        durationDays: Int? = null,
+        mutationId: String = mutationId(),
+    ): SharedReadingRound = client.executeDecoded(
+        OperationId.PATCH_SHARED_READING_ROUND,
+        pathParameters = mapOf("clubId" to clubId, "roundId" to roundId),
+        jsonBody = buildJsonObject {
+            clubBookId?.let { put("clubBookId", it) }
+            startsAt?.let { put("startsAt", it) }
+            durationDays?.let { put("durationDays", it) }
+            put("clientMutationId", mutationId)
+        }.toString(),
+    )
+
+    suspend fun mutateSharedReadingRound(
+        clubId: String,
+        roundId: String,
+        operation: OperationId,
+        mutationId: String = mutationId(),
+    ): SharedReadingRound = client.executeDecoded(
+        operation,
+        pathParameters = mapOf("clubId" to clubId, "roundId" to roundId),
+        jsonBody = mutationBody(mutationId),
+    )
+
+    suspend fun cancelSharedReadingRound(clubId: String, roundId: String, mutationId: String = mutationId()) =
+        client.executeEmpty(
+            OperationId.CANCEL_SHARED_READING_ROUND,
+            pathParameters = mapOf("clubId" to clubId, "roundId" to roundId),
+            jsonBody = mutationBody(mutationId),
+        )
+
+    suspend fun startSharedReadingRound(clubId: String, roundId: String, mutationId: String = mutationId()) =
+        mutateSharedReadingRound(clubId, roundId, OperationId.START_SHARED_READING_ROUND, mutationId)
+
+    suspend fun finalizeSharedReadingRound(clubId: String, roundId: String, mutationId: String = mutationId()) =
+        mutateSharedReadingRound(clubId, roundId, OperationId.FINALIZE_SHARED_READING_ROUND, mutationId)
+
+    suspend fun reopenSharedReadingRound(clubId: String, roundId: String, mutationId: String = mutationId()) =
+        mutateSharedReadingRound(clubId, roundId, OperationId.REOPEN_SHARED_READING_ROUND, mutationId)
+
+    suspend fun extendSharedReadingRound(clubId: String, roundId: String, days: Int, mutationId: String = mutationId()) =
+        mutateSharedReadingRoundWithDays(clubId, roundId, OperationId.EXTEND_SHARED_READING_ROUND, days, mutationId)
+
+    private suspend fun mutateSharedReadingRoundWithDays(clubId: String, roundId: String, operation: OperationId, days: Int, mutationId: String) =
+        client.executeDecoded<SharedReadingRound>(
+            operation,
+            pathParameters = mapOf("clubId" to clubId, "roundId" to roundId),
+            jsonBody = buildJsonObject { put("days", days); put("clientMutationId", mutationId) }.toString(),
+        )
 
     suspend fun withdrawClubReading(
         clubId: String,

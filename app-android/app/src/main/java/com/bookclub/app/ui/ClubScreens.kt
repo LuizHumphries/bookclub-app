@@ -348,6 +348,36 @@ fun CreateClubScreen(state: BookclubUiState, copy: ProductCopy, actions: Bookclu
             if (advanced) {
                 HorizontalDivider(color = BookclubThemeValues.colors.outlineVariant)
                 ClubPolicyPicker(
+                    copy.text("sharedReadingModeLabel", language),
+                    listOf(
+                        "free_choice" to copy.text("sharedReadingModeFree", language),
+                        "shared_reading" to copy.text("sharedReadingModeShared", language),
+                    ),
+                    clubs.createReadingMode,
+                ) { actions.setCreateClubReadingRules(it, clubs.createSharedReadingDurationDays, clubs.createLateJoinPolicy) }
+                if (clubs.createReadingMode == "shared_reading") {
+                    SharedReadingDurationControl(
+                        value = clubs.createSharedReadingDurationDays,
+                        copy = copy,
+                        language = language,
+                        onValueChange = {
+                            actions.setCreateClubReadingRules(
+                                clubs.createReadingMode,
+                                it,
+                                clubs.createLateJoinPolicy,
+                            )
+                        },
+                    )
+                    ClubPolicyPicker(
+                        copy.text("sharedReadingLateJoinLabel", language),
+                        listOf(
+                            "wait_for_next" to copy.text("sharedReadingLateJoinNext", language),
+                            "join_current" to copy.text("sharedReadingLateJoinCurrent", language),
+                        ),
+                        clubs.createLateJoinPolicy,
+                    ) { actions.setCreateClubReadingRules(clubs.createReadingMode, clubs.createSharedReadingDurationDays, it) }
+                }
+                ClubPolicyPicker(
                     copy.text("clubRuleImportLabel", language),
                     listOf(
                         "forbidden" to copy.text("clubRuleImportForbidden", language),
@@ -576,7 +606,22 @@ fun ClubDetailScreen(
 
                 Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
                     BookclubSectionTitle(copy.text("clubBooksTitle", language))
-                    ClubBooksSection(snapshot, state.product.library.entries, capabilities, copy, language, actions)
+                    ClubBooksSection(
+                        snapshot = snapshot,
+                        library = state.product.library.entries,
+                        capabilities = capabilities,
+                        isMutating = clubsState.isMutating,
+                        copy = copy,
+                        language = language,
+                        actions = actions,
+                    )
+                }
+
+                if (snapshot.club.readingMode == "shared_reading") {
+                    Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                        BookclubSectionTitle(copy.text("sharedReadingTitle", language))
+                        SharedReadingSummaryCard(snapshot, copy, language, actions)
+                    }
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
@@ -633,6 +678,26 @@ fun ClubDetailScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SharedReadingSummaryCard(
+    snapshot: ClubSnapshot,
+    copy: ProductCopy,
+    language: ProductLanguage,
+    actions: BookclubActions,
+) {
+    if (snapshot.club.readingMode != "shared_reading") return
+    BookclubCard(
+        contentPadding = BookclubSpace.cardPadding,
+        onClick = { actions.openDetail(AppRoute.SharedReading(snapshot.club.id)) },
+    ) {
+        Text(
+            copy.text("sharedReadingOpenCard", language),
+            style = BookclubThemeValues.type.bodyMedium,
+            color = BookclubThemeValues.colors.primary,
+        )
     }
 }
 
@@ -814,7 +879,7 @@ internal enum class ClubBookParticipationStatus {
     UnknownOutcome,
 }
 
-internal enum class ClubBookParticipationAction { Start }
+internal enum class ClubBookParticipationAction { Start, Resume }
 
 internal data class ClubBookParticipationPresentation(
     val status: ClubBookParticipationStatus,
@@ -859,10 +924,20 @@ internal fun clubBookParticipationPresentation(
         )
     }
     val status = when (latestReading.outcome) {
-        null -> if (personalStatus == ReadingStatus.Paused) {
-            ClubBookParticipationStatus.Paused
-        } else {
-            ClubBookParticipationStatus.Reading
+        null -> when (latestReading.lifecycle) {
+            "suspended" -> return ClubBookParticipationPresentation(
+                ClubBookParticipationStatus.Paused,
+                ClubBookParticipationAction.Resume,
+            )
+            "pending" -> return ClubBookParticipationPresentation(
+                ClubBookParticipationStatus.NotStarted,
+                null,
+            )
+            else -> if (personalStatus == ReadingStatus.Paused) {
+                ClubBookParticipationStatus.Paused
+            } else {
+                ClubBookParticipationStatus.Reading
+            }
         }
         "read" -> ClubBookParticipationStatus.Read
         "abandoned" -> ClubBookParticipationStatus.Abandoned
@@ -877,6 +952,7 @@ private fun ClubBooksSection(
     snapshot: ClubSnapshot,
     library: List<LibraryEntry>,
     capabilities: ClubCapabilities,
+    isMutating: Boolean,
     copy: ProductCopy,
     language: ProductLanguage,
     actions: BookclubActions,
@@ -908,6 +984,7 @@ private fun ClubBooksSection(
             book = orderedBooks.first(),
             library = library,
             capabilities = capabilities,
+            isMutating = isMutating,
             counts = counts,
             leaderId = leaderId,
             copy = copy,
@@ -1053,6 +1130,7 @@ internal fun ClubBookRowCard(
     book: ClubBook,
     library: List<LibraryEntry>,
     capabilities: ClubCapabilities,
+    isMutating: Boolean,
     counts: Map<String, Int>,
     leaderId: String?,
     copy: ProductCopy,
@@ -1144,14 +1222,30 @@ internal fun ClubBookRowCard(
                 BookclubFlameMark(copy.text("clubMostReaders", language))
             }
         }
-        if (capabilities.canStartReading && participation.action == ClubBookParticipationAction.Start) {
-            BookclubButton(
-                copy.text("clubStartReading", language),
-                onClick = { actions.showSheet(ProductSheet.ClubReadingSetup(snapshot.club.id, book.id)) },
-                variant = BookclubButtonVariant.Ghost,
-                size = BookclubButtonSize.Small,
-                fullWidth = false,
-            )
+        if (
+            capabilities.canStartReading &&
+            snapshot.club.readingMode == "free_choice" &&
+            !isMutating
+        ) {
+            when (participation.action) {
+                ClubBookParticipationAction.Start -> BookclubButton(
+                    copy.text("clubStartReading", language),
+                    onClick = { actions.showSheet(ProductSheet.ClubReadingSetup(snapshot.club.id, book.id)) },
+                    variant = BookclubButtonVariant.Ghost,
+                    size = BookclubButtonSize.Small,
+                    fullWidth = false,
+                )
+                ClubBookParticipationAction.Resume -> if (latest != null) {
+                    BookclubButton(
+                        copy.text("clubResumeReading", language),
+                        onClick = { actions.activateClubReading(snapshot.club.id, latest.id) },
+                        variant = BookclubButtonVariant.Ghost,
+                        size = BookclubButtonSize.Small,
+                        fullWidth = false,
+                    )
+                }
+                null -> Unit
+            }
         }
     }
 }

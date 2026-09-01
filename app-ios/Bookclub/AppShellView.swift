@@ -17,6 +17,7 @@ enum AppRoute: Hashable {
     /// club book id alone cannot address it.
     case clubBook(club: String, book: String)
     case clubInvitations(String)
+    case sharedReading(String)
 }
 
 /// Owns the tab/path transition rules used by the authenticated shell. Keeping this
@@ -65,6 +66,8 @@ struct AppShellNavigationState: Equatable {
             case let .club(clubID), let .clubInvitations(clubID):
                 return clubID == id
             case let .clubBook(clubID, _):
+                return clubID == id
+            case let .sharedReading(clubID):
                 return clubID == id
             case .book, .createClub:
                 return false
@@ -247,6 +250,15 @@ struct AppShellView: View {
                         }
                     )
                         .bookclubTabBarInset(tabBarHeight)
+                case let .sharedReading(id):
+                    SharedReadingView(
+                        clubID: id,
+                        club: clubService.snapshot(for: id)?.club,
+                        books: clubService.snapshot(for: id)?.books ?? [],
+                        store: store,
+                        service: clubService
+                    )
+                    .bookclubTabBarInset(tabBarHeight)
                 }
             }
         }

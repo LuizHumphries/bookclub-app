@@ -16,7 +16,7 @@ the implementation status; it cannot redefine an iOS decision.
 | Product copy | generated `fixtures/product/copy-catalog.json`, loaded by `ProductCopy.kt` |
 | Theme values | `app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt` |
 | Shared Compose primitives | `app-android/app/src/main/java/com/bookclub/app/ui/components/` |
-| Current app surfaces | `app-android/app/src/main/java/com/bookclub/app/ui/BookclubApp.kt` |
+| Current app surfaces | `app-android/app/src/main/java/com/bookclub/app/ui/BookclubApp.kt`, `SharedReadingScreen.kt` |
 | HTTP registry/client | `app-android/app/src/main/java/com/bookclub/app/core/network/` |
 | Protected credentials | `app-android/app/src/main/java/com/bookclub/app/core/security/` |
 | Firebase receive/token boundary | `app-android/app/src/main/java/com/bookclub/app/core/push/` |
@@ -94,16 +94,17 @@ title and body. Foreground notifications route through namespaced intent extras;
 after background delivery revalidates the original raw FCM data envelope while ignoring only
 Firebase-reserved metadata. It never treats an arbitrary URL from notification data as navigation.
 
-The OpenAPI snapshot has no register/unregister-device operation. `PushTokenSynchronizer` therefore
-marks tokens pending but cannot transmit them. This is an intentional block, not an endpoint TODO
-whose URL may be guessed. Inngest runs on trusted backend infrastructure only; a durable function
-may react to a domain event and call FCM HTTP v1 with server credentials. The Android binary has no
-Inngest SDK/event key or Firebase service-account material.
+The OpenAPI snapshot now versions `upsertPushInstallation` and `deletePushInstallation`, and the
+Android transport registry mirrors them. `PushTokenSynchronizer` still marks tokens pending and
+returns a product-activation-deferred result: this change does not upload a token or activate the
+engagement-settings experience. Inngest runs on trusted backend infrastructure only; a durable
+function may react to a domain event and call FCM HTTP v1 with server credentials. The Android
+binary has no Inngest SDK/event key or Firebase service-account material.
 
 `POST_NOTIFICATIONS` is declared, but the Android 13+ runtime prompt is intentionally inactive
-while device registration and server delivery are unavailable. Its user-visible timing must be
-reviewed as an iOS-led product decision when those transport operations land; the app must not ask
-for a permission that cannot yet produce notifications.
+while client registration remains deliberately deferred. Its user-visible timing must be reviewed
+as an iOS-led product decision alongside the engagement-settings surface; registering an operation
+ID alone must never trigger the prompt.
 
 ## Verification
 

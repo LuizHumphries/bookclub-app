@@ -88,6 +88,36 @@ class ClubBookParticipationPresentationTest {
     }
 
     @Test
+    fun suspendedReadingsDoNotAppearAsCurrentActivity() {
+        val active = reading(id = "active", memberId = "member-1")
+        val suspended = reading(
+            id = "suspended",
+            memberId = "member-2",
+            lifecycle = "suspended",
+        )
+
+        val projection = latestOpenReadings(listOf(active, suspended))
+
+        assertEquals(setOf("member-1"), projection.keys)
+        assertEquals(active, projection["member-1"])
+    }
+
+    @Test
+    fun suspendedFreeChoiceReadingIsPausedAndResumable() {
+        val suspended = reading(id = "suspended", lifecycle = "suspended")
+
+        val presentation = clubBookParticipationPresentation(
+            bookState = "available",
+            activeReading = null,
+            latestReading = suspended,
+            personalStatus = ReadingStatus.Paused,
+        )
+
+        assertEquals(ClubBookParticipationStatus.Paused, presentation.status)
+        assertEquals(ClubBookParticipationAction.Resume, presentation.action)
+    }
+
+    @Test
     fun leaderboardOffersEveryClubBookAsFilter() {
         val books = listOf(clubBook("book-1"), clubBook("book-2"))
         val memberships = listOf(
@@ -146,12 +176,14 @@ class ClubBookParticipationPresentationTest {
         memberId: String = "member-1",
         bookId: String = "book-1",
         outcome: String? = null,
+        lifecycle: String = "active",
         startedAt: String = "2026-08-24T00:00:00Z",
         trackedPages: Int? = 24,
     ) = ClubReading(
         id = id,
         clubMembershipId = memberId,
         clubBookId = bookId,
+        lifecycle = lifecycle,
         outcome = outcome,
         startedAt = startedAt,
         trackedPages = trackedPages,

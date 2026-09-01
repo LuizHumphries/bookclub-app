@@ -45,6 +45,7 @@
 		A10000000000000000000046 /* ClubReadingWithdrawal.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000046 /* ClubReadingWithdrawal.swift */; };
 		A10000000000000000000047 /* ClubBookManagement.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000047 /* ClubBookManagement.swift */; };
 		A10000000000000000000048 /* ParityGoldenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000048 /* ParityGoldenTests.swift */; };
+		A10000000000000000000049 /* SharedReadingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000049 /* SharedReadingView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -103,6 +104,7 @@
 		A20000000000000000000046 /* ClubReadingWithdrawal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubReadingWithdrawal.swift; sourceTree = "<group>"; };
 		A20000000000000000000047 /* ClubBookManagement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubBookManagement.swift; sourceTree = "<group>"; };
 		A20000000000000000000048 /* ParityGoldenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParityGoldenTests.swift; sourceTree = "<group>"; };
+		A20000000000000000000049 /* SharedReadingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedReadingView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -172,6 +174,7 @@
 				A20000000000000000000045 /* ClubLeaveFlow.swift */,
 				A20000000000000000000046 /* ClubReadingWithdrawal.swift */,
 				A20000000000000000000047 /* ClubBookManagement.swift */,
+				A20000000000000000000049 /* SharedReadingView.swift */,
 				A20000000000000000000037 /* ClubVaultView.swift */,
 				A20000000000000000000033 /* LibraryView.swift */,
 				A20000000000000000000032 /* LibraryModels.swift */,
@@ -349,6 +352,7 @@
 				A10000000000000000000045 /* ClubLeaveFlow.swift in Sources */,
 				A10000000000000000000046 /* ClubReadingWithdrawal.swift in Sources */,
 				A10000000000000000000047 /* ClubBookManagement.swift in Sources */,
+				A10000000000000000000049 /* SharedReadingView.swift in Sources */,
 				A10000000000000000000037 /* ClubVaultView.swift in Sources */,
 				A10000000000000000000033 /* LibraryView.swift in Sources */,
 				A10000000000000000000032 /* LibraryModels.swift in Sources */,
