@@ -144,15 +144,17 @@ enum ClubReadingOutcome: Hashable, Sendable, Codable, CaseIterable {
     case read
     case abandoned
     case withdrawn
+    case notRead
     case unknown(String)
 
-    static var allCases: [ClubReadingOutcome] { [.read, .abandoned, .withdrawn] }
+    static var allCases: [ClubReadingOutcome] { [.read, .abandoned, .withdrawn, .notRead] }
 
     init(rawValue: String) {
         switch rawValue {
         case "read": self = .read
         case "abandoned": self = .abandoned
         case "withdrawn": self = .withdrawn
+        case "not_read": self = .notRead
         default: self = .unknown(rawValue)
         }
     }
@@ -162,6 +164,7 @@ enum ClubReadingOutcome: Hashable, Sendable, Codable, CaseIterable {
         case .read: "read"
         case .abandoned: "abandoned"
         case .withdrawn: "withdrawn"
+        case .notRead: "not_read"
         case let .unknown(raw): raw
         }
     }
@@ -264,6 +267,7 @@ extension APIClubInvitation {
 }
 
 extension APIClubReading {
+    var isLifecycleActive: Bool { lifecycle == nil || lifecycle == "active" }
     var typedOutcome: ClubReadingOutcome? {
         outcome.map(ClubReadingOutcome.init(rawValue:))
     }
@@ -774,6 +778,323 @@ final class ClubContractService {
             path: path,
             body: ContractMutationRequest(clientMutationId: clientMutationId),
             response: APIClubBook.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
+    }
+}
+
+// MARK: - Shared reading rounds
+
+enum ClubReadingMode: String, Codable, CaseIterable, Identifiable, Sendable {
+    case freeChoice = "free_choice"
+    case sharedReading = "shared_reading"
+    var id: String { rawValue }
+}
+
+enum SharedReadingRoundState: Hashable, Sendable, Codable {
+    case scheduled
+    case active
+    case finalized
+    case unknown(String)
+
+    init(rawValue: String) {
+        switch rawValue {
+        case "scheduled": self = .scheduled
+        case "active": self = .active
+        case "finalized": self = .finalized
+        default: self = .unknown(rawValue)
+        }
+    }
+
+    var rawValue: String {
+        switch self {
+        case .scheduled: "scheduled"
+        case .active: "active"
+        case .finalized: "finalized"
+        case let .unknown(raw): raw
+        }
+    }
+
+    init(from decoder: Decoder) throws {
+        self.init(rawValue: try decoder.singleValueContainer().decode(String.self))
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+}
+
+struct APISharedReadingRound: Decodable, Hashable, Sendable, Identifiable {
+    let id: String
+    let clubId: String
+    let clubBookId: String
+    let state: SharedReadingRoundState
+    let startsAt: String
+    let deadlineAt: String
+    let durationDays: Int
+    let lateJoinPolicySnapshot: String?
+    let importCountingPolicySnapshot: String?
+    let importedReadingPointPolicySnapshot: String?
+    let startedAt: String?
+    let finalizedAt: String?
+    let readings: [APIClubReading]
+}
+
+struct APISharedReadingRoundsResponse: Decodable, Sendable { let rounds: [APISharedReadingRound] }
+
+private struct SharedReadingRoundRequest: Encodable {
+    let clubBookId: String
+    let startsAt: String?
+    let durationDays: Int?
+    let clientMutationId: String
+}
+private struct SharedReadingRoundPatchRequest: Encodable {
+    let clubBookId: String?
+    let startsAt: String?
+    let durationDays: Int?
+    let clientMutationId: String
+}
+private struct SharedReadingExtendRequest: Encodable {
+    let days: Int
+    let clientMutationId: String
+}
+
+private enum SharedReadingRoundAction: String {
+    case start
+    case finalize
+    case reopen
+}
+
+private struct PendingClubReadingSelectionRequest: Encodable {
+    let selection: String
+    let readingRecordId: String?
+    let clientMutationId: String
+    private enum CodingKeys: String, CodingKey { case selection, readingRecordId, clientMutationId }
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(selection, forKey: .selection)
+        try c.encodeIfPresent(readingRecordId, forKey: .readingRecordId)
+        try c.encode(clientMutationId, forKey: .clientMutationId)
+    }
+}
+
+extension ClubContractService {
+    func listSharedReadingRounds(clubID: String) async throws -> [APISharedReadingRound] {
+        let safeClubID = try Self.pathComponent(clubID)
+        let response = try await client.get(
+            path: "v1/clubs/\(safeClubID)/shared-reading-rounds",
+            response: APISharedReadingRoundsResponse.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value.rounds
+    }
+
+    func createSharedReadingRound(
+        clubID: String,
+        clubBookID: String,
+        startsAt: String? = nil,
+        durationDays: Int? = nil,
+        clientMutationID: String
+    ) async throws -> APISharedReadingRound {
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeBookID = try Self.pathComponent(clubBookID)
+        let response = try await client.post(
+            path: "v1/clubs/\(safeClubID)/shared-reading-rounds",
+            body: SharedReadingRoundRequest(
+                clubBookId: safeBookID,
+                startsAt: startsAt,
+                durationDays: durationDays,
+                clientMutationId: clientMutationID
+            ),
+            response: APISharedReadingRound.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 201 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
+    }
+
+    func patchSharedReadingRound(
+        clubID: String,
+        roundID: String,
+        clubBookID: String? = nil,
+        startsAt: String? = nil,
+        durationDays: Int? = nil,
+        clientMutationID: String
+    ) async throws -> APISharedReadingRound {
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeRoundID = try Self.pathComponent(roundID)
+        let safeBookID = try clubBookID.map(Self.pathComponent)
+        let response = try await client.patch(
+            path: "v1/clubs/\(safeClubID)/shared-reading-rounds/\(safeRoundID)",
+            body: SharedReadingRoundPatchRequest(
+                clubBookId: safeBookID,
+                startsAt: startsAt,
+                durationDays: durationDays,
+                clientMutationId: clientMutationID
+            ),
+            response: APISharedReadingRound.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
+    }
+
+    private func mutateSharedReadingRound(
+        clubID: String,
+        roundID: String,
+        action: SharedReadingRoundAction,
+        clientMutationID: String
+    ) async throws -> APISharedReadingRound {
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeRoundID = try Self.pathComponent(roundID)
+        let response = try await client.post(
+            path: "v1/clubs/\(safeClubID)/shared-reading-rounds/\(safeRoundID)/\(action.rawValue)",
+            body: ContractMutationRequest(clientMutationId: clientMutationID),
+            response: APISharedReadingRound.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
+    }
+
+    func startSharedReadingRound(
+        clubID: String,
+        roundID: String,
+        clientMutationID: String
+    ) async throws -> APISharedReadingRound {
+        try await mutateSharedReadingRound(
+            clubID: clubID,
+            roundID: roundID,
+            action: .start,
+            clientMutationID: clientMutationID
+        )
+    }
+
+    func cancelSharedReadingRound(
+        clubID: String,
+        roundID: String,
+        clientMutationID: String
+    ) async throws {
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeRoundID = try Self.pathComponent(roundID)
+        let response = try await client.postResponse(
+            path: "v1/clubs/\(safeClubID)/shared-reading-rounds/\(safeRoundID)/cancel",
+            body: ContractMutationRequest(clientMutationId: clientMutationID),
+            authenticated: true
+        )
+        guard response.response.statusCode == 204, response.data.isEmpty else {
+            throw APIClientError.invalidResponse
+        }
+    }
+
+    func finalizeSharedReadingRound(
+        clubID: String,
+        roundID: String,
+        clientMutationID: String
+    ) async throws -> APISharedReadingRound {
+        try await mutateSharedReadingRound(
+            clubID: clubID,
+            roundID: roundID,
+            action: .finalize,
+            clientMutationID: clientMutationID
+        )
+    }
+
+    func reopenSharedReadingRound(
+        clubID: String,
+        roundID: String,
+        clientMutationID: String
+    ) async throws -> APISharedReadingRound {
+        try await mutateSharedReadingRound(
+            clubID: clubID,
+            roundID: roundID,
+            action: .reopen,
+            clientMutationID: clientMutationID
+        )
+    }
+
+    func extendSharedReadingRound(
+        clubID: String,
+        roundID: String,
+        days: Int,
+        clientMutationID: String
+    ) async throws -> APISharedReadingRound {
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeRoundID = try Self.pathComponent(roundID)
+        let response = try await client.post(
+            path: "v1/clubs/\(safeClubID)/shared-reading-rounds/\(safeRoundID)/extend",
+            body: SharedReadingExtendRequest(
+                days: days,
+                clientMutationId: clientMutationID
+            ),
+            response: APISharedReadingRound.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
+    }
+
+    func selectPendingClubReading(
+        clubID: String,
+        readingID: String,
+        selection: ClubReadingSelection,
+        readingRecordID: String? = nil,
+        clientMutationID: String
+    ) async throws -> APIClubReading {
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeReadingID = try Self.pathComponent(readingID)
+        let safeRecordID = try readingRecordID.map(Self.pathComponent)
+        switch selection {
+        case .startNew where safeRecordID == nil:
+            break
+        case .importExisting where safeRecordID != nil:
+            break
+        default:
+            throw APIClientError.invalidResponse
+        }
+        let response = try await client.post(
+            path: "v1/clubs/\(safeClubID)/readings/\(safeReadingID)/select",
+            body: PendingClubReadingSelectionRequest(
+                selection: selection.rawValue,
+                readingRecordId: safeRecordID,
+                clientMutationId: clientMutationID
+            ),
+            response: APIClubReading.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
+    }
+
+    func activateClubReading(
+        clubID: String,
+        readingID: String,
+        clientMutationID: String
+    ) async throws -> APIClubReading {
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeReadingID = try Self.pathComponent(readingID)
+        let response = try await client.post(
+            path: "v1/clubs/\(safeClubID)/readings/\(safeReadingID)/activate",
+            body: ContractMutationRequest(clientMutationId: clientMutationID),
+            response: APIClubReading.self,
             authenticated: true
         )
         guard response.response.statusCode == 200 else {

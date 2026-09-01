@@ -172,6 +172,7 @@ class SessionViewModel(
             }
             val selectedTab = when (route) {
                 is AppRoute.Club,
+                is AppRoute.SharedReading,
                 is AppRoute.ClubBook,
                 is AppRoute.ClubInvitations,
                 is AppRoute.ClubOwnershipTransfer,
@@ -198,6 +199,10 @@ class SessionViewModel(
         }
         when (route) {
             is AppRoute.Club -> loadClub(route.clubId)
+            is AppRoute.SharedReading -> {
+                loadClub(route.clubId)
+                loadSharedReadingRounds(route.clubId)
+            }
             is AppRoute.ClubBook -> {
                 loadClub(route.clubId)
                 loadSharedClubBook(route.clubId, route.clubBookId)
@@ -1123,6 +1128,190 @@ class SessionViewModel(
         }
     }
 
+    fun loadSharedReadingRounds(clubId: String) {
+        val clubs = mutableState.value.product.clubs
+        if (clubId in clubs.departedClubIds || clubId in clubs.sharedReadingLoadingClubIds) return
+        updateClubsState {
+            it.copy(
+                sharedReadingLoadingClubIds = it.sharedReadingLoadingClubIds + clubId,
+                sharedReadingErrors = it.sharedReadingErrors - clubId,
+            )
+        }
+        viewModelScope.launch {
+            runCatching { productRepository.listSharedReadingRounds(clubId) }
+                .onSuccess { rounds ->
+                    updateClubsState { state ->
+                        if (clubId in state.departedClubIds) state else state.copy(
+                            sharedReadingRounds = state.sharedReadingRounds + (clubId to rounds),
+                            sharedReadingLoadingClubIds = state.sharedReadingLoadingClubIds - clubId,
+                        )
+                    }
+                }
+                .onFailure {
+                    updateClubsState { state ->
+                        if (clubId in state.departedClubIds) state else state.copy(
+                            sharedReadingLoadingClubIds = state.sharedReadingLoadingClubIds - clubId,
+                            sharedReadingErrors = state.sharedReadingErrors +
+                                (clubId to copy.text("sharedReadingLoadFailed", mutableState.value.language)),
+                        )
+                    }
+                }
+        }
+    }
+
+    fun createSharedReadingRound(clubId: String, clubBookId: String, startsAt: String?, durationDays: Int?) {
+        updateClubsState {
+            it.copy(isMutating = true, sharedReadingErrors = it.sharedReadingErrors - clubId)
+        }
+        viewModelScope.launch {
+            runCatching { productRepository.createSharedReadingRound(clubId, clubBookId, startsAt, durationDays) }
+                .onSuccess { round ->
+                    updateClubsState {
+                        it.copy(
+                            isMutating = false,
+                            sharedReadingRounds = it.sharedReadingRounds +
+                                (clubId to listOf(round) + it.sharedReadingRounds[clubId]
+                                    .orEmpty().filterNot { old -> old.id == round.id }),
+                        )
+                    }
+                    loadProduct(force = true)
+                }
+                .onFailure {
+                    updateClubsState {
+                        it.copy(
+                            isMutating = false,
+                            sharedReadingErrors = it.sharedReadingErrors +
+                                (clubId to copy.text("sharedReadingSelectFailed", mutableState.value.language)),
+                        )
+                    }
+                }
+        }
+    }
+
+    fun patchSharedReadingRound(clubId: String, roundId: String, startsAt: String, durationDays: Int) {
+        updateClubsState {
+            it.copy(isMutating = true, sharedReadingErrors = it.sharedReadingErrors - clubId)
+        }
+        viewModelScope.launch {
+            runCatching {
+                productRepository.patchSharedReadingRound(
+                    clubId = clubId,
+                    roundId = roundId,
+                    startsAt = startsAt,
+                    durationDays = durationDays,
+                )
+            }.onSuccess { round ->
+                updateClubsState {
+                    it.copy(
+                        isMutating = false,
+                        sharedReadingRounds = it.sharedReadingRounds +
+                            (clubId to it.sharedReadingRounds[clubId].orEmpty().map { old ->
+                                if (old.id == round.id) round else old
+                            }),
+                    )
+                }
+            }.onFailure {
+                updateClubsState {
+                    it.copy(
+                        isMutating = false,
+                        sharedReadingErrors = it.sharedReadingErrors +
+                            (clubId to copy.text("sharedReadingUpdateFailed", mutableState.value.language)),
+                    )
+                }
+            }
+        }
+    }
+
+    fun sharedReadingRoundAction(clubId: String, roundId: String, action: String, days: Int?) {
+        updateClubsState {
+            it.copy(isMutating = true, sharedReadingErrors = it.sharedReadingErrors - clubId)
+        }
+        viewModelScope.launch {
+            runCatching {
+                when (action) {
+                    "cancel" -> {
+                        productRepository.cancelSharedReadingRound(clubId, roundId)
+                        null
+                    }
+                    "extend" -> productRepository.extendSharedReadingRound(
+                        clubId,
+                        roundId,
+                        requireNotNull(days),
+                    )
+                    "start" -> productRepository.startSharedReadingRound(clubId, roundId)
+                    "finalize" -> productRepository.finalizeSharedReadingRound(clubId, roundId)
+                    "reopen" -> productRepository.reopenSharedReadingRound(clubId, roundId)
+                    else -> error("Unsupported Shared Reading action")
+                }
+            }.onSuccess {
+                updateClubsState { state -> state.copy(isMutating = false) }
+                loadSharedReadingRounds(clubId)
+                if (action in setOf("start", "finalize", "reopen")) {
+                    loadProduct(force = true)
+                }
+            }.onFailure {
+                updateClubsState {
+                    it.copy(
+                        isMutating = false,
+                        sharedReadingErrors = it.sharedReadingErrors +
+                            (clubId to copy.text("sharedReadingUpdateFailed", mutableState.value.language)),
+                    )
+                }
+            }
+        }
+    }
+
+    fun selectPendingClubReading(clubId: String, readingId: String, selection: String, readingRecordId: String?) {
+        updateClubsState {
+            it.copy(isMutating = true, sharedReadingErrors = it.sharedReadingErrors - clubId)
+        }
+        viewModelScope.launch {
+            runCatching {
+                productRepository.selectPendingClubReading(clubId, readingId, selection, readingRecordId)
+            }.onSuccess {
+                updateClubsState { state -> state.copy(isMutating = false) }
+                loadSharedReadingRounds(clubId)
+                loadProduct(force = true)
+            }.onFailure {
+                updateClubsState {
+                    it.copy(
+                        isMutating = false,
+                        sharedReadingErrors = it.sharedReadingErrors +
+                            (clubId to copy.text("sharedReadingUpdateFailed", mutableState.value.language)),
+                    )
+                }
+            }
+        }
+    }
+
+    fun activateClubReading(clubId: String, readingId: String) {
+        updateClubsState { it.copy(isMutating = true) }
+        viewModelScope.launch {
+            runCatching { productRepository.activateClubReading(clubId, readingId) }
+                .onSuccess {
+                    mutableState.update { current ->
+                        current.copy(
+                            product = current.product.copy(
+                                clubs = current.product.clubs.copy(isMutating = false),
+                                toast = copy.text("clubReadingResumed", current.language),
+                            )
+                        )
+                    }
+                    loadProduct(force = true)
+                }
+                .onFailure {
+                    mutableState.update { current ->
+                        current.copy(
+                            product = current.product.copy(
+                                clubs = current.product.clubs.copy(isMutating = false),
+                                toast = copy.text("clubReadingResumeFailed", current.language),
+                            )
+                        )
+                    }
+                }
+        }
+    }
+
     private fun refreshClubAfterAcceptedMutation(clubId: String) {
         updateClubsState {
             it.copy(
@@ -1140,6 +1329,15 @@ class SessionViewModel(
     fun setCreateClubPolicies(importPolicy: String, pointPolicy: String) = updateClubsState {
         it.copy(createImportPolicy = importPolicy, createPointPolicy = pointPolicy)
     }
+
+    fun setCreateClubReadingRules(readingMode: String, durationDays: Int, lateJoinPolicy: String) =
+        updateClubsState {
+            it.copy(
+                createReadingMode = readingMode,
+                createSharedReadingDurationDays = durationDays,
+                createLateJoinPolicy = lateJoinPolicy,
+            )
+        }
 
     fun selectCreateClubImage(data: ByteArray) = prepareClubImage(null, data)
 
@@ -1166,18 +1364,16 @@ class SessionViewModel(
         updateClubsState { it.copy(isCreating = true, createError = null) }
         viewModelScope.launch {
             runCatching {
-                var club = productRepository.createClub(
+                val club = productRepository.createClub(
                     name = name,
                     description = clubs.createDescription.trim().ifBlank { null },
                     image = clubs.createImageReference,
+                    readingMode = clubs.createReadingMode,
+                    sharedReadingDurationDays = clubs.createSharedReadingDurationDays,
+                    lateJoinPolicy = clubs.createLateJoinPolicy,
+                    importCountingPolicy = clubs.createImportPolicy,
+                    importedReadingPointPolicy = clubs.createPointPolicy,
                 )
-                if (clubs.createImportPolicy != "after_import" || clubs.createPointPolicy != "not_eligible") {
-                    club = productRepository.updateClub(
-                        id = club.id,
-                        importCountingPolicy = clubs.createImportPolicy,
-                        importedReadingPointPolicy = clubs.createPointPolicy,
-                    )
-                }
                 club
             }.onSuccess { club ->
                 clubRemovalGenerations.remove(club.id)
@@ -1197,6 +1393,9 @@ class SessionViewModel(
                                 createImageReference = null,
                                 createImportPolicy = "after_import",
                                 createPointPolicy = "not_eligible",
+                                createReadingMode = "free_choice",
+                                createSharedReadingDurationDays = 30,
+                                createLateJoinPolicy = "wait_for_next",
                                 imageErrors = current.product.clubs.imageErrors - CREATE_CLUB_IMAGE_KEY,
                                 createError = null,
                                 departedClubIds = current.product.clubs.departedClubIds - club.id,
@@ -1458,10 +1657,11 @@ class SessionViewModel(
                                 (!target.book.externalId.isNullOrBlank() && target.book.externalId == entry.book.externalId)
                         }
                     } == true
-                    if (!alreadyOwned && !clubBook?.book?.externalId.isNullOrBlank()) {
+                    val externalId = clubBook?.book?.externalId
+                    if (!alreadyOwned && !externalId.isNullOrBlank()) {
                         runCatching {
                             productRepository.addUserBook(
-                                externalId = clubBook!!.book.externalId!!,
+                                externalId = externalId,
                                 mutationId = ProductRepository.mutationId(),
                             )
                         }.getOrNull()?.let(::insertUserBook)
@@ -1557,6 +1757,9 @@ class SessionViewModel(
         image: String?,
         importPolicy: String?,
         pointPolicy: String?,
+        readingMode: String = "free_choice",
+        sharedReadingDurationDays: Int = 30,
+        lateJoinPolicy: String = "wait_for_next",
     ) {
         if (name.trim().isEmpty()) {
             setClubFailure(null, "clubSettingsFailed")
@@ -1574,6 +1777,9 @@ class SessionViewModel(
                     includeImage = true,
                     importCountingPolicy = importPolicy,
                     importedReadingPointPolicy = pointPolicy,
+                    readingMode = readingMode,
+                    sharedReadingDurationDays = sharedReadingDurationDays,
+                    lateJoinPolicy = lateJoinPolicy,
                 )
             }.onSuccess { club ->
                 installClubProjection(club)
@@ -2565,6 +2771,10 @@ class SessionViewModel(
                         snapshots = current.product.clubs.snapshots - clubId,
                         invitationRows = current.product.clubs.invitationRows - clubId,
                         issuedInvitations = current.product.clubs.issuedInvitations - clubId,
+                        sharedReadingRounds = current.product.clubs.sharedReadingRounds - clubId,
+                        sharedReadingLoadingClubIds =
+                            current.product.clubs.sharedReadingLoadingClubIds - clubId,
+                        sharedReadingErrors = current.product.clubs.sharedReadingErrors - clubId,
                         transferPreviews = current.product.clubs.transferPreviews - clubId,
                         departedClubIds = current.product.clubs.departedClubIds + clubId,
                         mutationMessage = null,
@@ -2704,6 +2914,7 @@ private fun popDetail(state: BookclubUiState): BookclubUiState {
 
 private fun AppRoute.clubIdOrNull(): String? = when (this) {
     is AppRoute.Club -> clubId
+    is AppRoute.SharedReading -> clubId
     is AppRoute.ClubBook -> clubId
     is AppRoute.ClubInvitations -> clubId
     is AppRoute.ClubOwnershipTransfer -> clubId

@@ -168,6 +168,9 @@ data class Club(
     val description: String? = null,
     val image: String? = null,
     val state: String = "unknown",
+    val readingMode: String = "free_choice",
+    val sharedReadingDurationDays: Int = 30,
+    val lateJoinPolicy: String = "wait_for_next",
     val importCountingPolicy: String? = null,
     val importedReadingPointPolicy: String? = null,
     val closedAt: String? = null,
@@ -228,6 +231,8 @@ data class ClubReading(
     val id: String,
     val clubMembershipId: String,
     val clubBookId: String,
+    val sharedReadingRoundId: String? = null,
+    val lifecycle: String = "active",
     val recordSelection: String? = null,
     val importCountingPolicySnapshot: String? = null,
     val pointEligible: Boolean? = null,
@@ -236,7 +241,9 @@ data class ClubReading(
     val startedAt: String? = null,
     val resolvedAt: String? = null,
 ) {
-    val isOpen: Boolean get() = outcome == null
+    val isOpen: Boolean get() = lifecycle == "active" && outcome == null
+    val isPending: Boolean get() = lifecycle == "pending"
+    val isSuspended: Boolean get() = lifecycle == "suspended"
 }
 
 @Serializable
@@ -335,4 +342,25 @@ data class ClubSnapshot(
     val books: List<ClubBook>,
     val bookPolicy: ClubBookPolicy?,
     val readings: List<ClubReading>,
+    val sharedReadingRounds: List<SharedReadingRound> = emptyList(),
 )
+
+@Serializable
+data class SharedReadingRound(
+    val id: String,
+    val clubId: String,
+    val clubBookId: String,
+    val state: String,
+    val startsAt: String,
+    val deadlineAt: String,
+    val durationDays: Int,
+    val lateJoinPolicySnapshot: String? = null,
+    val importCountingPolicySnapshot: String? = null,
+    val importedReadingPointPolicySnapshot: String? = null,
+    val startedAt: String? = null,
+    val finalizedAt: String? = null,
+    val readings: List<ClubReading> = emptyList(),
+)
+
+@Serializable
+data class SharedReadingRoundsResponse(val rounds: List<SharedReadingRound> = emptyList())

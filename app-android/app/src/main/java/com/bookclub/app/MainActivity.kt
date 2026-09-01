@@ -97,6 +97,7 @@ class MainActivity : ComponentActivity() {
                         selectClubSettingsImage = sessionViewModel::selectClubSettingsImage,
                         removeClubSettingsImage = sessionViewModel::removeClubSettingsImage,
                         setCreateClubPolicies = sessionViewModel::setCreateClubPolicies,
+                        setCreateClubReadingRules = sessionViewModel::setCreateClubReadingRules,
                         createClub = sessionViewModel::createClub,
                         updateInvitationToken = sessionViewModel::updateInvitationToken,
                         acceptInvitation = sessionViewModel::acceptInvitation,
@@ -104,6 +105,12 @@ class MainActivity : ComponentActivity() {
                         loadInvitations = sessionViewModel::loadInvitations,
                         revokeInvitation = sessionViewModel::revokeInvitation,
                         loadSharedClubBook = sessionViewModel::loadSharedClubBook,
+                        loadSharedReadingRounds = sessionViewModel::loadSharedReadingRounds,
+                        createSharedReadingRound = sessionViewModel::createSharedReadingRound,
+                        patchSharedReadingRound = sessionViewModel::patchSharedReadingRound,
+                        sharedReadingRoundAction = sessionViewModel::sharedReadingRoundAction,
+                        selectPendingClubReading = sessionViewModel::selectPendingClubReading,
+                        activateClubReading = sessionViewModel::activateClubReading,
                         createClubReading = sessionViewModel::createClubReading,
                         withdrawClubReading = { clubId, readingId ->
                             sessionViewModel.withdrawClubReading(clubId, readingId)

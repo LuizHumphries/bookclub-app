@@ -219,9 +219,30 @@ artwork, gold treatment, or first-place background appears. Blocked and inactive
 omitted. One-book Clubs omit the redundant chips and name that book inside the ranking card.
 
 Non-placeholder rows remain an activity projection. Each member contributes only their most recently
-started open ClubReading, so counts, the most-active signal, and standings stay consistent while the
-filters remain complete. If the All books projection has no active reader, it uses the same zeroed
-leaderboard card without an additional message.
+started lifecycle-`active` ClubReading, so counts, the most-active signal, and standings stay
+consistent while the filters remain complete. Pending and suspended Shared Reading rows never
+contribute. If the All books projection has no active reader, it uses the same zeroed leaderboard
+card without an additional message.
+
+## Shared Reading round card
+
+A Club whose reading mode is Shared Reading adds one dedicated card after Books and before
+Competition. The card is a stable route call-to-action; Club detail does not fetch rounds or turn an
+individual ClubBook row into the round manager. No-round, scheduled, active, finalized, loading,
+and recoverable-error states belong to the destination.
+
+The destination owns current-round controls and retained history. Managers see only actions valid
+for the returned state: setup when there is no live round, start/cancel/edit while scheduled,
+extend/finalize while active, and reopen from finalized history when allowed. Members see their own
+pending selection or read-only suspended guidance; another member's row is never actionable. A
+suspended row exposes Resume only from the Club book card after the Club returns to Free Choice.
+
+Round setup is an explicit decision sheet. Available ClubBooks already retained by a round are
+excluded. Manual selection and Random suggestion are two ways to choose from the same pool. Random
+is local, previews one book, and may be rerolled without a request; confirmation calls the normal
+create-round operation exactly once. The sheet also chooses start now or a future time and a
+positive duration. Zero candidates explains that another available ClubBook is required, and one
+candidate still requires confirmation rather than auto-starting.
 
 ## Club book illustration
 

@@ -778,6 +778,100 @@ struct BookclubCopy {
     var clubMemberFallback: String { localized("Bookclub member", "Integrante do clube") }
     var clubMemberBlocked: String { localized("Blocked", "Bloqueado") }
     var clubBooksTitle: String { localized("Books", "Livros") }
+    var sharedReadingTitle: String { localized("Shared Reading", "Leitura compartilhada") }
+    var sharedReadingSubtitle: String { localized("One book, one deadline, read together.", "Um livro, um prazo, lido em conjunto.") }
+    var sharedReadingChoose: String { localized("Choose the next book", "Escolher o próximo livro") }
+    var sharedReadingOpenCard: String { localized("Choose the next book together", "Escolham juntos o próximo livro") }
+    var sharedReadingNoRound: String { localized("No round is scheduled", "Nenhuma rodada agendada") }
+    var sharedReadingHistory: String { localized("Round history", "Histórico de rodadas") }
+    var sharedReadingStart: String { localized("Start shared reading", "Iniciar leitura compartilhada") }
+    var sharedReadingLoading: String { localized("Loading rounds…", "Carregando rodadas…") }
+    var sharedReadingNow: String { localized("Reading now", "Lendo agora") }
+    var sharedReadingStartsSoon: String { localized("Starts soon", "Começa em breve") }
+    var sharedReadingStateUnavailable: String {
+        localized("Round status unavailable", "Status da rodada indisponível")
+    }
+    var sharedReadingBookFallback: String { localized("Selected book", "Livro escolhido") }
+    func sharedReadingDeadline(_ date: String) -> String {
+        localized("Deadline: \(date)", "Prazo: \(date)")
+    }
+    func sharedReadingFinished(_ date: String) -> String {
+        localized("Finished \(date)", "Concluída em \(date)")
+    }
+    var sharedReadingEditSchedule: String { localized("Edit schedule", "Editar agenda") }
+    var sharedReadingSaveSchedule: String { localized("Save schedule", "Salvar agenda") }
+    var sharedReadingStartNow: String { localized("Start now", "Começar agora") }
+    var sharedReadingCancelRound: String { localized("Cancel round", "Cancelar rodada") }
+    var sharedReadingFinalize: String { localized("Finalize", "Finalizar") }
+    var sharedReadingExtend: String { localized("Extend", "Prorrogar") }
+    func sharedReadingExtendDays(_ days: Int) -> String {
+        localized("Add \(days) days", "Adicionar \(days) dias")
+    }
+    var sharedReadingReopen: String { localized("Reopen", "Reabrir") }
+    var sharedReadingPending: String {
+        localized("Choose how to join this reading", "Escolha como participar desta leitura")
+    }
+    var sharedReadingStartNew: String { localized("Start fresh", "Começar do zero") }
+    var sharedReadingImportTitle: String {
+        localized("Use an existing reading", "Usar uma leitura existente")
+    }
+    func sharedReadingImportRecord(_ status: String, _ date: String) -> String {
+        localized("Use \(status) from \(date)", "Usar \(status) de \(date)")
+    }
+    var sharedReadingDeadlinePassed: String {
+        localized(
+            "The deadline has passed. You can only join with a completed reading of this book.",
+            "O prazo terminou. Você só pode participar com uma leitura concluída deste livro."
+        )
+    }
+    var sharedReadingSuspended: String {
+        localized(
+            "This reading is paused. It will remain in the round without counting new progress.",
+            "Esta leitura está pausada. Ela continuará na rodada sem contabilizar novo progresso."
+        )
+    }
+    var sharedReadingNoEligibleBooks: String {
+        localized(
+            "Add another available book before starting a new round.",
+            "Adicione outro livro disponível antes de iniciar uma nova rodada."
+        )
+    }
+    var sharedReadingBookSection: String { localized("Book", "Livro") }
+    var sharedReadingSelectBook: String { localized("Select a book", "Escolher um livro") }
+    var sharedReadingSurprise: String { localized("Surprise me", "Escolher por mim") }
+    var sharedReadingReroll: String { localized("Pick another", "Sortear outro") }
+    func sharedReadingSelectedBook(_ title: String) -> String {
+        localized("Selected: \(title)", "Escolhido: \(title)")
+    }
+    var sharedReadingTimingSection: String { localized("Timing", "Período") }
+    var sharedReadingTimingLabel: String { localized("Starts", "Início") }
+    var sharedReadingSchedule: String { localized("Schedule", "Agendar") }
+    var sharedReadingStartsLabel: String { localized("Starts", "Começa") }
+    func sharedReadingScheduledFor(_ date: String) -> String {
+        localized("Scheduled for \(date)", "Agendada para \(date)")
+    }
+    var sharedReadingRoundDuration: String { localized("Round duration", "Duração da rodada") }
+    func sharedReadingDays(_ days: Int) -> String {
+        localized("\(days) days", "\(days) dias")
+    }
+    var sharedReadingLoadFailed: String { localized("Shared Reading could not be loaded.", "Não foi possível carregar a leitura compartilhada.") }
+    var sharedReadingUpdateFailed: String { localized("The round could not be updated.", "Não foi possível atualizar a rodada.") }
+    var sharedReadingSelectFailed: String { localized("That book could not be selected.", "Não foi possível selecionar esse livro.") }
+    var sharedReadingModeLabel: String { localized("Reading mode", "Modo de leitura") }
+    var sharedReadingModeFree: String { localized("Free choice", "Escolha livre") }
+    var sharedReadingModeShared: String { localized("Shared Reading", "Leitura compartilhada") }
+    var sharedReadingDurationLabel: String { localized("Days", "Dias") }
+    var sharedReadingLateJoinLabel: String { localized("Late join", "Entrada tardia") }
+    var sharedReadingLateJoinCurrent: String { localized("Join current", "Entrar na atual") }
+    var sharedReadingLateJoinNext: String { localized("Wait for next", "Aguardar próxima") }
+    var clubResumeReading: String { localized("Resume reading", "Retomar leitura") }
+    var clubReadingResumed: String { localized("Reading resumed", "Leitura retomada") }
+    var clubReadingResumeFailed: String {
+        localized(
+            "This reading could not be resumed. Refresh the club and try again.",
+            "Não foi possível retomar esta leitura. Atualize o clube e tente de novo."
+        )
+    }
     var clubAddBookAction: String { localized("Add book", "Adicionar livro") }
     var clubAddBookTitle: String { localized("Add a club book", "Adicionar livro ao clube") }
     var clubBookSearchPlaceholder: String { localized("Title or author", "Título ou autor") }

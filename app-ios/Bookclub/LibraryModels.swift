@@ -630,18 +630,23 @@ final class LibraryStore {
         name: String,
         description: String?,
         image: String? = nil,
+        readingMode: ClubReadingMode = .freeChoice,
+        sharedReadingDurationDays: Int? = nil,
+        lateJoinPolicy: ClubLateJoinPolicy? = nil,
         importCountingPolicy: ClubImportCountingPolicy? = nil,
         importedReadingPointPolicy: ClubImportedReadingPointPolicy? = nil
     ) async throws -> ClubSummary? {
         guard let clubService else { return nil }
-        var club = try await clubService.createClub(name: name, description: description, image: image)
-        if importCountingPolicy != nil || importedReadingPointPolicy != nil {
-            club = try await clubService.updateClub(
-                id: club.id,
-                importCountingPolicy: importCountingPolicy,
-                importedReadingPointPolicy: importedReadingPointPolicy
-            )
-        }
+        let club = try await clubService.createClub(
+            name: name,
+            description: description,
+            image: image,
+            readingMode: readingMode,
+            sharedReadingDurationDays: sharedReadingDurationDays,
+            lateJoinPolicy: lateJoinPolicy,
+            importCountingPolicy: importCountingPolicy,
+            importedReadingPointPolicy: importedReadingPointPolicy
+        )
         let summary = ClubSummary(apiClub: club, memberCount: 1, reading: nil)
         clubs.removeAll { $0.id == summary.id }
         clubs.insert(summary, at: 0)

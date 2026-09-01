@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "status": "client scaffolded; server registration blocked by missing OpenAPI operations",
+  "status": "registration transport is versioned; client activation is intentionally deferred",
   "registration": {
     "active": false,
-    "missingOperationIds": [
-      "registerPushDevice",
-      "unregisterPushDevice"
+    "availableOperationIds": [
+      "upsertPushInstallation",
+      "deletePushInstallation"
     ],
-    "rule": "Do not invent endpoints. Activate token synchronization only after these or equivalent operations land in the versioned OpenAPI contract."
+    "rule": "Keep token synchronization inactive until notification permission timing and the user-visible engagement settings are implemented and approved. Merely registering the transport operations must not upload a stored token."
   },
   "notificationPermission": {
     "manifestDeclared": true,

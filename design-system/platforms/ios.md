@@ -17,7 +17,7 @@ The exhaustive route, state, action, permission, and modal inventory lives in
 | Home | `HomeView.swift` |
 | Library and search | `LibraryView.swift`, `SearchView.swift`, `LibraryModels.swift` |
 | Personal book and reading records | `UserBookView.swift` |
-| Clubs, invitations, members, readings, and vault | `ClubsView.swift` |
+| Clubs, invitations, members, readings, Shared Reading, and vault | `ClubsView.swift`, `SharedReadingView.swift` |
 | Account and destructive account actions | `AccountView.swift` |
 | HTTP semantics | `APIClient.swift`, `APIModels.swift`, `APIContract.swift` |
 | Secure bearer token | `KeychainTokenStore.swift` |
@@ -66,9 +66,10 @@ The signed-in shell has five tabs in this exact order:
 5. Account
 
 Each tab owns a `NavigationStack` path. The shared pushed routes are personal book, create club,
-club detail, club book vault, and club invitations. Opening a club selects the Clubs tab before
-pushing it. Opening a personal book keeps the originating tab. Re-selecting a tab returns that tab
-to its root.
+club detail, Shared Reading, club book vault, and club invitations. Opening a club selects the
+Clubs tab before pushing it. Shared Reading remains nested under its Club and is removed with the
+other Club routes after departure. Opening a personal book keeps the originating tab. Re-selecting
+a tab returns that tab to its root.
 
 Supported inbound links are:
 
@@ -105,18 +106,31 @@ present them.
   provider ID and includes open, paused, resolved, and Club-origin pre-reading states. Only a
   personal `reading` record animates at full saturation. Other eligible states are static at 45%
   saturation; Reduce Motion always stops the tape.
-- Starting a Club reading exposes exactly one valid move based on the personal record: use an open
-  reading or start a fresh one. It reloads the personal shelf because the server can pause other
-  records as a side effect.
-- A member contributes to one active-reader count at a time: their most recently started open Club
-  reading. The most-active book and leaderboard rows derive from the same projection. Leaderboard
+- Free Choice remains the default Club mode. Create Club sends the selected reading mode, duration,
+  late-join rule, import rule, and point rule in the same atomic command. Settings edits the same
+  rule set.
+- In Free Choice, starting a Club reading exposes exactly one valid move based on the personal
+  record: use an open reading or start a fresh one. In Shared Reading, a pending row instead offers
+  start fresh or an eligible explicit Reading/Paused/Completed import. A suspended row remains
+  read-only in the round; after the Club returns to Free Choice, its ClubBook card offers Resume
+  through the activation operation. Both mutation paths reload the personal shelf because the
+  server can pause other records as a side effect.
+- Shared Reading owns a dedicated Club route. Managers choose an unused available ClubBook manually
+  or preview/reroll a local random suggestion, choose start-now or a scheduled time and duration,
+  then explicitly confirm the normal create-round request. Zero candidates explains why no round
+  can be created; one candidate remains an explicit confirmation. Scheduled, active, and finalized
+  states expose only their valid round controls and retained history.
+- A member contributes to one active-reader count at a time: their most recently started
+  lifecycle-`active` Club reading. Pending and suspended rows never count. The most-active book and
+  leaderboard rows derive from the same projection. Leaderboard
   filter chips are independent: All books is followed by every ClubBook in collection order, even
   when a book currently has no reader. Selecting a book with no active reader keeps the normal card
   without an explanatory message and shows every active member at zero pages with `0` beside every
   avatar. The first row gets no winner artwork, gold treatment, or emphasized rank while the rows are
   placeholders.
-- Terminal ClubReading outcomes are presented exactly as `read`, `abandoned`, or `withdrawn`; a
-  resolved reading never exposes a second Club use for the same ClubBook.
+- Terminal ClubReading outcomes are presented exactly as `read`, `abandoned`, `withdrawn`, or
+  Shared Reading's `not_read`; a resolved reading never exposes a second Club use for the same
+  ClubBook.
 - Club roles and server-provided available actions gate management UI. Do not reconstruct
   permissions from labels or local guesses.
 - Blocking and removing are confirmed; unblocking is immediate. Blocking can withdraw readings and
@@ -129,8 +143,8 @@ present them.
 - Closed Clubs are read-only. Actions that mutate membership, books, invitations, or readings are
   absent rather than merely disabled when iOS omits them. Closing preserves active ClubReadings,
   their personal ReadingRecord links, pages, notes, and outcomes; reopening exposes those same rows.
-- Home statistics are computed locally from the loaded library because the OpenAPI contract has no
-  statistics or achievement endpoint.
+- Home statistics remain computed locally from the loaded library. The versioned reading-stats
+  operation is registered for transport completeness but is not integrated by this product change.
 - There are no product-screen entrance animations. Skeleton shimmer, the active Club tape, the
   explicit finish celebration, and the native Club books sheet transition are the bounded motion
   exceptions, all honoring Reduce Motion. The cover-led drawer button appears only for two or more

@@ -41,6 +41,7 @@ data class ApiErrorCode(
             "CLUB_READING_ALREADY_EXISTS",
             "CLUB_READING_NOT_ACTIVE",
             "CLUB_READING_NOT_FOUND",
+            "CLUB_READING_NOT_PENDING",
             "DATABASE_BAD_CONNECTION",
             "EMAIL_ALREADY_VERIFIED",
             "FORBIDDEN",
@@ -73,6 +74,17 @@ data class ApiErrorCode(
             "UNPROCESSABLE_ENTITY",
             "USER_BOOK_CONNECTED",
             "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL",
+            "SHARED_READING_DEADLINE",
+            "SHARED_READING_DEADLINE_PASSED",
+            "SHARED_READING_ROUND_ACTIVE",
+            "SHARED_READING_ROUND_BOOK_CONFLICT",
+            "SHARED_READING_ROUND_FINALIZED",
+            "SHARED_READING_ROUND_GATE_OPEN",
+            "SHARED_READING_ROUND_MODE_CONFLICT",
+            "SHARED_READING_ROUND_NOT_FINALIZED",
+            "SHARED_READING_ROUND_NOT_FOUND",
+            "SHARED_READING_ROUND_REQUIRED",
+            "SHARED_READING_ROUND_SCHEDULED",
             "USER_CLUB_LIMIT_REACHED",
         )
     }
@@ -168,6 +180,7 @@ class ApiClient(
             HttpMethod.GET -> requestBuilder.get()
             HttpMethod.POST -> requestBuilder.post(body ?: emptyBody)
             HttpMethod.PATCH -> requestBuilder.patch(body ?: emptyBody)
+            HttpMethod.PUT -> requestBuilder.put(body ?: emptyBody)
             HttpMethod.DELETE -> if (body == null) requestBuilder.delete() else requestBuilder.delete(body)
         }
 

@@ -36,13 +36,30 @@ EXPECTED_OPERATIONS='[
   {"id":"archiveClubBook","method":"post","path":"/v1/clubs/{clubId}/club-books/{clubBookId}/archive","status":"200"},
   {"id":"unarchiveClubBook","method":"post","path":"/v1/clubs/{clubId}/club-books/{clubBookId}/unarchive","status":"200"},
   {"id":"deleteClubBook","method":"delete","path":"/v1/clubs/{clubId}/club-books/{clubBookId}","status":"204"},
-  {"id":"withdrawClubReading","method":"post","path":"/v1/clubs/{clubId}/readings/{readingId}/withdraw","status":"200"}
+  {"id":"withdrawClubReading","method":"post","path":"/v1/clubs/{clubId}/readings/{readingId}/withdraw","status":"200"},
+  {"id":"selectPendingClubReading","method":"post","path":"/v1/clubs/{clubId}/readings/{readingId}/select","status":"200"},
+  {"id":"activateClubReading","method":"post","path":"/v1/clubs/{clubId}/readings/{readingId}/activate","status":"200"},
+  {"id":"listSharedReadingRounds","method":"get","path":"/v1/clubs/{clubId}/shared-reading-rounds","status":"200"},
+  {"id":"createSharedReadingRound","method":"post","path":"/v1/clubs/{clubId}/shared-reading-rounds","status":"201"},
+  {"id":"getSharedReadingRound","method":"get","path":"/v1/clubs/{clubId}/shared-reading-rounds/{roundId}","status":"200"},
+  {"id":"patchSharedReadingRound","method":"patch","path":"/v1/clubs/{clubId}/shared-reading-rounds/{roundId}","status":"200"},
+  {"id":"startSharedReadingRound","method":"post","path":"/v1/clubs/{clubId}/shared-reading-rounds/{roundId}/start","status":"200"},
+  {"id":"cancelSharedReadingRound","method":"post","path":"/v1/clubs/{clubId}/shared-reading-rounds/{roundId}/cancel","status":"204"},
+  {"id":"extendSharedReadingRound","method":"post","path":"/v1/clubs/{clubId}/shared-reading-rounds/{roundId}/extend","status":"200"},
+  {"id":"finalizeSharedReadingRound","method":"post","path":"/v1/clubs/{clubId}/shared-reading-rounds/{roundId}/finalize","status":"200"},
+  {"id":"reopenSharedReadingRound","method":"post","path":"/v1/clubs/{clubId}/shared-reading-rounds/{roundId}/reopen","status":"200"},
+  {"id":"getReadingStats","method":"get","path":"/v1/reading-stats","status":"200"},
+  {"id":"getEngagementSettings","method":"get","path":"/v1/engagement-settings","status":"200"},
+  {"id":"updateEngagementSettings","method":"patch","path":"/v1/engagement-settings","status":"200"},
+  {"id":"upsertPushInstallation","method":"put","path":"/v1/push-installations/current","status":"204"},
+  {"id":"deletePushInstallation","method":"delete","path":"/v1/push-installations/current","status":"204"},
+  {"id":"getClubLeaderboard","method":"get","path":"/v1/clubs/{clubId}/leaderboard","status":"200"}
 ]'
 
 EXPECTED_CLUB_ACTIONS='["edit_club", "delete_club", "close_club", "reopen_club"]'
 EXPECTED_MEMBERSHIP_ACTIONS='["block", "unblock", "remove", "promote", "demote", "transfer_ownership", "leave_club"]'
 EXPECTED_INVITATION_STATUSES='["open", "accepted", "revoked", "capacity_rejected", "creator_blocked", "expired"]'
-EXPECTED_CLUB_FIELDS='["id", "name", "description", "image", "state", "importCountingPolicy", "importedReadingPointPolicy", "closedAt", "createdAt", "updatedAt", "viewerMembership", "availableActions"]'
+EXPECTED_CLUB_FIELDS='["id", "name", "description", "image", "state", "readingMode", "sharedReadingDurationDays", "lateJoinPolicy", "importCountingPolicy", "importedReadingPointPolicy", "closedAt", "createdAt", "updatedAt", "viewerMembership", "availableActions"]'
 
 # Do not print the document: contract content can include deploy-specific URLs.
 jq -e 'type == "object"' "${CONTRACT_FILE}" >/dev/null

@@ -85,6 +85,19 @@ final class BookclubTests: XCTestCase {
         )
     }
 
+    func testSharedReadingRoundStatePreservesUnknownValues() throws {
+        let decoder = JSONDecoder()
+        let encoder = JSONEncoder()
+
+        let state = try decoder.decode(
+            SharedReadingRoundState.self,
+            from: Data(#""future_state""#.utf8)
+        )
+
+        XCTAssertEqual(state, .unknown("future_state"))
+        XCTAssertEqual(try encoder.encode(state), Data(#""future_state""#.utf8))
+    }
+
     func testClubBookCollectionCompactsOnlyMultiBookShelvesIntoADeck() {
         XCTAssertEqual(ClubBookCollectionPresentation.resolve(bookCount: 0), .empty)
         XCTAssertEqual(ClubBookCollectionPresentation.resolve(bookCount: 1), .single)
@@ -179,6 +192,41 @@ final class BookclubTests: XCTestCase {
 
         XCTAssertEqual(projection.count, 1)
         XCTAssertEqual(projection[memberID]?.id, newer.id)
+    }
+
+    func testClubActivityProjectionExcludesSuspendedReadings() {
+        let activeMemberID = contractFixtureUUID(3)
+        let suspendedMemberID = contractFixtureUUID(4)
+        let active = makeClubReading(
+            id: contractFixtureUUID(10),
+            membershipID: activeMemberID,
+            outcome: nil
+        )
+        let suspended = makeClubReading(
+            id: contractFixtureUUID(11),
+            membershipID: suspendedMemberID,
+            outcome: nil,
+            lifecycle: "suspended"
+        )
+
+        let projection = latestOpenClubReadingsByMembership([active, suspended])
+
+        XCTAssertEqual(Set(projection.keys), [activeMemberID])
+        XCTAssertEqual(projection[activeMemberID]?.id, active.id)
+    }
+
+    func testSuspendedFreeChoiceReadingIsPausedAndResumable() {
+        let suspended = makeClubReading(outcome: nil, lifecycle: "suspended")
+
+        let presentation = ClubBookParticipationPresentation.resolve(
+            bookState: .available,
+            activeReading: nil,
+            latestReading: suspended,
+            personalStatus: .paused
+        )
+
+        XCTAssertEqual(presentation.status, .paused)
+        XCTAssertEqual(presentation.action, .resume)
     }
 
     func testClubLeaderboardOffersEveryClubBookAsFilter() {
@@ -4655,6 +4703,72 @@ final class BookclubTests: XCTestCase {
         MockURLProtocol.requestHandler = nil
     }
 
+    func testCreateSharedReadingRoundSendsTheContractRequestAndRequires201() async throws {
+        let service = try makeAuthService()
+        let contractService = ClubContractService(client: service.apiClient)
+        try service.apiClient.tokenStore.save("session-token-1")
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let clubID = contractFixtureUUID(1)
+        let clubBookID = contractFixtureUUID(2)
+        let roundID = contractFixtureUUID(3)
+        let mutationID = "shared-round-stable-1"
+        let responseJSON = Data(
+            #"{"id":"\#(roundID)","clubId":"\#(clubID)","clubBookId":"\#(clubBookID)","state":"scheduled","startsAt":"2026-09-02T18:00:00Z","deadlineAt":"2026-10-02T18:00:00Z","durationDays":30,"lateJoinPolicySnapshot":"join_current","importCountingPolicySnapshot":"after_import","importedReadingPointPolicySnapshot":"eligible","startedAt":null,"finalizedAt":null,"readings":[]}"#.utf8
+        )
+        var responseStatus = 201
+
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(
+                request.url?.path,
+                "/v1/clubs/\(clubID)/shared-reading-rounds"
+            )
+            XCTAssertEqual(
+                request.value(forHTTPHeaderField: "Authorization"),
+                "Bearer session-token-1"
+            )
+
+            let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+            let json = try XCTUnwrap(
+                JSONSerialization.jsonObject(with: body) as? [String: Any]
+            )
+            XCTAssertEqual(json["clubBookId"] as? String, clubBookID)
+            XCTAssertEqual(json["startsAt"] as? String, "2026-09-02T18:00:00Z")
+            XCTAssertEqual(json["durationDays"] as? Int, 30)
+            XCTAssertEqual(json["clientMutationId"] as? String, mutationID)
+
+            return (
+                try Self.emptyResponse(for: request, status: responseStatus),
+                responseJSON
+            )
+        }
+
+        let round = try await contractService.createSharedReadingRound(
+            clubID: clubID,
+            clubBookID: clubBookID,
+            startsAt: "2026-09-02T18:00:00Z",
+            durationDays: 30,
+            clientMutationID: mutationID
+        )
+        XCTAssertEqual(round.id, roundID)
+        XCTAssertEqual(round.state, .scheduled)
+
+        responseStatus = 200
+        do {
+            _ = try await contractService.createSharedReadingRound(
+                clubID: clubID,
+                clubBookID: clubBookID,
+                startsAt: "2026-09-02T18:00:00Z",
+                durationDays: 30,
+                clientMutationID: mutationID
+            )
+            XCTFail("A Shared Reading create response must use the documented 201 status.")
+        } catch APIClientError.invalidResponse {
+            // Expected: a valid body with the wrong success status still violates the contract.
+        }
+    }
+
     func testSignOutEndsThisSessionAndClearsTheDevice() async throws {
         let tokenStore = InMemoryTokenStore()
         try tokenStore.save("session-token-1")
@@ -8834,7 +8948,8 @@ final class BookclubTests: XCTestCase {
         membershipID: String = contractFixtureUUID(3),
         bookID: String = contractFixtureUUID(20),
         outcome: String?,
-        startedAt: String = "2026-08-24T00:00:00Z"
+        startedAt: String = "2026-08-24T00:00:00Z",
+        lifecycle: String? = nil
     ) -> APIClubReading {
         APIClubReading(
             id: id,
@@ -8846,7 +8961,8 @@ final class BookclubTests: XCTestCase {
             trackedPages: 24,
             outcome: outcome,
             startedAt: startedAt,
-            resolvedAt: outcome == nil ? nil : "2026-08-24T01:00:00Z"
+            resolvedAt: outcome == nil ? nil : "2026-08-24T01:00:00Z",
+            lifecycle: lifecycle
         )
     }
 

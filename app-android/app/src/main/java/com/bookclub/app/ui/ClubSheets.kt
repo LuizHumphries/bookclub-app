@@ -91,6 +91,7 @@ import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
+
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -177,6 +178,7 @@ private fun ClubBooksDrawer(
                     book = book,
                     library = state.product.library.entries,
                     capabilities = capabilities,
+                    isMutating = state.product.clubs.isMutating,
                     counts = counts,
                     leaderId = leaderId,
                     copy = copy,
@@ -366,6 +368,9 @@ private fun ClubSettingsSheet(
     var pointPolicy by remember(club.id) {
         mutableStateOf(club.importedReadingPointPolicy?.takeIf { it in setOf("eligible", "not_eligible") })
     }
+    var readingMode by remember(club.id) { mutableStateOf(club.readingMode) }
+    var durationDays by remember(club.id) { mutableStateOf(club.sharedReadingDurationDays) }
+    var lateJoinPolicy by remember(club.id) { mutableStateOf(club.lateJoinPolicy) }
     val staged = state.product.clubs.settingsImageReferences
     val imageReference = if (staged.containsKey(clubId)) staged[clubId] else club.image
     val context = LocalContext.current
@@ -423,6 +428,32 @@ private fun ClubSettingsSheet(
                     )
                 }
                 ClubPolicyPicker(
+                    copy.text("sharedReadingModeLabel", language),
+                    listOf(
+                        "free_choice" to copy.text("sharedReadingModeFree", language),
+                        "shared_reading" to copy.text("sharedReadingModeShared", language),
+                    ),
+                    readingMode,
+                    showsSelectionLabel = false,
+                ) { readingMode = it }
+                if (readingMode == "shared_reading") {
+                    SharedReadingDurationControl(
+                        value = durationDays,
+                        copy = copy,
+                        language = language,
+                        onValueChange = { durationDays = it },
+                    )
+                    ClubPolicyPicker(
+                        copy.text("sharedReadingLateJoinLabel", language),
+                        listOf(
+                            "wait_for_next" to copy.text("sharedReadingLateJoinNext", language),
+                            "join_current" to copy.text("sharedReadingLateJoinCurrent", language),
+                        ),
+                        lateJoinPolicy,
+                        showsSelectionLabel = false,
+                    ) { lateJoinPolicy = it }
+                }
+                ClubPolicyPicker(
                     copy.text("clubRuleImportLabel", language),
                     listOf(
                         "forbidden" to copy.text("clubRuleImportForbidden", language),
@@ -453,6 +484,9 @@ private fun ClubSettingsSheet(
                         imageReference,
                         importPolicy,
                         pointPolicy,
+                        readingMode,
+                        durationDays,
+                        lateJoinPolicy,
                     )
                 },
                 enabled = capabilities.canSettings && name.trim().isNotEmpty(),

@@ -96,6 +96,7 @@ fun SignedInApp(
                 is AppRoute.SearchBookDetail -> SearchBookDetailScreen(route.searchBookId, state, copy, actions)
                 AppRoute.CreateClub -> CreateClubScreen(state, copy, actions)
                 is AppRoute.Club -> ClubDetailScreen(route.clubId, state, copy, actions)
+                is AppRoute.SharedReading -> SharedReadingScreen(route.clubId, state, copy, actions)
                 is AppRoute.ClubBook -> ClubVaultScreen(route.clubId, route.clubBookId, state, copy, actions)
                 is AppRoute.ClubInvitations -> ClubInvitationsScreen(route.clubId, state, copy, actions)
                 is AppRoute.ClubOwnershipTransfer -> OwnershipTransferScreen(route.clubId, state, copy, actions)
