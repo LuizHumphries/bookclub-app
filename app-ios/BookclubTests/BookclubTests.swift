@@ -92,6 +92,46 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(ClubBookCollectionPresentation.resolve(bookCount: 7), .deck)
     }
 
+    func testClubBookDeckAssignsEveryBookAVisibleFanSlot() {
+        for count in 2...9 {
+            let offsets = (0..<count).map {
+                BookclubBookDeck.horizontalOffset(index: $0, count: count)
+            }
+            XCTAssertEqual(Set(offsets).count, count, "Expected \(count) distinct cover slots")
+        }
+    }
+
+    func testClubBookDeckUsesSymmetricEvenAndOddEmphasis() {
+        assertDeckScales(count: 2, expected: [0.9, 0.9])
+        assertDeckScales(count: 3, expected: [0.9, 1, 0.9])
+        assertDeckScales(count: 4, expected: [0.9, 0.95, 0.95, 0.9])
+        assertDeckScales(count: 5, expected: [0.9, 0.95, 1, 0.95, 0.9])
+        assertDeckRotations(count: 2, expected: [-6, 6])
+        assertDeckRotations(count: 3, expected: [-6, 0, 6])
+        assertDeckRotations(count: 4, expected: [-8, -4, 4, 8])
+        assertDeckRotations(count: 5, expected: [-6, -3, 0, 3, 6])
+    }
+
+    private func assertDeckScales(count: Int, expected: [CGFloat]) {
+        for (index, expectedScale) in expected.enumerated() {
+            XCTAssertEqual(
+                BookclubBookDeck.scale(index: index, count: count),
+                expectedScale,
+                accuracy: 0.001
+            )
+        }
+    }
+
+    private func assertDeckRotations(count: Int, expected: [Double]) {
+        for (index, expectedRotation) in expected.enumerated() {
+            XCTAssertEqual(
+                BookclubBookDeck.rotation(index: index, count: count).degrees,
+                expectedRotation,
+                accuracy: 0.001
+            )
+        }
+    }
+
     func testResolvedClubReadingKeepsItsOutcomeAndNeverOffersASecondClubUse() {
         for (rawOutcome, expectedStatus) in [
             ("read", ClubBookParticipationPresentation.Status.read),
@@ -141,6 +181,63 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(projection[memberID]?.id, newer.id)
     }
 
+    func testClubLeaderboardOffersEveryClubBookAsFilter() {
+        let firstBook = makeTestClubBook(id: contractFixtureUUID(20), state: "available")
+        let secondBook = makeTestClubBook(id: contractFixtureUUID(21), state: "available")
+        let firstMember = makeTestMembership(id: contractFixtureUUID(3), role: "owner")
+        let secondMember = makeTestMembership(id: contractFixtureUUID(4), role: "member")
+        let blockedMember = makeTestMembership(
+            id: contractFixtureUUID(5),
+            role: "member",
+            state: "blocked"
+        )
+        let memberships = [firstMember, secondMember, blockedMember]
+        let onlyActiveReading = makeClubReading(
+            membershipID: firstMember.id,
+            bookID: firstBook.id,
+            outcome: nil
+        )
+
+        let projection = ClubLeaderboardProjection.resolve(
+            books: [firstBook, secondBook],
+            readings: [onlyActiveReading],
+            memberships: memberships,
+            scope: nil
+        )
+        let inactiveBookProjection = ClubLeaderboardProjection.resolve(
+            books: [firstBook, secondBook],
+            readings: [onlyActiveReading],
+            memberships: memberships,
+            scope: secondBook.id
+        )
+        let noActiveReadersProjection = ClubLeaderboardProjection.resolve(
+            books: [firstBook, secondBook],
+            readings: [],
+            memberships: memberships,
+            scope: nil
+        )
+
+        XCTAssertEqual(projection.scopes.map(\.id), [firstBook.id, secondBook.id])
+        XCTAssertTrue(projection.hasActiveReaders)
+        XCTAssertEqual(projection.displayedRank(at: 0), 1)
+        XCTAssertEqual(inactiveBookProjection.scopes.map(\.id), [firstBook.id, secondBook.id])
+        XCTAssertEqual(inactiveBookProjection.rows.map(\.id), [firstMember.id, secondMember.id])
+        XCTAssertEqual(inactiveBookProjection.rows.map(\.pages), [0, 0])
+        XCTAssertFalse(inactiveBookProjection.hasActiveReaders)
+        XCTAssertEqual(
+            inactiveBookProjection.rows.indices.map { inactiveBookProjection.displayedRank(at: $0) },
+            [0, 0]
+        )
+        XCTAssertEqual(noActiveReadersProjection.scopes.map(\.id), [firstBook.id, secondBook.id])
+        XCTAssertEqual(noActiveReadersProjection.rows.map(\.id), [firstMember.id, secondMember.id])
+        XCTAssertEqual(noActiveReadersProjection.rows.map(\.pages), [0, 0])
+        XCTAssertFalse(noActiveReadersProjection.hasActiveReaders)
+        XCTAssertEqual(
+            noActiveReadersProjection.rows.indices.map { noActiveReadersProjection.displayedRank(at: $0) },
+            [0, 0]
+        )
+    }
+
     func testClubBookPolicyTravelsFromListResultIntoSnapshot() throws {
         let result = try JSONDecoder().decode(
             APIClubBooksResponse.self,
@@ -157,6 +254,21 @@ final class BookclubTests: XCTestCase {
 
         XCTAssertEqual(snapshot.clubBookPolicy?.maxAvailableClubBooks, 7)
         XCTAssertEqual(snapshot.clubBookPolicy?.availableClubBooks, 3)
+    }
+
+    func testClubBookPolicyRecognizesOnlyACompleteFullCapacity() {
+        XCTAssertTrue(
+            ClubBookPolicy(maxAvailableClubBooks: 4, availableClubBooks: 4).isAtCapacity
+        )
+        XCTAssertTrue(
+            ClubBookPolicy(maxAvailableClubBooks: 4, availableClubBooks: 5).isAtCapacity
+        )
+        XCTAssertFalse(
+            ClubBookPolicy(maxAvailableClubBooks: 4, availableClubBooks: 3).isAtCapacity
+        )
+        XCTAssertFalse(
+            ClubBookPolicy(maxAvailableClubBooks: nil, availableClubBooks: 4).isAtCapacity
+        )
     }
 
     func testClubSummaryPublishesEveryViewerBookConnectionNotOnlyHomeFocus() {
@@ -778,6 +890,23 @@ final class BookclubTests: XCTestCase {
 
         XCTAssertTrue(message.contains("2"))
         XCTAssertTrue(message.contains("9"))
+    }
+
+    func testClubBookAddConflictUsesExplicitFullMessage() {
+        let copy = BookclubCopy(language: .englishUS)
+        let full = APIClientError.http(
+            status: 409,
+            code: .known("CLUB_BOOK_LIMIT_REACHED"),
+            message: "The Club has reached its available Book limit."
+        )
+        let otherConflict = APIClientError.http(
+            status: 409,
+            code: .known("IDEMPOTENCY_KEY_REUSED"),
+            message: "Mutation key was already used."
+        )
+
+        XCTAssertEqual(clubBookAddErrorMessage(for: full, copy: copy), copy.clubBookFull)
+        XCTAssertEqual(clubBookAddErrorMessage(for: otherConflict, copy: copy), copy.clubBookAddFailed)
     }
 
     func testClubBookServiceEpochFenceKeepsPreMutationLoadsAndLetsPostMutationDetailWin() throws {
@@ -5656,6 +5785,31 @@ final class BookclubTests: XCTestCase {
         XCTAssertFalse(staleActions.canCloseClub)
         XCTAssertFalse(staleActions.canReopenClub)
         XCTAssertFalse(staleActions.canTransferOwnership)
+    }
+
+    func testClubDetailSurfaceHidesAddAtCapacityButKeepsBookManagement() {
+        let owner = makeTestMembership(role: "owner")
+        let club = makeTestClub(viewerMembership: owner)
+        let full = ClubDetailSurfaceCapabilities.resolve(
+            club: club,
+            memberships: [owner],
+            clubBookPolicy: ClubBookPolicy(
+                maxAvailableClubBooks: 4,
+                availableClubBooks: 4
+            )
+        )
+        let available = ClubDetailSurfaceCapabilities.resolve(
+            club: club,
+            memberships: [owner],
+            clubBookPolicy: ClubBookPolicy(
+                maxAvailableClubBooks: 4,
+                availableClubBooks: 3
+            )
+        )
+
+        XCTAssertFalse(full.canAddClubBook)
+        XCTAssertTrue(full.canDeleteClubBook)
+        XCTAssertTrue(available.canAddClubBook)
     }
 
     func testClubDetailSurfaceKeepsNonManagerLeaveMenuEntryWithoutFakeMutation() {

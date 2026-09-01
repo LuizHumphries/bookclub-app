@@ -48,9 +48,14 @@ shadows mirror `BookclubTheme.swift`. All feature Composables resolve values thr
   colors in both appearances.
 - Repeating and bounded Compose animations honor the system animator-duration scale. Club tape
   motion stops under Remove Animations and inactive eligible states render at `0.45` saturation.
-- Club detail mirrors the iOS zero/single/deck book-collection states. Compose uses one clickable
-  Book vault card and native visibility/layout interpolation for the inline rows; cover fanning and
-  row entry remain transform/opacity motion, and a zero animator scale resolves immediately.
+- Club detail mirrors the iOS zero/single/deck book-collection states. Compose uses one cover-led
+  button with bottom-anchored covers, a progressive blurred lower blend, and a Material modal bottom
+  sheet containing the unchanged rows. No inline list or layout interpolation remains.
+- The reading leaderboard uses a horizontally scrolling Material chip row for All books followed by
+  every ClubBook in collection order. Chip availability does not depend on active readers; selecting
+  a book with no active reader preserves the chip and keeps the normal card without an explanatory
+  message. Every active member appears at zero pages with `0` beside the avatar. Compose omits the
+  first-row artwork and primary-color emphasis while the rows are placeholders.
 
 ## Native substitutions
 

@@ -21,8 +21,8 @@ final class ParityGoldenTests: XCTestCase {
         try assertGoldens(makeHomeClubCases())
     }
 
-    func testIOSClubBookVaultGoldenMatchesCurrentView() throws {
-        try assertGoldens([makeClubBookVaultCase()])
+    func testIOSClubBookDeckGoldenMatchesCurrentView() throws {
+        try assertGoldens([makeClubBookDeckCase()])
     }
 
     private func assertGoldens(_ cases: [GoldenCase]) throws {
@@ -152,13 +152,13 @@ final class ParityGoldenTests: XCTestCase {
         ]
     }
 
-    private func makeClubBookVaultCase() -> GoldenCase {
+    private func makeClubBookDeckCase() -> GoldenCase {
         GoldenCase(
-            name: "club-book-vault-en-light",
+            name: "club-book-deck-en-light",
             language: .englishUS,
             theme: .light,
             content: {
-                AnyView(ParityClubBookVaultCatalog(language: .englishUS))
+                AnyView(ParityClubBookDeckCatalog(language: .englishUS))
             }
         )
     }
@@ -598,13 +598,15 @@ final class ParityGoldenTests: XCTestCase {
     }
 }
 
-private struct ParityClubBookVaultCatalog: View {
+private struct ParityClubBookDeckCatalog: View {
     let language: AppLanguage
 
     private let books = [
         ("The Left Hand of Darkness", "Ursula K. Le Guin"),
         ("Tomorrow, and Tomorrow, and Tomorrow", "Gabrielle Zevin"),
-        ("A Psalm for the Wild-Built", "Becky Chambers")
+        ("A Psalm for the Wild-Built", "Becky Chambers"),
+        ("Sea of Tranquility", "Emily St. John Mandel"),
+        ("Piranesi", "Susanna Clarke")
     ].enumerated().map { index, fixture in
         APIClubBook(
             id: "00000000-0000-4000-8000-00000000040\(index)",
@@ -617,7 +619,7 @@ private struct ParityClubBookVaultCatalog: View {
             book: APIBook(
                 id: "00000000-0000-4000-8000-00000000050\(index)",
                 source: "google_books",
-                externalId: "golden-vault-\(index)",
+                externalId: "golden-deck-\(index)",
                 title: fixture.0,
                 subtitle: nil,
                 description: nil,
@@ -639,21 +641,19 @@ private struct ParityClubBookVaultCatalog: View {
         let copy = BookclubCopy(language: language)
 
         BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
-            Text("Club book vault")
+            Text("Book deck")
                 .bookclubText(.headlineLg)
                 .foregroundStyle(BookclubColor.onSurface)
 
-            ClubBookVaultCard(
-                books: books,
-                totalBookCount: books.count,
-                isExpanded: false,
+            ClubBookDeckCard(
+                books: Array(books.prefix(4)),
+                totalBookCount: 4,
                 copy: copy
             )
 
-            ClubBookVaultCard(
+            ClubBookDeckCard(
                 books: books,
                 totalBookCount: books.count,
-                isExpanded: true,
                 copy: copy
             )
         }

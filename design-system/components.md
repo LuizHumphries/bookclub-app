@@ -187,21 +187,41 @@ their order, or their actions:
   second Add-book action beside the existing floating action.
 - One book renders the existing full `ClubBookRow` directly. Its cover, status, activity, Start
   reading action, most-active signal, and per-book vault route are unchanged.
-- Two or more books render one interactive Book vault card first. It previews at most three real
-  covers. The first cover sits 10px above the side covers; two covers separate by 18px, while three
-  covers use a 32px resting fan. Opening widens that fan to 40px and rotates the side covers from 6
-  to 9 degrees.
+- Two or more books render one cover-led button. Every Club book contributes one real `lg` cover;
+  the fan grows with the collection instead of truncating after an arbitrary preview count. Every
+  cover is anchored directly to the card's bottom edge and remains in collection order from left to
+  right. Four-book decks form a continuous `82° / 86° / 94° / 98°` fan. Their outer covers stay
+  at 90% while the two inner covers rise equally to 95%, creating a central pair without a single
+  lead cover.
+  Odd counts rise symmetrically from 90% at the outside to 100% at the center; five books therefore
+  resolve to 90 / 95 / 100 / 95 / 90. Two covers span 64px, three span 88px, and larger collections
+  distribute evenly across a 108px radius with restrained symmetric rotation.
 
-The Book vault card is a disclosure, not a destination. It reports the localized book count and its
-expanded/collapsed state, and its action label changes between Open vault and Close vault. Opening
-reveals the exact existing book rows beneath it at `gutter` spacing; closing is always available from
-the same card. The rows keep stable book IDs and all original navigation and mutation behavior.
+The lower 132px of the button progressively blurs the covers, then dissolves into the card surface
+with the same 55% and 80% fade stops as the launch artwork. Only the localized book count and the
+plain `View books` action sit over that blend. There is no duplicated section title or branded name
+inside the card.
 
-Open uses the 260ms drawer curve and a 40ms row stagger capped after the third row. Close uses the
-faster 180ms curve with no stagger. Deck covers animate only transform; row entrances use transform
-and opacity. The native disclosure container owns the one bounded layout interpolation required to
-make following sections move with the revealed list. Reduce Motion and Android's zero animator scale
-show the final state without positional choreography.
+The button opens a native bottom drawer at medium or large height. The drawer contains the exact
+existing book rows at `gutter` spacing, with stable book IDs and all original navigation and mutation
+behavior. It never expands rows into Club detail, so following sections do not move. Motion is limited
+to press feedback and the platform sheet transition, both of which inherit the system reduced-motion
+setting.
+
+## Club reading leaderboard
+
+With two or more ClubBooks, a horizontal chip row starts with All books and then includes every
+ClubBook in collection order. Filter availability describes the Club collection, not current reader
+activity. A selected book with no active reader stays selectable and uses the same leaderboard card,
+without an explanatory message. Every active member remains visible at zero pages and the rank marker
+beside every avatar reads `0`, not an ordinal position. Those placeholder rows are neutral: no winner
+artwork, gold treatment, or first-place background appears. Blocked and inactive memberships are
+omitted. One-book Clubs omit the redundant chips and name that book inside the ranking card.
+
+Non-placeholder rows remain an activity projection. Each member contributes only their most recently
+started open ClubReading, so counts, the most-active signal, and standings stay consistent while the
+filters remain complete. If the All books projection has no active reader, it uses the same zeroed
+leaderboard card without an additional message.
 
 ## Club book illustration
 

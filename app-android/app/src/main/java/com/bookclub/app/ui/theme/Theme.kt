@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bookclub.app.R
+import kotlin.math.abs
 
 @Immutable
 data class BookclubPalette(
@@ -312,8 +313,6 @@ object BookclubIconSize {
 object BookclubMotion {
     const val fastMillis = 120
     const val baseMillis = 200
-    const val vaultCloseMillis = 180
-    const val vaultOpenMillis = 260
     const val slowMillis = 360
     const val burstMillis = 600
     const val tapeMillis = 18_000
@@ -321,51 +320,77 @@ object BookclubMotion {
     const val pressScale = 0.98f
     const val clubTapeInactiveSaturation = 0.45f
     val pressEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-    val vaultEasing = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
 }
 
 object BookclubBookDeck {
-    const val maximumVisibleCovers = 3
-    const val maximumStaggeredRows = 3
-
-    val artworkWidth = 144.dp
-    val artworkHeight = 104.dp
-    val collapsedSpread = 32.dp
-    val expandedSpread = 40.dp
-    val twoCoverSpread = 18.dp
-    val featuredLift = 10.dp
-    val rearDrop = 8.dp
+    val cardHeight = 214.dp
+    val blendHeight = 132.dp
+    val blendBlurRadius = 12.dp
+    val collectionSpread = 108.dp
+    val threeCoverSpread = 88.dp
+    val twoCoverSpread = 64.dp
+    const val baseScale = 0.9f
     const val sideRotation = 6f
-    const val expandedSideRotation = 9f
-    val rowEntryOffset = 8.dp
-    const val rowStaggerMillis = 40
 
-    fun horizontalOffset(index: Int, count: Int, isExpanded: Boolean): Dp {
-        if (count == 2) return if (index == 0) twoCoverSpread else -twoCoverSpread
+    fun horizontalOffset(index: Int, count: Int): Dp {
+        if (count <= 1) return 0.dp
 
-        val spread = if (isExpanded) expandedSpread else collapsedSpread
-        return when (index) {
-            1 -> -spread
-            2 -> spread
-            else -> 0.dp
-        }
+        val spread = spread(count)
+        val step = spread * (2f / (count - 1).toFloat())
+        return -spread + (step * index.toFloat())
     }
 
-    fun verticalOffset(index: Int): Dp = if (index == 0) -featuredLift else rearDrop
-
-    fun rotation(index: Int, count: Int, isExpanded: Boolean): Float {
-        val degrees = if (isExpanded) expandedSideRotation else sideRotation
-        if (count == 2) return if (index == 0) degrees * 0.5f else -degrees
-
-        return when (index) {
-            1 -> -degrees
-            2 -> degrees
-            else -> 0f
-        }
+    fun scale(index: Int, count: Int): Float {
+        if (count == 4) return if (index == 1 || index == 2) 0.95f else baseScale
+        if (count < 3 || count % 2 == 0) return baseScale
+        val center = count / 2
+        val emphasis = (center - abs(index - center)).toFloat() / center.toFloat()
+        return baseScale + ((1f - baseScale) * emphasis)
     }
 
-    fun rowDelayMillis(index: Int): Int =
-        minOf(index, maximumStaggeredRows - 1) * rowStaggerMillis
+    fun rotation(index: Int, count: Int): Float {
+        if (count <= 1) return 0f
+        if (count == 2) return if (index == 0) -sideRotation else sideRotation
+        if (count == 4) {
+            return when (index) {
+                0 -> -8f
+                1 -> -4f
+                2 -> 4f
+                else -> 8f
+            }
+        }
+
+        if (count % 2 == 0) {
+            val half = count / 2
+            if (index == half - 1 || index == half) return 0f
+            return if (index < half) {
+                val distance = (half - 1 - index).toFloat() / (half - 1).toFloat()
+                -sideRotation * distance
+            } else {
+                val distance = (index - half).toFloat() / (half - 1).toFloat()
+                sideRotation * distance
+            }
+        }
+
+        val center = count / 2
+        val normalizedPosition = (index - center).toFloat() / center.toFloat()
+        return sideRotation * normalizedPosition
+    }
+
+    fun zIndex(index: Int, count: Int): Float {
+        if (count % 2 == 0) {
+            val leftCenter = (count / 2) - 1
+            val rightCenter = count / 2
+            return (count - minOf(abs(index - leftCenter), abs(index - rightCenter))).toFloat()
+        }
+        return (count - abs(index - (count / 2))).toFloat()
+    }
+
+    private fun spread(count: Int): Dp = when (count) {
+        2 -> twoCoverSpread
+        3 -> threeCoverSpread
+        else -> collectionSpread
+    }
 }
 
 object BookclubLayout {

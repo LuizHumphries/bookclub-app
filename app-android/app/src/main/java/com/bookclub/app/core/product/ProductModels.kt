@@ -209,7 +209,13 @@ data class ClubBook(
 data class ClubBookPolicy(
     val maxAvailableClubBooks: Int? = null,
     val availableClubBooks: Int? = null,
-)
+) {
+    /** A partial policy keeps the server-enforced fallback for older responses. */
+    val isAtCapacity: Boolean
+        get() = maxAvailableClubBooks != null &&
+            availableClubBooks != null &&
+            availableClubBooks >= maxAvailableClubBooks
+}
 
 @Serializable
 data class ClubBooksResponse(

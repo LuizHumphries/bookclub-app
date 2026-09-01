@@ -15,7 +15,7 @@ system accessibility value is read-only in this renderer.
 | `library-all-en-light.png` | Filters, view toggle, typeset covers, book state metadata. |
 | `library-all-pt-large-text.png` | Portuguese wrapping at Accessibility 2 Dynamic Type. |
 | `clubs-populated-en-dark.png` | Club cards and the stacked Enter/Create floating actions in dark mode. |
-| `club-book-vault-en-light.png` | Closed/open multi-book vault card, raised lead cover, and cover-fan geometry. |
+| `club-book-deck-en-light.png` | Four/five-cover drawer buttons, the four-cover `82° / 86° / 94° / 98°` fan with its equally raised inner pair, even/odd emphasis progression, bottom anchoring, and launch-style lower blend. |
 | `home-closed-owner-en-light.png` | Closed Home Club state with lock and owner-only reopen action, even when stale reading data exists. |
 | `home-open-no-book-en-light.png` | Open Home Club state with the text-only no-book message and no cover placeholder. |
 | `personal-book-club-tape-en-light.png` | Connected-book tape, cover, progress, rating, notes, and history. |
