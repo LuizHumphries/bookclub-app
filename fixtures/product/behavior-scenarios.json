@@ -228,6 +228,14 @@
       "iosEvidence": ["ClubAccess.canIssueInvitation", "BookclubTests.testInvitationIssueCapabilityAllowsActiveOwnerWhenMembershipIsFull", "BookclubTests.testInvitationIssueCapabilityRequiresActiveOwnerOrAdminInOpenClub"]
     },
     {
+      "id": "club.book-capacity",
+      "area": "club-detail",
+      "given": ["the viewer is an active Owner or Admin", "the Club is open", "the ClubBook policy may be available, full, or stale"],
+      "action": "derive Add Book visibility and handle a raced createClubBook conflict",
+      "expect": ["hide every Add Book entry point when available ClubBooks reaches the returned maximum", "keep archive and delete management available so capacity can be freed", "keep Add Book available when a complete policy reports space", "show explicit Club-full guidance for CLUB_BOOK_LIMIT_REACHED instead of a generic add failure"],
+      "iosEvidence": ["ClubBookPolicy.isAtCapacity", "ClubDetailSurfaceCapabilities", "clubBookAddErrorMessage", "BookclubTests.testClubDetailSurfaceHidesAddAtCapacityButKeepsBookManagement", "BookclubTests.testClubBookAddConflictUsesExplicitFullMessage"]
+    },
+    {
       "id": "club.active-reader-one-book",
       "area": "club-detail",
       "given": ["one member has multiple open historical Club readings"],
@@ -236,11 +244,19 @@
       "iosEvidence": ["ClubBooks.activeReaderCounts", "ClubCompetition"]
     },
     {
+      "id": "club.leaderboard-all-book-filters",
+      "area": "club-detail",
+      "given": ["the Club collection has multiple ClubBooks", "only one book has a current active reader"],
+      "action": "render and filter the reading leaderboard",
+      "expect": ["show All books followed by every ClubBook in collection order", "keep books with no current reader selectable", "use the normal leaderboard card without an explanatory empty-state message", "keep every active member visible at zero pages while excluding inactive memberships", "show zero instead of an ordinal rank beside every placeholder avatar", "omit winner artwork and highlighting from placeholder rows", "continue deriving active-reader ranking rows from each member's latest open ClubReading"],
+      "iosEvidence": ["ClubLeaderboardProjection", "BookclubTests.testClubLeaderboardOffersEveryClubBookAsFilter"]
+    },
+    {
       "id": "club.detail.book-collection-density",
       "area": "club-detail",
       "given": ["the Club book collection has zero, one, or multiple books"],
       "action": "render and interact with the Books section",
-      "expect": ["show a composed add-needed empty card for zero books", "show the existing full book row directly for one book", "show one compact three-cover-at-most deck for two or more books", "raise the lead cover above the side covers", "expand and collapse the unchanged book rows without a request", "keep every row action and vault route available after expansion", "report count and disclosure state to assistive technology", "remove positional motion under Reduce Motion or zero animator scale"],
+      "expect": ["show a composed add-needed empty card for zero books", "show the existing full book row directly for one book", "show one full-width deck button for two or more books", "give every Club book its own visible fan slot so the deck progresses from 3 to 4 to 5 and beyond", "keep book order from left to right", "fan four-book decks continuously at 82/86/94/98 degrees", "raise the second and third covers equally to 95% above 90% outer covers without a single lead", "raise odd decks symmetrically toward the center, including 90/95/100/95/90 for five books", "anchor every cover to the bottom", "blend the lower covers through blur into the card surface", "open the unchanged book rows in a native bottom drawer without a request", "keep every row action and vault route available in the drawer", "report count and the drawer action to assistive technology", "delegate presentation motion to the platform reduced-motion setting"],
       "iosEvidence": ["ClubBookCollectionPresentation", "ClubBooks", "BookclubTests.testClubBookCollectionCompactsOnlyMultiBookShelvesIntoADeck"]
     },
     {

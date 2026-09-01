@@ -337,8 +337,6 @@ extension View {
 enum BookclubMotion {
     static let durationFast: Double = 0.120
     static let durationBase: Double = 0.200
-    static let durationVaultClose: Double = 0.180
-    static let durationVaultOpen: Double = 0.260
     static let durationSlow: Double = 0.360
     static let durationBurst: Double = 0.600
 
@@ -355,24 +353,6 @@ enum BookclubMotion {
         .repeatForever(autoreverses: false)
     /// Press feedback.
     static let press = Animation.timingCurve(0.2, 0, 0, 1, duration: durationFast)
-    /// The Club book deck opens like a compact drawer. The strong ease-out responds on
-    /// the first frame and remains below the 300ms UI-motion budget.
-    static let vaultOpen = Animation.timingCurve(
-        0.32,
-        0.72,
-        0,
-        1,
-        duration: durationVaultOpen
-    )
-    /// Closing is deliberately faster than opening so the system response never feels
-    /// like a second decision.
-    static let vaultClose = Animation.timingCurve(
-        0.32,
-        0.72,
-        0,
-        1,
-        duration: durationVaultClose
-    )
     /// Exits are deliberately faster than entrances — `cubic-bezier(.2,0,0,1)`, 200ms.
     static let exit = Animation.timingCurve(0.2, 0, 0, 1, duration: durationBase)
     /// The finish-celebration spark burst — expressive, but slower, since it is the one
@@ -380,57 +360,84 @@ enum BookclubMotion {
     static let burst = Animation.timingCurve(0.05, 0.7, 0.1, 1, duration: durationBurst)
 }
 
-/// Geometry for the compact Club book deck. It previews at most three covers, keeps the
-/// first book physically higher than the rest, and fans the side covers a little farther
-/// when the disclosure is open.
+/// Geometry for the Club book drawer button. The covers own the full card instead of
+/// sitting beside explanatory copy. Every cover grows from the bottom edge. Odd counts
+/// rise toward the middle; four covers share emphasis across the inner pair, so there is
+/// never a false single "lead" book.
 enum BookclubBookDeck {
-    static let maximumVisibleCovers = 3
-    static let maximumStaggeredRows = 3
-
-    static let artworkWidth: CGFloat = 144
-    static let artworkHeight: CGFloat = 104
-    static let collapsedSpread: CGFloat = 32
-    static let expandedSpread: CGFloat = 40
-    static let twoCoverSpread: CGFloat = 18
-    static let featuredLift: CGFloat = 10
-    static let rearDrop: CGFloat = 8
+    static let cardHeight: CGFloat = 214
+    static let blendHeight: CGFloat = 132
+    static let collectionSpread: CGFloat = 108
+    static let threeCoverSpread: CGFloat = 88
+    static let twoCoverSpread: CGFloat = 64
+    static let baseScale: CGFloat = 0.9
     static let sideRotation: Double = 6
-    static let expandedSideRotation: Double = 9
-    static let rowEntryOffset: CGFloat = 8
-    static let rowStagger: Double = 0.040
 
-    static func horizontalOffset(index: Int, count: Int, isExpanded: Bool) -> CGFloat {
+    static func horizontalOffset(index: Int, count: Int) -> CGFloat {
+        guard count > 1 else { return 0 }
+
+        let spread = spread(for: count)
+        let step = (spread * 2) / CGFloat(count - 1)
+        return -spread + (CGFloat(index) * step)
+    }
+
+    static func scale(index: Int, count: Int) -> CGFloat {
+        if count == 4 {
+            return index == 1 || index == 2 ? 0.95 : baseScale
+        }
+        guard count >= 3, !count.isMultiple(of: 2) else { return baseScale }
+        let center = count / 2
+        let emphasis = CGFloat(center - abs(index - center)) / CGFloat(center)
+        return baseScale + ((1 - baseScale) * emphasis)
+    }
+
+    static func rotation(index: Int, count: Int) -> Angle {
+        guard count > 1 else { return .zero }
         if count == 2 {
-            return index == 0 ? twoCoverSpread : -twoCoverSpread
+            return .degrees(index == 0 ? -sideRotation : sideRotation)
+        }
+        if count == 4 {
+            switch index {
+            case 0: return .degrees(-8)
+            case 1: return .degrees(-4)
+            case 2: return .degrees(4)
+            default: return .degrees(8)
+            }
         }
 
-        let spread = isExpanded ? expandedSpread : collapsedSpread
-        switch index {
-        case 1: return -spread
-        case 2: return spread
-        default: return 0
+        if count.isMultiple(of: 2) {
+            let half = count / 2
+            if index == half - 1 || index == half {
+                return .zero
+            }
+            if index < half {
+                let distance = Double(half - 1 - index) / Double(half - 1)
+                return .degrees(-sideRotation * distance)
+            }
+            let distance = Double(index - half) / Double(half - 1)
+            return .degrees(sideRotation * distance)
         }
+
+        let center = count / 2
+        let normalizedPosition = Double(index - center) / Double(center)
+        return .degrees(sideRotation * normalizedPosition)
     }
 
-    static func verticalOffset(index: Int) -> CGFloat {
-        index == 0 ? -featuredLift : rearDrop
+    static func zIndex(index: Int, count: Int) -> Double {
+        if count.isMultiple(of: 2) {
+            let leftCenter = (count / 2) - 1
+            let rightCenter = count / 2
+            return Double(count - min(abs(index - leftCenter), abs(index - rightCenter)))
+        }
+        return Double(count - abs(index - (count / 2)))
     }
 
-    static func rotation(index: Int, count: Int, isExpanded: Bool) -> Angle {
-        let degrees = isExpanded ? expandedSideRotation : sideRotation
-        if count == 2 {
-            return .degrees(index == 0 ? degrees * 0.5 : -degrees)
+    private static func spread(for count: Int) -> CGFloat {
+        switch count {
+        case 2: return twoCoverSpread
+        case 3: return threeCoverSpread
+        default: return collectionSpread
         }
-
-        switch index {
-        case 1: return .degrees(-degrees)
-        case 2: return .degrees(degrees)
-        default: return .zero
-        }
-    }
-
-    static func rowDelay(index: Int) -> Double {
-        Double(min(index, maximumStaggeredRows - 1)) * rowStagger
     }
 }
 

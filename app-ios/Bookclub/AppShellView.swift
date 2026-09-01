@@ -222,6 +222,9 @@ struct AppShellView: View {
                         store: store,
                         service: clubService,
                         bookSearchService: bookSearchService,
+                        onOpenClubBook: { bookID in
+                            navigation.path.append(.clubBook(club: id, book: bookID))
+                        },
                         onDeparted: {
                             navigation.markClubDeparted(id)
                         }

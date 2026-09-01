@@ -110,6 +110,7 @@ sealed interface ProductSheet {
     data object DeleteAccount : ProductSheet
     data object EnterClub : ProductSheet
     data object ClubRulesInfo : ProductSheet
+    data class ClubBooks(val clubId: String) : ProductSheet
     data class ClubReadingSetup(val clubId: String, val clubBookId: String) : ProductSheet
     data class ClubSettings(val clubId: String) : ProductSheet
     data class ClubDelete(val clubId: String) : ProductSheet

@@ -1664,6 +1664,15 @@ class SessionViewModel(
     }
 
     fun addClubBook(clubId: String, searchBookId: String) {
+        if (mutableState.value.product.clubs.snapshots[clubId]?.bookPolicy?.isAtCapacity == true) {
+            updateClubsState {
+                it.copy(
+                    bookPickerAddingId = null,
+                    bookPickerError = copy.text("clubBookFull", mutableState.value.language),
+                )
+            }
+            return
+        }
         val item = mutableState.value.product.clubs.bookPickerResults.firstOrNull { it.id == searchBookId }
         val externalId = item?.externalId ?: return
         updateClubsState {
@@ -1683,13 +1692,15 @@ class SessionViewModel(
                     showToast("clubBookAddedToast")
                     loadClub(clubId, force = true)
                 }
-                .onFailure {
+                .onFailure { error ->
+                    val errorKey = clubBookAddErrorKey(error)
                     updateClubsState { clubs ->
                         clubs.copy(
                             bookPickerAddingId = null,
-                            bookPickerError = copy.text("clubBookAddFailed", mutableState.value.language),
+                            bookPickerError = copy.text(errorKey, mutableState.value.language),
                         )
                     }
+                    if (errorKey == "clubBookFull") loadClub(clubId, force = true)
                 }
         }
     }
@@ -2707,3 +2718,11 @@ private fun ClubsUiState.resetBookPicker(): ClubsUiState = copy(
     bookPickerAddingId = null,
     bookPickerError = null,
 )
+
+/** Maps only the stable add-book capacity code; unrelated conflicts stay generic. */
+internal fun clubBookAddErrorKey(error: Throwable): String {
+    val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)
+        ?.code
+        ?.rawValue
+    return if (code == "CLUB_BOOK_LIMIT_REACHED") "clubBookFull" else "clubBookAddFailed"
+}

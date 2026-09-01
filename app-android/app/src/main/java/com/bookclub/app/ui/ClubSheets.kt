@@ -113,6 +113,7 @@ fun ClubSheet(
             )
         }
         ProductSheet.ClubRulesInfo -> ClubRulesInfoSheet(state.language, copy, actions)
+        is ProductSheet.ClubBooks -> ClubBooksDrawer(sheet.clubId, state, copy, actions)
         is ProductSheet.ClubReadingSetup -> ClubReadingSetupSheet(sheet, state, copy, actions)
         is ProductSheet.ClubSettings -> ClubSettingsSheet(sheet.clubId, state, copy, actions)
         is ProductSheet.ClubBookPicker -> ClubBookPickerSheet(sheet.clubId, state, copy, actions)
@@ -124,6 +125,70 @@ fun ClubSheet(
         is ProductSheet.ClubReadingWithdrawal -> ClubReadingWithdrawalSheet(sheet, state, copy, actions)
         is ProductSheet.TransferConfirmation -> TransferConfirmationSheet(sheet, state, copy, actions)
         else -> Unit
+    }
+}
+
+@Composable
+private fun ClubBooksDrawer(
+    clubId: String,
+    state: BookclubUiState,
+    copy: ProductCopy,
+    actions: BookclubActions,
+) {
+    val language = state.language
+    val snapshot = state.product.clubs.snapshots[clubId]
+
+    ClubSheetColumn {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                copy.text("clubBooksTitle", language),
+                modifier = Modifier.weight(1f),
+                style = BookclubThemeValues.type.headlineMedium,
+            )
+            BookclubIconButton(
+                icon = Icons.Outlined.Close,
+                contentDescription = copy.text("closeAction", language),
+                onClick = actions.dismissSheet,
+            )
+        }
+
+        if (snapshot == null) {
+            BookclubNotice(copy.text("clubLoadFailed", language), true)
+        } else {
+            val orderedBooks = snapshot.books.sortedBy {
+                if (it.state == "available") 0 else if (it.state == "archived") 2 else 1
+            }
+            val counts = latestOpenReadings(snapshot.readings)
+                .values
+                .groupingBy { it.clubBookId }
+                .eachCount()
+            val leaderId = counts.entries
+                .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+                .firstOrNull()
+                ?.key
+            val capabilities = clubCapabilities(snapshot)
+
+            orderedBooks.forEach { book ->
+                ClubBookRowCard(
+                    snapshot = snapshot,
+                    book = book,
+                    library = state.product.library.entries,
+                    capabilities = capabilities,
+                    counts = counts,
+                    leaderId = leaderId,
+                    copy = copy,
+                    language = language,
+                    actions = actions,
+                    onOpen = {
+                        actions.dismissSheet()
+                        actions.openDetail(com.bookclub.app.app.AppRoute.ClubBook(clubId, book.id))
+                    },
+                )
+            }
+        }
     }
 }
 
@@ -498,10 +563,13 @@ private fun ClubBookPickerSheet(
     val language = state.language
     val snapshot = state.product.clubs.snapshots[clubId]
     val canAdd = snapshot?.let(::clubCapabilities)?.canAddBook == true
+    val isFull = snapshot?.bookPolicy?.isAtCapacity == true
     val clubs = state.product.clubs
     ClubSheetColumn {
         Text(copy.text("clubAddBookTitle", language), style = BookclubThemeValues.type.headlineLarge)
-        if (canAdd) {
+        if (isFull) {
+            BookclubNotice(copy.text("clubBookFull", language), true)
+        } else if (canAdd) {
             BookclubSearchField(
                 placeholder = copy.text("clubBookSearchPlaceholder", language),
                 value = clubs.bookPickerTerm,

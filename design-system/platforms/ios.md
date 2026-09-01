@@ -109,7 +109,12 @@ present them.
   reading or start a fresh one. It reloads the personal shelf because the server can pause other
   records as a side effect.
 - A member contributes to one active-reader count at a time: their most recently started open Club
-  reading. The most-active book and leaderboard derive from the same projection.
+  reading. The most-active book and leaderboard rows derive from the same projection. Leaderboard
+  filter chips are independent: All books is followed by every ClubBook in collection order, even
+  when a book currently has no reader. Selecting a book with no active reader keeps the normal card
+  without an explanatory message and shows every active member at zero pages with `0` beside every
+  avatar. The first row gets no winner artwork, gold treatment, or emphasized rank while the rows are
+  placeholders.
 - Terminal ClubReading outcomes are presented exactly as `read`, `abandoned`, or `withdrawn`; a
   resolved reading never exposes a second Club use for the same ClubBook.
 - Club roles and server-provided available actions gate management UI. Do not reconstruct
@@ -127,9 +132,9 @@ present them.
 - Home statistics are computed locally from the loaded library because the OpenAPI contract has no
   statistics or achievement endpoint.
 - There are no product-screen entrance animations. Skeleton shimmer, the active Club tape, the
-  explicit finish celebration, and the user-triggered Club book vault disclosure are the bounded
-  motion exceptions, all honoring Reduce Motion. The vault starts compact only for two or more books;
-  zero uses the composed empty card and one preserves the existing full row.
+  explicit finish celebration, and the native Club books sheet transition are the bounded motion
+  exceptions, all honoring Reduce Motion. The cover-led drawer button appears only for two or more
+  books; zero uses the composed empty card and one preserves the existing full row.
 
 ## Native presentation
 

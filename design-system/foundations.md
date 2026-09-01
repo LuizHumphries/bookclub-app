@@ -220,14 +220,14 @@ spacing roles.
 | `sheet-scrim-alpha` | `.32` | Android modal sheet scrim. |
 | `disabled-alpha` | `.38` | Disabled control content. |
 | `accessibility-stack-font-scale` | `1.5` | Switch from side-by-side to stacked layouts. |
-| `book-deck-visible-covers` | `3` | Maximum real covers in the compact Club book preview. |
-| `book-deck-artwork` | `144 × 104` | Stable preview slot inside the Book vault card. |
-| `book-deck-spread` | `32 closed / 40 open` | Three-cover horizontal fan. |
-| `book-deck-two-cover-spread` | `18` | Symmetric two-cover separation. |
-| `book-deck-cover-y` | `-10 lead / +8 rear` | Lead cover remains physically higher. |
-| `book-deck-side-rotation` | `6° closed / 9° open` | Side-cover fan angle. |
-| `book-deck-row-entry` | `8` | Short upward origin for revealed rows. |
-| `book-deck-row-stagger` | `40ms`, capped after row 3 | Sequential reveal without delaying interaction. |
+| `book-deck-visible-covers` | Club book count | One visible fan slot for every real Club book. |
+| `book-deck-card-height` | `214` | Full-width cover-led drawer button. |
+| `book-deck-blend-height` | `132` | Progressive blur and launch-style surface fade. |
+| `book-deck-blur-radius` | `12` Android | Blur applied to the lower cover duplicate; iOS uses native material. |
+| `book-deck-spread` | `88` for 3 / `108` for 4+ | Horizontal fan radius; larger collections divide it evenly. |
+| `book-deck-two-cover-spread` | `64` | Symmetric two-cover separation. |
+| `book-deck-scale` | `.90` base → `.95` four-cover inner pair → `1` odd center | Emphasis rises symmetrically without inventing a single lead in even decks. |
+| `book-deck-side-rotation` | `6°` | Restrained default side-cover fan angle; four covers use `82° / 86° / 94° / 98°`. |
 | `leaderboard-rank-alpha` | `.18` | Atmospheric rank numeral. |
 | `leaderboard-first-rank-alpha` | `.24` | First-place rank numeral. |
 | `opacity-endpoints` | `0 / 1` | Shared transparent and fully opaque endpoints. |
@@ -278,8 +278,6 @@ its ambient shadow. This is the one status-driven card outline; every other card
 | --- | --- | --- |
 | Press | 120ms | `cubic-bezier(.2,0,0,1)` |
 | Colour / opacity | 200ms | `cubic-bezier(.2,0,0,1)` |
-| Club book vault close | 180ms | `cubic-bezier(.32,.72,0,1)` |
-| Club book vault open | 260ms | `cubic-bezier(.32,.72,0,1)` |
 | Layout, progress fill | 360ms | `cubic-bezier(.05,.7,.1,1)` |
 | Toggle thumb | 360ms | spring `cubic-bezier(.34,1.56,.64,1)` |
 | Finish burst | 600ms | `cubic-bezier(.05,.7,.1,1)` |
@@ -289,9 +287,8 @@ its ambient shadow. This is the one status-driven card outline; every other card
 - Android's inactive tab glyph uses its own `.94` scale constant. It is not an alias for the
   `.98` press scale, which remains reserved for an active press gesture.
 - **Press is scale `.98` plus reduced shadow blur.** That is the whole tactile vocabulary.
-- Feature motion targets **transform and opacity only**. The Club book vault is the single bounded
-  layout-disclosure exception: the native framework interpolates its measured block so the sections
-  below move with the revealed rows. No feature code animates arbitrary width, height, top, or left.
+- Feature motion targets **transform and opacity only**. The Club book deck does not animate layout;
+  its button delegates presentation to the native bottom sheet, so the sections below never move.
 - Nothing loops except the auth backdrop, and that is one 48s linear drift. Product screens have
   two explicit exceptions: the small fire mark on the Club book with the most active readers,
   which is a restrained symbol pulse for live Club momentum, and the Club reading tape while its
@@ -299,8 +296,8 @@ its ambient shadow. This is the one status-driven card outline; every other card
   Paused and other connected book states keep the tape still. Both loops stop under Reduce Motion.
 - Every animation respects **reduce motion**: the state still changes, it just arrives instantly.
 - No entrance animation on product screens. A reader who opens the library forty times a day does
-  not want it staged for them each time. The Club book vault motion is a user-triggered disclosure
-  state transition, not a screen entrance.
+  not want it staged for them each time. Opening the Club book drawer uses the platform sheet
+  transition and no custom choreography.
 
 ---
 

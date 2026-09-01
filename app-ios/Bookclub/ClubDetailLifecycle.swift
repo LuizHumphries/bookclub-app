@@ -86,6 +86,7 @@ struct ClubDetailSurfaceCapabilities: Equatable, Sendable {
     static func resolve(
         club: APIClub?,
         memberships: [APIClubMembership]? = nil,
+        clubBookPolicy: ClubBookPolicy? = nil,
         isRefreshing: Bool = false
     ) -> ClubDetailSurfaceCapabilities {
         guard let club else {
@@ -113,7 +114,9 @@ struct ClubDetailSurfaceCapabilities: Equatable, Sendable {
             canManageInvitations: hasActiveViewer
                 && isOpen
                 && ClubAccess.canManageInvitations(club: club),
-            canAddClubBook: hasActiveViewer && canManageClubBooks,
+            canAddClubBook: hasActiveViewer
+                && canManageClubBooks
+                && clubBookPolicy?.isAtCapacity != true,
             canStartClubReading: hasActiveViewer && isOpen,
             canEditSettings: hasActiveViewer && isOpen && club.can(.edit),
             canManageMembers: canManage && isOpen,

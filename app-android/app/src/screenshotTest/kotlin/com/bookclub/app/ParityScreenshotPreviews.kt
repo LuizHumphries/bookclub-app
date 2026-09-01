@@ -44,7 +44,7 @@ import com.bookclub.app.core.settings.BookclubAppearance
 import com.bookclub.app.ui.BookclubActions
 import com.bookclub.app.ui.BookclubApp
 import com.bookclub.app.ui.AccountScreen
-import com.bookclub.app.ui.ClubBookVaultCard
+import com.bookclub.app.ui.ClubBookDeckCard
 import com.bookclub.app.ui.ClubsScreen
 import com.bookclub.app.ui.HomeScreen
 import com.bookclub.app.ui.LibraryScreen
@@ -151,43 +151,31 @@ fun ClubsPopulatedEnglishDarkPreview() {
 }
 
 @PreviewTest
-@Preview(name = "club-book-vault-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Preview(name = "club-book-deck-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
 @Composable
-fun ClubBookVaultEnglishLightPreview() {
+fun ClubBookDeckEnglishLightPreview() {
     val copy = ProductCopy.load(LocalContext.current)
-    val books = vaultBooks()
+    val books = deckBooks()
     BookclubTheme {
         BookclubPage(topPadding = BookclubSpace.s2, showsPattern = false) {
             androidx.compose.material3.Text(
-                "Club book vault",
+                "Book deck",
                 style = BookclubThemeValues.type.headlineLarge,
                 color = BookclubThemeValues.colors.onSurface,
             )
-            ClubBookVaultCard(
-                books = books,
-                countLabel = copy.text(
-                    "clubBookVaultCount",
-                    ProductLanguage.EnglishUS,
-                    variant = 2,
-                    parameters = mapOf("count" to books.size.toString()),
-                ),
-                isExpanded = false,
+            ClubBookDeckCard(
+                books = books.take(4),
+                totalBookCount = 4,
                 copy = copy,
                 language = ProductLanguage.EnglishUS,
-                onToggle = {},
+                onOpen = {},
             )
-            ClubBookVaultCard(
+            ClubBookDeckCard(
                 books = books,
-                countLabel = copy.text(
-                    "clubBookVaultCount",
-                    ProductLanguage.EnglishUS,
-                    variant = 2,
-                    parameters = mapOf("count" to books.size.toString()),
-                ),
-                isExpanded = true,
+                totalBookCount = books.size,
                 copy = copy,
                 language = ProductLanguage.EnglishUS,
-                onToggle = {},
+                onOpen = {},
             )
         }
     }
@@ -355,27 +343,41 @@ private const val VIEWER_MEMBERSHIP_ID = "00000000-0000-4000-8000-000000000401"
 private const val AFTER_HOURS_ID = "00000000-0000-4000-8000-000000000201"
 private const val SUNDAY_MARGINS_ID = "00000000-0000-4000-8000-000000000202"
 
-private fun vaultBooks(): List<ClubBook> = listOf(
+private fun deckBooks(): List<ClubBook> = listOf(
     fixtureBook(
         id = "00000000-0000-4000-8000-000000000501",
-        externalId = "golden-vault-1",
+        externalId = "golden-deck-1",
         title = "The Left Hand of Darkness",
         author = "Ursula K. Le Guin",
         pages = 304,
     ),
     fixtureBook(
         id = "00000000-0000-4000-8000-000000000502",
-        externalId = "golden-vault-2",
+        externalId = "golden-deck-2",
         title = "Tomorrow, and Tomorrow, and Tomorrow",
         author = "Gabrielle Zevin",
         pages = 416,
     ),
     fixtureBook(
         id = "00000000-0000-4000-8000-000000000503",
-        externalId = "golden-vault-3",
+        externalId = "golden-deck-3",
         title = "A Psalm for the Wild-Built",
         author = "Becky Chambers",
         pages = 160,
+    ),
+    fixtureBook(
+        id = "00000000-0000-4000-8000-000000000504",
+        externalId = "golden-deck-4",
+        title = "Sea of Tranquility",
+        author = "Emily St. John Mandel",
+        pages = 272,
+    ),
+    fixtureBook(
+        id = "00000000-0000-4000-8000-000000000505",
+        externalId = "golden-deck-5",
+        title = "Piranesi",
+        author = "Susanna Clarke",
+        pages = 272,
     ),
 ).mapIndexed { index, book ->
     ClubBook(

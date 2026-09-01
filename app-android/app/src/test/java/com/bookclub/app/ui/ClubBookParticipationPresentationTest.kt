@@ -1,9 +1,15 @@
 package com.bookclub.app.ui
 
+import com.bookclub.app.core.product.CatalogBook
+import com.bookclub.app.core.product.ClubBook
+import com.bookclub.app.core.product.ClubMembership
 import com.bookclub.app.core.product.ClubReading
 import com.bookclub.app.core.product.ReadingStatus
+import com.bookclub.app.ui.theme.BookclubBookDeck
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ClubBookParticipationPresentationTest {
@@ -13,6 +19,38 @@ class ClubBookParticipationPresentationTest {
         assertEquals(ClubBookCollectionPresentation.Single, clubBookCollectionPresentation(1))
         assertEquals(ClubBookCollectionPresentation.Deck, clubBookCollectionPresentation(2))
         assertEquals(ClubBookCollectionPresentation.Deck, clubBookCollectionPresentation(7))
+    }
+
+    @Test
+    fun deckAssignsEveryBookAVisibleFanSlot() {
+        (2..9).forEach { count ->
+            val offsets = (0 until count).map { BookclubBookDeck.horizontalOffset(it, count) }
+            assertEquals("Expected $count distinct cover slots", count, offsets.toSet().size)
+        }
+    }
+
+    @Test
+    fun deckUsesSymmetricEvenAndOddEmphasis() {
+        assertDeckScales(2, listOf(0.9f, 0.9f))
+        assertDeckScales(3, listOf(0.9f, 1f, 0.9f))
+        assertDeckScales(4, listOf(0.9f, 0.95f, 0.95f, 0.9f))
+        assertDeckScales(5, listOf(0.9f, 0.95f, 1f, 0.95f, 0.9f))
+        assertDeckRotations(2, listOf(-6f, 6f))
+        assertDeckRotations(3, listOf(-6f, 0f, 6f))
+        assertDeckRotations(4, listOf(-8f, -4f, 4f, 8f))
+        assertDeckRotations(5, listOf(-6f, -3f, 0f, 3f, 6f))
+    }
+
+    private fun assertDeckScales(count: Int, expected: List<Float>) {
+        expected.forEachIndexed { index, expectedScale ->
+            assertEquals(expectedScale, BookclubBookDeck.scale(index, count), 0.001f)
+        }
+    }
+
+    private fun assertDeckRotations(count: Int, expected: List<Float>) {
+        expected.forEachIndexed { index, expectedRotation ->
+            assertEquals(expectedRotation, BookclubBookDeck.rotation(index, count), 0.001f)
+        }
     }
 
     @Test
@@ -49,17 +87,73 @@ class ClubBookParticipationPresentationTest {
         assertEquals(newer, projection["member-1"])
     }
 
+    @Test
+    fun leaderboardOffersEveryClubBookAsFilter() {
+        val books = listOf(clubBook("book-1"), clubBook("book-2"))
+        val memberships = listOf(
+            membership("member-1"),
+            membership("member-2"),
+            membership("member-blocked", state = "blocked"),
+        )
+        val projection = clubLeaderboardProjection(
+            books = books,
+            readings = listOf(reading(id = "reading-1", bookId = "book-1")),
+            memberships = memberships,
+            scope = null,
+        )
+        val inactiveBookProjection = clubLeaderboardProjection(
+            books = books,
+            readings = listOf(reading(id = "reading-1", bookId = "book-1")),
+            memberships = memberships,
+            scope = "book-2",
+        )
+        val noActiveReadersProjection = clubLeaderboardProjection(
+            books = books,
+            readings = emptyList(),
+            memberships = memberships,
+            scope = null,
+        )
+
+        assertEquals(books.map(ClubBook::id), projection.scopes.map(ClubBook::id))
+        assertTrue(projection.hasActiveReaders)
+        assertEquals(1, projection.displayedRank(0))
+        assertEquals(books.map(ClubBook::id), inactiveBookProjection.scopes.map(ClubBook::id))
+        assertEquals(listOf("member-1", "member-2"), inactiveBookProjection.rows.map(ClubLeaderboardRow::membershipId))
+        assertEquals(listOf(0, 0), inactiveBookProjection.rows.map(ClubLeaderboardRow::pages))
+        assertFalse(inactiveBookProjection.hasActiveReaders)
+        assertEquals(listOf(0, 0), inactiveBookProjection.rows.indices.map(inactiveBookProjection::displayedRank))
+        assertEquals(books.map(ClubBook::id), noActiveReadersProjection.scopes.map(ClubBook::id))
+        assertEquals(listOf("member-1", "member-2"), noActiveReadersProjection.rows.map(ClubLeaderboardRow::membershipId))
+        assertEquals(listOf(0, 0), noActiveReadersProjection.rows.map(ClubLeaderboardRow::pages))
+        assertFalse(noActiveReadersProjection.hasActiveReaders)
+        assertEquals(listOf(0, 0), noActiveReadersProjection.rows.indices.map(noActiveReadersProjection::displayedRank))
+    }
+
+    private fun clubBook(id: String) = ClubBook(
+        id = id,
+        clubId = "club-1",
+        state = "available",
+        book = CatalogBook(id = id, title = "Book $id"),
+    )
+
+    private fun membership(id: String, state: String = "active") = ClubMembership(
+        id = id,
+        state = state,
+    )
+
     private fun reading(
         id: String,
         memberId: String = "member-1",
         bookId: String = "book-1",
         outcome: String? = null,
         startedAt: String = "2026-08-24T00:00:00Z",
+        trackedPages: Int? = 24,
     ) = ClubReading(
         id = id,
         clubMembershipId = memberId,
         clubBookId = bookId,
         outcome = outcome,
         startedAt = startedAt,
+        trackedPages = trackedPages,
     )
 }
