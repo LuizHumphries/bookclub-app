@@ -224,25 +224,53 @@ consistent while the filters remain complete. Pending and suspended Shared Readi
 contribute. If the All books projection has no active reader, it uses the same zeroed leaderboard
 card without an additional message.
 
-## Shared Reading round card
+## Mode-aware Club books
 
-A Club whose reading mode is Shared Reading adds one dedicated card after Books and before
-Competition. The card is a stable route call-to-action; Club detail does not fetch rounds or turn an
-individual ClubBook row into the round manager. No-round, scheduled, active, finalized, loading,
-and recoverable-error states belong to the destination.
+The Books section owns the Club's reading mode presentation. Shared Reading is transport/domain
+logic, not another visual section. Never add a second “Shared Reading” heading or a generic route
+card below Books.
 
-The destination owns current-round controls and retained history. Managers see only actions valid
-for the returned state: setup when there is no live round, start/cancel/edit while scheduled,
-extend/finalize while active, and reopen from finalized history when allowed. Members see their own
-pending selection or read-only suspended guidance; another member's row is never actionable. A
-suspended row exposes Resume only from the Club book card after the Club returns to Free Choice.
+Free Choice retains its composed empty card, full single-book row, and multi-book cover deck.
+Books, Leaderboard, and Members use 28/34 Fraunces headers. The Books ellipsis and the Club's top
+overflow both expose View all club books for every collection size, including zero and one.
 
-Round setup is an explicit decision sheet. Available ClubBooks already retained by a round are
-excluded. Manual selection and Random suggestion are two ways to choose from the same pool. Random
-is local, previews one book, and may be rerolled without a request; confirmation calls the normal
-create-round operation exactly once. The sheet also chooses start now or a future time and a
-positive duration. Zero candidates explains that another available ClubBook is required, and one
-candidate still requires confirmation rather than auto-starting.
+When an active or scheduled round selects a book, Books renders one editorial split card:
+
+- an Active book or Up next badge, title, author, and deadline/start fact on the left;
+- the selected cover on the right, optically blended into the accent field rather than framed as a
+  detached thumbnail;
+- a full-width footer with the localized Club-book count and View all club books, opening the
+  unchanged rows in the native bottom drawer;
+- the card body opens the detailed round schedule, participation, and retained history route.
+
+At accessibility text sizes the information and a smaller cover reflow without clipping. An open
+advisory poll may coexist below the selected card because the poll concerns the next selection; it
+does not displace the current/scheduled round.
+
+With no active or scheduled selection, active Owner/Admin sees three 88pt-minimum action rows in
+an inset tray: Choose manually, Pick randomly, Start poll. Each pairs a tinted light glyph, short
+explanation, and trailing arrow island. Manual choice is one tap on one cover card, then a separate
+reading-pace step. It never includes random controls. Random opens a 4.8s slow/fast/slow carousel,
+lands on its preselected local winner, and celebrates before Use this book advances to reading pace.
+Only the final confirmation creates a round; closing either selection screen makes no request.
+
+Reading pace uses illustrated 14/30/60-day calendar cards with large numerals, single-choice
+indicators, descriptive copy, and a custom 1–365-day stepper. Cards use a 4pt inset rim and 28pt inner
+radius inside a 32pt shell; at large text sizes they become a vertical stack.
+
+Poll setup previews the first four distinct eligible books in collection order (or all if fewer)
+and has one Open voting footer action. It has no multi-selection controls. The existing API requires
+2–4 options. The open ballot gives every reader one replaceable vote, with a radio indicator on each
+book. Owner/Admin's manual override and cancel actions move into the ballot overflow menu.
+
+Without a poll, an active Member sees the “Next book still not selected” waiting card. Its restrained
+hourglass and the random draw both honor Reduce Motion/system animation settings. Random reveals
+its final result immediately in that mode; no motion or confetti is required to understand it.
+Unknown or partial state remains readable and fails closed with a retry.
+
+The detailed Shared Reading destination continues to own round lifecycle controls, viewer pending
+selection, suspended guidance, and finalized history. A suspended row exposes Resume only from the
+Club book card after the Club returns to Free Choice.
 
 ## Club book illustration
 

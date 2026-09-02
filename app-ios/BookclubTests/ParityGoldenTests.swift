@@ -25,6 +25,11 @@ final class ParityGoldenTests: XCTestCase {
         try assertGoldens([makeClubBookDeckCase()])
     }
 
+    func testIOSSharedReadingClubBookGoldensMatchCurrentViews() throws {
+        try assertGoldens(makeSharedReadingClubBookCases())
+    }
+
+
     private func assertGoldens(_ cases: [GoldenCase]) throws {
         XCTAssertFalse(cases.isEmpty)
 
@@ -160,6 +165,227 @@ final class ParityGoldenTests: XCTestCase {
             content: {
                 AnyView(ParityClubBookDeckCatalog(language: .englishUS))
             }
+        )
+    }
+
+    private func makeSharedReadingClubBookCases() -> [GoldenCase] {
+        let firstBook = makeSharedReadingBook(
+            index: 1,
+            title: "The Memory Police",
+            author: "Yoko Ogawa"
+        )
+        let secondBook = makeSharedReadingBook(
+            index: 2,
+            title: "The Dispossessed",
+            author: "Ursula K. Le Guin"
+        )
+        let round = APISharedReadingRound(
+            id: "00000000-0000-4000-8000-000000000701",
+            clubId: firstBook.clubId,
+            clubBookId: firstBook.id,
+            state: .active,
+            startsAt: "2026-08-15T18:00:00Z",
+            deadlineAt: "2026-09-15T18:00:00Z",
+            durationDays: 31,
+            lateJoinPolicySnapshot: "allowed",
+            importCountingPolicySnapshot: "full_book",
+            importedReadingPointPolicySnapshot: "count",
+            startedAt: "2026-08-15T18:00:00Z",
+            finalizedAt: nil,
+            readings: []
+        )
+        let poll = APISharedReadingPoll(
+            id: "00000000-0000-4000-8000-000000000702",
+            clubId: firstBook.clubId,
+            state: .open,
+            selectedClubBookId: nil,
+            options: [
+                APISharedReadingPollOption(clubBookId: firstBook.id, voteCount: 4),
+                APISharedReadingPollOption(clubBookId: secondBook.id, voteCount: 3)
+            ],
+            totalVotes: 7,
+            viewerVoteClubBookId: firstBook.id,
+            createdAt: "2026-09-01T18:00:00Z",
+            closedAt: nil
+        )
+
+        return [
+            GoldenCase(
+                name: "club-shared-selected-en-light",
+                language: .englishUS,
+                theme: .light,
+                content: {
+                    AnyView(
+                        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                            SharedReadingSelectedBookCard(
+                                clubID: firstBook.clubId,
+                                round: round,
+                                book: firstBook,
+                                totalBookCount: 4,
+                                copy: BookclubCopy(language: .englishUS),
+                                onViewBooks: {}
+                            )
+                        }
+                        .toolbar(.hidden, for: .navigationBar)
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "club-shared-selected-pt-large-text",
+                language: .portugueseBR,
+                theme: .light,
+                dynamicType: .accessibility2,
+                content: {
+                    AnyView(
+                        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                            SharedReadingSelectedBookCard(
+                                clubID: firstBook.clubId,
+                                round: round,
+                                book: firstBook,
+                                totalBookCount: 4,
+                                copy: BookclubCopy(language: .portugueseBR),
+                                onViewBooks: {}
+                            )
+                        }
+                        .toolbar(.hidden, for: .navigationBar)
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "club-shared-manager-en-light",
+                language: .englishUS,
+                theme: .light,
+                content: {
+                    AnyView(
+                        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                            ClubSectionHeader(
+                                title: "Books", menuLabel: "More actions",
+                                allBooksLabel: "View all club books", onViewAllBooks: {}
+                            )
+                            SharedReadingManagerSelectionCard(
+                                eligibleBookCount: 4,
+                                copy: BookclubCopy(language: .englishUS),
+                                isSubmitting: false,
+                                onChooseManual: {},
+                                onChooseRandom: {},
+                                onStartPoll: {}
+                            )
+                        }
+                        .toolbar(.hidden, for: .navigationBar)
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "club-shared-poll-en-dark",
+                language: .englishUS,
+                theme: .dark,
+                content: {
+                    AnyView(
+                        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                            SharedReadingPollCard(
+                                poll: poll,
+                                books: [firstBook, secondBook],
+                                copy: BookclubCopy(language: .englishUS),
+                                canManage: false,
+                                canVote: true,
+                                isSubmitting: false,
+                                onChooseManual: {},
+                                onVote: { _, _ in },
+                                onCancel: { _ in }
+                            )
+                        }
+                        .toolbar(.hidden, for: .navigationBar)
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "club-shared-manual-en-light", language: .englishUS, theme: .light,
+                content: {
+                    AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                        SharedReadingManualPicker(books: [firstBook, secondBook], copy: BookclubCopy(language: .englishUS), onChoose: { _ in })
+                    }.toolbar(.hidden, for: .navigationBar))
+                }
+            ),
+            GoldenCase(
+                name: "club-shared-duration-en-light", language: .englishUS, theme: .light,
+                content: {
+                    AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                        Text(BookclubCopy(language: .englishUS).sharedReadingSetPace).bookclubText(.headlineLg)
+                        SharedReadingBookOption(book: firstBook)
+                        SharedReadingDurationPicker(duration: .constant(30), copy: BookclubCopy(language: .englishUS))
+                    }.toolbar(.hidden, for: .navigationBar))
+                }
+            ),
+            GoldenCase(
+                name: "club-shared-duration-pt-large-text", language: .portugueseBR, theme: .light, dynamicType: .accessibility2,
+                content: {
+                    AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                        SharedReadingDurationPicker(duration: .constant(30), copy: BookclubCopy(language: .portugueseBR))
+                    }.toolbar(.hidden, for: .navigationBar))
+                }
+            ),
+            GoldenCase(
+                name: "club-shared-draw-en-light", language: .englishUS, theme: .light,
+                content: {
+                    let plan = SharedReadingDrawPlan(bookIDs: [firstBook.id, secondBook.id], winnerID: secondBook.id)!
+                    let copy = BookclubCopy(language: .englishUS)
+                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                        VStack(spacing: BookclubSpace.stackMd) {
+                            Text(copy.sharedReadingDrawTitle).bookclubText(.headlineLg)
+                            SharedReadingDrawStage(books: [firstBook, secondBook], plan: plan, position: CGFloat(plan.landingIndex), revealed: true)
+                            Text(copy.sharedReadingDrawWinner).bookclubText(.headlineMd)
+                            Text(secondBook.book.title).bookclubText(.headlineSm).foregroundStyle(BookclubColor.primary)
+                            Text(secondBook.book.authors.joined(separator: ", ")).bookclubText(.bodyMd).foregroundStyle(BookclubColor.onSurfaceVariant)
+                            Button(copy.sharedReadingUseBook) {}.buttonStyle(BookclubButtonStyle())
+                        }.multilineTextAlignment(.center)
+                    }.toolbar(.hidden, for: .navigationBar))
+                }
+            ),
+            GoldenCase(
+                name: "club-shared-poll-setup-en-light", language: .englishUS, theme: .light,
+                content: {
+                    AnyView(SharedReadingPollSetupSheet(books: [firstBook, secondBook], isSubmitting: false, onConfirm: { _ in false }))
+                }
+            ),
+            GoldenCase(
+                name: "club-shared-waiting-en-light",
+                language: .englishUS,
+                theme: .light,
+                content: {
+                    AnyView(
+                        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                            SharedReadingWaitingCard(
+                                copy: BookclubCopy(language: .englishUS),
+                                allowsMotion: false
+                            )
+                        }
+                        .toolbar(.hidden, for: .navigationBar)
+                    )
+                }
+            )
+        ]
+    }
+
+    private func makeSharedReadingBook(
+        index: Int,
+        title: String,
+        author: String
+    ) -> APIClubBook {
+        APIClubBook(
+            id: "00000000-0000-4000-8000-00000000071\(index)",
+            clubId: "00000000-0000-4000-8000-000000000201",
+            state: "available",
+            registeredAt: "2026-08-24T00:00:00Z",
+            archivedAt: nil,
+            createdAt: "2026-08-24T00:00:00Z",
+            updatedAt: "2026-08-24T00:00:00Z",
+            book: makeBook(
+                id: "00000000-0000-4000-8000-00000000072\(index)",
+                externalID: "shared-reading-golden-\(index)",
+                title: title,
+                author: author,
+                pages: 280 + (index * 40)
+            )
         )
     }
 

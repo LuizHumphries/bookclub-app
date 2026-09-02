@@ -262,10 +262,50 @@
     {
       "id": "club.detail.book-collection-density",
       "area": "club-detail",
-      "given": ["the Club book collection has zero, one, or multiple books"],
+      "given": ["the Club is in Free Choice mode", "the Club book collection has zero, one, or multiple books"],
       "action": "render and interact with the Books section",
-      "expect": ["show a composed add-needed empty card for zero books", "show the existing full book row directly for one book", "show one full-width deck button for two or more books", "give every Club book its own visible fan slot so the deck progresses from 3 to 4 to 5 and beyond", "keep book order from left to right", "fan four-book decks continuously at 82/86/94/98 degrees", "raise the second and third covers equally to 95% above 90% outer covers without a single lead", "raise odd decks symmetrically toward the center, including 90/95/100/95/90 for five books", "anchor every cover to the bottom", "blend the lower covers through blur into the card surface", "open the unchanged book rows in a native bottom drawer without a request", "keep every row action and vault route available in the drawer", "report count and the drawer action to assistive technology", "delegate presentation motion to the platform reduced-motion setting"],
+      "expect": ["preserve the existing Free Choice cards, rows, and fan geometry", "show a composed add-needed empty card for zero books", "show the existing full book row directly for one book", "show one full-width deck button for two or more books", "give every Club book its own visible fan slot so the deck progresses from 3 to 4 to 5 and beyond", "keep book order from left to right", "fan four-book decks continuously at 82/86/94/98 degrees", "raise the second and third covers equally to 95% above 90% outer covers without a single lead", "raise odd decks symmetrically toward the center, including 90/95/100/95/90 for five books", "anchor every cover to the bottom", "blend the lower covers through blur into the card surface", "open the unchanged book rows in a native bottom drawer without a request", "also open that drawer from the Books-header and top Club overflow menus for any collection size", "show the collection empty state when that drawer has no books", "keep every row action and vault route available in the drawer", "report count and the drawer action to assistive technology", "delegate presentation motion to the platform reduced-motion setting"],
       "iosEvidence": ["ClubBookCollectionPresentation", "ClubBooks", "BookclubTests.testClubBookCollectionCompactsOnlyMultiBookShelvesIntoADeck"]
+    },
+    {
+      "id": "club.detail.shared-reading-selected-book",
+      "area": "club-detail",
+      "given": ["the Club is in Shared Reading mode", "an active or scheduled round selects a ClubBook"],
+      "action": "render the Books section",
+      "expect": ["show no separate Shared Reading section", "show one Active book or Up next card with fast facts on the left and the blended cover on the right", "open detailed round participation from the card body", "open all unchanged Club book rows in a native bottom drawer from the full-width footer", "adapt the card for accessibility text sizes", "keep an open advisory poll visible below the selected book"],
+      "iosEvidence": ["SharedReadingClubBooksPresentation", "SharedReadingSelectedBookCard", "BookclubTests.testSharedReadingClubBooksPrioritizesAnActiveSelectionOverAPoll"]
+    },
+    {
+      "id": "club.detail.shared-reading-next-book-decision",
+      "area": "club-detail",
+      "given": ["the Club is in Shared Reading mode", "no active or scheduled round exists"],
+      "action": "render and use the next-book decision state",
+      "expect": ["show Owner and Admin three spacious inset method rows with light icons, a short hint, and an arrow well", "open separate manual, random, and poll setup sheets", "show an active Member the 2–4 single-choice poll options when voting is open", "allow the Member to replace one vote while the poll remains open and keep only one selected indicator", "put owner poll override and cancel actions in the poll overflow menu", "show an animated Next book still not selected waiting card when no poll exists", "stop waiting motion under reduced-motion or disabled system animation settings", "never expose manager controls to a Member"],
+      "iosEvidence": ["SharedReadingClubBooksPresentation", "SharedReadingManagerActionButtons", "SharedReadingPollCard", "SharedReadingWaitingCard", "BookclubTests.testSharedReadingClubBooksShowsRoleAppropriateEmptySelectionStates"]
+    },
+    {
+      "id": "club.shared-reading-poll-contract",
+      "area": "club-shared-reading",
+      "given": ["an active Owner or Admin has 2–4 distinct unused available ClubBooks"],
+      "action": "open, vote in, cancel, or override a next-book poll",
+      "expect": ["create the poll with 2–4 stable ClubBook ids and one mutation id", "show total and per-option vote counts", "cast or replace the viewer's vote through castSharedReadingPollVote", "cancel through the empty 204 cancelSharedReadingPoll response", "let direct round creation close the open poll atomically on the server", "preserve a selected round as the primary visual state when a poll coexists"],
+      "iosEvidence": ["ClubContractService.createSharedReadingPoll", "ClubContractService.castSharedReadingPollVote", "ClubContractService.cancelSharedReadingPoll", "BookclubTests.testSharedReadingPollTransportMatchesTheVersionedContract"]
+    },
+    {
+      "id": "club.shared-reading-poll-preview",
+      "area": "club-shared-reading",
+      "given": ["an active Owner or Admin opens poll setup", "the Club has at least two unused available books"],
+      "action": "preview and open voting",
+      "expect": ["show read-only covers for the first four distinct eligible books in collection order, or all eligible books when fewer than four exist", "submit exactly the previewed ClubBook ids within the contract's 2–4 option limit", "show only the Open voting action and native dismissal", "show no candidate checkboxes, manual/random methods, or timing controls", "keep the preview open with an error if creation fails", "close only after creation succeeds"],
+      "iosEvidence": ["SharedReadingPollSelection", "SharedReadingPollSetupSheet", "BookclubTests.testSharedReadingPollPreviewUsesTheExactStableContractShortlist"]
+    },
+    {
+      "id": "club.detail.section-headers-and-collection-menu",
+      "area": "club-detail",
+      "given": ["a readable Club is open in either reading mode"],
+      "action": "inspect Books, Leaderboard, and Members headings or open the collection",
+      "expect": ["use the larger Fraunces heading scale for all three sections", "place an ellipsis opposite Books with View all club books", "include View all club books in the top Club overflow menu even without manager capabilities", "route both actions to the same native all-books drawer", "preserve book order, row actions, and empty-state handling"],
+      "iosEvidence": ["ClubSectionHeader", "ClubDetailView", "SharedReadingClubBooks", "ClubBooks"]
     },
     {
       "id": "club.detail.server-action-gating",
@@ -295,9 +335,17 @@
       "id": "club.shared-reading-random-preview",
       "area": "club-shared-reading",
       "given": ["the Club is in Shared Reading mode", "the viewer is an active Owner or Admin", "zero, one, or many unused available ClubBooks may exist"],
-      "action": "open setup and choose the randomizer",
-      "expect": ["exclude every ClubBook already retained by a round", "show explicit no-candidate guidance for zero", "preview the sole candidate without auto-confirming for one", "preview and reroll locally for many", "make no request until explicit confirmation", "create the selected round through createSharedReadingRound with start time and duration"],
-      "iosEvidence": ["SharedReadingView.eligibleBooks", "SharedReadingSetupSheet"]
+      "action": "open the dedicated random-selection sheet",
+      "expect": ["exclude every ClubBook already retained by a round", "show explicit no-candidate guidance for zero", "reveal the sole candidate without carousel travel or auto-confirmation for one", "freeze the candidate pool and select one local winner before moving", "after a short entrance, move covers slowly then quickly then slowly for 4.8 seconds and stop on the winner", "celebrate with a cover emphasis, small sparks, and the selected-book announcement", "skip travel and sparks when reduced motion is enabled", "continue to the separate duration step only after Use this book", "keep the same winner when navigating back from duration", "make no request until explicit round confirmation", "create the selected round through createSharedReadingRound with start time and duration"],
+      "iosEvidence": ["SharedReadingView.eligibleBooks", "SharedReadingSetupSheet", "SharedReadingRandomDraw", "SharedReadingDrawPlan", "BookclubTests.testSharedReadingDrawLandsOnEveryPossibleWinner"]
+    },
+    {
+      "id": "club.shared-reading-manual-selection-and-duration",
+      "area": "club-shared-reading",
+      "given": ["an active Owner or Admin opens manual selection"],
+      "action": "choose a book and set the reading pace",
+      "expect": ["show book-cover cards with one selected indicator", "advance immediately after tapping one book", "show no random selection, voting, or timing controls in the book picker", "show the chosen-book recap in the separate scheduling step", "offer illustrated 14, 30, and 60 day cards with large numbers and calendar marks", "stack duration cards for accessibility text sizes", "retain a custom 1–365 day adjustment and native start-date control", "keep one primary Start shared reading action at the bottom", "retain the book, timing, and inline error after a failed request", "disable duplicate submission and dismissal while saving"],
+      "iosEvidence": ["SharedReadingManualPicker", "SharedReadingBookOption", "SharedReadingSetupSheet", "SharedReadingDurationPicker"]
     },
     {
       "id": "club.shared-reading-member-selection",

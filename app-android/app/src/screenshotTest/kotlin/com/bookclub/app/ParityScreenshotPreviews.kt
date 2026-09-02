@@ -10,6 +10,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,6 +42,9 @@ import com.bookclub.app.core.product.ClubUser
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.LibraryFilter
 import com.bookclub.app.core.product.ReadingRecord
+import com.bookclub.app.core.product.SharedReadingPoll
+import com.bookclub.app.core.product.SharedReadingPollOption
+import com.bookclub.app.core.product.SharedReadingRound
 import com.bookclub.app.core.product.UserBook
 import com.bookclub.app.core.settings.BookclubAppearance
 import com.bookclub.app.ui.BookclubActions
@@ -49,6 +55,17 @@ import com.bookclub.app.ui.ClubsScreen
 import com.bookclub.app.ui.HomeScreen
 import com.bookclub.app.ui.LibraryScreen
 import com.bookclub.app.ui.PersonalBookScreen
+import com.bookclub.app.ui.ClubSectionHeader
+import com.bookclub.app.ui.SharedReadingManualPicker
+import com.bookclub.app.ui.SharedReadingDurationPicker
+import com.bookclub.app.ui.SharedReadingBookOption
+import com.bookclub.app.ui.SharedReadingDrawStage
+import com.bookclub.app.ui.SharedReadingDrawPlan
+import com.bookclub.app.ui.SharedReadingPollSetupContent
+import com.bookclub.app.ui.SharedReadingManagerSelectionCard
+import com.bookclub.app.ui.SharedReadingPollCard
+import com.bookclub.app.ui.SharedReadingSelectedBookCard
+import com.bookclub.app.ui.SharedReadingWaitingCard
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
@@ -178,6 +195,163 @@ fun ClubBookDeckEnglishLightPreview() {
                 onOpen = {},
             )
         }
+    }
+}
+
+@PreviewTest
+@Preview(name = "club-shared-selected-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun ClubSharedSelectedEnglishLightPreview() {
+    val fixture = sharedReadingFixture()
+    SharedReadingCardPreview { copy ->
+        SharedReadingSelectedBookCard(
+            snapshot = fixture.snapshot,
+            round = fixture.round,
+            copy = copy,
+            language = ProductLanguage.EnglishUS,
+            onOpenDetails = {},
+            onViewBooks = {},
+        )
+    }
+}
+
+@PreviewTest
+@Preview(
+    name = "club-shared-selected-pt-large-text",
+    widthDp = 393,
+    heightDp = 852,
+    locale = "pt-rBR",
+    fontScale = 1.5f,
+)
+@Composable
+fun ClubSharedSelectedPortugueseLargeTextPreview() {
+    val fixture = sharedReadingFixture()
+    SharedReadingCardPreview { copy ->
+        SharedReadingSelectedBookCard(
+            snapshot = fixture.snapshot,
+            round = fixture.round,
+            copy = copy,
+            language = ProductLanguage.PortugueseBR,
+            onOpenDetails = {},
+            onViewBooks = {},
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "club-shared-manager-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun ClubSharedManagerEnglishLightPreview() {
+    SharedReadingCardPreview { copy ->
+        ClubSectionHeader(copy.text("clubBooksTitle", ProductLanguage.EnglishUS), copy, ProductLanguage.EnglishUS) {}
+        SharedReadingManagerSelectionCard(
+            eligibleBookCount = 4,
+            isMutating = false,
+            copy = copy,
+            language = ProductLanguage.EnglishUS,
+            onChooseManual = {},
+            onChooseRandom = {},
+            onStartPoll = {},
+        )
+    }
+}
+
+@PreviewTest
+@Preview(
+    name = "club-shared-poll-en-dark",
+    widthDp = 393,
+    heightDp = 852,
+    locale = "en-rUS",
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+fun ClubSharedPollEnglishDarkPreview() {
+    val fixture = sharedReadingFixture()
+    SharedReadingCardPreview(darkTheme = true) { copy ->
+        SharedReadingPollCard(
+            poll = fixture.poll,
+            books = fixture.snapshot.books,
+            canManage = false,
+            canVote = true,
+            isMutating = false,
+            copy = copy,
+            language = ProductLanguage.EnglishUS,
+            onChooseManual = {},
+            onVote = {},
+            onCancel = {},
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "club-shared-manual-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun ClubSharedManualEnglishLightPreview() {
+    val books = sharedReadingFixture().snapshot.books
+    SharedReadingCardPreview { copy ->
+        SharedReadingManualPicker(books, null, copy, ProductLanguage.EnglishUS) {}
+    }
+}
+
+@PreviewTest
+@Preview(name = "club-shared-duration-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun ClubSharedDurationEnglishLightPreview() {
+    val book = sharedReadingFixture().snapshot.books.first()
+    SharedReadingCardPreview { copy ->
+        Text(copy.text("sharedReadingSetPace", ProductLanguage.EnglishUS), style = BookclubThemeValues.type.headlineLarge)
+        SharedReadingBookOption(book)
+        SharedReadingDurationPicker(30, copy, ProductLanguage.EnglishUS) {}
+    }
+}
+
+@PreviewTest
+@Preview(name = "club-shared-duration-pt-large-text", widthDp = 393, heightDp = 852, locale = "pt-rBR", fontScale = 1.6f)
+@Composable
+fun ClubSharedDurationPortugueseLargeTextPreview() {
+    SharedReadingCardPreview { copy -> SharedReadingDurationPicker(30, copy, ProductLanguage.PortugueseBR) {} }
+}
+
+@PreviewTest
+@Preview(name = "club-shared-draw-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun ClubSharedDrawEnglishLightPreview() {
+    val books = sharedReadingFixture().snapshot.books
+    val winner = books.last()
+    val plan = requireNotNull(SharedReadingDrawPlan.create(books.map(ClubBook::id), winner.id))
+    SharedReadingCardPreview { copy ->
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
+            Text(copy.text("sharedReadingDrawTitle", ProductLanguage.EnglishUS), style = BookclubThemeValues.type.headlineLarge, textAlign = TextAlign.Center)
+            SharedReadingDrawStage(books, plan, { plan.landingIndex.toFloat() }, revealed = true)
+            Text(copy.text("sharedReadingDrawWinner", ProductLanguage.EnglishUS), style = BookclubThemeValues.type.headlineMedium, textAlign = TextAlign.Center)
+            Text(winner.book.title, style = BookclubThemeValues.type.headlineSmall, color = BookclubThemeValues.colors.primary)
+            Text(winner.book.authorLine, style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant)
+            BookclubButton(copy.text("sharedReadingUseBook", ProductLanguage.EnglishUS), onClick = {})
+        }
+    }
+}
+
+@PreviewTest
+@Preview(name = "club-shared-poll-setup-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun ClubSharedPollSetupEnglishLightPreview() {
+    val books = sharedReadingFixture().snapshot.books
+    SharedReadingCardPreview { copy ->
+        SharedReadingPollSetupContent(books, copy, ProductLanguage.EnglishUS)
+        BookclubButton(copy.text("sharedReadingPollOpenAction", ProductLanguage.EnglishUS), onClick = {})
+    }
+}
+
+@PreviewTest
+@Preview(name = "club-shared-waiting-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun ClubSharedWaitingEnglishLightPreview() {
+    SharedReadingCardPreview { copy ->
+        SharedReadingWaitingCard(
+            copy = copy,
+            language = ProductLanguage.EnglishUS,
+            allowsMotion = false,
+        )
     }
 }
 
@@ -338,10 +512,115 @@ private fun PreviewScreen(
     }
 }
 
+@Composable
+private fun SharedReadingCardPreview(
+    darkTheme: Boolean = false,
+    content: @Composable (ProductCopy) -> Unit,
+) {
+    val copy = ProductCopy.load(LocalContext.current)
+    BookclubTheme(darkTheme = darkTheme) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = BookclubThemeValues.colors.surface,
+            contentColor = BookclubThemeValues.colors.onSurface,
+        ) {
+            BookclubPage(topPadding = BookclubSpace.s2, showsPattern = false) {
+                content(copy)
+            }
+        }
+    }
+}
+
 private const val READING_USER_BOOK_ID = "00000000-0000-4000-8000-000000000101"
 private const val VIEWER_MEMBERSHIP_ID = "00000000-0000-4000-8000-000000000401"
 private const val AFTER_HOURS_ID = "00000000-0000-4000-8000-000000000201"
 private const val SUNDAY_MARGINS_ID = "00000000-0000-4000-8000-000000000202"
+
+private data class SharedReadingFixture(
+    val snapshot: ClubSnapshot,
+    val round: SharedReadingRound,
+    val poll: SharedReadingPoll,
+)
+
+private fun sharedReadingFixture(): SharedReadingFixture {
+    val firstBook = ClubBook(
+        id = "00000000-0000-4000-8000-000000000711",
+        clubId = AFTER_HOURS_ID,
+        state = "available",
+        book = fixtureBook(
+            id = "00000000-0000-4000-8000-000000000721",
+            externalId = "shared-reading-golden-1",
+            title = "The Memory Police",
+            author = "Yoko Ogawa",
+            pages = 320,
+        ),
+    )
+    val secondBook = ClubBook(
+        id = "00000000-0000-4000-8000-000000000712",
+        clubId = AFTER_HOURS_ID,
+        state = "available",
+        book = fixtureBook(
+            id = "00000000-0000-4000-8000-000000000722",
+            externalId = "shared-reading-golden-2",
+            title = "The Dispossessed",
+            author = "Ursula K. Le Guin",
+            pages = 360,
+        ),
+    )
+    val viewer = ClubMembership(
+        id = VIEWER_MEMBERSHIP_ID,
+        role = "owner",
+        state = "active",
+        user = ClubUser(id = "reader-1", name = "Avery"),
+    )
+    val club = Club(
+        id = AFTER_HOURS_ID,
+        name = "After Hours",
+        description = "Books worth staying up for.",
+        state = "open",
+        readingMode = "shared_reading",
+        createdAt = "2026-07-01T12:00:00Z",
+        viewerMembership = viewer,
+    )
+    val round = SharedReadingRound(
+        id = "00000000-0000-4000-8000-000000000701",
+        clubId = club.id,
+        clubBookId = firstBook.id,
+        state = "active",
+        startsAt = "2026-08-15T18:00:00Z",
+        deadlineAt = "2026-09-15T18:00:00Z",
+        durationDays = 31,
+        lateJoinPolicySnapshot = "allowed",
+        importCountingPolicySnapshot = "full_book",
+        importedReadingPointPolicySnapshot = "count",
+        startedAt = "2026-08-15T18:00:00Z",
+    )
+    val poll = SharedReadingPoll(
+        id = "00000000-0000-4000-8000-000000000702",
+        clubId = club.id,
+        state = "open",
+        options = listOf(
+            SharedReadingPollOption(firstBook.id, 4),
+            SharedReadingPollOption(secondBook.id, 3),
+        ),
+        totalVotes = 7,
+        viewerVoteClubBookId = firstBook.id,
+        createdAt = "2026-09-01T18:00:00Z",
+    )
+    return SharedReadingFixture(
+        snapshot = ClubSnapshot(
+            club = club,
+            memberships = listOf(viewer),
+            membershipPolicy = ClubMembershipPolicy(12, 1),
+            books = listOf(firstBook, secondBook),
+            bookPolicy = ClubBookPolicy(8, 2),
+            readings = emptyList(),
+            sharedReadingRounds = listOf(round),
+        ),
+        round = round,
+        poll = poll,
+    )
+}
 
 private fun deckBooks(): List<ClubBook> = listOf(
     fixtureBook(

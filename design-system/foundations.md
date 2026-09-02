@@ -280,7 +280,9 @@ its ambient shadow. This is the one status-driven card outline; every other card
 | Colour / opacity | 200ms | `cubic-bezier(.2,0,0,1)` |
 | Layout, progress fill | 360ms | `cubic-bezier(.05,.7,.1,1)` |
 | Toggle thumb | 360ms | spring `cubic-bezier(.34,1.56,.64,1)` |
-| Finish burst | 600ms | `cubic-bezier(.05,.7,.1,1)` |
+| Finish / selected-book burst | 600ms | `cubic-bezier(.05,.7,.1,1)` |
+| Random-book carousel | 4.8s after 420ms modal settle | `cubic-bezier(.76,0,.18,1)`, one pass sequence |
+| Shared Reading waiting turn | 2.4s | `cubic-bezier(.2,0,0,1)`, repeats |
 | Club tape pass | 18s | `cubic-bezier(.37,0,.63,1)`, linear seam, repeats |
 | Auth backdrop drift | 48s | linear, repeats |
 
@@ -290,14 +292,16 @@ its ambient shadow. This is the one status-driven card outline; every other card
 - Feature motion targets **transform and opacity only**. The Club book deck does not animate layout;
   its button delegates presentation to the native bottom sheet, so the sections below never move.
 - Nothing loops except the auth backdrop, and that is one 48s linear drift. Product screens have
-  two explicit exceptions: the small fire mark on the Club book with the most active readers,
-  which is a restrained symbol pulse for live Club momentum, and the Club reading tape while its
-  personal ReadingRecord is `reading`, which keeps the live shared-reading identity visible.
-  Paused and other connected book states keep the tape still. Both loops stop under Reduce Motion.
+  three explicit exceptions: the small fire mark on the Club book with the most active readers;
+  the Club reading tape while its personal ReadingRecord is `reading`; and the restrained 2.4s
+  hourglass half-turn while a Shared Reading member waits for the next-book decision. Paused and
+  other connected book states keep the tape still. Every product loop stops under Reduce Motion or
+  the platform's disabled-animation setting.
 - Every animation respects **reduce motion**: the state still changes, it just arrives instantly.
 - No entrance animation on product screens. A reader who opens the library forty times a day does
   not want it staged for them each time. Opening the Club book drawer uses the platform sheet
-  transition and no custom choreography.
+  transition. The explicit random-book draw is a bounded exception: horizontal cover translation,
+  followed by cover scale/opacity and confetti transforms. It never runs as page-entry decoration.
 
 ---
 
@@ -325,3 +329,12 @@ and never substitute emoji or Unicode symbols for icons.
 - No hashtag genres, no follower counts, no "join the squad", no exclamation marks in chrome.
   That voice belonged to the social-feed product that was cancelled.
 - Every string exists in Portuguese and English in one place per platform.
+
+## Book-selection geometry
+
+`BookclubSelection` mirrors across platforms: 4pt inset rim, 28pt inner radius inside the 32pt input
+shell; 88pt minimum action rows; 272pt carousel stage with 24pt cover gaps; cover scale 0.92 → 1 and
+neighbor opacity 0.18 on selection. Confetti uses 12 small 8pt marks at a 112pt radius. Duration-card
+calendar rhythm uses a 7×4 grid, 3pt gaps, and 32pt height. Draw motion is local and cancellable, and
+Reduce Motion skips travel and decorative confetti. Native SF Symbols use a light weight in the new
+action rows; Android mirrors them with 1.25dp outline vectors on a 24-unit grid.

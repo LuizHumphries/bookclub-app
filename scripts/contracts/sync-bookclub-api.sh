@@ -337,9 +337,9 @@ revision.
 
 The refresh command for this snapshot is:
 
-```sh
+\`\`\`sh
 ${refresh_command}
-```
+\`\`\`
 
 The backend "main" branch may differ from the deployed revision. This snapshot
 follows the explicit source revision above and must not be replaced by an older

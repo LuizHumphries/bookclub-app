@@ -1138,11 +1138,18 @@ class SessionViewModel(
             )
         }
         viewModelScope.launch {
-            runCatching { productRepository.listSharedReadingRounds(clubId) }
-                .onSuccess { rounds ->
+            runCatching {
+                supervisorScope {
+                    val rounds = async { productRepository.listSharedReadingRounds(clubId) }
+                    val polls = async { productRepository.listSharedReadingPolls(clubId) }
+                    rounds.await() to polls.await()
+                }
+            }
+                .onSuccess { (rounds, polls) ->
                     updateClubsState { state ->
                         if (clubId in state.departedClubIds) state else state.copy(
                             sharedReadingRounds = state.sharedReadingRounds + (clubId to rounds),
+                            sharedReadingPolls = state.sharedReadingPolls + (clubId to polls),
                             sharedReadingLoadingClubIds = state.sharedReadingLoadingClubIds - clubId,
                         )
                     }
@@ -1166,12 +1173,20 @@ class SessionViewModel(
         viewModelScope.launch {
             runCatching { productRepository.createSharedReadingRound(clubId, clubBookId, startsAt, durationDays) }
                 .onSuccess { round ->
-                    updateClubsState {
-                        it.copy(
-                            isMutating = false,
-                            sharedReadingRounds = it.sharedReadingRounds +
-                                (clubId to listOf(round) + it.sharedReadingRounds[clubId]
-                                    .orEmpty().filterNot { old -> old.id == round.id }),
+                    mutableState.update { current ->
+                        current.copy(
+                            product = current.product.copy(
+                                clubs = current.product.clubs.copy(
+                                    isMutating = false,
+                                    sharedReadingRounds = current.product.clubs.sharedReadingRounds +
+                                        (clubId to listOf(round) + current.product.clubs.sharedReadingRounds[clubId]
+                                            .orEmpty().filterNot { old -> old.id == round.id }),
+                                    sharedReadingPolls = current.product.clubs.sharedReadingPolls +
+                                        (clubId to current.product.clubs.sharedReadingPolls[clubId]
+                                            .orEmpty().filterNot { poll -> poll.state == "open" }),
+                                ),
+                                toast = copy.text("sharedReadingBookSelected", current.language),
+                            ),
                         )
                     }
                     loadProduct(force = true)
@@ -1182,6 +1197,108 @@ class SessionViewModel(
                             isMutating = false,
                             sharedReadingErrors = it.sharedReadingErrors +
                                 (clubId to copy.text("sharedReadingSelectFailed", mutableState.value.language)),
+                        )
+                    }
+                }
+        }
+    }
+
+    fun createSharedReadingPoll(clubId: String, clubBookIds: List<String>) {
+        if (clubBookIds.size !in 2..4 || clubBookIds.distinct().size != clubBookIds.size) return
+        updateClubsState {
+            it.copy(isMutating = true, sharedReadingErrors = it.sharedReadingErrors - clubId)
+        }
+        viewModelScope.launch {
+            runCatching { productRepository.createSharedReadingPoll(clubId, clubBookIds) }
+                .onSuccess { poll ->
+                    mutableState.update { current ->
+                        val retained = current.product.clubs.sharedReadingPolls[clubId]
+                            .orEmpty().filterNot { it.id == poll.id || it.state == "open" }
+                        current.copy(
+                            product = current.product.copy(
+                                clubs = current.product.clubs.copy(
+                                    isMutating = false,
+                                    sharedReadingPolls = current.product.clubs.sharedReadingPolls +
+                                        (clubId to listOf(poll) + retained),
+                                ),
+                                toast = copy.text("sharedReadingPollStarted", current.language),
+                            )
+                        )
+                    }
+                }
+                .onFailure {
+                    updateClubsState { state ->
+                        state.copy(
+                            isMutating = false,
+                            sharedReadingErrors = state.sharedReadingErrors +
+                                (clubId to copy.text("sharedReadingPollCreateFailed", mutableState.value.language)),
+                        )
+                    }
+                }
+        }
+    }
+
+    fun castSharedReadingPollVote(clubId: String, pollId: String, clubBookId: String) {
+        updateClubsState {
+            it.copy(isMutating = true, sharedReadingErrors = it.sharedReadingErrors - clubId)
+        }
+        viewModelScope.launch {
+            runCatching {
+                productRepository.castSharedReadingPollVote(clubId, pollId, clubBookId)
+            }.onSuccess { poll ->
+                mutableState.update { current ->
+                    val polls = current.product.clubs.sharedReadingPolls[clubId].orEmpty()
+                    current.copy(
+                        product = current.product.copy(
+                            clubs = current.product.clubs.copy(
+                                isMutating = false,
+                                sharedReadingPolls = current.product.clubs.sharedReadingPolls +
+                                    (clubId to polls.map { if (it.id == poll.id) poll else it }
+                                        .let { rows -> if (rows.none { it.id == poll.id }) listOf(poll) + rows else rows }),
+                            ),
+                            toast = copy.text("sharedReadingVoteSaved", current.language),
+                        )
+                    )
+                }
+            }.onFailure {
+                updateClubsState { state ->
+                    state.copy(
+                        isMutating = false,
+                        sharedReadingErrors = state.sharedReadingErrors +
+                            (clubId to copy.text("sharedReadingPollVoteFailed", mutableState.value.language)),
+                    )
+                }
+            }
+        }
+    }
+
+    fun cancelSharedReadingPoll(clubId: String, pollId: String) {
+        updateClubsState {
+            it.copy(isMutating = true, sharedReadingErrors = it.sharedReadingErrors - clubId)
+        }
+        viewModelScope.launch {
+            runCatching { productRepository.cancelSharedReadingPoll(clubId, pollId) }
+                .onSuccess {
+                    mutableState.update { current ->
+                        current.copy(
+                            product = current.product.copy(
+                                clubs = current.product.clubs.copy(
+                                    isMutating = false,
+                                    sharedReadingPolls = current.product.clubs.sharedReadingPolls +
+                                        (clubId to current.product.clubs.sharedReadingPolls[clubId]
+                                            .orEmpty().filterNot { it.id == pollId }),
+                                ),
+                                toast = copy.text("sharedReadingPollCanceled", current.language),
+                            )
+                        )
+                    }
+                }
+                .onFailure {
+                    updateClubsState { state ->
+                        state.copy(
+                            isMutating = false,
+                            sharedReadingErrors = state.sharedReadingErrors +
+                                (clubId to copy.text("sharedReadingPollCancelFailed", mutableState.value.language)),
                         )
                     }
                 }
@@ -2772,6 +2889,7 @@ class SessionViewModel(
                         invitationRows = current.product.clubs.invitationRows - clubId,
                         issuedInvitations = current.product.clubs.issuedInvitations - clubId,
                         sharedReadingRounds = current.product.clubs.sharedReadingRounds - clubId,
+                        sharedReadingPolls = current.product.clubs.sharedReadingPolls - clubId,
                         sharedReadingLoadingClubIds =
                             current.product.clubs.sharedReadingLoadingClubIds - clubId,
                         sharedReadingErrors = current.product.clubs.sharedReadingErrors - clubId,

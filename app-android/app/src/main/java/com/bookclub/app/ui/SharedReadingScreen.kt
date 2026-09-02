@@ -76,6 +76,13 @@ fun SharedReadingScreen(
     val isMutating = clubs.isMutating
 
     var showingSetup by remember(clubId) { mutableStateOf(false) }
+    var pendingBookId by remember(clubId) { mutableStateOf<String?>(null) }
+    LaunchedEffect(rounds, pendingBookId) {
+        if (pendingBookId != null && rounds.any { it.clubBookId == pendingBookId }) {
+            showingSetup = false
+            pendingBookId = null
+        }
+    }
     var editingRound by remember(clubId) { mutableStateOf<SharedReadingRound?>(null) }
 
     LaunchedEffect(clubId) {
@@ -180,11 +187,12 @@ fun SharedReadingScreen(
             isMutating = isMutating,
             copy = copy,
             language = language,
+            error = clubs.sharedReadingErrors[clubId],
             onConfirm = { book, startsAt, duration ->
+                pendingBookId = book.id
                 actions.createSharedReadingRound(clubId, book.id, startsAt, duration)
-                showingSetup = false
             },
-            onDismiss = { showingSetup = false },
+            onDismiss = { showingSetup = false; pendingBookId = null },
         )
     }
 
@@ -452,170 +460,6 @@ private fun SharedReadingHistoryRow(
 }
 
 @Composable
-private fun SharedReadingSetupDialog(
-    books: List<ClubBook>,
-    defaultDuration: Int,
-    isMutating: Boolean,
-    copy: ProductCopy,
-    language: ProductLanguage,
-    onConfirm: (ClubBook, String?, Int) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val context = LocalContext.current
-    var selectedBookId by remember(books) { mutableStateOf<String?>(null) }
-    var randomPreview by remember(books) { mutableStateOf(false) }
-    var startsNow by remember { mutableStateOf(true) }
-    var scheduledStart by remember { mutableStateOf(ZonedDateTime.now().plusHours(1)) }
-    var duration by remember(defaultDuration) {
-        mutableStateOf(defaultDuration.coerceIn(1, 365))
-    }
-    val selectedBook = books.firstOrNull { it.id == selectedBookId }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(copy.text("sharedReadingChoose", language)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
-            ) {
-                Text(
-                    copy.text("sharedReadingBookSection", language),
-                    style = BookclubThemeValues.type.labelBold,
-                )
-                if (books.isEmpty()) {
-                    BookclubNotice(copy.text("sharedReadingNoEligibleBooks", language), false)
-                } else {
-                    books.forEach { book ->
-                        OutlinedButton(
-                            onClick = {
-                                selectedBookId = book.id
-                                randomPreview = false
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                if (selectedBookId == book.id && !randomPreview) {
-                                    copy.text(
-                                        "sharedReadingSelectedBook",
-                                        language,
-                                        parameters = mapOf("title" to book.book.title),
-                                    )
-                                } else {
-                                    book.book.title
-                                }
-                            )
-                        }
-                    }
-
-                    OutlinedButton(
-                        onClick = {
-                            val alternatives = books.filter { it.id != selectedBookId }
-                            selectedBookId = (alternatives.ifEmpty { books }).random().id
-                            randomPreview = true
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            copy.text(
-                                if (randomPreview) "sharedReadingReroll" else "sharedReadingSurprise",
-                                language,
-                            )
-                        )
-                    }
-                    if (randomPreview && selectedBook != null) {
-                        Text(
-                            copy.text(
-                                "sharedReadingSelectedBook",
-                                language,
-                                parameters = mapOf("title" to selectedBook.book.title),
-                            ),
-                            color = BookclubThemeValues.colors.primary,
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(BookclubSpace.stackSm))
-                Text(
-                    copy.text("sharedReadingTimingSection", language),
-                    style = BookclubThemeValues.type.labelBold,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                    if (startsNow) {
-                        Button(onClick = { startsNow = true }) {
-                            Text(copy.text("sharedReadingStartNow", language))
-                        }
-                    } else {
-                        OutlinedButton(onClick = { startsNow = true }) {
-                            Text(copy.text("sharedReadingStartNow", language))
-                        }
-                    }
-                    if (startsNow) {
-                        OutlinedButton(onClick = { startsNow = false }) {
-                            Text(copy.text("sharedReadingSchedule", language))
-                        }
-                    } else {
-                        Button(onClick = { startsNow = false }) {
-                            Text(copy.text("sharedReadingSchedule", language))
-                        }
-                    }
-                }
-                if (!startsNow) {
-                    OutlinedButton(
-                        onClick = {
-                            showDateTimePicker(context, scheduledStart) { scheduledStart = it }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            copy.text(
-                                "sharedReadingScheduledFor",
-                                language,
-                                parameters = mapOf(
-                                    "date" to formatSharedDate(
-                                        scheduledStart.toInstant().toString(),
-                                        language,
-                                    )
-                                ),
-                            )
-                        )
-                    }
-                }
-
-                SharedReadingDurationControl(
-                    value = duration,
-                    copy = copy,
-                    language = language,
-                    showsPresets = true,
-                    onValueChange = { duration = it },
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    selectedBook?.let {
-                        onConfirm(
-                            it,
-                            if (startsNow) null else scheduledStart.toInstant().toString(),
-                            duration,
-                        )
-                    }
-                },
-                enabled = selectedBook != null && !isMutating,
-            ) {
-                Text(copy.text("sharedReadingStart", language))
-            }
-        },
-        dismissButton = {
-            OutlinedButton(onClick = onDismiss) {
-                Text(copy.text("closeAction", language))
-            }
-        },
-    )
-}
-
-@Composable
 private fun SharedReadingScheduleDialog(
     round: SharedReadingRound,
     isMutating: Boolean,
@@ -686,27 +530,17 @@ internal fun SharedReadingDurationControl(
     onValueChange: (Int) -> Unit,
 ) {
     val duration = value.coerceIn(1, 365)
+    if (showsPresets) {
+        SharedReadingDurationPicker(duration, copy, language, onValueChange = onValueChange)
+        return
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
         Text(
             copy.text("sharedReadingRoundDuration", language),
             color = BookclubThemeValues.colors.onSurfaceVariant,
         )
-        if (showsPresets) {
-            Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                listOf(14, 30, 60).forEach { days ->
-                    OutlinedButton(onClick = { onValueChange(days) }) {
-                        Text(
-                            copy.text(
-                                "sharedReadingDays",
-                                language,
-                                parameters = mapOf("days" to days.toString()),
-                            )
-                        )
-                    }
-                }
-            }
-        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -787,15 +621,15 @@ private fun readingStatusLabel(
 
 private fun parseInstant(value: String): Instant? = runCatching { Instant.parse(value) }.getOrNull()
 
-private fun formatSharedDate(value: String, language: ProductLanguage): String = runCatching {
-    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)
+internal fun formatSharedDate(value: String, language: ProductLanguage): String = runCatching {
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
         .withLocale(
             if (language == ProductLanguage.PortugueseBR) Locale.forLanguageTag("pt-BR") else Locale.US
         )
         .format(Instant.parse(value).atZone(ZoneId.systemDefault()))
 }.getOrDefault(value)
 
-private fun showDateTimePicker(
+internal fun showDateTimePicker(
     context: Context,
     initial: ZonedDateTime,
     onSelected: (ZonedDateTime) -> Unit,

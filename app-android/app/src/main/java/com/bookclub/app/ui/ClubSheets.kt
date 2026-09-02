@@ -172,6 +172,14 @@ private fun ClubBooksDrawer(
                 ?.key
             val capabilities = clubCapabilities(snapshot)
 
+            if (orderedBooks.isEmpty()) {
+                BookclubEmptyState(
+                    title = copy.text("clubNoBooksTitle", language),
+                    body = copy.text("clubNoBooks", language),
+                    icon = Icons.Outlined.AutoStories,
+                    accent = BookclubThemeValues.accents.cobalt,
+                )
+            }
             orderedBooks.forEach { book ->
                 ClubBookRowCard(
                     snapshot = snapshot,

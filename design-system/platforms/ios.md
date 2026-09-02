@@ -17,7 +17,7 @@ The exhaustive route, state, action, permission, and modal inventory lives in
 | Home | `HomeView.swift` |
 | Library and search | `LibraryView.swift`, `SearchView.swift`, `LibraryModels.swift` |
 | Personal book and reading records | `UserBookView.swift` |
-| Clubs, invitations, members, readings, Shared Reading, and vault | `ClubsView.swift`, `SharedReadingView.swift` |
+| Clubs, invitations, members, readings, Shared Reading, and vault | `ClubsView.swift`, `SharedReadingView.swift`, `SharedReadingSelection.swift` |
 | Account and destructive account actions | `AccountView.swift` |
 | HTTP semantics | `APIClient.swift`, `APIModels.swift`, `APIContract.swift` |
 | Secure bearer token | `KeychainTokenStore.swift` |
@@ -115,11 +115,15 @@ present them.
   read-only in the round; after the Club returns to Free Choice, its ClubBook card offers Resume
   through the activation operation. Both mutation paths reload the personal shelf because the
   server can pause other records as a side effect.
-- Shared Reading owns a dedicated Club route. Managers choose an unused available ClubBook manually
-  or preview/reroll a local random suggestion, choose start-now or a scheduled time and duration,
-  then explicitly confirm the normal create-round request. Zero candidates explains why no round
-  can be created; one candidate remains an explicit confirmation. Scheduled, active, and finalized
-  states expose only their valid round controls and retained history.
+- Club detail integrates Shared Reading into Books rather than adding another section. A selected
+  active/scheduled book uses the editorial split card and all-books drawer; no-selection Owner/Admin
+  gets three spacious icon-led method rows. Manual opens a one-book card picker; random opens the
+  animated cover carousel and winner reveal. Both advance to a separate pace step with illustrated
+  duration presets. Poll setup only previews its 2–4 candidate cards and Open voting; a Member votes
+  for one book, with manager controls in the ballot overflow. The Books and top ellipsis menus both
+  open all Club books, including zero/single collections. Large Fraunces headings identify Books,
+  Leaderboard, and Members. The detailed route retains participation/lifecycle/history, and only the
+  final book/timing/duration confirmation creates a round.
 - A member contributes to one active-reader count at a time: their most recently started
   lifecycle-`active` Club reading. Pending and suspended rows never count. The most-active book and
   leaderboard rows derive from the same projection. Leaderboard
@@ -146,8 +150,8 @@ present them.
 - Home statistics remain computed locally from the loaded library. The versioned reading-stats
   operation is registered for transport completeness but is not integrated by this product change.
 - There are no product-screen entrance animations. Skeleton shimmer, the active Club tape, the
-  explicit finish celebration, and the native Club books sheet transition are the bounded motion
-  exceptions, all honoring Reduce Motion. The cover-led drawer button appears only for two or more
+  explicit finish celebration, native Club books sheet transition, and deliberate random-book
+  carousel/winner reveal are the bounded motion exceptions, all honoring Reduce Motion. The cover-led drawer button appears only for two or more
   books; zero uses the composed empty card and one preserves the existing full row.
 
 ## Native presentation

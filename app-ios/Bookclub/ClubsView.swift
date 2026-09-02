@@ -2867,6 +2867,16 @@ struct ClubDetailView: View {
     @State private var leaveCoordinator: ClubLeaveCoordinator?
     @State private var isShowingLeave = false
     @State private var didExplicitlyCancelLeave = false
+    @State private var sharedReadingRounds: [APISharedReadingRound] = []
+    @State private var sharedReadingPolls: [APISharedReadingPoll] = []
+    @State private var hasLoadedSharedReading = false
+    @State private var isLoadingSharedReading = false
+    @State private var isSubmittingSharedReading = false
+    @State private var sharedReadingErrorMessage: String?
+    @State private var sharedReadingLoadGeneration: UInt64 = 0
+    @State private var sharedReadingSetupEntryMode: SharedReadingSetupEntryMode?
+    @State private var isShowingSharedReadingPollSetup = false
+    @State private var isShowingAllClubBooks = false
 
     init(
         clubID: String,
@@ -2970,6 +2980,47 @@ struct ClubDetailView: View {
 
     private var readings: [APIClubReading] {
         projection.readings
+    }
+
+    private var isSharedReadingMode: Bool {
+        club?.readingMode == ClubReadingMode.sharedReading.rawValue
+    }
+
+    private var canManageSharedReading: Bool {
+        guard club?.state == .open,
+              let membership = club?.viewerMembership,
+              membership.state == "active" else {
+            return false
+        }
+        return ClubAccess.canManage(role: membership.role)
+    }
+
+    private var canVoteInSharedReadingPoll: Bool {
+        club?.state == .open && club?.viewerMembership?.state == "active"
+    }
+
+    private var currentSharedReadingRound: APISharedReadingRound? {
+        sharedReadingRounds.first { $0.state == .active }
+            ?? sharedReadingRounds.first { $0.state == .scheduled }
+            ?? sharedReadingRounds.first {
+                if case .unknown = $0.state { return true }
+                return false
+            }
+    }
+
+    private var openSharedReadingPoll: APISharedReadingPoll? {
+        sharedReadingPolls.first { $0.state == .open }
+    }
+
+    private var eligibleSharedReadingBooks: [APIClubBook] {
+        let retainedBookIDs = Set(sharedReadingRounds.map(\.clubBookId))
+        return books.filter {
+            $0.state == "available" && !retainedBookIDs.contains($0.id)
+        }
+    }
+
+    private var sharedReadingTaskID: String {
+        "\(clubID):\(club?.readingMode ?? "loading")"
     }
 
     private var errorMessage: String? {
@@ -3205,6 +3256,233 @@ struct ClubDetailView: View {
         )
     }
 
+    private func resetSharedReadingOverview() {
+        sharedReadingLoadGeneration &+= 1
+        sharedReadingRounds = []
+        sharedReadingPolls = []
+        hasLoadedSharedReading = false
+        isLoadingSharedReading = false
+        isSubmittingSharedReading = false
+        sharedReadingErrorMessage = nil
+        sharedReadingSetupEntryMode = nil
+        isShowingSharedReadingPollSetup = false
+    }
+
+    private func loadSharedReadingOverview() async {
+        guard isSharedReadingMode else {
+            resetSharedReadingOverview()
+            return
+        }
+
+        sharedReadingLoadGeneration &+= 1
+        let generation = sharedReadingLoadGeneration
+        isLoadingSharedReading = true
+        defer {
+            if sharedReadingLoadGeneration == generation {
+                isLoadingSharedReading = false
+            }
+        }
+
+        do {
+            async let roundsRequest = service.contractService.listSharedReadingRounds(
+                clubID: clubID
+            )
+            async let pollsRequest = service.contractService.listSharedReadingPolls(
+                clubID: clubID
+            )
+            let (rounds, polls) = try await (roundsRequest, pollsRequest)
+            guard sharedReadingLoadGeneration == generation, isSharedReadingMode else {
+                return
+            }
+            sharedReadingRounds = rounds
+            sharedReadingPolls = polls
+            hasLoadedSharedReading = true
+            sharedReadingErrorMessage = nil
+        } catch is CancellationError {
+            return
+        } catch {
+            guard sharedReadingLoadGeneration == generation, isSharedReadingMode else {
+                return
+            }
+            hasLoadedSharedReading = true
+            sharedReadingErrorMessage = copy.sharedReadingLoadFailed
+        }
+    }
+
+    private func showSharedReadingSetup(_ mode: SharedReadingSetupEntryMode) {
+        guard canManageSharedReading, !isSubmittingSharedReading else { return }
+        sharedReadingSetupEntryMode = mode
+    }
+
+    private func createSharedReadingRound(
+        bookID: String,
+        startsAt: Date?,
+        duration: Int
+    ) async -> Bool {
+        guard canManageSharedReading,
+              !isSubmittingSharedReading,
+              eligibleSharedReadingBooks.contains(where: { $0.id == bookID }) else {
+            return false
+        }
+
+        isSubmittingSharedReading = true
+        defer { isSubmittingSharedReading = false }
+        let mutationID = UUID().uuidString
+
+        do {
+            let round = try await service.command("createSharedReadingRound:\(clubID)") {
+                try await service.contractService.createSharedReadingRound(
+                    clubID: clubID,
+                    clubBookID: bookID,
+                    startsAt: startsAt.map { ISO8601DateFormatter().string(from: $0) },
+                    durationDays: duration,
+                    clientMutationID: mutationID
+                )
+            }
+            guard round.clubId == clubID, round.clubBookId == bookID else {
+                throw ClubServiceError.unavailable
+            }
+
+            sharedReadingRounds.removeAll { $0.id == round.id }
+            sharedReadingRounds.insert(round, at: 0)
+            sharedReadingPolls.removeAll { $0.state == .open }
+            sharedReadingErrorMessage = nil
+            _ = await store.reload()
+            toasts.show(copy.sharedReadingBookSelected)
+            return true
+        } catch is CancellationError {
+            return false
+        } catch {
+            sharedReadingErrorMessage = copy.sharedReadingSelectFailed
+            return false
+        }
+    }
+
+    private func createSharedReadingPoll(bookIDs: [String]) async -> Bool {
+        let eligibleIDs = Set(eligibleSharedReadingBooks.map(\.id))
+        guard canManageSharedReading,
+              !isSubmittingSharedReading,
+              (2...4).contains(bookIDs.count),
+              Set(bookIDs).count == bookIDs.count,
+              bookIDs.allSatisfy(eligibleIDs.contains) else {
+            return false
+        }
+
+        isSubmittingSharedReading = true
+        defer { isSubmittingSharedReading = false }
+        let mutationID = UUID().uuidString
+
+        do {
+            let poll = try await service.command("createSharedReadingPoll:\(clubID)") {
+                try await service.contractService.createSharedReadingPoll(
+                    clubID: clubID,
+                    clubBookIDs: bookIDs,
+                    clientMutationID: mutationID
+                )
+            }
+            guard poll.clubId == clubID, poll.state == .open else {
+                throw ClubServiceError.unavailable
+            }
+
+            sharedReadingPolls.removeAll { $0.id == poll.id || $0.state == .open }
+            sharedReadingPolls.insert(poll, at: 0)
+            sharedReadingErrorMessage = nil
+            toasts.show(copy.sharedReadingPollStarted)
+            return true
+        } catch is CancellationError {
+            return false
+        } catch {
+            sharedReadingErrorMessage = copy.sharedReadingPollCreateFailed
+            return false
+        }
+    }
+
+    private func castSharedReadingPollVote(
+        poll: APISharedReadingPoll,
+        bookID: String
+    ) async {
+        guard canVoteInSharedReadingPoll,
+              poll.state == .open,
+              poll.options.contains(where: { $0.clubBookId == bookID }),
+              !isSubmittingSharedReading else {
+            return
+        }
+
+        isSubmittingSharedReading = true
+        defer { isSubmittingSharedReading = false }
+        let mutationID = UUID().uuidString
+
+        do {
+            let updated = try await service.command(
+                "castSharedReadingPollVote:\(clubID):\(poll.id)"
+            ) {
+                try await service.contractService.castSharedReadingPollVote(
+                    clubID: clubID,
+                    pollID: poll.id,
+                    clubBookID: bookID,
+                    clientMutationID: mutationID
+                )
+            }
+            guard updated.id == poll.id, updated.clubId == clubID else {
+                throw ClubServiceError.unavailable
+            }
+            replaceSharedReadingPoll(updated)
+            sharedReadingErrorMessage = nil
+            toasts.show(copy.sharedReadingVoteSaved)
+        } catch is CancellationError {
+            return
+        } catch {
+            sharedReadingErrorMessage = copy.sharedReadingPollVoteFailed
+        }
+    }
+
+    private func cancelSharedReadingPoll(_ poll: APISharedReadingPoll) async {
+        guard canManageSharedReading,
+              poll.state == .open,
+              !isSubmittingSharedReading else {
+            return
+        }
+
+        isSubmittingSharedReading = true
+        defer { isSubmittingSharedReading = false }
+        let mutationID = UUID().uuidString
+
+        do {
+            try await service.command("cancelSharedReadingPoll:\(clubID):\(poll.id)") {
+                try await service.contractService.cancelSharedReadingPoll(
+                    clubID: clubID,
+                    pollID: poll.id,
+                    clientMutationID: mutationID
+                )
+            }
+            sharedReadingPolls.removeAll { $0.id == poll.id }
+            sharedReadingErrorMessage = nil
+            toasts.show(copy.sharedReadingPollCanceled)
+        } catch is CancellationError {
+            return
+        } catch {
+            sharedReadingErrorMessage = copy.sharedReadingPollCancelFailed
+        }
+    }
+
+    private func replaceSharedReadingPoll(_ updated: APISharedReadingPoll) {
+        if let index = sharedReadingPolls.firstIndex(where: { $0.id == updated.id }) {
+            sharedReadingPolls[index] = updated
+        } else {
+            sharedReadingPolls.insert(updated, at: 0)
+        }
+    }
+
+    private func refreshClubDetail() async {
+        if isSharedReadingMode {
+            async let detailRefresh: Void = lifecycle.refresh()
+            async let sharedReadingRefresh: Void = loadSharedReadingOverview()
+            _ = await (detailRefresh, sharedReadingRefresh)
+        } else {
+            await lifecycle.refresh()
+        }
+    }
+
     var body: some View {
         BookclubPage(
             topPadding: 0,
@@ -3242,7 +3520,14 @@ struct ClubDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { clubToolbar }
         .task(id: clubID) { await lifecycle.refresh() }
-        .refreshable { await lifecycle.refresh() }
+        .task(id: sharedReadingTaskID) {
+            if isSharedReadingMode {
+                await loadSharedReadingOverview()
+            } else {
+                resetSharedReadingOverview()
+            }
+        }
+        .refreshable { await refreshClubDetail() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             HStack(alignment: .bottom, spacing: BookclubSpace.stackSm) {
                 Spacer(minLength: 0)
@@ -3291,7 +3576,7 @@ struct ClubDetailView: View {
                 hasAppeared = true
                 return
             }
-            Task { await lifecycle.refresh() }
+            Task { await refreshClubDetail() }
         }
         .onChange(of: projection.lifecycleEventRevision) { _, _ in
             guard let event = projection.lastLifecycleEvent else { return }
@@ -3410,8 +3695,12 @@ struct ClubDetailView: View {
     @ToolbarContentBuilder
     private var clubToolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            if surfaceCapabilities.hasRenderableMenuAction {
+            if club != nil {
                 Menu {
+                    Button(copy.sharedReadingViewAllBooks, systemImage: "books.vertical") {
+                        isShowingAllClubBooks = true
+                    }
+
                     if lifecycle.phase == .refreshing {
                         Label(copy.clubLifecycleRefreshing, systemImage: "arrow.triangle.2.circlepath")
                     }
@@ -3617,45 +3906,62 @@ struct ClubDetailView: View {
                 )
             }
 
-            // Each section is its header plus its content, and the blocks breathe at
-            // `stack-lg`. They used to be flat siblings at `stack-md`, which spaced a
-            // header the same distance from its own rows as from the section above it —
-            // `foundations.md`: cramming blocks at gutter is what makes a layout look
-            // like a form. Books had no header at all while Leaderboard and Members did.
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                ClubSectionHeader(title: copy.clubBooksTitle)
-
-                ClubBooks(
-                    club: club,
-                    books: books,
-                    readings: readings,
-                    store: store,
-                    copy: copy,
-                    canStartReading: club.readingMode != ClubReadingMode.sharedReading.rawValue
-                        && resumingReadingID == nil
-                        && surfaceCapabilities.allowsMutation(
-                            surfaceCapabilities.canStartClubReading
-                        ),
-                    onOpenBook: onOpenClubBook,
-                    onStartReading: { readingSetupBook = $0 },
-                    onResumeReading: { reading in
-                        Task { await resumeClubReading(reading) }
-                    }
+                ClubSectionHeader(
+                    title: copy.clubBooksTitle,
+                    menuLabel: copy.clubMoreActions,
+                    allBooksLabel: copy.sharedReadingViewAllBooks,
+                    onViewAllBooks: { isShowingAllClubBooks = true }
                 )
-            }
 
-            if club.readingMode == ClubReadingMode.sharedReading.rawValue {
-                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                    ClubSectionHeader(title: copy.sharedReadingTitle)
-                    NavigationLink(value: AppRoute.sharedReading(clubID)) {
-                        BookclubCard(padding: BookclubSpace.cardPadding) {
-                            Label(copy.sharedReadingOpenCard, systemImage: "shuffle")
-                                .bookclubText(.bodyMd)
-                                .foregroundStyle(BookclubColor.primary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    }
-                    .buttonStyle(.plain)
+                if club.readingMode == ClubReadingMode.sharedReading.rawValue {
+                    SharedReadingClubBooks(
+                        club: club,
+                        books: books,
+                        readings: readings,
+                        rounds: sharedReadingRounds,
+                        currentRound: currentSharedReadingRound,
+                        openPoll: openSharedReadingPoll,
+                        store: store,
+                        copy: copy,
+                        canManage: canManageSharedReading,
+                        canVote: canVoteInSharedReadingPoll,
+                        hasLoaded: hasLoadedSharedReading,
+                        isLoading: isLoadingSharedReading,
+                        isSubmitting: isSubmittingSharedReading,
+                        errorMessage: sharedReadingErrorMessage,
+                        onOpenBook: onOpenClubBook,
+                        onChooseManual: { showSharedReadingSetup(.manual) },
+                        onChooseRandom: { showSharedReadingSetup(.random) },
+                        onStartPoll: { isShowingSharedReadingPollSetup = true },
+                        onVote: { poll, bookID in
+                            Task { await castSharedReadingPollVote(poll: poll, bookID: bookID) }
+                        },
+                        onCancelPoll: { poll in
+                            Task { await cancelSharedReadingPoll(poll) }
+                        },
+                        onRetry: { Task { await loadSharedReadingOverview() } },
+                        isShowingBookDrawer: $isShowingAllClubBooks
+                    )
+                } else {
+                    ClubBooks(
+                        club: club,
+                        books: books,
+                        readings: readings,
+                        store: store,
+                        copy: copy,
+                        canStartReading: club.readingMode != ClubReadingMode.sharedReading.rawValue
+                            && resumingReadingID == nil
+                            && surfaceCapabilities.allowsMutation(
+                                surfaceCapabilities.canStartClubReading
+                            ),
+                        onOpenBook: onOpenClubBook,
+                        onStartReading: { readingSetupBook = $0 },
+                        onResumeReading: { reading in
+                            Task { await resumeClubReading(reading) }
+                        },
+                        isShowingBookDrawer: $isShowingAllClubBooks
+                    )
                 }
             }
 
@@ -3742,6 +4048,28 @@ struct ClubDetailView: View {
             ) { book in
                 projection.books.insert(book, at: 0)
                 toasts.show(copy.clubBookAddedToast)
+            }
+        }
+        .sheet(item: $sharedReadingSetupEntryMode) { entryMode in
+            SharedReadingSetupSheet(
+                books: eligibleSharedReadingBooks,
+                defaultDuration: club.sharedReadingDurationDays ?? 30,
+                entryMode: entryMode,
+                isSubmitting: isSubmittingSharedReading
+            ) { bookID, startsAt, duration in
+                await createSharedReadingRound(
+                    bookID: bookID,
+                    startsAt: startsAt,
+                    duration: duration
+                )
+            }
+        }
+        .sheet(isPresented: $isShowingSharedReadingPollSetup) {
+            SharedReadingPollSetupSheet(
+                books: eligibleSharedReadingBooks,
+                isSubmitting: isSubmittingSharedReading
+            ) { bookIDs in
+                await createSharedReadingPoll(bookIDs: bookIDs)
             }
         }
         .sheet(isPresented: $isShowingInvite) {
@@ -4212,6 +4540,823 @@ enum ClubBookCollectionPresentation: Equatable, Sendable {
     }
 }
 
+enum SharedReadingClubBooksPresentation: Equatable, Sendable {
+    case loading
+    case selected(roundID: String, clubBookID: String)
+    case voting(pollID: String)
+    case managerSelection
+    case memberWaiting
+    case unavailable
+
+    static func currentRound(in rounds: [APISharedReadingRound]) -> APISharedReadingRound? {
+        rounds.first { $0.state == .active }
+            ?? rounds.first { $0.state == .scheduled }
+            ?? rounds.first {
+                if case .unknown = $0.state { return true }
+                return false
+            }
+    }
+
+    static func openPoll(in polls: [APISharedReadingPoll]) -> APISharedReadingPoll? {
+        polls.first { $0.state == .open }
+    }
+
+    static func resolve(
+        rounds: [APISharedReadingRound],
+        polls: [APISharedReadingPoll],
+        canManage: Bool,
+        hasLoaded: Bool,
+        isLoading: Bool,
+        hasError: Bool
+    ) -> Self {
+        if let round = currentRound(in: rounds) {
+            return .selected(roundID: round.id, clubBookID: round.clubBookId)
+        }
+        if let poll = openPoll(in: polls) {
+            return .voting(pollID: poll.id)
+        }
+        if !hasLoaded, isLoading {
+            return .loading
+        }
+        if !hasLoaded || hasError {
+            return .unavailable
+        }
+        return canManage ? .managerSelection : .memberWaiting
+    }
+}
+
+private struct SharedReadingClubBooks: View {
+    let club: APIClub
+    let books: [APIClubBook]
+    let readings: [APIClubReading]
+    let rounds: [APISharedReadingRound]
+    let currentRound: APISharedReadingRound?
+    let openPoll: APISharedReadingPoll?
+    let store: LibraryStore
+    let copy: BookclubCopy
+    let canManage: Bool
+    let canVote: Bool
+    let hasLoaded: Bool
+    let isLoading: Bool
+    let isSubmitting: Bool
+    let errorMessage: String?
+    let onOpenBook: (String) -> Void
+    let onChooseManual: () -> Void
+    let onChooseRandom: () -> Void
+    let onStartPoll: () -> Void
+    let onVote: (APISharedReadingPoll, String) -> Void
+    let onCancelPoll: (APISharedReadingPoll) -> Void
+    let onRetry: () -> Void
+
+    @Binding var isShowingBookDrawer: Bool
+    @State private var pendingOpenBookID: String?
+
+    private var orderedBooks: [APIClubBook] {
+        books.sorted { left, right in
+            bookRank(left) < bookRank(right)
+        }
+    }
+
+    private var eligibleBooks: [APIClubBook] {
+        let retainedBookIDs = Set(rounds.map(\.clubBookId))
+        return books.filter {
+            $0.state == "available" && !retainedBookIDs.contains($0.id)
+        }
+    }
+
+    private var viewerStatuses: [String: ReadingStatus] {
+        var byBookID: [String: ReadingStatus] = [:]
+        var byExternalID: [String: ReadingStatus] = [:]
+        for entry in store.books {
+            guard let status = entry.status else { continue }
+            byBookID[entry.book.id] = status
+            if let external = entry.book.externalId, !external.isEmpty {
+                byExternalID[external] = status
+            }
+        }
+
+        var result: [String: ReadingStatus] = [:]
+        for book in books {
+            if let status = byBookID[book.book.id] {
+                result[book.id] = status
+            } else if let external = book.book.externalId,
+                      let status = byExternalID[external] {
+                result[book.id] = status
+            }
+        }
+        return result
+    }
+
+    private var activeReaderCounts: [String: Int] {
+        var counts: [String: Int] = [:]
+        for reading in latestOpenClubReadingsByMembership(readings).values {
+            counts[reading.clubBookId, default: 0] += 1
+        }
+        return counts
+    }
+
+    private var leadingBookID: String? {
+        activeReaderCounts.max {
+            $0.value == $1.value ? $0.key > $1.key : $0.value < $1.value
+        }?.key
+    }
+
+    private var presentation: SharedReadingClubBooksPresentation {
+        SharedReadingClubBooksPresentation.resolve(
+            rounds: rounds,
+            polls: openPoll.map { [$0] } ?? [],
+            canManage: canManage,
+            hasLoaded: hasLoaded,
+            isLoading: isLoading,
+            hasError: errorMessage != nil
+        )
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            if let errorMessage, presentation != .unavailable {
+                BookclubNotice(text: errorMessage, tone: .error)
+            }
+
+            switch presentation {
+            case .loading:
+                SharedReadingBooksLoadingCard(label: copy.sharedReadingLoading)
+
+            case let .selected(roundID, clubBookID):
+                if let round = currentRound, round.id == roundID {
+                    SharedReadingSelectedBookCard(
+                        clubID: club.id,
+                        round: round,
+                        book: books.first { $0.id == clubBookID },
+                        totalBookCount: orderedBooks.count,
+                        copy: copy,
+                        onViewBooks: { isShowingBookDrawer = true }
+                    )
+                    if let openPoll {
+                        SharedReadingPollCard(
+                            poll: openPoll,
+                            books: books,
+                            copy: copy,
+                            canManage: canManage,
+                            canVote: canVote,
+                            isSubmitting: isSubmitting,
+                            onChooseManual: onChooseManual,
+                            onVote: onVote,
+                            onCancel: onCancelPoll
+                        )
+                    }
+                } else {
+                    unavailableState
+                }
+
+            case let .voting(pollID):
+                if let openPoll, openPoll.id == pollID {
+                    SharedReadingPollCard(
+                        poll: openPoll,
+                        books: books,
+                        copy: copy,
+                        canManage: canManage,
+                        canVote: canVote,
+                        isSubmitting: isSubmitting,
+                        onChooseManual: onChooseManual,
+                        onVote: onVote,
+                        onCancel: onCancelPoll
+                    )
+                } else {
+                    unavailableState
+                }
+
+            case .managerSelection:
+                SharedReadingManagerSelectionCard(
+                    eligibleBookCount: eligibleBooks.count,
+                    copy: copy,
+                    isSubmitting: isSubmitting,
+                    onChooseManual: onChooseManual,
+                    onChooseRandom: onChooseRandom,
+                    onStartPoll: onStartPoll
+                )
+
+            case .memberWaiting:
+                SharedReadingWaitingCard(copy: copy)
+
+            case .unavailable:
+                unavailableState
+            }
+        }
+        .onChange(of: club.id) { _, _ in
+            isShowingBookDrawer = false
+            pendingOpenBookID = nil
+        }
+        .sheet(isPresented: $isShowingBookDrawer, onDismiss: completePendingDrawerAction) {
+            ClubBooksDrawer(title: copy.clubBooksTitle, closeLabel: copy.closeAction) {
+                VStack(spacing: BookclubSpace.gutter) {
+                    if books.isEmpty {
+                        BookclubEmptyState(title: copy.clubNoBooksTitle, message: copy.clubNoBooks,
+                                           glyph: "books.vertical", accent: .cobalt) { EmptyView() }
+                    }
+                    ForEach(orderedBooks) { book in
+                        ClubBookRow(
+                            club: club,
+                            book: book,
+                            readings: readings,
+                            viewerStatus: viewerStatuses[book.id],
+                            copy: copy,
+                            canStartReading: false,
+                            activeReaderCount: activeReaderCounts[book.id] ?? 0,
+                            isMostRead: leadingBookID == book.id,
+                            onOpen: {
+                                pendingOpenBookID = book.id
+                                isShowingBookDrawer = false
+                            },
+                            onStartReading: { _ in },
+                            onResumeReading: { _ in }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var unavailableState: some View {
+        BookclubNotice(
+            text: errorMessage ?? copy.sharedReadingStateUnavailable,
+            tone: .error
+        )
+        Button(copy.clubRetry, action: onRetry)
+            .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md))
+    }
+
+    private func completePendingDrawerAction() {
+        guard let bookID = pendingOpenBookID else { return }
+        pendingOpenBookID = nil
+        onOpenBook(bookID)
+    }
+
+    private func bookRank(_ book: APIClubBook) -> Int {
+        switch book.typedState {
+        case .available: return 0
+        case .archived: return 2
+        case .unknown: return 1
+        }
+    }
+}
+
+struct SharedReadingSelectedBookCard: View {
+    let clubID: String
+    let round: APISharedReadingRound
+    let book: APIClubBook?
+    let totalBookCount: Int
+    let copy: BookclubCopy
+    let onViewBooks: () -> Void
+
+    @Environment(AppSettings.self) private var settings
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var title: String {
+        book?.book.title ?? copy.sharedReadingBookFallback
+    }
+
+    private var accent: BookclubAccent {
+        BookclubAccent.behind(title)
+    }
+
+    private var stateLabel: String {
+        switch round.state {
+        case .active: return copy.sharedReadingActiveBook
+        case .scheduled: return copy.sharedReadingScheduledBook
+        case .finalized, .unknown: return copy.sharedReadingStateUnavailable
+        }
+    }
+
+    private var timingLabel: String {
+        switch round.state {
+        case .active:
+            return copy.sharedReadingDeadline(formattedDate(round.deadlineAt))
+        case .scheduled:
+            return copy.sharedReadingScheduledFor(formattedDate(round.startsAt))
+        case .finalized, .unknown:
+            return copy.sharedReadingStateUnavailable
+        }
+    }
+
+    var body: some View {
+        BookclubCard(padding: 0, fill: accent.fill) {
+            NavigationLink(value: AppRoute.sharedReading(clubID)) {
+                Group {
+                    if dynamicTypeSize.isAccessibilitySize {
+                        accessibleHero
+                    } else {
+                        standardHero
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(BookclubPressStyle())
+            .accessibilityHint(copy.sharedReadingOpenDetailsHint)
+
+            BookclubRowDivider()
+
+            Button(action: onViewBooks) {
+                HStack(alignment: .firstTextBaseline, spacing: BookclubSpace.stackSm) {
+                    Text(copy.clubBookCount(totalBookCount))
+                        .bookclubText(.labelBold)
+                    Spacer(minLength: 0)
+                    Text(copy.sharedReadingViewAllBooks)
+                        .bookclubText(.labelBold)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.up")
+                        .bookclubIcon(BookclubIcon.xs)
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(accent.ink)
+                .padding(.horizontal, BookclubSpace.cardPadding)
+                .frame(minHeight: BookclubSpace.controlHeight)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(BookclubPressStyle())
+            .disabled(totalBookCount == 0)
+        }
+    }
+
+    private var standardHero: some View {
+        HStack(spacing: 0) {
+            bookDetails
+                .padding(.leading, BookclubSpace.cardPaddingLg)
+                .padding(.vertical, BookclubSpace.cardPaddingLg)
+                .padding(.trailing, BookclubSpace.stackSm)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+
+            ZStack(alignment: .leading) {
+                cover(size: .lg)
+                    .offset(x: BookclubSpace.stackSm)
+
+                LinearGradient(
+                    colors: [accent.fill, accent.fill.opacity(0)],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+                .frame(width: BookclubSpace.stackMd)
+                .allowsHitTesting(false)
+            }
+            .frame(width: BookclubCover.Size.lg.width + BookclubSpace.stackMd)
+            .frame(maxHeight: .infinity)
+            .clipped()
+            .accessibilityHidden(true)
+        }
+        .frame(height: BookclubBookDeck.cardHeight)
+    }
+
+    private var accessibleHero: some View {
+        HStack(alignment: .top, spacing: BookclubSpace.gutter) {
+            bookDetails
+                .frame(maxWidth: .infinity, alignment: .leading)
+            cover(size: .md)
+                .accessibilityHidden(true)
+        }
+        .padding(BookclubSpace.cardPaddingLg)
+    }
+
+    private var bookDetails: some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            BookclubBadge(label: stateLabel, tone: .primary)
+
+            Text(title)
+                .bookclubText(.headlineSm)
+                .foregroundStyle(accent.ink)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if let author = book?.book.authorLine, !author.isEmpty {
+                Text(author)
+                    .bookclubText(.labelSm)
+                    .foregroundStyle(accent.ink)
+                    .lineLimit(2)
+            }
+
+            Text(timingLabel)
+                .bookclubText(.labelSm)
+                .foregroundStyle(accent.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder
+    private func cover(size: BookclubCover.Size) -> some View {
+        if let book {
+            BookclubCover(
+                title: book.book.title,
+                url: book.book.coverURL,
+                size: size
+            )
+        } else {
+            BookclubCoverPlaceholder(size: size)
+        }
+    }
+
+    private func formattedDate(_ value: String) -> String {
+        guard let date = APITimestamp.parse(value) else { return value }
+        let formatter = DateFormatter()
+        formatter.locale = settings.language.locale
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        return formatter.string(from: date)
+    }
+}
+
+struct SharedReadingManagerSelectionCard: View {
+    let eligibleBookCount: Int
+    let copy: BookclubCopy
+    let isSubmitting: Bool
+    let onChooseManual: () -> Void
+    let onChooseRandom: () -> Void
+    let onStartPoll: () -> Void
+
+    var body: some View {
+        BookclubSelectionSurface {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+                VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                    Text(copy.sharedReadingManagerPrompt)
+                        .bookclubText(.headlineMd)
+                        .foregroundStyle(BookclubColor.onSurface)
+                    Text(copy.sharedReadingManagerBody)
+                        .bookclubText(.bodyMd)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                if eligibleBookCount == 0 {
+                    Text(copy.sharedReadingNoEligibleBooks)
+                        .bookclubText(.bodyMd)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                }
+
+                SharedReadingManagerActionButtons(
+                    copy: copy,
+                    canChoose: eligibleBookCount > 0,
+                    canStartPoll: eligibleBookCount >= 2,
+                    isSubmitting: isSubmitting,
+                    onChooseManual: onChooseManual,
+                    onChooseRandom: onChooseRandom,
+                    onStartPoll: onStartPoll
+                )
+            }
+            .padding(BookclubSpace.cardPaddingLg)
+        }
+    }
+}
+
+private struct SharedReadingManagerActionButtons: View {
+    let copy: BookclubCopy
+    let canChoose: Bool
+    let canStartPoll: Bool
+    let isSubmitting: Bool
+    let onChooseManual: () -> Void
+    let onChooseRandom: () -> Void
+    let onStartPoll: () -> Void
+
+    var body: some View {
+        VStack(spacing: BookclubSpace.s1) {
+            action(copy.sharedReadingChooseManual, detail: copy.sharedReadingManualHint,
+                   icon: "book.closed", accent: .cobalt, enabled: canChoose, onTap: onChooseManual)
+            action(copy.sharedReadingChooseRandom, detail: copy.sharedReadingRandomHint,
+                   icon: "shuffle", accent: .amber, enabled: canChoose, onTap: onChooseRandom)
+            action(copy.sharedReadingStartPoll, detail: copy.sharedReadingPollHint,
+                   icon: "person.2", accent: .moss, enabled: canStartPoll, onTap: onStartPoll)
+        }
+    }
+
+    private func action(
+        _ title: String,
+        detail: String,
+        icon: String,
+        accent: BookclubAccent,
+        enabled: Bool,
+        onTap: @escaping () -> Void
+    ) -> some View {
+        Button(action: onTap) {
+            HStack(spacing: BookclubSpace.stackSm) {
+                Image(systemName: icon)
+                    .font(.system(size: BookclubIcon.xl, weight: BookclubSelection.iconWeight))
+                    .foregroundStyle(accent.ink)
+                    .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                    .background(accent.fill, in: Circle())
+                VStack(alignment: .leading, spacing: BookclubSpace.micro) {
+                    Text(title).bookclubText(.labelBold).foregroundStyle(BookclubColor.onSurface)
+                    Text(detail).bookclubText(.labelSm).foregroundStyle(BookclubColor.onSurfaceVariant)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: BookclubIcon.sm, weight: BookclubSelection.iconWeight))
+                    .foregroundStyle(accent.ink)
+                    .frame(width: BookclubSpace.s4, height: BookclubSpace.s4)
+                    .background(accent.fill, in: Circle())
+            }
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, BookclubSpace.stackSm)
+            .padding(.vertical, BookclubSpace.stackSm)
+            .frame(maxWidth: .infinity, minHeight: BookclubSelection.rowHeight)
+            .background(BookclubColor.surfaceContainerLow)
+            .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
+        }
+        .buttonStyle(BookclubPressStyle())
+        .disabled(!enabled || isSubmitting)
+    }
+}
+
+struct SharedReadingPollCard: View {
+    let poll: APISharedReadingPoll
+    let books: [APIClubBook]
+    let copy: BookclubCopy
+    let canManage: Bool
+    let canVote: Bool
+    let isSubmitting: Bool
+    let onChooseManual: () -> Void
+    let onVote: (APISharedReadingPoll, String) -> Void
+    let onCancel: (APISharedReadingPoll) -> Void
+
+    private var booksByID: [String: APIClubBook] {
+        Dictionary(books.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    var body: some View {
+        BookclubCard(padding: BookclubSpace.cardPaddingLg) {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+                VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                    HStack(alignment: .firstTextBaseline, spacing: BookclubSpace.stackSm) {
+                        Text(copy.sharedReadingPollTitle)
+                            .bookclubText(.headlineSm)
+                            .foregroundStyle(BookclubColor.onSurface)
+                        Spacer(minLength: 0)
+                        Text(copy.sharedReadingPollVoteCount(poll.totalVotes))
+                            .bookclubText(.labelSm)
+                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+                            .monospacedDigit()
+                        if canManage {
+                            Menu {
+                                Button(copy.sharedReadingChooseManual, systemImage: "book.closed", action: onChooseManual)
+                                Button(copy.sharedReadingCancelPoll, systemImage: "xmark", role: .destructive) { onCancel(poll) }
+                            } label: {
+                                Image(systemName: "ellipsis")
+                                    .bookclubIcon(BookclubIcon.md)
+                                    .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                            }
+                            .accessibilityLabel(copy.clubMoreActions)
+                            .disabled(isSubmitting)
+                        }
+                    }
+
+                    Text(copy.sharedReadingPollBody)
+                        .bookclubText(.bodyMd)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                VStack(spacing: BookclubSpace.stackSm) {
+                    ForEach(poll.options, id: \.clubBookId) { option in
+                        pollOption(option)
+                    }
+                }
+
+
+            }
+        }
+    }
+
+    private func pollOption(_ option: APISharedReadingPollOption) -> some View {
+        let book = booksByID[option.clubBookId]
+        let isSelected = poll.viewerVoteClubBookId == option.clubBookId
+
+        return Button {
+            onVote(poll, option.clubBookId)
+        } label: {
+            HStack(spacing: BookclubSpace.stackSm) {
+                if let book {
+                    BookclubCover(
+                        title: book.book.title,
+                        url: book.book.coverURL,
+                        size: .sm
+                    )
+                } else {
+                    BookclubCoverPlaceholder(size: .sm)
+                }
+
+                VStack(alignment: .leading, spacing: BookclubSpace.micro) {
+                    Text(book?.book.title ?? copy.sharedReadingBookFallback)
+                        .bookclubText(.labelBold)
+                        .foregroundStyle(
+                            isSelected
+                                ? BookclubColor.onPrimaryFixedVariant
+                                : BookclubColor.onSurface
+                        )
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text(copy.sharedReadingPollVoteCount(option.voteCount))
+                        .bookclubText(.labelSm)
+                        .foregroundStyle(
+                            isSelected
+                                ? BookclubColor.onPrimaryFixedVariant
+                                : BookclubColor.onSurfaceVariant
+                        )
+                        .monospacedDigit()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                if isSelected {
+                    VStack(spacing: BookclubSpace.micro) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .bookclubIcon(BookclubIcon.md)
+                            .accessibilityHidden(true)
+                        Text(copy.sharedReadingPollYourVote)
+                            .bookclubText(.labelSm)
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(BookclubColor.onPrimaryFixedVariant)
+                } else {
+                    Image(systemName: "circle")
+                        .bookclubIcon(BookclubIcon.xl)
+                        .foregroundStyle(BookclubColor.outlineVariant)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(BookclubSpace.stackSm)
+            .frame(maxWidth: .infinity, minHeight: BookclubSpace.controlHeight)
+            .background(
+                isSelected
+                    ? BookclubColor.primaryFixed
+                    : BookclubColor.surfaceContainerLow
+            )
+            .clipShape(
+                RoundedRectangle(cornerRadius: BookclubRadius.input, style: .continuous)
+            )
+            .contentShape(
+                RoundedRectangle(cornerRadius: BookclubRadius.input, style: .continuous)
+            )
+        }
+        .buttonStyle(BookclubPressStyle())
+        .disabled(!canVote || isSubmitting || isSelected)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+struct SharedReadingWaitingCard: View {
+    let copy: BookclubCopy
+    var allowsMotion = true
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isTurning = false
+
+    private var motionIsDisabled: Bool {
+        reduceMotion || !allowsMotion
+    }
+
+    var body: some View {
+        BookclubCard(padding: BookclubSpace.cardPaddingLg) {
+            HStack(spacing: BookclubSpace.gutter) {
+                Image(systemName: "hourglass")
+                    .bookclubIcon(BookclubIcon.xl)
+                    .foregroundStyle(BookclubColor.primary)
+                    .frame(
+                        width: BookclubSpace.controlHeight,
+                        height: BookclubSpace.controlHeight
+                    )
+                    .background(BookclubColor.primaryTint10)
+                    .clipShape(Circle())
+                    .rotationEffect(.degrees(isTurning && !motionIsDisabled ? 180 : 0))
+                    .animation(motionIsDisabled ? nil : BookclubMotion.waiting, value: isTurning)
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                    Text(copy.sharedReadingWaitingTitle)
+                        .bookclubText(.headlineSm)
+                        .foregroundStyle(BookclubColor.onSurface)
+                    Text(copy.sharedReadingWaitingBody)
+                        .bookclubText(.bodyMd)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .onAppear { isTurning = !motionIsDisabled }
+        .onChange(of: reduceMotion) { _, reduced in
+            isTurning = !reduced && allowsMotion
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct SharedReadingBooksLoadingCard: View {
+    let label: String
+
+    var body: some View {
+        BookclubCard(padding: 0) {
+            HStack(spacing: BookclubSpace.gutter) {
+                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    RoundedRectangle(cornerRadius: BookclubRadius.pill, style: .continuous)
+                        .fill(BookclubColor.surfaceContainerHigh)
+                        .frame(width: BookclubSpace.s6 * 2, height: BookclubSpace.badgeHeight)
+                    RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
+                        .fill(BookclubColor.surfaceContainerHigh)
+                        .frame(height: BookclubSpace.stackMd)
+                    RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
+                        .fill(BookclubColor.surfaceContainerHigh)
+                        .frame(width: BookclubSpace.s6 * 2, height: BookclubSpace.stackSm)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                RoundedRectangle(cornerRadius: BookclubRadius.cover, style: .continuous)
+                    .fill(BookclubColor.surfaceContainerHigh)
+                    .frame(
+                        width: BookclubCover.Size.lg.width,
+                        height: BookclubCover.Size.lg.height
+                    )
+            }
+            .padding(BookclubSpace.cardPaddingLg)
+            .frame(height: BookclubBookDeck.cardHeight)
+        }
+        .bookclubSkeleton()
+        .accessibilityLabel(label)
+    }
+}
+
+struct SharedReadingPollSetupSheet: View {
+    let books: [APIClubBook]
+    let isSubmitting: Bool
+    let onConfirm: ([String]) async -> Bool
+
+    @State private var didFail = false
+    @State private var isSaving = false
+    @Environment(AppSettings.self) private var settings
+    @Environment(\.dismiss) private var dismiss
+
+    private var copy: BookclubCopy { BookclubCopy(language: settings.language) }
+    private var candidates: [APIClubBook] { SharedReadingPollSelection.candidates(from: books) }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+                    VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                        Text(copy.sharedReadingPollSetupTitle)
+                            .bookclubText(.headlineLg)
+                            .foregroundStyle(BookclubColor.onSurface)
+                            .accessibilityAddTraits(.isHeader)
+                        Text(copy.sharedReadingPollSetupBody)
+                            .bookclubText(.bodyMd)
+                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    }
+                    if didFail {
+                        BookclubNotice(text: copy.sharedReadingPollCreateFailed, tone: .error)
+                    }
+                    if candidates.count < 2 {
+                        BookclubNotice(text: copy.sharedReadingPollNeedsBooks, tone: .info)
+                    }
+                    VStack(spacing: BookclubSpace.stackSm) {
+                        ForEach(candidates) { book in
+                            SharedReadingBookOption(book: book)
+                        }
+                    }
+                }
+                .padding(BookclubSpace.containerMargin)
+            }
+            .background(BookclubColor.surface)
+            .safeAreaInset(edge: .bottom) {
+                Button(copy.sharedReadingPollOpenAction) { confirm() }
+                    .buttonStyle(BookclubButtonStyle(isLoading: isSaving || isSubmitting))
+                    .disabled(candidates.count < 2 || isSaving || isSubmitting)
+                    .padding(BookclubSpace.containerMargin)
+                    .background(BookclubColor.surface)
+            }
+            .navigationTitle("")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(copy.closeAction, systemImage: "xmark") { dismiss() }
+                        .labelStyle(.iconOnly)
+                        .disabled(isSaving || isSubmitting)
+                }
+            }
+        }
+        .bookclubSheet([.large])
+        .interactiveDismissDisabled(isSaving || isSubmitting)
+    }
+
+    private func confirm() {
+        let selection = candidates.map(\.id)
+        guard (2...4).contains(selection.count), !isSubmitting, !isSaving else { return }
+        isSaving = true
+        didFail = false
+        Task {
+            let succeeded = await onConfirm(selection)
+            isSaving = false
+            if succeeded { dismiss() } else { didFail = true }
+        }
+    }
+}
+
 private struct ClubBooks: View {
     let club: APIClub
     let books: [APIClubBook]
@@ -4223,7 +5368,7 @@ private struct ClubBooks: View {
     let onStartReading: (APIClubBook) -> Void
     let onResumeReading: (APIClubReading) -> Void
 
-    @State private var isShowingBookDrawer = false
+    @Binding var isShowingBookDrawer: Bool
     @State private var pendingOpenBookID: String?
     @State private var pendingStartBook: APIClubBook?
     @State private var pendingResumeReading: APIClubReading?
@@ -4322,9 +5467,6 @@ private struct ClubBooks: View {
                 .accessibilityHint(copy.clubBookDrawerOpenHint)
             }
         }
-        .onChange(of: ordered.count) { _, count in
-            if count < 2 { isShowingBookDrawer = false }
-        }
         .onChange(of: club.id) { _, _ in
             isShowingBookDrawer = false
             pendingOpenBookID = nil
@@ -4334,6 +5476,10 @@ private struct ClubBooks: View {
         .sheet(isPresented: $isShowingBookDrawer, onDismiss: completePendingDrawerAction) {
             ClubBooksDrawer(title: copy.clubBooksTitle, closeLabel: copy.closeAction) {
                 VStack(spacing: BookclubSpace.gutter) {
+                    if books.isEmpty {
+                        BookclubEmptyState(title: copy.clubNoBooksTitle, message: copy.clubNoBooks,
+                                           glyph: "books.vertical", accent: .cobalt) { EmptyView() }
+                    }
                     ForEach(ordered) { book in
                         bookRow(
                             book,
@@ -5651,29 +6797,30 @@ private struct ClubMetric: View {
     }
 }
 
-private struct ClubSectionHeader: View {
+struct ClubSectionHeader: View {
     let title: String
-    var actionLabel: String?
-    var actionIcon: String?
-    var action: (() -> Void)?
+    var menuLabel: String?
+    var allBooksLabel: String?
+    var onViewAllBooks: (() -> Void)?
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: BookclubSpace.stackSm) {
+        HStack(alignment: .center, spacing: BookclubSpace.stackSm) {
             Text(title)
-                .bookclubText(.labelBold)
-                .foregroundStyle(BookclubColor.onSurfaceVariant)
-
+                .bookclubText(.headlineLg)
+                .foregroundStyle(BookclubColor.onSurface)
+                .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
-
-            if let actionLabel, let action {
-                Button(action: action) {
-                    if let actionIcon {
-                        Label(actionLabel, systemImage: actionIcon)
-                    } else {
-                        Text(actionLabel)
-                    }
+            if let menuLabel, let allBooksLabel, let onViewAllBooks {
+                Menu {
+                    Button(allBooksLabel, systemImage: "books.vertical", action: onViewAllBooks)
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .bookclubIcon(BookclubIcon.md)
+                        .foregroundStyle(BookclubColor.primary)
+                        .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                        .background(BookclubColor.surfaceContainerLowest, in: Circle())
                 }
-                .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                .accessibilityLabel(menuLabel)
             }
         }
     }
