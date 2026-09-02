@@ -788,6 +788,103 @@ struct BookclubCopy {
     var sharedReadingLoading: String { localized("Loading rounds…", "Carregando rodadas…") }
     var sharedReadingNow: String { localized("Reading now", "Lendo agora") }
     var sharedReadingStartsSoon: String { localized("Starts soon", "Começa em breve") }
+    var sharedReadingActiveBook: String { localized("Active book", "Livro em leitura") }
+    var sharedReadingScheduledBook: String { localized("Up next", "Próximo livro") }
+    var sharedReadingOpenDetailsHint: String {
+        localized(
+            "Opens the reading schedule and participation details.",
+            "Abre a agenda e os detalhes de participação da leitura."
+        )
+    }
+    var sharedReadingViewAllBooks: String {
+        localized("View all club books", "Ver todos os livros do clube")
+    }
+    var sharedReadingManagerPrompt: String {
+        localized("Choose the next book", "Escolha o próximo livro")
+    }
+    var sharedReadingManagerBody: String {
+        localized(
+            "Pick it now or let the club vote.",
+            "Escolha agora ou deixe o clube votar."
+        )
+    }
+    var sharedReadingChooseManual: String { localized("Choose manually", "Escolher manualmente") }
+    var sharedReadingChooseRandom: String { localized("Pick randomly", "Sortear um livro") }
+    var sharedReadingManualHint: String { localized("One book that feels right.", "Um livro que combina com o momento.") }
+    var sharedReadingRandomHint: String { localized("Let the covers decide.", "Deixe a sorte virar a página.") }
+    var sharedReadingPollHint: String { localized("One reader, one vote.", "Cada leitor, um voto.") }
+    var sharedReadingManualTitle: String { localized("Which book is next?", "Qual é o próximo livro?") }
+    var sharedReadingManualBody: String { localized("Tap one book to choose it.", "Toque em um livro para escolher.") }
+    var sharedReadingDrawTitle: String { localized("A little bookish luck", "Uma dose de sorte literária") }
+    var sharedReadingDrawing: String { localized("Finding your next adventure…", "Buscando a próxima aventura…") }
+    var sharedReadingDrawWinner: String { localized("Hooray! We have a book.", "Oba! Temos um livro.") }
+    var sharedReadingUseBook: String { localized("Use this book", "Escolher este livro") }
+    var sharedReadingSetPace: String { localized("Set the reading pace", "No ritmo do clube") }
+    var sharedReadingPaceQuick: String { localized("A quick read", "Leitura rápida") }
+    var sharedReadingPaceSteady: String { localized("A steady pace", "Ritmo tranquilo") }
+    var sharedReadingPaceLeisurely: String { localized("Time to linger", "Sem pressa") }
+    var sharedReadingDaysUnit: String { localized("days", "dias") }
+    var sharedReadingCustomDuration: String { localized("Make it your own", "Ajuste ao seu ritmo") }
+    var sharedReadingWaitingTitle: String {
+        localized("Next book still not selected", "Próximo livro ainda não escolhido")
+    }
+    var sharedReadingWaitingBody: String {
+        localized(
+            "A book choice or poll will appear here.",
+            "Uma escolha de livro ou votação aparecerá aqui."
+        )
+    }
+    var sharedReadingPollTitle: String {
+        localized("Vote for the next book", "Vote no próximo livro")
+    }
+    var sharedReadingPollBody: String {
+        localized(
+            "Choose one. You can change your vote while voting is open.",
+            "Escolha um. Você pode mudar o voto enquanto a votação estiver aberta."
+        )
+    }
+    var sharedReadingStartPoll: String { localized("Start poll", "Iniciar votação") }
+    var sharedReadingCancelPoll: String { localized("Cancel poll", "Cancelar votação") }
+    var sharedReadingPollSetupTitle: String { localized("Start a poll", "Iniciar uma votação") }
+    var sharedReadingPollSetupBody: String {
+        localized("These books are on the ballot. Each reader chooses one.", "Estes livros vão para a votação. Cada leitor escolhe um.")
+    }
+    var sharedReadingPollOpenAction: String { localized("Open voting", "Abrir votação") }
+    var sharedReadingPollYourVote: String { localized("Your vote", "Seu voto") }
+    func sharedReadingPollVoteCount(_ count: Int) -> String {
+        if count == 1 {
+            return localized("1 vote", "1 voto")
+        }
+        return localized("\(count) votes", "\(count) votos")
+    }
+    var sharedReadingPollNeedsBooks: String {
+        localized(
+            "Add at least two eligible books to start a poll.",
+            "Adicione pelo menos dois livros elegíveis para iniciar uma votação."
+        )
+    }
+    var sharedReadingPollCreateFailed: String {
+        localized(
+            "The poll could not be started.",
+            "Não foi possível iniciar a votação."
+        )
+    }
+    var sharedReadingPollVoteFailed: String {
+        localized(
+            "Your vote could not be saved.",
+            "Não foi possível salvar seu voto."
+        )
+    }
+    var sharedReadingPollCancelFailed: String {
+        localized(
+            "The poll could not be canceled.",
+            "Não foi possível cancelar a votação."
+        )
+    }
+    var sharedReadingPollStarted: String { localized("Voting is open", "Votação aberta") }
+    var sharedReadingPollCanceled: String { localized("Voting canceled", "Votação cancelada") }
+    var sharedReadingVoteSaved: String { localized("Vote saved", "Voto salvo") }
+    var sharedReadingBookSelected: String { localized("Next book selected", "Próximo livro escolhido") }
     var sharedReadingStateUnavailable: String {
         localized("Round status unavailable", "Status da rodada indisponível")
     }

@@ -315,11 +315,40 @@ object BookclubMotion {
     const val baseMillis = 200
     const val slowMillis = 360
     const val burstMillis = 600
+    const val waitingMillis = 2_400
+    const val drawMillis = 4_800
+    const val drawEntranceMillis = 420
     const val tapeMillis = 18_000
     const val authBackdropMillis = 48_000
     const val pressScale = 0.98f
+    const val waitingHalfTurn = 180f
     const val clubTapeInactiveSaturation = 0.45f
     val pressEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+    val drawEasing = CubicBezierEasing(0.76f, 0f, 0.18f, 1f)
+    val burstEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+}
+
+object BookclubSelection {
+    val shellInset = 4.dp
+    val innerRadius = 28.dp
+    val rowHeight = 88.dp
+    val carouselHeight = 272.dp
+    val carouselSpacing = 24.dp
+    const val carouselScale = 0.92f
+    val calendarHeight = 32.dp
+    const val calendarColumns = 7
+    const val calendarRows = 4
+    val calendarGap = 3.dp
+    val calendarDotRadius = 1.5.dp
+    const val sparkCount = 12
+    val sparkRadius = 112.dp
+    val sparkSize = 8.dp
+    const val sparkRotation = 120f
+    const val quietOpacity = 0.18f
+    val glyphStroke = 1.25.dp
+    const val glyphGrid = 24f
+    const val sheetHeightFraction = 0.94f
+    const val largeTextScale = 1.5f
 }
 
 object BookclubBookDeck {
@@ -413,6 +442,7 @@ object BookclubLayout {
     const val accessibilityStackFontScale = 1.5f
     const val leaderboardRankAlpha = 0.18f
     const val leaderboardFirstRankAlpha = 0.24f
+    const val sharedReadingBlendClearFraction = 0.72f
     const val fullAlpha = 1f
     const val transparentAlpha = 0f
 }

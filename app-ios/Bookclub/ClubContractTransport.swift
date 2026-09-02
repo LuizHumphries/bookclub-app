@@ -847,6 +847,68 @@ struct APISharedReadingRound: Decodable, Hashable, Sendable, Identifiable {
 
 struct APISharedReadingRoundsResponse: Decodable, Sendable { let rounds: [APISharedReadingRound] }
 
+enum SharedReadingPollState: Hashable, Sendable, Codable {
+    case open
+    case closed
+    case unknown(String)
+
+    init(rawValue: String) {
+        switch rawValue {
+        case "open": self = .open
+        case "closed": self = .closed
+        default: self = .unknown(rawValue)
+        }
+    }
+
+    var rawValue: String {
+        switch self {
+        case .open: "open"
+        case .closed: "closed"
+        case let .unknown(raw): raw
+        }
+    }
+
+    init(from decoder: Decoder) throws {
+        self.init(rawValue: try decoder.singleValueContainer().decode(String.self))
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+}
+
+struct APISharedReadingPollOption: Decodable, Hashable, Sendable {
+    let clubBookId: String
+    let voteCount: Int
+}
+
+struct APISharedReadingPoll: Decodable, Hashable, Sendable, Identifiable {
+    let id: String
+    let clubId: String
+    let state: SharedReadingPollState
+    let selectedClubBookId: String?
+    let options: [APISharedReadingPollOption]
+    let totalVotes: Int
+    let viewerVoteClubBookId: String?
+    let createdAt: String
+    let closedAt: String?
+}
+
+struct APISharedReadingPollsResponse: Decodable, Sendable {
+    let polls: [APISharedReadingPoll]
+}
+
+private struct SharedReadingPollCreateRequest: Encodable {
+    let clubBookIds: [String]
+    let clientMutationId: String
+}
+
+private struct SharedReadingPollVoteRequest: Encodable {
+    let clubBookId: String
+    let clientMutationId: String
+}
+
 private struct SharedReadingRoundRequest: Encodable {
     let clubBookId: String
     let startsAt: String?
@@ -884,6 +946,104 @@ private struct PendingClubReadingSelectionRequest: Encodable {
 }
 
 extension ClubContractService {
+    func listSharedReadingPolls(clubID: String) async throws -> [APISharedReadingPoll] {
+        let safeClubID = try Self.pathComponent(clubID)
+        let response = try await client.get(
+            path: "v1/clubs/\(safeClubID)/shared-reading-polls",
+            response: APISharedReadingPollsResponse.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value.polls
+    }
+
+    func getSharedReadingPoll(
+        clubID: String,
+        pollID: String
+    ) async throws -> APISharedReadingPoll {
+        let safeClubID = try Self.pathComponent(clubID)
+        let safePollID = try Self.pathComponent(pollID)
+        let response = try await client.get(
+            path: "v1/clubs/\(safeClubID)/shared-reading-polls/\(safePollID)",
+            response: APISharedReadingPoll.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
+    }
+
+    func createSharedReadingPoll(
+        clubID: String,
+        clubBookIDs: [String],
+        clientMutationID: String
+    ) async throws -> APISharedReadingPoll {
+        guard (2...4).contains(clubBookIDs.count),
+              Set(clubBookIDs).count == clubBookIDs.count else {
+            throw APIClientError.invalidResponse
+        }
+
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeBookIDs = try clubBookIDs.map(Self.pathComponent)
+        let response = try await client.post(
+            path: "v1/clubs/\(safeClubID)/shared-reading-polls",
+            body: SharedReadingPollCreateRequest(
+                clubBookIds: safeBookIDs,
+                clientMutationId: clientMutationID
+            ),
+            response: APISharedReadingPoll.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 201 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
+    }
+
+    func castSharedReadingPollVote(
+        clubID: String,
+        pollID: String,
+        clubBookID: String,
+        clientMutationID: String
+    ) async throws -> APISharedReadingPoll {
+        let safeClubID = try Self.pathComponent(clubID)
+        let safePollID = try Self.pathComponent(pollID)
+        let safeBookID = try Self.pathComponent(clubBookID)
+        let response = try await client.post(
+            path: "v1/clubs/\(safeClubID)/shared-reading-polls/\(safePollID)/vote",
+            body: SharedReadingPollVoteRequest(
+                clubBookId: safeBookID,
+                clientMutationId: clientMutationID
+            ),
+            response: APISharedReadingPoll.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
+    }
+
+    func cancelSharedReadingPoll(
+        clubID: String,
+        pollID: String,
+        clientMutationID: String
+    ) async throws {
+        let safeClubID = try Self.pathComponent(clubID)
+        let safePollID = try Self.pathComponent(pollID)
+        let response = try await client.postResponse(
+            path: "v1/clubs/\(safeClubID)/shared-reading-polls/\(safePollID)/cancel",
+            body: ContractMutationRequest(clientMutationId: clientMutationID),
+            authenticated: true
+        )
+        guard response.response.statusCode == 204, response.data.isEmpty else {
+            throw APIClientError.invalidResponse
+        }
+    }
+
     func listSharedReadingRounds(clubID: String) async throws -> [APISharedReadingRound] {
         let safeClubID = try Self.pathComponent(clubID)
         let response = try await client.get(

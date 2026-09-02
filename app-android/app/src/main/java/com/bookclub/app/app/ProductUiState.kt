@@ -9,6 +9,8 @@ import com.bookclub.app.core.product.LibraryFilter
 import com.bookclub.app.core.product.OwnershipTransferPreview
 import com.bookclub.app.core.product.SearchBook
 import com.bookclub.app.core.product.SharedClubBookEntry
+import com.bookclub.app.core.product.SharedReadingPoll
+import com.bookclub.app.core.product.SharedReadingRound
 
 data class AccountUiState(
     val message: String? = null,
@@ -97,7 +99,8 @@ data class ClubsUiState(
     val sharedEntries: Map<String, List<SharedClubBookEntry>> = emptyMap(),
     val sharedLoadingKeys: Set<String> = emptySet(),
     val sharedErrors: Map<String, String> = emptyMap(),
-    val sharedReadingRounds: Map<String, List<com.bookclub.app.core.product.SharedReadingRound>> = emptyMap(),
+    val sharedReadingRounds: Map<String, List<SharedReadingRound>> = emptyMap(),
+    val sharedReadingPolls: Map<String, List<SharedReadingPoll>> = emptyMap(),
     val sharedReadingLoadingClubIds: Set<String> = emptySet(),
     val sharedReadingErrors: Map<String, String> = emptyMap(),
     val transferPreviews: Map<String, OwnershipTransferPreview> = emptyMap(),

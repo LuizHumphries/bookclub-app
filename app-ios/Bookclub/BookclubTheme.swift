@@ -339,6 +339,9 @@ enum BookclubMotion {
     static let durationBase: Double = 0.200
     static let durationSlow: Double = 0.360
     static let durationBurst: Double = 0.600
+    static let durationWaiting: Double = 2.400
+    static let durationDraw: Double = 4.800
+    static let durationDrawEntrance: Double = 0.420
 
     static let pressScale: CGFloat = 0.98
 
@@ -351,6 +354,16 @@ enum BookclubMotion {
     /// A deliberately slow tape pass. The repeated content makes the reset invisible.
     static let tape = Animation.timingCurve(0.37, 0, 0.63, 1, duration: 18)
         .repeatForever(autoreverses: false)
+    /// A patient half-turn for the empty Shared Reading gate. The movement communicates
+    /// that selection is pending, and Reduce Motion removes it at the call site.
+    static let waiting = Animation.timingCurve(
+        0.37,
+        0,
+        0.63,
+        1,
+        duration: durationWaiting
+    )
+    .repeatForever(autoreverses: false)
     /// Press feedback.
     static let press = Animation.timingCurve(0.2, 0, 0, 1, duration: durationFast)
     /// Exits are deliberately faster than entrances — `cubic-bezier(.2,0,0,1)`, 200ms.
@@ -358,6 +371,44 @@ enum BookclubMotion {
     /// The finish-celebration spark burst — expressive, but slower, since it is the one
     /// moment on the whole screen that is meant to be watched rather than glanced past.
     static let burst = Animation.timingCurve(0.05, 0.7, 0.1, 1, duration: durationBurst)
+    /// One continuous carousel pass: a quiet start, acceleration, then a long landing.
+    static let draw = Animation.timingCurve(0.76, 0, 0.18, 1, duration: durationDraw)
+}
+
+enum BookclubSelection {
+    static let shellInset: CGFloat = 4
+    static let innerRadius: CGFloat = 28
+    static let rowHeight: CGFloat = 88
+    static let carouselHeight: CGFloat = 272
+    static let carouselSpacing: CGFloat = 24
+    static let carouselScale: CGFloat = 0.92
+    static let calendarHeight: CGFloat = 32
+    static let calendarColumns = 7
+    static let calendarRows = 4
+    static let calendarGap: CGFloat = 3
+    static let calendarDotRadius: CGFloat = 1.5
+    static let sparkCount = 12
+    static let sparkRadius: CGFloat = 112
+    static let sparkSize: CGFloat = 8
+    static let sparkRotation: Double = 120
+    static let quietOpacity: Double = 0.18
+    static let iconWeight: Font.Weight = .light
+}
+
+/// A softly inset tray for the book-selection controls. Cover art keeps its own edges.
+struct BookclubSelectionSurface<Content: View>: View {
+    var fill: Color = BookclubColor.surfaceContainerLowest
+    var rim: Color = BookclubColor.surfaceContainerLow
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        content()
+            .background(fill)
+            .clipShape(RoundedRectangle(cornerRadius: BookclubSelection.innerRadius, style: .continuous))
+            .padding(BookclubSelection.shellInset)
+            .background(rim)
+            .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.input, style: .continuous))
+    }
 }
 
 /// Geometry for the Club book drawer button. The covers own the full card instead of

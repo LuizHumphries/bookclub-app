@@ -58,9 +58,9 @@ its diff, update every affected client or record why one is unaffected, and
 land the contract and client adaptations together.
 
 For this app revision, the snapshot is pinned to the successful Staging
-deployment `6054100477` at backend commit
-`4726b2049ec22b2beb1b27157e144e47d3ed26ed` (snapshot SHA-256
-`cb58d7ca40f11bc002077f170f34bd98f5a22c0bd8f97dca734de4986292251b`). That
+deployment `6211907880` at backend commit
+`d772f81d0a118755076348534a2310f56452b6cc` (snapshot SHA-256
+`b008cded170c8fa4eff3b5049d88620e542c5de2e603267a2cbc61cace2f2bae`). That
 full deployed SHA is the provenance authority; backend ref names such as
 `dev` are informational and are not application branches or contract
 selectors. See `contracts/README.md` for the refresh command and deployment
@@ -666,8 +666,9 @@ transport boundary, Android Keystore-protected credentials, Firebase Cloud Messa
 GitHub Actions. Inngest remains server-side and delivers through FCM; mobile clients never carry
 an Inngest event key.
 
-Public Club discovery, numerical Club points, shared reading rounds, common deadlines, chat, a
-paid plan, and automatic cross-device offline sync are not implemented backend capabilities.
+Public Club discovery, numerical Club points, chat, a paid plan, and automatic cross-device
+offline sync are not implemented backend capabilities. Shared Reading rounds, common deadlines,
+and advisory next-book polls are implemented and versioned in the pinned OpenAPI snapshot.
 Push delivery is scaffolded in Android, but device registration is not active until the OpenAPI
 contract publishes registration operations. Treat the remaining items as future product work,
 not placeholders in the first clients.

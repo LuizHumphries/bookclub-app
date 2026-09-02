@@ -252,6 +252,16 @@ def check_visuals() -> None:
         "personal-book-club-tape-en-light.png",
         "account-pt-dark.png",
         "component-contracts-en-light.png",
+        "club-shared-manager-en-light.png",
+        "club-shared-poll-en-dark.png",
+        "club-shared-selected-en-light.png",
+        "club-shared-selected-pt-large-text.png",
+        "club-shared-waiting-en-light.png",
+        "club-shared-manual-en-light.png",
+        "club-shared-duration-en-light.png",
+        "club-shared-duration-pt-large-text.png",
+        "club-shared-draw-en-light.png",
+        "club-shared-poll-setup-en-light.png",
     }
     baseline_dir = ROOT / "docs/product/visual-baselines/ios"
     actual = {path.name for path in baseline_dir.glob("*.png")}
@@ -265,8 +275,8 @@ def check_visuals() -> None:
     previews = (
         ROOT / "app-android/app/src/screenshotTest/kotlin/com/bookclub/app/ParityScreenshotPreviews.kt"
     ).read_text(encoding="utf-8")
-    if previews.count("@PreviewTest") < 11:
-        fail("Android screenshot coverage must retain all eleven deterministic iOS parity previews")
+    if previews.count("@PreviewTest") < 21:
+        fail("Android screenshot coverage must retain all twenty-one deterministic iOS parity previews")
 
     expected_android = {
         "AccountPortugueseDarkPreview_account-pt-dark_882eb063_0.png",
@@ -280,6 +290,16 @@ def check_visuals() -> None:
         "LibraryAllEnglishLightPreview_library-all-en-light_66ed6c3f_0.png",
         "LibraryAllPortugueseLargeTextPreview_library-all-pt-large-text_9841cd82_0.png",
         "PersonalBookClubTapeEnglishLightPreview_personal-book-club-tape-en-light_b203a021_0.png",
+        "ClubSharedManagerEnglishLightPreview_club-shared-manager-en-light_5d4525e4_0.png",
+        "ClubSharedPollEnglishDarkPreview_club-shared-poll-en-dark_7e14af57_0.png",
+        "ClubSharedSelectedEnglishLightPreview_club-shared-selected-en-light_a38f9823_0.png",
+        "ClubSharedSelectedPortugueseLargeTextPreview_club-shared-selected-pt-large-text_b13bedb5_0.png",
+        "ClubSharedWaitingEnglishLightPreview_club-shared-waiting-en-light_5de19afa_0.png",
+        "ClubSharedManualEnglishLightPreview_club-shared-manual-en-light_21bd47ef_0.png",
+        "ClubSharedDurationEnglishLightPreview_club-shared-duration-en-light_514361fb_0.png",
+        "ClubSharedDurationPortugueseLargeTextPreview_club-shared-duration-pt-large-text_76f2e683_0.png",
+        "ClubSharedDrawEnglishLightPreview_club-shared-draw-en-light_f037c73f_0.png",
+        "ClubSharedPollSetupEnglishLightPreview_club-shared-poll-setup-en-light_b61b61d4_0.png",
     }
     android_baseline_dir = (
         ROOT

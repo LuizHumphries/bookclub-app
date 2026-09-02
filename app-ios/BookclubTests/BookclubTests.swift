@@ -98,6 +98,135 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(try encoder.encode(state), Data(#""future_state""#.utf8))
     }
 
+    func testSharedReadingDrawLandsOnEveryPossibleWinner() throws {
+        let books = (1...5).map { "book-\($0)" }
+        for winner in books {
+            let plan = try XCTUnwrap(SharedReadingDrawPlan(bookIDs: books, winnerID: winner))
+            XCTAssertGreaterThan(plan.landingIndex, books.count)
+            XCTAssertEqual(plan.bookID(at: plan.landingIndex), winner)
+            XCTAssertEqual(plan.winnerID, winner)
+            XCTAssertEqual(plan.bookID(at: plan.landingIndex + 1), books[(books.firstIndex(of: winner)! + 1) % books.count])
+        }
+        let only = try XCTUnwrap(SharedReadingDrawPlan(bookIDs: ["only"], winnerID: "only"))
+        XCTAssertEqual(only.landingIndex, 0)
+        XCTAssertNil(SharedReadingDrawPlan(bookIDs: [], winnerID: "missing"))
+        XCTAssertNil(SharedReadingDrawPlan(bookIDs: books, winnerID: "missing"))
+    }
+
+    func testSharedReadingPollPreviewUsesTheExactStableContractShortlist() {
+        let available = (1...5).map { makeTestClubBook(id: contractFixtureUUID($0), state: "available") }
+        let archived = makeTestClubBook(id: contractFixtureUUID(99), state: "archived")
+        let candidates = SharedReadingPollSelection.candidates(from: [archived, available[0]] + available)
+        XCTAssertEqual(candidates.map(\.id), Array(available.prefix(4)).map(\.id))
+        XCTAssertTrue(SharedReadingPollSelection.candidates(from: []).isEmpty)
+        XCTAssertEqual(SharedReadingPollSelection.candidates(from: [available[0]]).count, 1)
+    }
+
+    func testSharedReadingPollStatePreservesUnknownValues() throws {
+        let decoder = JSONDecoder()
+        let encoder = JSONEncoder()
+
+        let state = try decoder.decode(
+            SharedReadingPollState.self,
+            from: Data(#""future_state""#.utf8)
+        )
+
+        XCTAssertEqual(state, .unknown("future_state"))
+        XCTAssertEqual(try encoder.encode(state), Data(#""future_state""#.utf8))
+    }
+
+    func testSharedReadingClubBooksPrioritizesAnActiveSelectionOverAPoll() {
+        let clubID = contractFixtureUUID(1)
+        let scheduled = makeSharedReadingRound(
+            id: contractFixtureUUID(2),
+            clubID: clubID,
+            bookID: contractFixtureUUID(3),
+            state: .scheduled
+        )
+        let active = makeSharedReadingRound(
+            id: contractFixtureUUID(4),
+            clubID: clubID,
+            bookID: contractFixtureUUID(5),
+            state: .active
+        )
+        let poll = makeSharedReadingPoll(clubID: clubID)
+
+        XCTAssertEqual(
+            SharedReadingClubBooksPresentation.resolve(
+                rounds: [scheduled, active],
+                polls: [poll],
+                canManage: false,
+                hasLoaded: true,
+                isLoading: false,
+                hasError: false
+            ),
+            .selected(roundID: active.id, clubBookID: active.clubBookId)
+        )
+    }
+
+    func testSharedReadingClubBooksShowsRoleAppropriateEmptySelectionStates() {
+        let poll = makeSharedReadingPoll()
+
+        XCTAssertEqual(
+            SharedReadingClubBooksPresentation.resolve(
+                rounds: [],
+                polls: [poll],
+                canManage: false,
+                hasLoaded: true,
+                isLoading: false,
+                hasError: false
+            ),
+            .voting(pollID: poll.id)
+        )
+        XCTAssertEqual(
+            SharedReadingClubBooksPresentation.resolve(
+                rounds: [],
+                polls: [],
+                canManage: true,
+                hasLoaded: true,
+                isLoading: false,
+                hasError: false
+            ),
+            .managerSelection
+        )
+        XCTAssertEqual(
+            SharedReadingClubBooksPresentation.resolve(
+                rounds: [],
+                polls: [],
+                canManage: false,
+                hasLoaded: true,
+                isLoading: false,
+                hasError: false
+            ),
+            .memberWaiting
+        )
+    }
+
+    func testSharedReadingClubBooksFailsClosedUntilItsStateLoads() {
+        XCTAssertEqual(
+            SharedReadingClubBooksPresentation.resolve(
+                rounds: [],
+                polls: [],
+                canManage: true,
+                hasLoaded: false,
+                isLoading: true,
+                hasError: false
+            ),
+            .loading
+        )
+        XCTAssertEqual(
+            SharedReadingClubBooksPresentation.resolve(
+                rounds: [],
+                polls: [],
+                canManage: true,
+                hasLoaded: false,
+                isLoading: false,
+                hasError: true
+            ),
+            .unavailable
+        )
+    }
+
     func testClubBookCollectionCompactsOnlyMultiBookShelvesIntoADeck() {
         XCTAssertEqual(ClubBookCollectionPresentation.resolve(bookCount: 0), .empty)
         XCTAssertEqual(ClubBookCollectionPresentation.resolve(bookCount: 1), .single)
@@ -4769,6 +4898,112 @@ final class BookclubTests: XCTestCase {
         }
     }
 
+    func testSharedReadingPollTransportMatchesTheVersionedContract() async throws {
+        let service = try makeAuthService()
+        let contractService = ClubContractService(client: service.apiClient)
+        try service.apiClient.tokenStore.save("session-token-1")
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let clubID = contractFixtureUUID(1)
+        let pollID = contractFixtureUUID(2)
+        let firstBookID = contractFixtureUUID(3)
+        let secondBookID = contractFixtureUUID(4)
+        let pollJSON = Data(
+            #"{"id":"\#(pollID)","clubId":"\#(clubID)","state":"open","selectedClubBookId":null,"options":[{"clubBookId":"\#(firstBookID)","voteCount":1},{"clubBookId":"\#(secondBookID)","voteCount":0}],"totalVotes":1,"viewerVoteClubBookId":"\#(firstBookID)","createdAt":"2026-09-01T18:00:00Z","closedAt":null}"#.utf8
+        )
+
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(
+                request.value(forHTTPHeaderField: "Authorization"),
+                "Bearer session-token-1"
+            )
+
+            switch (request.httpMethod, request.url?.path) {
+            case ("GET", "/v1/clubs/\(clubID)/shared-reading-polls"):
+                return (
+                    try Self.emptyResponse(for: request, status: 200),
+                    Data(#"{"polls":[\#(String(decoding: pollJSON, as: UTF8.self))]}"#.utf8)
+                )
+
+            case ("POST", "/v1/clubs/\(clubID)/shared-reading-polls"):
+                let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+                let json = try XCTUnwrap(
+                    JSONSerialization.jsonObject(with: body) as? [String: Any]
+                )
+                XCTAssertEqual(json["clubBookIds"] as? [String], [firstBookID, secondBookID])
+                XCTAssertEqual(json["clientMutationId"] as? String, "poll-create-1")
+                return (try Self.emptyResponse(for: request, status: 201), pollJSON)
+
+            case ("POST", "/v1/clubs/\(clubID)/shared-reading-polls/\(pollID)/vote"):
+                let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+                let json = try XCTUnwrap(
+                    JSONSerialization.jsonObject(with: body) as? [String: Any]
+                )
+                XCTAssertEqual(json["clubBookId"] as? String, firstBookID)
+                XCTAssertEqual(json["clientMutationId"] as? String, "poll-vote-1")
+                return (try Self.emptyResponse(for: request, status: 200), pollJSON)
+
+            case ("POST", "/v1/clubs/\(clubID)/shared-reading-polls/\(pollID)/cancel"):
+                let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+                let json = try XCTUnwrap(
+                    JSONSerialization.jsonObject(with: body) as? [String: String]
+                )
+                XCTAssertEqual(json["clientMutationId"], "poll-cancel-1")
+                return (try Self.emptyResponse(for: request, status: 204), Data())
+
+            default:
+                XCTFail("Unexpected Shared Reading poll request: \(request.httpMethod ?? "nil") \(request.url?.path ?? "nil")")
+                throw URLError(.badURL)
+            }
+        }
+
+        let listed = try await contractService.listSharedReadingPolls(clubID: clubID)
+        XCTAssertEqual(listed.map(\.id), [pollID])
+
+        let created = try await contractService.createSharedReadingPoll(
+            clubID: clubID,
+            clubBookIDs: [firstBookID, secondBookID],
+            clientMutationID: "poll-create-1"
+        )
+        XCTAssertEqual(created.id, pollID)
+
+        let voted = try await contractService.castSharedReadingPollVote(
+            clubID: clubID,
+            pollID: pollID,
+            clubBookID: firstBookID,
+            clientMutationID: "poll-vote-1"
+        )
+        XCTAssertEqual(voted.viewerVoteClubBookId, firstBookID)
+
+        try await contractService.cancelSharedReadingPoll(
+            clubID: clubID,
+            pollID: pollID,
+            clientMutationID: "poll-cancel-1"
+        )
+    }
+
+    func testSharedReadingPollCreateRejectsDuplicateOptionsBeforeNetworking() async throws {
+        let service = try makeAuthService()
+        let contractService = ClubContractService(client: service.apiClient)
+        let bookID = contractFixtureUUID(3)
+        MockURLProtocol.requestHandler = { _ in
+            XCTFail("An invalid poll must never reach the network.")
+            throw URLError(.badServerResponse)
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        do {
+            _ = try await contractService.createSharedReadingPoll(
+                clubID: contractFixtureUUID(1),
+                clubBookIDs: [bookID, bookID],
+                clientMutationID: "poll-invalid-1"
+            )
+            XCTFail("Duplicate poll options must be rejected.")
+        } catch APIClientError.invalidResponse {
+            // The contract requires 2–4 distinct ClubBook ids.
+        }
+    }
+
     func testSignOutEndsThisSessionAndClearsTheDevice() async throws {
         let tokenStore = InMemoryTokenStore()
         try tokenStore.save("session-token-1")
@@ -8853,6 +9088,51 @@ final class BookclubTests: XCTestCase {
             httpVersion: nil,
             headerFields: nil
         ))
+    }
+
+    private func makeSharedReadingRound(
+        id: String = contractFixtureUUID(10),
+        clubID: String = contractFixtureUUID(1),
+        bookID: String = contractFixtureUUID(2),
+        state: SharedReadingRoundState = .active
+    ) -> APISharedReadingRound {
+        APISharedReadingRound(
+            id: id,
+            clubId: clubID,
+            clubBookId: bookID,
+            state: state,
+            startsAt: "2026-09-01T18:00:00Z",
+            deadlineAt: "2026-10-01T18:00:00Z",
+            durationDays: 30,
+            lateJoinPolicySnapshot: "join_current",
+            importCountingPolicySnapshot: "after_import",
+            importedReadingPointPolicySnapshot: "eligible",
+            startedAt: state == .active ? "2026-09-01T18:00:00Z" : nil,
+            finalizedAt: nil,
+            readings: []
+        )
+    }
+
+    private func makeSharedReadingPoll(
+        id: String = contractFixtureUUID(20),
+        clubID: String = contractFixtureUUID(1),
+        firstBookID: String = contractFixtureUUID(2),
+        secondBookID: String = contractFixtureUUID(3)
+    ) -> APISharedReadingPoll {
+        APISharedReadingPoll(
+            id: id,
+            clubId: clubID,
+            state: .open,
+            selectedClubBookId: nil,
+            options: [
+                APISharedReadingPollOption(clubBookId: firstBookID, voteCount: 1),
+                APISharedReadingPollOption(clubBookId: secondBookID, voteCount: 0)
+            ],
+            totalVotes: 1,
+            viewerVoteClubBookId: firstBookID,
+            createdAt: "2026-09-01T18:00:00Z",
+            closedAt: nil
+        )
     }
 
     private func makeTestClub(

@@ -16,7 +16,7 @@ the implementation status; it cannot redefine an iOS decision.
 | Product copy | generated `fixtures/product/copy-catalog.json`, loaded by `ProductCopy.kt` |
 | Theme values | `app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt` |
 | Shared Compose primitives | `app-android/app/src/main/java/com/bookclub/app/ui/components/` |
-| Current app surfaces | `app-android/app/src/main/java/com/bookclub/app/ui/BookclubApp.kt`, `SharedReadingScreen.kt` |
+| Current app surfaces | `app-android/app/src/main/java/com/bookclub/app/ui/BookclubApp.kt`, `SharedReadingScreen.kt`, `SharedReadingSelection.kt` |
 | HTTP registry/client | `app-android/app/src/main/java/com/bookclub/app/core/network/` |
 | Protected credentials | `app-android/app/src/main/java/com/bookclub/app/core/security/` |
 | Firebase receive/token boundary | `app-android/app/src/main/java/com/bookclub/app/core/push/` |
@@ -51,6 +51,23 @@ shadows mirror `BookclubTheme.swift`. All feature Composables resolve values thr
 - Club detail mirrors the iOS zero/single/deck book-collection states. Compose uses one cover-led
   button with bottom-anchored covers, a progressive blurred lower blend, and a Material modal bottom
   sheet containing the unchanged rows. No inline list or layout interpolation remains.
+- That zero/single/deck renderer is used unchanged only in Free Choice. Shared Reading replaces it
+  inside the same Books section with the selected-book editorial split card, or role-appropriate
+  inset method rows, single-choice poll options, or a waiting card. The blended right-hand cover and
+  all-books footer preserve iOS information order while Compose uses Material surfaces, dialogs,
+  TalkBack selection semantics, scalable text reflow, and the system animator-duration setting.
+- Manual choice is a cover-card radio group and advances to a separate reading-pace step. Random
+  uses a native modal bottom sheet with the same 4.8s acceleration/deceleration curve and 600ms
+  celebration as iOS. The chosen result remains stable when returning from scheduling. The system
+  animator-duration setting removes travel and confetti while retaining the final book.
+- Reading pace mirrors the 14/30/60-day illustrated calendar cards and the 1–365-day custom control;
+  preset cards stack at large text sizes. Poll setup previews its stable first four eligible books
+  and one Open voting action. Live voting uses `Role.RadioButton` and `selectableGroup`; a second
+  choice replaces the first. Failed creation stays open with its draft and inline error.
+- Books, Leaderboard, and Members use the shared Fraunces headline-large style. The Books and top
+  ellipsis menus open the same ClubBooks sheet for all collection sizes, including read-only Clubs.
+- New method-row, arrow, and selection glyphs use light custom vectors; the other existing native
+  substitutions remain as recorded below.
 - The reading leaderboard uses a horizontally scrolling Material chip row for All books followed by
   every ClubBook in collection order. Chip availability does not depend on active readers; selecting
   a book with no active reader preserves the chip and keeps the normal card without an explanatory
@@ -116,7 +133,7 @@ From `app-android/` with JDK 17 and Android SDK 37.0:
 ```
 
 The first command checks compilation, lint, transport, copy, deep-link, and push unit tests. The
-second compares eight reviewed deterministic references matching the iOS fixture matrix,
+second compares the reviewed deterministic references matching the iOS fixture matrix,
 including Portuguese/dark and accessibility-text coverage. Use `updateDebugScreenshotTest` only to record an intentional, visually reviewed baseline
 change; CI never updates references.
 

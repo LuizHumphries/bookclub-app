@@ -381,6 +381,58 @@ class ProductRepository(private val client: ApiClient) {
             pathParameters = mapOf("clubId" to clubId),
         ).rounds
 
+    suspend fun listSharedReadingPolls(clubId: String): List<SharedReadingPoll> =
+        client.executeDecoded<SharedReadingPollsResponse>(
+            OperationId.LIST_SHARED_READING_POLLS,
+            pathParameters = mapOf("clubId" to clubId),
+        ).polls
+
+    suspend fun getSharedReadingPoll(clubId: String, pollId: String): SharedReadingPoll =
+        client.executeDecoded(
+            OperationId.GET_SHARED_READING_POLL,
+            pathParameters = mapOf("clubId" to clubId, "pollId" to pollId),
+        )
+
+    suspend fun createSharedReadingPoll(
+        clubId: String,
+        clubBookIds: List<String>,
+        mutationId: String = mutationId(),
+    ): SharedReadingPoll {
+        require(clubBookIds.size in 2..4 && clubBookIds.distinct().size == clubBookIds.size)
+        return client.executeDecoded(
+            OperationId.CREATE_SHARED_READING_POLL,
+            pathParameters = mapOf("clubId" to clubId),
+            jsonBody = buildJsonObject {
+                put("clubBookIds", kotlinx.serialization.json.JsonArray(clubBookIds.map(::JsonPrimitive)))
+                put("clientMutationId", mutationId)
+            }.toString(),
+        )
+    }
+
+    suspend fun castSharedReadingPollVote(
+        clubId: String,
+        pollId: String,
+        clubBookId: String,
+        mutationId: String = mutationId(),
+    ): SharedReadingPoll = client.executeDecoded(
+        OperationId.CAST_SHARED_READING_POLL_VOTE,
+        pathParameters = mapOf("clubId" to clubId, "pollId" to pollId),
+        jsonBody = buildJsonObject {
+            put("clubBookId", clubBookId)
+            put("clientMutationId", mutationId)
+        }.toString(),
+    )
+
+    suspend fun cancelSharedReadingPoll(
+        clubId: String,
+        pollId: String,
+        mutationId: String = mutationId(),
+    ) = client.executeEmpty(
+        OperationId.CANCEL_SHARED_READING_POLL,
+        pathParameters = mapOf("clubId" to clubId, "pollId" to pollId),
+        jsonBody = mutationBody(mutationId),
+    )
+
     suspend fun createSharedReadingRound(
         clubId: String,
         clubBookId: String,
