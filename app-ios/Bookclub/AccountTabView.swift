@@ -53,7 +53,8 @@ struct AccountTabView: View {
                     action: {
                         onSignOut()
                         Task { await model.signOut(language: settings.language) }
-                    }
+                    },
+                    hasTrailingContent: model.isSigningOut
                 ) {
                     if model.isSigningOut {
                         ProgressView().tint(BookclubColor.primary)
@@ -231,7 +232,8 @@ private struct ProfileGroup: View {
                     role: .action,
                     action: model.isSendingVerification
                         ? nil
-                        : { model.sendVerificationEmail(language: settings.language) }
+                        : { model.sendVerificationEmail(language: settings.language) },
+                    hasTrailingContent: model.isSendingVerification
                 ) {
                     if model.isSendingVerification {
                         BookclubSettingsValue(text: copy.sendingValue)

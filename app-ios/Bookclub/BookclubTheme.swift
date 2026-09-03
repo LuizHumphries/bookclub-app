@@ -2769,6 +2769,10 @@ struct BookclubSettingsRow<Trailing: View>: View {
     var note: String?
     var role: Role = .normal
     var action: (() -> Void)?
+    /// Runtime trailing content (for example a progress state) declares whether it
+    /// occupies the accessibility stack. Structure never depends on a generic type
+    /// that happens to render `EmptyView` for this frame.
+    var hasTrailingContent = true
     @ViewBuilder var trailing: () -> Trailing
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -2803,7 +2807,7 @@ struct BookclubSettingsRow<Trailing: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             Group {
                 if dynamicTypeSize.isBookclubAccessibilitySize,
-                   Trailing.self != EmptyView.self {
+                   hasTrailingContent {
                     VStack(alignment: .leading, spacing: BookclubSpace.labelControl) {
                         rowTitle
                         trailingContent
@@ -2861,7 +2865,15 @@ extension BookclubSettingsRow where Trailing == EmptyView {
         role: Role = .normal,
         action: (() -> Void)? = nil
     ) {
-        self.init(title: title, note: note, role: role, action: action) { EmptyView() }
+        self.init(
+            title: title,
+            note: note,
+            role: role,
+            action: action,
+            hasTrailingContent: false
+        ) {
+            EmptyView()
+        }
     }
 }
 
