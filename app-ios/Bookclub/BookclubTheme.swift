@@ -2203,16 +2203,22 @@ struct BookclubPageBackdrop: View {
         static let fadeCompletion: CGFloat = 0.40
     }
 
+    private func validatedAssetName(for colorScheme: ColorScheme) -> String? {
+        let assetName = mode.assetName(for: colorScheme)
+        #if DEBUG
+        if let assetName {
+            assert(
+                UIImage(named: assetName) != nil,
+                "Missing generated page backdrop asset: \(assetName)"
+            )
+        }
+        #endif
+        return assetName
+    }
+
     var body: some View {
         Group {
-            if !reduceTransparency, let assetName = mode.assetName(for: colorScheme) {
-                #if DEBUG
-                assert(
-                    UIImage(named: assetName) != nil,
-                    "Missing generated page backdrop asset: \(assetName)"
-                )
-                #endif
-
+            if !reduceTransparency, let assetName = validatedAssetName(for: colorScheme) {
                 GeometryReader { proxy in
                     Image(assetName)
                         .resizable()

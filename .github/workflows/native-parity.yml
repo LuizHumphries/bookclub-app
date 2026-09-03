@@ -18,11 +18,11 @@ jobs:
       - name: Audit generated cross-platform contracts
         run: ./scripts/parity/check-product-parity.sh
 
-      - name: Validate deterministic iOS goldens
+      - name: Validate deterministic iOS goldens and Debug-only guards
         working-directory: app-ios
         run: |
           xcodebuild -project Bookclub.xcodeproj -scheme Bookclub \
-            -configuration Staging \
+            -configuration Debug \
             -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
             -parallel-testing-enabled NO \
             -only-testing:BookclubTests/ParityGoldenTests \
