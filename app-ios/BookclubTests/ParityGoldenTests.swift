@@ -40,7 +40,7 @@ final class ParityGoldenTests: XCTestCase {
                 name: "home-loading-en-light", language: .englishUS, theme: .light,
                 content: {
                     let copy = BookclubCopy(language: .englishUS)
-                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                    return AnyView(BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                         HomeLoadingState(label: copy.homeLoading)
                     })
                 }
@@ -49,7 +49,7 @@ final class ParityGoldenTests: XCTestCase {
                 name: "library-loading-grid-en-light", language: .englishUS, theme: .light,
                 content: {
                     let copy = BookclubCopy(language: .englishUS)
-                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                    return AnyView(BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                         LibraryLoadingState(label: copy.libraryLoading)
                     })
                 }
@@ -58,7 +58,7 @@ final class ParityGoldenTests: XCTestCase {
                 name: "library-loading-list-en-dark", language: .englishUS, theme: .dark,
                 content: {
                     let copy = BookclubCopy(language: .englishUS)
-                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                    return AnyView(BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                         LibraryLoadingState(label: copy.libraryLoading, viewMode: .list)
                     })
                 }
@@ -67,7 +67,7 @@ final class ParityGoldenTests: XCTestCase {
                 name: "clubs-loading-en-light", language: .englishUS, theme: .light,
                 content: {
                     let copy = BookclubCopy(language: .englishUS)
-                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                    return AnyView(BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                         ClubsLoadingState(label: copy.clubsLoading)
                     })
                 }
@@ -76,7 +76,7 @@ final class ParityGoldenTests: XCTestCase {
                 name: "club-detail-loading-en-light", language: .englishUS, theme: .light,
                 content: {
                     let copy = BookclubCopy(language: .englishUS)
-                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                    return AnyView(BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                         ClubDetailLoadingState(label: copy.clubLoading)
                     })
                 }
@@ -85,7 +85,7 @@ final class ParityGoldenTests: XCTestCase {
                 name: "club-shared-loading-en-light", language: .englishUS, theme: .light,
                 content: {
                     let copy = BookclubCopy(language: .englishUS)
-                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                    return AnyView(BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                         SharedReadingBooksLoadingCard(label: copy.sharedReadingLoading)
                     })
                 }
@@ -95,7 +95,7 @@ final class ParityGoldenTests: XCTestCase {
                 dynamicType: .accessibility2,
                 content: {
                     let copy = BookclubCopy(language: .portugueseBR)
-                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                    return AnyView(BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                         SearchLoadingState(label: copy.searchLoading)
                     })
                 }
@@ -104,7 +104,7 @@ final class ParityGoldenTests: XCTestCase {
                 name: "club-book-picker-loading-en-light", language: .englishUS, theme: .light,
                 content: {
                     let copy = BookclubCopy(language: .englishUS)
-                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                    return AnyView(BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                         ClubBookSearchLoading(label: copy.clubLoading)
                     })
                 }
@@ -113,7 +113,7 @@ final class ParityGoldenTests: XCTestCase {
                 name: "club-vault-loading-en-light", language: .englishUS, theme: .light,
                 content: {
                     let copy = BookclubCopy(language: .englishUS)
-                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                    return AnyView(BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                         ClubVaultLoadingState(label: copy.clubVaultLoading)
                     })
                 }
@@ -122,7 +122,7 @@ final class ParityGoldenTests: XCTestCase {
                 name: "club-invitations-loading-en-light", language: .englishUS, theme: .light,
                 content: {
                     let copy = BookclubCopy(language: .englishUS)
-                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                    return AnyView(BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                         ClubInvitationsLoadingState(label: copy.clubInvitationsLoading)
                     })
                 }
@@ -131,7 +131,7 @@ final class ParityGoldenTests: XCTestCase {
                 name: "shared-reading-loading-en-light", language: .englishUS, theme: .light,
                 content: {
                     let copy = BookclubCopy(language: .englishUS)
-                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                    return AnyView(BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                         SharedReadingLoadingState(label: copy.sharedReadingLoading, canManage: true)
                     })
                 }
@@ -140,7 +140,7 @@ final class ParityGoldenTests: XCTestCase {
                 name: "personal-book-loading-en-light", language: .englishUS, theme: .light,
                 content: {
                     let copy = BookclubCopy(language: .englishUS)
-                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                    return AnyView(BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                         PersonalBookLoadingState(label: copy.libraryLoading)
                     })
                 }
@@ -267,6 +267,26 @@ final class ParityGoldenTests: XCTestCase {
                 }
             ),
             GoldenCase(
+                name: "account-long-name-accessibility-en-light",
+                language: .englishUS,
+                theme: .light,
+                dynamicType: .accessibility2,
+                content: {
+                    AnyView(
+                        AccountTabView(
+                            user: AuthUser(
+                                id: "reader-long-name",
+                                name: "Alexandria Beatrice Montgomery-Silva",
+                                email: "alexandria.beatrice.montgomery-silva@example.com",
+                                emailVerified: true,
+                                image: nil
+                            ),
+                            model: AccountTabViewModel()
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
                 name: "component-contracts-en-light",
                 language: .englishUS,
                 theme: .light,
@@ -361,7 +381,7 @@ final class ParityGoldenTests: XCTestCase {
                 theme: .light,
                 content: {
                     AnyView(
-                        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                        BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                             SharedReadingSelectedBookCard(
                                 clubID: firstBook.clubId,
                                 round: round,
@@ -381,7 +401,7 @@ final class ParityGoldenTests: XCTestCase {
                 theme: .dark,
                 content: {
                     AnyView(
-                        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                        BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                             BookclubSectionHeader(title: "Books")
                             SharedReadingSelectedBookCard(
                                 clubID: firstBook.clubId,
@@ -405,7 +425,7 @@ final class ParityGoldenTests: XCTestCase {
                 dynamicType: .accessibility2,
                 content: {
                     AnyView(
-                        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                        BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                             SharedReadingSelectedBookCard(
                                 clubID: firstBook.clubId,
                                 round: round,
@@ -425,7 +445,7 @@ final class ParityGoldenTests: XCTestCase {
                 theme: .light,
                 content: {
                     AnyView(
-                        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                        BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                             BookclubSectionHeader(title: "Books")
                             SharedReadingManagerSelectionCard(
                                 eligibleBookCount: 4,
@@ -446,7 +466,7 @@ final class ParityGoldenTests: XCTestCase {
                 theme: .dark,
                 content: {
                     AnyView(
-                        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                        BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                             SharedReadingPollCard(
                                 poll: poll,
                                 books: [firstBook, secondBook],
@@ -466,7 +486,7 @@ final class ParityGoldenTests: XCTestCase {
             GoldenCase(
                 name: "club-shared-manual-en-light", language: .englishUS, theme: .light,
                 content: {
-                    AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                    AnyView(BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                         SharedReadingManualPicker(books: [firstBook, secondBook], copy: BookclubCopy(language: .englishUS), onChoose: { _ in })
                     }.toolbar(.hidden, for: .navigationBar))
                 }
@@ -474,7 +494,7 @@ final class ParityGoldenTests: XCTestCase {
             GoldenCase(
                 name: "club-shared-duration-en-light", language: .englishUS, theme: .light,
                 content: {
-                    AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                    AnyView(BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                         Text(BookclubCopy(language: .englishUS).sharedReadingSetPace).bookclubText(.headlineLg)
                         SharedReadingBookOption(book: firstBook)
                         SharedReadingDurationPicker(duration: .constant(30), copy: BookclubCopy(language: .englishUS))
@@ -484,7 +504,7 @@ final class ParityGoldenTests: XCTestCase {
             GoldenCase(
                 name: "club-shared-duration-pt-large-text", language: .portugueseBR, theme: .light, dynamicType: .accessibility2,
                 content: {
-                    AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                    AnyView(BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                         SharedReadingDurationPicker(duration: .constant(30), copy: BookclubCopy(language: .portugueseBR))
                     }.toolbar(.hidden, for: .navigationBar))
                 }
@@ -494,7 +514,7 @@ final class ParityGoldenTests: XCTestCase {
                 content: {
                     let plan = SharedReadingDrawPlan(bookIDs: [firstBook.id, secondBook.id], winnerID: secondBook.id)!
                     let copy = BookclubCopy(language: .englishUS)
-                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                    return AnyView(BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                         VStack(spacing: BookclubSpace.stackMd) {
                             Text(copy.sharedReadingDrawTitle).bookclubText(.headlineLg)
                             SharedReadingDrawStage(books: [firstBook, secondBook], plan: plan, position: CGFloat(plan.landingIndex), revealed: true)
@@ -519,7 +539,7 @@ final class ParityGoldenTests: XCTestCase {
                 theme: .light,
                 content: {
                     AnyView(
-                        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                        BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                             SharedReadingWaitingCard(
                                 copy: BookclubCopy(language: .englishUS),
                                 allowsMotion: false
@@ -619,6 +639,24 @@ final class ParityGoldenTests: XCTestCase {
                     AnyView(
                         HomeView(
                             userName: "Avery",
+                            store: openNoBookStore,
+                            namespace: nil,
+                            onNavigate: { _ in },
+                            onOpenBook: { _ in },
+                            onReopenClub: { _, _ in }
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "home-long-name-accessibility-en-light",
+                language: .englishUS,
+                theme: .light,
+                dynamicType: .accessibility2,
+                content: {
+                    AnyView(
+                        HomeView(
+                            userName: "Alexandria Beatrice Montgomery-Silva",
                             store: openNoBookStore,
                             namespace: nil,
                             onNavigate: { _ in },
@@ -1032,7 +1070,7 @@ private struct ParityClubBookDeckCatalog: View {
     var body: some View {
         let copy = BookclubCopy(language: language)
 
-        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+        BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
             Text("Book deck")
                 .bookclubText(.headlineLg)
                 .foregroundStyle(BookclubColor.onSurface)
@@ -1058,7 +1096,7 @@ private struct ParityReadingFeedbackCatalog: View {
 
     var body: some View {
         let copy = BookclubCopy(language: language)
-        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+        BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
             HStack(spacing: BookclubSpace.stackSm) {
                 ForEach([12, 38, 64, 92], id: \.self) { page in
                     BookclubReadingDial(page: page, pageCount: 100)
@@ -1079,7 +1117,7 @@ private struct ParityReadingFeedbackCatalog: View {
 
 private struct ParityComponentCatalog: View {
     var body: some View {
-        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+        BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
             Text("Component contracts")
                 .bookclubText(.headlineLg)
                 .foregroundStyle(BookclubColor.onSurface)
