@@ -38,7 +38,7 @@ struct LibraryView: View {
     ]
 
     var body: some View {
-        BookclubPage(showsPattern: false) {
+        BookclubPage(flow: .page, backdrop: .none) {
             HStack(alignment: .center, spacing: BookclubSpace.gutter) {
                 Text(copy.libraryTitle)
                     .bookclubText(.headlineLg)

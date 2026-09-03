@@ -34,7 +34,7 @@ struct HomeView: View {
     }
 
     var body: some View {
-        BookclubPage(showsPattern: false) {
+        BookclubPage(flow: .page, backdrop: .literary) {
             greeting
 
             // The skeleton has to be keyed on "has the first load landed", not on
@@ -137,17 +137,12 @@ struct HomeView: View {
     /// Two lines: the hour talks first, quietly, and the reader's own name is the
     /// headline. One name in cobalt is the whole masthead of this app.
     private var greeting: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: BookclubSpace.zero) {
             Text(copy.homeGreeting(at: hour))
                 .bookclubText(.bodyLg)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
 
-            Text(userName)
-                .bookclubText(.displayLg)
-                .foregroundStyle(BookclubColor.primary)
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
-                .fixedSize(horizontal: false, vertical: true)
+            BookclubIdentityName(name: userName, color: BookclubColor.primary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -301,6 +296,7 @@ private struct ReadingStats: View {
     let copy: BookclubCopy
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Counted in one pass. These were four computed properties plus a fifth read by
     /// `.animation(value:)`, so every render walked the whole library five times and
@@ -328,15 +324,33 @@ private struct ReadingStats: View {
         let counts = counts
 
         BookclubCard(padding: BookclubSpace.cardPaddingLg) {
-            HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
-                tile(counts.onTheGo, copy.homeStatsReading, ink: BookclubColor.onSurface)
-                tile(counts.wantToRead, copy.homeStatsWantToRead, ink: BookclubColor.onSurface)
-                tile(counts.finished, copy.homeStatsFinished, ink: BookclubColor.onSurface)
-                tile(counts.pages, copy.homeStatsPages, ink: BookclubColor.tertiary)
+            if dynamicTypeSize.isBookclubAccessibilitySize {
+                LazyVGrid(
+                    columns: [
+                        GridItem(.flexible(), spacing: BookclubSpace.relatedSiblings),
+                        GridItem(.flexible())
+                    ],
+                    alignment: .center,
+                    spacing: BookclubSpace.relatedSiblings
+                ) {
+                    tiles(counts)
+                }
+            } else {
+                HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
+                    tiles(counts)
+                }
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity)
         }
         .animation(reduceMotion ? nil : BookclubMotion.expressive, value: counts)
+    }
+
+    @ViewBuilder
+    private func tiles(_ counts: Counts) -> some View {
+        tile(counts.onTheGo, copy.homeStatsReading, ink: BookclubColor.onSurface)
+        tile(counts.wantToRead, copy.homeStatsWantToRead, ink: BookclubColor.onSurface)
+        tile(counts.finished, copy.homeStatsFinished, ink: BookclubColor.onSurface)
+        tile(counts.pages, copy.homeStatsPages, ink: BookclubColor.tertiary)
     }
 
     private func tile(_ value: Int, _ label: String, ink: Color) -> some View {
@@ -644,9 +658,10 @@ private struct HomeClubReopenSheet: View {
 
     var body: some View {
         BookclubPage(
+            flow: .form,
+            backdrop: .none,
             topPadding: BookclubSpace.stackMd,
-            bottomPadding: BookclubSpace.stackLg,
-            showsPattern: false
+            bottomPadding: BookclubSpace.stackLg
         ) {
             Text(copy.clubReopenTitle(club.name))
                 .bookclubText(.headlineMd)

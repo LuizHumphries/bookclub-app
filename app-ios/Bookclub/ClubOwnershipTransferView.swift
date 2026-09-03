@@ -926,7 +926,7 @@ struct ClubOwnershipTransferView: View {
     }
 
     var body: some View {
-        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+        BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
             header
             candidateList
             stateContent
@@ -1279,7 +1279,7 @@ private struct ClubOwnershipTransferConfirmationView: View {
     let cancel: () -> Void
 
     var body: some View {
-        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+        BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
             Text(
                 copy.clubTransferConfirmationTitle(
                     clubName: clubName,

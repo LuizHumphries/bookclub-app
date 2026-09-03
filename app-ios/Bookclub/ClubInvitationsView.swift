@@ -13,7 +13,7 @@ enum ClubInvitationBadgeTone: Equatable, Sendable {
     case progress
     case error
 
-    var bookclubTone: BookclubBadge.Tone {
+    var bookclubTone: BookclubStatusBadge.Tone {
         switch self {
         case .neutral: .neutral
         case .primary: .primary
@@ -572,7 +572,7 @@ struct ClubInvitationsView: View {
     }
 
     var body: some View {
-        BookclubPage(topPadding: 0, showsPattern: false) {
+        BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.zero) {
             Text(copy.clubInvitationsTitle)
                 .bookclubText(.headlineLg)
                 .foregroundStyle(BookclubColor.onSurface)
@@ -761,7 +761,7 @@ private struct ClubInvitationRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
             HStack(alignment: .center, spacing: BookclubSpace.stackSm) {
-                BookclubBadge(label: presentation.label, tone: presentation.tone.bookclubTone)
+                BookclubStatusBadge(label: presentation.label, tone: presentation.tone.bookclubTone)
                 Spacer(minLength: 0)
                 if isRevoking {
                     ProgressView()
@@ -871,7 +871,12 @@ private struct ClubInvitationRevokeSheet: View {
     }
 
     var body: some View {
-        BookclubPage(topPadding: BookclubSpace.stackMd, bottomPadding: BookclubSpace.stackLg, showsPattern: false) {
+        BookclubPage(
+            flow: .form,
+            backdrop: .none,
+            topPadding: BookclubSpace.stackMd,
+            bottomPadding: BookclubSpace.stackLg
+        ) {
             Text(copy.clubInvitationRevokeTitle(createdDate))
                 .bookclubText(.headlineMd)
                 .foregroundStyle(BookclubColor.onSurface)

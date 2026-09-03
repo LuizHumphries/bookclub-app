@@ -113,7 +113,12 @@ struct SharedReadingView: View {
     }
 
     var body: some View {
-        BookclubPage(topPadding: 0, bottomPadding: BookclubSpace.s1, showsPattern: false) {
+        BookclubPage(
+            flow: .page,
+            backdrop: .none,
+            topPadding: BookclubSpace.zero,
+            bottomPadding: BookclubSpace.s1
+        ) {
             VStack(alignment: .leading, spacing: BookclubSpace.stackLg) {
                 VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                     Text(copy.sharedReadingTitle)

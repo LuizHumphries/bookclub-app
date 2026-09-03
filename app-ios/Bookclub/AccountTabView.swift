@@ -21,7 +21,7 @@ struct AccountTabView: View {
     }
 
     var body: some View {
-        BookclubPage(showsPattern: false) {
+        BookclubPage(flow: .page, backdrop: .literary) {
             // No "Account" title above this: the tab bar already says where you are,
             // and the answer to "whose account is this" deserves the display slot.
             IdentityHeader(user: user, copy: copy)
@@ -91,35 +91,51 @@ private struct IdentityHeader: View {
     @Environment(AppSettings.self) private var settings
 
     var body: some View {
-        HStack(alignment: .top, spacing: BookclubSpace.gutter) {
-            BookclubAvatar(
-                image: settings.profileImage,
-                remoteImage: user?.image?.bookclubImage,
-                remoteURL: user?.image?.bookclubImageURL,
+        Group {
+            if dynamicTypeSize.isBookclubAccessibilitySize {
+                VStack(alignment: .leading, spacing: BookclubSpace.relatedSiblings) {
+                    avatar
+                    identityDetails
+                }
+            } else {
+                HStack(alignment: .top, spacing: BookclubSpace.relatedSiblings) {
+                    avatar
+                    identityDetails
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+    }
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var avatar: some View {
+        BookclubAvatar(
+            image: settings.profileImage,
+            remoteImage: user?.image?.bookclubImage,
+            remoteURL: user?.image?.bookclubImageURL,
+            name: user?.displayName ?? "",
+            size: BookclubSpace.avatarProfile
+        )
+    }
+
+    private var identityDetails: some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.inlineIconLabel) {
+            BookclubIdentityName(
                 name: user?.displayName ?? "",
-                size: BookclubSpace.avatarProfile
+                standardStyle: .headlineLg
             )
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(user?.displayName ?? "")
-                    .bookclubText(.headlineLg)
-                    .foregroundStyle(BookclubColor.onSurface)
+            if let email = user?.email, !email.isEmpty, email != user?.displayName {
+                Text(email)
+                    .bookclubText(.bodyMd)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
                     .fixedSize(horizontal: false, vertical: true)
-
-                if let email = user?.email, !email.isEmpty, email != user?.displayName {
-                    Text(email)
-                        .bookclubText(.bodyMd)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                }
-
-                VerificationBadge(isVerified: user?.emailVerified == true, copy: copy)
-                    .padding(.top, 2)
             }
 
-            Spacer(minLength: 0)
+            VerificationBadge(isVerified: user?.emailVerified == true, copy: copy)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -130,7 +146,7 @@ private struct VerificationBadge: View {
     let copy: BookclubCopy
 
     var body: some View {
-        BookclubBadge(
+        BookclubStatusBadge(
             label: isVerified ? copy.accountEmailVerified : copy.accountEmailUnverified,
             tone: isVerified ? .primary : .neutral,
             systemImage: isVerified ? "checkmark.seal.fill" : "envelope.badge"
@@ -403,8 +419,6 @@ private struct ChangePasswordSheet: View {
                 BookclubNotice(text: message, isError: model.resetLinkFailed)
             }
 
-            Spacer(minLength: 0)
-
             VStack(spacing: BookclubSpace.stackSm) {
                 Button {
                     Task { await model.sendPasswordResetLink(email: email, language: settings.language) }
@@ -476,7 +490,7 @@ private struct ChoiceRow<Options: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: BookclubSpace.tightGap) {
                 Text(title)
                     .bookclubText(.bodyMd)
                     .fontWeight(.medium)

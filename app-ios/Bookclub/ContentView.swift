@@ -771,7 +771,7 @@ private struct AuthLinkView: View {
 
     @ViewBuilder
     private func verificationView(token: String) -> some View {
-        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+        BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
             BookclubAuthHeader(
                 title: model.emailConfirmationSucceeded
                     ? copy.verificationConfirmedTitle
@@ -802,7 +802,7 @@ private struct AuthLinkView: View {
 
     @ViewBuilder
     private func passwordResetView(token: String) -> some View {
-        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+        BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
             BookclubAuthHeader(
                 title: model.resetPasswordSucceeded ? copy.verificationConfirmedTitle : copy.resetPasswordTitle,
                 subtitle: model.resetPasswordSucceeded

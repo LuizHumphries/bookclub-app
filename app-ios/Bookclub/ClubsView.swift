@@ -1839,7 +1839,7 @@ struct ClubsView: View {
     }
 
     var body: some View {
-        BookclubPage(topPadding: 0, showsPattern: false) {
+        BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.zero) {
             HStack(alignment: .center, spacing: BookclubSpace.stackSm) {
                 Text(copy.clubsTitle)
                     .bookclubText(.headlineLg)
@@ -2045,7 +2045,7 @@ struct EnterClubView: View {
 
     var body: some View {
         NavigationStack {
-            BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+            BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
                 Text(copy.clubEnterTitle)
                     .bookclubText(.headlineLg)
                     .foregroundStyle(BookclubColor.onSurface)
@@ -2304,7 +2304,7 @@ struct CreateClubView: View {
     }
 
     var body: some View {
-        BookclubPage(showsPattern: false) {
+        BookclubPage(flow: .form, backdrop: .none) {
             VStack(alignment: .leading, spacing: BookclubSpace.s1) {
                 Text(copy.clubCreateTitle)
                     .bookclubText(.headlineLg)
@@ -2733,7 +2733,7 @@ private struct ClubRulesInfoSheet: View {
 
     var body: some View {
         NavigationStack {
-            BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+            BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
                 BookclubCard(
                     padding: BookclubSpace.cardPaddingLg
                 ) {
@@ -3497,9 +3497,10 @@ struct ClubDetailView: View {
 
     var body: some View {
         BookclubPage(
-            topPadding: 0,
+            flow: .page,
+            backdrop: .literary,
+            topPadding: BookclubSpace.zero,
             bottomPadding: BookclubSpace.s1,
-            showsPattern: false
         ) {
             Group {
                 if club == nil && errorMessage == nil {
@@ -4283,7 +4284,7 @@ private struct ClubIdentityHeader: View {
                     .bookclubIcon(BookclubIcon.xs)
 
                 if club.state == .closed {
-                    BookclubBadge(label: copy.clubClosed, tone: .neutral)
+                    BookclubStatusBadge(label: copy.clubClosed, tone: .neutral)
                         .accessibilityLabel(copy.clubClosed)
                 } else {
                     Text(club.state == .open ? copy.clubOpen : copy.clubStateUnavailable)
@@ -5636,9 +5637,10 @@ private struct ClubBooksDrawer<Content: View>: View {
     var body: some View {
         NavigationStack {
             BookclubPage(
+                flow: .form,
+                backdrop: .none,
                 topPadding: BookclubSpace.s2,
-                bottomPadding: BookclubSpace.s3,
-                showsPattern: false
+                bottomPadding: BookclubSpace.s3
             ) {
                 content()
             }
@@ -5803,26 +5805,26 @@ private struct ClubBookRow: View {
     /// their club readings stay open, so "is it open" comes from the club and "is it
     /// moving" comes from the reader's own record. Paused takes the neutral tone, not
     /// mint: mint is progress, and a paused book is the absence of it.
-    private func statusBadge(_ status: ClubBookParticipationPresentation.Status) -> BookclubBadge {
+    private func statusBadge(_ status: ClubBookParticipationPresentation.Status) -> BookclubStatusBadge {
         switch status {
         case .archived:
-            return BookclubBadge(label: copy.clubArchivedBook, tone: .neutral)
+            return BookclubStatusBadge(label: copy.clubArchivedBook, tone: .neutral)
         case .unavailable:
-            return BookclubBadge(label: copy.clubBookStateUnavailable, tone: .neutral)
+            return BookclubStatusBadge(label: copy.clubBookStateUnavailable, tone: .neutral)
         case .notStarted:
-            return BookclubBadge(label: copy.clubBookNotStarted, tone: .neutral)
+            return BookclubStatusBadge(label: copy.clubBookNotStarted, tone: .neutral)
         case .reading:
-            return BookclubBadge(label: copy.clubReadingNow, tone: .progress)
+            return BookclubStatusBadge(label: copy.clubReadingNow, tone: .progress)
         case .paused:
-            return BookclubBadge(label: copy.clubReadingPaused, tone: .neutral)
+            return BookclubStatusBadge(label: copy.clubReadingPaused, tone: .neutral)
         case .read:
-            return BookclubBadge(label: copy.clubReadingRead, tone: .primary)
+            return BookclubStatusBadge(label: copy.clubReadingRead, tone: .primary)
         case .abandoned:
-            return BookclubBadge(label: copy.clubReadingAbandoned, tone: .neutral)
+            return BookclubStatusBadge(label: copy.clubReadingAbandoned, tone: .neutral)
         case .withdrawn:
-            return BookclubBadge(label: copy.clubReadingWithdrawn, tone: .neutral)
+            return BookclubStatusBadge(label: copy.clubReadingWithdrawn, tone: .neutral)
         case .unknownOutcome:
-            return BookclubBadge(label: copy.clubReadingUnavailable, tone: .neutral)
+            return BookclubStatusBadge(label: copy.clubReadingUnavailable, tone: .neutral)
         }
     }
 
@@ -6272,7 +6274,7 @@ private struct ClubReadingSetupSheet: View {
 
     var body: some View {
         NavigationStack {
-            BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+            BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
                 if !canStartReading {
                     BookclubNotice(text: copy.clubClosedNotice, tone: .info)
                 }
@@ -6461,7 +6463,7 @@ private struct ClubSettingsView: View {
 
     var body: some View {
         NavigationStack {
-            BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+            BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
                 VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
                     if club.isReadOnly {
                         BookclubNotice(
@@ -6754,7 +6756,7 @@ private struct ClubDeleteSheet: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+        BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
             VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
                 Text(copy.clubDeleteTitle)
                     .bookclubText(.headlineMd)
@@ -6865,7 +6867,7 @@ private struct ClubBookPickerView: View {
 
     var body: some View {
         NavigationStack {
-            BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+            BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
                 Text(copy.clubAddBookTitle)
                     .bookclubText(.headlineLg)
                     .foregroundStyle(BookclubColor.onSurface)
@@ -7066,7 +7068,7 @@ private struct ClubInviteSheet: View {
 
     var body: some View {
         NavigationStack {
-            BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+            BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
                 if !canIssueInvitation {
                     BookclubNotice(text: copy.clubClosedNotice, tone: .info)
                 }
@@ -7369,7 +7371,7 @@ private struct ClubMemberRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            BookclubBadge(label: copy.clubMemberRole(membership.role), tone: .primary)
+            BookclubStatusBadge(label: copy.clubMemberRole(membership.role), tone: .primary)
 
             if hasActions {
                 Image(systemName: "chevron.right")
@@ -7409,9 +7411,10 @@ private struct ClubMemberActionsSheet: View {
 
     var body: some View {
         BookclubPage(
+            flow: .form,
+            backdrop: .none,
             topPadding: BookclubSpace.s4,
             bottomPadding: BookclubSpace.s2,
-            showsPattern: false,
             showsTopScrim: false
         ) {
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
@@ -7650,9 +7653,10 @@ private struct ClubMemberConfirmSheet: View {
 
     var body: some View {
         BookclubPage(
+            flow: .form,
+            backdrop: .none,
             topPadding: BookclubSpace.stackSm,
-            bottomPadding: BookclubSpace.s2,
-            showsPattern: false
+            bottomPadding: BookclubSpace.s2
         ) {
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                 Text(title)

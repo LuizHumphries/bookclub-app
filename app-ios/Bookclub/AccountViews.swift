@@ -33,7 +33,7 @@ struct AccountLandingView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                VStack(spacing: 4) {
+                VStack(spacing: BookclubSpace.inlineIconLabel) {
                     Button(copy.createAccountAction) {
                         onNavigate(.createAccount)
                     }
@@ -78,7 +78,12 @@ struct SignInView: View {
     }
 
     var body: some View {
-        BookclubPage(topPadding: BookclubSpace.s2) {
+        BookclubPage(
+            flow: .form,
+            backdrop: .none,
+            decoration: .authPattern,
+            topPadding: BookclubSpace.s2
+        ) {
             BookclubAuthHeader(
                 title: copy.signInTitle,
                 subtitle: copy.signInSubtitle
@@ -187,7 +192,12 @@ struct CreateAccountView: View {
     }
 
     var body: some View {
-        BookclubPage(topPadding: BookclubSpace.s2) {
+        BookclubPage(
+            flow: .form,
+            backdrop: .none,
+            decoration: .authPattern,
+            topPadding: BookclubSpace.s2
+        ) {
             BookclubAuthHeader(
                 title: copy.createTitle,
                 subtitle: copy.createSubtitle
@@ -304,7 +314,12 @@ struct PasswordResetView: View {
     }
 
     var body: some View {
-        BookclubPage(topPadding: BookclubSpace.s2) {
+        BookclubPage(
+            flow: .form,
+            backdrop: .none,
+            decoration: .authPattern,
+            topPadding: BookclubSpace.s2
+        ) {
             BookclubAuthHeader(
                 title: copy.resetTitle,
                 subtitle: copy.resetSubtitle
@@ -351,7 +366,12 @@ struct EmailVerificationView: View {
     }
 
     var body: some View {
-        BookclubPage(topPadding: BookclubSpace.s2) {
+        BookclubPage(
+            flow: .form,
+            backdrop: .none,
+            decoration: .authPattern,
+            topPadding: BookclubSpace.s2
+        ) {
             BookclubAuthHeader(
                 title: copy.verificationTitle,
                 subtitle: copy.verificationSubtitle
@@ -404,7 +424,7 @@ private struct AccountFooterLink: View {
     let onTap: () -> Void
 
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: BookclubSpace.inlineIconLabel) {
             Text(prompt)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
 

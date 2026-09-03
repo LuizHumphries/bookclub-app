@@ -84,6 +84,10 @@ enum BookclubColor {
     static let leaderboardRank = onSurfaceVariant.opacity(0.18)
     /// First place is the same kind of atmospheric mark as the leaderboard artwork.
     static let leaderboardFirstRank = primary.opacity(0.24)
+
+    /// Native material stays visible in the tab bar while the surface role keeps its
+    /// light/dark tint. This is a chrome treatment, never a content-surface alpha.
+    static let navigationChromeSurfaceOpacity: Double = 0.72
 }
 
 /// State emphasis that changes how an existing colour is perceived without inventing a
@@ -212,28 +216,72 @@ enum BookclubGrade {
 
 /// `design-system/foundations.md` — Space. 8pt base.
 enum BookclubSpace {
-    /// Micro rhythm for tightly-related text and icon-label pairs.
-    static let micro: CGFloat = 4
-    static let s1: CGFloat = 8
-    static let s2: CGFloat = 16
-    static let s3: CGFloat = 24
-    static let s4: CGFloat = 32
-    static let s5: CGFloat = 40
-    static let s6: CGFloat = 48
+    /// Primitive values are the only place where visible geometry is literal.
+    /// Semantic values below describe why a primitive is being used.
+    enum Primitive {
+        static let zero: CGFloat = 0
+        /// Optical separation inside compact metadata.
+        static let tightGap: CGFloat = 2
+        /// Inseparable icon-to-label or text-to-text rhythm.
+        static let micro: CGFloat = 4
+        static let s1: CGFloat = 8
+        /// Compact stack where 8 is too tight and 12 is too loose.
+        static let stackXs: CGFloat = 10
+        static let stackSm: CGFloat = 12
+        static let s2: CGFloat = 16
+        static let s3: CGFloat = 24
+        static let s4: CGFloat = 32
+        static let s5: CGFloat = 40
+        static let s6: CGFloat = 48
+        /// Outside page margin on mobile.
+        static let containerMargin: CGFloat = 20
+    }
 
-    /// Outside page margin on mobile.
-    static let containerMargin: CGFloat = 20
-    /// Inside a single component.
-    static let stackSm: CGFloat = 12
-    /// Between sibling elements.
-    static let gutter: CGFloat = 16
-    /// Inside cards.
-    static let stackMd: CGFloat = 24
-    /// Between content blocks.
-    static let stackLg: CGFloat = 40
+    /// Role-based spacing keeps feature code expressive and prevents a near-match
+    /// literal from silently becoming a new rhythm.
+    enum Semantic {
+        static let metadataOptical: CGFloat = Primitive.tightGap
+        static let inlineIconLabel: CGFloat = Primitive.micro
+        static let labelControl: CGFloat = Primitive.s1
+        static let sectionContent: CGFloat = Primitive.stackSm
+        static let relatedSiblings: CGFloat = Primitive.s2
+        static let pageHorizontalInset: CGFloat = Primitive.containerMargin
+        static let cardInset: CGFloat = Primitive.s3
+        static let fieldGroup: CGFloat = Primitive.s3
+        static let pageSection: CGFloat = Primitive.s5
+        static let pageEnd: CGFloat = Primitive.s6
+    }
 
-    static let cardPadding: CGFloat = 16
-    static let cardPaddingLg: CGFloat = 24
+    // Flat names remain the shared component vocabulary used throughout the app. They
+    // resolve through the primitive/semantic layers above, so components do not own values.
+    static let zero = Primitive.zero
+    static let tightGap = Primitive.tightGap
+    static let micro = Primitive.micro
+    static let s1 = Primitive.s1
+    static let stackXs = Primitive.stackXs
+    static let stackSm = Primitive.stackSm
+    static let s2 = Primitive.s2
+    static let s3 = Primitive.s3
+    static let s4 = Primitive.s4
+    static let s5 = Primitive.s5
+    static let s6 = Primitive.s6
+    static let containerMargin = Primitive.containerMargin
+    static let metadataOptical = Semantic.metadataOptical
+    static let inlineIconLabel = Semantic.inlineIconLabel
+    static let gutter = Semantic.relatedSiblings
+    static let stackMd = Semantic.fieldGroup
+    static let stackLg = Semantic.pageSection
+    static let fieldGroup = Semantic.fieldGroup
+    static let pageSection = Semantic.pageSection
+    static let pageEnd = Semantic.pageEnd
+    static let pageHorizontalInset = Semantic.pageHorizontalInset
+    static let labelControl = Semantic.labelControl
+    static let sectionContent = Semantic.sectionContent
+    static let relatedSiblings = Semantic.relatedSiblings
+    static let cardInset = Semantic.cardInset
+
+    static let cardPadding: CGFloat = Primitive.s2
+    static let cardPaddingLg: CGFloat = Semantic.cardInset
     /// Fixed footer slot used by compact library tiles.
     static let rowFooterHeight: CGFloat = 18
     /// Profile identity avatar; list avatars use the default size below.
@@ -893,7 +941,18 @@ struct BookclubTextStyle {
 
 }
 
-private extension DynamicTypeSize {
+extension DynamicTypeSize {
+    /// Accessibility sizes get a distinct identity treatment so names can grow
+    /// vertically instead of being squeezed or clipped into a display lockup.
+    var isBookclubAccessibilitySize: Bool {
+        switch self {
+        case .accessibility1, .accessibility2, .accessibility3, .accessibility4, .accessibility5:
+            true
+        default:
+            false
+        }
+    }
+
     var uiKit: UIContentSizeCategory {
         switch self {
         case .xSmall: .extraSmall
@@ -1697,7 +1756,7 @@ struct BookclubViewModeToggle: View {
 /// club book row drew its status as bare `label-bold` in `primary`, which gave "Reading
 /// now" and "Not started" the same colour and the same weight. A reader could not tell
 /// the two apart at a glance, which is the entire job of a status mark.
-struct BookclubBadge: View {
+struct BookclubStatusBadge: View {
     /// `components.md`: tones map to the colour **roles**, or to an accent pair for a
     /// fact that is not a status. Nothing here is free to pick a colour by hand.
     enum Tone: Equatable {
@@ -1749,7 +1808,7 @@ struct BookclubBadge: View {
     }
 
     var body: some View {
-        HStack(spacing: BookclubSpace.micro) {
+        HStack(spacing: BookclubSpace.inlineIconLabel) {
             if let resolvedSystemImage {
                 Image(systemName: resolvedSystemImage)
                     .bookclubIcon(BookclubIcon.xs)
@@ -1903,9 +1962,15 @@ struct BookclubTabBar<Tab: Hashable>: View {
 
     @Namespace private var indicator
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+
+    private var usesSolidChrome: Bool {
+        reduceTransparency || colorSchemeContrast == .increased
+    }
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: BookclubSpace.tightGap) {
             ForEach(items) { item in
                 let isSelected = item.tab == selection
 
@@ -1913,17 +1978,17 @@ struct BookclubTabBar<Tab: Hashable>: View {
                     guard !isSelected else { return }
                     selection = item.tab
                 } label: {
-                    VStack(spacing: 4) {
+                    VStack(spacing: BookclubSpace.inlineIconLabel) {
                         Image(systemName: isSelected ? (item.selectedIcon ?? item.icon) : item.icon)
-                            .font(.system(size: 22, weight: .medium))
-                            .frame(height: 24)
+                            .bookclubIcon(BookclubIcon.lg)
+                            .frame(height: BookclubIcon.lg)
                             .symbolEffect(.bounce, options: .speed(1.6), value: isSelected)
 
                         Text(item.label)
                             .bookclubText(.labelSm)
                     }
                     .foregroundStyle(isSelected ? BookclubColor.primary : BookclubColor.onSurfaceVariant)
-                    .padding(.vertical, 6)
+                    .padding(.vertical, BookclubSpace.micro)
                     .frame(maxWidth: .infinity, minHeight: BookclubSpace.tapTarget)
                     .background {
                         // One capsule for the whole bar, handed from item to item — so it
@@ -1943,21 +2008,33 @@ struct BookclubTabBar<Tab: Hashable>: View {
         .animation(reduceMotion ? nil : BookclubMotion.spring, value: selection)
         .sensoryFeedback(.selection, trigger: selection)
         .padding(.horizontal, BookclubSpace.s1)
-        .padding(.top, 10)
-        .padding(.bottom, 6)
+        .padding(.top, BookclubSpace.stackXs)
+        .padding(.bottom, BookclubSpace.s1)
         .background {
             GeometryReader { proxy in
                 Color.clear.preference(key: BookclubTabBarHeightKey.self, value: proxy.size.height)
             }
         }
         .background(alignment: .top) {
-            BookclubColor.surfaceContainerLowest
-                .ignoresSafeArea(edges: .bottom)
-                .overlay(alignment: .top) {
+            Group {
+                if usesSolidChrome {
+                    BookclubColor.surfaceContainerLowest
+                } else {
                     Rectangle()
-                        .fill(BookclubColor.surfaceContainerHigh)
-                        .frame(height: BookclubRadius.hairline)
+                        .fill(.ultraThinMaterial)
+                        .overlay(
+                            BookclubColor.surfaceContainerLowest.opacity(
+                                BookclubColor.navigationChromeSurfaceOpacity
+                            )
+                        )
                 }
+            }
+            .ignoresSafeArea(edges: .bottom)
+            .overlay(alignment: .top) {
+                Rectangle()
+                    .fill(BookclubColor.surfaceContainerHigh)
+                    .frame(height: BookclubRadius.hairline)
+            }
         }
     }
 }
@@ -1971,7 +2048,7 @@ struct BookclubAuthHeader: View {
     let subtitle: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: BookclubSpace.labelControl) {
             Text(title)
                 .bookclubText(.headlineLg)
                 .foregroundStyle(BookclubColor.onSurface)
@@ -1983,6 +2060,39 @@ struct BookclubAuthHeader: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Identity names keep their screen role at standard sizes (Home uses display, Account
+/// uses headline) and converge on a scaled headline at accessibility sizes. Both
+/// compositions grow vertically as needed so a person's name is never ellipsized or
+/// shrunk.
+struct BookclubIdentityName: View {
+    let name: String
+    let color: Color
+    let standardStyle: BookclubTextStyle
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    init(
+        name: String,
+        color: Color = BookclubColor.onSurface,
+        standardStyle: BookclubTextStyle = .displayLg
+    ) {
+        self.name = name
+        self.color = color
+        self.standardStyle = standardStyle
+    }
+
+    var body: some View {
+        Text(name)
+            .bookclubText(
+                dynamicTypeSize.isBookclubAccessibilitySize
+                    ? .headlineLg
+                    : standardStyle
+            )
+            .foregroundStyle(color)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -2060,22 +2170,94 @@ struct BookclubClubBookArtwork: View {
     }
 }
 
-/// The reading-room artwork, drifting upward behind the auth screens at a few
-/// percent opacity.
-///
-/// Only `offset` animates — a transform, so no per-frame redraw and no layout work.
-/// It is decoration: no touches, hidden from assistive tech, still under reduced
-/// motion.
-struct BookclubPatternBackground: View {
+/// A semantic page backdrop. `none` is the default for content whose readability or
+/// interaction state should remain completely flat; the other modes select a paired
+/// light/dark illustration from the generated iOS asset catalog.
+enum PageBackdrop: Equatable {
+    case none
+    case literary
+    case achievements
+
+    fileprivate func assetName(for colorScheme: ColorScheme) -> String? {
+        switch (self, colorScheme) {
+        case (.none, _): nil
+        case (.literary, .light): "PageBackdropLiteraryLight"
+        case (.literary, .dark): "PageBackdropLiteraryDark"
+        case (.achievements, .light): "PageBackdropAchievementsLight"
+        case (.achievements, .dark): "PageBackdropAchievementsDark"
+        @unknown default: nil
+        }
+    }
+}
+
+/// Decorative page art is deliberately constrained to the top of the viewport. The
+/// generated masters already contain the approved artwork-to-surface fade, so runtime
+/// only clips the image at the contract's 40% fade boundary and never double-fades it.
+struct BookclubPageBackdrop: View {
+    let mode: PageBackdrop
+
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var colorScheme
+
+    private enum Contract {
+        static let fadeCompletion: CGFloat = 0.40
+    }
+
+    var body: some View {
+        Group {
+            if !reduceTransparency, let assetName = mode.assetName(for: colorScheme) {
+                #if DEBUG
+                assert(
+                    UIImage(named: assetName) != nil,
+                    "Missing generated page backdrop asset: \(assetName)"
+                )
+                #endif
+
+                GeometryReader { proxy in
+                    Image(assetName)
+                        .resizable()
+                        .scaledToFill()
+                        // Keep the source master at the viewport's aspect ratio before
+                        // clipping its top 40%. Cropping the image into the shorter clip
+                        // frame would rescale a phone-shaped master and cut away its fade.
+                        .frame(
+                            width: proxy.size.width,
+                            height: proxy.size.height,
+                            alignment: .top
+                        )
+                        // Each generated master is already a phone-shaped composition
+                        // with the approved terminal surface and fade. Clipping at 40% of
+                        // the viewport preserves that source treatment without applying
+                        // another alpha or mask.
+                        .frame(
+                            width: proxy.size.width,
+                            height: proxy.size.height * Contract.fadeCompletion,
+                            alignment: .top
+                        )
+                        .clipped()
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Auth keeps its established animated reading-room texture, but it is an explicit
+/// decoration separate from semantic page backdrops. No product page can inherit it by
+/// accident, and it remains decorative to both hit testing and assistive technology.
+enum BookclubPageDecoration: Equatable {
+    case none
+    case authPattern
+}
+
+struct BookclubAuthPatternBackground: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isDrifting = false
 
-    /// `ReadingRoom` is 1402 × 1122. The tile keeps that ratio so the artwork is
-    /// never stretched and every repeat lines up with the one before it.
     private static let tileRatio: CGFloat = 1122.0 / 1402.0
-    /// Slow enough to read as ambience rather than as something moving.
     private static let period: Double = 48
-    /// Texture, not illustration — legible only if you go looking for it.
     private static let tint: Double = 0.06
 
     var body: some View {
@@ -2083,15 +2265,13 @@ struct BookclubPatternBackground: View {
             let tileHeight = max(proxy.size.width * Self.tileRatio, 1)
             let count = Int((proxy.size.height / tileHeight).rounded(.up)) + 2
 
-            VStack(spacing: 0) {
+            VStack(spacing: BookclubSpace.zero) {
                 ForEach(0..<count, id: \.self) { _ in
                     Image("ReadingRoom")
                         .resizable()
                         .scaledToFill()
                         .frame(width: proxy.size.width, height: tileHeight)
                         .clipped()
-                        // Each repeat fades out before it meets the next, so the
-                        // loop has no seam to notice.
                         .mask {
                             LinearGradient(
                                 stops: [
@@ -2137,26 +2317,49 @@ enum BookclubWindow {
     }
 }
 
-/// Page scaffold — flat `--surface`, 20px mobile margins, 24px rhythm. Every screen
-/// sits in one of these; the pattern is opt-in and only the auth screens take it.
+/// Semantic rhythm for the page scaffold. Page sections are deliberately looser than
+/// form fields/groups, while both remain tied to the token layer rather than literals.
+enum BookclubPageFlow: Equatable {
+    case page
+    case form
+
+    fileprivate var sectionSpacing: CGFloat {
+        switch self {
+        case .page: BookclubSpace.pageSection
+        case .form: BookclubSpace.fieldGroup
+        }
+    }
+}
+
+/// Page scaffold — flat `--surface`, 20px mobile margins, and an explicit semantic
+/// flow. A page's siblings use 40px; a form's groups use 24px. Background art is opt-in
+/// by semantic mode and never participates in layout or hit testing.
 struct BookclubPage<Content: View>: View {
+    var flow: BookclubPageFlow = .page
+    var backdrop: PageBackdrop = .none
+    var decoration: BookclubPageDecoration = .none
     var topPadding: CGFloat = BookclubSpace.stackMd
-    var bottomPadding: CGFloat = BookclubSpace.s6
-    var showsPattern = true
+    var bottomPadding: CGFloat = BookclubSpace.pageEnd
     /// Full-screen pages cover the device status-bar inset while sheets already
     /// receive their own presentation safe area and must not paint that band again.
     var showsTopScrim = true
     @ViewBuilder let content: () -> Content
 
     @State private var topInset: CGFloat = 0
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+
+    private var usesSolidChrome: Bool {
+        reduceTransparency || colorSchemeContrast == .increased
+    }
 
     var body: some View {
         // The background is painted behind the scroll view rather than beside it in a
         // stack: a sibling that ignores the safe area drags the whole stack past it, and
         // the last card on every page ends up parked under the tab bar, unreachable.
         ScrollView {
-            VStack(alignment: .leading, spacing: BookclubSpace.stackMd, content: content)
-                .padding(.horizontal, BookclubSpace.containerMargin)
+            VStack(alignment: .leading, spacing: flow.sectionSpacing, content: content)
+                .padding(.horizontal, BookclubSpace.pageHorizontalInset)
                 .padding(.top, topPadding)
                 .padding(.bottom, bottomPadding)
         }
@@ -2172,9 +2375,11 @@ struct BookclubPage<Content: View>: View {
             ZStack {
                 BookclubColor.surface
 
-                if showsPattern {
-                    BookclubPatternBackground()
+                if decoration == .authPattern {
+                    BookclubAuthPatternBackground()
                 }
+
+                BookclubPageBackdrop(mode: backdrop)
             }
             // Paint through the bottom inset as well. This only extends the background
             // layer; the measured clear tab-bar spacer still keeps the scroll content
@@ -2187,11 +2392,12 @@ struct BookclubPage<Content: View>: View {
     }
 
     /// The band is the device's own inset plus a short fade, so nothing here guesses at a
-    /// status bar height. The pattern is left out of it: it is faint enough that a flat
-    /// strip of surface over the top of it reads as the same paint.
+    /// status bar height. Flat and auth pages keep the original solid surface band; a
+    /// semantic backdrop gets the same material chrome as the tab bar, unless an
+    /// accessibility setting requests a solid surface.
     private var topScrim: some View {
-        VStack(spacing: 0) {
-            BookclubColor.surface
+        VStack(spacing: BookclubSpace.zero) {
+            topScrimSurface
                 .frame(height: topInset)
 
             LinearGradient(
@@ -2204,6 +2410,21 @@ struct BookclubPage<Content: View>: View {
         .ignoresSafeArea(.container, edges: .top)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var topScrimSurface: some View {
+        if backdrop == .none || usesSolidChrome {
+            BookclubColor.surface
+        } else {
+            Rectangle()
+                .fill(.ultraThinMaterial)
+                .overlay(
+                    BookclubColor.surface.opacity(
+                        BookclubColor.navigationChromeSurfaceOpacity
+                    )
+                )
+        }
     }
 }
 
@@ -2550,6 +2771,8 @@ struct BookclubSettingsRow<Trailing: View>: View {
     var action: (() -> Void)?
     @ViewBuilder var trailing: () -> Trailing
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     enum Role {
         case normal
         /// A row that does something rather than showing something. Cobalt title, no
@@ -2578,20 +2801,22 @@ struct BookclubSettingsRow<Trailing: View>: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: BookclubSpace.stackSm) {
-                Text(title)
-                    .bookclubText(.bodyMd)
-                    .fontWeight(.medium)
-                    .foregroundStyle(titleColor)
+            Group {
+                if dynamicTypeSize.isBookclubAccessibilitySize,
+                   Trailing.self != EmptyView.self {
+                    VStack(alignment: .leading, spacing: BookclubSpace.labelControl) {
+                        rowTitle
+                        trailingContent
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                } else {
+                    HStack(spacing: BookclubSpace.stackSm) {
+                        rowTitle
 
-                Spacer(minLength: 0)
+                        Spacer(minLength: 0)
 
-                trailing()
-
-                if action != nil, role == .normal {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(BookclubColor.outline)
+                        trailingContent
+                    }
                 }
             }
             .frame(minHeight: BookclubSpace.tapTarget)
@@ -2606,6 +2831,26 @@ struct BookclubSettingsRow<Trailing: View>: View {
         }
         .padding(.horizontal, BookclubSpace.cardPadding)
         .contentShape(Rectangle())
+    }
+
+    private var rowTitle: some View {
+        Text(title)
+            .bookclubText(.bodyMd)
+            .fontWeight(.medium)
+            .foregroundStyle(titleColor)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var trailingContent: some View {
+        HStack(spacing: BookclubSpace.inlineIconLabel) {
+            trailing()
+
+            if action != nil, role == .normal {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(BookclubColor.outline)
+            }
+        }
     }
 }
 
@@ -2629,7 +2874,8 @@ struct BookclubSettingsValue: View {
         Text(text)
             .bookclubText(.bodyMd)
             .foregroundStyle(isMuted ? BookclubColor.onSurfaceVariant : BookclubColor.primary)
-            .lineLimit(1)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
