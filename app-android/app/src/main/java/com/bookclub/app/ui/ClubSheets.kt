@@ -72,7 +72,6 @@ import com.bookclub.app.core.product.MembershipMutation
 import com.bookclub.app.core.product.ReadingStatus
 import com.bookclub.app.core.product.SearchBook
 import com.bookclub.app.ui.components.BookclubAvatar
-import com.bookclub.app.ui.components.BookclubBadge
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant

@@ -24,9 +24,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.text.KeyboardOptions
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
@@ -35,8 +35,9 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.settings.BookclubAppearance
 import com.bookclub.app.ui.components.BookclubAvatar
-import com.bookclub.app.ui.components.BookclubBadge
-import com.bookclub.app.ui.components.BookclubBadgeTone
+import com.bookclub.app.ui.components.BookclubIdentityName
+import com.bookclub.app.ui.components.BookclubStatusBadge
+import com.bookclub.app.ui.components.BookclubStatusBadgeTone
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubChip
@@ -50,6 +51,8 @@ import com.bookclub.app.ui.components.BookclubTextButton
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubLayout
+import com.bookclub.app.ui.theme.BookclubPageFlow
+import com.bookclub.app.ui.theme.PageBackdrop
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import kotlinx.coroutines.Dispatchers
@@ -79,11 +82,11 @@ fun AccountScreen(
         }
     }
 
-    BookclubPage {
+    BookclubPage(flow = BookclubPageFlow.Page, backdrop = PageBackdrop.Literary) {
         if (stackIdentity) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                verticalArrangement = Arrangement.spacedBy(BookclubSpace.relatedSiblings),
             ) {
                 BookclubAvatar(
                     name = user.displayName,
@@ -260,20 +263,18 @@ private fun AccountIdentity(
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
+        verticalArrangement = Arrangement.spacedBy(BookclubSpace.inlineIconLabel),
     ) {
-        Text(
-            user.displayName,
-            style = BookclubThemeValues.type.headlineLarge,
+        BookclubIdentityName(
+            name = user.displayName,
             color = BookclubThemeValues.colors.onSurface,
+            standardStyle = BookclubThemeValues.type.headlineLarge,
         )
         if (!user.email.isNullOrBlank() && user.email != user.displayName) {
             Text(
                 user.email,
-                style = BookclubThemeValues.type.bodyMedium,
+                style = BookclubThemeValues.type.bodyMedium.copy(lineBreak = LineBreak.Paragraph),
                 color = BookclubThemeValues.colors.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         AccountVerificationBadge(user.emailVerified == true, copy, language)
@@ -286,9 +287,9 @@ private fun AccountVerificationBadge(
     copy: ProductCopy,
     language: ProductLanguage,
 ) {
-    BookclubBadge(
+    BookclubStatusBadge(
         label = copy.text(if (verified) "accountEmailVerified" else "accountEmailUnverified", language),
-        tone = if (verified) BookclubBadgeTone.Primary else BookclubBadgeTone.Neutral,
+        tone = if (verified) BookclubStatusBadgeTone.Primary else BookclubStatusBadgeTone.Neutral,
         leadingIcon = if (verified) Icons.Filled.Verified else null,
     )
 }

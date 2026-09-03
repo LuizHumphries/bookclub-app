@@ -132,8 +132,8 @@ import com.bookclub.app.core.product.SharedReadingPoll
 import com.bookclub.app.core.product.SharedReadingRound
 import com.bookclub.app.ui.components.BookclubAvatar
 import com.bookclub.app.ui.components.BookclubBackHeader
-import com.bookclub.app.ui.components.BookclubBadge
-import com.bookclub.app.ui.components.BookclubBadgeTone
+import com.bookclub.app.ui.components.BookclubStatusBadge
+import com.bookclub.app.ui.components.BookclubStatusBadgeTone
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
@@ -160,6 +160,8 @@ import com.bookclub.app.ui.components.bookclubPress
 import com.bookclub.app.ui.theme.BookclubBookDeck
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubLayout
+import com.bookclub.app.ui.theme.BookclubPageFlow
+import com.bookclub.app.ui.theme.PageBackdrop
 import com.bookclub.app.ui.components.bookclubSelectable
 import com.bookclub.app.ui.theme.BookclubSelection
 import com.bookclub.app.ui.theme.BookclubSelectedBook
@@ -186,7 +188,11 @@ fun ClubsScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubActi
     val library = state.product.library
     val clubsState = state.product.clubs
     Box(Modifier.fillMaxSize()) {
-        BookclubPage(topPadding = BookclubSpace.zero) {
+        BookclubPage(
+            flow = BookclubPageFlow.Page,
+            backdrop = PageBackdrop.None,
+            topPadding = BookclubSpace.zero,
+        ) {
             Text(copy.text("clubsTitle", language), style = BookclubThemeValues.type.headlineLarge)
             clubsState.mutationMessage?.takeIf { !clubsState.mutationFailed }?.let { BookclubNotice(it, false) }
             when {
@@ -305,7 +311,11 @@ fun CreateClubScreen(state: BookclubUiState, copy: ProductCopy, actions: Bookclu
             bytes?.let(actions.selectCreateClubImage)
         }
     }
-    BookclubPage(topPadding = BookclubSpace.s2) {
+    BookclubPage(
+        flow = BookclubPageFlow.Form,
+        backdrop = PageBackdrop.None,
+        topPadding = BookclubSpace.s2,
+    ) {
         BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
             Text(copy.text("clubCreateTitle", language), style = BookclubThemeValues.type.headlineLarge)
@@ -525,7 +535,7 @@ fun EnterClubScreen(
             actions.updateInvitationToken(invitationToken)
         }
     }
-    BookclubPage {
+    BookclubPage(flow = BookclubPageFlow.Form, backdrop = PageBackdrop.None) {
         BookclubBackHeader(copy.text("backAction", state.language), actions.closeDetail)
         EnterClubContent(invitationToken.isNotBlank(), state, copy, actions)
     }
@@ -578,7 +588,12 @@ fun ClubDetailScreen(
     LaunchedEffect(clubId) { actions.loadClub(clubId, false) }
 
     if (snapshot == null) {
-        BookclubPage(topPadding = BookclubSpace.zero, bottomPadding = BookclubSpace.s1) {
+        BookclubPage(
+            flow = BookclubPageFlow.Page,
+            backdrop = PageBackdrop.Literary,
+            topPadding = BookclubSpace.zero,
+            bottomPadding = BookclubSpace.s1,
+        ) {
             BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
             if (isLoading || clubsState.detailErrors[clubId] == null) {
                 ClubDetailLoadingState(copy.text("clubLoading", language))
@@ -630,6 +645,8 @@ fun ClubDetailScreen(
 
     Box(Modifier.fillMaxSize()) {
         BookclubPage(
+            flow = BookclubPageFlow.Page,
+            backdrop = PageBackdrop.Literary,
             isRefreshing = isLoading,
             onRefresh = {
                 actions.loadClub(clubId, true)
@@ -940,7 +957,7 @@ private fun ClubIdentity(snapshot: ClubSnapshot, copy: ProductCopy, language: Pr
                 contentDescription = null,
                 modifier = Modifier.size(BookclubIconSize.small),
             )
-            if (club.state == "closed") BookclubBadge(copy.text("clubClosed", language))
+            if (club.state == "closed") BookclubStatusBadge(copy.text("clubClosed", language))
             else Text(
                 copy.text(if (club.state == "open") "clubOpen" else "clubStateUnavailable", language),
                 style = BookclubThemeValues.type.labelSmall,
@@ -1960,23 +1977,23 @@ internal fun ClubBookRowCard(
     val participation = clubBookParticipationPresentation(book.state, active, latest, personalStatus)
     val badge = when (participation.status) {
         ClubBookParticipationStatus.Archived ->
-            copy.text("clubArchivedBook", language) to BookclubBadgeTone.Neutral
+            copy.text("clubArchivedBook", language) to BookclubStatusBadgeTone.Neutral
         ClubBookParticipationStatus.Unavailable ->
-            copy.text("clubBookStateUnavailable", language) to BookclubBadgeTone.Neutral
+            copy.text("clubBookStateUnavailable", language) to BookclubStatusBadgeTone.Neutral
         ClubBookParticipationStatus.NotStarted ->
-            copy.text("clubBookNotStarted", language) to BookclubBadgeTone.Neutral
+            copy.text("clubBookNotStarted", language) to BookclubStatusBadgeTone.Neutral
         ClubBookParticipationStatus.Reading ->
-            copy.text("clubReadingNow", language) to BookclubBadgeTone.Progress
+            copy.text("clubReadingNow", language) to BookclubStatusBadgeTone.Progress
         ClubBookParticipationStatus.Paused ->
-            copy.text("clubReadingPaused", language) to BookclubBadgeTone.Neutral
+            copy.text("clubReadingPaused", language) to BookclubStatusBadgeTone.Neutral
         ClubBookParticipationStatus.Read ->
-            copy.text("clubReadingRead", language) to BookclubBadgeTone.Primary
+            copy.text("clubReadingRead", language) to BookclubStatusBadgeTone.Primary
         ClubBookParticipationStatus.Abandoned ->
-            copy.text("clubReadingAbandoned", language) to BookclubBadgeTone.Neutral
+            copy.text("clubReadingAbandoned", language) to BookclubStatusBadgeTone.Neutral
         ClubBookParticipationStatus.Withdrawn ->
-            copy.text("clubReadingWithdrawn", language) to BookclubBadgeTone.Neutral
+            copy.text("clubReadingWithdrawn", language) to BookclubStatusBadgeTone.Neutral
         ClubBookParticipationStatus.UnknownOutcome ->
-            copy.text("clubReadingUnavailable", language) to BookclubBadgeTone.Neutral
+            copy.text("clubReadingUnavailable", language) to BookclubStatusBadgeTone.Neutral
     }
     BookclubCard(
         modifier = if (leaderId == book.id) {
@@ -2012,7 +2029,7 @@ internal fun ClubBookRowCard(
                     horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BookclubBadge(badge.first, tone = badge.second)
+                    BookclubStatusBadge(badge.first, tone = badge.second)
                     val readerCount = counts[book.id] ?: 0
                     if (readerCount > 0) {
                         Text(
@@ -2266,9 +2283,9 @@ private fun ClubMembersSection(
                         )
                     }
                 }
-                BookclubBadge(
+                BookclubStatusBadge(
                     membershipRole(copy, language, membership.role),
-                    tone = BookclubBadgeTone.Primary,
+                    tone = BookclubStatusBadgeTone.Primary,
                 )
                 if (hasActions) {
                     Icon(
@@ -2438,7 +2455,11 @@ fun ClubVaultScreen(
         actions.loadSharedClubBook(clubId, clubBookId)
     }
     if (book == null) {
-        BookclubPage(topPadding = BookclubSpace.stackSm) {
+        BookclubPage(
+            flow = BookclubPageFlow.Page,
+            backdrop = PageBackdrop.None,
+            topPadding = BookclubSpace.stackSm,
+        ) {
             BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
             if (clubId in state.product.clubs.loadingClubIds || (snapshot == null && state.product.clubs.detailErrors[clubId] == null)) {
                 ClubVaultLoadingState(copy.text("clubVaultLoading", language))
@@ -2466,6 +2487,8 @@ fun ClubVaultScreen(
     var menuOpen by remember(clubId, clubBookId) { mutableStateOf(false) }
 
     BookclubPage(
+        flow = BookclubPageFlow.Page,
+        backdrop = PageBackdrop.None,
         isRefreshing = (clubId in state.product.clubs.loadingClubIds ||
             key in state.product.clubs.sharedLoadingKeys) && shared != null,
         onRefresh = {
@@ -2529,8 +2552,8 @@ fun ClubVaultScreen(
                         style = BookclubThemeValues.type.bodyMedium,
                         color = BookclubThemeValues.colors.onSurfaceVariant,
                     )
-                    if (book.state == "archived") BookclubBadge(copy.text("clubArchivedBook", language))
-                    else if (book.state != "available") BookclubBadge(copy.text("clubBookStateUnavailable", language))
+                    if (book.state == "archived") BookclubStatusBadge(copy.text("clubArchivedBook", language))
+                    else if (book.state != "available") BookclubStatusBadge(copy.text("clubBookStateUnavailable", language))
                 }
             }
 
@@ -2794,7 +2817,7 @@ private fun ViewerVaultCard(
 ) {
     BookclubCard(contentPadding = BookclubSpace.cardPadding) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BookclubBadge(copy.text("clubVaultYou", language), tone = BookclubBadgeTone.Primary)
+            BookclubStatusBadge(copy.text("clubVaultYou", language), tone = BookclubStatusBadgeTone.Primary)
             Spacer(Modifier.weight(1f))
             entry.userBook.rating?.let {
                 val name = copy.text("clubVaultYou", language)
@@ -2856,11 +2879,11 @@ private fun SharedVaultCard(entry: SharedClubBookEntry, copy: ProductCopy, langu
                         parameters = mapOf("name" to name, "rating.formatted()" to formatClubRating(entry.rating)),
                     ),
                 )
-                entry.notes.isEmpty() -> BookclubBadge(
+                entry.notes.isEmpty() -> BookclubStatusBadge(
                     copy.text("clubVaultStillReading", language),
-                    tone = BookclubBadgeTone.Progress,
+                    tone = BookclubStatusBadgeTone.Progress,
                 )
-                else -> BookclubBadge(copy.text("clubVaultNotesOnly", language))
+                else -> BookclubStatusBadge(copy.text("clubVaultNotesOnly", language))
             }
         }
         entry.notes.forEach { VaultNote(it, accent.fill to accent.ink) }
@@ -2927,6 +2950,8 @@ fun ClubInvitationsScreen(
         actions.loadInvitations(clubId)
     }
     BookclubPage(
+        flow = BookclubPageFlow.Page,
+        backdrop = PageBackdrop.None,
         isRefreshing = clubId in state.product.clubs.invitationLoadingClubIds && rows != null,
         onRefresh = { actions.loadInvitations(clubId) },
         topPadding = BookclubSpace.zero,
@@ -3011,7 +3036,7 @@ private fun ClubInvitationRow(
         modifier = Modifier.fillMaxWidth().padding(BookclubSpace.cardPadding),
         verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
     ) {
-        BookclubBadge(
+        BookclubStatusBadge(
             invitationStatusLabel(invitation.status, copy, language),
             tone = invitationStatusTone(invitation.status),
         )
@@ -3060,7 +3085,11 @@ fun OwnershipTransferScreen(
     val snapshot = state.product.clubs.snapshots[clubId]
     LaunchedEffect(clubId) { actions.loadClub(clubId, false) }
     if (snapshot == null) {
-        BookclubPage(topPadding = BookclubSpace.s2) {
+        BookclubPage(
+            flow = BookclubPageFlow.Form,
+            backdrop = PageBackdrop.None,
+            topPadding = BookclubSpace.s2,
+        ) {
             BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
                 Text(copy.text("clubTransferOwnershipTitle", language), style = BookclubThemeValues.type.headlineLarge)
@@ -3089,7 +3118,11 @@ fun OwnershipTransferScreen(
     val selected = state.product.clubs.selectedTransferCandidate
     val preview = state.product.clubs.transferPreviews[clubId]
     val pressInteractionSource = remember { MutableInteractionSource() }
-    BookclubPage(topPadding = BookclubSpace.s2) {
+    BookclubPage(
+        flow = BookclubPageFlow.Form,
+        backdrop = PageBackdrop.None,
+        topPadding = BookclubSpace.s2,
+    ) {
         BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
             Text(copy.text("clubTransferOwnershipTitle", language), style = BookclubThemeValues.type.headlineLarge)
@@ -3267,10 +3300,10 @@ private fun invitationStatusLabel(status: String, copy: ProductCopy, language: P
     language,
 )
 
-private fun invitationStatusTone(status: String): BookclubBadgeTone = when (status) {
-    "open" -> BookclubBadgeTone.Primary
-    "revoked", "capacity_rejected", "creator_blocked", "expired" -> BookclubBadgeTone.Error
-    else -> BookclubBadgeTone.Neutral
+private fun invitationStatusTone(status: String): BookclubStatusBadgeTone = when (status) {
+    "open" -> BookclubStatusBadgeTone.Primary
+    "revoked", "capacity_rejected", "creator_blocked", "expired" -> BookclubStatusBadgeTone.Error
+    else -> BookclubStatusBadgeTone.Neutral
 }
 
 private fun invitationStatusExplanation(status: String): String? = when (status) {

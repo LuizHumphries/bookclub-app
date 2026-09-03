@@ -99,6 +99,9 @@ import com.bookclub.app.app.AppTab
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubMotion
+import com.bookclub.app.ui.theme.BookclubPageDecoration
+import com.bookclub.app.ui.theme.BookclubPageFlow
+import com.bookclub.app.ui.theme.PageBackdrop
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubShadow
 import com.bookclub.app.ui.theme.BookclubShadows
@@ -461,7 +464,7 @@ fun BookclubButton(
     }
     val buttonModifier = modifier
         .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
-        .height(size.height)
+        .heightIn(min = size.height)
         .alpha(if (enabled) BookclubLayout.fullAlpha else BookclubLayout.disabledAlpha)
     val foreground = when (variant) {
         BookclubButtonVariant.Solid -> colors.onPrimary
@@ -498,7 +501,7 @@ fun BookclubButton(
     ) {
         Box(
             modifier = (if (fullWidth) Modifier.fillMaxWidth() else Modifier)
-                .padding(horizontal = if (fullWidth) 0.dp else size.horizontalPadding),
+                .padding(horizontal = if (fullWidth) BookclubSpace.zero else size.horizontalPadding),
             contentAlignment = Alignment.Center,
         ) {
             Row(
@@ -657,12 +660,14 @@ fun BookclubField(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BookclubPage(
+    flow: BookclubPageFlow,
+    backdrop: PageBackdrop,
     modifier: Modifier = Modifier,
     isRefreshing: Boolean = false,
     onRefresh: (() -> Unit)? = null,
     topPadding: Dp = BookclubSpace.stackMd,
-    bottomPadding: Dp = BookclubSpace.s6,
-    showsPattern: Boolean = false,
+    bottomPadding: Dp = BookclubSpace.pageEnd,
+    decoration: BookclubPageDecoration = BookclubPageDecoration.None,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     @Composable
@@ -673,9 +678,9 @@ fun BookclubPage(
                 .verticalScroll(rememberScrollState())
                 .safeDrawingPadding()
                 .imePadding()
-                .padding(horizontal = BookclubSpace.containerMargin)
+                .padding(horizontal = BookclubSpace.pageHorizontalInset)
                 .padding(top = topPadding, bottom = bottomPadding),
-            verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd),
+            verticalArrangement = Arrangement.spacedBy(flow.sectionSpacing),
             content = content,
         )
     }
@@ -683,9 +688,10 @@ fun BookclubPage(
     @Composable
     fun PageBackground() {
         Box(Modifier.fillMaxSize().background(BookclubThemeValues.colors.surface)) {
-            if (showsPattern) {
+            if (decoration == BookclubPageDecoration.AuthPattern) {
                 BookclubPatternBackground()
             }
+            BookclubPageBackdrop(backdrop)
             PageColumn()
         }
     }
@@ -700,6 +706,38 @@ fun BookclubPage(
         ) {
             PageBackground()
         }
+    }
+}
+
+/**
+ * A named decorative page layer. The generated masters are complete viewport compositions,
+ * including their approved fade into the terminal page surface. Android draws each one once
+ * with aspect-fill sizing, clipped and top-aligned to the viewport. No extra runtime alpha,
+ * mask, or secondary fade is applied over the approved composition.
+ */
+@Composable
+private fun BookclubPageBackdrop(mode: PageBackdrop) {
+    val resource = when (mode) {
+        PageBackdrop.None -> null
+        PageBackdrop.Literary -> if (BookclubThemeValues.isDarkTheme) {
+            R.drawable.page_backdrop_literary_dark
+        } else {
+            R.drawable.page_backdrop_literary_light
+        }
+        PageBackdrop.Achievements -> if (BookclubThemeValues.isDarkTheme) {
+            R.drawable.page_backdrop_achievements_dark
+        } else {
+            R.drawable.page_backdrop_achievements_light
+        }
+    }
+    resource?.let {
+        Image(
+            painter = painterResource(it),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.TopCenter,
+        )
     }
 }
 

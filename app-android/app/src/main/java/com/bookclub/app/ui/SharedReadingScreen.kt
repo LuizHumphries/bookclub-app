@@ -53,6 +53,8 @@ import com.bookclub.app.ui.components.BookclubBackHeader
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubPage
+import com.bookclub.app.ui.theme.BookclubPageFlow
+import com.bookclub.app.ui.theme.PageBackdrop
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import java.time.Instant
@@ -102,6 +104,8 @@ fun SharedReadingScreen(
     }
 
     BookclubPage(
+        flow = BookclubPageFlow.Page,
+        backdrop = PageBackdrop.None,
         isRefreshing = isLoading && !isInitialLoading,
         onRefresh = { actions.loadSharedReadingRounds(clubId) },
         topPadding = BookclubSpace.zero,
