@@ -1,10 +1,11 @@
 # Foundations mirror
 
-This is the human-readable contract for the values implemented by
-`app-ios/Bookclub/BookclubTheme.swift` and mirrored in
-`app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt`. Shared product tokens follow the
-iOS implementation as the source of truth. Platform-native Android geometry is documented alongside
-them so it remains reviewable, but it does not redefine a shared iOS token.
+This is the human-readable explanation of the canonical three-layer contract in
+[`design-tokens.json`](design-tokens.json). That JSON owns cross-platform visual values; the iOS
+`BookclubTheme.swift` and Android `Theme.kt` files are runtime mirrors. The current iOS
+implementation remains authoritative for product behavior, information order, copy, navigation,
+and state. Platform-native geometry is documented alongside shared tokens so it remains reviewable,
+but it does not redefine a shared token.
 
 ---
 
@@ -38,7 +39,9 @@ Two ramps per role: light first, dark second. These are the exact values in the 
 | `outline-variant` | `#c6cad8` | `#43474e` | Input and chip hairlines. |
 
 The dark primary is intentionally the pale `#b3c5ff` used by the current iOS views. Its paired
-foreground is `#00256e`. This mirror records that behavior; a future visual change begins in iOS.
+foreground is `#00256e`. These values are owned by `design-tokens.json`; a future product behavior
+change still begins in iOS, while a deliberate visual-token change updates the JSON and both runtime
+mirrors together.
 
 Low-opacity semantic tints are derived from the active palette, never stored as independent hues:
 `primary-tint-10`, `tertiary-tint-10`, `tertiary-tint-16`, and `on-surface-tint-10`. The last is
@@ -127,8 +130,9 @@ Two families, both variable, both bundled from `/assets/fonts`:
 - `headline-sm` is the card and row title. `headline-md` is a screen-level heading inside a
   sheet; `headline-lg` is the screen title. Three headline sizes on one screen is one too many.
 
-- Body text never goes below 16 on a control — smaller text zooms the viewport on iOS Safari and
-  reads as dense on a phone.
+- Body copy and input/control values never go below 16 on a control — smaller text zooms the
+  viewport on iOS Safari and reads as dense on a phone. `label-bold` (14) is the minimum interactive
+  label; `label-sm` (12) is allowed only for noninteractive metadata and status badges.
 - Headlines balance; body text wraps pretty. Never centre a paragraph longer than one line.
 - **Emphasis inside a headline uses weight or italic of the same family.** Never a second family.
 - Leaderboard rank numerals are the one structural display exception: `headline-md` may render at
@@ -198,6 +202,65 @@ Two families, both variable, both bundled from `/assets/fonts`:
 
 Button heights are 56 / 48 / 40. Card padding never goes below 16. A screen breathes at `stack-lg`
 between blocks — cramming blocks at `gutter` is what makes a layout look like a form.
+
+### Composition spacing rules
+
+The token name describes the relationship; do not substitute a nearby value:
+
+- `label-control` is **exactly 8pt/dp** (`s1`) between a field label and its control.
+- `field-group` is **exactly 24pt/dp** (`s3` / `stack-md`) between one field group and the next,
+  including form and modal flows.
+- `section-content` is **exactly 12pt/dp** (`stack-sm`) between a section heading and its card or
+  list.
+- `page-section` is **exactly 40pt/dp** (`s5` / `stack-lg`) between independent screen-level
+  sections on Home, Account, Badges, and Club detail. A page scaffold must not silently replace
+  this with form spacing.
+- `page-horizontal-inset` is **exactly 20pt/dp** on mobile. `card-padding-lg` is 24pt/dp and dense
+  cards/settings rows use 16pt/dp.
+
+These are semantic aliases in `design-tokens.json`, not new primitive values. Feature code must
+resolve spacing through the platform theme and may not introduce visible numeric spacing literals.
+
+---
+
+## Page backdrop
+
+`PageBackdrop` is a named, optional decorative layer with exactly three modes: `none`, `literary`,
+and `achievements`. It is defined in the semantic and component layers of
+[`design-tokens.json`](design-tokens.json), not assembled ad hoc by each screen.
+
+- Art is top-aligned, aspect-filled, clipped, and occupies at most the upper 30% of the viewport;
+  it is fully faded by 40% of the viewport.
+- Perceived line/glow opacity is capped at 8% against the page surface. The semantic page surface
+  remains the terminal color; imagery never changes an opaque card surface.
+- Only one backdrop may exist in a viewport. Dense text sits on the clean, faded portion rather
+  than on linework. Localization and Dynamic Type may cover only that clean portion.
+- The image is noninteractive and hidden from VoiceOver/TalkBack. Increase Contrast/Reduce
+  Transparency use solid iOS navigation/control chrome; Android uses a normal image layer and does
+  not emulate iOS glass.
+- Suggested modes: `literary` on Home, Account, and Club detail; `achievements` on the future
+  Badges route; `none` on forms, Library, Search, and long data lists until a screen review says
+  otherwise.
+- The four approved masters live under `assets/illustration/page-backdrop-*.png` and emit through
+  `assets/scripts/build-app-assets.swift` as named iOS/Android mirrors. Adoption remains opt-in per
+  screen and requires an iOS-led implementation plus post-compositing contrast verification.
+
+---
+
+## Adaptive composition
+
+Adaptive behavior preserves the same information, action order, and semantic roles:
+
+- Four-stat strips use four columns at standard text and a deterministic 2×2 grid at iOS
+  accessibility sizes or Android `fontScale >= 1.5`.
+- Future achievement grids use two columns at standard text and width at least 360pt/dp; they use
+  one column below 360pt/dp or at accessibility text.
+- Account identity is horizontal at standard text and stacks vertically at accessibility text.
+- Shared Reading selected-book copy precedes a fixed 180pt/dp art region at accessibility text;
+  the standard split/fade composition remains at ordinary sizes.
+- Settings values may wrap or move below labels. Email and personal names are never silently
+  truncated. Buttons grow vertically for wrapped labels; painted height is a minimum, not a clipping
+  box.
 
 ### Layout and state constants
 
@@ -270,8 +333,10 @@ Ambient, cobalt-tinted, **never neutral black**. Cards get shadow, never a borde
 | `cta` | `0 12px 28px rgba(36,71,224,.32)` | Gradient Hype actions |
 | `press` | `0 4px 12px rgba(36,71,224,.10)` | Any pressed element |
 
-The current iOS tab bar is a solid `surface-container-lowest` band with a hairline. Sheets use
-native presentation chrome over `surface`. There is no frosted body card and no blurred text.
+The iOS tab bar uses native material under a 72% `surface-container-lowest` overlay and a hairline;
+Reduce Transparency or increased contrast replaces it with the opaque surface. Android keeps the
+equivalent band opaque. Sheets use native presentation chrome over `surface`. There is no frosted
+body card and no blurred text.
 
 The single most-active Club book may carry the `primary` role as a 2px outline, in addition to
 its ambient shadow. This is the one status-driven card outline; every other card remains borderless.

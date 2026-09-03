@@ -1,10 +1,27 @@
 # Visual baselines
 
-Visual parity starts from deterministic iOS renderings, never screenshots of a real account. The
+Visual parity starts from deterministic iOS renderings, never screenshots of a real account. Visual
+values come from the canonical [`design-system/design-tokens.json`](../../design-system/design-tokens.json)
+contract; platform themes are runtime mirrors. The approved concept screens are review evidence,
+not screenshot-test goldens. The
 goldens render current SwiftUI views with synthetic books, reading records, Clubs, and account data
 on a 393×852 canvas at 1×. Typography resolves the fixture’s Dynamic Type environment through `UIFontMetrics`. The off-window
 renderer captures a stable frame without advancing appearance-driven loops; Reduce Motion outcomes remain covered by state tests because SwiftUI's
 system accessibility value is read-only in this renderer.
+
+## Approved backdrop masters
+
+The optional `PageBackdrop` modes use the shared masters in `assets/illustration/`:
+
+| Mode | Light asset / iOS name | Dark asset / iOS name |
+| --- | --- | --- |
+| `literary` | `page-backdrop-literary-light.png` / `PageBackdropLiteraryLight` | `page-backdrop-literary-dark.png` / `PageBackdropLiteraryDark` |
+| `achievements` (future Badges) | `page-backdrop-achievements-light.png` / `PageBackdropAchievementsLight` | `page-backdrop-achievements-dark.png` / `PageBackdropAchievementsDark` |
+
+`assets/scripts/build-app-assets.swift` emits Android `page_backdrop_*` mirrors as well. These
+images are decorative and optional: verify top-30%-art, 40%-fade, 8%-perceived-opacity,
+noninteractive, accessibility-hidden behavior after compositing. No Badges route or future
+achievement golden is required until that feature receives an iOS-led product/backend decision.
 
 ## Committed iOS set
 
@@ -18,8 +35,10 @@ system accessibility value is read-only in this renderer.
 | `club-book-deck-en-light.png` | Four/five-cover drawer buttons, the four-cover `82° / 86° / 94° / 98°` fan with its equally raised inner pair, even/odd emphasis progression, bottom anchoring, and launch-style lower blend. |
 | `home-closed-owner-en-light.png` | Closed Home Club state with lock and owner-only reopen action, even when stale reading data exists. |
 | `home-open-no-book-en-light.png` | Open Home Club state with the text-only no-book message and no cover placeholder. |
+| `home-long-name-accessibility-en-light.png` | Long reader identity at Accessibility 2, including the required two-by-two metric reflow and untruncated name. |
 | `personal-book-club-tape-en-light.png` | Connected-book tape, cover, progress, rating, notes, and history. |
 | `account-pt-dark.png` | Identity and grouped Account settings in Portuguese/dark mode. |
+| `account-long-name-accessibility-en-light.png` | Long reader identity and settings values at Accessibility 2, with stacked identity and non-ellipsized rows. |
 | `component-contracts-en-light.png` | Shared chip, buttons, notice, cover, dial, ratings, and empty state. |
 | `club-create-pt-light.png` | Image/name/description/rules labels, 8pt label gaps, and 24pt form-group rhythm. |
 | `personal-book-finished-pt-light.png` | Direct completion copy and full-width solid/outlined Reread/Undo actions. |

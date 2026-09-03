@@ -1,0 +1,579 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "Bookclub visual token contract",
+  "version": "1.0.0",
+  "status": "approved",
+  "authority": {
+    "thisFile": "The canonical cross-platform visual-token contract. Platform theme files are runtime mirrors and must not introduce a competing value.",
+    "productBehavior": "app-ios/Bookclub/",
+    "transport": "contracts/bookclub-api-v1.openapi.json",
+    "iosRuntimeMirror": "app-ios/Bookclub/BookclubTheme.swift",
+    "androidRuntimeMirror": "app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt",
+    "implementationOrder": "Start visible product behavior in iOS, update this contract and the human-readable design-system mirror, then update Android parity.",
+    "conceptSource": "docs/product/design-concepts/interface-system-2026-09-03/"
+  },
+  "referenceSyntax": {
+    "layers": ["primitives", "semantic", "components"],
+    "ref": "A ref is a dot-separated path to a token in an earlier layer. A component may reference semantic or primitive tokens only when the primitive is itself a component-specific dimension.",
+    "units": {
+      "iosLayout": "pt",
+      "androidLayout": "dp",
+      "iosType": "pt",
+      "androidType": "sp",
+      "duration": "ms",
+      "fraction": "unitless"
+    }
+  },
+  "primitives": {
+    "color": {
+      "electricCobalt": { "type": "color", "light": "#2447E0", "dark": "#B3C5FF" },
+      "onElectricCobalt": { "type": "color", "light": "#FFFFFF", "dark": "#00256E" },
+      "cobaltContainer": { "type": "color", "light": "#3F63FF", "dark": "#0D3392" },
+      "cobaltFixed": { "type": "color", "light": "#DDE1FF", "dark": "#28324A" },
+      "onCobaltFixedVariant": { "type": "color", "light": "#0A2BB3", "dark": "#C8D3FF" },
+      "sunsetOrange": { "type": "color", "light": "#A53B22", "dark": "#FFB59F" },
+      "sunsetContainer": { "type": "color", "light": "#FE7D5E", "dark": "#7A2C14" },
+      "neonMint": { "type": "color", "light": "#00685C", "dark": "#62FAE3" },
+      "onNeonMint": { "type": "color", "light": "#FFFFFF", "dark": "#003731" },
+      "mintContainer": { "type": "color", "light": "#008375", "dark": "#008375" },
+      "errorRed": { "type": "color", "light": "#BA1A1A", "dark": "#FFB4AB" },
+      "errorContainer": { "type": "color", "light": "#FFDAD6", "dark": "#5C0F0C" },
+      "onErrorContainer": { "type": "color", "light": "#410002", "dark": "#FFDAD6" },
+      "surface": { "type": "color", "light": "#F8F9FA", "dark": "#121416" },
+      "card": { "type": "color", "light": "#FFFFFF", "dark": "#1C1F21" },
+      "surfaceLow": { "type": "color", "light": "#F3F4F5", "dark": "#17191B" },
+      "surfaceContainer": { "type": "color", "light": "#EDEEEF", "dark": "#212426" },
+      "surfaceHigh": { "type": "color", "light": "#E1E3E4", "dark": "#2B2F31" },
+      "onSurface": { "type": "color", "light": "#191C1D", "dark": "#E3E2E6" },
+      "onSurfaceVariant": { "type": "color", "light": "#414755", "dark": "#C3C7CF" },
+      "outline": { "type": "color", "light": "#757A8A", "dark": "#8D91A0" },
+      "outlineVariant": { "type": "color", "light": "#C6CAD8", "dark": "#43474E" },
+      "gradientCobalt": { "type": "color", "value": "#2447E0" },
+      "gradientSunset": { "type": "color", "value": "#FE7D5E" },
+      "gradientForeground": { "type": "color", "value": "#FFFFFF" }
+    },
+    "accent": {
+      "cobalt": {
+        "fill": { "light": "#DDE3FF", "dark": "#1D2C62" },
+        "ink": { "light": "#1636B8", "dark": "#C7D3FF" }
+      },
+      "sunset": {
+        "fill": { "light": "#FFDCD0", "dark": "#5B2416" },
+        "ink": { "light": "#9C3418", "dark": "#FFCBB8" }
+      },
+      "amber": {
+        "fill": { "light": "#FFE5B3", "dark": "#4D3200" },
+        "ink": { "light": "#744C00", "dark": "#FFD591" }
+      },
+      "clay": {
+        "fill": { "light": "#FFD9DE", "dark": "#5C1F2C" },
+        "ink": { "light": "#9D2F48", "dark": "#FFC9D1" }
+      },
+      "lagoon": {
+        "fill": { "light": "#C9E7F5", "dark": "#0D3C51" },
+        "ink": { "light": "#0D4F6C", "dark": "#B6DFF2" }
+      },
+      "moss": {
+        "fill": { "light": "#DCECC4", "dark": "#2C3D16" },
+        "ink": { "light": "#3E5A1E", "dark": "#CFE3B3" }
+      }
+    },
+    "rating": {
+      "gradeOne": { "light": "#8F6B52", "dark": "#D2AB8D" },
+      "gradeTwo": { "light": "#A87A2C", "dark": "#E2B76A" },
+      "gradeThree": { "light": "#BB8A12", "dark": "#F0C64A" },
+      "gradeFour": { "light": "#C99404", "dark": "#F8D045" },
+      "gradeGoldDeep": { "light": "#C98F00", "dark": "#F5C020" },
+      "gradeGoldLight": { "light": "#F3C53F", "dark": "#FFE392" }
+    },
+    "font": {
+      "family": {
+        "display": "Fraunces",
+        "body": "Plus Jakarta Sans"
+      },
+      "weight": {
+        "regular": 400,
+        "medium": 500,
+        "bold": 700,
+        "extraBold": 800,
+        "black": 900
+      },
+      "size": {
+        "displayLg": 48,
+        "headlineLg": 28,
+        "headlineMd": 24,
+        "headlineSm": 20,
+        "bodyLg": 18,
+        "bodyMd": 16,
+        "labelBold": 14,
+        "labelSm": 12
+      },
+      "lineHeight": {
+        "displayLg": 56,
+        "headlineLg": 34,
+        "headlineMd": 32,
+        "headlineSm": 28,
+        "bodyLg": 28,
+        "bodyMd": 24,
+        "labelBold": 20,
+        "labelSm": 16
+      },
+      "trackingEm": {
+        "displayLg": -0.02,
+        "headlineLg": -0.01,
+        "headlineMd": 0,
+        "headlineSm": 0,
+        "bodyLg": 0,
+        "bodyMd": 0,
+        "labelBold": 0,
+        "labelSm": 0
+      },
+      "fontAxes": {
+        "displayWonk": 1,
+        "displaySoft": 22,
+        "bodyWghtOnly": true,
+        "displayOpticalSize": "font-size"
+      }
+    },
+    "space": {
+      "zero": 0,
+      "tightGap": 2,
+      "micro": 4,
+      "s1": 8,
+      "stackXs": 10,
+      "stackSm": 12,
+      "s2": 16,
+      "containerMargin": 20,
+      "s3": 24,
+      "s4": 32,
+      "s5": 40,
+      "s6": 48
+    },
+    "size": {
+      "buttonLarge": 56,
+      "buttonMedium": 48,
+      "buttonSmall": 40,
+      "chipPaint": 36,
+      "statusBadgePaint": 28,
+      "statusBadgeIcon": 12,
+      "minimumTargetIos": 44,
+      "minimumTargetAndroid": 48,
+      "avatarProfile": 84,
+      "avatarDefault": 44,
+      "readingDial": 56,
+      "readingDialLarge": 76,
+      "coverLarge": 136,
+      "coverHero": 116,
+      "coverMedium": 84,
+      "coverSmall": 56,
+      "coverInset": 10,
+      "coverInsetSmall": 6,
+      "dividerHeight": 1,
+      "progressBarHeight": 8,
+      "homeClubMinHeight": 126,
+      "detailMetadataGap": 6,
+      "clubArtworkWidth": 180,
+      "floatingActionCompact": 50,
+      "floatingAction": 56,
+      "floatingActionProminent": 64,
+      "controlHeight": 56,
+      "controlHeightMedium": 48,
+      "controlHeightSmall": 40,
+      "switchTrackWidth": 52,
+      "switchTrackHeight": 32,
+      "switchThumb": 26,
+      "switchInset": 3,
+      "checkbox": 20,
+      "clubMarkLarge": 72,
+      "actionMenuWidth": 208,
+      "tabBarHeight": 76,
+      "tabIndicatorWidth": 56,
+      "tabIndicatorHeight": 36,
+      "emptyArtwork": 48,
+      "emptyIcon": 22,
+      "iconXs": 12,
+      "iconSm": 14,
+      "iconMd": 18,
+      "iconLg": 20,
+      "iconXl": 24,
+      "searchGlyph": 17,
+      "selectedBookAccessibleArtwork": 180,
+      "bottomContentInset": 112,
+      "bookDeckCardHeight": 214,
+      "bookDeckBlendHeight": 132
+    },
+    "shape": {
+      "pill": 999,
+      "card": 24,
+      "input": 32,
+      "floatingAction": 20,
+      "cover": 4,
+      "small": 8,
+      "hairline": 1,
+      "ghostBorder": 2,
+      "avatarRing": 2
+    },
+    "opacity": {
+      "primaryTint08": 0.08,
+      "primaryTint10": 0.1,
+      "primaryTint16": 0.16,
+      "tertiaryTint10": 0.1,
+      "tertiaryTint16": 0.16,
+      "clubTapeInactiveSaturation": 0.45,
+      "leaderboardRank": 0.18,
+      "leaderboardFirstRank": 0.24,
+      "disabled": 0.38,
+      "sheetScrim": 0.32,
+      "navigationChromeSurface": 0.72,
+      "backdropPerceivedMaximum": 0.08
+    },
+    "elevation": {
+      "level1": "0 10px 30px rgba(36,71,224,.08)",
+      "level2": "0 14px 40px rgba(36,71,224,.12)",
+      "level3": "0 20px 56px rgba(36,71,224,.16)",
+      "cta": "0 12px 28px rgba(36,71,224,.32)",
+      "press": "0 4px 12px rgba(36,71,224,.10)"
+    },
+    "motion": {
+      "pressDuration": 120,
+      "colorDuration": 200,
+      "layoutDuration": 360,
+      "toggleDuration": 360,
+      "completionDuration": 600,
+      "pressScale": 0.98,
+      "authBackdropDrift": 48000,
+      "reduceMotion": "Remove decorative travel, bounce, repeating motion, and celebration while preserving the final state."
+    },
+    "layout": {
+      "authHeroFraction": 0.58,
+      "launchHeroFraction": 0.68,
+      "authHeroTopCrop": 0.16,
+      "readingRoomAspect": "1402 / 1122",
+      "authPatternTint": 0.06,
+      "authPatternFade": "0.32 -> 0.68",
+      "heroFade": "0.34 -> 0.66",
+      "authHeroGradientHeight": 0.68,
+      "authHeroFade": "0.55 -> 0.80",
+      "authHeroSurfaceAlpha": 0.9,
+      "accessibilityStackFontScale": 1.5,
+      "selectedBookTextTrailingInset": 124,
+      "selectedBookCoverWidthFraction": 0.6,
+      "selectedBookLeadingFade": "0 -> 0.12 -> 1 at 0 / 0.25 / 0.78",
+      "selectedBookBottomFade": "1 -> 0 from 0.72 -> 1",
+      "bookDeckVisibleCovers": "club-book-count",
+      "bookDeckSpreadThree": 88,
+      "bookDeckSpreadFourPlus": 108,
+      "bookDeckTwoCoverSpread": 64,
+      "bookDeckScale": "0.90 outer -> 0.95 inner pair -> 1.00 odd center",
+      "bookDeckFourCoverRotation": "82 / 86 / 94 / 98 degrees",
+      "selectedBookBodyPadding": "16 vertical / 24 leading",
+      "leaderboardRankAlpha": 0.18,
+      "leaderboardFirstRankAlpha": 0.24
+    },
+    "asset": {
+      "backdropLiteraryLight": "assets/illustration/page-backdrop-literary-light.png",
+      "backdropAchievementsLight": "assets/illustration/page-backdrop-achievements-light.png",
+      "backdropLiteraryDark": "assets/illustration/page-backdrop-literary-dark.png",
+      "backdropAchievementsDark": "assets/illustration/page-backdrop-achievements-dark.png"
+    }
+  },
+  "semantic": {
+    "color": {
+      "primary": { "ref": "primitives.color.electricCobalt", "purpose": "Every action, active state, and link." },
+      "onPrimary": { "ref": "primitives.color.onElectricCobalt", "purpose": "Content on a filled primary surface." },
+      "primaryContainer": { "ref": "primitives.color.cobaltContainer" },
+      "primaryFixed": { "ref": "primitives.color.cobaltFixed" },
+      "onPrimaryFixedVariant": { "ref": "primitives.color.onCobaltFixedVariant" },
+      "secondary": { "ref": "primitives.color.sunsetOrange", "purpose": "Hype only." },
+      "secondaryContainer": { "ref": "primitives.color.sunsetContainer", "purpose": "Hype gradient end only." },
+      "tertiary": { "ref": "primitives.color.neonMint", "purpose": "Reading progress and completion only." },
+      "onTertiary": { "ref": "primitives.color.onNeonMint" },
+      "tertiaryContainer": { "ref": "primitives.color.mintContainer" },
+      "error": { "ref": "primitives.color.errorRed", "purpose": "Failure and destructive meaning." },
+      "errorContainer": { "ref": "primitives.color.errorContainer" },
+      "onErrorContainer": { "ref": "primitives.color.onErrorContainer" },
+      "surface": { "ref": "primitives.color.surface", "purpose": "Terminal page surface." },
+      "surfaceContainerLowest": { "ref": "primitives.color.card", "purpose": "Opaque cards." },
+      "surfaceContainerLow": { "ref": "primitives.color.surfaceLow" },
+      "surfaceContainer": { "ref": "primitives.color.surfaceContainer" },
+      "surfaceContainerHigh": { "ref": "primitives.color.surfaceHigh" },
+      "onSurface": { "ref": "primitives.color.onSurface" },
+      "onSurfaceVariant": { "ref": "primitives.color.onSurfaceVariant" },
+      "outline": { "ref": "primitives.color.outline" },
+      "outlineVariant": { "ref": "primitives.color.outlineVariant" },
+      "gradientHype": {
+        "angle": 45,
+        "start": { "ref": "primitives.color.gradientCobalt" },
+        "end": { "ref": "primitives.color.gradientSunset" },
+        "foreground": { "ref": "primitives.color.gradientForeground" },
+        "direction": "bottom-leading to top-trailing",
+        "use": "Hype action only; at most one gradient surface in a viewport."
+      },
+      "accents": { "ref": "primitives.accent", "selection": "stable hash of content identity; never a status signal" },
+      "ratingGrades": { "ref": "primitives.rating" },
+      "tints": {
+        "primary10": { "ref": "primitives.opacity.primaryTint10" },
+        "tertiary10": { "ref": "primitives.opacity.tertiaryTint10" },
+        "tertiary16": { "ref": "primitives.opacity.tertiaryTint16" },
+        "onSurface10": { "base": { "ref": "semantic.color.onSurface" }, "opacity": 0.1 }
+      }
+    },
+    "space": {
+      "metadataOptical": { "ref": "primitives.space.tightGap" },
+      "inlineIconLabel": { "ref": "primitives.space.micro" },
+      "labelControl": { "ref": "primitives.space.s1", "rule": "exactly 8pt/dp between a label and its control" },
+      "sectionContent": { "ref": "primitives.space.stackSm", "rule": "exactly 12pt/dp from a section heading to its content" },
+      "relatedSiblings": { "ref": "primitives.space.s2" },
+      "pageHorizontalInset": { "ref": "primitives.space.containerMargin", "rule": "exactly 20pt/dp on mobile" },
+      "cardInset": { "ref": "primitives.space.s3", "rule": "default large-card inset" },
+      "fieldGroup": { "ref": "primitives.space.s3", "rule": "exactly 24pt/dp between field groups" },
+      "pageSection": { "ref": "primitives.space.s5", "rule": "exactly 40pt/dp between independent page sections" },
+      "pageEnd": { "ref": "primitives.space.s6" },
+      "denseCardInset": { "ref": "primitives.space.s2" },
+      "componentStack": { "ref": "primitives.space.stackSm" },
+      "formFlow": { "ref": "primitives.space.s3" },
+      "pageFlow": { "ref": "primitives.space.s5" }
+    },
+    "typography": {
+      "displayLg": { "family": { "ref": "primitives.font.family.display" }, "weight": { "ref": "primitives.font.weight.black" }, "size": { "ref": "primitives.font.size.displayLg" }, "lineHeight": { "ref": "primitives.font.lineHeight.displayLg" }, "trackingEm": { "ref": "primitives.font.trackingEm.displayLg" }, "wonk": { "ref": "primitives.font.fontAxes.displayWonk" }, "use": "Home name and rare hero display." },
+      "headlineLg": { "family": { "ref": "primitives.font.family.display" }, "weight": { "ref": "primitives.font.weight.extraBold" }, "size": { "ref": "primitives.font.size.headlineLg" }, "lineHeight": { "ref": "primitives.font.lineHeight.headlineLg" }, "trackingEm": { "ref": "primitives.font.trackingEm.headlineLg" } },
+      "headlineMd": { "family": { "ref": "primitives.font.family.display" }, "weight": { "ref": "primitives.font.weight.bold" }, "size": { "ref": "primitives.font.size.headlineMd" }, "lineHeight": { "ref": "primitives.font.lineHeight.headlineMd" } },
+      "headlineSm": { "family": { "ref": "primitives.font.family.display" }, "weight": { "ref": "primitives.font.weight.bold" }, "size": { "ref": "primitives.font.size.headlineSm" }, "lineHeight": { "ref": "primitives.font.lineHeight.headlineSm" } },
+      "bodyLg": { "family": { "ref": "primitives.font.family.body" }, "weight": { "ref": "primitives.font.weight.regular" }, "size": { "ref": "primitives.font.size.bodyLg" }, "lineHeight": { "ref": "primitives.font.lineHeight.bodyLg" } },
+      "bodyMd": { "family": { "ref": "primitives.font.family.body" }, "weight": { "ref": "primitives.font.weight.regular" }, "size": { "ref": "primitives.font.size.bodyMd" }, "lineHeight": { "ref": "primitives.font.lineHeight.bodyMd" } },
+      "labelBold": { "family": { "ref": "primitives.font.family.body" }, "weight": { "ref": "primitives.font.weight.bold" }, "size": { "ref": "primitives.font.size.labelBold" }, "lineHeight": { "ref": "primitives.font.lineHeight.labelBold" } },
+      "labelSm": { "family": { "ref": "primitives.font.family.body" }, "weight": { "ref": "primitives.font.weight.medium" }, "size": { "ref": "primitives.font.size.labelSm" }, "lineHeight": { "ref": "primitives.font.lineHeight.labelSm" } },
+      "rules": ["No all-caps eyebrow labels.", "No third font family or arbitrary feature font size.", "Body copy and input/control values never go below 16pt/sp; labelBold 14pt/sp is the minimum interactive label, while labelSm 12pt/sp is reserved for noninteractive metadata and status badges.", "Names wrap; they are not silently ellipsized or shrunk below their role."]
+    },
+    "shape": {
+      "pill": { "ref": "primitives.shape.pill" },
+      "card": { "ref": "primitives.shape.card" },
+      "input": { "ref": "primitives.shape.input" },
+      "floatingAction": { "ref": "primitives.shape.floatingAction" },
+      "cover": { "ref": "primitives.shape.cover" },
+      "small": { "ref": "primitives.shape.small" },
+      "hairline": { "ref": "primitives.shape.hairline" },
+      "ghostBorder": { "ref": "primitives.shape.ghostBorder" }
+    },
+    "size": {
+      "minimumTargetIos": { "ref": "primitives.size.minimumTargetIos" },
+      "minimumTargetAndroid": { "ref": "primitives.size.minimumTargetAndroid" },
+      "buttonLarge": { "ref": "primitives.size.buttonLarge" },
+      "buttonMedium": { "ref": "primitives.size.buttonMedium" },
+      "buttonSmall": { "ref": "primitives.size.buttonSmall" },
+      "chipPaint": { "ref": "primitives.size.chipPaint" },
+      "statusBadgePaint": { "ref": "primitives.size.statusBadgePaint" }
+    },
+    "elevation": {
+      "card": { "ref": "primitives.elevation.level1" },
+      "sheet": { "ref": "primitives.elevation.level2" },
+      "modal": { "ref": "primitives.elevation.level3" },
+      "cta": { "ref": "primitives.elevation.cta" },
+      "press": { "ref": "primitives.elevation.press" },
+      "rule": "Cards use ambient cobalt-tinted shadow and no border."
+    },
+    "motion": {
+      "press": { "duration": { "ref": "primitives.motion.pressDuration" }, "scale": { "ref": "primitives.motion.pressScale" } },
+      "color": { "duration": { "ref": "primitives.motion.colorDuration" } },
+      "layout": { "duration": { "ref": "primitives.motion.layoutDuration" } },
+      "toggle": { "duration": { "ref": "primitives.motion.toggleDuration" } },
+      "completion": { "duration": { "ref": "primitives.motion.completionDuration" } },
+      "reduced": { "ref": "primitives.motion.reduceMotion" }
+    },
+    "backdrop": {
+      "modes": ["none", "literary", "achievements"],
+      "artMaxViewportFraction": 0.3,
+      "fadeCompleteViewportFraction": 0.4,
+      "maxPerceivedOpacity": { "ref": "primitives.opacity.backdropPerceivedMaximum" },
+      "alignment": "top",
+      "sizing": "aspect-fill, clipped",
+      "interactive": false,
+      "accessibilityElement": false,
+      "semanticSurfaceTerminal": true,
+      "onePerViewport": true,
+      "assets": {
+        "literary": { "light": { "ref": "primitives.asset.backdropLiteraryLight" }, "dark": { "ref": "primitives.asset.backdropLiteraryDark" } },
+        "achievements": { "light": { "ref": "primitives.asset.backdropAchievementsLight" }, "dark": { "ref": "primitives.asset.backdropAchievementsDark" } }
+      },
+      "suggestedUse": {
+        "literary": ["Home", "Account", "Club detail"],
+        "achievements": ["Badges future pushed destination"],
+        "none": ["Forms", "Library", "Search", "long data lists"]
+      },
+      "platformRules": {
+        "assetEmission": "The four shared masters emit through assets/scripts/build-app-assets.swift as PageBackdropLiteraryLight/Dark and PageBackdropAchievementsLight/Dark on iOS, plus page_backdrop_* on Android.",
+        "ios": "Use the named static, noninteractive image behind content. Increase Contrast/Reduce Transparency use solid navigation/control chrome.",
+        "android": "Use the named image as an ordinary image/background layer; do not emulate iOS blur or glass."
+      }
+    }
+  },
+  "components": {
+    "page": {
+      "surface": { "ref": "semantic.color.surface" },
+      "horizontalInset": { "ref": "semantic.space.pageHorizontalInset" },
+      "pageFlow": { "ref": "semantic.space.pageFlow" },
+      "formFlow": { "ref": "semantic.space.formFlow" },
+      "sectionContent": { "ref": "semantic.space.sectionContent" },
+      "bottomContentInset": { "ref": "primitives.size.bottomContentInset" },
+      "rule": "The scaffold does not impose one gap on all children. Use pageFlow (40) for independent sections and formFlow (24) for fields/groups."
+    },
+    "button": {
+      "shape": { "ref": "semantic.shape.pill" },
+      "variants": {
+        "solid": { "fill": { "ref": "semantic.color.primary" }, "foreground": { "ref": "semantic.color.onPrimary" }, "shadow": { "ref": "semantic.elevation.card" } },
+        "ghost": { "fill": "none", "border": { "ref": "semantic.shape.ghostBorder" }, "borderColor": { "ref": "semantic.color.primary" }, "foreground": { "ref": "semantic.color.primary" } },
+        "tonal": { "fill": { "ref": "semantic.color.primaryFixed" }, "foreground": { "ref": "semantic.color.onPrimaryFixedVariant" } },
+        "text": { "fill": "none", "foreground": { "ref": "semantic.color.primary" } },
+        "danger": { "fill": { "ref": "semantic.color.errorContainer" }, "foreground": { "ref": "semantic.color.onErrorContainer" } },
+        "hype": { "fill": { "ref": "semantic.color.gradientHype" }, "foreground": { "ref": "primitives.color.gradientForeground" }, "shadow": { "ref": "semantic.elevation.cta" }, "use": "Hype only" }
+      },
+      "sizes": {
+        "large": { "height": { "ref": "semantic.size.buttonLarge" }, "horizontalPadding": 28 },
+        "medium": { "height": { "ref": "semantic.size.buttonMedium" }, "horizontalPadding": 24 },
+        "small": { "height": { "ref": "semantic.size.buttonSmall" }, "horizontalPadding": 18 }
+      },
+      "interaction": { "minimumTargetIos": { "ref": "semantic.size.minimumTargetIos" }, "minimumTargetAndroid": { "ref": "semantic.size.minimumTargetAndroid" }, "press": { "ref": "semantic.motion.press" }, "disabledOpacity": { "ref": "primitives.opacity.disabled" }, "labels": "1–3 words, sentence case" }
+    },
+    "floatingAction": {
+      "shape": { "ref": "semantic.shape.floatingAction" },
+      "sizes": { "compact": { "ref": "primitives.size.floatingActionCompact" }, "standard": { "ref": "primitives.size.floatingAction" }, "prominent": { "ref": "primitives.size.floatingActionProminent" } },
+      "fill": { "ref": "semantic.color.primaryFixed" },
+      "shadow": { "ref": "semantic.elevation.sheet" },
+      "target": { "ref": "semantic.size.minimumTargetIos" },
+      "rule": "Bottom-right creation/addition action; prominent Create is 64pt/dp and never a page-wide gradient."
+    },
+    "card": {
+      "fill": { "ref": "semantic.color.surfaceContainerLowest" },
+      "shape": { "ref": "semantic.shape.card" },
+      "inset": { "ref": "semantic.space.cardInset" },
+      "denseInset": { "ref": "semantic.space.denseCardInset" },
+      "shadow": { "ref": "semantic.elevation.card" },
+      "border": "none",
+      "accentRule": "Only a card that is one book or one Club may use its stable accent pair; an accent never carries status meaning."
+    },
+    "field": {
+      "height": { "ref": "primitives.size.controlHeight" },
+      "fill": { "ref": "semantic.color.surfaceContainerLowest" },
+      "shape": { "ref": "semantic.shape.input" },
+      "border": { "ref": "semantic.shape.hairline" },
+      "borderColor": { "ref": "semantic.color.outlineVariant" },
+      "label": { "ref": "semantic.typography.labelBold" },
+      "labelControlGap": { "ref": "semantic.space.labelControl" },
+      "fieldGroupGap": { "ref": "semantic.space.fieldGroup" },
+      "focusBorder": { "ref": "semantic.color.primary" },
+      "errorBorder": { "ref": "semantic.color.error" },
+      "rule": "Error/helper rows exist only when needed; controls grow for multiline text and accessibility sizes."
+    },
+    "chip": {
+      "paintHeight": { "ref": "semantic.size.chipPaint" },
+      "targetIos": { "ref": "semantic.size.minimumTargetIos" },
+      "targetAndroid": { "ref": "semantic.size.minimumTargetAndroid" },
+      "shape": { "ref": "semantic.shape.pill" },
+      "horizontalPadding": 16,
+      "selected": { "fill": { "ref": "semantic.color.primary" }, "foreground": { "ref": "semantic.color.onPrimary" } },
+      "unselected": { "fill": { "ref": "semantic.color.surfaceContainerLowest" }, "border": { "ref": "semantic.color.outlineVariant" } },
+      "use": "Filtering and single-choice selection only."
+    },
+    "viewModeToggle": {
+      "shape": { "ref": "semantic.shape.pill" },
+      "target": { "ref": "semantic.size.minimumTargetIos" },
+      "selectedFill": { "ref": "semantic.color.primaryFixed" },
+      "selectedForeground": { "ref": "semantic.color.onPrimaryFixedVariant" },
+      "unselectedFill": { "ref": "semantic.color.surfaceContainerLow" }
+    },
+    "switch": { "trackWidth": { "ref": "primitives.size.switchTrackWidth" }, "trackHeight": { "ref": "primitives.size.switchTrackHeight" }, "thumb": { "ref": "primitives.size.switchThumb" }, "inset": { "ref": "primitives.size.switchInset" }, "on": { "ref": "semantic.color.primary" }, "off": { "ref": "semantic.color.surfaceContainerHigh" }, "toggle": { "ref": "semantic.motion.toggle" } },
+    "checkbox": { "size": { "ref": "primitives.size.checkbox" }, "shape": { "ref": "semantic.shape.small" }, "checked": { "fill": { "ref": "semantic.color.primary" }, "foreground": { "ref": "semantic.color.onPrimary" } }, "use": "Multi-select only." },
+    "avatar": { "defaultSize": { "ref": "primitives.size.avatarDefault" }, "profileSize": { "ref": "primitives.size.avatarProfile" }, "shape": "circle", "fallback": "stable name-derived accent fill/ink pair" },
+    "statusBadge": {
+      "status": "current",
+      "name": "BookclubStatusBadge",
+      "paintHeight": { "ref": "semantic.size.statusBadgePaint" },
+      "shape": { "ref": "semantic.shape.pill" },
+      "typography": { "ref": "semantic.typography.labelSm" },
+      "icon": { "ref": "primitives.size.statusBadgeIcon" },
+      "tones": ["primary", "tertiary", "error", "neutral"],
+      "semantics": "Noninteractive fact such as Verified or Read; never an achievement, never a count of attention."
+    },
+    "achievementMedallion": {
+      "status": "future",
+      "shape": "round illustrated object",
+      "semantics": "Represents one reader milestone; never inline in settings metadata and never interchangeable with statusBadge.",
+      "states": ["earned", "inProgress", "locked"],
+      "locked": "Must include lock icon, text, and assistive-technology state; lowered chroma is not sufficient.",
+      "data": "Future product/backend contract; no current route, API, persistence, or gamification logic is implied."
+    },
+    "achievementTile": {
+      "status": "future",
+      "anatomy": ["achievementMedallion", "title", "descriptionOrState", "criterionOrProgress"],
+      "accessibility": "One element announces title, state, and criterion/progress once.",
+      "grid": "Two columns at standard text and width >= 360pt/dp; one column below 360 or at accessibility text."
+    },
+    "achievementPreview": {
+      "status": "future",
+      "anatomy": ["one recent achievement", "route affordance to Badges"],
+      "placement": "Home after Reading now and Your club; it never displaces current sections.",
+      "route": "Shared pushed Badges destination, not a sixth tab."
+    },
+    "clubReadingTape": { "fill": "stable Club content accent pair", "inactiveSaturation": { "ref": "primitives.opacity.clubTapeInactiveSaturation" }, "gapToNavigationControl": { "ref": "semantic.space.labelControl" }, "rule": "Only a personal reading record in reading animates at full saturation; other eligible states are static at 45%." },
+    "notice": { "shape": { "ref": "semantic.shape.card" }, "inset": { "ref": "semantic.space.denseCardInset" }, "typography": { "ref": "semantic.typography.bodyMd" }, "tones": ["info", "error", "success"], "rule": "Tone is explicit; field errors stay on fields and transient confirmation stays in Toast." },
+    "toast": { "placement": "above tab bar", "success": { "ref": "semantic.color.tertiary" }, "failure": { "ref": "semantic.color.error" }, "announcement": "One shared event and one assistive-technology announcement." },
+    "sheet": { "shape": { "ref": "semantic.shape.card" }, "shadow": { "ref": "semantic.elevation.sheet" }, "scrim": { "ref": "primitives.opacity.sheetScrim" }, "title": { "ref": "semantic.typography.headlineMd" }, "contentGap": { "ref": "semantic.space.formFlow" }, "height": "content-driven up to 90%; scroll internally beyond that; no spacer manufactured between result and action." },
+    "tabBar": { "count": 5, "items": ["Home", "Library", "Clubs", "Search", "Account"], "height": { "ref": "primitives.size.tabBarHeight" }, "fill": { "ref": "semantic.color.surfaceContainerLowest" }, "materialSurfaceOpacity": { "ref": "primitives.opacity.navigationChromeSurface" }, "topEdge": { "ref": "semantic.shape.hairline" }, "active": { "foreground": { "ref": "semantic.color.primary" }, "indicator": { "ref": "semantic.color.tints.primary10" } }, "inactive": { "foreground": { "ref": "semantic.color.onSurfaceVariant" } }, "accessibilityFallback": "Use the opaque fill when Reduce Transparency or increased contrast is enabled.", "rule": "Order and count are product invariants; Badges is a pushed route." },
+    "progressBar": { "trackHeight": { "ref": "primitives.size.progressBarHeight" }, "track": { "ref": "semantic.color.surfaceContainerHigh" }, "fill": { "ref": "semantic.color.tertiary" }, "value": "Always show numeric/state text in addition to color." },
+    "bookCover": { "shape": { "ref": "semantic.shape.cover" }, "sizes": { "large": { "ref": "primitives.size.coverLarge" }, "hero": { "ref": "primitives.size.coverHero" }, "medium": { "ref": "primitives.size.coverMedium" }, "small": { "ref": "primitives.size.coverSmall" } }, "placeholder": "stable title-derived accent fill/ink; never a gradient", "edge": "0.5px on-surface tint only to preserve pale artwork", "rule": "One large/hero cover at most per screen." },
+    "sectionHeader": { "typography": { "ref": "semantic.typography.headlineLg" }, "gapToContent": { "ref": "semantic.space.sectionContent" }, "foreground": { "ref": "semantic.color.onSurface" }, "rule": "Sentence case, no all-caps eyebrow, optional text action only." },
+    "emptyState": { "shape": { "ref": "semantic.shape.card" }, "inset": { "ref": "semantic.space.denseCardInset" }, "title": { "ref": "semantic.typography.headlineSm" }, "body": { "ref": "semantic.typography.bodyMd" }, "glyphTile": { "size": { "ref": "primitives.size.emptyArtwork" }, "shape": { "ref": "semantic.shape.small" }, "icon": { "ref": "primitives.size.emptyIcon" } }, "actions": "At most one solid and one text action." },
+    "settingsGroup": { "headingTypography": { "ref": "semantic.typography.headlineLg" }, "headingGap": { "ref": "semantic.space.sectionContent" }, "rows": "One opaque card with hairline separators; no card per row." },
+    "settingsRow": { "minimumHeight": { "ref": "semantic.size.minimumTargetIos" }, "title": { "ref": "semantic.typography.bodyMd" }, "note": { "ref": "semantic.typography.labelSm" }, "rule": "Values wrap/move below labels; no silent truncation of names or email." },
+    "searchField": { "fieldContract": "field", "height": { "ref": "primitives.size.controlHeight" }, "shape": { "ref": "semantic.shape.pill" }, "leadingIcon": { "ref": "primitives.size.searchGlyph" }, "rule": "Placeholder names what is searchable; clear action appears only when text exists." },
+    "pageBackdrop": { "ref": "semantic.backdrop", "rule": "Decorative image is optional, static, noninteractive, and hidden from accessibility; cards remain opaque semantic surfaces." }
+  },
+  "navigation": {
+    "tabCount": 5,
+    "tabs": ["home", "library", "clubs", "search", "account"],
+    "badges": {
+      "status": "future",
+      "presentation": "pushedDestination",
+      "entryPoints": ["home.achievementPreview", "account.badgesRow"],
+      "isTab": false,
+      "productLogic": "Future structure only; no route, API, persistence, ranking, or gamification behavior is implemented by this token contract."
+    }
+  },
+  "adaptive": {
+    "iosAccessibilityTrigger": "DynamicTypeSize.isAccessibilitySize",
+    "androidFontScaleTrigger": 1.5,
+    "narrowWidthThreshold": 360,
+    "stats": { "standardColumns": 4, "adaptiveColumns": 2, "adaptiveLayout": "2 × 2" },
+    "achievements": { "status": "future", "standardColumns": 2, "adaptiveColumns": 1 },
+    "accountIdentity": { "standard": "horizontal", "adaptive": "vertical" },
+    "sharedReadingSelectedBook": { "standard": "text and trailing artwork split", "adaptive": "full-width copy followed by 180pt/dp artwork" },
+    "rules": ["Preserve information, action order, and semantic roles while geometry reflows.", "Buttons grow for wrapped labels; painted height is a minimum, never a clipping box.", "Email and personal names are never silently truncated."]
+  },
+  "verification": {
+    "requiredLocales": ["en-US", "pt-BR"],
+    "requiredAppearances": ["light", "dark"],
+    "requiredCoreScreens": ["home", "account", "clubDetail"],
+    "futureContractScreens": ["badges"],
+    "minimumTextContrast": 4.5,
+    "requiresDeterministicGoldens": true,
+    "requiresVoiceOver": true,
+    "requiresTalkBack": true,
+    "requiresReducedMotion": true,
+    "checks": [
+      "Feature code introduces no new visual number or color literals outside the platform theme file.",
+      "iOS and Android theme values match this file, except the documented 44pt/48dp target difference and native chrome substitutions.",
+      "Goldens cover implemented Home, Account, and Club detail in English light, Portuguese dark, and an accessibility text case with long synthetic values.",
+      "Home's current stats, reading interaction, no-book Club state, and section order remain unchanged.",
+      "Account's current group order and rows remain unchanged.",
+      "The shell remains five tabs; Badges remains pushed.",
+      "Backdrop artwork is absent from accessibility and live text remains at least 4.5:1 after compositing.",
+      "Controls meet 44pt iOS / 48dp Android targets at all supported text sizes.",
+      "Reduce Motion and Android animator scale remove decorative travel without removing state."
+    ],
+    "futureFeatureChecks": [
+      "When Badges is implemented, add deterministic Home/Account/Badges goldens and accessibility checks before exposing its pushed route.",
+      "When Badges is implemented, VoiceOver/TalkBack announces each achievement once as title, state, and criterion/progress.",
+      "A future Badges row is inserted only at the documented Account position and never creates a sixth tab."
+    ]
+  }
+}

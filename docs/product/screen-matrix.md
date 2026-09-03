@@ -119,6 +119,23 @@ back navigation. It preserves item order, semantic/destructive roles, dismissal 
 ownership, and accessibility labels; it does not reproduce iOS-specific popover arrows or sheet
 chrome.
 
+## Approved future visual contract (not a current route)
+
+The signed-in shell remains exactly five tabs — Home, Library, Clubs, Search, and Account. A future
+Badges destination is a shared pushed route entered from the Home achievement preview or the
+Account Badges row; it is not a sixth tab and is not implemented by the current product contract.
+
+Keep the current `StatusBadge` component separate from the future `AchievementMedallion`:
+
+- A StatusBadge is the existing non-interactive 28pt pill for facts such as Verified or Read.
+- An AchievementMedallion is a future round illustrated milestone object, presented inside an
+  AchievementTile with title, earned/in-progress/locked state, and criterion/progress.
+- Locked achievements repeat the state with an icon, text, and accessibility semantics; color or
+  lowered chroma alone is not sufficient.
+- Future achievement previews and tiles must not alter current Home/Account section order, Club
+  behavior, rankings, or navigation. They require an iOS-led product/backend decision and new
+  deterministic/accessibility coverage before the route is exposed.
+
 ## Push entry points
 
 There is no currently active device-registration operation in OpenAPI. When the server contract

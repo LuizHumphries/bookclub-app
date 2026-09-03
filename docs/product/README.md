@@ -7,11 +7,14 @@ implementation inspectable and portable; they are not an independent source of p
 
 Use this order when sources disagree:
 
-1. Current iOS view/model/service behavior in `app-ios/Bookclub/`.
+1. Current iOS view/model/service behavior in `app-ios/Bookclub/` for product behavior.
 2. Current iOS tests in `app-ios/BookclubTests/`.
 3. `contracts/bookclub-api-v1.openapi.json` for HTTP operations and schemas.
-4. The generated and reviewed artifacts in this directory and `fixtures/product/`.
-5. Android, which must reproduce steps 1–4 with platform-native presentation.
+4. The approved visual-token/component contract in
+   [`design-system/design-tokens.json`](../../design-system/design-tokens.json) for cross-platform
+   visual values.
+5. The generated and reviewed artifacts in this directory and `fixtures/product/`.
+6. Android, which must reproduce steps 1–5 with platform-native presentation.
 
 “1:1” means the two clients expose the same information, choices, ordering, states, permissions,
 copy meaning, navigation outcomes, destructive safeguards, accessibility meaning, and transport
@@ -22,6 +25,8 @@ Android. Those use native equivalents recorded in the Android platform mirror.
 
 - `screen-matrix.md` — every current route, full-screen state, sheet, dialog, and menu.
 - `visual-baselines.md` — deterministic fixture devices, variants, recording, and comparison.
+- `design-system/design-tokens.json` — canonical primitive, semantic, and component visual-token
+  contract; iOS remains the behavior authority.
 - `loading-states.md` — the loading layout, refresh behavior, and progress-indicator audit for every surface.
 - `fixtures/product/copy-catalog.json` — generated from every `BookclubCopy.localized` call.
 - `fixtures/product/behavior-scenarios.json` — cross-platform state and interaction acceptance
@@ -53,6 +58,11 @@ For a deliberate product change:
 4. Record or update deterministic iOS baselines for a visual change.
 5. Port the same outcome to Android, including Android tests/baselines.
 6. Run both platform checks and the root parity audit.
+
+For a visual-token change, update the canonical
+[`design-system/design-tokens.json`](../../design-system/design-tokens.json) and the iOS runtime
+mirror together, then update `foundations.md`, `components.md`, visual baselines, and Android's
+theme mirror. This does not change the iOS-first rule for product behavior.
 
 An Android-only visual adaptation is allowed only for a platform-native primitive. Record the
 substitution in `design-system/platforms/android.md`; do not silently change the decision,

@@ -12,6 +12,11 @@ it.
 | Imported | 2026-08-17, 125 files, byte-identical to the remote project |
 | Restructured | 2026-08-18 — **this directory is now repo-owned** |
 
+The approved interface-system package dated 2026-09-03 promoted its visual direction into
+[`design-tokens.json`](design-tokens.json) on 2026-09-03. That file is now the single source of
+truth for portable visual values, aliases, component contracts, adaptive rules, backdrop behavior,
+and verification requirements. It does not replace the iOS source of truth for product behavior.
+
 The original brief was a written brand + style document pasted into chat. **There was no codebase,
 no Figma file, no logo, no cover art and no icon set** — everything in the import was derived from
 that one document.
@@ -28,7 +33,7 @@ no follower graph. Most of the import was therefore spec for software nobody is 
 | `ui_kits/mobile_app/` | A React prototype of the cancelled feed product, including a Feed / Discover / Reading / You tab bar that was never adopted. |
 | `components/**/*.jsx`, `*.d.ts`, `*.card.html` | A React reference implementation for a product that ships SwiftUI and Compose. The contracts survive in `components.md`. |
 | `guidelines/*.html` | 19 rendered specimen cards. Their content is the tables in `foundations.md`. |
-| `tokens/*.css` | Web custom properties nothing consumed. iOS now owns the live values; `foundations.md` and each platform theme mirror them. |
+| `tokens/*.css` | Web custom properties nothing consumed. The approved portable contract is now `design-tokens.json`; iOS and Android theme files are runtime mirrors. |
 | `styles.css`, `_ds_bundle.js`, `_ds_manifest.json`, `_adherence.oxlintrc.json`, `thumbnail.html`, `.thumbnail` | Web delivery and Claude Design tooling. |
 | `uploads/` (2.2 MB) | Reference screenshots of the cancelled product. |
 | `SKILL.md` | Superseded by `.claude/skills/bookclub-design/`. |
@@ -37,9 +42,22 @@ no follower graph. Most of the import was therefore spec for software nobody is 
 | `Tooltip`, `Select`, `Dialog`, `Tabs`, `IconButton`, `Icon` | Pointer and web patterns, or wrappers around things a native platform already has. See "Removed" in `components.md`. |
 | Hashtag genres, social-proof counts, Sprints, streaks, Squad / Nook / Shelf vocabulary | Voice and features belonging to the cancelled product. |
 
-**There is no independent `tokens.json`.** `BookclubTheme.swift` is the live value source.
-`foundations.md` and `Theme.kt` are reviewable mirrors, and parity automation checks the values
-that can be compared mechanically.
+**`design-tokens.json` is the only canonical visual-token document.** `BookclubTheme.swift` and
+`Theme.kt` are the runtime mirrors; `foundations.md` is the human-readable explanation and
+`components.md` is the component/state handoff. Parity automation should compare both platform
+themes against the JSON wherever values can be compared mechanically. Do not create a second
+`tokens.json`, CSS token file, or proposal contract with copied values.
+
+The old machine-readable proposal contract was removed after promotion. The approved concept
+package links directly to `design-system/design-tokens.json`; there is no second editable token
+file to drift from it.
+
+The four generated page-backdrop masters were promoted from that approved concept package to
+`assets/illustration/page-backdrop-*.png`. `assets/scripts/build-app-assets.swift` emits the stable
+`PageBackdropLiteraryLight`, `PageBackdropAchievementsLight`, `PageBackdropLiteraryDark`, and
+`PageBackdropAchievementsDark` iOS names plus snake_case Android names. They remain optional
+decorative layers; a screen must opt into them through the `PageBackdrop` contract and preserve
+its fade/opacity/accessibility rules.
 
 ## Known gaps — ask, do not invent
 
@@ -62,6 +80,9 @@ that can be compared mechanically.
 
 This is no longer a vendored mirror. **Edit these files directly**; there is nothing upstream to
 round-trip to, and re-importing the Claude Design project would restore the cancelled feed
-product. If a product decision changes, change the iOS implementation first. Update
-`foundations.md`, `components.md`, the screen matrix, visual baselines, and `Theme.kt` in the same
-change. A platform-native substitution is complete only once its platform document records it.
+product. If a product behavior or information-order decision changes, change the iOS
+implementation first. If a visual token changes, update `design-tokens.json` first, then
+`BookclubTheme.swift`, `foundations.md`, `components.md`, visual baselines, and `Theme.kt` in the
+same change. Update the screen matrix for behavior and record any platform-native substitution in
+the corresponding platform document. A platform-native substitution is complete only once its
+platform document records it.

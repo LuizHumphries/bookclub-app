@@ -33,12 +33,25 @@ re-run, commit the result. If a platform asset and a master disagree, the master
 | `brand/app-icon-room.png` | 1024² | Alternate app icon and the `RoomMark` source. The reading room, close-cropped. |
 | `illustration/reading-room.png` | 1320 × 1056 | The isometric reading room. The auth artwork. |
 | `illustration/club-reading-book.png` | 1698 × 926 | A text-free cosmic open book used as a quiet Club book-card treatment. |
+| `illustration/page-backdrop-literary-light.png` | concept master | Approved literary page backdrop for light appearance; emits as `PageBackdropLiteraryLight` / `page_backdrop_literary_light`. |
+| `illustration/page-backdrop-achievements-light.png` | concept master | Approved achievements page backdrop for light appearance; emits as `PageBackdropAchievementsLight` / `page_backdrop_achievements_light`. |
+| `illustration/page-backdrop-literary-dark.png` | concept master | Approved literary page backdrop for dark appearance; emits as `PageBackdropLiteraryDark` / `page_backdrop_literary_dark`. |
+| `illustration/page-backdrop-achievements-dark.png` | concept master | Approved achievements page backdrop for dark appearance; emits as `PageBackdropAchievementsDark` / `page_backdrop_achievements_dark`. |
 | `fonts/Fraunces-Variable.ttf` | — | Display and headlines. Variable: `wght` 100–900, `opsz` 9–144, `SOFT` 0–100, `WONK` 0–1. OFL, licence beside it. |
 | `fonts/PlusJakartaSans-Variable.ttf` | — | Body, labels and controls. Variable: `wght` 200–800. OFL, licence beside it. |
 
 Rules for a master: **square for icons**, no alpha (the App Store rejects transparent icons),
 no baked-in text — copy is localized and cannot live inside a picture — and no platform
 chrome such as pre-rounded corners or drop shadows.
+
+Page-backdrop masters are shared, decorative assets owned by
+[`design-system/design-tokens.json`](../design-system/design-tokens.json). The asset generator
+emits stable named iOS and Android mirrors for all four light/dark mode variants so the runtime can
+select them without embedding paths. Adoption remains opt-in per screen: keep their top-30%-art /
+40%-fade / 8%-perceived-opacity contract intact and keep them hidden from accessibility.
+They are already phone-sized, include the terminal surface, and carry the approved fade, so the
+generator preserves their pixels as one iOS 2x image and one Android `drawable-nodpi` image per
+appearance instead of synthesizing larger density variants.
 
 ## Known gaps
 

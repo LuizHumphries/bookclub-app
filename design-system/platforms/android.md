@@ -37,6 +37,14 @@ in `docs/product/screen-matrix.md` and `fixtures/product/behavior-scenarios.json
 palette, stable content accents, rating ramp, type sizes, spacing, radii, icon sizes, motion, and
 shadows mirror `BookclubTheme.swift`. All feature Composables resolve values through that file.
 
+The canonical visual values and component aliases are in
+[`../design-tokens.json`](../design-tokens.json). `Theme.kt` is its runtime mirror, while iOS
+remains the product-behavior authority. The four optional `PageBackdrop` masters emit as
+`page_backdrop_literary_light`, `page_backdrop_literary_dark`, `page_backdrop_achievements_light`,
+and `page_backdrop_achievements_dark` through the shared asset generator. Compose uses them as a
+normal clipped image layer (never emulated iOS glass), with the same 30% extent, 40% fade, 8%
+perceived-opacity cap, and TalkBack-hidden semantics.
+
 - Fraunces Variable maps to iOS Fraunces display/headline roles.
 - Plus Jakarta Sans Variable maps to every body/label/input role.
 - Android uses a 48dp interactive minimum, which is the native-accessibility increase over iOS's
