@@ -21,7 +21,7 @@ struct SearchView: View {
     var body: some View {
         @Bindable var model = model
 
-        return BookclubPage(showsPattern: false) {
+        return BookclubPage(flow: .page, backdrop: .none) {
             Text(copy.searchTitle)
                 .bookclubText(.headlineLg)
                 .foregroundStyle(BookclubColor.onSurface)
@@ -147,7 +147,7 @@ private struct SearchResultRow: View {
                                     }
 
                                     if let rating = item.averageRating {
-                                        BookclubBadge(
+                                        BookclubStatusBadge(
                                             label: formattedRating(rating),
                                             tone: .rating
                                         )
@@ -224,7 +224,7 @@ private struct BookSearchDetailView: View {
     let onAdd: () -> Void
 
     var body: some View {
-        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+        BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
             HStack(alignment: .top, spacing: BookclubSpace.gutter) {
                 BookclubCover(title: item.title, url: item.coverURL, size: .lg)
 
@@ -283,7 +283,7 @@ private struct BookSearchDetailView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: BookclubSpace.s1) {
                         ForEach(item.categories, id: \.self) { category in
-                            BookclubBadge(label: category)
+                            BookclubStatusBadge(label: category)
                         }
                     }
                 }
@@ -292,7 +292,7 @@ private struct BookSearchDetailView: View {
 
             if let rating = item.averageRating {
                 HStack(spacing: BookclubSpace.s1) {
-                    BookclubBadge(
+                    BookclubStatusBadge(
                         label: formattedRating(rating),
                         tone: .rating
                     )

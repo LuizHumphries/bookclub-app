@@ -39,7 +39,7 @@ struct UserBookView: View {
             if let entry {
                 content(entry)
             } else {
-                BookclubPage(topPadding: BookclubSpace.stackSm, showsPattern: false) {
+                BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.stackSm) {
                     Button { dismiss() } label: {
                         Image(systemName: "chevron.left")
                             .bookclubIcon(BookclubIcon.sm)
@@ -84,7 +84,7 @@ struct UserBookView: View {
 
     @ViewBuilder
     private func content(_ entry: LibraryBook) -> some View {
-        BookclubPage(topPadding: BookclubSpace.stackSm, showsPattern: false) {
+        BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.stackSm) {
             topSection(entry)
 
             if entry.isFinished {
@@ -305,7 +305,7 @@ struct UserBookView: View {
     /// The shared neutral badge keeps the category fact on the same geometry as
     /// the status badge without adding a meaning-bearing stroke.
     private func categoryBadge(_ name: String) -> some View {
-        BookclubBadge(label: name, tone: .neutral)
+        BookclubStatusBadge(label: name, tone: .neutral)
     }
 
     @ViewBuilder
@@ -323,7 +323,7 @@ struct UserBookView: View {
     private func statusPill(_ entry: LibraryBook) -> some View {
         let mint = entry.status == .reading || entry.status == .completed
 
-        return BookclubBadge(label: statusLabel(entry), tone: mint ? .progress : .neutral)
+        return BookclubStatusBadge(label: statusLabel(entry), tone: mint ? .progress : .neutral)
     }
 
     private func statusLabel(_ entry: LibraryBook) -> String {

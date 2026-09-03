@@ -533,9 +533,10 @@ struct ClubReadingWithdrawalSheet: View {
 
     var body: some View {
         BookclubPage(
+            flow: .form,
+            backdrop: .none,
             topPadding: BookclubSpace.stackMd,
-            bottomPadding: BookclubSpace.stackLg,
-            showsPattern: false
+            bottomPadding: BookclubSpace.stackLg
         ) {
             Text(copy.clubRemoveReadingTitle(bookTitle, clubName))
                 .bookclubText(.headlineMd)

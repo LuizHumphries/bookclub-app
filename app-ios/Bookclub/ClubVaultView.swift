@@ -72,7 +72,7 @@ struct ClubVaultView: View {
     }
 
     var body: some View {
-        BookclubPage(topPadding: BookclubSpace.stackSm, showsPattern: false) {
+        BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.stackSm) {
             Group {
                 if let book {
                     content(book)
@@ -317,9 +317,9 @@ struct ClubVaultView: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 if book.typedState == .archived {
-                    BookclubBadge(label: copy.clubArchivedBook, tone: .neutral)
+                    BookclubStatusBadge(label: copy.clubArchivedBook, tone: .neutral)
                 } else if case .unknown = book.typedState {
-                    BookclubBadge(label: copy.clubBookStateUnavailable, tone: .neutral)
+                    BookclubStatusBadge(label: copy.clubBookStateUnavailable, tone: .neutral)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -786,7 +786,7 @@ private struct ClubVaultYours: View {
         BookclubCard(padding: BookclubSpace.cardPadding) {
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                 HStack(spacing: BookclubSpace.stackSm) {
-                    BookclubBadge(label: copy.clubVaultYou, tone: .primary)
+                    BookclubStatusBadge(label: copy.clubVaultYou, tone: .primary)
 
                     Spacer(minLength: 0)
 
@@ -919,9 +919,9 @@ private struct ClubVaultEntry: View {
                             accessibilityLabel: copy.clubVaultRatingValue(name, rating)
                         )
                     } else if entry.notes.isEmpty {
-                        BookclubBadge(label: copy.clubVaultStillReading, tone: .progress)
+                        BookclubStatusBadge(label: copy.clubVaultStillReading, tone: .progress)
                     } else {
-                        BookclubBadge(label: copy.clubVaultNotesOnly, tone: .neutral)
+                        BookclubStatusBadge(label: copy.clubVaultNotesOnly, tone: .neutral)
                     }
                 }
 
