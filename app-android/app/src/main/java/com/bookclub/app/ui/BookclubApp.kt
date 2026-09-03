@@ -60,6 +60,9 @@ import com.bookclub.app.ui.components.BookclubInlineLink
 import com.bookclub.app.ui.components.BookclubIconButton
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubPage
+import com.bookclub.app.ui.theme.BookclubPageDecoration
+import com.bookclub.app.ui.theme.BookclubPageFlow
+import com.bookclub.app.ui.theme.PageBackdrop
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubRadius
@@ -579,7 +582,7 @@ private fun VerificationResultScreen(
 ) {
     BackHandler { actions.navigate(AppRoute.SignIn) }
     val succeeded = state.form.message != null && !state.form.messageIsError
-    BookclubPage {
+    BookclubPage(flow = BookclubPageFlow.Form, backdrop = PageBackdrop.None) {
         BookclubAuthHeader(
             copy.text(if (succeeded) "verificationConfirmedTitle" else "verificationTitle", state.language),
             copy.text(if (succeeded) "verificationConfirmedBody" else "verificationSubtitle", state.language),
@@ -604,7 +607,7 @@ private fun ResetPasswordScreen(
     BackHandler { actions.navigate(AppRoute.SignIn) }
     val focus = LocalFocusManager.current
     val succeeded = state.form.message != null && !state.form.messageIsError
-    BookclubPage {
+    BookclubPage(flow = BookclubPageFlow.Form, backdrop = PageBackdrop.None) {
         BookclubAuthHeader(
             copy.text(if (succeeded) "verificationConfirmedTitle" else "resetPasswordTitle", state.language),
             copy.text(if (succeeded) "resetPasswordSuccess" else "resetPasswordSubtitle", state.language),
@@ -666,7 +669,12 @@ private fun AuthPageWithBack(
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     BackHandler(onBack = onBack)
-    BookclubPage(topPadding = BookclubSpace.s2, showsPattern = true) {
+    BookclubPage(
+        flow = BookclubPageFlow.Form,
+        backdrop = PageBackdrop.None,
+        decoration = BookclubPageDecoration.AuthPattern,
+        topPadding = BookclubSpace.s2,
+    ) {
         BookclubIconButton(
             icon = Icons.AutoMirrored.Outlined.ArrowBack,
             contentDescription = backLabel,

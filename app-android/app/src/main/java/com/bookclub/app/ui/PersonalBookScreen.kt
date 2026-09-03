@@ -64,8 +64,8 @@ import com.bookclub.app.core.product.ReadingRecord
 import com.bookclub.app.core.product.ReadingStatus
 import com.bookclub.app.core.product.ReadingTransition
 import com.bookclub.app.ui.components.BookclubBackHeader
-import com.bookclub.app.ui.components.BookclubBadge
-import com.bookclub.app.ui.components.BookclubBadgeTone
+import com.bookclub.app.ui.components.BookclubStatusBadge
+import com.bookclub.app.ui.components.BookclubStatusBadgeTone
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
@@ -83,6 +83,8 @@ import com.bookclub.app.ui.components.BookclubSectionTitle
 import com.bookclub.app.ui.components.BookclubTextButton
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubLayout
+import com.bookclub.app.ui.theme.BookclubPageFlow
+import com.bookclub.app.ui.theme.PageBackdrop
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubThemeValues
@@ -104,7 +106,7 @@ fun PersonalBookScreen(
     val language = state.language
     val entry = state.product.library.entries.firstOrNull { it.id == userBookId }
     if (entry == null) {
-        BookclubPage {
+        BookclubPage(flow = BookclubPageFlow.Page, backdrop = PageBackdrop.None) {
             BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
             if (state.product.library.isInitialLoad) {
                 PersonalBookLoadingState(copy.text("libraryLoading", language))
@@ -129,7 +131,11 @@ fun PersonalBookScreen(
         }
     }
 
-    BookclubPage(topPadding = BookclubSpace.stackSm) {
+    BookclubPage(
+        flow = BookclubPageFlow.Page,
+        backdrop = PageBackdrop.None,
+        topPadding = BookclubSpace.stackSm,
+    ) {
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
             connectedClub?.let { club ->
                 BookclubClubTape(
@@ -216,15 +222,15 @@ fun PersonalBookScreen(
                             horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            BookclubBadge(
+                            BookclubStatusBadge(
                                 statusLabel(entry, copy, language),
                                 tone = if (entry.status == ReadingStatus.Reading || entry.status == ReadingStatus.Completed) {
-                                    BookclubBadgeTone.Progress
+                                    BookclubStatusBadgeTone.Progress
                                 } else {
-                                    BookclubBadgeTone.Neutral
+                                    BookclubStatusBadgeTone.Neutral
                                 },
                             )
-                            bookCategory(entry)?.let { category -> BookclubBadge(category) }
+                            bookCategory(entry)?.let { category -> BookclubStatusBadge(category) }
                         }
                     }
                 }

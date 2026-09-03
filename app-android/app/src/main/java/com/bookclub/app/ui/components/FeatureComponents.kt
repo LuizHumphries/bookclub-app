@@ -80,6 +80,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -110,6 +111,31 @@ fun BookclubSectionTitle(title: String, modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxWidth().semantics { heading() },
         style = BookclubThemeValues.type.headlineLarge,
         color = BookclubThemeValues.colors.onSurface,
+    )
+}
+
+/**
+ * Identity names keep their product role at regular sizes and converge on the shared headline
+ * role at Android accessibility font scales. The text is deliberately unconstrained vertically:
+ * names are content, never a slot to ellipsize.
+ */
+@Composable
+fun BookclubIdentityName(
+    name: String,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    color: Color = BookclubThemeValues.colors.onSurface,
+    standardStyle: TextStyle = BookclubThemeValues.type.displayLarge,
+) {
+    val style = if (LocalDensity.current.fontScale >= BookclubLayout.accessibilityStackFontScale) {
+        BookclubThemeValues.type.headlineLarge
+    } else {
+        standardStyle
+    }
+    Text(
+        text = name,
+        modifier = modifier,
+        style = style.copy(lineBreak = LineBreak.Heading),
+        color = color,
     )
 }
 
@@ -164,7 +190,7 @@ fun BookclubSettingsGroup(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(BookclubSpace.sectionContent)) {
         BookclubSectionTitle(title)
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -195,18 +221,14 @@ fun BookclubSettingsRow(
     } else {
         Modifier
     }
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(clickable)
-            .heightIn(min = BookclubSpace.minimumTouchTarget)
-            .padding(horizontal = BookclubSpace.cardPadding),
-        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val stackValue = value != null &&
+        LocalDensity.current.fontScale >= BookclubLayout.accessibilityStackFontScale
+    @Composable
+    fun TitleContent(modifier: Modifier) {
         Column(
-            modifier = Modifier
-                .then(if (note == null) Modifier else Modifier.padding(vertical = BookclubSpace.stackSm)),
+            modifier = modifier.then(
+                if (note == null) Modifier else Modifier.padding(vertical = BookclubSpace.stackSm),
+            ),
             verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
         ) {
             Text(
@@ -227,18 +249,10 @@ fun BookclubSettingsRow(
                 )
             }
         }
-        Spacer(Modifier.weight(1f))
-        value?.let {
-            Text(
-                it,
-                style = BookclubThemeValues.type.bodyMedium,
-                color = BookclubThemeValues.colors.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.End,
-            )
-        }
-        trailing?.invoke()
+    }
+
+    @Composable
+    fun Chevron() {
         if (showsChevron && onClick != null) {
             Icon(
                 Icons.AutoMirrored.Outlined.KeyboardArrowRight,
@@ -246,6 +260,59 @@ fun BookclubSettingsRow(
                 modifier = Modifier.size(BookclubIconSize.small),
                 tint = BookclubThemeValues.colors.outline,
             )
+        }
+    }
+
+    if (stackValue) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .then(clickable)
+                .heightIn(min = BookclubSpace.minimumTouchTarget)
+                .padding(horizontal = BookclubSpace.cardPadding, vertical = BookclubSpace.stackSm),
+            verticalArrangement = Arrangement.spacedBy(BookclubSpace.labelControl),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TitleContent(Modifier.weight(1f))
+                trailing?.invoke()
+                Chevron()
+            }
+            Text(
+                text = value.orEmpty(),
+                modifier = Modifier.fillMaxWidth(),
+                style = BookclubThemeValues.type.bodyMedium.copy(lineBreak = LineBreak.Paragraph),
+                color = BookclubThemeValues.colors.onSurfaceVariant,
+            )
+        }
+    } else {
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .then(clickable)
+                .heightIn(min = BookclubSpace.minimumTouchTarget)
+                .padding(horizontal = BookclubSpace.cardPadding),
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TitleContent(Modifier.weight(1f))
+            value?.let {
+                Text(
+                    text = it,
+                    // Account facts need more room than their short labels. The
+                    // 1:2 relationship is the standard row contract; accessibility
+                    // sizes move the value below instead of compressing either side.
+                    modifier = Modifier.weight(2f),
+                    style = BookclubThemeValues.type.bodyMedium.copy(lineBreak = LineBreak.Paragraph),
+                    color = BookclubThemeValues.colors.onSurfaceVariant,
+                    textAlign = TextAlign.End,
+                )
+            }
+            trailing?.invoke()
+            Chevron()
         }
     }
 }
@@ -267,10 +334,10 @@ fun BookclubStatusBadge(
     positive: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    BookclubBadge(
+    BookclubStatusBadge(
         label = text,
         modifier = modifier,
-        tone = if (positive) BookclubBadgeTone.Primary else BookclubBadgeTone.Error,
+        tone = if (positive) BookclubStatusBadgeTone.Primary else BookclubStatusBadgeTone.Error,
     )
 }
 
@@ -301,7 +368,7 @@ fun BookclubCover(
         shape = if (showsChrome) shape else androidx.compose.ui.graphics.RectangleShape,
         color = accent.fill,
         border = if (showsChrome) BorderStroke(0.5.dp, BookclubThemeValues.colors.onSurfaceTint10) else null,
-        shadowElevation = if (showsChrome && onClick == null) restingShadow.elevation else 0.dp,
+        shadowElevation = if (showsChrome && onClick == null) restingShadow.elevation else BookclubSpace.zero,
     ) {
         val bitmap = rememberBookclubBitmap(imageReference)
         if (bitmap != null) {
@@ -499,7 +566,7 @@ fun BookclubBackHeader(
     }
 }
 
-enum class BookclubBadgeTone {
+enum class BookclubStatusBadgeTone {
     Neutral,
     Primary,
     Progress,
@@ -508,28 +575,28 @@ enum class BookclubBadgeTone {
 }
 
 @Composable
-fun BookclubBadge(
+fun BookclubStatusBadge(
     label: String,
     modifier: Modifier = Modifier,
-    tone: BookclubBadgeTone = BookclubBadgeTone.Neutral,
+    tone: BookclubStatusBadgeTone = BookclubStatusBadgeTone.Neutral,
     leadingIcon: ImageVector? = null,
 ) {
     val containerColor = when (tone) {
-        BookclubBadgeTone.Neutral -> BookclubThemeValues.colors.surfaceContainerHigh
-        BookclubBadgeTone.Primary -> BookclubThemeValues.colors.primaryFixed
-        BookclubBadgeTone.Progress -> BookclubThemeValues.colors.tertiaryContainer
-        BookclubBadgeTone.Error -> BookclubThemeValues.colors.errorContainer
-        BookclubBadgeTone.Rating -> BookclubThemeValues.accents.amber.fill
+        BookclubStatusBadgeTone.Neutral -> BookclubThemeValues.colors.surfaceContainerHigh
+        BookclubStatusBadgeTone.Primary -> BookclubThemeValues.colors.primaryFixed
+        BookclubStatusBadgeTone.Progress -> BookclubThemeValues.colors.tertiaryContainer
+        BookclubStatusBadgeTone.Error -> BookclubThemeValues.colors.errorContainer
+        BookclubStatusBadgeTone.Rating -> BookclubThemeValues.accents.amber.fill
     }
     val contentColor = when (tone) {
-        BookclubBadgeTone.Neutral -> BookclubThemeValues.colors.onSurfaceVariant
-        BookclubBadgeTone.Primary -> BookclubThemeValues.colors.onPrimaryFixedVariant
-        BookclubBadgeTone.Progress -> BookclubThemeValues.colors.onTertiary
-        BookclubBadgeTone.Error -> BookclubThemeValues.colors.onErrorContainer
-        BookclubBadgeTone.Rating -> BookclubThemeValues.accents.amber.ink
+        BookclubStatusBadgeTone.Neutral -> BookclubThemeValues.colors.onSurfaceVariant
+        BookclubStatusBadgeTone.Primary -> BookclubThemeValues.colors.onPrimaryFixedVariant
+        BookclubStatusBadgeTone.Progress -> BookclubThemeValues.colors.onTertiary
+        BookclubStatusBadgeTone.Error -> BookclubThemeValues.colors.onErrorContainer
+        BookclubStatusBadgeTone.Rating -> BookclubThemeValues.accents.amber.ink
     }
     Surface(
-        modifier = modifier.widthIn(max = 220.dp).heightIn(min = BookclubSpace.badgeHeight),
+        modifier = modifier.heightIn(min = BookclubSpace.badgeHeight),
         shape = RoundedCornerShape(BookclubRadius.pill),
         color = containerColor,
         contentColor = contentColor,
@@ -539,7 +606,7 @@ fun BookclubBadge(
             horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val icon = leadingIcon ?: if (tone == BookclubBadgeTone.Rating) Icons.Filled.Star else null
+            val icon = leadingIcon ?: if (tone == BookclubStatusBadgeTone.Rating) Icons.Filled.Star else null
             if (icon != null) {
                 Icon(
                     imageVector = icon,
@@ -563,10 +630,10 @@ fun BookclubRatingBadge(
     value: Double,
     modifier: Modifier = Modifier,
 ) {
-    BookclubBadge(
+    BookclubStatusBadge(
         label = formatRatingBadgeValue(value),
         modifier = modifier,
-        tone = BookclubBadgeTone.Rating,
+        tone = BookclubStatusBadgeTone.Rating,
     )
 }
 

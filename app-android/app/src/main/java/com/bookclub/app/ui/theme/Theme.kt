@@ -231,24 +231,66 @@ private val DarkGrades = BookclubGradePalette(
 )
 
 object BookclubSpace {
-    val zero = 0.dp
-    val micro = 4.dp
-    val s1 = 8.dp
-    val stackXs = 10.dp
-    val s2 = 16.dp
-    val containerMargin = 20.dp
-    val s3 = 24.dp
-    val s4 = 32.dp
-    val s5 = 40.dp
-    val s6 = 48.dp
-    val stackSm = 12.dp
-    val gutter = 16.dp
-    val stackMd = 24.dp
-    val stackLg = 40.dp
-    val cardPadding = 16.dp
-    val cardPaddingLg = 24.dp
+    /** Primitive values are kept in one place; semantic aliases describe their relationship. */
+    object Primitive {
+        val zero = 0.dp
+        val tightGap = 2.dp
+        val micro = 4.dp
+        val s1 = 8.dp
+        val stackXs = 10.dp
+        val stackSm = 12.dp
+        val s2 = 16.dp
+        val containerMargin = 20.dp
+        val s3 = 24.dp
+        val s4 = 32.dp
+        val s5 = 40.dp
+        val s6 = 48.dp
+    }
+
+    /** Semantic spacing vocabulary shared by every feature surface. */
+    object Semantic {
+        val metadataOptical = Primitive.tightGap
+        val inlineIconLabel = Primitive.micro
+        val labelControl = Primitive.s1
+        val sectionContent = Primitive.stackSm
+        val relatedSiblings = Primitive.s2
+        val pageHorizontalInset = Primitive.containerMargin
+        val cardInset = Primitive.s3
+        val fieldGroup = Primitive.s3
+        val pageSection = Primitive.s5
+        val pageEnd = Primitive.s6
+    }
+
+    // Flat names are the current Android component vocabulary and resolve through the
+    // primitive/semantic layers above.
+    val zero = Primitive.zero
+    val tightGap = Primitive.tightGap
+    val micro = Primitive.micro
+    val s1 = Primitive.s1
+    val stackXs = Primitive.stackXs
+    val stackSm = Primitive.stackSm
+    val s2 = Primitive.s2
+    val containerMargin = Primitive.containerMargin
+    val s3 = Primitive.s3
+    val s4 = Primitive.s4
+    val s5 = Primitive.s5
+    val s6 = Primitive.s6
+    val metadataOptical = Semantic.metadataOptical
+    val inlineIconLabel = Semantic.inlineIconLabel
+    val labelControl = Semantic.labelControl
+    val sectionContent = Semantic.sectionContent
+    val relatedSiblings = Semantic.relatedSiblings
+    val pageHorizontalInset = Semantic.pageHorizontalInset
+    val cardInset = Semantic.cardInset
+    val fieldGroup = Semantic.fieldGroup
+    val pageSection = Semantic.pageSection
+    val pageEnd = Semantic.pageEnd
+    val gutter = Semantic.relatedSiblings
+    val stackMd = Semantic.fieldGroup
+    val stackLg = Semantic.pageSection
+    val cardPadding = Semantic.relatedSiblings
+    val cardPaddingLg = Semantic.cardInset
     val bottomContentInset = 112.dp
-    val tightGap = 2.dp
     val rowFooterHeight = 18.dp
     val avatarProfile = 84.dp
     val avatarDefault = 44.dp
@@ -283,6 +325,25 @@ object BookclubSpace {
     val heroMaximumHeight = 520.dp
     val emptyArtwork = 48.dp
     val emptyIcon = 22.dp
+}
+
+/** Semantic page rhythm: independent sections breathe more than form fields. */
+enum class BookclubPageFlow(val sectionSpacing: Dp) {
+    Page(BookclubSpace.pageSection),
+    Form(BookclubSpace.fieldGroup),
+}
+
+/** Optional, named page artwork modes. */
+enum class PageBackdrop {
+    None,
+    Literary,
+    Achievements,
+}
+
+/** Auth texture is page decoration, not a compatibility switch for page backdrops. */
+enum class BookclubPageDecoration {
+    None,
+    AuthPattern,
 }
 
 object BookclubRadius {
@@ -590,6 +651,7 @@ private val LocalPalette = staticCompositionLocalOf { LightPalette }
 private val LocalAccents = staticCompositionLocalOf { LightAccents }
 private val LocalGrades = staticCompositionLocalOf { LightGrades }
 private val LocalType = staticCompositionLocalOf { Type }
+private val LocalDarkTheme = staticCompositionLocalOf { false }
 
 object BookclubThemeValues {
     val colors: BookclubPalette
@@ -600,6 +662,8 @@ object BookclubThemeValues {
         @Composable @ReadOnlyComposable get() = LocalGrades.current
     val type: BookclubType
         @Composable @ReadOnlyComposable get() = LocalType.current
+    val isDarkTheme: Boolean
+        @Composable @ReadOnlyComposable get() = LocalDarkTheme.current
 
     val hypeGradient: Brush
         @Composable @ReadOnlyComposable get() = Brush.linearGradient(
@@ -623,6 +687,7 @@ fun BookclubTheme(
         LocalAccents provides accents,
         LocalGrades provides grades,
         LocalType provides Type,
+        LocalDarkTheme provides darkTheme,
     ) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkScheme else LightScheme,
