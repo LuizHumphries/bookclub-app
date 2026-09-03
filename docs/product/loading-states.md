@@ -1,0 +1,45 @@
+# Loading-state audit
+
+Reviewed against iOS and Android on 2026-09-03. iOS remains the product authority.
+The initial placeholder represents the structure of the content still being fetched. A completed
+load, including an empty collection, does not become an initial skeleton again during refresh.
+Available rows stay visible when another domain is still loading or a refresh fails.
+
+| Surface | Initial presentation | Refresh / completion |
+| --- | --- | --- |
+| Home | Four stat cells, large section headings, 116pt reading cover, title/author, progress dial, Club identity and book row. | Keep available books and Clubs visible; no placeholder over an existing projection. |
+| Library grid | Filter slots, two columns, inset 2:3 covers, two-line title slots, author and status/footer. | Preserve the chosen layout and existing books, including when refresh fails. |
+| Library list | Same filters, one divided card with 56pt covers, title/author/status and navigation slots. | Switching view mode while initially loading changes the placeholder too. |
+| Clubs | Individual cards with a 56pt cover, Club name, member count, and current-book line. | Keep existing Club cards while refreshing. |
+| Club detail | Club mark, identity, four stat cells, Books area, leaderboard and member rows. | Refresh leaves the current Club projection readable. |
+| Shared book in Club detail | Compact title/author/timing block, right-side blended artwork area, divided collection footer. | Keep the selected round or poll while refreshing; show a recoverable error if no projection exists. |
+| Book search | 56pt cover, title/author/metadata, detail target, trailing add control. | Keep results during subsequent requests; pagination has its own spinner. |
+| Club book picker | 56pt cover, title/author, leading add control; no search-detail target. | Keep existing results during another search or an add operation. |
+| Club vault | 116pt book cover, title/author, verdict block, member avatars/reading metadata and notes. | A known book header stays visible while shared data loads. Do not present an unrated verdict before the response. Preserve valid entries after a refresh error. |
+| Invitations | One divided card with status badge, created/expiry lines and action slot per invitation. | Keep rows during refresh and place revoke progress in the affected row. |
+| Personal book | 136pt cover, title/author/metadata, progress dial, rating targets and notes/input. | Show this only while the initial Library projection is unresolved; missing data resolves to the existing error. Back stays available. |
+| Shared Reading detail | Status, large book-title block, deadline and manager-control slots when applicable. | Keep rounds and resolved empty state during refresh; do not flash setup/empty content before the first response. |
+| Ownership transfer | iOS enters with its candidate projection already available. Android cold entry reserves candidate avatars, names, role/state and selection controls under the actual headings. | Candidate preview and transfer keep the candidate list; Android cold-load failure exposes retry rather than an endless skeleton. |
+
+Sizes above are iOS points; Android uses the mirrored dimensions in dp and its 48dp control targets.
+Both text placeholder primitives use the corresponding type token and accessibility scale.
+Skeletons have no actionable controls and expose one localized loading description per group.
+
+The iOS shimmer is a subtle highlight masked to the placeholder bounds. It stops under Reduce
+Motion and does not wash out the base shapes or paint outside them. Android uses static placeholders.
+The book image loader already reserves the cover's aspect ratio; image loading never changes a
+row's geometry. A missing image in the blended selected-book background does not repeat its title.
+
+Launch/session restoration and auth-link confirmation retain progress indicators because they are
+operations with their own visible context. Account updates, saves, invitations, membership/lifecycle
+commands, selection confirmation, and pagination likewise keep scoped progress in their existing
+control or notice. They do not replace the current page with a skeleton. Forms whose fields and
+values are already available need no initial placeholder.
+
+Twelve paired loading fixtures cover the layouts above, including Library list in dark mode and
+search at accessibility text size. `ParityGoldenTests.testIOSLoadingGoldensMatchCurrentViews` and
+the matching Android `*LoadingPreview` cases render production placeholder components. The initial
+retry / later-refresh boundary is covered by
+`testInitialLoadingRetryDoesNotReplaceAResolvedEmptyLibraryDuringLaterRefreshes`.
+
+See [visual-baselines.md](visual-baselines.md) for the complete image inventory and recording rules.

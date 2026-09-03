@@ -252,9 +252,14 @@ def check_visuals() -> None:
         "personal-book-club-tape-en-light.png",
         "account-pt-dark.png",
         "component-contracts-en-light.png",
+        "club-create-pt-light.png",
+        "personal-book-finished-pt-light.png",
+        "reading-feedback-en-light.png",
+        "reading-feedback-pt-large-text.png",
         "club-shared-manager-en-light.png",
         "club-shared-poll-en-dark.png",
         "club-shared-selected-en-light.png",
+        "club-shared-selected-en-dark.png",
         "club-shared-selected-pt-large-text.png",
         "club-shared-waiting-en-light.png",
         "club-shared-manual-en-light.png",
@@ -262,6 +267,18 @@ def check_visuals() -> None:
         "club-shared-duration-pt-large-text.png",
         "club-shared-draw-en-light.png",
         "club-shared-poll-setup-en-light.png",
+        "home-loading-en-light.png",
+        "library-loading-grid-en-light.png",
+        "library-loading-list-en-dark.png",
+        "clubs-loading-en-light.png",
+        "club-detail-loading-en-light.png",
+        "club-shared-loading-en-light.png",
+        "search-loading-pt-large-text.png",
+        "club-book-picker-loading-en-light.png",
+        "club-vault-loading-en-light.png",
+        "club-invitations-loading-en-light.png",
+        "shared-reading-loading-en-light.png",
+        "personal-book-loading-en-light.png",
     }
     baseline_dir = ROOT / "docs/product/visual-baselines/ios"
     actual = {path.name for path in baseline_dir.glob("*.png")}
@@ -275,8 +292,8 @@ def check_visuals() -> None:
     previews = (
         ROOT / "app-android/app/src/screenshotTest/kotlin/com/bookclub/app/ParityScreenshotPreviews.kt"
     ).read_text(encoding="utf-8")
-    if previews.count("@PreviewTest") < 21:
-        fail("Android screenshot coverage must retain all twenty-one deterministic iOS parity previews")
+    if previews.count("@PreviewTest") < 38:
+        fail("Android screenshot coverage must retain all thirty-eight deterministic iOS parity previews")
 
     expected_android = {
         "AccountPortugueseDarkPreview_account-pt-dark_882eb063_0.png",
@@ -285,6 +302,10 @@ def check_visuals() -> None:
         "ClubBookDeckEnglishLightPreview_club-book-deck-en-light_8c970076_0.png",
         "ClubsPopulatedEnglishDarkPreview_clubs-populated-en-dark_0ada61c0_0.png",
         "ComponentContractsEnglishLightPreview_component-contracts-en-light_4dec3377_0.png",
+        "ClubCreatePortugueseLightPreview_club-create-pt-light_9e52f67f_0.png",
+        "PersonalBookFinishedPortugueseLightPreview_personal-book-finished-pt-light_a4685113_0.png",
+        "ReadingFeedbackEnglishLightPreview_reading-feedback-en-light_f1ce652f_0.png",
+        "ReadingFeedbackPortugueseLargeTextPreview_reading-feedback-pt-large-text_6ae504ff_0.png",
         "HomeClosedOwnerEnglishLightPreview_home-closed-owner-en-light_2cd0e1c8_0.png",
         "HomeOpenNoBookEnglishLightPreview_home-open-no-book-en-light_eea22871_0.png",
         "LibraryAllEnglishLightPreview_library-all-en-light_66ed6c3f_0.png",
@@ -293,6 +314,7 @@ def check_visuals() -> None:
         "ClubSharedManagerEnglishLightPreview_club-shared-manager-en-light_5d4525e4_0.png",
         "ClubSharedPollEnglishDarkPreview_club-shared-poll-en-dark_7e14af57_0.png",
         "ClubSharedSelectedEnglishLightPreview_club-shared-selected-en-light_a38f9823_0.png",
+        "ClubSharedSelectedEnglishDarkPreview_club-shared-selected-en-dark_35100417_0.png",
         "ClubSharedSelectedPortugueseLargeTextPreview_club-shared-selected-pt-large-text_b13bedb5_0.png",
         "ClubSharedWaitingEnglishLightPreview_club-shared-waiting-en-light_5de19afa_0.png",
         "ClubSharedManualEnglishLightPreview_club-shared-manual-en-light_21bd47ef_0.png",
@@ -300,6 +322,18 @@ def check_visuals() -> None:
         "ClubSharedDurationPortugueseLargeTextPreview_club-shared-duration-pt-large-text_76f2e683_0.png",
         "ClubSharedDrawEnglishLightPreview_club-shared-draw-en-light_f037c73f_0.png",
         "ClubSharedPollSetupEnglishLightPreview_club-shared-poll-setup-en-light_b61b61d4_0.png",
+        "ClubBookPickerLoadingPreview_club-book-picker-loading-en-light_1cc1ee75_0.png",
+        "ClubDetailLoadingPreview_club-detail-loading-en-light_05227bb6_0.png",
+        "ClubInvitationsLoadingPreview_club-invitations-loading-en-light_c37160c3_0.png",
+        "ClubSharedLoadingPreview_club-shared-loading-en-light_85d1f171_0.png",
+        "ClubVaultLoadingPreview_club-vault-loading-en-light_ed27b6d7_0.png",
+        "ClubsLoadingPreview_clubs-loading-en-light_860a3c9f_0.png",
+        "HomeLoadingPreview_home-loading-en-light_f074e542_0.png",
+        "LibraryLoadingGridPreview_library-loading-grid-en-light_db52fce8_0.png",
+        "LibraryLoadingListPreview_library-loading-list-en-dark_29894273_0.png",
+        "PersonalBookLoadingPreview_personal-book-loading-en-light_cac56da6_0.png",
+        "SearchLoadingPreview_search-loading-pt-large-text_fbf4f620_0.png",
+        "SharedReadingLoadingPreview_shared-reading-loading-en-light_84389ba1_0.png",
     }
     android_baseline_dir = (
         ROOT

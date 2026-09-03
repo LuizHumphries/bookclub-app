@@ -60,8 +60,9 @@ many, and a tinted card never carries body copy longer than a couple of lines.
 ### Home Club card
 
 The Home Club card has three mutually exclusive content states. An open Club with a current
-reading shows its real cover and progress. An open Club without one shows only “No book chosen
-yet”; it does not synthesize a cover or broken-image placeholder. A closed Club always replaces
+reading shows its real cover and progress. An open Club without one shows only “You haven't chosen
+your book yet”; the message refers to the viewer's selection, not the Club's collection. It does not
+synthesize a cover or broken-image placeholder. A closed Club always replaces
 either state with a primary lock and “This club is closed.”
 
 The Club identity/header still opens Club detail. A closed card adds a solid “Reopen club” action
@@ -78,6 +79,33 @@ split into independently coloured bands. Mint is semantic here: this surface edi
 progress, so the disclosure indicator uses `tertiary` too. Home stat values and their labels are
 centered inside equal-width cells.
 
+The ring and bar fill follow the same reading milestones using existing palette roles: secondary
+(sunset) below 25%, amber ink from 25%, primary (cobalt) from 50%, and tertiary (mint) from 75%
+through completion. The ring track and progress-card background retain their existing mint roles.
+The numeric page/percentage remains visible, so color is never the only progress information.
+
+### Completed personal book
+
+The completion overlay says “Reading complete” / “Leitura concluída” and invites a rating or note.
+Its centered card retains the 320pt maximum width and existing type, padding, and button tokens.
+A brief capsule burst travels outward, arcs down, and fades completely over 1.2 seconds. It does
+not leave particles suspended on screen. Reduce Motion removes the burst and scale entrance while
+showing the same completed result and Back to book action.
+
+After dismissal, the mint completion card shows the actual duration when available. Reread book /
+Reler livro is solid; Undo completion / Desfazer conclusão is outlined. Both are full-width medium
+buttons, stacked with `stack-sm` (12) spacing. Undo still requires a native confirmation naming the
+reset-to-page-zero consequence.
+
+### Library grid and Club list
+
+Library grid covers use `stack-sm` (12) horizontal insets within each tile, making the cover about
+15% smaller at the standard phone width. The cover's layout height shrinks proportionally; the
+loading skeleton follows the same geometry. List covers retain their existing size.
+
+The entire Club list card remains tappable without a trailing chevron. An empty viewer reading says
+“You haven't chosen your book yet” / “Você ainda não escolheu seu livro” and can wrap naturally.
+
 ---
 
 ## Field
@@ -86,12 +114,15 @@ Text input. Height 56, `radius-input`, `surface-container-lowest`, 1px `outline-
 hairline. The **hairline is the only border allowed** — no leading accent stripe, no coloured
 left edge.
 
-Label above at `label-bold`. Placeholder is an example, never a restatement of the label.
-Focused: 2px `primary`. Error: 2px `error` plus one line of `label-sm` in `error` naming the
-fix. Helper text occupies the same line, so validating never shifts the layout.
+Labels use `label-bold` and `on-surface-variant`, with `s1` (8) between label and control. Separate
+field groups use `stack-md` (24), including sign-in, account creation, and Club create/settings.
+Club image, description, rules, policy, and duration labels share this hierarchy. A page title and
+its supporting introduction use `s1` (8).
 
-Password fields carry a visibility toggle. Grouped fields separate with a `surface-container-high`
-hairline, no gap.
+Placeholder is an example, never a restatement of the label, and uses `on-surface-variant` for
+contrast. Focused: 2px `primary`. Error: 2px `error` plus `label-sm` in `error` naming the fix.
+The error row exists only while there is an error; fields never reserve an invisible helper row.
+Controls grow for multiline content and accessible text. Password fields carry a visibility toggle.
 
 ---
 
@@ -231,19 +262,25 @@ logic, not another visual section. Never add a second “Shared Reading” headi
 card below Books.
 
 Free Choice retains its composed empty card, full single-book row, and multi-book cover deck.
-Books, Leaderboard, and Members use 28/34 Fraunces headers. The Books ellipsis and the Club's top
-overflow both expose View all club books for every collection size, including zero and one.
+Books, Leaderboard, Members, and reading history establish the shared 28/34 Fraunces 800
+`headline-lg` section style, used across Home, personal books, vault, and Account too. All carry
+header semantics. There is no collection-only Books ellipsis.
+The Club's top overflow exposes View all club books only when a selected-book footer or Free
+Choice deck does not already provide collection access, including zero/single collections.
 
 When an active or scheduled round selects a book, Books renders one editorial split card:
 
-- an Active book or Up next badge, title, author, and deadline/start fact on the left;
-- the selected cover on the right, optically blended into the accent field rather than framed as a
-  detached thumbnail;
-- a full-width footer with the localized Club-book count and View all club books, opening the
-  unchanged rows in the native bottom drawer;
+- a prominent 28/34 book title, 16/24 author, and deadline/start fact in neutral ink; active rounds
+  have no redundant reading label, while scheduled rounds retain Up next;
+- unframed cover artwork spanning 60% of the card width on the right, with broad leading and
+  lower fades into `surface-container-lowest`; the body follows its text height, with 16pt vertical
+  and 24pt leading padding; missing artwork does not repeat the book title;
+- a full-width footer with the localized count and a cobalt View all club books text action,
+  without a chevron, opening the unchanged rows in the native bottom drawer;
 - the card body opens the detailed round schedule, participation, and retained history route.
 
-At accessibility text sizes the information and a smaller cover reflow without clipping. An open
+At accessibility text sizes the information spans the card width, followed by a 180pt artwork
+area; the count/action stack when needed. An open
 advisory poll may coexist below the selected card because the poll concerns the next selection; it
 does not displace the current/scheduled round.
 
@@ -252,6 +289,8 @@ an inset tray: Choose manually, Pick randomly, Start poll. Each pairs a tinted l
 explanation, and trailing arrow island. Manual choice is one tap on one cover card, then a separate
 reading-pace step. It never includes random controls. Random opens a 4.8s slow/fast/slow carousel,
 lands on its preselected local winner, and celebrates before Use this book advances to reading pace.
+Draw again is a secondary text action directly below Use this book. It repeats the local animation
+and celebration over the same pool; the two result actions are hidden until the new draw finishes.
 Only the final confirmation creates a round; closing either selection screen makes no request.
 
 Reading pace uses illustrated 14/30/60-day calendar cards with large numerals, single-choice
@@ -304,11 +343,15 @@ something that stays on screen.
 
 ## Toast
 
-A transient confirmation capsule with `checkmark.circle.fill`, shown above the tab bar for the
-canonical short duration and replaced when a newer confirmation arrives. Each `show` is one
+A transient result capsule, shown above the tab bar for the canonical short duration and replaced
+when a newer result arrives. Success uses a tertiary `checkmark.circle.fill`; failure uses an error
+`exclamationmark.circle.fill`. Each `show` is one
 semantic event: the shared toast center both renders it and sends one VoiceOver announcement
 through the platform announcer seam. The transient visual is not a second accessibility
-element. Screens do not announce the same success separately.
+element. Screens do not announce the same result separately. Deleting a private note first opens
+one native confirmation on the notes card; cancellation sends nothing. Only a successful save
+removes the confirmed occurrence. Failure preserves the note and shows an explicit failure toast
+as well as the recoverable inline error. Android uses the shared Material snackbar for these events.
 
 ---
 
@@ -407,7 +450,7 @@ Title and author render as caption text under the cover, never over it.
 
 ## Section header
 
-A title over a group of content: `label-bold`, `on-surface-variant`, sentence case, sitting 12
+A title over a group of content: `headline-lg` (28/34, Fraunces 800), `on-surface`, sentence case, sitting 12
 above what it labels. Optional trailing `text` button, and nothing else — a section header is not
 a toolbar.
 
@@ -482,3 +525,27 @@ For the record, so nobody re-adds them:
 - **Tabs** (segmented, in-content) — folded into Chip.
 - **IconButton** — a Button with no label; use `text`/`tonal` at `sm` with an accessibility label.
 - **Icon** — belongs to whatever icon set lands. See `foundations.md`.
+
+
+## Loading skeletons
+
+Initial data loading reserves the layout of the content it replaces. The shared text primitive
+uses the relevant typography line box and Dynamic Type/font scale. Covers retain their actual
+aspect ratio and size; card padding, section spacing, collection footers, and control slots match
+the loaded component. There is no generic fixed-height blank-card skeleton.
+
+Home has four stat cells, section headings, the reading cover/title and progress dial, then a Club
+card. Library supports both grid and list with filter placeholders and the same cover insets and
+status slots. Clubs and search use distinct row structures; search includes its detail and add
+controls, while the Club picker uses its own add layout. Club detail includes identity, stats,
+Books, leaderboard, and member rows. The selected shared book reserves its right blend and footer.
+Vault reserves its book header, verdict, and member notes; invitations reserve one divided list.
+Personal-book and Shared Reading detail use their own content skeletons on cold entry.
+
+Skeleton groups are noninteractive and expose one localized loading description to assistive
+technology. iOS uses a subtle, clipped shimmer that stops under Reduce Motion; Android placeholders
+are static. Known content stays visible during refresh and mutation. Errors terminate initial
+loading, and a failed refresh preserves valid content. Launch/session restoration, auth confirmation,
+pagination, and individual writes keep their scoped progress indicators.
+
+The route-by-route audit and screenshot inventory are in `docs/product/loading-states.md`.

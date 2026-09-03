@@ -1,5 +1,8 @@
 package com.bookclub.app.ui
 
+import com.bookclub.app.ui.components.BookclubSkeletonCircle
+import com.bookclub.app.ui.components.BookclubSkeletonCover
+import com.bookclub.app.ui.components.BookclubSkeletonLine
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,6 +19,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,6 +32,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
@@ -84,6 +89,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -149,7 +155,6 @@ import com.bookclub.app.ui.components.BookclubPage
 import com.bookclub.app.ui.components.BookclubProgressDial
 import com.bookclub.app.ui.components.BookclubRating
 import com.bookclub.app.ui.components.BookclubSectionTitle
-import com.bookclub.app.ui.components.BookclubSkeletonRows
 import com.bookclub.app.ui.components.BookclubTextButton
 import com.bookclub.app.ui.components.bookclubPress
 import com.bookclub.app.ui.theme.BookclubBookDeck
@@ -157,6 +162,7 @@ import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.components.bookclubSelectable
 import com.bookclub.app.ui.theme.BookclubSelection
+import com.bookclub.app.ui.theme.BookclubSelectedBook
 import com.bookclub.app.ui.theme.BookclubAccent
 import com.bookclub.app.ui.theme.BookclubMotion
 import com.bookclub.app.ui.theme.BookclubRadius
@@ -184,8 +190,8 @@ fun ClubsScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubActi
             Text(copy.text("clubsTitle", language), style = BookclubThemeValues.type.headlineLarge)
             clubsState.mutationMessage?.takeIf { !clubsState.mutationFailed }?.let { BookclubNotice(it, false) }
             when {
-                library.clubs.isEmpty() && (clubsState.isLoadingList || library.isInitialLoad) ->
-                    BookclubSkeletonRows(copy.text("clubsLoading", language), rows = 3)
+                library.clubs.isEmpty() && library.isInitialLoad ->
+                    ClubsLoadingState(copy.text("clubsLoading", language))
                 library.clubs.isEmpty() && clubsState.listError != null -> BookclubEmptyState(
                     title = copy.text("clubsLoadFailed", language),
                     body = copy.text("clubLoadFailed", language),
@@ -276,16 +282,10 @@ private fun ClubListRow(
                     modifier = Modifier.padding(top = BookclubSpace.s1),
                     style = BookclubThemeValues.type.bodyMedium,
                     color = BookclubThemeValues.colors.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = if (book == null) Int.MAX_VALUE else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Icon(
-                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                contentDescription = null,
-                modifier = Modifier.padding(top = BookclubSpace.s1).size(BookclubIconSize.small),
-                tint = BookclubThemeValues.colors.outline,
-            )
         }
     }
 }
@@ -307,12 +307,14 @@ fun CreateClubScreen(state: BookclubUiState, copy: ProductCopy, actions: Bookclu
     }
     BookclubPage(topPadding = BookclubSpace.s2) {
         BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
-        Text(copy.text("clubCreateTitle", language), style = BookclubThemeValues.type.headlineLarge)
-        Text(
-            copy.text("clubCreateSubtitle", language),
-            style = BookclubThemeValues.type.bodyLarge,
-            color = BookclubThemeValues.colors.onSurfaceVariant,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+            Text(copy.text("clubCreateTitle", language), style = BookclubThemeValues.type.headlineLarge)
+            Text(
+                copy.text("clubCreateSubtitle", language),
+                style = BookclubThemeValues.type.bodyLarge,
+                color = BookclubThemeValues.colors.onSurfaceVariant,
+            )
+        }
         ClubImagePicker(
             name = clubs.createName.ifBlank { copy.text("clubNamePlaceholder", language) },
             imageReference = clubs.createImageReference,
@@ -322,7 +324,7 @@ fun CreateClubScreen(state: BookclubUiState, copy: ProductCopy, actions: Bookclu
             onPick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             onRemove = actions.removeCreateClubImage,
         )
-        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
             BookclubField(
                 label = copy.text("clubNameLabel", language),
                 placeholder = copy.text("clubNamePlaceholder", language),
@@ -343,7 +345,11 @@ fun CreateClubScreen(state: BookclubUiState, copy: ProductCopy, actions: Bookclu
         BookclubCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(copy.text("clubRulesTitle", language), style = BookclubThemeValues.type.labelBold)
+                    Text(
+                        copy.text("clubRulesTitle", language),
+                        style = BookclubThemeValues.type.labelBold,
+                        color = BookclubThemeValues.colors.onSurfaceVariant,
+                    )
                     Text(
                         copy.text("clubRulesSubtitle", language),
                         style = BookclubThemeValues.type.labelSmall,
@@ -449,7 +455,11 @@ internal fun ClubImagePicker(
                 BookclubClubMark(name, imageReference, size = BookclubSpace.coverWidthSm)
             }
             Column(Modifier.weight(1f)) {
-                Text(copy.text("clubImageLabel", language), style = BookclubThemeValues.type.labelBold)
+                Text(
+                    copy.text("clubImageLabel", language),
+                    style = BookclubThemeValues.type.labelBold,
+                    color = BookclubThemeValues.colors.onSurfaceVariant,
+                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BookclubTextButton(
                         label = copy.text(if (imageReference == null) "clubImageAdd" else "clubImageChange", language),
@@ -478,7 +488,12 @@ internal fun ClubPolicyPicker(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
         Row {
-            Text(title, modifier = Modifier.weight(1f), style = BookclubThemeValues.type.labelBold)
+            Text(
+                title,
+                modifier = Modifier.weight(1f),
+                style = BookclubThemeValues.type.labelBold,
+                color = BookclubThemeValues.colors.onSurfaceVariant,
+            )
             if (showsSelectionLabel) {
                 Text(
                     options.firstOrNull { it.first == selection }?.second.orEmpty(),
@@ -566,7 +581,7 @@ fun ClubDetailScreen(
         BookclubPage(topPadding = BookclubSpace.zero, bottomPadding = BookclubSpace.s1) {
             BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
             if (isLoading || clubsState.detailErrors[clubId] == null) {
-                BookclubSkeletonRows(copy.text("clubLoading", language), rows = 4)
+                ClubDetailLoadingState(copy.text("clubLoading", language))
             } else {
                 BookclubEmptyState(
                     title = copy.text("clubLoadFailedTitle", language),
@@ -625,7 +640,14 @@ fun ClubDetailScreen(
             topPadding = BookclubSpace.zero,
             bottomPadding = BookclubSpace.s1,
         ) {
-            ClubDetailTopBar(snapshot, capabilities, state, copy, actions)
+            ClubDetailTopBar(
+                snapshot, capabilities, state, copy, actions,
+                showBookCollection = if (snapshot.club.readingMode == "shared_reading") {
+                    currentSharedReadingRound(sharedReadingRounds) == null
+                } else {
+                    snapshot.books.size <= 1
+                },
+            )
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackLg)) {
                 Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
                     ClubIdentity(snapshot, copy, language)
@@ -661,9 +683,7 @@ fun ClubDetailScreen(
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                    ClubSectionHeader(copy.text("clubBooksTitle", language), copy, language) {
-                        actions.showSheet(ProductSheet.ClubBooks(clubId))
-                    }
+                    BookclubSectionTitle(copy.text("clubBooksTitle", language))
                     if (snapshot.club.readingMode == "shared_reading") {
                         SharedReadingClubBooksSection(
                             snapshot = snapshot,
@@ -697,18 +717,18 @@ fun ClubDetailScreen(
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                    ClubSectionHeader(copy.text("clubCompetitionTitle", language))
+                    BookclubSectionTitle(copy.text("clubCompetitionTitle", language))
                     ClubLeaderboard(snapshot, copy, language)
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                    ClubSectionHeader(copy.text("clubMembersTitle", language))
+                    BookclubSectionTitle(copy.text("clubMembersTitle", language))
                     ClubMembersSection(snapshot, capabilities, copy, language, actions)
                 }
 
                 if (snapshot.club.viewerMembership?.role in setOf("owner", "admin")) {
                     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                        ClubSectionHeader(copy.text("clubReadingsTitle", language))
+                        BookclubSectionTitle(copy.text("clubReadingsTitle", language))
                         ClubReadingsSection(snapshot, copy, language)
                     }
                 }
@@ -792,6 +812,7 @@ private fun ClubDetailTopBar(
     state: BookclubUiState,
     copy: ProductCopy,
     actions: BookclubActions,
+    showBookCollection: Boolean,
 ) {
     val language = state.language
     var menuOpen by remember(snapshot.club.id) { mutableStateOf(false) }
@@ -799,102 +820,106 @@ private fun ClubDetailTopBar(
         copy.text("backAction", language),
         actions.closeDetail,
         trailing = {
-            Box {
-                BookclubIconButton(
-                    icon = Icons.Outlined.MoreHoriz,
-                    contentDescription = copy.text("clubMoreActions", language),
-                    onClick = { menuOpen = true },
-                    enabled = !state.product.clubs.isMutating,
-                )
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    BookclubDropdownMenuItem(
-                        label = copy.text("sharedReadingViewAllBooks", language),
-                        icon = Icons.Outlined.AutoStories,
-                        onClick = {
-                            menuOpen = false
-                            actions.showSheet(ProductSheet.ClubBooks(snapshot.club.id))
-                        },
+            if (showBookCollection || capabilities.hasMenu) {
+                Box {
+                    BookclubIconButton(
+                        icon = Icons.Outlined.MoreHoriz,
+                        contentDescription = copy.text("clubMoreActions", language),
+                        onClick = { menuOpen = true },
+                        enabled = !state.product.clubs.isMutating,
                     )
-                    if (capabilities.canInvite) {
-                        BookclubDropdownMenuItem(
-                            label = copy.text("clubInviteAction", language),
-                            icon = Icons.Outlined.PersonAdd,
-                            onClick = {
-                                menuOpen = false
-                                actions.showSheet(ProductSheet.ClubInvite(snapshot.club.id))
-                            },
-                        )
-                    }
-                    if (capabilities.canManageInvitations) {
-                        BookclubDropdownMenuItem(
-                            label = copy.text("clubInvitationsAction", language),
-                            icon = Icons.Outlined.Email,
-                            onClick = {
-                                menuOpen = false
-                                actions.openDetail(AppRoute.ClubInvitations(snapshot.club.id))
-                            },
-                        )
-                    }
-                    if (capabilities.canAddBook) {
-                        BookclubDropdownMenuItem(
-                            label = copy.text("clubAddBookAction", language),
-                            icon = Icons.Outlined.Add,
-                            onClick = {
-                                menuOpen = false
-                                actions.showSheet(ProductSheet.ClubBookPicker(snapshot.club.id))
-                            },
-                        )
-                    }
-                    if (capabilities.canTransfer) {
-                        BookclubDropdownMenuItem(
-                            label = copy.text("clubTransferOwnershipAction", language),
-                            icon = Icons.Outlined.SwapHoriz,
-                            onClick = {
-                                menuOpen = false
-                                actions.openDetail(AppRoute.ClubOwnershipTransfer(snapshot.club.id))
-                            },
-                        )
-                    }
-                    if (capabilities.canLeave && snapshot.club.viewerMembership?.role != "owner") {
-                        BookclubDropdownMenuItem(
-                            label = copy.text("clubLeaveAction", language),
-                            destructive = true,
-                            onClick = {
-                                menuOpen = false
-                                actions.showSheet(ProductSheet.ClubLeave(snapshot.club.id))
-                            },
-                        )
-                    }
-                    if (capabilities.canSettings || capabilities.canDelete) {
-                        BookclubDropdownMenuItem(
-                            label = copy.text("clubSettingsAction", language),
-                            icon = Icons.Outlined.Settings,
-                            onClick = {
-                                menuOpen = false
-                                actions.showSheet(ProductSheet.ClubSettings(snapshot.club.id))
-                            },
-                        )
-                    }
-                    if (capabilities.canReopen) {
-                        BookclubDropdownMenuItem(
-                            label = copy.text("clubReopenAction", language),
-                            icon = Icons.Outlined.LockOpen,
-                            onClick = {
-                                menuOpen = false
-                                actions.closeOrReopenClub(snapshot.club.id, true)
-                            },
-                        )
-                    }
-                    if (capabilities.canClose) {
-                        BookclubDropdownMenuItem(
-                            label = copy.text("clubCloseAction", language),
-                            icon = Icons.Outlined.Lock,
-                            destructive = true,
-                            onClick = {
-                                menuOpen = false
-                                actions.showSheet(ProductSheet.ClubLifecycle(snapshot.club.id, "close"))
-                            },
-                        )
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        if (showBookCollection) {
+                            BookclubDropdownMenuItem(
+                                label = copy.text("sharedReadingViewAllBooks", language),
+                                icon = Icons.Outlined.AutoStories,
+                                onClick = {
+                                    menuOpen = false
+                                    actions.showSheet(ProductSheet.ClubBooks(snapshot.club.id))
+                                },
+                            )
+                        }
+                        if (capabilities.canInvite) {
+                            BookclubDropdownMenuItem(
+                                label = copy.text("clubInviteAction", language),
+                                icon = Icons.Outlined.PersonAdd,
+                                onClick = {
+                                    menuOpen = false
+                                    actions.showSheet(ProductSheet.ClubInvite(snapshot.club.id))
+                                },
+                            )
+                        }
+                        if (capabilities.canManageInvitations) {
+                            BookclubDropdownMenuItem(
+                                label = copy.text("clubInvitationsAction", language),
+                                icon = Icons.Outlined.Email,
+                                onClick = {
+                                    menuOpen = false
+                                    actions.openDetail(AppRoute.ClubInvitations(snapshot.club.id))
+                                },
+                            )
+                        }
+                        if (capabilities.canAddBook) {
+                            BookclubDropdownMenuItem(
+                                label = copy.text("clubAddBookAction", language),
+                                icon = Icons.Outlined.Add,
+                                onClick = {
+                                    menuOpen = false
+                                    actions.showSheet(ProductSheet.ClubBookPicker(snapshot.club.id))
+                                },
+                            )
+                        }
+                        if (capabilities.canTransfer) {
+                            BookclubDropdownMenuItem(
+                                label = copy.text("clubTransferOwnershipAction", language),
+                                icon = Icons.Outlined.SwapHoriz,
+                                onClick = {
+                                    menuOpen = false
+                                    actions.openDetail(AppRoute.ClubOwnershipTransfer(snapshot.club.id))
+                                },
+                            )
+                        }
+                        if (capabilities.canLeave && snapshot.club.viewerMembership?.role != "owner") {
+                            BookclubDropdownMenuItem(
+                                label = copy.text("clubLeaveAction", language),
+                                destructive = true,
+                                onClick = {
+                                    menuOpen = false
+                                    actions.showSheet(ProductSheet.ClubLeave(snapshot.club.id))
+                                },
+                            )
+                        }
+                        if (capabilities.canSettings || capabilities.canDelete) {
+                            BookclubDropdownMenuItem(
+                                label = copy.text("clubSettingsAction", language),
+                                icon = Icons.Outlined.Settings,
+                                onClick = {
+                                    menuOpen = false
+                                    actions.showSheet(ProductSheet.ClubSettings(snapshot.club.id))
+                                },
+                            )
+                        }
+                        if (capabilities.canReopen) {
+                            BookclubDropdownMenuItem(
+                                label = copy.text("clubReopenAction", language),
+                                icon = Icons.Outlined.LockOpen,
+                                onClick = {
+                                    menuOpen = false
+                                    actions.closeOrReopenClub(snapshot.club.id, true)
+                                },
+                            )
+                        }
+                        if (capabilities.canClose) {
+                            BookclubDropdownMenuItem(
+                                label = copy.text("clubCloseAction", language),
+                                icon = Icons.Outlined.Lock,
+                                destructive = true,
+                                onClick = {
+                                    menuOpen = false
+                                    actions.showSheet(ProductSheet.ClubLifecycle(snapshot.club.id, "close"))
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -1117,7 +1142,7 @@ private fun SharedReadingClubBooksSection(
 
         when (presentation) {
             SharedReadingClubBooksPresentation.Loading ->
-                BookclubSkeletonRows(copy.text("sharedReadingLoading", language), rows = 1)
+                SharedReadingBooksLoadingCard(copy.text("sharedReadingLoading", language))
 
             is SharedReadingClubBooksPresentation.Selected -> {
                 val round = currentRound?.takeIf { it.id == presentation.roundId }
@@ -1236,13 +1261,12 @@ internal fun SharedReadingSelectedBookCard(
 ) {
     val book = snapshot.books.firstOrNull { it.id == round.clubBookId }
     val title = book?.book?.title ?: copy.text("sharedReadingBookFallback", language)
-    val accent = BookclubThemeValues.accents.forKey(title)
     val accessibilityLayout = LocalDensity.current.fontScale >= BookclubLayout.accessibilityStackFontScale
-    val stateLabel: String
+    val stateLabel: String?
     val timingLabel: String
     when (round.state) {
         "active" -> {
-            stateLabel = copy.text("sharedReadingActiveBook", language)
+            stateLabel = null
             timingLabel = copy.text(
                 "sharedReadingDeadline",
                 language,
@@ -1259,7 +1283,7 @@ internal fun SharedReadingSelectedBookCard(
         }
         else -> {
             stateLabel = copy.text("sharedReadingStateUnavailable", language)
-            timingLabel = stateLabel
+            timingLabel = copy.text("sharedReadingStateUnavailable", language)
         }
     }
     val bookCountLabel = copy.text(
@@ -1271,89 +1295,59 @@ internal fun SharedReadingSelectedBookCard(
     val viewAllLabel = copy.text("sharedReadingViewAllBooks", language)
 
     BookclubCard(
-        containerColor = accent.fill,
         contentPadding = BookclubSpace.zero,
         contentSpacing = BookclubSpace.zero,
     ) {
         if (accessibilityLayout) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .bookclubPress(
-                        onClickLabel = copy.text("sharedReadingOpenDetailsHint", language),
-                        onClick = onOpenDetails,
-                    )
-                    .padding(BookclubSpace.cardPaddingLg),
-                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
-                verticalAlignment = Alignment.Top,
-            ) {
-                SharedReadingSelectedBookDetails(
-                    modifier = Modifier.weight(1f),
-                    title = title,
-                    author = book?.book?.authorLine,
-                    stateLabel = stateLabel,
-                    timingLabel = timingLabel,
-                    ink = accent.ink,
-                    titleMaxLines = Int.MAX_VALUE,
-                )
-                if (book == null) {
-                    BookclubCoverPlaceholder(width = BookclubSpace.coverWidthMd)
-                } else {
-                    BookclubCover(
-                        book.book.title,
-                        book.book.normalizedCoverUrl,
-                        width = BookclubSpace.coverWidthMd,
-                    )
-                }
-            }
-        } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(BookclubBookDeck.cardHeight)
                     .bookclubPress(
                         onClickLabel = copy.text("sharedReadingOpenDetailsHint", language),
                         onClick = onOpenDetails,
                     ),
-                verticalAlignment = Alignment.CenterVertically,
             ) {
                 SharedReadingSelectedBookDetails(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = BookclubSpace.cardPaddingLg, end = BookclubSpace.stackSm),
+                    modifier = Modifier.fillMaxWidth().padding(
+                        horizontal = BookclubSpace.cardPaddingLg,
+                        vertical = BookclubSpace.cardPadding,
+                    ),
                     title = title,
                     author = book?.book?.authorLine,
                     stateLabel = stateLabel,
                     timingLabel = timingLabel,
-                    ink = accent.ink,
+                    titleMaxLines = Int.MAX_VALUE,
                 )
-                Box(
+                SharedReadingBlendedCover(
+                    book = book,
+                    modifier = Modifier.fillMaxWidth().height(BookclubSelectedBook.accessibleCoverHeight),
+                )
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .bookclubPress(
+                        onClickLabel = copy.text("sharedReadingOpenDetailsHint", language),
+                        onClick = onOpenDetails,
+                    ),
+            ) {
+                SharedReadingBlendedCover(book, Modifier.matchParentSize())
+                SharedReadingSelectedBookDetails(
                     modifier = Modifier
-                        .width(BookclubSpace.coverWidthLg + BookclubSpace.stackMd)
-                        .fillMaxHeight(),
-                    contentAlignment = Alignment.CenterEnd,
-                ) {
-                    if (book == null) {
-                        BookclubCoverPlaceholder(width = BookclubSpace.coverWidthLg)
-                    } else {
-                        BookclubCover(
-                            book.book.title,
-                            book.book.normalizedCoverUrl,
-                            width = BookclubSpace.coverWidthLg,
-                        )
-                    }
-                    Box(
-                        Modifier
-                            .matchParentSize()
-                            .background(
-                                Brush.horizontalGradient(
-                                    BookclubLayout.transparentAlpha to accent.fill,
-                                    BookclubLayout.sharedReadingBlendClearFraction to
-                                        accent.fill.copy(alpha = BookclubLayout.transparentAlpha),
-                                )
-                            )
-                    )
-                }
+                        .fillMaxWidth()
+                        .align(Alignment.CenterStart)
+                        .padding(
+                            start = BookclubSpace.cardPaddingLg,
+                            top = BookclubSpace.cardPadding,
+                            end = BookclubSelectedBook.textTrailingInset,
+                            bottom = BookclubSpace.cardPadding,
+                        ),
+                    title = title,
+                    author = book?.book?.authorLine,
+                    stateLabel = stateLabel,
+                    timingLabel = timingLabel,
+                )
             }
         }
 
@@ -1361,61 +1355,88 @@ internal fun SharedReadingSelectedBookCard(
         val footerModifier = Modifier
             .fillMaxWidth()
             .heightIn(min = BookclubSpace.minimumTouchTarget)
-            .bookclubPress(enabled = snapshot.books.isNotEmpty(), onClick = onViewBooks)
+            .bookclubPress(onClick = onViewBooks)
         if (accessibilityLayout) {
             Column(
                 modifier = footerModifier.padding(
-                    horizontal = BookclubSpace.cardPadding,
-                    vertical = BookclubSpace.stackSm,
+                    horizontal = BookclubSpace.cardPaddingLg,
+                    vertical = BookclubSpace.s1,
                 ),
                 verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
             ) {
                 Text(
                     bookCountLabel,
-                    style = BookclubThemeValues.type.labelBold,
-                    color = accent.ink,
+                    style = BookclubThemeValues.type.labelSmall,
+                    color = BookclubThemeValues.colors.onSurfaceVariant,
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
-                ) {
-                    Text(
-                        viewAllLabel,
-                        modifier = Modifier.weight(1f),
-                        style = BookclubThemeValues.type.labelBold,
-                        color = accent.ink,
-                    )
-                    Icon(
-                        Icons.Outlined.KeyboardArrowUp,
-                        contentDescription = null,
-                        modifier = Modifier.size(BookclubIconSize.extraSmall),
-                        tint = accent.ink,
-                    )
-                }
+                Text(
+                    viewAllLabel,
+                    style = BookclubThemeValues.type.labelBold,
+                    color = BookclubThemeValues.colors.primary,
+                )
             }
         } else {
             Row(
-                modifier = footerModifier.padding(horizontal = BookclubSpace.cardPadding),
+                modifier = footerModifier.padding(
+                    horizontal = BookclubSpace.cardPaddingLg,
+                    vertical = BookclubSpace.s1,
+                ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
             ) {
                 Text(
                     bookCountLabel,
                     modifier = Modifier.weight(1f),
-                    style = BookclubThemeValues.type.labelBold,
-                    color = accent.ink,
+                    style = BookclubThemeValues.type.labelSmall,
+                    color = BookclubThemeValues.colors.onSurfaceVariant,
                 )
                 Text(
                     viewAllLabel,
                     style = BookclubThemeValues.type.labelBold,
-                    color = accent.ink,
+                    color = BookclubThemeValues.colors.primary,
                 )
-                Icon(
-                    Icons.Outlined.KeyboardArrowUp,
-                    contentDescription = null,
-                    modifier = Modifier.size(BookclubIconSize.extraSmall),
-                    tint = accent.ink,
+            }
+        }
+    }
+}
+
+@Composable
+private fun SharedReadingBlendedCover(book: ClubBook?, modifier: Modifier = Modifier) {
+    val surface = BookclubThemeValues.colors.surfaceContainerLowest
+    BoxWithConstraints(modifier.clipToBounds().clearAndSetSemantics {}) {
+        val coverWidth = maxWidth * BookclubSelectedBook.coverWidthFraction
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .width(coverWidth)
+                .fillMaxHeight()
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        Brush.horizontalGradient(
+                            BookclubLayout.transparentAlpha to surface,
+                            BookclubSelectedBook.leadingFadeSoftFraction to
+                                surface.copy(alpha = BookclubSelectedBook.leadingFadeSoftAlpha),
+                            BookclubSelectedBook.leadingFadeClearFraction to Color.Transparent,
+                        )
+                    )
+                    drawRect(
+                        Brush.verticalGradient(
+                            BookclubSelectedBook.bottomFadeStartFraction to Color.Transparent,
+                            BookclubLayout.fullAlpha to surface,
+                        )
+                    )
+                },
+        ) {
+            if (book == null) {
+                Box(Modifier.fillMaxSize().background(BookclubThemeValues.colors.surfaceContainerHigh))
+            } else {
+                BookclubCover(
+                    title = book.book.title,
+                    imageReference = book.book.normalizedCoverUrl,
+                    modifier = Modifier.wrapContentHeight(Alignment.Top, unbounded = true),
+                    width = coverWidth,
+                    showsChrome = false,
                 )
             }
         }
@@ -1427,30 +1448,31 @@ private fun SharedReadingSelectedBookDetails(
     modifier: Modifier,
     title: String,
     author: String?,
-    stateLabel: String,
+    stateLabel: String?,
     timingLabel: String,
-    ink: Color,
     titleMaxLines: Int = 3,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-        BookclubBadge(stateLabel, tone = BookclubBadgeTone.Primary)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+        stateLabel?.let {
+            Text(it, style = BookclubThemeValues.type.labelSmall, color = BookclubThemeValues.colors.onSurfaceVariant)
+        }
         Text(
             title,
-            style = BookclubThemeValues.type.headlineSmall,
-            color = ink,
+            style = BookclubThemeValues.type.headlineLarge,
+            color = BookclubThemeValues.colors.onSurface,
             maxLines = titleMaxLines,
             overflow = TextOverflow.Ellipsis,
         )
         author?.takeIf(String::isNotBlank)?.let {
             Text(
                 it,
-                style = BookclubThemeValues.type.labelSmall,
-                color = ink,
+                style = BookclubThemeValues.type.bodyMedium,
+                color = BookclubThemeValues.colors.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Text(timingLabel, style = BookclubThemeValues.type.labelSmall, color = ink)
+        Text(timingLabel, style = BookclubThemeValues.type.labelSmall, color = BookclubThemeValues.colors.onSurfaceVariant)
     }
 }
 
@@ -1501,22 +1523,6 @@ private fun SharedReadingManagerAction(title: String, detail: String, glyph: Sel
         }
         Box(Modifier.size(BookclubSpace.s4).background(accent.fill, CircleShape), contentAlignment = Alignment.Center) {
             SelectionIcon(SelectionGlyph.Arrow, accent.ink, Modifier.size(BookclubIconSize.small))
-        }
-    }
-}
-
-@Composable
-internal fun ClubSectionHeader(title: String, copy: ProductCopy? = null, language: ProductLanguage = ProductLanguage.EnglishUS, onViewAllBooks: (() -> Unit)? = null) {
-    var menuOpen by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = BookclubThemeValues.type.headlineLarge, modifier = Modifier.weight(1f).semantics { heading() })
-        if (onViewAllBooks != null && copy != null) {
-            Box {
-                BookclubIconButton(icon = Icons.Outlined.MoreHoriz, contentDescription = copy.text("clubMoreActions", language), onClick = { menuOpen = true })
-                DropdownMenu(menuOpen, onDismissRequest = { menuOpen = false }) {
-                    BookclubDropdownMenuItem(label = copy.text("sharedReadingViewAllBooks", language), icon = Icons.Outlined.AutoStories, onClick = { menuOpen = false; onViewAllBooks() })
-                }
-            }
         }
     }
 }
@@ -2434,7 +2440,7 @@ fun ClubVaultScreen(
     if (book == null) {
         BookclubPage(topPadding = BookclubSpace.stackSm) {
             BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
-            if (clubId in state.product.clubs.loadingClubIds || snapshot == null) {
+            if (clubId in state.product.clubs.loadingClubIds || (snapshot == null && state.product.clubs.detailErrors[clubId] == null)) {
                 ClubVaultLoadingState(copy.text("clubVaultLoading", language))
             } else {
                 BookclubEmptyState(
@@ -2578,22 +2584,29 @@ fun ClubVaultScreen(
             }
             state.product.library.operationErrors[local?.id]?.let { BookclubNotice(it, true) }
 
-            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                BookclubSectionTitle(copy.text("clubVaultVerdictTitle", language))
-                val ratings = shared.orEmpty().mapNotNull(SharedClubBookEntry::rating) +
-                    listOfNotNull(local?.userBook?.rating)
-                ClubVerdict(ratings, copy, language)
+            if (shared != null || state.product.clubs.sharedErrors[key] == null) {
+                Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                    BookclubSectionTitle(copy.text("clubVaultVerdictTitle", language))
+                    val ratings = shared.orEmpty().mapNotNull(SharedClubBookEntry::rating) +
+                        listOfNotNull(local?.userBook?.rating)
+                    if (shared == null && state.product.clubs.sharedErrors[key] == null) {
+                        ClubVaultVerdictLoading()
+                    } else {
+                        ClubVerdict(ratings, copy, language)
+                    }
+                }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
                 BookclubSectionTitle(copy.text("clubVaultTitle", language))
                 val sharedError = state.product.clubs.sharedErrors[key]
                 when {
-                    key in state.product.clubs.sharedLoadingKeys && shared == null ->
+                    shared == null && sharedError == null ->
                         ClubVaultLoadingRows(copy.text("clubVaultLoading", language))
                     sharedError != null && shared == null -> BookclubNotice(sharedError, true)
                     else -> {
                         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
+                            sharedError?.let { BookclubNotice(it, true) }
                             local?.let { ViewerVaultCard(it, copy, language, actions) }
                             if (shared.isNullOrEmpty()) {
                                 BookclubEmptyState(
@@ -2614,60 +2627,68 @@ fun ClubVaultScreen(
 }
 
 @Composable
-private fun ClubVaultLoadingState(label: String) {
+internal fun ClubVaultLoadingState(label: String) {
+    val type = BookclubThemeValues.type
     Column(
-        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = label },
+        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = label },
         verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackLg),
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Box(
-                Modifier.size(width = BookclubSpace.s6 * 2, height = BookclubSpace.s6 * 3)
-                    .background(
-                        BookclubThemeValues.colors.surfaceContainerHigh,
-                        RoundedCornerShape(BookclubRadius.cover),
-                    )
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
-            ) {
-                Box(
-                    Modifier.fillMaxWidth().height(BookclubSpace.stackSm)
-                        .background(
-                            BookclubThemeValues.colors.surfaceContainerHigh,
-                            RoundedCornerShape(BookclubRadius.small),
-                        )
-                )
-                Box(
-                    Modifier.width(BookclubSpace.s6 * 2).height(BookclubSpace.s1)
-                        .background(
-                            BookclubThemeValues.colors.surfaceContainerHigh,
-                            RoundedCornerShape(BookclubRadius.small),
-                        )
-                )
+        Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd), verticalAlignment = Alignment.Top) {
+            BookclubSkeletonCover(BookclubSpace.coverWidthHero)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+                BookclubSkeletonLine(type.headlineMedium)
+                BookclubSkeletonLine(type.headlineMedium)
+                BookclubSkeletonLine(type.bodyMedium, width = BookclubSpace.s6 * 2)
             }
         }
-        ClubVaultLoadingRows(label)
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+            BookclubSkeletonLine(type.headlineLarge, width = BookclubSpace.s6 * 3)
+            ClubVaultVerdictLoading()
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+            BookclubSkeletonLine(type.headlineLarge, width = BookclubSpace.s6 * 4)
+            ClubVaultLoadingRows(label)
+        }
     }
 }
 
 @Composable
-private fun ClubVaultLoadingRows(label: String) {
+internal fun ClubVaultVerdictLoading() {
+    val type = BookclubThemeValues.type
+    BookclubCard(contentSpacing = BookclubSpace.stackMd) {
+        Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm), verticalAlignment = Alignment.Bottom) {
+            BookclubSkeletonLine(type.displayLarge, width = BookclubSpace.s6)
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+                BookclubSkeletonLine(type.labelSmall, width = BookclubSpace.s6)
+                BookclubSkeletonLine(type.labelBold, width = BookclubSpace.s6 * 2)
+            }
+        }
+        BookclubSkeletonLine(type.headlineSmall)
+    }
+}
+
+@Composable
+internal fun ClubVaultLoadingRows(label: String) {
+    val type = BookclubThemeValues.type
     Column(
-        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = label },
+        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = label },
         verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
     ) {
         repeat(2) {
-            Box(
-                Modifier.fillMaxWidth().height(BookclubSpace.s6 * 2)
-                    .background(
-                        BookclubThemeValues.colors.surfaceContainerLowest,
-                        RoundedCornerShape(BookclubRadius.card),
-                    )
-            )
+            BookclubCard(contentPadding = BookclubSpace.cardPadding) {
+                Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm), verticalAlignment = Alignment.CenterVertically) {
+                    BookclubSkeletonCircle()
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+                        BookclubSkeletonLine(type.bodyMedium)
+                        BookclubSkeletonLine(type.labelSmall, width = BookclubSpace.s6 * 2)
+                    }
+                    BookclubSkeletonLine(type.headlineSmall, width = BookclubSpace.stackMd)
+                }
+                Column(Modifier.padding(BookclubSpace.stackSm)) {
+                    BookclubSkeletonLine(type.bodyLarge)
+                    BookclubSkeletonLine(type.bodyLarge)
+                }
+            }
         }
     }
 }
@@ -2955,28 +2976,25 @@ fun ClubInvitationsScreen(
 }
 
 @Composable
-private fun ClubInvitationsLoadingState(label: String) {
-    Column(
-        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = label },
-        verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+internal fun ClubInvitationsLoadingState(label: String) {
+    val type = BookclubThemeValues.type
+    BookclubCard(
+        modifier = Modifier.clearAndSetSemantics { contentDescription = label },
+        contentPadding = BookclubSpace.zero,
+        contentSpacing = BookclubSpace.zero,
     ) {
-        repeat(3) {
-            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                Box(
-                    Modifier.size(width = BookclubSpace.s6, height = BookclubSpace.stackSm)
-                        .background(
-                            BookclubThemeValues.colors.surfaceContainerHigh,
-                            RoundedCornerShape(BookclubRadius.small),
-                        )
-                )
-                Box(
-                    Modifier.fillMaxWidth().height(BookclubSpace.s6 * 2)
-                        .background(
-                            BookclubThemeValues.colors.surfaceContainerLowest,
-                            RoundedCornerShape(BookclubRadius.card),
-                        )
-                )
+        repeat(3) { index ->
+            Column(Modifier.fillMaxWidth().padding(BookclubSpace.cardPadding), verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                Box(Modifier.size(width = BookclubSpace.s6 * 2, height = BookclubSpace.badgeHeight).background(BookclubThemeValues.colors.surfaceContainerHigh, RoundedCornerShape(BookclubRadius.pill)))
+                Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+                    BookclubSkeletonLine(type.bodyMedium)
+                    BookclubSkeletonLine(type.labelBold, width = BookclubSpace.s6 * 3)
+                }
+                Box(Modifier.height(BookclubSpace.minimumTouchTarget), contentAlignment = Alignment.CenterStart) {
+                    BookclubSkeletonLine(type.labelBold, width = BookclubSpace.s6 * 2)
+                }
             }
+            if (index < 2) BookclubDivider()
         }
     }
 }
@@ -3044,7 +3062,23 @@ fun OwnershipTransferScreen(
     if (snapshot == null) {
         BookclubPage(topPadding = BookclubSpace.s2) {
             BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
-            BookclubSkeletonRows(copy.text("clubLoading", language))
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                Text(copy.text("clubTransferOwnershipTitle", language), style = BookclubThemeValues.type.headlineLarge)
+                Text(copy.text("clubTransferOwnershipSubtitle", language), style = BookclubThemeValues.type.bodyLarge, color = BookclubThemeValues.colors.onSurfaceVariant)
+            }
+            val error = state.product.clubs.detailErrors[clubId]
+            if (error != null && clubId !in state.product.clubs.loadingClubIds) {
+                BookclubEmptyState(
+                    copy.text("clubLoadFailedTitle", language), error, Icons.Outlined.Groups,
+                    action = copy.text("clubRetry", language),
+                    onAction = { actions.loadClub(clubId, true) },
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                    BookclubSectionTitle(copy.text("clubTransferCandidatesTitle", language))
+                    OwnershipTransferLoadingState(copy.text("clubLoading", language))
+                }
+            }
         }
         return
     }
@@ -3066,11 +3100,7 @@ fun OwnershipTransferScreen(
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-            Text(
-                copy.text("clubTransferCandidatesTitle", language),
-                style = BookclubThemeValues.type.headlineSmall,
-                color = BookclubThemeValues.colors.onSurface,
-            )
+            BookclubSectionTitle(copy.text("clubTransferCandidatesTitle", language))
             if (candidates.isEmpty()) {
                 BookclubNotice(copy.text("clubTransferNoCandidates", language), false)
             } else {
@@ -3284,3 +3314,170 @@ private fun formatClubRating(value: Double): String = if (value % 1.0 == 0.0) {
 } else String.format("%.1f", value)
 
 private const val CREATE_IMAGE_KEY = "__create__"
+
+@Composable
+internal fun ClubsLoadingState(label: String) {
+    val type = BookclubThemeValues.type
+    Column(
+        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = label },
+        verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
+    ) {
+        repeat(3) {
+            BookclubCard(contentPadding = BookclubSpace.cardPadding) {
+                Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter), verticalAlignment = Alignment.Top) {
+                    BookclubSkeletonCover()
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+                        BookclubSkeletonLine(type.headlineSmall)
+                        BookclubSkeletonLine(type.labelSmall, width = BookclubSpace.s6 * 2)
+                        BookclubSkeletonLine(type.bodyMedium, Modifier.padding(top = BookclubSpace.s1))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SharedReadingBooksLoadingCard(label: String) {
+    val type = BookclubThemeValues.type
+    val largeText = LocalDensity.current.fontScale >= BookclubLayout.accessibilityStackFontScale
+    BookclubCard(
+        modifier = Modifier.clearAndSetSemantics { contentDescription = label },
+        contentPadding = BookclubSpace.zero,
+        contentSpacing = BookclubSpace.zero,
+    ) {
+        if (largeText) {
+            SharedReadingLoadingDetails(
+                Modifier.padding(horizontal = BookclubSpace.cardPaddingLg, vertical = BookclubSpace.cardPadding),
+            )
+            SharedReadingBlendedCover(null, Modifier.fillMaxWidth().height(BookclubSelectedBook.accessibleCoverHeight))
+        } else {
+            Box(Modifier.fillMaxWidth()) {
+                SharedReadingBlendedCover(null, Modifier.matchParentSize())
+                SharedReadingLoadingDetails(
+                    Modifier.fillMaxWidth().padding(
+                        start = BookclubSpace.cardPaddingLg,
+                        end = BookclubSelectedBook.textTrailingInset,
+                        top = BookclubSpace.cardPadding,
+                        bottom = BookclubSpace.cardPadding,
+                    ),
+                )
+            }
+        }
+        BookclubDivider()
+        val footer = Modifier.fillMaxWidth().heightIn(min = BookclubSpace.minimumTouchTarget)
+            .padding(horizontal = BookclubSpace.cardPaddingLg, vertical = BookclubSpace.s1)
+        if (largeText) {
+            Column(footer, verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+                BookclubSkeletonLine(type.labelSmall, width = BookclubSpace.s6)
+                BookclubSkeletonLine(type.labelBold, width = BookclubSpace.s6 * 3)
+            }
+        } else {
+            Row(footer, horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                BookclubSkeletonLine(type.labelSmall, width = BookclubSpace.s6)
+                BookclubSkeletonLine(type.labelBold, width = BookclubSpace.s6 * 3)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SharedReadingLoadingDetails(modifier: Modifier) {
+    val type = BookclubThemeValues.type
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+        Column {
+            BookclubSkeletonLine(type.headlineLarge)
+            BookclubSkeletonLine(type.headlineLarge)
+        }
+        BookclubSkeletonLine(type.bodyMedium, width = BookclubSpace.s6 * 2)
+        BookclubSkeletonLine(type.labelSmall)
+    }
+}
+
+@Composable
+internal fun ClubDetailLoadingState(label: String) {
+    val type = BookclubThemeValues.type
+    Column(
+        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = label },
+        verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackLg),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                BookclubSkeletonCircle(BookclubSpace.clubMarkLarge)
+                BookclubSkeletonLine(type.headlineLarge, width = BookclubSpace.s6 * 4)
+                BookclubSkeletonLine(type.labelSmall, width = BookclubSpace.s6 * 3)
+                BookclubSkeletonLine(type.bodyMedium, Modifier.padding(top = BookclubSpace.s1))
+            }
+            BookclubCard(contentPadding = BookclubSpace.cardPadding) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm), verticalAlignment = Alignment.Top) {
+                    repeat(4) {
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            BookclubSkeletonLine(type.headlineMedium, width = BookclubSpace.stackMd)
+                            BookclubSkeletonLine(type.labelSmall)
+                        }
+                    }
+                }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+            BookclubSkeletonLine(type.headlineLarge, width = BookclubSpace.s6 * 2)
+            SharedReadingBooksLoadingCard(label)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+            BookclubSkeletonLine(type.headlineLarge, width = BookclubSpace.s6 * 4)
+            BookclubMemberLoadingRows()
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+            BookclubSkeletonLine(type.headlineLarge, width = BookclubSpace.s6 * 3)
+            BookclubMemberLoadingRows()
+        }
+    }
+}
+
+@Composable
+internal fun BookclubMemberLoadingRows() {
+    val type = BookclubThemeValues.type
+    BookclubCard(contentPadding = BookclubSpace.zero, contentSpacing = BookclubSpace.zero) {
+        repeat(3) { index ->
+            Row(
+                Modifier.padding(horizontal = BookclubSpace.cardPaddingLg, vertical = BookclubSpace.stackSm),
+                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BookclubSkeletonCircle()
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+                    BookclubSkeletonLine(type.bodyMedium)
+                    BookclubSkeletonLine(type.labelSmall, width = BookclubSpace.s6 * 2)
+                }
+                BookclubSkeletonLine(type.labelBold, width = BookclubSpace.stackMd)
+            }
+            if (index < 2) BookclubDivider()
+        }
+    }
+}
+
+@Composable
+internal fun OwnershipTransferLoadingState(label: String) {
+    val type = BookclubThemeValues.type
+    BookclubCard(
+        modifier = Modifier.clearAndSetSemantics { contentDescription = label },
+        contentPadding = BookclubSpace.zero,
+        contentSpacing = BookclubSpace.zero,
+    ) {
+        repeat(3) { index ->
+            Row(
+                Modifier.padding(horizontal = BookclubSpace.cardPadding, vertical = BookclubSpace.stackSm),
+                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BookclubSkeletonCircle()
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+                    BookclubSkeletonLine(type.bodyLarge)
+                    BookclubSkeletonLine(type.labelSmall, width = BookclubSpace.s6 * 2)
+                }
+                BookclubSkeletonCircle(BookclubIconSize.medium)
+            }
+            if (index < 2) BookclubDivider()
+        }
+    }
+}

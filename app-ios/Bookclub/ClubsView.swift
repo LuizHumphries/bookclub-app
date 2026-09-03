@@ -1853,7 +1853,7 @@ struct ClubsView: View {
             }
 
             Group {
-                if store.clubs.isEmpty && (store.isInitialLoad || store.isLoading) {
+                if store.clubs.isEmpty && store.isInitialLoad {
                     ClubsLoadingState(label: copy.clubsLoading)
                         .transition(.opacity)
                 } else if store.loadFailed && store.clubs.isEmpty {
@@ -2187,37 +2187,27 @@ struct EnterClubView: View {
     }
 }
 
-private struct ClubsLoadingState: View {
+struct ClubsLoadingState: View {
     let label: String
 
     var body: some View {
         VStack(spacing: BookclubSpace.gutter) {
             ForEach(0..<3, id: \.self) { _ in
-                HStack(spacing: BookclubSpace.gutter) {
-                    RoundedRectangle(cornerRadius: BookclubRadius.cover, style: .continuous)
-                        .fill(BookclubColor.surfaceContainerHigh)
-                        .frame(
-                            width: BookclubCover.Size.sm.width,
-                            height: (BookclubCover.Size.sm.width * 1.5).rounded()
-                        )
-
-                    VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                        RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
-                            .fill(BookclubColor.surfaceContainerHigh)
-                            .frame(width: BookclubSpace.s6 * 2, height: BookclubSpace.stackSm)
-                        RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
-                            .fill(BookclubColor.surfaceContainerHigh)
-                            .frame(width: BookclubSpace.s6 * 3, height: BookclubSpace.s1)
+                BookclubCard(padding: BookclubSpace.cardPadding) {
+                    HStack(alignment: .top, spacing: BookclubSpace.gutter) {
+                        BookclubSkeletonCover()
+                        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                            BookclubSkeletonLine(.headlineSm)
+                            BookclubSkeletonLine(.labelSm, width: BookclubSpace.s6 * 2)
+                            BookclubSkeletonLine(.bodyMd)
+                                .padding(.top, BookclubSpace.s1)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(BookclubSpace.cardPadding)
-                .background(BookclubColor.surfaceContainerLowest)
-                .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
             }
         }
-        .bookclubSkeleton()
-        .accessibilityLabel(label)
+        .bookclubSkeleton(label: label)
     }
 }
 
@@ -2272,10 +2262,6 @@ private struct ClubRow: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                Image(systemName: "chevron.right")
-                    .bookclubIcon(BookclubIcon.sm)
-                    .foregroundStyle(BookclubColor.outline)
-                    .padding(.top, BookclubSpace.s1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -2319,14 +2305,16 @@ struct CreateClubView: View {
 
     var body: some View {
         BookclubPage(showsPattern: false) {
-            Text(copy.clubCreateTitle)
-                .bookclubText(.headlineLg)
-                .foregroundStyle(BookclubColor.onSurface)
+            VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                Text(copy.clubCreateTitle)
+                    .bookclubText(.headlineLg)
+                    .foregroundStyle(BookclubColor.onSurface)
 
-            Text(copy.clubCreateSubtitle)
-                .bookclubText(.bodyLg)
-                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                .fixedSize(horizontal: false, vertical: true)
+                Text(copy.clubCreateSubtitle)
+                    .bookclubText(.bodyLg)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             ClubImagePicker(
                 copy: copy,
@@ -2341,7 +2329,7 @@ struct CreateClubView: View {
                 }
             )
 
-            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
                 BookclubField(
                     label: copy.clubNameLabel,
                     placeholder: copy.clubNamePlaceholder,
@@ -2401,7 +2389,7 @@ struct CreateClubView: View {
             HStack(alignment: .center, spacing: BookclubSpace.stackSm) {
                 Text(copy.clubRulesTitle)
                     .bookclubText(.labelBold)
-                    .foregroundStyle(BookclubColor.onSurface)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 Button {
@@ -2444,7 +2432,7 @@ struct CreateClubView: View {
                 VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
                     policyPicker(title: copy.sharedReadingModeLabel, selectedLabel: readingMode == .sharedReading ? copy.sharedReadingModeShared : copy.sharedReadingModeFree, options: ClubReadingMode.allCases.map { PolicyOption(id: $0.rawValue, label: $0 == .sharedReading ? copy.sharedReadingModeShared : copy.sharedReadingModeFree) }, selectedID: readingMode.rawValue) { id in if let value = ClubReadingMode(rawValue: id) { readingMode = value } }
                     if readingMode == .sharedReading {
-                        Stepper(copy.sharedReadingDurationLabel + " \(sharedReadingDurationDays)", value: $sharedReadingDurationDays, in: 1...365)
+                        ClubDurationField(days: $sharedReadingDurationDays, copy: copy)
                         policyPicker(title: copy.sharedReadingLateJoinLabel, selectedLabel: lateJoinPolicy == .joinCurrent ? copy.sharedReadingLateJoinCurrent : copy.sharedReadingLateJoinNext, options: ClubLateJoinPolicy.allCases.map { PolicyOption(id: $0.rawValue, label: $0 == .joinCurrent ? copy.sharedReadingLateJoinCurrent : copy.sharedReadingLateJoinNext) }, selectedID: lateJoinPolicy.rawValue) { id in if let value = ClubLateJoinPolicy(rawValue: id) { lateJoinPolicy = value } }
                     }
                     policyPicker(
@@ -2520,7 +2508,7 @@ struct CreateClubView: View {
             HStack(spacing: BookclubSpace.stackSm) {
                 Text(title)
                     .bookclubText(.labelBold)
-                    .foregroundStyle(BookclubColor.onSurface)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
 
                 Spacer(minLength: 0)
 
@@ -2642,7 +2630,7 @@ private struct ClubImagePicker: View {
                 VStack(alignment: .leading, spacing: BookclubSpace.s1) {
                     Text(copy.clubImageLabel)
                         .bookclubText(.labelBold)
-                        .foregroundStyle(BookclubColor.onSurface)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
 
                     HStack(spacing: BookclubSpace.stackSm) {
                         PhotosPicker(selection: $selectedItem, matching: .images, photoLibrary: .shared()) {
@@ -2703,6 +2691,26 @@ private struct ClubImagePicker: View {
             .foregroundStyle(BookclubColor.primary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(BookclubColor.primaryTint10)
+    }
+}
+
+private struct ClubDurationField: View {
+    @Binding var days: Int
+    let copy: BookclubCopy
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+            Text(copy.sharedReadingDurationLabel)
+                .bookclubText(.labelBold)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+
+            Stepper(value: $days, in: 1...365) {
+                Text(copy.sharedReadingDays(days))
+                    .bookclubText(.bodyMd)
+                    .foregroundStyle(BookclubColor.onSurface)
+                    .monospacedDigit()
+            }
+        }
     }
 }
 
@@ -3010,6 +3018,10 @@ struct ClubDetailView: View {
 
     private var openSharedReadingPoll: APISharedReadingPoll? {
         sharedReadingPolls.first { $0.state == .open }
+    }
+
+    private var hasInlineClubBookCollection: Bool {
+        isSharedReadingMode ? currentSharedReadingRound != nil : books.count > 1
     }
 
     private var eligibleSharedReadingBooks: [APIClubBook] {
@@ -3695,10 +3707,14 @@ struct ClubDetailView: View {
     @ToolbarContentBuilder
     private var clubToolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            if club != nil {
+            if club != nil && (!hasInlineClubBookCollection
+                || surfaceCapabilities.hasActionMenuEntry
+                || surfaceCapabilities.canAddClubBook) {
                 Menu {
-                    Button(copy.sharedReadingViewAllBooks, systemImage: "books.vertical") {
-                        isShowingAllClubBooks = true
+                    if !hasInlineClubBookCollection {
+                        Button(copy.sharedReadingViewAllBooks, systemImage: "books.vertical") {
+                            isShowingAllClubBooks = true
+                        }
                     }
 
                     if lifecycle.phase == .refreshing {
@@ -3907,12 +3923,7 @@ struct ClubDetailView: View {
             }
 
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                ClubSectionHeader(
-                    title: copy.clubBooksTitle,
-                    menuLabel: copy.clubMoreActions,
-                    allBooksLabel: copy.sharedReadingViewAllBooks,
-                    onViewAllBooks: { isShowingAllClubBooks = true }
-                )
+                BookclubSectionHeader(title: copy.clubBooksTitle)
 
                 if club.readingMode == ClubReadingMode.sharedReading.rawValue {
                     SharedReadingClubBooks(
@@ -3966,7 +3977,7 @@ struct ClubDetailView: View {
             }
 
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                ClubSectionHeader(title: copy.clubCompetitionTitle)
+                BookclubSectionHeader(title: copy.clubCompetitionTitle)
 
                 ClubCompetition(
                     books: books,
@@ -3977,7 +3988,7 @@ struct ClubDetailView: View {
             }
 
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                ClubSectionHeader(title: copy.clubMembersTitle)
+                BookclubSectionHeader(title: copy.clubMembersTitle)
 
                 if memberships.isEmpty {
                     ClubDetailEmptyRow(glyph: "person.2", text: copy.clubNoMembers)
@@ -4000,7 +4011,7 @@ struct ClubDetailView: View {
 
             if canViewReadingHistory {
                 VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                    ClubSectionHeader(title: copy.clubReadingsTitle)
+                    BookclubSectionHeader(title: copy.clubReadingsTitle)
 
                     if readings.isEmpty {
                         ClubDetailEmptyRow(glyph: "book.pages", text: copy.clubNoReadings)
@@ -4817,10 +4828,6 @@ struct SharedReadingSelectedBookCard: View {
         book?.book.title ?? copy.sharedReadingBookFallback
     }
 
-    private var accent: BookclubAccent {
-        BookclubAccent.behind(title)
-    }
-
     private var stateLabel: String {
         switch round.state {
         case .active: return copy.sharedReadingActiveBook
@@ -4841,7 +4848,7 @@ struct SharedReadingSelectedBookCard: View {
     }
 
     var body: some View {
-        BookclubCard(padding: 0, fill: accent.fill) {
+        BookclubCard(padding: 0) {
             NavigationLink(value: AppRoute.sharedReading(clubID)) {
                 Group {
                     if dynamicTypeSize.isAccessibilitySize {
@@ -4858,99 +4865,112 @@ struct SharedReadingSelectedBookCard: View {
             BookclubRowDivider()
 
             Button(action: onViewBooks) {
-                HStack(alignment: .firstTextBaseline, spacing: BookclubSpace.stackSm) {
-                    Text(copy.clubBookCount(totalBookCount))
-                        .bookclubText(.labelBold)
-                    Spacer(minLength: 0)
-                    Text(copy.sharedReadingViewAllBooks)
-                        .bookclubText(.labelBold)
-                        .lineLimit(1)
-                    Image(systemName: "chevron.up")
-                        .bookclubIcon(BookclubIcon.xs)
-                        .accessibilityHidden(true)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: BookclubSpace.stackSm) {
+                        collectionCount
+                        Spacer(minLength: 0)
+                        collectionAction.fixedSize()
+                    }
+                    VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                        collectionCount
+                        collectionAction
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .foregroundStyle(accent.ink)
-                .padding(.horizontal, BookclubSpace.cardPadding)
-                .frame(minHeight: BookclubSpace.controlHeight)
+                .padding(.horizontal, BookclubSpace.cardPaddingLg)
+                .padding(.vertical, BookclubSpace.s1)
+                .frame(minHeight: BookclubSpace.tapTarget)
                 .contentShape(Rectangle())
             }
             .buttonStyle(BookclubPressStyle())
-            .disabled(totalBookCount == 0)
         }
+    }
+
+    private var collectionCount: some View {
+        Text(copy.clubBookCount(totalBookCount))
+            .bookclubText(.labelSm)
+            .foregroundStyle(BookclubColor.onSurfaceVariant)
+    }
+
+    private var collectionAction: some View {
+        Text(copy.sharedReadingViewAllBooks)
+            .bookclubText(.labelBold)
+            .foregroundStyle(BookclubColor.primary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var standardHero: some View {
-        HStack(spacing: 0) {
-            bookDetails
-                .padding(.leading, BookclubSpace.cardPaddingLg)
-                .padding(.vertical, BookclubSpace.cardPaddingLg)
-                .padding(.trailing, BookclubSpace.stackSm)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-
-            ZStack(alignment: .leading) {
-                cover(size: .lg)
-                    .offset(x: BookclubSpace.stackSm)
-
-                LinearGradient(
-                    colors: [accent.fill, accent.fill.opacity(0)],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-                .frame(width: BookclubSpace.stackMd)
-                .allowsHitTesting(false)
-            }
-            .frame(width: BookclubCover.Size.lg.width + BookclubSpace.stackMd)
-            .frame(maxHeight: .infinity)
-            .clipped()
-            .accessibilityHidden(true)
-        }
-        .frame(height: BookclubBookDeck.cardHeight)
+        bookDetails
+            .padding(.leading, BookclubSpace.cardPaddingLg)
+            .padding(.vertical, BookclubSpace.cardPadding)
+            .padding(.trailing, BookclubSelectedBook.textTrailingInset)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background { blendedCover }
     }
 
     private var accessibleHero: some View {
-        HStack(alignment: .top, spacing: BookclubSpace.gutter) {
+        VStack(alignment: .leading, spacing: 0) {
             bookDetails
                 .frame(maxWidth: .infinity, alignment: .leading)
-            cover(size: .md)
-                .accessibilityHidden(true)
+                .padding(.horizontal, BookclubSpace.cardPaddingLg)
+                .padding(.vertical, BookclubSpace.cardPadding)
+            blendedCover
+                .frame(height: BookclubSelectedBook.accessibleCoverHeight)
         }
-        .padding(BookclubSpace.cardPaddingLg)
+    }
+
+    private var blendedCover: some View {
+        GeometryReader { proxy in
+            Group {
+                if let book {
+                    BookclubCover(
+                        title: book.book.title,
+                        url: book.book.coverURL,
+                        size: .lg,
+                        fillsWidth: true,
+                        showsChrome: false
+                    )
+                } else {
+                    BookclubColor.surfaceContainerHigh
+                }
+            }
+            .frame(width: proxy.size.width * BookclubSelectedBook.coverWidthFraction)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(height: proxy.size.height, alignment: .top)
+            .clipped()
+            .mask(BookclubSelectedBook.leadingFade)
+            .mask(BookclubSelectedBook.bottomFade)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     private var bookDetails: some View {
-        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-            BookclubBadge(label: stateLabel, tone: .primary)
+        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+            if round.state != .active {
+                Text(stateLabel)
+                    .bookclubText(.labelSm)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+            }
 
             Text(title)
-                .bookclubText(.headlineSm)
-                .foregroundStyle(accent.ink)
+                .bookclubText(.headlineLg)
+                .foregroundStyle(BookclubColor.onSurface)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
                 .fixedSize(horizontal: false, vertical: true)
 
             if let author = book?.book.authorLine, !author.isEmpty {
                 Text(author)
-                    .bookclubText(.labelSm)
-                    .foregroundStyle(accent.ink)
+                    .bookclubText(.bodyMd)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
                     .lineLimit(2)
             }
 
             Text(timingLabel)
                 .bookclubText(.labelSm)
-                .foregroundStyle(accent.ink)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
                 .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    @ViewBuilder
-    private func cover(size: BookclubCover.Size) -> some View {
-        if let book {
-            BookclubCover(
-                title: book.book.title,
-                url: book.book.coverURL,
-                size: size
-            )
-        } else {
-            BookclubCoverPlaceholder(size: size)
         }
     }
 
@@ -5248,37 +5268,63 @@ struct SharedReadingWaitingCard: View {
     }
 }
 
-private struct SharedReadingBooksLoadingCard: View {
+struct SharedReadingBooksLoadingCard: View {
     let label: String
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         BookclubCard(padding: 0) {
-            HStack(spacing: BookclubSpace.gutter) {
-                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                    RoundedRectangle(cornerRadius: BookclubRadius.pill, style: .continuous)
-                        .fill(BookclubColor.surfaceContainerHigh)
-                        .frame(width: BookclubSpace.s6 * 2, height: BookclubSpace.badgeHeight)
-                    RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
-                        .fill(BookclubColor.surfaceContainerHigh)
-                        .frame(height: BookclubSpace.stackMd)
-                    RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
-                        .fill(BookclubColor.surfaceContainerHigh)
-                        .frame(width: BookclubSpace.s6 * 2, height: BookclubSpace.stackSm)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                RoundedRectangle(cornerRadius: BookclubRadius.cover, style: .continuous)
-                    .fill(BookclubColor.surfaceContainerHigh)
-                    .frame(
-                        width: BookclubCover.Size.lg.width,
-                        height: BookclubCover.Size.lg.height
-                    )
+            if dynamicTypeSize.isAccessibilitySize {
+                details
+                    .padding(.horizontal, BookclubSpace.cardPaddingLg)
+                    .padding(.vertical, BookclubSpace.cardPadding)
+                artwork.frame(height: BookclubSelectedBook.accessibleCoverHeight)
+            } else {
+                details
+                    .padding(.leading, BookclubSpace.cardPaddingLg)
+                    .padding(.trailing, BookclubSelectedBook.textTrailingInset)
+                    .padding(.vertical, BookclubSpace.cardPadding)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background { artwork }
             }
-            .padding(BookclubSpace.cardPaddingLg)
-            .frame(height: BookclubBookDeck.cardHeight)
+            BookclubRowDivider()
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: BookclubSpace.stackSm) {
+                    BookclubSkeletonLine(.labelSm, width: BookclubSpace.s6)
+                    Spacer(minLength: BookclubSpace.stackSm)
+                    BookclubSkeletonLine(.labelBold, width: BookclubSpace.s6 * 3)
+                }
+                VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                    BookclubSkeletonLine(.labelSm, width: BookclubSpace.s6)
+                    BookclubSkeletonLine(.labelBold, width: BookclubSpace.s6 * 3)
+                }
+            }
+            .padding(.horizontal, BookclubSpace.cardPaddingLg)
+            .padding(.vertical, BookclubSpace.s1)
+            .frame(minHeight: BookclubSpace.tapTarget)
         }
-        .bookclubSkeleton()
-        .accessibilityLabel(label)
+        .bookclubSkeleton(label: label)
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+            VStack(spacing: 0) {
+                BookclubSkeletonLine(.headlineLg)
+                BookclubSkeletonLine(.headlineLg)
+            }
+            BookclubSkeletonLine(.bodyMd, width: BookclubSpace.s6 * 2)
+            BookclubSkeletonLine(.labelSm)
+        }
+    }
+
+    private var artwork: some View {
+        GeometryReader { proxy in
+            BookclubColor.surfaceContainerHigh
+                .frame(width: proxy.size.width * BookclubSelectedBook.coverWidthFraction)
+                .mask(BookclubSelectedBook.leadingFade)
+                .mask(BookclubSelectedBook.bottomFade)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
     }
 }
 
@@ -6416,10 +6462,7 @@ private struct ClubSettingsView: View {
     var body: some View {
         NavigationStack {
             BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
-                // One explicit `stackLg` rhythm between form sections, overriding the
-                // page's own `stackMd` child spacing — a settings form reads as
-                // distinct sections, not as one continuous list of controls.
-                VStack(alignment: .leading, spacing: BookclubSpace.stackLg) {
+                VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
                     if club.isReadOnly {
                         BookclubNotice(
                             text: club.state == .closed
@@ -6537,8 +6580,8 @@ private struct ClubSettingsView: View {
             VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
                 HStack(spacing: BookclubSpace.stackSm) {
                     Text(copy.clubRulesTitle)
-                        .bookclubText(.headlineSm)
-                        .foregroundStyle(BookclubColor.onSurface)
+                        .bookclubText(.labelBold)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
 
                     Spacer(minLength: 0)
 
@@ -6556,7 +6599,7 @@ private struct ClubSettingsView: View {
 
                 policyPicker(title: copy.sharedReadingModeLabel, options: ClubReadingMode.allCases.map { PolicyOption(id: $0.rawValue, label: $0 == .sharedReading ? copy.sharedReadingModeShared : copy.sharedReadingModeFree) }, selectedID: readingMode.rawValue, onSelect: { id in if let value = ClubReadingMode(rawValue: id) { readingMode = value } })
                 if readingMode == .sharedReading {
-                    Stepper(copy.sharedReadingDurationLabel + " \(sharedReadingDurationDays)", value: $sharedReadingDurationDays, in: 1...365)
+                    ClubDurationField(days: $sharedReadingDurationDays, copy: copy)
                     policyPicker(title: copy.sharedReadingLateJoinLabel, options: ClubLateJoinPolicy.allCases.map { PolicyOption(id: $0.rawValue, label: $0 == .joinCurrent ? copy.sharedReadingLateJoinCurrent : copy.sharedReadingLateJoinNext) }, selectedID: lateJoinPolicy.rawValue, onSelect: { id in if let value = ClubLateJoinPolicy(rawValue: id) { lateJoinPolicy = value } })
                 }
 
@@ -6797,35 +6840,6 @@ private struct ClubMetric: View {
     }
 }
 
-struct ClubSectionHeader: View {
-    let title: String
-    var menuLabel: String?
-    var allBooksLabel: String?
-    var onViewAllBooks: (() -> Void)?
-
-    var body: some View {
-        HStack(alignment: .center, spacing: BookclubSpace.stackSm) {
-            Text(title)
-                .bookclubText(.headlineLg)
-                .foregroundStyle(BookclubColor.onSurface)
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 0)
-            if let menuLabel, let allBooksLabel, let onViewAllBooks {
-                Menu {
-                    Button(allBooksLabel, systemImage: "books.vertical", action: onViewAllBooks)
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .bookclubIcon(BookclubIcon.md)
-                        .foregroundStyle(BookclubColor.primary)
-                        .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
-                        .background(BookclubColor.surfaceContainerLowest, in: Circle())
-                }
-                .accessibilityLabel(menuLabel)
-            }
-        }
-    }
-}
-
 private struct ClubBookPickerView: View {
     let clubID: String
     let service: ClubService
@@ -6872,7 +6886,7 @@ private struct ClubBookPickerView: View {
                         onSubmit: { Task { await search() } }
                     )
 
-                    if isSearching {
+                    if isSearching && results.isEmpty {
                         ClubBookSearchLoading(label: copy.clubLoading)
                     } else if !results.isEmpty {
                         VStack(spacing: BookclubSpace.gutter) {
@@ -7028,35 +7042,9 @@ private struct ClubBookSearchRow: View {
     }
 }
 
-private struct ClubBookSearchLoading: View {
+struct ClubBookSearchLoading: View {
     let label: String
-
-    var body: some View {
-        VStack(spacing: BookclubSpace.gutter) {
-            ForEach(0..<3, id: \.self) { _ in
-                HStack(spacing: BookclubSpace.gutter) {
-                    RoundedRectangle(cornerRadius: BookclubRadius.cover, style: .continuous)
-                        .fill(BookclubColor.surfaceContainerHigh)
-                        .frame(width: BookclubCover.Size.sm.width, height: BookclubCover.Size.sm.width * 1.5)
-
-                    VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                        RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
-                            .fill(BookclubColor.surfaceContainerHigh)
-                            .frame(width: BookclubSpace.s6 * 2, height: BookclubSpace.stackSm)
-                        RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
-                            .fill(BookclubColor.surfaceContainerHigh)
-                            .frame(width: BookclubSpace.s6 * 3, height: BookclubSpace.s1)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .padding(BookclubSpace.cardPadding)
-                .background(BookclubColor.surfaceContainerLowest)
-                .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
-            }
-        }
-        .bookclubSkeleton()
-        .accessibilityLabel(label)
-    }
+    var body: some View { BookclubSearchLoadingRows(label: label, showsDetails: false) }
 }
 
 private struct ClubInviteSheet: View {
@@ -7237,36 +7225,68 @@ private struct ClubInviteSheet: View {
     }
 }
 
-private struct ClubDetailLoadingState: View {
+struct ClubDetailLoadingState: View {
     let label: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackLg) {
-            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
-                    .fill(BookclubColor.surfaceContainerHigh)
-                    .frame(width: BookclubSpace.s6 * 2, height: BookclubSpace.stackSm)
-                RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
-                    .fill(BookclubColor.surfaceContainerHigh)
-                    .frame(height: BookclubSpace.stackSm)
-                RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
-                    .fill(BookclubColor.surfaceContainerHigh)
-                    .frame(width: BookclubSpace.s6 * 3, height: BookclubSpace.s1)
-            }
-
-            ForEach(0..<3, id: \.self) { _ in
+            VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
                 VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                    RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
-                        .fill(BookclubColor.surfaceContainerHigh)
-                        .frame(width: BookclubSpace.s6, height: BookclubSpace.s1)
-                    RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous)
-                        .fill(BookclubColor.surfaceContainerLowest)
-                        .frame(height: BookclubSpace.s6 * 2)
+                    Circle().fill(BookclubColor.surfaceContainerHigh)
+                        .frame(width: ClubMark.Size.lg.side, height: ClubMark.Size.lg.side)
+                    BookclubSkeletonLine(.headlineLg, width: BookclubSpace.s6 * 4)
+                    BookclubSkeletonLine(.labelSm, width: BookclubSpace.s6 * 3)
+                    BookclubSkeletonLine(.bodyMd)
+                        .padding(.top, BookclubSpace.s1)
+                }
+                BookclubCard(padding: BookclubSpace.cardPadding) {
+                    HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
+                        ForEach(0..<4, id: \.self) { _ in
+                            VStack(spacing: 0) {
+                                BookclubSkeletonLine(.headlineMd, width: BookclubSpace.stackMd)
+                                BookclubSkeletonLine(.labelSm)
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                    }
                 }
             }
+            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                BookclubSkeletonLine(.headlineLg, width: BookclubSpace.s6 * 2)
+                SharedReadingBooksLoadingCard(label: label)
+            }
+            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                BookclubSkeletonLine(.headlineLg, width: BookclubSpace.s6 * 4)
+                BookclubMemberLoadingRows()
+            }
+            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                BookclubSkeletonLine(.headlineLg, width: BookclubSpace.s6 * 3)
+                BookclubMemberLoadingRows()
+            }
         }
-        .bookclubSkeleton()
-        .accessibilityLabel(label)
+        .bookclubSkeleton(label: label)
+    }
+}
+
+struct BookclubMemberLoadingRows: View {
+    var body: some View {
+        BookclubCard(padding: 0) {
+            ForEach(0..<3, id: \.self) { index in
+                HStack(spacing: BookclubSpace.gutter) {
+                    Circle().fill(BookclubColor.surfaceContainerHigh)
+                        .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                    VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                        BookclubSkeletonLine(.bodyMd)
+                        BookclubSkeletonLine(.labelSm, width: BookclubSpace.s6 * 2)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    BookclubSkeletonLine(.labelBold, width: BookclubSpace.stackMd)
+                }
+                .padding(.horizontal, BookclubSpace.cardPaddingLg)
+                .padding(.vertical, BookclubSpace.stackSm)
+                if index < 2 { BookclubRowDivider() }
+            }
+        }
     }
 }
 

@@ -576,10 +576,7 @@ fun BookclubField(
             onValueChange = onValueChange,
             modifier = Modifier
                 .fillMaxWidth()
-                .then(
-                    if (isSingleLine) Modifier.height(BookclubSpace.controlHeight)
-                    else Modifier.heightIn(min = BookclubSpace.controlHeight),
-                ),
+                .heightIn(min = BookclubSpace.controlHeight),
             placeholder = if (placeholder.isEmpty()) null else {
                 { Text(placeholder, style = BookclubThemeValues.type.bodyMedium) }
             },
@@ -627,18 +624,20 @@ fun BookclubField(
                 focusedBorderColor = colors.primary,
                 unfocusedBorderColor = colors.outlineVariant,
                 errorBorderColor = colors.error,
+                focusedPlaceholderColor = colors.onSurfaceVariant,
+                unfocusedPlaceholderColor = colors.onSurfaceVariant,
+                errorPlaceholderColor = colors.onSurfaceVariant,
                 focusedContainerColor = colors.surfaceContainerLowest,
                 unfocusedContainerColor = colors.surfaceContainerLowest,
                 errorContainerColor = colors.surfaceContainerLowest,
                 disabledContainerColor = colors.surfaceContainerLow,
             ),
         )
-        Row(
-            modifier = Modifier.heightIn(min = BookclubSpace.rowFooterHeight),
-            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (errorMessage != null) {
+        if (errorMessage != null) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Icon(
                     imageVector = Icons.Outlined.ErrorOutline,
                     contentDescription = null,

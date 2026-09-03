@@ -260,6 +260,7 @@ struct SharedReadingRandomDraw: View {
     @State private var plan: SharedReadingDrawPlan?
     @State private var position: CGFloat = 0
     @State private var revealed = false
+    @State private var drawAttempt = 0
 
     private var winner: APIClubBook? { books.first { $0.id == plan?.winnerID } }
 
@@ -307,13 +308,26 @@ struct SharedReadingRandomDraw: View {
                         .buttonStyle(BookclubButtonStyle())
                         .padding(.top, BookclubSpace.stackSm)
                         .transition(.opacity)
+                        Button(copy.sharedReadingReroll, action: reroll)
+                            .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
                     }
                 }
                 .multilineTextAlignment(.center)
             }
         }
-        .task(id: reduceMotion) { await draw() }
-        .sensoryFeedback(.success, trigger: revealed)
+        .task(id: drawAttempt) { await draw() }
+        .onChange(of: reduceMotion) { _, _ in drawAttempt += 1 }
+        .sensoryFeedback(.success, trigger: revealed) { _, isRevealed in isRevealed }
+    }
+
+    private func reroll() {
+        guard revealed else { return }
+        withAnimation(nil) {
+            plan = nil
+            position = 0
+            revealed = false
+            drawAttempt += 1
+        }
     }
 
     @MainActor

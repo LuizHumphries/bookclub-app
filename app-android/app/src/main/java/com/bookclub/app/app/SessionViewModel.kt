@@ -16,6 +16,7 @@ import com.bookclub.app.core.network.ApiResult
 import com.bookclub.app.core.push.PushDestination
 import com.bookclub.app.core.push.PushPayload
 import com.bookclub.app.core.product.ProductRepository
+import com.bookclub.app.core.product.BookNoteDeletion
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.LibraryFilter
 import com.bookclub.app.core.product.Club
@@ -466,7 +467,8 @@ class SessionViewModel(
                             )
                         )
                     }
-                    productHasLoaded = bookResult.isSuccess && recordResult.isSuccess && clubResult.isSuccess
+                    productHasLoaded = productHasLoaded ||
+                        (bookResult.isSuccess && recordResult.isSuccess && clubResult.isSuccess)
                 }
             }
         }
@@ -892,15 +894,34 @@ class SessionViewModel(
     }
 
     fun setBookNotes(userBookId: String, notes: List<String>) {
+        writeBookNotes(userBookId, notes, "savedToast", "bookUpdateFailed")
+    }
+
+    fun deleteBookNote(userBookId: String, deletion: BookNoteDeletion) {
+        if (userBookId in mutableState.value.product.library.mutatingIds) return
+        val currentNotes = mutableState.value.product.library.entries
+            .firstOrNull { it.id == userBookId }?.userBook?.notes
+        val remaining = currentNotes?.let(deletion::remainingNotes)
+        if (remaining == null) {
+            setLibraryError(userBookId, copy.text("bookNoteDeleteFailed", mutableState.value.language))
+            showToast("bookNoteDeleteFailed")
+            return
+        }
+        writeBookNotes(userBookId, remaining, "bookNoteDeleted", "bookNoteDeleteFailed")
+    }
+
+    private fun writeBookNotes(userBookId: String, notes: List<String>, successKey: String, failureKey: String) {
+        if (userBookId in mutableState.value.product.library.mutatingIds) return
         setLibraryMutation(userBookId, true)
         viewModelScope.launch {
             runCatching { productRepository.updateUserBook(id = userBookId, notes = notes) }
                 .onSuccess {
                     applyUserBook(it)
-                    finishLibraryMutation(userBookId, copy.text("savedToast", mutableState.value.language))
+                    finishLibraryMutation(userBookId, copy.text(successKey, mutableState.value.language))
                 }
                 .onFailure {
-                    setLibraryError(userBookId, copy.text("bookUpdateFailed", mutableState.value.language))
+                    setLibraryError(userBookId, copy.text(failureKey, mutableState.value.language))
+                    showToast(failureKey)
                 }
         }
     }

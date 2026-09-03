@@ -35,6 +35,25 @@ struct BookSummary: Identifiable, Hashable, Sendable {
     }
 }
 
+/// Notes have no server IDs. Keep the confirmed array so a refresh cannot make an
+/// index point at another note, including when two notes have identical text.
+struct BookNoteDeletion: Equatable {
+    let index: Int
+    let notes: [String]
+
+    func remainingNotes(in currentNotes: [String]) -> [String]? {
+        guard currentNotes == notes, currentNotes.indices.contains(index) else { return nil }
+        var remaining = currentNotes
+        remaining.remove(at: index)
+        return remaining
+    }
+}
+
+enum BookNoteDeletionError: Error {
+    case notesChanged
+    case unavailable
+}
+
 /// One book on the reader's shelf, with whatever progress it has.
 ///
 /// `record` is nil for a book that was added and never opened. That is a real state, not
@@ -300,7 +319,9 @@ final class LibraryStore {
     /// runs *after* the first render, so a screen keyed on it paints one frame of "you have
     /// nothing yet" before the skeleton ever appears. A store built without a service —
     /// previews, sample data, tests — has nothing to wait for and is never in this state.
-    var isInitialLoad: Bool { service != nil && !hasLoaded && !loadFailed }
+    var isInitialLoad: Bool {
+        service != nil && !hasLoaded && (!loadFailed || isLoading)
+    }
 
     init(
         service: UserBookService? = nil,
@@ -483,7 +504,7 @@ final class LibraryStore {
         // after the generation guard above. An old success/error cannot restore an old
         // phase while a newer request is in flight.
         loadFailed = didFail
-        hasLoaded = !didFail
+        hasLoaded = hasLoaded || !didFail
         return !didFail
     }
 
@@ -862,6 +883,16 @@ final class LibraryStore {
     func setNotes(_ notes: [String], for id: String) async throws -> LibraryBook? {
         guard let service else { return nil }
         return apply(userBook: try await service.updateNotes(userBookId: id, notes: notes))
+    }
+
+    func deleteNote(_ deletion: BookNoteDeletion, for id: String) async throws {
+        guard let current = book(id: id),
+              let remaining = deletion.remainingNotes(in: current.notes) else {
+            throw BookNoteDeletionError.notesChanged
+        }
+        guard try await setNotes(remaining, for: id) != nil else {
+            throw BookNoteDeletionError.unavailable
+        }
     }
 
     func remove(id: String) async throws {

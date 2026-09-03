@@ -135,7 +135,8 @@ Two families, both variable, both bundled from `/assets/fonts`:
   120% as a low-contrast background mark behind the avatar, matching the artwork's atmospheric
   role rather than competing with the reader name.
 - **No all-caps eyebrow labels.** A tiny uppercase tracked-out label above a heading is a
-  marketing-page device; on a native screen use a plain section header at `label-bold`.
+  marketing-page device; use a plain section header at `headline-lg` in `on-surface`. This is
+  the original Club heading scale applied across the app; field labels remain `label-bold`.
 
 ---
 
@@ -175,7 +176,6 @@ Two families, both variable, both bundled from `/assets/fonts`:
 | `cover-inset-sm` | 6 | Placeholder title inset on compact covers. |
 | `divider-height` | 1 | List and settings separator. |
 | `progress-bar-height` | 8 | Reading-progress track. |
-| `skeleton-row-height` | 112 | Shared loading-row geometry. |
 | `home-club-min-height` | 126 | Stable Home Club card body. |
 | `detail-metadata-gap` | 6 | Compact detail metadata stack. |
 | `club-artwork-width` | 180 | Trailing illustration slot on the first-place reading leaderboard row. |
@@ -228,6 +228,12 @@ spacing roles.
 | `book-deck-two-cover-spread` | `64` | Symmetric two-cover separation. |
 | `book-deck-scale` | `.90` base → `.95` four-cover inner pair → `1` odd center | Emphasis rises symmetrically without inventing a single lead in even decks. |
 | `book-deck-side-rotation` | `6°` | Restrained default side-cover fan angle; four covers use `82° / 86° / 94° / 98°`. |
+| `selected-book-body-padding` | `16` vertical / `24` leading | Compact body; its text determines height. |
+| `selected-book-text-trailing-inset` | `124` | Space reserved for the trailing artwork at standard text sizes. |
+| `selected-book-cover-width-fraction` | `.60` | Unframed artwork spans the right 60% of the card. |
+| `selected-book-accessible-cover-height` | `180` | Artwork height below full-width accessibility copy. |
+| `selected-book-leading-fade` | `0 → .12 → 1` opacity at `0 / .25 / .78` | Broad image mask; Android uses the inverse neutral-surface scrim. |
+| `selected-book-bottom-fade` | `1 → 0` opacity from `.72 → 1` | Artwork fades into the neutral card above its footer. |
 | `leaderboard-rank-alpha` | `.18` | Atmospheric rank numeral. |
 | `leaderboard-first-rank-alpha` | `.24` | First-place rank numeral. |
 | `opacity-endpoints` | `0 / 1` | Shared transparent and fully opaque endpoints. |

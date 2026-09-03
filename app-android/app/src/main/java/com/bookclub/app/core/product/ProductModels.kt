@@ -52,6 +52,14 @@ data class UserBook(
     val book: CatalogBook,
 )
 
+/** Notes have no server IDs, so confirmation retains the exact array it was opened for. */
+data class BookNoteDeletion(val index: Int, val notes: List<String>) {
+    fun remainingNotes(currentNotes: List<String>): List<String>? {
+        if (currentNotes != notes || index !in currentNotes.indices) return null
+        return currentNotes.filterIndexed { noteIndex, _ -> noteIndex != index }
+    }
+}
+
 enum class ReadingStatus(val wireValue: String) {
     Reading("reading"),
     Paused("paused"),

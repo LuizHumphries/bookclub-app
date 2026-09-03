@@ -22,6 +22,7 @@ Android. Those use native equivalents recorded in the Android platform mirror.
 
 - `screen-matrix.md` — every current route, full-screen state, sheet, dialog, and menu.
 - `visual-baselines.md` — deterministic fixture devices, variants, recording, and comparison.
+- `loading-states.md` — the loading layout, refresh behavior, and progress-indicator audit for every surface.
 - `fixtures/product/copy-catalog.json` — generated from every `BookclubCopy.localized` call.
 - `fixtures/product/behavior-scenarios.json` — cross-platform state and interaction acceptance
   scenarios, each with iOS evidence.

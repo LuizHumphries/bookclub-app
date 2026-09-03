@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
                         correctCompletion = sessionViewModel::correctCompletion,
                         setBookRating = sessionViewModel::setBookRating,
                         setBookNotes = sessionViewModel::setBookNotes,
+                        deleteBookNote = sessionViewModel::deleteBookNote,
                         removeBook = sessionViewModel::removeBook,
                         deleteReading = sessionViewModel::deleteReading,
                         startNameEdit = sessionViewModel::startNameEdit,

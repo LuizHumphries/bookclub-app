@@ -30,8 +30,8 @@ struct LibraryView: View {
         }
     }
 
-    /// Two columns whose covers take the whole column width. The 1.5 ratio then fixes
-    /// the height, so the two tiles in a row always line up.
+    /// Two columns with inset covers. The 1.5 ratio fixes each cover's height so tiles
+    /// in the same row stay aligned.
     private let columns = [
         GridItem(.flexible(), spacing: BookclubSpace.stackSm, alignment: .top),
         GridItem(.flexible(), spacing: BookclubSpace.stackSm, alignment: .top)
@@ -54,7 +54,7 @@ struct LibraryView: View {
             }
 
             Group {
-                if store.loadFailed {
+                if store.loadFailed && store.books.isEmpty && !store.isInitialLoad {
                     BookclubEmptyState(
                         title: copy.libraryEmptyTitle,
                         message: copy.libraryLoadFailed,
@@ -68,8 +68,8 @@ struct LibraryView: View {
                     }
                     .transition(.opacity)
                 } else if store.books.isEmpty {
-                    if store.isInitialLoad || store.isLoading {
-                        LibraryLoadingState(label: copy.libraryLoading)
+                    if store.isInitialLoad {
+                        LibraryLoadingState(label: copy.libraryLoading, viewMode: viewMode)
                             .transition(.opacity)
                     } else {
                         BookclubEmptyState(
@@ -158,37 +158,67 @@ struct LibraryView: View {
     }
 }
 
-private struct LibraryLoadingState: View {
+struct LibraryLoadingState: View {
     let label: String
+    var viewMode: BookclubViewMode = .grid
     private let columns = [
         GridItem(.flexible(), spacing: BookclubSpace.stackSm, alignment: .top),
         GridItem(.flexible(), spacing: BookclubSpace.stackSm, alignment: .top)
     ]
 
     var body: some View {
-        LazyVGrid(columns: columns, alignment: .leading, spacing: BookclubSpace.stackSm) {
-            ForEach(0..<4, id: \.self) { _ in
-                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                    RoundedRectangle(cornerRadius: BookclubRadius.cover, style: .continuous)
-                        .fill(BookclubColor.surfaceContainerHigh)
-                        .aspectRatio(1 / 1.5, contentMode: .fit)
-
-                    RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
-                        .fill(BookclubColor.surfaceContainerHigh)
-                        .frame(height: BookclubSpace.stackSm)
-
-                    RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
-                        .fill(BookclubColor.surfaceContainerHigh)
-                        .frame(width: BookclubSpace.s6, height: BookclubSpace.s1)
+        VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+            HStack(spacing: BookclubSpace.s1) {
+                ForEach(0..<3, id: \.self) { _ in
+                    Capsule().fill(BookclubColor.surfaceContainerHigh)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: BookclubSpace.controlHeightSm)
                 }
-                .padding(BookclubSpace.stackSm)
-                .background(BookclubColor.surfaceContainerLowest)
-                .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
-                .accessibilityHidden(true)
+            }
+            if viewMode == .grid {
+                LazyVGrid(columns: columns, alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    ForEach(0..<4, id: \.self) { _ in
+                        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                            RoundedRectangle(cornerRadius: BookclubRadius.cover, style: .continuous)
+                                .fill(BookclubColor.surfaceContainerHigh)
+                                .aspectRatio(1 / 1.5, contentMode: .fit)
+                                .padding(.horizontal, BookclubSpace.stackSm)
+                            VStack(alignment: .leading, spacing: BookclubSpace.micro) {
+                                VStack(spacing: 0) {
+                                    BookclubSkeletonLine(.labelBold)
+                                    BookclubSkeletonLine(.labelBold)
+                                }
+                                BookclubSkeletonLine(.labelSm, width: BookclubSpace.s6 * 2)
+                            }
+                            BookclubSkeletonLine(.labelSm, width: BookclubSpace.s6)
+                                .frame(height: BookclubSpace.rowFooterHeight)
+                        }
+                        .padding(BookclubSpace.stackSm)
+                        .background(BookclubColor.surfaceContainerLowest)
+                        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
+                    }
+                }
+            } else {
+                BookclubCard(padding: 0) {
+                    ForEach(0..<4, id: \.self) { index in
+                        HStack(spacing: BookclubSpace.gutter) {
+                            BookclubSkeletonCover()
+                            VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                                BookclubSkeletonLine(.bodyMd)
+                                BookclubSkeletonLine(.labelSm, width: BookclubSpace.s6 * 2)
+                                BookclubSkeletonLine(.labelSm, width: BookclubSpace.s6)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            BookclubSkeletonLine(.labelSm, width: BookclubIcon.sm)
+                        }
+                        .padding(.horizontal, BookclubSpace.cardPaddingLg)
+                        .padding(.vertical, BookclubSpace.stackSm)
+                        if index < 3 { BookclubRowDivider() }
+                    }
+                }
             }
         }
-        .bookclubSkeleton()
-        .accessibilityLabel(label)
+        .bookclubSkeleton(label: label)
     }
 }
 
@@ -388,6 +418,7 @@ private struct LibraryTile: View {
             size: .md,
             fillsWidth: true
         )
+        .padding(.horizontal, BookclubSpace.stackSm)
 
         if let namespace {
             art.bookclubZoomSource(id: entry.id, in: namespace)

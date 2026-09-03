@@ -17,10 +17,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bookclub.app.R
 import kotlin.math.abs
+import kotlin.math.PI
+import kotlin.math.pow
+import kotlin.math.sin
 
 @Immutable
 data class BookclubPalette(
@@ -258,7 +262,6 @@ object BookclubSpace {
     val coverInsetSm = 6.dp
     val dividerHeight = 1.dp
     val progressBarHeight = 8.dp
-    val skeletonRowHeight = 112.dp
     val homeClubMinHeight = 126.dp
     val detailMetadataGap = 6.dp
     val clubArtworkWidth = 180.dp
@@ -310,6 +313,39 @@ object BookclubIconSize {
     val coverPlaceholderSmall = 15.dp
 }
 
+object BookclubReadingProgress {
+    @Composable
+    fun color(fraction: Float): Color = when {
+        fraction < 0.25f -> BookclubThemeValues.colors.secondary
+        fraction < 0.50f -> BookclubThemeValues.accents.amber.ink
+        fraction < 0.75f -> BookclubThemeValues.colors.primary
+        else -> BookclubThemeValues.colors.tertiary
+    }
+}
+
+object BookclubCompletion {
+    val cardWidth = 320.dp
+    const val particleCount = 12
+
+    fun offset(index: Int, progress: Float): DpOffset {
+        val travel = progress.coerceIn(0f, 1f)
+        val spread = (index.toFloat() / (particleCount - 1) - 0.5f) * 2f
+        val rise = BookclubSpace.s6 * (1.5f + ((index * 7) % 11) / 10f)
+        return DpOffset(
+            x = BookclubSpace.s6 * 2.5f * spread * travel,
+            y = rise * -sin(PI * travel).toFloat() + BookclubSpace.s6 * 2f * travel * travel,
+        )
+    }
+
+    fun rotation(index: Int, progress: Float): Float =
+        (index.toFloat() / (particleCount - 1) - 0.5f) * 2f * 180f * progress
+
+    fun opacity(progress: Float): Float {
+        val travel = progress.coerceIn(0f, 1f)
+        return (travel * 10f).coerceAtMost(1f) * (1f - travel).pow(0.65f)
+    }
+}
+
 object BookclubMotion {
     const val fastMillis = 120
     const val baseMillis = 200
@@ -349,6 +385,16 @@ object BookclubSelection {
     const val glyphGrid = 24f
     const val sheetHeightFraction = 0.94f
     const val largeTextScale = 1.5f
+}
+
+object BookclubSelectedBook {
+    val textTrailingInset = 124.dp
+    const val coverWidthFraction = 0.60f
+    val accessibleCoverHeight = 180.dp
+    const val leadingFadeSoftFraction = 0.25f
+    const val leadingFadeSoftAlpha = 0.88f
+    const val leadingFadeClearFraction = 0.78f
+    const val bottomFadeStartFraction = 0.72f
 }
 
 object BookclubBookDeck {
@@ -423,6 +469,8 @@ object BookclubBookDeck {
 }
 
 object BookclubLayout {
+    const val skeletonInkHeightFraction = 0.65f
+    const val coverAspectRatio = 2f / 3f
     const val authHeroFraction = 0.58f
     const val launchHeroFraction = 0.68f
     const val authHeroTopCropFraction = 0.16f
@@ -442,7 +490,6 @@ object BookclubLayout {
     const val accessibilityStackFontScale = 1.5f
     const val leaderboardRankAlpha = 0.18f
     const val leaderboardFirstRankAlpha = 0.24f
-    const val sharedReadingBlendClearFraction = 0.72f
     const val fullAlpha = 1f
     const val transparentAlpha = 0f
 }

@@ -1,5 +1,11 @@
 package com.bookclub.app.ui
 
+import com.bookclub.app.ui.theme.BookclubLayout
+import com.bookclub.app.ui.components.BookclubDivider
+import com.bookclub.app.ui.components.BookclubSearchLoadingRows
+import com.bookclub.app.ui.components.BookclubSkeletonCircle
+import com.bookclub.app.ui.components.BookclubSkeletonCover
+import com.bookclub.app.ui.components.BookclubSkeletonLine
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -125,7 +131,7 @@ fun HomeScreen(
             )
         }
 
-        if (library.isInitialLoad) {
+        if (library.isInitialLoad && library.entries.isEmpty() && library.clubs.isEmpty()) {
             HomeLoadingState(copy.text("homeLoading", language))
         } else {
             HomeStats(library.entries, copy, language)
@@ -187,24 +193,72 @@ internal fun homeGreetingVariant(hour: Int): Int = when (hour) {
 }
 
 @Composable
-private fun HomeLoadingState(label: String) {
+internal fun HomeLoadingState(label: String) {
+    val type = BookclubThemeValues.type
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clearAndSetSemantics { contentDescription = label },
+        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = label },
         verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackLg),
     ) {
-        listOf(
-            BookclubSpace.s6 + BookclubSpace.stackSm,
-            BookclubSpace.s6 * 2 + BookclubSpace.stackMd,
-            BookclubSpace.s6 * 3,
-        ).forEach { height ->
-            Surface(
-                modifier = Modifier.fillMaxWidth().height(height),
-                color = BookclubThemeValues.colors.surfaceContainerHigh,
-                shape = RoundedCornerShape(BookclubRadius.card),
-                content = {},
-            )
+        BookclubCard {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm), verticalAlignment = Alignment.Top) {
+                repeat(4) {
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        BookclubSkeletonLine(type.headlineMedium, width = BookclubSpace.stackMd)
+                        BookclubSkeletonLine(type.labelSmall)
+                    }
+                }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+            BookclubSkeletonLine(type.headlineLarge, width = BookclubSpace.s6 * 3)
+            BookclubCard(contentPadding = BookclubSpace.zero, contentSpacing = BookclubSpace.zero) {
+                Row(
+                    Modifier.padding(BookclubSpace.cardPaddingLg),
+                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    BookclubSkeletonCover(BookclubSpace.coverWidthHero)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
+                        BookclubSkeletonLine(type.headlineSmall)
+                        BookclubSkeletonLine(type.headlineSmall, width = BookclubSpace.s6 * 2)
+                        BookclubSkeletonLine(type.bodyMedium)
+                    }
+                }
+                BookclubDivider()
+                Row(
+                    Modifier.padding(horizontal = BookclubSpace.cardPaddingLg, vertical = BookclubSpace.stackSm),
+                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
+                        BookclubSkeletonLine(type.headlineSmall)
+                        BookclubSkeletonLine(type.labelSmall, width = BookclubSpace.s6 * 2)
+                    }
+                    BookclubSkeletonCircle(BookclubSpace.readingDial)
+                }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+            BookclubSkeletonLine(type.headlineLarge, width = BookclubSpace.s6 * 2)
+            BookclubCard(contentSpacing = BookclubSpace.stackMd) {
+                Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter), verticalAlignment = Alignment.Top) {
+                    BookclubSkeletonCircle(BookclubSpace.s6)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+                        BookclubSkeletonLine(type.headlineSmall)
+                        BookclubSkeletonLine(type.labelSmall, width = BookclubSpace.s6 * 2)
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter), verticalAlignment = Alignment.Top) {
+                    BookclubSkeletonCover(BookclubSpace.coverWidthMd)
+                    Column(Modifier.weight(1f).height(BookclubSpace.homeClubMinHeight), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+                        BookclubSkeletonLine(type.bodyMedium)
+                        BookclubSkeletonLine(type.labelSmall, width = BookclubSpace.s6 * 2)
+                        Spacer(Modifier.weight(1f))
+                        BookclubSkeletonLine(type.labelSmall)
+                        Box(Modifier.fillMaxWidth().height(BookclubSpace.progressBarHeight).background(BookclubThemeValues.colors.surfaceContainerHigh, RoundedCornerShape(BookclubRadius.pill)))
+                    }
+                }
+            }
         }
     }
 }
@@ -637,7 +691,7 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
         }
 
         when {
-            library.libraryLoadFailed -> BookclubEmptyState(
+            library.libraryLoadFailed && library.entries.isEmpty() && !library.isInitialLoad -> BookclubEmptyState(
                 title = copy.text("libraryEmptyTitle", language),
                 body = copy.text("libraryLoadFailed", language),
                 icon = Icons.AutoMirrored.Outlined.LibraryBooks,
@@ -645,8 +699,8 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
                 action = copy.text("libraryRetry", language),
                 onAction = { actions.loadProduct(true) },
             )
-            library.entries.isEmpty() && (library.isInitialLoad || library.isLoading) ->
-                LibraryLoadingState(copy.text("libraryLoading", language))
+            library.entries.isEmpty() && library.isInitialLoad ->
+                LibraryLoadingState(copy.text("libraryLoading", language), library.showsGrid)
             library.entries.isEmpty() -> BookclubEmptyState(
                 title = copy.text("libraryEmptyTitle", language),
                 body = copy.text("libraryEmptyBody", language),
@@ -708,58 +762,57 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
 }
 
 @Composable
-private fun LibraryLoadingState(label: String) {
+internal fun LibraryLoadingState(label: String, showsGrid: Boolean = true) {
+    val type = BookclubThemeValues.type
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clearAndSetSemantics { contentDescription = label },
-        verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = label },
+        verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd),
     ) {
-        repeat(2) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
-                verticalAlignment = Alignment.Top,
-            ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+            repeat(3) {
+                Box(Modifier.weight(1f).height(BookclubSpace.minimumTouchTarget).background(BookclubThemeValues.colors.surfaceContainerHigh, RoundedCornerShape(BookclubRadius.pill)))
+            }
+        }
+        if (showsGrid) {
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
                 repeat(2) {
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .background(
-                                BookclubThemeValues.colors.surfaceContainerLowest,
-                                RoundedCornerShape(BookclubRadius.card),
-                            )
-                            .padding(BookclubSpace.stackSm),
-                        verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
-                    ) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(2f / 3f)
-                                .background(
-                                    BookclubThemeValues.colors.surfaceContainerHigh,
-                                    RoundedCornerShape(BookclubRadius.cover),
-                                )
-                        )
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(BookclubSpace.stackSm)
-                                .background(
-                                    BookclubThemeValues.colors.surfaceContainerHigh,
-                                    RoundedCornerShape(BookclubRadius.small),
-                                )
-                        )
-                        Box(
-                            Modifier
-                                .width(BookclubSpace.s6)
-                                .height(BookclubSpace.s1)
-                                .background(
-                                    BookclubThemeValues.colors.surfaceContainerHigh,
-                                    RoundedCornerShape(BookclubRadius.small),
-                                )
-                        )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm), verticalAlignment = Alignment.Top) {
+                        repeat(2) {
+                            Column(
+                                Modifier.weight(1f).background(BookclubThemeValues.colors.surfaceContainerLowest, RoundedCornerShape(BookclubRadius.card)).padding(BookclubSpace.stackSm),
+                                verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                            ) {
+                                Box(Modifier.fillMaxWidth().padding(horizontal = BookclubSpace.stackSm).aspectRatio(BookclubLayout.coverAspectRatio).background(BookclubThemeValues.colors.surfaceContainerHigh, RoundedCornerShape(BookclubRadius.cover)))
+                                Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
+                                    Column {
+                                        BookclubSkeletonLine(type.labelBold)
+                                        BookclubSkeletonLine(type.labelBold)
+                                    }
+                                    BookclubSkeletonLine(type.labelSmall, width = BookclubSpace.s6 * 2)
+                                }
+                                BookclubSkeletonLine(type.labelSmall, modifier = Modifier.height(BookclubSpace.rowFooterHeight), width = BookclubSpace.s6)
+                            }
+                        }
                     }
+                }
+            }
+        } else {
+            BookclubCard(contentPadding = BookclubSpace.zero, contentSpacing = BookclubSpace.zero) {
+                repeat(4) { index ->
+                    Row(
+                        Modifier.padding(horizontal = BookclubSpace.cardPaddingLg, vertical = BookclubSpace.stackSm),
+                        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BookclubSkeletonCover()
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+                            BookclubSkeletonLine(type.bodyMedium)
+                            BookclubSkeletonLine(type.labelSmall, width = BookclubSpace.s6 * 2)
+                            BookclubSkeletonLine(type.labelSmall, width = BookclubSpace.s6)
+                        }
+                        BookclubSkeletonLine(type.labelSmall, width = BookclubIconSize.small)
+                    }
+                    if (index < 3) BookclubDivider()
                 }
             }
         }
@@ -833,7 +886,7 @@ private fun LibraryTile(
             BookclubCover(
                 entry.book.title,
                 entry.book.normalizedCoverUrl,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = BookclubSpace.stackSm),
                 // iOS lets the grid column stretch the .md cover while keeping the
                 // .md fallback type role. The modifier owns geometry; this token owns
                 // the typeset-cover typography.
@@ -904,7 +957,7 @@ private fun LibraryStatus(
 ) {
     Box(
         modifier = Modifier
-            .height(BookclubSpace.rowFooterHeight)
+            .heightIn(min = BookclubSpace.rowFooterHeight)
             .then(if (compact) Modifier.widthIn(max = BookclubSpace.s6) else Modifier.fillMaxWidth()),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -949,10 +1002,11 @@ fun SearchScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAct
         search.addErrorMessage?.let { BookclubNotice(it, true) }
 
         when {
-            search.errorMessage != null -> BookclubNotice(search.errorMessage, true)
+            search.errorMessage != null && search.results.isEmpty() -> BookclubNotice(search.errorMessage, true)
             search.isSearching && search.results.isEmpty() ->
                 SearchLoadingState(copy.text("searchLoading", language))
             search.results.isNotEmpty() -> {
+                search.errorMessage?.let { BookclubNotice(it, true) }
                 Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
                     search.results.forEach { item ->
                         SearchResultCard(item, state, copy, actions)
@@ -990,60 +1044,8 @@ fun SearchScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAct
 }
 
 @Composable
-private fun SearchLoadingState(label: String) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clearAndSetSemantics { contentDescription = label },
-        verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
-    ) {
-        repeat(3) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(BookclubRadius.card),
-                color = BookclubThemeValues.colors.surfaceContainerLowest,
-            ) {
-                Row(
-                    modifier = Modifier.padding(BookclubSpace.cardPadding),
-                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    Box(
-                        Modifier
-                            .width(BookclubSpace.coverWidthSm)
-                            .aspectRatio(2f / 3f)
-                            .background(
-                                BookclubThemeValues.colors.surfaceContainerHigh,
-                                RoundedCornerShape(BookclubRadius.cover),
-                            )
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
-                    ) {
-                        Box(
-                            Modifier
-                                .width(BookclubSpace.s6 * 2)
-                                .height(BookclubSpace.stackSm)
-                                .background(
-                                    BookclubThemeValues.colors.surfaceContainerHigh,
-                                    RoundedCornerShape(BookclubRadius.small),
-                                )
-                        )
-                        Box(
-                            Modifier
-                                .width(BookclubSpace.s6 * 3)
-                                .height(BookclubSpace.s1)
-                                .background(
-                                    BookclubThemeValues.colors.surfaceContainerHigh,
-                                    RoundedCornerShape(BookclubRadius.small),
-                                )
-                        )
-                    }
-                }
-            }
-        }
-    }
+internal fun SearchLoadingState(label: String) {
+    BookclubSearchLoadingRows(label)
 }
 
 @Composable

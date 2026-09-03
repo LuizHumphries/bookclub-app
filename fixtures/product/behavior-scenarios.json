@@ -111,7 +111,7 @@
       "area": "library",
       "given": ["no first load has resolved"],
       "action": "render Home, Library, or Clubs",
-      "expect": ["show a content-shaped skeleton", "do not show zero statistics or an empty-state message for one frame", "honor Reduce Motion by keeping shimmer static"],
+      "expect": ["show the screen-specific skeleton with matching typography, cover dimensions, card padding, metadata, and control slots", "honor the selected Library grid/list layout", "do not show zero statistics, unrated verdicts, or an empty-state message before the first response", "honor Reduce Motion by keeping shimmer static"],
       "iosEvidence": ["LibraryStore.isInitialLoad", "HomeLoadingState", "LibraryLoadingState", "ClubsLoadingState"]
     },
     {
@@ -156,10 +156,66 @@
       "iosEvidence": ["BookPageSheet", "LibraryStore.setPage"]
     },
     {
+      "id": "library.grid-cover-inset",
+      "area": "library",
+      "given": ["Library uses its two-column grid"],
+      "action": "render loaded books or their skeletons",
+      "expect": ["inset covers horizontally by 12pt within each tile", "reduce cover width and height proportionally by about 15% at standard phone width", "retain the existing list cover geometry"],
+      "iosEvidence": ["LibraryTile", "LibraryLoadingState", "ParityGoldenTests"]
+    },
+    {
+      "id": "clubs.viewer-selection-copy",
+      "area": "clubs",
+      "given": ["a Club has no current reading for the viewer"],
+      "action": "render the Club in Home or the Clubs list",
+      "expect": ["state that the viewer has not chosen their book", "do not imply the Club collection has no selected book", "allow the message to wrap", "omit the Clubs-list trailing chevron while preserving the whole-card detail action"],
+      "iosEvidence": ["ClubRow", "HomeView", "BookclubCopy.clubNoBookYet", "ParityGoldenTests"]
+    },
+    {
+      "id": "reading.progress-milestone-colors",
+      "area": "personal-reading",
+      "given": ["page progress spans zero through completion"],
+      "action": "render a reading ring or bar",
+      "expect": ["use existing sunset below 25%, amber from 25%, cobalt from 50%, and mint from 75%", "keep the page or percentage readable independently of color", "retain mint progress-card and ring-track roles"],
+      "iosEvidence": ["BookclubReadingProgress", "BookclubReadingDial", "BookclubProgressBar", "ParityGoldenTests"]
+    },
+    {
+      "id": "reading.completion-feedback",
+      "area": "personal-reading",
+      "given": ["saving the final page completes the reading"],
+      "action": "show and dismiss completion",
+      "expect": ["say Reading complete / Leitura concluída and invite a rating or note", "animate one short capsule burst outward and down, fading every particle to zero opacity", "show the same completed result without burst or scale under Reduce Motion", "use full-width medium solid Reread book and outlined Undo completion buttons with 12pt between them", "confirm Undo completion before resetting to page zero"],
+      "iosEvidence": ["BookclubFinishCelebration", "BookclubCompletionBurst", "UserBookView.finishedPanel", "BookclubTests.testCompletedBookActionsUseDistinctCopyInBothLanguages", "ParityGoldenTests"]
+    },
+    {
+      "id": "reading.note-deletion-confirmation",
+      "area": "personal-reading",
+      "given": ["the book has one or more private notes, possibly with duplicate text"],
+      "action": "tap a note's delete action",
+      "expect": ["show one native destructive confirmation naming permanent deletion", "send nothing on cancel", "on confirmation remove only the selected occurrence after a successful notes PATCH", "announce Note deleted exactly once through the shared toast"],
+      "iosEvidence": ["UserBookView.notesSection", "BookNoteDeletion", "LibraryStore.deleteNote", "BookclubTests.testNoteDeletionRemovesOnlyTheConfirmedOccurrence", "BookclubTests.testNoteDeletionToastAnnouncesFailureAndResetsItsErrorToneAfterSuccess"]
+    },
+    {
+      "id": "reading.note-deletion-failure",
+      "area": "personal-reading",
+      "given": ["a note deletion is confirmed", "the request fails or the notes changed while confirmation was open"],
+      "action": "finish the deletion attempt",
+      "expect": ["preserve existing notes", "reject a changed confirmation snapshot before sending a replacement", "show an explicit failure toast and recoverable inline error", "allow a new attempt without losing the note composer draft"],
+      "iosEvidence": ["BookclubTests.testNoteDeletionRejectsStaleConfirmationBeforeRequesting", "BookclubTests.testNoteDeletionKeepsNotesOnFailureAndAppliesConfirmedSuccess", "UserBookView"]
+    },
+    {
+      "id": "forms.consistent-label-and-field-spacing",
+      "area": "forms",
+      "given": ["a reader opens authentication, account editing, or Club create/settings"],
+      "action": "render form fields and rule controls",
+      "expect": ["use existing label-bold and on-surface-variant roles", "use 8pt label-to-control gaps and 24pt between field groups", "give Club image, name, description, rules, policy, and duration labels the same hierarchy", "reserve no blank error row", "show and wrap actual field errors when present"],
+      "iosEvidence": ["BookclubField", "CreateClubView", "ClubSettingsView", "ClubDurationField", "SignInView", "CreateAccountView", "EditNameSheet", "ParityGoldenTests"]
+    },
+    {
       "id": "reading.history-preserved-on-reread",
       "area": "personal-reading",
       "given": ["a completed reading record exists"],
-      "action": "choose Read again",
+      "action": "choose Reread book",
       "expect": ["create a new active reading pass", "retain the completed pass in chronological history", "derive duration/pages per pass"],
       "iosEvidence": ["UserBookView", "BookclubTests.testReadAgainCreatesNewPassAndKeepsCompletedRecord", "BookclubTests.testReadingHistoryKeepsEarlierPassesAndCalculatesDuration"]
     },
@@ -264,15 +320,23 @@
       "area": "club-detail",
       "given": ["the Club is in Free Choice mode", "the Club book collection has zero, one, or multiple books"],
       "action": "render and interact with the Books section",
-      "expect": ["preserve the existing Free Choice cards, rows, and fan geometry", "show a composed add-needed empty card for zero books", "show the existing full book row directly for one book", "show one full-width deck button for two or more books", "give every Club book its own visible fan slot so the deck progresses from 3 to 4 to 5 and beyond", "keep book order from left to right", "fan four-book decks continuously at 82/86/94/98 degrees", "raise the second and third covers equally to 95% above 90% outer covers without a single lead", "raise odd decks symmetrically toward the center, including 90/95/100/95/90 for five books", "anchor every cover to the bottom", "blend the lower covers through blur into the card surface", "open the unchanged book rows in a native bottom drawer without a request", "also open that drawer from the Books-header and top Club overflow menus for any collection size", "show the collection empty state when that drawer has no books", "keep every row action and vault route available in the drawer", "report count and the drawer action to assistive technology", "delegate presentation motion to the platform reduced-motion setting"],
+      "expect": ["preserve the existing Free Choice cards, rows, and fan geometry", "show a composed add-needed empty card for zero books", "show the existing full book row directly for one book", "show one full-width deck button for two or more books", "give every Club book its own visible fan slot so the deck progresses from 3 to 4 to 5 and beyond", "keep book order from left to right", "fan four-book decks continuously at 82/86/94/98 degrees", "raise the second and third covers equally to 95% above 90% outer covers without a single lead", "raise odd decks symmetrically toward the center, including 90/95/100/95/90 for five books", "anchor every cover to the bottom", "blend the lower covers through blur into the card surface", "open the unchanged book rows in a native bottom drawer without a request", "use the top Club overflow for collection access only when no inline collection action exists; omit collection-only Books ellipses", "show the collection empty state when that drawer has no books", "keep every row action and vault route available in the drawer", "report count and the drawer action to assistive technology", "delegate presentation motion to the platform reduced-motion setting"],
       "iosEvidence": ["ClubBookCollectionPresentation", "ClubBooks", "BookclubTests.testClubBookCollectionCompactsOnlyMultiBookShelvesIntoADeck"]
+    },
+    {
+      "id": "loading.content-geometry-and-refresh",
+      "area": "loading",
+      "given": ["Home, Library, Clubs, search, Club picker/detail/vault/invitations, personal book, or Shared Reading is awaiting its first projection"],
+      "action": "render initial loading, then refresh or retry after data arrives",
+      "expect": ["reserve each screen's actual content hierarchy and control geometry", "scale text placeholders with Dynamic Type or Android font scale", "expose one localized loading description without fake interactive controls", "keep valid data visible during refresh and scoped mutations", "end initial placeholders in success, empty, or recoverable error states", "use progress indicators for session restoration, auth confirmation, pagination, and individual writes"],
+      "iosEvidence": ["HomeLoadingState", "LibraryLoadingState", "BookclubSearchLoadingRows", "ClubDetailLoadingState", "SharedReadingBooksLoadingCard", "ClubVaultLoadingState", "ClubInvitationsLoadingState", "PersonalBookLoadingState", "SharedReadingLoadingState", "ParityGoldenTests.testIOSLoadingGoldensMatchCurrentViews"]
     },
     {
       "id": "club.detail.shared-reading-selected-book",
       "area": "club-detail",
       "given": ["the Club is in Shared Reading mode", "an active or scheduled round selects a ClubBook"],
       "action": "render the Books section",
-      "expect": ["show no separate Shared Reading section", "show one Active book or Up next card with fast facts on the left and the blended cover on the right", "open detailed round participation from the card body", "open all unchanged Club book rows in a native bottom drawer from the full-width footer", "adapt the card for accessibility text sizes", "keep an open advisory poll visible below the selected book"],
+      "expect": ["show no separate Shared Reading section", "show one compact neutral card with a 28/34 book title, 16pt vertical padding, natural content height, and unframed cover artwork spanning the right 60 percent with broad leading and lower fades; omit the active-reading label and keep scheduled status", "open detailed round participation from the card body", "open all unchanged Club book rows in a native bottom drawer from the full-width footer without a chevron", "retain drawer access when the selected book or collection is temporarily missing", "use full-width text followed by artwork and a wrapping footer for accessibility text sizes", "keep an open advisory poll visible below the selected book"],
       "iosEvidence": ["SharedReadingClubBooksPresentation", "SharedReadingSelectedBookCard", "BookclubTests.testSharedReadingClubBooksPrioritizesAnActiveSelectionOverAPoll"]
     },
     {
@@ -304,8 +368,8 @@
       "area": "club-detail",
       "given": ["a readable Club is open in either reading mode"],
       "action": "inspect Books, Leaderboard, and Members headings or open the collection",
-      "expect": ["use the larger Fraunces heading scale for all three sections", "place an ellipsis opposite Books with View all club books", "include View all club books in the top Club overflow menu even without manager capabilities", "route both actions to the same native all-books drawer", "preserve book order, row actions, and empty-state handling"],
-      "iosEvidence": ["ClubSectionHeader", "ClubDetailView", "SharedReadingClubBooks", "ClubBooks"]
+      "expect": ["retain the original 28/34 Fraunces Club section-heading style and apply it to sections across Home, personal books, vault, and Account", "preserve accessibility heading semantics", "show no collection-only Books ellipsis", "use the selected-book footer or Free Choice deck as the sole collection entry when present", "include View all club books in the top Club overflow only when an inline collection action is absent, including read-only and zero/single collections", "preserve poll override and cancel actions in the poll menu", "preserve book order, row actions, and empty-state handling"],
+      "iosEvidence": ["BookclubSectionHeader", "ClubDetailView.hasInlineClubBookCollection", "SharedReadingClubBooks", "ClubBooks"]
     },
     {
       "id": "club.detail.server-action-gating",
@@ -336,7 +400,7 @@
       "area": "club-shared-reading",
       "given": ["the Club is in Shared Reading mode", "the viewer is an active Owner or Admin", "zero, one, or many unused available ClubBooks may exist"],
       "action": "open the dedicated random-selection sheet",
-      "expect": ["exclude every ClubBook already retained by a round", "show explicit no-candidate guidance for zero", "reveal the sole candidate without carousel travel or auto-confirmation for one", "freeze the candidate pool and select one local winner before moving", "after a short entrance, move covers slowly then quickly then slowly for 4.8 seconds and stop on the winner", "celebrate with a cover emphasis, small sparks, and the selected-book announcement", "skip travel and sparks when reduced motion is enabled", "continue to the separate duration step only after Use this book", "keep the same winner when navigating back from duration", "make no request until explicit round confirmation", "create the selected round through createSharedReadingRound with start time and duration"],
+      "expect": ["exclude every ClubBook already retained by a round", "show explicit no-candidate guidance for zero", "reveal the sole candidate without carousel travel or auto-confirmation for one", "freeze the candidate pool and select one local winner before moving", "after a short entrance, move covers slowly then quickly then slowly for 4.8 seconds and stop on the winner", "celebrate with a cover emphasis, small sparks, and the selected-book announcement", "skip travel and sparks when reduced motion is enabled", "show a secondary Draw again action directly below Use this book", "rerun the full local carousel and celebration over the same pool, including when the same book wins again", "hide both result actions while the draw runs", "continue to the separate duration step only after Use this book", "keep the same winner when navigating back from duration", "make no request until explicit round confirmation", "create the selected round through createSharedReadingRound with start time and duration"],
       "iosEvidence": ["SharedReadingView.eligibleBooks", "SharedReadingSetupSheet", "SharedReadingRandomDraw", "SharedReadingDrawPlan", "BookclubTests.testSharedReadingDrawLandsOnEveryPossibleWinner"]
     },
     {

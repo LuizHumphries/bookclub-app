@@ -1,5 +1,15 @@
 package com.bookclub.app.ui
 
+import com.bookclub.app.ui.theme.BookclubRadius
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import com.bookclub.app.ui.components.BookclubSectionTitle
+import com.bookclub.app.ui.components.BookclubSkeletonCircle
+import com.bookclub.app.ui.components.BookclubSkeletonCover
+import com.bookclub.app.ui.components.BookclubSkeletonLine
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.Context
@@ -73,6 +83,7 @@ fun SharedReadingScreen(
     }
     val canManage = snapshot?.club?.let { it.isOpen && it.canManage } == true
     val isLoading = clubId in clubs.sharedReadingLoadingClubIds
+    val isInitialLoading = clubId !in clubs.sharedReadingRounds && clubs.sharedReadingErrors[clubId] == null
     val isMutating = clubs.isMutating
 
     var showingSetup by remember(clubId) { mutableStateOf(false) }
@@ -91,7 +102,7 @@ fun SharedReadingScreen(
     }
 
     BookclubPage(
-        isRefreshing = isLoading,
+        isRefreshing = isLoading && !isInitialLoading,
         onRefresh = { actions.loadSharedReadingRounds(clubId) },
         topPadding = BookclubSpace.zero,
         bottomPadding = BookclubSpace.s1,
@@ -110,71 +121,65 @@ fun SharedReadingScreen(
                 )
             }
 
-            if (isLoading && rounds.isEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                    CircularProgressIndicator()
-                    Text(copy.text("sharedReadingLoading", language))
+            if (isInitialLoading) {
+                SharedReadingLoadingState(copy.text("sharedReadingLoading", language), canManage)
+            } else {
+                clubs.sharedReadingErrors[clubId]?.let { error ->
+                    BookclubNotice(error, true)
                 }
-            }
 
-            clubs.sharedReadingErrors[clubId]?.let { error ->
-                BookclubNotice(error, true)
-            }
-
-            if (currentRound != null) {
-                SharedRoundCard(
-                    round = currentRound,
-                    books = snapshot?.books.orEmpty(),
-                    library = state.product.library.entries,
-                    viewerMembershipId = snapshot?.club?.viewerMembership?.id,
-                    canManage = canManage,
-                    isMutating = isMutating,
-                    copy = copy,
-                    language = language,
-                    actions = actions,
-                    clubId = clubId,
-                    onEdit = { editingRound = it },
-                )
-            } else if (!isLoading && clubs.sharedReadingErrors[clubId] == null) {
-                BookclubCard {
-                    Text(
-                        copy.text("sharedReadingNoRound", language),
-                        color = BookclubThemeValues.colors.onSurfaceVariant,
-                    )
-                }
-            }
-
-            if (canManage && currentRound == null) {
-                if (eligibleBooks.isEmpty()) {
-                    BookclubNotice(copy.text("sharedReadingNoEligibleBooks", language), false)
-                } else {
-                    Button(
-                        onClick = { showingSetup = true },
-                        enabled = !isMutating,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(copy.text("sharedReadingChoose", language))
-                    }
-                }
-            }
-
-            if (finalizedRounds.isNotEmpty()) {
-                Text(
-                    copy.text("sharedReadingHistory", language),
-                    style = BookclubThemeValues.type.headlineSmall,
-                )
-                finalizedRounds.forEach { round ->
-                    SharedReadingHistoryRow(
-                        round = round,
+                if (currentRound != null) {
+                    SharedRoundCard(
+                        round = currentRound,
                         books = snapshot?.books.orEmpty(),
-                        canReopen = canManage && currentRound == null,
+                        library = state.product.library.entries,
+                        viewerMembershipId = snapshot?.club?.viewerMembership?.id,
+                        canManage = canManage,
                         isMutating = isMutating,
                         copy = copy,
                         language = language,
-                        onReopen = {
-                            actions.sharedReadingRoundAction(clubId, round.id, "reopen", null)
-                        },
+                        actions = actions,
+                        clubId = clubId,
+                        onEdit = { editingRound = it },
                     )
+                } else if (clubs.sharedReadingErrors[clubId] == null) {
+                    BookclubCard {
+                        Text(
+                            copy.text("sharedReadingNoRound", language),
+                            color = BookclubThemeValues.colors.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                if (canManage && currentRound == null) {
+                    if (eligibleBooks.isEmpty()) {
+                        BookclubNotice(copy.text("sharedReadingNoEligibleBooks", language), false)
+                    } else {
+                        Button(
+                            onClick = { showingSetup = true },
+                            enabled = !isMutating,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(copy.text("sharedReadingChoose", language))
+                        }
+                    }
+                }
+
+                if (finalizedRounds.isNotEmpty()) {
+                    BookclubSectionTitle(copy.text("sharedReadingHistory", language))
+                    finalizedRounds.forEach { round ->
+                        SharedReadingHistoryRow(
+                            round = round,
+                            books = snapshot?.books.orEmpty(),
+                            canReopen = canManage && currentRound == null,
+                            isMutating = isMutating,
+                            copy = copy,
+                            language = language,
+                            onReopen = {
+                                actions.sharedReadingRoundAction(clubId, round.id, "reopen", null)
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -535,9 +540,10 @@ internal fun SharedReadingDurationControl(
         return
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+    Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
         Text(
-            copy.text("sharedReadingRoundDuration", language),
+            copy.text("sharedReadingDurationLabel", language),
+            style = BookclubThemeValues.type.labelBold,
             color = BookclubThemeValues.colors.onSurfaceVariant,
         )
 
@@ -566,7 +572,7 @@ internal fun SharedReadingDurationControl(
                     language,
                     parameters = mapOf("days" to duration.toString()),
                 ),
-                style = BookclubThemeValues.type.labelBold,
+                style = BookclubThemeValues.type.bodyMedium,
             )
             val next = (duration + 1).coerceAtMost(365)
             OutlinedButton(
@@ -664,4 +670,28 @@ internal fun showDateTimePicker(
     )
     dateDialog.datePicker.minDate = System.currentTimeMillis()
     dateDialog.show()
+}
+
+@Composable
+internal fun SharedReadingLoadingState(label: String, canManage: Boolean = false) {
+    val type = BookclubThemeValues.type
+    BookclubCard(
+        modifier = Modifier.clearAndSetSemantics { contentDescription = label },
+        contentPadding = BookclubSpace.cardPadding,
+        contentSpacing = BookclubSpace.stackMd,
+    ) {
+        BookclubSkeletonLine(type.labelBold, width = BookclubSpace.s6 * 3)
+        Column {
+            BookclubSkeletonLine(type.headlineLarge)
+            BookclubSkeletonLine(type.headlineLarge)
+        }
+        BookclubSkeletonLine(type.labelSmall, width = BookclubSpace.s6 * 4)
+        if (canManage) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                repeat(2) {
+                    Box(Modifier.weight(1f).height(BookclubSpace.controlHeightSm).background(BookclubThemeValues.colors.surfaceContainerHigh, RoundedCornerShape(BookclubRadius.pill)))
+                }
+            }
+        }
+    }
 }
