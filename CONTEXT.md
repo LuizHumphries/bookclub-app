@@ -46,10 +46,14 @@ Use these sources in descending order when they disagree:
 5. This document explains client consequences and bootstrap sequencing.
 
 For client product behavior, the current views under `app-ios/Bookclub/` are authoritative.
-`docs/product/`, `fixtures/product/`, `design-system/`, and Android mirror that implementation.
-When one of those artifacts differs from current iOS behavior, bring the artifact into parity;
-do not change iOS merely to satisfy stale documentation. OpenAPI remains authoritative for what
-the clients may send and receive.
+`docs/product/`, `fixtures/product/`, and Android mirror that implementation. For cross-platform
+visual values and component contracts, the approved
+[`design-system/design-tokens.json`](design-system/design-tokens.json) is the single source of
+truth; `BookclubTheme.swift` and Android `Theme.kt` are runtime mirrors, while the surrounding
+design-system docs explain the contract. When a behavior artifact differs from current iOS,
+bring the artifact into parity; do not change iOS merely to satisfy stale documentation. A
+deliberate visual-token change updates the JSON and both platform mirrors together. OpenAPI remains
+authoritative for what the clients may send and receive.
 
 The backend repository is
 [`LuizHumphries/bookclub-api`](https://github.com/LuizHumphries/bookclub-api).

@@ -25,6 +25,28 @@ let readerIcon = assets.appendingPathComponent("brand/app-icon-reader.png")
 let roomIcon = assets.appendingPathComponent("brand/app-icon-room.png")
 let readingRoom = assets.appendingPathComponent("illustration/reading-room.png")
 let clubReadingBook = assets.appendingPathComponent("illustration/club-reading-book.png")
+let pageBackdrops: [(source: String, iosName: String, androidName: String)] = [
+    (
+        "illustration/page-backdrop-literary-light.png",
+        "PageBackdropLiteraryLight",
+        "page_backdrop_literary_light"
+    ),
+    (
+        "illustration/page-backdrop-achievements-light.png",
+        "PageBackdropAchievementsLight",
+        "page_backdrop_achievements_light"
+    ),
+    (
+        "illustration/page-backdrop-literary-dark.png",
+        "PageBackdropLiteraryDark",
+        "page_backdrop_literary_dark"
+    ),
+    (
+        "illustration/page-backdrop-achievements-dark.png",
+        "PageBackdropAchievementsDark",
+        "page_backdrop_achievements_dark"
+    )
+]
 /// The four reading scenes, in the order the app names them. Each is a hexagonal room on
 /// a black ground, so they ship as opaque squares and the app frames them as panels
 /// rather than trying to knock the ground out.
@@ -147,6 +169,38 @@ func iosImageSet(_ name: String, _ image: NSImage, base: CGSize) {
     )
 }
 
+/// Preserve an already phone-sized composition byte for byte. Page backdrops include their
+/// terminal surface and approved low-opacity linework, so resampling them into synthetic density
+/// variants only increases the bundle without adding source detail.
+func iosOriginalImageSet(_ name: String, source: URL, scale: String = "2x") {
+    let directory = iosCatalog.appendingPathComponent("\(name).imageset")
+    try? FileManager.default.removeItem(at: directory)
+    let file = "\(name).png"
+    guard let data = try? Data(contentsOf: source) else {
+        fatalError("missing master: \(source.path)")
+    }
+    write(data, to: directory.appendingPathComponent(file))
+    writeJSON(
+        """
+        {
+          "images" : [
+            {
+              "filename" : "\(file)",
+              "idiom" : "universal",
+              "scale" : "\(scale)"
+            }
+          ],
+          "info" : {
+            "author" : "assets/scripts/build-app-assets.swift",
+            "version" : 1
+          }
+        }
+
+        """,
+        to: directory.appendingPathComponent("Contents.json")
+    )
+}
+
 /// A single-size iOS app icon. Opaque by contract — the App Store rejects alpha.
 func iosAppIcon(_ name: String, _ image: NSImage) {
     let directory = iosCatalog.appendingPathComponent("\(name).appiconset")
@@ -183,6 +237,10 @@ func iosAppIcon(_ name: String, _ image: NSImage) {
 // under two names.
 
 let fontFiles = ["Fraunces-Variable.ttf", "PlusJakartaSans-Variable.ttf"]
+let androidFontNames = [
+    "Fraunces-Variable.ttf": "fraunces_variable.ttf",
+    "PlusJakartaSans-Variable.ttf": "plus_jakarta_sans_variable.ttf"
+]
 
 func copyFonts() {
     for name in fontFiles {
@@ -192,37 +250,31 @@ func copyFonts() {
         }
         write(data, to: iosFonts.appendingPathComponent(name))
 
-        if FileManager.default.fileExists(atPath: androidRes.deletingLastPathComponent().path) {
-            let androidName = name
-                .replacingOccurrences(of: "-Variable", with: "")
-                .replacingOccurrences(of: ".ttf", with: "")
-            var snake = ""
-            for character in androidName {
-                if character.isUppercase, !snake.isEmpty { snake.append("_") }
-                snake.append(Character(character.lowercased()))
-            }
-            write(data, to: androidFonts.appendingPathComponent("\(snake).ttf"))
+        if FileManager.default.fileExists(atPath: androidRes.deletingLastPathComponent().path),
+           let androidName = androidFontNames[name] {
+            write(data, to: androidFonts.appendingPathComponent(androidName))
         }
     }
 }
 
 // MARK: - Android
 
-/// Android has no `@2x` convention: density lives in the directory name.
-let androidDensities: [(String, CGFloat)] = [
-    ("mdpi", 1), ("hdpi", 1.5), ("xhdpi", 2), ("xxhdpi", 3), ("xxxhdpi", 4)
-]
-
-func androidDrawable(_ name: String, _ image: NSImage, base: CGSize) {
-    for (density, factor) in androidDensities {
-        let size = CGSize(width: base.width * factor, height: base.height * factor)
-        write(
-            render(image, size: size),
-            to: androidRes
-                .appendingPathComponent("drawable-\(density)")
-                .appendingPathComponent("\(name).png")
-        )
+/// Preserve source pixels in the Android resource directory selected by the caller.
+func androidOriginalDrawable(_ name: String, source: URL, directory: String = "drawable-nodpi") {
+    guard let data = try? Data(contentsOf: source) else {
+        fatalError("missing master: \(source.path)")
     }
+    write(
+        data,
+        to: androidRes.appendingPathComponent(directory).appendingPathComponent("\(name).png")
+    )
+}
+
+func androidRenderedDrawable(_ name: String, _ image: NSImage, pixels: CGSize) {
+    write(
+        render(image, size: pixels),
+        to: androidRes.appendingPathComponent("drawable").appendingPathComponent("\(name).png")
+    )
 }
 
 // MARK: - Run
@@ -264,21 +316,32 @@ iosImageSet(
     base: CGSize(width: 360, height: 360 * clubBook.size.height / clubBook.size.width)
 )
 
-if FileManager.default.fileExists(atPath: androidRes.deletingLastPathComponent().path) {
-    androidDrawable("brand_mark", reader, base: CGSize(width: 128, height: 128))
-    androidDrawable("room_mark", room, base: CGSize(width: 128, height: 128))
-    androidDrawable(
-        "reading_room",
-        illustration,
-        base: CGSize(width: 440, height: 440 * illustration.size.height / illustration.size.width)
+// Page backdrops are approved shared masters. Keep the generated names stable so a
+// PageBackdrop mode can select a light/dark variant without embedding a path in either app.
+// The masters own the approved fade and perceived opacity; the runtime owns top alignment,
+// viewport clipping, noninteraction, and accessibility hiding.
+for backdrop in pageBackdrops {
+    iosOriginalImageSet(
+        backdrop.iosName,
+        source: assets.appendingPathComponent(backdrop.source)
     )
-    androidDrawable(
+}
+
+if FileManager.default.fileExists(atPath: androidRes.deletingLastPathComponent().path) {
+    // Android currently keeps these source-resolution images in the ordinary drawable bucket;
+    // the app sizes them explicitly in Compose.
+    androidOriginalDrawable("app_icon", source: readerIcon, directory: "drawable")
+    androidOriginalDrawable("reading_room", source: readingRoom, directory: "drawable")
+    androidRenderedDrawable(
         "club_reading_book",
         clubBook,
-        base: CGSize(width: 360, height: 360 * clubBook.size.height / clubBook.size.width)
+        pixels: CGSize(width: 1080, height: 1080 * clubBook.size.height / clubBook.size.width)
     )
-    for (index, scene) in readingScenes.enumerated() {
-        androidDrawable("reading_\(index + 1)", load(scene), base: CGSize(width: 180, height: 180))
+    for backdrop in pageBackdrops {
+        androidOriginalDrawable(
+            backdrop.androidName,
+            source: assets.appendingPathComponent(backdrop.source)
+        )
     }
 } else {
     print("skipped Android: \(androidRes.path) has no project yet\n")

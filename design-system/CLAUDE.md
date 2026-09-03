@@ -1,8 +1,9 @@
 # Bookclub design system — the non-negotiables
 
 Short on purpose. Read it every time. These rules describe the current iOS product; the SwiftUI
-views settle any ambiguity. Detail lives in `foundations.md`, `components.md`, and the shared
-screen matrix.
+views settle any ambiguity about behavior. Visual values are owned by the approved
+[`design-tokens.json`](design-tokens.json); detail lives in `foundations.md`, `components.md`, and
+the shared screen matrix.
 
 ## What this system is for
 
@@ -21,9 +22,10 @@ part of this system.
    picked from the content itself so it never changes between launches, and **never** to mean
    something — a colour that carries meaning is a role, not an accent. This is a reading app for
    teenagers: an all-cobalt screen is not restraint, it is a bank.
-3. **Centralize new values.** iOS keeps reusable colour, radius, spacing, shadow, duration and type
-   values in `BookclubTheme.swift`; Android keeps its mirror in `Theme.kt`. Existing iOS view
-   geometry is authoritative until intentionally refactored.
+3. **Centralize values.** `design-tokens.json` is the cross-platform visual-token source of truth.
+   iOS realizes it in `BookclubTheme.swift`; Android mirrors it in `Theme.kt`. Existing iOS view
+   geometry and behavior remain authoritative until intentionally refactored, and a deliberate
+   visual change updates the token contract plus both platform mirrors in the same change.
 4. **The gradient is not decoration.** `gradient-hype` (45°, cobalt → sunset) belongs to the Hype
    action and nothing else. Primary buttons are **solid cobalt**. A gradient button is the single
    fastest way to make this app look generated.
@@ -53,5 +55,7 @@ that iOS source in CI.
 ## When something is missing
 
 **Ask. Do not invent.** No icon set, no cover art and no photography were ever supplied — see
-`PROVENANCE.md` for the full list of gaps and what each platform substitutes today. Inventing an
-asset hides the gap; naming it gets it filled.
+`PROVENANCE.md` for the full list of gaps and what each platform substitutes today. The approved
+backdrop masters are the only shared generated background assets and are emitted through the
+named platform mirrors described in `assets/README.md`; they remain optional decorative layers.
+Inventing an asset or a token hides the gap; naming it gets it filled.

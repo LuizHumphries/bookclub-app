@@ -1,11 +1,12 @@
 # Components
 
-Twenty-four shared contracts currently exist in iOS. This catalog mirrors their rendered behavior
-for Android; the SwiftUI component and the view that uses it settle any ambiguity.
+This catalog documents the shared component layer in
+[`design-tokens.json`](design-tokens.json). It mirrors rendered behavior for Android; the current
+iOS component and the view that uses it settle product-behavior ambiguity.
 
-Each entry is a porting contract. Geometry, states and token usage are binding for parity, while
-platform-native presentation may differ where this file records it. Values live in
-`foundations.md`, which itself mirrors the iOS theme.
+Each entry is a porting contract. Geometry, states, and token usage are binding for parity, while
+platform-native presentation may differ where this file records it. Values and aliases live in
+`design-tokens.json`; explanations live in `foundations.md`.
 
 ---
 
@@ -70,6 +71,26 @@ only for an active owner whose server projection includes `reopen_club`; every o
 the lock state without a lifecycle action. Reopen presents a native confirmation surface before
 the request. Because this card can contain that second action, its identity and content regions
 own the detail tap instead of making the enclosing card one nested interactive target.
+
+## Page and PageBackdrop
+
+`Page` is the scroll/inset scaffold. It does not choose a single gap for every direct child:
+independent page sections use `page-section` (40pt/dp), while forms and modal field groups use
+`field-group` (24pt/dp). A section heading sits `section-content` (12pt/dp) above its card/list,
+and a field label sits `label-control` (8pt/dp) above its control. The mobile horizontal inset is
+20pt/dp; the bottom content inset is 112pt/dp so content clears persistent navigation and floating
+actions.
+
+`PageBackdrop` is an optional, noninteractive top layer with exactly three modes: `none`,
+`literary`, and `achievements`. It uses the named light/dark masters from
+`assets/illustration/page-backdrop-*.png` (emitted as stable native asset names by
+`assets/scripts/build-app-assets.swift`). Art is aspect-filled and clipped, occupies at most the
+upper 30% of the viewport, and is fully faded by 40%; perceived line/glow opacity is capped at 8%
+against the semantic page surface. Only one backdrop appears per viewport, it never changes an
+opaque card surface, and it is hidden from VoiceOver/TalkBack. iOS uses solid navigation/control
+chrome under Increase Contrast/Reduce Transparency; Android uses a normal image layer rather than
+emulated glass. Suggested modes are literary on Home/Account/Club detail, achievements on future
+Badges, and none on forms/Library/Search/long lists until reviewed.
 
 ### Reading progress card
 
@@ -174,17 +195,34 @@ No gradient ring. The ring meant "live story" and there are no stories.
 
 ---
 
-## Badge
+## Status badge
 
-A non-interactive status mark: pill, `label-sm`, 12px icon optional. Tones map to the colour
-roles — `primary`, `tertiary` (progress), `error`, `neutral` — or to an accent pair for a fact
-that is not a status: a rating is `amber`, a step still to be taken is `sunset`. An accent badge
-is ink on its own fill at 100%, never a role colour at low opacity.
+`BookclubStatusBadge` is the existing non-interactive status mark: pill, `label-sm`, 12pt icon
+optional, 28pt painted height. Tones map to the colour roles — `primary`, `tertiary` (progress),
+`error`, `neutral` — or to an accent pair for a fact that is not a status: a rating is `amber`, a
+step still to be taken is `sunset`. An accent badge is ink on its own fill at 100%, never a role
+colour at low opacity.
 
-Badges state facts ("3 capítulos", "Lido"). They do not count other people's attention.
-A warning that something is *wrong* is `error`; "one thing left to do" is not an error.
-The verified-account fact uses the `primary` tone with a filled verification-seal icon. It must not
-fall back to the low-emphasis neutral badge used for unverified state.
+Status badges state facts ("3 capítulos", "Lido", or "Verified"). They do not count other
+people's attention and they are not achievements. A warning that something is *wrong* is `error`;
+"one thing left to do" is not an error. The verified-account fact uses the `primary` tone with a
+filled verification-seal icon. It must not fall back to the low-emphasis neutral badge used for an
+unverified state.
+
+## Achievement medallion (future)
+
+`BookclubAchievementMedallion` is a future, round illustrated object representing one reading or
+Club milestone. It is a different component family from `BookclubStatusBadge`: it is not a pill,
+not inline metadata, not a settings value, and never a replacement for a current status fact.
+The future states are `earned`, `inProgress`, and `locked`. A locked medallion must repeat its state
+with a lock icon, text, and accessibility semantics; lowered chroma alone is insufficient.
+
+The medallion is presented inside an `AchievementTile` with its title, description/state, and
+criterion/progress. VoiceOver/TalkBack should announce that information once. A future
+`AchievementPreview` contains one recent item and a route affordance to the pushed Badges
+destination. This structure is documentation-only until a backend/product decision implements it;
+it does not add a route, API, persistence, ranking effect, sixth tab, coins, loot, streak-loss
+threat, or confetti loop.
 
 ## Club reading tape
 
@@ -398,8 +436,10 @@ Destructive confirmation always names the object: "Excluir sua conta?" — not "
 
 ## Tab bar
 
-Pinned bottom chrome: solid `surface-container-lowest`, a hairline top edge, and five equal items.
-Each item uses a 22pt symbol in a 24pt slot above `label-sm`. Active is `primary`; inactive is
+Pinned bottom chrome: iOS native material under the canonical 72% `surface-container-lowest`
+overlay, or the opaque surface when Reduce Transparency/increased contrast is enabled; Android
+uses the opaque Material surface. Both have a hairline top edge and five equal items. Each item uses
+a tokenized symbol slot above `label-sm`. Active is `primary`; inactive is
 `on-surface-variant`. The active item has a `primary-tint-10` capsule and swaps to the filled SF
 Symbol twin. A matched-geometry spring moves the capsule and the symbol receives the platform
 bounce; both transitions disappear under Reduce Motion. Selection produces light haptic feedback.

@@ -1,9 +1,10 @@
 # iOS product mirror
 
-The current SwiftUI implementation under `app-ios/Bookclub/` is the source of truth for the
-Bookclub product. This document is an index for people porting it; it does not overrule a view.
-The exhaustive route, state, action, permission, and modal inventory lives in
-`docs/product/screen-matrix.md`.
+The current SwiftUI implementation under `app-ios/Bookclub/` is the source of truth for
+Bookclub behavior, information order, copy, navigation, and state. The canonical visual-token and
+component contract is [`../design-tokens.json`](../design-tokens.json); this document maps that
+contract to native SwiftUI. It does not overrule a view's product behavior. The exhaustive route,
+state, action, permission, and modal inventory lives in `docs/product/screen-matrix.md`.
 
 ## Source map
 
@@ -13,7 +14,7 @@ The exhaustive route, state, action, permission, and modal inventory lives in
 | Session restoration and auth gate | `ContentView.swift`, `AuthSession.swift` |
 | Tabs and navigation paths | `AppShellView.swift` |
 | Product copy, language, and theme settings | `AppSettings.swift` (`BookclubCopy`) |
-| Tokens and shared components | `BookclubTheme.swift` |
+| Runtime token mirror and shared components | `BookclubTheme.swift` (mirrors `design-tokens.json`) |
 | Home | `HomeView.swift` |
 | Library and search | `LibraryView.swift`, `SearchView.swift`, `LibraryModels.swift` |
 | Personal book and reading records | `UserBookView.swift` |
@@ -34,8 +35,9 @@ Documentation and Android are defects when they disagree with steps 1–3.
 
 ## Theme mirror
 
-`BookclubTheme.swift` contains every user-visible primitive in one place. Android mirrors the
-rendered values, including both color schemes.
+`design-tokens.json` owns every cross-platform visual value. `BookclubTheme.swift` contains the
+iOS runtime realization in one place; Android mirrors the rendered values, including both color
+schemes. No feature view may add a competing visual literal.
 
 | Primitive | Swift symbol |
 | --- | --- |
@@ -49,8 +51,17 @@ rendered values, including both color schemes.
 | Motion | `BookclubMotion` |
 | Shadows | `BookclubShadow` |
 
-The exact values are copied into `design-system/foundations.md`. New visible constants belong in
-`BookclubTheme.swift` first, then in this mirror and Android's one theme file.
+The exact values are documented in `design-system/foundations.md` and owned by the JSON contract.
+For a deliberate visual change, update the contract and `BookclubTheme.swift` together, then
+update this mirror, foundations/components, baselines, and Android's one theme file. For a product
+behavior change, iOS remains the first implementation and behavior authority.
+
+`PageBackdrop` has exactly `none`, `literary`, and `achievements` modes. It is top-aligned,
+aspect-filled, clipped, noninteractive, hidden from VoiceOver, limited to the upper 30% of the
+viewport, fully faded by 40%, and capped at 8% perceived opacity. The semantic page surface remains
+terminal and cards remain opaque. The approved masters in `assets/illustration/page-backdrop-*.png`
+emit as `PageBackdropLiteraryLight/Dark` and `PageBackdropAchievementsLight/Dark`; an iOS-led
+implementation opts into a mode per screen and verifies real compositing before release.
 
 Form composition uses the existing 8pt label/control and 24pt field-group tokens. Empty validation
 rows do not reserve space. Club create/settings use the same label style for image, name,
@@ -78,6 +89,11 @@ The signed-in shell has five tabs in this exact order:
 3. Clubs
 4. Search
 5. Account
+
+The future Badges destination is a shared pushed route entered from Home's achievement preview or
+Account's Badges row; it is not a sixth tab and is not implemented by this contract. Keep the
+existing Verified `BookclubStatusBadge` concept separate from the future round
+`BookclubAchievementMedallion` and its earned/in-progress/locked tile states.
 
 Each tab owns a `NavigationStack` path. The shared pushed routes are personal book, create club,
 club detail, Shared Reading, club book vault, and club invitations. Opening a club selects the

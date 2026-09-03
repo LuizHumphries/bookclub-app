@@ -3,7 +3,8 @@
 This is a native Swift/SwiftUI app. Do not introduce a cross-platform UI runtime.
 
 The current views, view models, services, and tests under `Bookclub/` and `BookclubTests/` are the
-product source of truth. Before changing product behavior, read root `CONTEXT.md`,
+product-behavior source of truth. The canonical cross-platform visual-token and component contract
+is `../design-system/design-tokens.json`; `BookclubTheme.swift` is its iOS runtime mirror. Before changing product behavior, read root `CONTEXT.md`,
 `docs/product/README.md`, and the affected rows in `docs/product/screen-matrix.md`. A deliberate
 product change begins here, then updates the product fixtures, design mirror, and Android parity.
 
@@ -53,9 +54,11 @@ catalog is `fixtures/product/copy-catalog.json`; regenerate it with
 ## Visible implementation
 
 `BookclubTheme.swift` is the only iOS file that may define a color, radius, spacing, shadow,
-duration, icon size, or type size. Views resolve through its tokens and shared components. The
-files in `design-system/` mirror the rendered iOS result for Android; when they differ, update the
-mirror.
+duration, icon size, or type size at runtime; it must mirror the approved values in
+`../design-system/design-tokens.json`. Views resolve through its tokens and shared components.
+The human-readable files in `../design-system/` explain the shared contract and platform mapping;
+when behavior differs, iOS wins, and when a visual token changes, update the JSON and both runtime
+mirrors together.
 
 Primary actions are solid cobalt. The fixed cobalt-to-sunset gradient belongs only to Hype.
 Fraunces is display/headline type; Plus Jakarta Sans is body/control type. Both variable fonts are

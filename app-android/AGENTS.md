@@ -1,8 +1,9 @@
 # Bookclub Android
 
 This is a native Kotlin/Jetpack Compose application. The current iOS implementation under
-`../app-ios/Bookclub/` is the product source of truth; Android reproduces its observable behavior
-with Android-native presentation.
+`../app-ios/Bookclub/` is the product-behavior source of truth; the canonical cross-platform
+visual-token and component contract is `../design-system/design-tokens.json`, and Android
+reproduces the observable behavior with Compose-native presentation.
 
 Before behavior/UI/navigation/auth/persistence work, read root `CONTEXT.md`,
 `../docs/product/README.md`, the affected `screen-matrix.md` rows and behavior scenarios, and
@@ -41,8 +42,9 @@ The namespace/application ID is `com.bookclub.app`; Debug and Staging append `.d
 ## Product parity
 
 - A deliberate product change begins in iOS, then updates shared fixtures and this app.
-- `ui/theme/Theme.kt` is Android's only literal source for colors, spacing, radii, shadows,
-  durations, icon sizes, and type sizes. It mirrors `BookclubTheme.swift`.
+- `ui/theme/Theme.kt` is Android's only runtime literal source for colors, spacing, radii, shadows,
+  durations, icon sizes, and type sizes. It mirrors the values in
+  `../design-system/design-tokens.json` and the iOS `BookclubTheme.swift` runtime mirror.
 - Product strings come from the generated `fixtures/product/copy-catalog.json` asset. Do not put
   visible product copy in a Composable.
 - Record Material/SF Symbol/native primitive substitutions in

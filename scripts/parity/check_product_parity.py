@@ -107,6 +107,215 @@ def android_error_codes() -> set[str]:
     return set(re.findall(r'"([A-Z][A-Z0-9_]+)"', match.group(1)))
 
 
+def resolve_token(contract: dict[str, object], value: object) -> object:
+    """Resolve the contract's small, explicit dot-path reference syntax."""
+
+    seen: set[str] = set()
+    while isinstance(value, dict) and "ref" in value:
+        ref = value["ref"]
+        if not isinstance(ref, str):
+            fail(f"token ref must be a string: {value!r}")
+        if ref in seen:
+            fail(f"token ref cycle: {ref}")
+        seen.add(ref)
+        cursor: object = contract
+        for part in ref.split("."):
+            if not isinstance(cursor, dict) or part not in cursor:
+                fail(f"token ref does not resolve: {ref}")
+            cursor = cursor[part]
+        value = cursor
+    return value
+
+
+def token_path(contract: dict[str, object], path: str) -> object:
+    cursor: object = contract
+    for part in path.split("."):
+        if not isinstance(cursor, dict) or part not in cursor:
+            fail(f"canonical design token is missing {path}")
+        cursor = cursor[part]
+    return cursor
+
+
+def check_design_tokens() -> None:
+    """Validate the approved visual SSOT and its runtime palette mirrors.
+
+    The JSON deliberately remains hand-readable rather than generated source. This check catches
+    the high-cost drift classes (duplicate layers, broken aliases, required composition rules,
+    backdrop masters, navigation invariants, and core iOS/Android palette values) without editing
+    either platform's theme file.
+    """
+
+    contract = load_json("design-system/design-tokens.json")
+    if not isinstance(contract, dict):
+        fail("canonical design token contract must be an object")
+    if contract.get("status") != "approved":
+        fail("canonical design token contract must be approved")
+    if contract.get("referenceSyntax", {}).get("layers") != ["primitives", "semantic", "components"]:
+        fail("canonical design token layers must be primitive -> semantic -> component")
+    for layer in ("primitives", "semantic", "components"):
+        if not isinstance(contract.get(layer), dict):
+            fail(f"canonical design token layer is missing: {layer}")
+
+    # Every semantic alias used by implementation has to resolve to a primitive or a documented
+    # semantic value. This also prevents an accidental second value from silently becoming the
+    # source of truth.
+    required_color_aliases = {
+        "primary": "primitives.color.electricCobalt",
+        "onPrimary": "primitives.color.onElectricCobalt",
+        "primaryContainer": "primitives.color.cobaltContainer",
+        "primaryFixed": "primitives.color.cobaltFixed",
+        "onPrimaryFixedVariant": "primitives.color.onCobaltFixedVariant",
+        "secondary": "primitives.color.sunsetOrange",
+        "secondaryContainer": "primitives.color.sunsetContainer",
+        "tertiary": "primitives.color.neonMint",
+        "onTertiary": "primitives.color.onNeonMint",
+        "tertiaryContainer": "primitives.color.mintContainer",
+        "error": "primitives.color.errorRed",
+        "errorContainer": "primitives.color.errorContainer",
+        "onErrorContainer": "primitives.color.onErrorContainer",
+        "surface": "primitives.color.surface",
+        "surfaceContainerLowest": "primitives.color.card",
+        "surfaceContainerLow": "primitives.color.surfaceLow",
+        "surfaceContainer": "primitives.color.surfaceContainer",
+        "surfaceContainerHigh": "primitives.color.surfaceHigh",
+        "onSurface": "primitives.color.onSurface",
+        "onSurfaceVariant": "primitives.color.onSurfaceVariant",
+        "outline": "primitives.color.outline",
+        "outlineVariant": "primitives.color.outlineVariant",
+    }
+    semantic_color = token_path(contract, "semantic.color")
+    for name, expected_ref in required_color_aliases.items():
+        alias = semantic_color.get(name)
+        if not isinstance(alias, dict) or alias.get("ref") != expected_ref:
+            fail(f"semantic color {name} must alias {expected_ref}")
+        resolved = resolve_token(contract, alias)
+        if not isinstance(resolved, dict) or not {"light", "dark"} <= set(resolved):
+            fail(f"semantic color {name} does not resolve to light/dark values")
+        for scheme in ("light", "dark"):
+            if not re.fullmatch(r"#[0-9A-Fa-f]{6}", str(resolved[scheme])):
+                fail(f"semantic color {name}.{scheme} is not a six-digit hex value")
+
+    semantic_space = token_path(contract, "semantic.space")
+    for name, expected in (("labelControl", 8), ("fieldGroup", 24), ("pageSection", 40)):
+        resolved = resolve_token(contract, semantic_space.get(name))
+        if resolved != expected:
+            fail(f"semantic spacing {name} must resolve to {expected}, got {resolved!r}")
+    if semantic_space.get("pageFlow", {}).get("ref") != "primitives.space.s5":
+        fail("pageFlow must use the 40pt/dp s5 primitive")
+    if semantic_space.get("formFlow", {}).get("ref") != "primitives.space.s3":
+        fail("formFlow must use the 24pt/dp s3 primitive")
+
+    typography = token_path(contract, "semantic.typography")
+    expected_type = {
+        "displayLg": (48, 56, 900, "Fraunces"),
+        "headlineLg": (28, 34, 800, "Fraunces"),
+        "headlineMd": (24, 32, 700, "Fraunces"),
+        "headlineSm": (20, 28, 700, "Fraunces"),
+        "bodyLg": (18, 28, 400, "Plus Jakarta Sans"),
+        "bodyMd": (16, 24, 400, "Plus Jakarta Sans"),
+        "labelBold": (14, 20, 700, "Plus Jakarta Sans"),
+        "labelSm": (12, 16, 500, "Plus Jakarta Sans"),
+    }
+    for name, (size, line_height, weight, family) in expected_type.items():
+        style = typography.get(name)
+        if not isinstance(style, dict):
+            fail(f"semantic typography is missing {name}")
+        resolved_size = resolve_token(contract, style.get("size"))
+        resolved_line = resolve_token(contract, style.get("lineHeight"))
+        resolved_weight = resolve_token(contract, style.get("weight"))
+        resolved_family = resolve_token(contract, style.get("family"))
+        if (resolved_size, resolved_line, resolved_weight, resolved_family) != (
+            size,
+            line_height,
+            weight,
+            family,
+        ):
+            fail(f"semantic typography {name} drifted from the approved scale")
+    if "labelSm 12pt/sp is reserved for noninteractive metadata and status badges" not in " ".join(
+        str(rule) for rule in typography.get("rules", [])
+    ):
+        fail("typography rules must distinguish 12pt metadata from interactive/control text")
+
+    backdrop = token_path(contract, "semantic.backdrop")
+    if backdrop.get("modes") != ["none", "literary", "achievements"]:
+        fail("PageBackdrop modes must be none, literary, achievements")
+    if backdrop.get("artMaxViewportFraction") != 0.3 or backdrop.get("fadeCompleteViewportFraction") != 0.4:
+        fail("PageBackdrop extent/fade contract drifted")
+    if resolve_token(contract, backdrop.get("maxPerceivedOpacity")) != 0.08:
+        fail("PageBackdrop perceived opacity must be capped at 8%")
+    tab_bar = token_path(contract, "components.tabBar")
+    if resolve_token(contract, tab_bar.get("materialSurfaceOpacity")) != 0.72:
+        fail("iOS navigation material must use the canonical 72% surface overlay")
+    if "Reduce Transparency" not in str(tab_bar.get("accessibilityFallback", "")):
+        fail("navigation material must document its opaque accessibility fallback")
+    for asset in token_path(contract, "primitives.asset").values():
+        if not isinstance(asset, str) or not (ROOT / asset).is_file():
+            fail(f"canonical backdrop asset is missing: {asset}")
+    generator = (ROOT / "assets/scripts/build-app-assets.swift").read_text(encoding="utf-8")
+    for native_name in (
+        "PageBackdropLiteraryLight",
+        "PageBackdropAchievementsLight",
+        "PageBackdropLiteraryDark",
+        "PageBackdropAchievementsDark",
+        "page_backdrop_literary_light",
+        "page_backdrop_achievements_light",
+        "page_backdrop_literary_dark",
+        "page_backdrop_achievements_dark",
+    ):
+        if native_name not in generator:
+            fail(f"asset generator is missing PageBackdrop output name {native_name}")
+
+    navigation = token_path(contract, "navigation")
+    if navigation.get("tabCount") != 5 or navigation.get("tabs") != [
+        "home",
+        "library",
+        "clubs",
+        "search",
+        "account",
+    ]:
+        fail("navigation contract must retain exactly the current five tabs")
+    badges = navigation.get("badges")
+    if not isinstance(badges, dict) or badges.get("isTab") is not False or badges.get("presentation") != "pushedDestination":
+        fail("future Badges must remain a pushed destination, not a tab")
+    achievements = token_path(contract, "components.achievementMedallion")
+    if achievements.get("status") != "future" or token_path(contract, "components.statusBadge").get("status") != "current":
+        fail("StatusBadge must be current and AchievementMedallion future")
+
+    # Compare the semantic palette against both runtime theme files. This is intentionally
+    # name-mapped: iOS/Android symbols use the same semantic names even though primitive names are
+    # descriptive in JSON.
+    swift = (ROOT / "app-ios/Bookclub/BookclubTheme.swift").read_text(encoding="utf-8")
+    kotlin = (ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt").read_text(
+        encoding="utf-8"
+    )
+    color_block = swift.split("enum BookclubColor {", 1)[1].split("enum BookclubEmphasis", 1)[0]
+    ios_light = {
+        name: light.lower()
+        for name, light, _dark in re.findall(
+            r"static let (\w+) = Color\.bookclub\(light: 0x([0-9a-fA-F]{6}), dark: 0x([0-9a-fA-F]{6})\)",
+            color_block,
+        )
+    }
+    ios_dark = {
+        name: dark.lower()
+        for name, _light, dark in re.findall(
+            r"static let (\w+) = Color\.bookclub\(light: 0x([0-9a-fA-F]{6}), dark: 0x([0-9a-fA-F]{6})\)",
+            color_block,
+        )
+    }
+    android_light = parse_kotlin_palette(kotlin, "LightPalette")
+    android_dark = parse_kotlin_palette(kotlin, "DarkPalette")
+    for name in required_color_aliases:
+        resolved = resolve_token(contract, semantic_color[name])
+        ios_name = name[0].lower() + name[1:]
+        expected_light = str(resolved["light"])[1:].lower()
+        expected_dark = str(resolved["dark"])[1:].lower()
+        if ios_light.get(ios_name) != expected_light or ios_dark.get(ios_name) != expected_dark:
+            fail(f"iOS theme palette drifted from canonical semantic color {name}")
+        if android_light.get(ios_name) != expected_light or android_dark.get(ios_name) != expected_dark:
+            fail(f"Android theme palette drifted from canonical semantic color {name}")
+
+
 def parse_kotlin_palette(source: str, constructor: str) -> dict[str, str]:
     match = re.search(
         rf"private val {constructor} = BookclubPalette\((.*?)\n\)", source, re.DOTALL
@@ -249,8 +458,10 @@ def check_visuals() -> None:
         "club-book-deck-en-light.png",
         "home-closed-owner-en-light.png",
         "home-open-no-book-en-light.png",
+        "home-long-name-accessibility-en-light.png",
         "personal-book-club-tape-en-light.png",
         "account-pt-dark.png",
+        "account-long-name-accessibility-en-light.png",
         "component-contracts-en-light.png",
         "club-create-pt-light.png",
         "personal-book-finished-pt-light.png",
@@ -371,6 +582,7 @@ def main() -> int:
 
     check_copy_catalog()
     check_behavior_and_screens()
+    check_design_tokens()
     check_theme()
     check_push(spec)
     check_visuals()
