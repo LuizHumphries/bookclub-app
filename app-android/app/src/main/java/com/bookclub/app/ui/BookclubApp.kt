@@ -46,6 +46,7 @@ import com.bookclub.app.app.SessionState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.ClubBookMutation
+import com.bookclub.app.core.product.BookNoteDeletion
 import com.bookclub.app.core.product.LibraryFilter
 import com.bookclub.app.core.product.MembershipMutation
 import com.bookclub.app.core.product.ReadingTransition
@@ -97,6 +98,7 @@ data class BookclubActions(
     val correctCompletion: (String) -> Unit = {},
     val setBookRating: (String, Double?) -> Unit = { _, _ -> },
     val setBookNotes: (String, List<String>) -> Unit = { _, _ -> },
+    val deleteBookNote: (String, BookNoteDeletion) -> Unit = { _, _ -> },
     val removeBook: (String) -> Unit = {},
     val deleteReading: (String, String) -> Unit = { _, _ -> },
     val startNameEdit: () -> Unit = {},
@@ -344,7 +346,7 @@ private fun SignInScreen(
             copy.text("signInTitle", state.language),
             copy.text("signInSubtitle", state.language),
         )
-        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
             BookclubField(
                 label = copy.text("emailLabel", state.language),
                 placeholder = copy.text("emailPlaceholder", state.language),
@@ -409,7 +411,7 @@ private fun CreateAccountScreen(
             copy.text("createTitle", state.language),
             copy.text("createSubtitle", state.language),
         )
-        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
             BookclubField(
                 label = copy.text("nameLabel", state.language),
                 placeholder = copy.text("namePlaceholder", state.language),

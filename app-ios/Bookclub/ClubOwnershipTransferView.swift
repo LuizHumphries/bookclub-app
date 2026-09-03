@@ -990,9 +990,7 @@ struct ClubOwnershipTransferView: View {
     @ViewBuilder
     private var candidateList: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-            Text(copy.clubTransferCandidatesTitle)
-                .bookclubText(.headlineSm)
-                .foregroundStyle(BookclubColor.onSurface)
+            BookclubSectionHeader(title: copy.clubTransferCandidatesTitle)
 
             if coordinator.candidates.isEmpty {
                 BookclubNotice(text: copy.clubTransferNoCandidates, tone: .info)

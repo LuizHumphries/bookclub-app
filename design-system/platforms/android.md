@@ -48,6 +48,19 @@ shadows mirror `BookclubTheme.swift`. All feature Composables resolve values thr
   colors in both appearances.
 - Repeating and bounded Compose animations honor the system animator-duration scale. Club tape
   motion stops under Remove Animations and inactive eligible states render at `0.45` saturation.
+- Reading rings and bars mirror the four iOS milestone colors while their mint surfaces remain.
+  Library grid covers have 12dp horizontal insets, including loading placeholders; status footers
+  retain their minimum height and grow with font scaling. Club list cards
+  omit the trailing chevron and name the viewer in the no-selection message.
+  Compose cards composite translucent fills over the page surface before elevation, so shadows
+  cannot show through their interiors.
+- Form labels use `labelBold`, 8dp to their control, and 24dp between groups. Empty validation rows
+  occupy no space; single-line fields may grow with font scaling. Club create/settings share the
+  same image, description, rules, policy, and duration label hierarchy.
+- Personal-book completion uses a centered Compose `Dialog`, the same result card, and a 1.2s
+  capsule burst that arcs down and fades away. Remove Animations skips the burst. Reread book and
+  Undo completion are full-width medium solid/outlined buttons. Private-note deletion uses one
+  Material alert dialog and the shared snackbar for success/failure; a failed save retains the note.
 - Club detail mirrors the iOS zero/single/deck book-collection states. Compose uses one cover-led
   button with bottom-anchored covers, a progressive blurred lower blend, and a Material modal bottom
   sheet containing the unchanged rows. No inline list or layout interpolation remains.
@@ -58,14 +71,21 @@ shadows mirror `BookclubTheme.swift`. All feature Composables resolve values thr
   TalkBack selection semantics, scalable text reflow, and the system animator-duration setting.
 - Manual choice is a cover-card radio group and advances to a separate reading-pace step. Random
   uses a native modal bottom sheet with the same 4.8s acceleration/deceleration curve and 600ms
-  celebration as iOS. The chosen result remains stable when returning from scheduling. The system
+  celebration as iOS. Draw again appears below Use this book and restarts the local draw even if
+  the same book wins again. The chosen result remains stable when returning from scheduling. The system
   animator-duration setting removes travel and confetti while retaining the final book.
 - Reading pace mirrors the 14/30/60-day illustrated calendar cards and the 1–365-day custom control;
   preset cards stack at large text sizes. Poll setup previews its stable first four eligible books
   and one Open voting action. Live voting uses `Role.RadioButton` and `selectableGroup`; a second
   choice replaces the first. Failed creation stays open with its draft and inline error.
-- Books, Leaderboard, and Members use the shared Fraunces headline-large style. The Books and top
-  ellipsis menus open the same ClubBooks sheet for all collection sizes, including read-only Clubs.
+- Books, Leaderboard, Members, and reading history retain the original Club `headlineLarge`
+  scale (28/34 Fraunces 800), now shared by sections across the app with TalkBack heading semantics. There is no collection-only Books menu.
+  The selected card uses a neutral surface and text, with unframed artwork across its right 60%,
+  a broad leading fade and lower fade, a 28sp title, and a content-driven body with 16dp vertical
+  padding. Active rounds omit the redundant status label. At large text sizes, full-width
+  copy precedes a 180dp artwork area. The footer has a plain collection action without a chevron.
+  The top Club menu includes collection access only when there is no selected footer or Free
+  Choice deck, including empty/single collections and read-only Clubs.
 - New method-row, arrow, and selection glyphs use light custom vectors; the other existing native
   substitutions remain as recorded below.
 - The reading leaderboard uses a horizontally scrolling Material chip row for All books followed by

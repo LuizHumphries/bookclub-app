@@ -43,6 +43,7 @@ rendered values, including both color schemes.
 | Stable content accents | `BookclubAccent` |
 | Inactive Club-tape saturation | `BookclubEmphasis.clubTapeInactiveSaturation` = `0.45` |
 | Five-rung rating colors | `BookclubGrade` |
+| Reading milestone fill using existing semantic/accent colors | `BookclubReadingProgress` |
 | Spacing, sizes, radii, and icon sizes | `BookclubSpace`, `BookclubRadius`, `BookclubIcon` |
 | Typography | `BookclubTextStyle`; Fraunces for display/headlines and Plus Jakarta Sans elsewhere |
 | Motion | `BookclubMotion` |
@@ -50,6 +51,19 @@ rendered values, including both color schemes.
 
 The exact values are copied into `design-system/foundations.md`. New visible constants belong in
 `BookclubTheme.swift` first, then in this mirror and Android's one theme file.
+
+Form composition uses the existing 8pt label/control and 24pt field-group tokens. Empty validation
+rows do not reserve space. Club create/settings use the same label style for image, name,
+description, rules, policies, and duration. Library grid covers gain 12pt horizontal insets within
+their tiles; list covers retain their size. Club list cards have no trailing chevron and their
+empty-reading copy names the viewer's missing selection.
+
+Personal-book completion uses `BookclubFinishCard` inside the centered native overlay, with the
+bounded `BookclubCompletionBurst` fully fading away. Reduce Motion shows the completed card
+immediately. The completed-book actions are full-width medium solid/outlined buttons. Note deletion
+attaches one `confirmationDialog` to the notes card and announces the save result through the shared
+toast center; failure retains the note. Snapshot validation protects the confirmed note occurrence
+if the notes change while the dialog is open.
 
 ## Navigation
 
@@ -118,12 +132,19 @@ present them.
 - Club detail integrates Shared Reading into Books rather than adding another section. A selected
   active/scheduled book uses the editorial split card and all-books drawer; no-selection Owner/Admin
   gets three spacious icon-led method rows. Manual opens a one-book card picker; random opens the
-  animated cover carousel and winner reveal. Both advance to a separate pace step with illustrated
+  animated cover carousel and winner reveal, with Draw again below Use this book to repeat the draw.
+  Both advance to a separate pace step with illustrated
   duration presets. Poll setup only previews its 2–4 candidate cards and Open voting; a Member votes
-  for one book, with manager controls in the ballot overflow. The Books and top ellipsis menus both
-  open all Club books, including zero/single collections. Large Fraunces headings identify Books,
-  Leaderboard, and Members. The detailed route retains participation/lifecycle/history, and only the
-  final book/timing/duration confirmation creates a round.
+  for one book, with manager controls in the ballot overflow. Books, Leaderboard, Members, and
+  reading history retain the original 28/34 Fraunces 800 heading scale, now shared by sections
+  across Home, personal books, vault, and Account with header semantics. There is no
+  collection-only Books ellipsis. The selected card uses a
+  neutral surface and normal text, with a 28/34 title, 16pt vertical padding, content-driven height,
+  and large unframed cover art fading into its right and lower edges. Active rounds have no
+  redundant reading label. Its collection footer has no chevron and retains a 44pt target. The top Club menu supplies collection access only
+  when the selected footer or Free Choice deck is absent, including zero/single collections.
+  The detailed route retains participation/lifecycle/history, and only the final book/timing/duration
+  confirmation creates a round.
 - A member contributes to one active-reader count at a time: their most recently started
   lifecycle-`active` Club reading. Pending and suspended rows never count. The most-active book and
   leaderboard rows derive from the same projection. Leaderboard
@@ -171,7 +192,9 @@ family with the closest semantic glyph and records any non-obvious substitution 
 
 ## Accessibility
 
-- Dynamic Type is applied through `UIFontMetrics`; layouts wrap rather than clip.
+- Dynamic Type is applied through `UIFontMetrics` using the SwiftUI environment’s actual content
+  size category; text and skeleton line boxes scale together, including in previews. Layouts wrap
+  rather than clip.
 - Every icon-only action has a localized accessibility label and a hit target of at least 44pt.
 - Rating readouts are exposed as one value, not five focus stops. Rating controls keep five large
   targets.

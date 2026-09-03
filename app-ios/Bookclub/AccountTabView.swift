@@ -300,7 +300,7 @@ private struct EditNameSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
-            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
                 Text(copy.editName)
                     .bookclubText(.headlineMd)
                     .foregroundStyle(BookclubColor.onSurface)
@@ -516,7 +516,7 @@ private struct DeleteAccountSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: BookclubSpace.s1) {
                     Text(copy.deleteConfirmTitle)
                         .bookclubText(.headlineMd)
                         .foregroundStyle(BookclubColor.onSurface)

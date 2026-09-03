@@ -38,7 +38,7 @@ struct SearchView: View {
             }
 
             Group {
-                if let message = model.errorMessage {
+                if let message = model.errorMessage, model.results.isEmpty {
                     BookclubNotice(text: message, isError: true)
                         .transition(.opacity)
                 } else if model.isSearching && model.results.isEmpty {
@@ -48,6 +48,9 @@ struct SearchView: View {
                         .transition(.opacity)
                 } else if !model.results.isEmpty {
                     VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+                        if let message = model.errorMessage {
+                            BookclubNotice(text: message, isError: true)
+                        }
                         VStack(spacing: BookclubSpace.gutter) {
                             ForEach(model.results) { item in
                                 SearchResultRow(
@@ -207,35 +210,9 @@ private struct SearchResultRow: View {
     }
 }
 
-private struct SearchLoadingState: View {
+struct SearchLoadingState: View {
     let label: String
-
-    var body: some View {
-        VStack(spacing: BookclubSpace.gutter) {
-            ForEach(0..<3, id: \.self) { _ in
-                HStack(spacing: BookclubSpace.gutter) {
-                    RoundedRectangle(cornerRadius: BookclubRadius.cover, style: .continuous)
-                        .fill(BookclubColor.surfaceContainerHigh)
-                        .frame(width: BookclubCover.Size.sm.width, height: BookclubCover.Size.sm.width * 1.5)
-
-                    VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                        RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
-                            .fill(BookclubColor.surfaceContainerHigh)
-                            .frame(width: BookclubSpace.s6 * 2, height: BookclubSpace.stackSm)
-                        RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
-                            .fill(BookclubColor.surfaceContainerHigh)
-                            .frame(width: BookclubSpace.s6 * 3, height: BookclubSpace.s1)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .padding(BookclubSpace.cardPadding)
-                .background(BookclubColor.surfaceContainerLowest)
-                .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
-            }
-        }
-        .bookclubSkeleton()
-        .accessibilityLabel(label)
-    }
+    var body: some View { BookclubSearchLoadingRows(label: label) }
 }
 
 private struct BookSearchDetailView: View {

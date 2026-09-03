@@ -34,6 +34,34 @@ private extension APISharedReadingRound {
     }
 }
 
+struct SharedReadingLoadingState: View {
+    let label: String
+    var canManage = false
+
+    var body: some View {
+        BookclubCard(padding: BookclubSpace.cardPadding) {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+                BookclubSkeletonLine(.labelBold, width: BookclubSpace.s6 * 3)
+                VStack(spacing: 0) {
+                    BookclubSkeletonLine(.headlineLg)
+                    BookclubSkeletonLine(.headlineLg)
+                }
+                BookclubSkeletonLine(.labelSm, width: BookclubSpace.s6 * 4)
+                if canManage {
+                    HStack(spacing: BookclubSpace.stackSm) {
+                        ForEach(0..<2, id: \.self) { _ in
+                            Capsule().fill(BookclubColor.surfaceContainerHigh)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: BookclubSpace.controlHeightSm)
+                        }
+                    }
+                }
+            }
+        }
+        .bookclubSkeleton(label: label)
+    }
+}
+
 /// Round setup and lifecycle live on their own route so the Club detail remains a
 /// scannable overview. Random suggestions are local previews; only confirmation writes.
 struct SharedReadingView: View {
@@ -45,6 +73,7 @@ struct SharedReadingView: View {
 
     @State private var rounds: [APISharedReadingRound] = []
     @State private var isLoading = true
+    @State private var hasLoaded = false
     @State private var isSubmitting = false
     @State private var errorMessage: String?
     @State private var showingSetup = false
@@ -95,9 +124,8 @@ struct SharedReadingView: View {
                         .foregroundStyle(BookclubColor.onSurfaceVariant)
                 }
 
-                if isLoading, rounds.isEmpty {
-                    ProgressView(copy.sharedReadingLoading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                if !hasLoaded, rounds.isEmpty {
+                    SharedReadingLoadingState(label: copy.sharedReadingLoading, canManage: canManage)
                 } else {
                     if let errorMessage {
                         BookclubNotice(text: errorMessage, tone: .error)
@@ -128,9 +156,7 @@ struct SharedReadingView: View {
 
                     if !finalizedRounds.isEmpty {
                         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                            Text(copy.sharedReadingHistory)
-                                .bookclubText(.headlineSm)
-                                .foregroundStyle(BookclubColor.onSurface)
+                            BookclubSectionHeader(title: copy.sharedReadingHistory)
                             ForEach(finalizedRounds) { round in
                                 historyRow(round)
                             }
@@ -377,10 +403,15 @@ struct SharedReadingView: View {
 
     private func load() async {
         isLoading = true
-        defer { isLoading = false }
+        defer {
+            isLoading = false
+            if !Task.isCancelled { hasLoaded = true }
+        }
         do {
             rounds = try await service.contractService.listSharedReadingRounds(clubID: clubID)
             errorMessage = nil
+        } catch is CancellationError {
+            return
         } catch {
             errorMessage = copy.sharedReadingLoadFailed
         }

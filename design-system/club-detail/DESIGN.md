@@ -24,9 +24,9 @@ implementation exactly as it exists:
 - one book: full current book row;
 - two or more: cover deck and native all-books drawer.
 
-Preserve its copy, geometry, cover fan, row controls, and motion. Both reading modes share the
-larger section headings and the new collection-menu entry points described below; the drawer also
-handles empty and single-book collections reached from those menus.
+Preserve its copy, geometry, cover fan, row controls, and motion. Both reading modes use the shared
+section-heading style. The drawer also handles empty and single-book collections reached from
+the Club menu when there is no inline collection action.
 
 ## Shared Reading hierarchy
 
@@ -45,29 +45,36 @@ book. The selected round remains the primary card.
 
 ## Selected-book card
 
-Use one full-width accent-backed card. Select the stable content accent from the book title; use
-its paired ink for every foreground that sits directly on the accent field.
+Use one full-width neutral card on `surface-container-lowest`. Title text uses `on-surface`;
+status, author, timing, and count use `on-surface-variant`. Book artwork supplies the color.
 
 The main field has an editorial split:
 
-- Left: Active book or Up next badge, book title, author, and one deadline/start fact.
-- Right: the largest approved Club-detail cover. Let it approach the trailing edge and blend its
-  leading side into the accent field with a short horizontal fade. Do not place it in another
-  card, add a decorative frame, or make it a tiny thumbnail.
+- Left: the book title at `headline-lg` (28/34), author at `body-md`, and one deadline/start fact.
+  Active rounds have no redundant reading label; scheduled rounds retain the quiet Up next status.
+- Right: unframed cover art spans 60% of the card width, flush with the top and trailing edges.
+  A broad leading fade and a lower fade blend it into the neutral card. The body takes its height
+  from the text, with 16pt top/bottom and 24pt leading padding. Artwork has no separate border
+  or shadow; missing art keeps the color field without repeating the title.
 - Body interaction: opens the detailed Shared Reading route for schedule, participation, lifecycle,
   and history.
-- Footer: a divider, localized Club-book count on the left, and View all club books with a native
-  upward affordance on the right. The entire footer opens the unchanged Club-book drawer.
+- Footer: a divider, localized Club-book count on the left, and the plain cobalt View all club
+  books action on the right. There is no chevron. The entire footer opens the Club-book drawer,
+  including its recoverable empty state when a selected book is temporarily unavailable.
 
-At accessibility text sizes, release the fixed hero height, keep the text first, and use the medium
-cover. Titles and facts wrap; nothing clips or becomes horizontal-scroll content.
+At accessibility text sizes, text uses the full card width, followed by a 180pt artwork area with
+the same trailing alignment and fades. The count and collection action stack when needed.
+Titles and facts wrap; nothing clips or becomes horizontal-scroll content.
 
 ## Section headers and collection access
 
-Books, Leaderboard, Members, and reading history use 28/34 Fraunces headline type with header
-semantics. The Books heading has a trailing circular ellipsis menu. Its View all club books action
-and the same first item in the Club's top overflow menu open the existing drawer for any collection
-size, including empty and single-book collections. Read-only Club states retain this navigation.
+The original Club heading scale is the shared app standard: Books, Leaderboard, Members, reading
+history, Home sections, personal-book sections, vault sections, and Account groups use 28/34
+Fraunces 800 `headline-lg` in `on-surface`, with native header semantics.
+There is no collection-only Books ellipsis. A selected-book footer or Free Choice deck is the sole
+collection entry when present; otherwise the Club's top overflow supplies View all club books.
+Read-only Clubs retain collection access. Empty overflow menus are omitted; menus for actual
+poll override/cancel actions remain.
 The existing Free Choice empty/single/deck content and its row actions remain intact.
 
 ## No-selection manager state
@@ -102,7 +109,10 @@ passes plus the winner's slot guarantee that the centered cover and announced wi
 
 On landing, the chosen cover grows from 92% to 100%, neighbors fade to 18%, and a 600ms burst of
 small cobalt/amber confetti accompanies “Hooray! We have a book.” Use this book advances to the same
-reading-pace step as manual choice. There is no request until the final round confirmation.
+reading-pace step as manual choice. A secondary Draw again action below Use this book resets the
+result and repeats the carousel and celebration using the same candidate pool. Each draw is
+independent and may select the same book. Both result actions disappear while the draw runs.
+There is no request until the final round confirmation.
 
 A sole candidate reveals without a carousel pass. Reduce Motion/system animation disablement
 reveals the final book immediately without travel or confetti. Dismissal cancels pending motion.
@@ -133,11 +143,12 @@ illustrations, celebratory gradients, or extra calls to action for Members.
 
 ## System language
 
-- Colors: semantic surfaces plus the existing stable content accents. The Hype gradient is not used.
+- Colors: neutral semantic surfaces and text; stable content accents remain within book artwork.
+  The Hype gradient is not used.
 - Type: Fraunces headline for the selected title and state prompts; Plus Jakarta Sans for facts,
   counts, and controls.
 - Geometry: existing card, input-row, cover, and pill tokens only.
-- Elevation: normal card elevation; selection is expressed through accent field, not stronger shadow.
+- Elevation: normal card elevation; cover artwork has no independent elevation.
 - Motion: native modal presentation, press response, the waiting token, and the bounded random draw/reveal.
 - Native presentation: SwiftUI sheets and NavigationStack on iOS; Material bottom sheet/dialog and
   native back behavior on Android.

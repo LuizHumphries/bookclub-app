@@ -30,6 +30,124 @@ final class ParityGoldenTests: XCTestCase {
     }
 
 
+    func testIOSLoadingGoldensMatchCurrentViews() throws {
+        try assertGoldens(makeLoadingCases())
+    }
+
+    private func makeLoadingCases() -> [GoldenCase] {
+        return [
+            GoldenCase(
+                name: "home-loading-en-light", language: .englishUS, theme: .light,
+                content: {
+                    let copy = BookclubCopy(language: .englishUS)
+                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                        HomeLoadingState(label: copy.homeLoading)
+                    })
+                }
+            ),
+            GoldenCase(
+                name: "library-loading-grid-en-light", language: .englishUS, theme: .light,
+                content: {
+                    let copy = BookclubCopy(language: .englishUS)
+                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                        LibraryLoadingState(label: copy.libraryLoading)
+                    })
+                }
+            ),
+            GoldenCase(
+                name: "library-loading-list-en-dark", language: .englishUS, theme: .dark,
+                content: {
+                    let copy = BookclubCopy(language: .englishUS)
+                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                        LibraryLoadingState(label: copy.libraryLoading, viewMode: .list)
+                    })
+                }
+            ),
+            GoldenCase(
+                name: "clubs-loading-en-light", language: .englishUS, theme: .light,
+                content: {
+                    let copy = BookclubCopy(language: .englishUS)
+                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                        ClubsLoadingState(label: copy.clubsLoading)
+                    })
+                }
+            ),
+            GoldenCase(
+                name: "club-detail-loading-en-light", language: .englishUS, theme: .light,
+                content: {
+                    let copy = BookclubCopy(language: .englishUS)
+                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                        ClubDetailLoadingState(label: copy.clubLoading)
+                    })
+                }
+            ),
+            GoldenCase(
+                name: "club-shared-loading-en-light", language: .englishUS, theme: .light,
+                content: {
+                    let copy = BookclubCopy(language: .englishUS)
+                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                        SharedReadingBooksLoadingCard(label: copy.sharedReadingLoading)
+                    })
+                }
+            ),
+            GoldenCase(
+                name: "search-loading-pt-large-text", language: .portugueseBR, theme: .light,
+                dynamicType: .accessibility2,
+                content: {
+                    let copy = BookclubCopy(language: .portugueseBR)
+                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                        SearchLoadingState(label: copy.searchLoading)
+                    })
+                }
+            ),
+            GoldenCase(
+                name: "club-book-picker-loading-en-light", language: .englishUS, theme: .light,
+                content: {
+                    let copy = BookclubCopy(language: .englishUS)
+                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                        ClubBookSearchLoading(label: copy.clubLoading)
+                    })
+                }
+            ),
+            GoldenCase(
+                name: "club-vault-loading-en-light", language: .englishUS, theme: .light,
+                content: {
+                    let copy = BookclubCopy(language: .englishUS)
+                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                        ClubVaultLoadingState(label: copy.clubVaultLoading)
+                    })
+                }
+            ),
+            GoldenCase(
+                name: "club-invitations-loading-en-light", language: .englishUS, theme: .light,
+                content: {
+                    let copy = BookclubCopy(language: .englishUS)
+                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                        ClubInvitationsLoadingState(label: copy.clubInvitationsLoading)
+                    })
+                }
+            ),
+            GoldenCase(
+                name: "shared-reading-loading-en-light", language: .englishUS, theme: .light,
+                content: {
+                    let copy = BookclubCopy(language: .englishUS)
+                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                        SharedReadingLoadingState(label: copy.sharedReadingLoading, canManage: true)
+                    })
+                }
+            ),
+            GoldenCase(
+                name: "personal-book-loading-en-light", language: .englishUS, theme: .light,
+                content: {
+                    let copy = BookclubCopy(language: .englishUS)
+                    return AnyView(BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                        PersonalBookLoadingState(label: copy.libraryLoading)
+                    })
+                }
+            ),
+        ]
+    }
+
     private func assertGoldens(_ cases: [GoldenCase]) throws {
         XCTAssertFalse(cases.isEmpty)
 
@@ -153,6 +271,33 @@ final class ParityGoldenTests: XCTestCase {
                 language: .englishUS,
                 theme: .light,
                 content: { AnyView(ParityComponentCatalog()) }
+            ),
+            GoldenCase(
+                name: "club-create-pt-light",
+                language: .portugueseBR,
+                theme: .light,
+                content: { AnyView(CreateClubView(store: LibraryStore())) }
+            ),
+            GoldenCase(
+                name: "personal-book-finished-pt-light",
+                language: .portugueseBR,
+                theme: .light,
+                content: {
+                    AnyView(UserBookView(bookID: "00000000-0000-4000-8000-000000000104", store: store))
+                }
+            ),
+            GoldenCase(
+                name: "reading-feedback-en-light",
+                language: .englishUS,
+                theme: .light,
+                content: { AnyView(ParityReadingFeedbackCatalog(language: .englishUS)) }
+            ),
+            GoldenCase(
+                name: "reading-feedback-pt-large-text",
+                language: .portugueseBR,
+                theme: .dark,
+                dynamicType: .accessibility2,
+                content: { AnyView(ParityReadingFeedbackCatalog(language: .portugueseBR)) }
             )
         ]
     }
@@ -231,6 +376,29 @@ final class ParityGoldenTests: XCTestCase {
                 }
             ),
             GoldenCase(
+                name: "club-shared-selected-en-dark",
+                language: .englishUS,
+                theme: .dark,
+                content: {
+                    AnyView(
+                        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+                            BookclubSectionHeader(title: "Books")
+                            SharedReadingSelectedBookCard(
+                                clubID: firstBook.clubId,
+                                round: round,
+                                book: firstBook,
+                                totalBookCount: 4,
+                                copy: BookclubCopy(language: .englishUS),
+                                onViewBooks: {}
+                            )
+                            BookclubSectionHeader(title: "Leaderboard")
+                            BookclubSectionHeader(title: "Members")
+                        }
+                        .toolbar(.hidden, for: .navigationBar)
+                    )
+                }
+            ),
+            GoldenCase(
                 name: "club-shared-selected-pt-large-text",
                 language: .portugueseBR,
                 theme: .light,
@@ -258,10 +426,7 @@ final class ParityGoldenTests: XCTestCase {
                 content: {
                     AnyView(
                         BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
-                            ClubSectionHeader(
-                                title: "Books", menuLabel: "More actions",
-                                allBooksLabel: "View all club books", onViewAllBooks: {}
-                            )
+                            BookclubSectionHeader(title: "Books")
                             SharedReadingManagerSelectionCard(
                                 eligibleBookCount: 4,
                                 copy: BookclubCopy(language: .englishUS),
@@ -337,6 +502,7 @@ final class ParityGoldenTests: XCTestCase {
                             Text(secondBook.book.title).bookclubText(.headlineSm).foregroundStyle(BookclubColor.primary)
                             Text(secondBook.book.authors.joined(separator: ", ")).bookclubText(.bodyMd).foregroundStyle(BookclubColor.onSurfaceVariant)
                             Button(copy.sharedReadingUseBook) {}.buttonStyle(BookclubButtonStyle())
+                            Button(copy.sharedReadingReroll) {}.buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
                         }.multilineTextAlignment(.center)
                     }.toolbar(.hidden, for: .navigationBar))
                 }
@@ -882,6 +1048,30 @@ private struct ParityClubBookDeckCatalog: View {
                 totalBookCount: books.count,
                 copy: copy
             )
+        }
+        .toolbar(.hidden, for: .navigationBar)
+    }
+}
+
+private struct ParityReadingFeedbackCatalog: View {
+    let language: AppLanguage
+
+    var body: some View {
+        let copy = BookclubCopy(language: language)
+        BookclubPage(topPadding: BookclubSpace.s2, showsPattern: false) {
+            HStack(spacing: BookclubSpace.stackSm) {
+                ForEach([12, 38, 64, 92], id: \.self) { page in
+                    BookclubReadingDial(page: page, pageCount: 100)
+                }
+            }
+            .frame(maxWidth: .infinity)
+
+            BookclubFinishCard(copy: copy, onDismiss: {})
+                .frame(maxWidth: BookclubSpace.completionCardWidth)
+                .frame(maxWidth: .infinity)
+
+            BookclubToast(message: copy.bookNoteDeleted)
+            BookclubToast(message: copy.bookNoteDeleteFailed, isError: true)
         }
         .toolbar(.hidden, for: .navigationBar)
     }

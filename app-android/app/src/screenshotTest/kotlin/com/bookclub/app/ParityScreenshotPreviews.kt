@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Book
@@ -14,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Snackbar
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
@@ -47,15 +50,25 @@ import com.bookclub.app.core.product.SharedReadingPollOption
 import com.bookclub.app.core.product.SharedReadingRound
 import com.bookclub.app.core.product.UserBook
 import com.bookclub.app.core.settings.BookclubAppearance
+import com.bookclub.app.ui.HomeLoadingState
+import com.bookclub.app.ui.LibraryLoadingState
+import com.bookclub.app.ui.ClubsLoadingState
+import com.bookclub.app.ui.ClubDetailLoadingState
+import com.bookclub.app.ui.SharedReadingBooksLoadingCard
+import com.bookclub.app.ui.SearchLoadingState
+import com.bookclub.app.ui.ClubVaultLoadingState
+import com.bookclub.app.ui.ClubInvitationsLoadingState
+import com.bookclub.app.ui.SharedReadingLoadingState
+import com.bookclub.app.ui.PersonalBookLoadingState
 import com.bookclub.app.ui.BookclubActions
 import com.bookclub.app.ui.BookclubApp
 import com.bookclub.app.ui.AccountScreen
 import com.bookclub.app.ui.ClubBookDeckCard
 import com.bookclub.app.ui.ClubsScreen
+import com.bookclub.app.ui.CreateClubScreen
 import com.bookclub.app.ui.HomeScreen
 import com.bookclub.app.ui.LibraryScreen
 import com.bookclub.app.ui.PersonalBookScreen
-import com.bookclub.app.ui.ClubSectionHeader
 import com.bookclub.app.ui.SharedReadingManualPicker
 import com.bookclub.app.ui.SharedReadingDurationPicker
 import com.bookclub.app.ui.SharedReadingBookOption
@@ -66,19 +79,23 @@ import com.bookclub.app.ui.SharedReadingManagerSelectionCard
 import com.bookclub.app.ui.SharedReadingPollCard
 import com.bookclub.app.ui.SharedReadingSelectedBookCard
 import com.bookclub.app.ui.SharedReadingWaitingCard
+import com.bookclub.app.ui.components.BookclubSearchLoadingRows
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubChip
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.components.BookclubEmptyState
+import com.bookclub.app.ui.components.BookclubFinishCard
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubNoticeTone
 import com.bookclub.app.ui.components.BookclubPage
+import com.bookclub.app.ui.components.BookclubSectionTitle
 import com.bookclub.app.ui.components.BookclubProgressDial
 import com.bookclub.app.ui.components.BookclubRating
 import com.bookclub.app.ui.components.BookclubRatingMark
 import com.bookclub.app.ui.theme.BookclubSpace
+import com.bookclub.app.ui.theme.BookclubCompletion
 import com.bookclub.app.ui.theme.BookclubTheme
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
@@ -217,6 +234,32 @@ fun ClubSharedSelectedEnglishLightPreview() {
 
 @PreviewTest
 @Preview(
+    name = "club-shared-selected-en-dark",
+    widthDp = 393,
+    heightDp = 852,
+    locale = "en-rUS",
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+fun ClubSharedSelectedEnglishDarkPreview() {
+    val fixture = sharedReadingFixture()
+    SharedReadingCardPreview(darkTheme = true) { copy ->
+        BookclubSectionTitle(copy.text("clubBooksTitle", ProductLanguage.EnglishUS))
+        SharedReadingSelectedBookCard(
+            snapshot = fixture.snapshot,
+            round = fixture.round,
+            copy = copy,
+            language = ProductLanguage.EnglishUS,
+            onOpenDetails = {},
+            onViewBooks = {},
+        )
+        BookclubSectionTitle(copy.text("clubCompetitionTitle", ProductLanguage.EnglishUS))
+        BookclubSectionTitle(copy.text("clubMembersTitle", ProductLanguage.EnglishUS))
+    }
+}
+
+@PreviewTest
+@Preview(
     name = "club-shared-selected-pt-large-text",
     widthDp = 393,
     heightDp = 852,
@@ -243,7 +286,7 @@ fun ClubSharedSelectedPortugueseLargeTextPreview() {
 @Composable
 fun ClubSharedManagerEnglishLightPreview() {
     SharedReadingCardPreview { copy ->
-        ClubSectionHeader(copy.text("clubBooksTitle", ProductLanguage.EnglishUS), copy, ProductLanguage.EnglishUS) {}
+        BookclubSectionTitle(copy.text("clubBooksTitle", ProductLanguage.EnglishUS))
         SharedReadingManagerSelectionCard(
             eligibleBookCount = 4,
             isMutating = false,
@@ -327,6 +370,7 @@ fun ClubSharedDrawEnglishLightPreview() {
             Text(winner.book.title, style = BookclubThemeValues.type.headlineSmall, color = BookclubThemeValues.colors.primary)
             Text(winner.book.authorLine, style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant)
             BookclubButton(copy.text("sharedReadingUseBook", ProductLanguage.EnglishUS), onClick = {})
+            BookclubButton(copy.text("sharedReadingReroll", ProductLanguage.EnglishUS), variant = BookclubButtonVariant.Text, onClick = {})
         }
     }
 }
@@ -438,6 +482,75 @@ fun AccountPortugueseDarkPreview() {
             copy,
             BookclubActions(),
         )
+    }
+}
+
+@PreviewTest
+@Preview(name = "club-create-pt-light", widthDp = 393, heightDp = 852, locale = "pt-rBR")
+@Composable
+fun ClubCreatePortugueseLightPreview() {
+    PreviewScreen(BookclubUiState(language = ProductLanguage.PortugueseBR)) { state, copy ->
+        CreateClubScreen(state, copy, BookclubActions())
+    }
+}
+
+@PreviewTest
+@Preview(name = "personal-book-finished-pt-light", widthDp = 393, heightDp = 852, locale = "pt-rBR")
+@Composable
+fun PersonalBookFinishedPortugueseLightPreview() {
+    PreviewScreen(
+        BookclubUiState(language = ProductLanguage.PortugueseBR, product = parityProduct()),
+    ) { state, copy ->
+        PersonalBookScreen("00000000-0000-4000-8000-000000000104", state, copy, BookclubActions())
+    }
+}
+
+@PreviewTest
+@Preview(name = "reading-feedback-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun ReadingFeedbackEnglishLightPreview() {
+    PreviewScreen(BookclubUiState()) { state, copy -> ReadingFeedbackCatalog(state, copy) }
+}
+
+@PreviewTest
+@Preview(
+    name = "reading-feedback-pt-large-text",
+    widthDp = 393,
+    heightDp = 852,
+    locale = "pt-rBR",
+    fontScale = 1.5f,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+fun ReadingFeedbackPortugueseLargeTextPreview() {
+    PreviewScreen(
+        BookclubUiState(language = ProductLanguage.PortugueseBR, appearance = BookclubAppearance.Dark),
+    ) { state, copy -> ReadingFeedbackCatalog(state, copy) }
+}
+
+@Composable
+private fun ReadingFeedbackCatalog(state: BookclubUiState, copy: ProductCopy) {
+    BookclubPage(topPadding = BookclubSpace.s2, showsPattern = false) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm, Alignment.CenterHorizontally),
+        ) {
+            listOf(12, 38, 64, 92).forEach { page ->
+                BookclubProgressDial(fraction = page / 100f, text = page.toString())
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            Column(Modifier.widthIn(max = BookclubCompletion.cardWidth)) {
+                BookclubFinishCard(
+                    title = copy.text("bookCelebrationTitle", state.language),
+                    body = copy.text("bookCelebrationBody", state.language),
+                    doneLabel = copy.text("bookCelebrationDone", state.language),
+                    onDismiss = {},
+                )
+            }
+        }
+        Snackbar { Text(copy.text("bookNoteDeleted", state.language)) }
+        Snackbar { Text(copy.text("bookNoteDeleteFailed", state.language)) }
     }
 }
 
@@ -967,4 +1080,124 @@ private fun fixtureEntry(
         )
     }
     return LibraryEntry(userBook, record, listOfNotNull(record))
+}
+
+@PreviewTest
+@Preview(name = "home-loading-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun HomeLoadingPreview() {
+    SharedReadingCardPreview(darkTheme = false) { copy ->
+        val language = ProductLanguage.EnglishUS
+        HomeLoadingState(copy.text("homeLoading", language))
+    }
+}
+
+@PreviewTest
+@Preview(name = "library-loading-grid-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun LibraryLoadingGridPreview() {
+    SharedReadingCardPreview(darkTheme = false) { copy ->
+        val language = ProductLanguage.EnglishUS
+        LibraryLoadingState(copy.text("libraryLoading", language))
+    }
+}
+
+@PreviewTest
+@Preview(name = "library-loading-list-en-dark", widthDp = 393, heightDp = 852, locale = "en-rUS", uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun LibraryLoadingListPreview() {
+    SharedReadingCardPreview(darkTheme = true) { copy ->
+        val language = ProductLanguage.EnglishUS
+        LibraryLoadingState(copy.text("libraryLoading", language), showsGrid = false)
+    }
+}
+
+@PreviewTest
+@Preview(name = "clubs-loading-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun ClubsLoadingPreview() {
+    SharedReadingCardPreview(darkTheme = false) { copy ->
+        val language = ProductLanguage.EnglishUS
+        ClubsLoadingState(copy.text("clubsLoading", language))
+    }
+}
+
+@PreviewTest
+@Preview(name = "club-detail-loading-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun ClubDetailLoadingPreview() {
+    SharedReadingCardPreview(darkTheme = false) { copy ->
+        val language = ProductLanguage.EnglishUS
+        ClubDetailLoadingState(copy.text("clubLoading", language))
+    }
+}
+
+@PreviewTest
+@Preview(name = "club-shared-loading-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun ClubSharedLoadingPreview() {
+    SharedReadingCardPreview(darkTheme = false) { copy ->
+        val language = ProductLanguage.EnglishUS
+        SharedReadingBooksLoadingCard(copy.text("sharedReadingLoading", language))
+    }
+}
+
+@PreviewTest
+@Preview(name = "search-loading-pt-large-text", widthDp = 393, heightDp = 852, locale = "pt-rBR", fontScale = 1.5f)
+@Composable
+fun SearchLoadingPreview() {
+    SharedReadingCardPreview(darkTheme = false) { copy ->
+        val language = ProductLanguage.PortugueseBR
+        SearchLoadingState(copy.text("searchLoading", language))
+    }
+}
+
+@PreviewTest
+@Preview(name = "club-book-picker-loading-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun ClubBookPickerLoadingPreview() {
+    SharedReadingCardPreview(darkTheme = false) { copy ->
+        val language = ProductLanguage.EnglishUS
+        BookclubSearchLoadingRows(copy.text("clubLoading", language), showsDetails = false)
+    }
+}
+
+@PreviewTest
+@Preview(name = "club-vault-loading-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun ClubVaultLoadingPreview() {
+    SharedReadingCardPreview(darkTheme = false) { copy ->
+        val language = ProductLanguage.EnglishUS
+        ClubVaultLoadingState(copy.text("clubVaultLoading", language))
+    }
+}
+
+@PreviewTest
+@Preview(name = "club-invitations-loading-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun ClubInvitationsLoadingPreview() {
+    SharedReadingCardPreview(darkTheme = false) { copy ->
+        val language = ProductLanguage.EnglishUS
+        ClubInvitationsLoadingState(copy.text("clubInvitationsLoading", language))
+    }
+}
+
+@PreviewTest
+@Preview(name = "shared-reading-loading-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun SharedReadingLoadingPreview() {
+    SharedReadingCardPreview(darkTheme = false) { copy ->
+        val language = ProductLanguage.EnglishUS
+        SharedReadingLoadingState(copy.text("sharedReadingLoading", language), canManage = true)
+    }
+}
+
+@PreviewTest
+@Preview(name = "personal-book-loading-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun PersonalBookLoadingPreview() {
+    SharedReadingCardPreview(darkTheme = false) { copy ->
+        val language = ProductLanguage.EnglishUS
+        PersonalBookLoadingState(copy.text("libraryLoading", language))
+    }
 }

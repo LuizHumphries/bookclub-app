@@ -1,5 +1,6 @@
 package com.bookclub.app.ui
 
+import com.bookclub.app.ui.components.BookclubSearchLoadingRows
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -84,7 +85,6 @@ import com.bookclub.app.ui.components.BookclubField
 import com.bookclub.app.ui.components.BookclubIconButton
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubSearchField
-import com.bookclub.app.ui.components.BookclubSkeletonRows
 import com.bookclub.app.ui.components.BookclubTextButton
 import com.bookclub.app.ui.components.bookclubPress
 import com.bookclub.app.ui.theme.BookclubIconSize
@@ -393,7 +393,7 @@ private fun ClubSettingsSheet(
     }
     ClubSheetColumn {
         Text(copy.text("clubSettingsTitle", language), style = BookclubThemeValues.type.headlineMedium)
-        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackLg)) {
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
             if (club.state != "open") {
                 BookclubNotice(
                     copy.text(if (club.state == "closed") "clubClosedNotice" else "clubUnknownStateNotice", language),
@@ -415,7 +415,7 @@ private fun ClubSettingsSheet(
                 placeholder = copy.text("clubSettingsDescriptionPlaceholder", language),
                 value = description,
                 onValueChange = { description = it },
-                minLines = 3,
+                minLines = 4,
                 maxLines = 6,
             )
             BookclubCard(
@@ -426,7 +426,8 @@ private fun ClubSettingsSheet(
                     Text(
                         copy.text("clubRulesTitle", language),
                         modifier = Modifier.weight(1f),
-                        style = BookclubThemeValues.type.headlineSmall,
+                        style = BookclubThemeValues.type.labelBold,
+                        color = BookclubThemeValues.colors.onSurfaceVariant,
                     )
                     BookclubIconButton(
                         icon = Icons.Outlined.Info,
@@ -619,9 +620,10 @@ private fun ClubBookPickerSheet(
                 clearLabel = copy.text("searchClear", language),
                 onSubmit = actions.submitClubBookSearch,
             )
+            clubs.bookPickerError?.let { BookclubNotice(it, true) }
             when {
-                clubs.bookPickerError != null -> BookclubNotice(clubs.bookPickerError, true)
-                clubs.bookPickerIsSearching -> BookclubSkeletonRows(copy.text("clubLoading", language), rows = 3)
+                clubs.bookPickerError != null && clubs.bookPickerResults.isEmpty() && !clubs.bookPickerIsSearching -> Unit
+                clubs.bookPickerIsSearching && clubs.bookPickerResults.isEmpty() -> BookclubSearchLoadingRows(copy.text("clubLoading", language), showsDetails = false)
                 clubs.bookPickerResults.isEmpty() && !clubs.bookPickerHasSearched -> BookclubEmptyState(
                     title = copy.text("clubBooksTitle", language),
                     body = copy.text("clubBookSearchEmpty", language),

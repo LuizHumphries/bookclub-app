@@ -2,8 +2,8 @@
 
 Visual parity starts from deterministic iOS renderings, never screenshots of a real account. The
 goldens render current SwiftUI views with synthetic books, reading records, Clubs, and account data
-on a 393×852 canvas at 1×. The off-window renderer captures a stable frame without advancing
-appearance-driven loops; Reduce Motion outcomes remain covered by state tests because SwiftUI's
+on a 393×852 canvas at 1×. Typography resolves the fixture’s Dynamic Type environment through `UIFontMetrics`. The off-window
+renderer captures a stable frame without advancing appearance-driven loops; Reduce Motion outcomes remain covered by state tests because SwiftUI's
 system accessibility value is read-only in this renderer.
 
 ## Committed iOS set
@@ -21,16 +21,33 @@ system accessibility value is read-only in this renderer.
 | `personal-book-club-tape-en-light.png` | Connected-book tape, cover, progress, rating, notes, and history. |
 | `account-pt-dark.png` | Identity and grouped Account settings in Portuguese/dark mode. |
 | `component-contracts-en-light.png` | Shared chip, buttons, notice, cover, dial, ratings, and empty state. |
-| `club-shared-selected-en-light.png` | Shared-reading selected-book editorial card, quick facts, blended cover, and all-books drawer action. |
-| `club-shared-selected-pt-large-text.png` | Portuguese selected-book card at Accessibility 2 Dynamic Type, including the reflowed footer. |
-| `club-shared-manager-en-light.png` | Larger Books header with collection menu and the three inset method rows with light glyphs, hints, and arrow wells. |
+| `club-create-pt-light.png` | Image/name/description/rules labels, 8pt label gaps, and 24pt form-group rhythm. |
+| `personal-book-finished-pt-light.png` | Direct completion copy and full-width solid/outlined Reread/Undo actions. |
+| `reading-feedback-en-light.png` | Four progress milestone colors, the production completion card, and note-deletion result feedback. |
+| `reading-feedback-pt-large-text.png` | Portuguese completion and deletion feedback at accessibility text size in dark mode. |
+| `club-shared-selected-en-light.png` | Compact selected-book card with prominent 28/34 title, 16pt vertical padding, no redundant active label, neutral text, enlarged unframed artwork with leading/lower fades, and collection footer without a chevron. |
+| `club-shared-selected-en-dark.png` | Dark selected-book surface and blend, plus the shared Books, Leaderboard, and Members heading hierarchy. |
+| `club-shared-selected-pt-large-text.png` | Portuguese selected-book card at Accessibility 2 Dynamic Type, with full-width text followed by artwork and a reflowing footer. |
+| `club-shared-manager-en-light.png` | Shared Books heading without a collection-only ellipsis and the three inset method rows with light glyphs, hints, and arrow wells. |
 | `club-shared-poll-en-dark.png` | Open member ballot with selectable options and dark-mode hierarchy. |
 | `club-shared-waiting-en-light.png` | Member no-selection state and its stable Reduce Motion outcome. |
 | `club-shared-manual-en-light.png` | Single-book cover picker with no randomizer or scheduling controls. |
 | `club-shared-duration-en-light.png` | Chosen-book recap, illustrated 14/30/60-day pace cards, and custom duration. |
 | `club-shared-duration-pt-large-text.png` | Portuguese pace cards stacked vertically at Accessibility 2 Dynamic Type. |
-| `club-shared-draw-en-light.png` | Centered winning cover, quiet neighboring covers, celebratory sparks, and explicit continuation. |
+| `club-shared-draw-en-light.png` | Centered winning cover, quiet neighboring covers, celebratory sparks, Use this book, and secondary Draw again below it. |
 | `club-shared-poll-setup-en-light.png` | Read-only ballot preview and a single Open voting action. |
+| `home-loading-en-light.png` | Four stat cells, section headings, reading cover/title/progress dial, and Club card. |
+| `library-loading-grid-en-light.png` | Filter slots, inset grid covers, title/author and status/footer geometry. |
+| `library-loading-list-en-dark.png` | Dark divided-list skeleton with small covers and metadata. |
+| `clubs-loading-en-light.png` | Club cards with cover, Club name, member count and current-book line. |
+| `club-detail-loading-en-light.png` | Club identity, four stats, Books area, leaderboard and members. |
+| `club-shared-loading-en-light.png` | Compact selected-book geometry, blended trailing artwork and collection footer. |
+| `search-loading-pt-large-text.png` | Search-result covers, scaled text, detail target and add control. |
+| `club-book-picker-loading-en-light.png` | Picker rows with their own title/author and leading add-control geometry. |
+| `club-vault-loading-en-light.png` | Book header, verdict, member avatars, reading metadata and notes. |
+| `club-invitations-loading-en-light.png` | One divided list with badge, dates and invitation-action slots. |
+| `shared-reading-loading-en-light.png` | Round status, large title, deadline and manager-control slots. |
+| `personal-book-loading-en-light.png` | Cover/metadata, progress, rating targets and notes/input skeleton. |
 
 The files live in `docs/product/visual-baselines/ios/`. `ParityGoldenTests` compares decoded RGBA
 pixels, allowing only a small antialiasing tolerance. A failure attaches expected and actual images
@@ -68,16 +85,18 @@ rendering, and icons may differ. Compare these invariant layers:
 5. Empty/loading/error placement.
 6. Accessibility labels, values, target sizes, and Reduce Motion outcome.
 
-Android preview definitions live under `app-android/app/src/screenshotTest/`; their twenty-one reviewed
+Android preview definitions live under `app-android/app/src/screenshotTest/`; their thirty-eight reviewed
 references live under `app-android/app/src/screenshotTestDebug/reference/`. They mirror the full
 iOS set above with the same populated synthetic Library, Clubs, connected personal-book, and
-Account states, plus the two auth states, shared component contracts, and all ten shared-reading
-book-selection states. CI runs
+Account states, plus the two auth states, shared component contracts, Club creation, reading feedback,
+completed personal book, all eleven shared-reading book-selection variants, and twelve loading
+layouts documented in `loading-states.md`. CI runs
 `validateDebugScreenshotTest` and fails on pixel drift. Any intentional native substitution is recorded in
 `design-system/platforms/android.md`; an undocumented mismatch is a parity defect.
 
 The Android poll-setup golden renders the production sheet content and footer in the fixture page;
-the Compose preview renderer does not capture the native modal window. Modal presentation and
+reading-feedback fixtures likewise render the production completion card outside its modal window.
+The Compose preview renderer does not capture the native modal window. Modal presentation and
 carousel timing are checked in the iOS simulator with synthetic content, outside the static baselines.
 
 ## Record Android

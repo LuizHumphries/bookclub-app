@@ -1810,6 +1810,67 @@ final class BookclubTests: XCTestCase {
         try await service.deleteReadingRecord(recordID: "reading-1")
     }
 
+    func testNoteDeletionRemovesOnlyTheConfirmedOccurrence() {
+        let notes = ["First note", "Repeated note", "Middle note", "Repeated note", "Last note"]
+        let deletion = BookNoteDeletion(index: 3, notes: notes)
+
+        XCTAssertEqual(deletion.remainingNotes(in: notes), ["First note", "Repeated note", "Middle note", "Last note"])
+        XCTAssertNil(deletion.remainingNotes(in: Array(notes.dropFirst())))
+        XCTAssertNil(BookNoteDeletion(index: -1, notes: notes).remainingNotes(in: notes))
+        XCTAssertNil(BookNoteDeletion(index: notes.count, notes: notes).remainingNotes(in: notes))
+        XCTAssertEqual(BookNoteDeletion(index: 0, notes: ["Only note"]).remainingNotes(in: ["Only note"]), [])
+    }
+
+    func testNoteDeletionRejectsStaleConfirmationBeforeRequesting() async throws {
+        let authService = try makeAuthService(tokenStore: InMemoryTokenStore())
+        let entry = makeLibraryEntry(id: "note-book", status: .reading, notes: ["New note", "Kept note"])
+        let store = LibraryStore(service: UserBookService(client: authService.apiClient), books: [entry])
+        MockURLProtocol.requestHandler = { _ in
+            XCTFail("A stale confirmation must not send a notes replacement")
+            throw URLError(.cancelled)
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        do {
+            try await store.deleteNote(BookNoteDeletion(index: 0, notes: ["Old note", "Kept note"]), for: entry.id)
+            XCTFail("Expected the changed notes to invalidate confirmation")
+        } catch BookNoteDeletionError.notesChanged {
+            XCTAssertEqual(store.book(id: entry.id)?.notes, entry.notes)
+        }
+    }
+
+    func testNoteDeletionKeepsNotesOnFailureAndAppliesConfirmedSuccess() async throws {
+        let authService = try makeAuthService(tokenStore: InMemoryTokenStore())
+        let notes = ["First note", "Remove this note", "Last note"]
+        let entry = makeLibraryEntry(id: "note-book", status: .reading, notes: notes)
+        let store = LibraryStore(service: UserBookService(client: authService.apiClient), books: [entry])
+        let deletion = BookNoteDeletion(index: 1, notes: notes)
+        defer { MockURLProtocol.requestHandler = nil }
+
+        MockURLProtocol.requestHandler = { _ in throw URLError(.notConnectedToInternet) }
+        do {
+            try await store.deleteNote(deletion, for: entry.id)
+            XCTFail("Expected deletion failure")
+        } catch {
+            XCTAssertEqual(store.book(id: entry.id)?.notes, notes)
+        }
+
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.httpMethod, "PATCH")
+            XCTAssertEqual(request.url?.path, "/v1/user-books/note-book")
+            let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+            let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+            XCTAssertEqual(payload["notes"] as? [String], ["First note", "Last note"])
+            XCTAssertNotNil(payload["clientMutationId"] as? String)
+            let response = Data(#"{"id":"note-book","origin":"personal","notes":["First note","Last note"],"createdAt":"2026-08-01T00:00:00Z","updatedAt":"2026-08-02T00:00:00Z","book":{"id":"book-note-book","source":"google_books","title":"A book","authors":["An author"],"pageCount":100,"publisher":"Publisher","categories":[]}}"#.utf8)
+            return (try Self.emptyResponse(for: request, status: 200), response)
+        }
+
+        try await store.deleteNote(deletion, for: entry.id)
+        XCTAssertEqual(store.book(id: entry.id)?.notes, ["First note", "Last note"])
+        XCTAssertEqual(store.book(id: entry.id)?.record, entry.record)
+    }
+
     func testReadAgainCreatesNewPassAndKeepsCompletedRecord() async throws {
         let tokenStore = InMemoryTokenStore()
         try tokenStore.save("session-token-return-to-reading")
@@ -1922,10 +1983,10 @@ final class BookclubTests: XCTestCase {
         let english = BookclubCopy(language: .englishUS)
         let portuguese = BookclubCopy(language: .portugueseBR)
 
-        XCTAssertEqual(english.bookReadAgain, "Read again")
-        XCTAssertEqual(english.bookDidNotFinish, "Didn't finish?")
-        XCTAssertEqual(portuguese.bookReadAgain, "Ler novamente")
-        XCTAssertEqual(portuguese.bookDidNotFinish, "Não concluiu?")
+        XCTAssertEqual(english.bookReadAgain, "Reread book")
+        XCTAssertEqual(english.bookDidNotFinish, "Undo completion")
+        XCTAssertEqual(portuguese.bookReadAgain, "Reler livro")
+        XCTAssertEqual(portuguese.bookDidNotFinish, "Desfazer conclusão")
     }
 
     func testLibraryPreferredFilterFollowsReadingPriority() {
@@ -2157,6 +2218,60 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(store.clubs.map(\.id), ["club-second"])
         XCTAssertEqual(routedClubIDs, ["club-second"])
         XCTAssertNil(coordinator.pendingInvitationToken)
+    }
+
+    func testInitialLoadingRetryDoesNotReplaceAResolvedEmptyLibraryDuringLaterRefreshes() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-loading-state")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        let store = LibraryStore(service: UserBookService(client: authService.apiClient))
+        let initialRetryStarted = expectation(description: "initial retry started")
+        let refreshRetryStarted = expectation(description: "refresh retry started")
+        let initialGate = InvitationAcceptanceGate()
+        let refreshGate = InvitationAcceptanceGate()
+        let counter = RequestCounter()
+
+        MockURLProtocol.asyncRequestHandler = { request in
+            if request.url?.path == "/v1/user-books" {
+                switch await counter.next() {
+                case 1, 3:
+                    throw URLError(.notConnectedToInternet)
+                case 2:
+                    initialRetryStarted.fulfill()
+                    await initialGate.wait()
+                default:
+                    refreshRetryStarted.fulfill()
+                    await refreshGate.wait()
+                }
+            }
+            return (
+                try Self.emptyResponse(for: request, status: 200),
+                Data(#"{"items":[],"page":1,"hasNextPage":false}"#.utf8)
+            )
+        }
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        XCTAssertTrue(store.isInitialLoad)
+        let initialResult = await store.reload()
+        XCTAssertFalse(initialResult)
+        XCTAssertFalse(store.isInitialLoad)
+
+        let initialRetry = Task { await store.reload() }
+        await fulfillment(of: [initialRetryStarted], timeout: 1)
+        XCTAssertTrue(store.isInitialLoad)
+        await initialGate.open()
+        let retryResult = await initialRetry.value
+        XCTAssertTrue(retryResult)
+        XCTAssertFalse(store.isInitialLoad)
+
+        let refreshResult = await store.reload()
+        XCTAssertFalse(refreshResult)
+        let refreshRetry = Task { await store.reload() }
+        await fulfillment(of: [refreshRetryStarted], timeout: 1)
+        XCTAssertTrue(store.isLoading)
+        XCTAssertFalse(store.isInitialLoad)
+        await refreshGate.open()
+        _ = await refreshRetry.value
     }
 
     func testReloadGenerationFencesOldSuccessWhileNewReloadIsLoading() async throws {
@@ -2947,7 +3062,8 @@ final class BookclubTests: XCTestCase {
         status: ReadingStatus?,
         externalID: String? = nil,
         bookID: String? = nil,
-        origin: String = "personal"
+        origin: String = "personal",
+        notes: [String] = []
     ) -> LibraryBook {
         let book = APIBook(
             id: bookID ?? "book-\(id)", source: "google_books", externalId: externalID ?? id,
@@ -2966,7 +3082,7 @@ final class BookclubTests: XCTestCase {
         }
         return LibraryBook(
             userBook: APIUserBook(
-                id: id, origin: origin, rating: nil, notes: [],
+                id: id, origin: origin, rating: nil, notes: notes,
                 createdAt: "2026-08-01T00:00:00Z", updatedAt: "2026-08-01T00:00:00Z", book: book
             ),
             record: record
@@ -7821,6 +7937,20 @@ final class BookclubTests: XCTestCase {
 
         XCTAssertEqual(center.message, message)
         XCTAssertEqual(announcer.messages, [message])
+    }
+
+    func testNoteDeletionToastAnnouncesFailureAndResetsItsErrorToneAfterSuccess() {
+        let announcer = RecordingAccessibilityAnnouncer()
+        let center = BookclubToastCenter(announcer: announcer)
+        let copy = BookclubCopy(language: .portugueseBR)
+
+        center.show(copy.bookNoteDeleteFailed, isError: true)
+        XCTAssertTrue(center.isError)
+        XCTAssertEqual(center.message, copy.bookNoteDeleteFailed)
+
+        center.show(copy.bookNoteDeleted)
+        XCTAssertFalse(center.isError)
+        XCTAssertEqual(announcer.messages, [copy.bookNoteDeleteFailed, copy.bookNoteDeleted])
     }
 
     func testClubServiceInvitationOperationsUseRealTransportAndSuppressDuplicatePost() async throws {

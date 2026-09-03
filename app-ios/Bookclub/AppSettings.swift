@@ -481,7 +481,7 @@ struct BookclubCopy {
         localized("This week: page \(page)", "Nesta semana: página \(page)")
     }
     var clubNoBookYet: String {
-        localized("No book chosen yet", "Nenhum livro escolhido ainda")
+        localized("You haven't chosen your book yet", "Você ainda não escolheu seu livro")
     }
     var homeClubClosed: String {
         localized("This club is closed.", "Este clube está fechado.")
@@ -936,7 +936,7 @@ struct BookclubCopy {
     var sharedReadingBookSection: String { localized("Book", "Livro") }
     var sharedReadingSelectBook: String { localized("Select a book", "Escolher um livro") }
     var sharedReadingSurprise: String { localized("Surprise me", "Escolher por mim") }
-    var sharedReadingReroll: String { localized("Pick another", "Sortear outro") }
+    var sharedReadingReroll: String { localized("Draw again", "Sortear novamente") }
     func sharedReadingSelectedBook(_ title: String) -> String {
         localized("Selected: \(title)", "Escolhido: \(title)")
     }
@@ -2088,30 +2088,30 @@ struct BookclubCopy {
     var bookStartPrompt: String { localized("Start reading", "Começar a ler") }
     var bookSavePage: String { localized("Save", "Salvar") }
     var bookFinishAction: String { localized("I finished it", "Terminei") }
-    var bookFinishedTitle: String { localized("You finished this book", "Você terminou este livro") }
+    var bookFinishedTitle: String { localized("Reading complete", "Leitura concluída") }
     func bookFinishedIn(_ duration: String) -> String {
         localized("Read in \(duration)", "Lido em \(duration)")
     }
     var bookFinishedNoDuration: String { localized("Finished", "Concluído") }
     var bookCelebrationTitle: String {
-        localized("That was a good one.", "Essa foi boa.")
+        localized("Reading complete", "Leitura concluída")
     }
     var bookCelebrationBody: String {
         localized(
-            "Your finished books are waiting in the library.",
-            "Seus livros concluídos estão esperando na biblioteca."
+            "What did you think? Leave a rating or a note about the book.",
+            "O que achou? Deixe sua nota ou uma anotação sobre o livro."
         )
     }
-    var bookCelebrationDone: String { localized("Done", "Pronto") }
+    var bookCelebrationDone: String { localized("Back to book", "Voltar ao livro") }
     var bookFinishedEditable: String {
         localized(
-            "Your rating and notes are still editable.",
-            "Sua nota e suas anotações continuam editáveis."
+            "You can edit your rating and notes at any time.",
+            "Você pode editar sua nota e suas anotações a qualquer momento."
         )
     }
     var bookStartAgain: String { localized("Start again", "Começar de novo") }
-    var bookReadAgain: String { localized("Read again", "Ler novamente") }
-    var bookDidNotFinish: String { localized("Didn't finish?", "Não concluiu?") }
+    var bookReadAgain: String { localized("Reread book", "Reler livro") }
+    var bookDidNotFinish: String { localized("Undo completion", "Desfazer conclusão") }
     var bookDidNotFinishBody: String {
         localized(
             "This removes the mistaken completion. Your reading will restart at page 0 so you can set the right page.",
@@ -2119,7 +2119,7 @@ struct BookclubCopy {
         )
     }
     var bookDidNotFinishConfirm: String {
-        localized("Correct completion", "Corrigir conclusão")
+        localized("Undo completion", "Desfazer conclusão")
     }
     var bookCompletionCorrected: String {
         localized("Completion corrected", "Conclusão corrigida")
@@ -2172,6 +2172,14 @@ struct BookclubCopy {
     var bookNotePlaceholder: String { localized("Write a note", "Escreva uma anotação") }
     var bookAddNote: String { localized("Add note", "Adicionar anotação") }
     var bookDeleteNote: String { localized("Delete note", "Excluir anotação") }
+    var bookDeleteNoteTitle: String { localized("Delete this note?", "Excluir esta anotação?") }
+    var bookDeleteNoteBody: String {
+        localized("This note will be permanently deleted.", "Esta anotação será excluída e não poderá ser recuperada.")
+    }
+    var bookNoteDeleted: String { localized("Note deleted", "Anotação excluída") }
+    var bookNoteDeleteFailed: String {
+        localized("We couldn't delete this note. Try again.", "Não foi possível excluir esta anotação. Tente de novo.")
+    }
 
     var bookStatusReading: String { localized("Reading", "Lendo") }
     /// Which reading this copy belongs to. A book read with a club and a book read alone

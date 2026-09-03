@@ -84,7 +84,7 @@ struct SignInView: View {
                 subtitle: copy.signInSubtitle
             )
 
-            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
                 BookclubField(
                     label: copy.emailLabel,
                     placeholder: copy.emailPlaceholder,
@@ -193,7 +193,7 @@ struct CreateAccountView: View {
                 subtitle: copy.createSubtitle
             )
 
-            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
                 BookclubField(
                     label: copy.nameLabel,
                     placeholder: copy.namePlaceholder,

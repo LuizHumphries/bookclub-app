@@ -93,6 +93,18 @@ enum BookclubEmphasis {
     static let clubTapeInactiveSaturation = 0.45
 }
 
+/// Reading milestones reuse the existing palette in both appearances.
+enum BookclubReadingProgress {
+    static func color(for fraction: Double) -> Color {
+        switch min(1, max(0, fraction)) {
+        case ..<0.25: BookclubColor.secondary
+        case ..<0.50: BookclubAccent.amber.ink
+        case ..<0.75: BookclubColor.primary
+        default: BookclubColor.tertiary
+        }
+    }
+}
+
 extension LinearGradient {
     /// `--gradient-hype` — 45°, cobalt → sunset orange. Means *shared journeys*.
     /// Max one gradient surface per viewport; never behind body copy.
@@ -247,6 +259,7 @@ enum BookclubSpace {
     /// Initial height for the short member-action drawer. The medium detent remains
     /// available for accessibility text sizes and unusually large action sets.
     static let memberActionsSheetHeight: CGFloat = 360
+    static let completionCardWidth: CGFloat = 320
 }
 
 /// `design-system/foundations.md` — Shape.
@@ -395,6 +408,61 @@ enum BookclubSelection {
     static let iconWeight: Font.Weight = .light
 }
 
+/// A single burst with a complete flight and fade. The linear value is a clock for
+/// the curved trajectory, not a repeating or abruptly stopped movement.
+struct BookclubCompletionBurst: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var progress = 0.0
+
+    var body: some View {
+        ZStack {
+            if !reduceMotion {
+                ForEach(0..<12) { index in
+                    Capsule()
+                        .fill([BookclubColor.primary, BookclubColor.secondary, BookclubColor.tertiary][index % 3])
+                        .frame(width: BookclubSpace.s1, height: BookclubSpace.micro)
+                        .modifier(Flight(index: index, progress: progress))
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .task(id: reduceMotion) {
+            progress = 0
+            guard !reduceMotion else { return }
+            do {
+                try await Task.sleep(for: .seconds(BookclubMotion.durationFast))
+            } catch { return }
+            withAnimation(.linear(duration: BookclubMotion.durationBurst * 2)) {
+                progress = 1
+            }
+        }
+    }
+
+    nonisolated private struct Flight: AnimatableModifier {
+        let index: Int
+        var progress: Double
+
+        var animatableData: Double {
+            get { progress }
+            set { progress = newValue }
+        }
+
+        func body(content: Content) -> some View {
+            let travel = min(1, max(0, progress))
+            let spread = (Double(index) / 11 - 0.5) * 2
+            let rise = BookclubSpace.s6 * (1.5 + Double((index * 7) % 11) / 10)
+            content
+                .rotationEffect(.degrees(spread * 180 * travel))
+                .offset(
+                    x: spread * BookclubSpace.s6 * 2.5 * travel,
+                    y: -sin(.pi * travel) * rise + BookclubSpace.s6 * 2 * travel * travel
+                )
+                .opacity(min(1, travel * 10) * pow(1 - travel, 0.65))
+        }
+    }
+}
+
 /// A softly inset tray for the book-selection controls. Cover art keeps its own edges.
 struct BookclubSelectionSurface<Content: View>: View {
     var fill: Color = BookclubColor.surfaceContainerLowest
@@ -411,10 +479,34 @@ struct BookclubSelectionSurface<Content: View>: View {
     }
 }
 
-/// Geometry for the Club book drawer button. The covers own the full card instead of
-/// sitting beside explanatory copy. Every cover grows from the bottom edge. Odd counts
-/// rise toward the middle; four covers share emphasis across the inner pair, so there is
-/// never a false single "lead" book.
+/// The selected Club book uses unframed artwork that fades into a neutral surface.
+enum BookclubSelectedBook {
+    static let textTrailingInset: CGFloat = 124
+    static let coverWidthFraction: CGFloat = 0.60
+    static let accessibleCoverHeight: CGFloat = 180
+
+    static let leadingFade = LinearGradient(
+        stops: [
+            .init(color: .clear, location: 0),
+            .init(color: .black.opacity(0.12), location: 0.25),
+            .init(color: .black, location: 0.78)
+        ],
+        startPoint: .leading,
+        endPoint: .trailing
+    )
+    static let bottomFade = LinearGradient(
+        stops: [
+            .init(color: .black, location: 0),
+            .init(color: .black, location: 0.72),
+            .init(color: .clear, location: 1)
+        ],
+        startPoint: .top,
+        endPoint: .bottom
+    )
+}
+
+/// Geometry for the Club book drawer button. Every cover grows from the bottom edge.
+/// Odd counts rise toward the middle; four covers share emphasis across the inner pair.
 enum BookclubBookDeck {
     static let cardHeight: CGFloat = 214
     static let blendHeight: CGFloat = 132
@@ -531,13 +623,15 @@ private struct BookclubShimmer: ViewModifier {
         content
             .overlay {
                 if !reduceMotion {
-                    LinearGradient(
-                        colors: [.clear, BookclubColor.surface.opacity(0.55), .clear],
-                        startPoint: .leading, endPoint: .trailing
-                    )
-                    .scaleEffect(x: 3, anchor: .center)
-                    .offset(x: phase * 400)
-                    .blendMode(.plusLighter)
+                    GeometryReader { proxy in
+                        LinearGradient(
+                            colors: [.clear, BookclubColor.surface.opacity(0.28), .clear],
+                            startPoint: .leading, endPoint: .trailing
+                        )
+                        .frame(width: proxy.size.width * 0.6)
+                        .offset(x: phase * proxy.size.width)
+                    }
+                    .mask(content)
                     .allowsHitTesting(false)
                 }
             }
@@ -554,6 +648,89 @@ extension View {
     /// The standard Bookclub skeleton: `.redacted(.placeholder)` plus a shimmer sweep.
     func bookclubSkeleton() -> some View {
         self.redacted(reason: .placeholder).modifier(BookclubShimmer())
+    }
+
+    func bookclubSkeleton(label: String) -> some View {
+        bookclubSkeleton()
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label)
+    }
+}
+
+/// Reserve the same line box as the text that will replace this placeholder.
+struct BookclubSkeletonLine: View {
+    private let width: CGFloat?
+    @ScaledMetric private var lineHeight: CGFloat
+    @ScaledMetric private var inkHeight: CGFloat
+
+    init(_ style: BookclubTextStyle, width: CGFloat? = nil) {
+        self.width = width
+        _lineHeight = ScaledMetric(wrappedValue: style.lineHeight, relativeTo: style.relativeTo)
+        _inkHeight = ScaledMetric(wrappedValue: style.size * 0.65, relativeTo: style.relativeTo)
+    }
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: BookclubRadius.cover, style: .continuous)
+            .fill(BookclubColor.surfaceContainerHigh)
+            .frame(height: inkHeight)
+            .frame(height: lineHeight)
+            .frame(width: width)
+            .accessibilityHidden(true)
+    }
+}
+
+struct BookclubSkeletonCover: View {
+    var size: BookclubCover.Size = .sm
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: BookclubRadius.cover, style: .continuous)
+            .fill(BookclubColor.surfaceContainerHigh)
+            .frame(width: size.width, height: size.height)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Search and the Club book picker share a cover, bibliographic text and an add action.
+struct BookclubSearchLoadingRows: View {
+    let label: String
+    var showsDetails: Bool = true
+
+    var body: some View {
+        VStack(spacing: BookclubSpace.gutter) {
+            ForEach(0..<3, id: \.self) { _ in
+                BookclubCard(padding: BookclubSpace.cardPadding) {
+                    HStack(alignment: .top, spacing: BookclubSpace.gutter) {
+                        BookclubSkeletonCover()
+                        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                            HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
+                                VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                                    BookclubSkeletonLine(.headlineSm)
+                                    BookclubSkeletonLine(.labelSm, width: BookclubSpace.s6 * 2)
+                                    if showsDetails {
+                                        BookclubSkeletonLine(.labelSm, width: BookclubSpace.s6)
+                                    }
+                                }
+                                if showsDetails {
+                                    Circle().fill(BookclubColor.surfaceContainerHigh)
+                                        .frame(width: BookclubIcon.md, height: BookclubIcon.md)
+                                        .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                                }
+                            }
+                            HStack {
+                                if showsDetails { Spacer(minLength: 0) }
+                                RoundedRectangle(cornerRadius: BookclubRadius.pill, style: .continuous)
+                                    .fill(BookclubColor.surfaceContainerHigh)
+                                    .frame(width: BookclubSpace.s6 * 2, height: BookclubSpace.controlHeightSm)
+                            }
+                            .padding(.top, showsDetails ? 0 : BookclubSpace.s1)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            }
+        }
+        .bookclubSkeleton(label: label)
     }
 }
 
@@ -680,7 +857,7 @@ struct BookclubTextStyle {
     )
 
     /// The face at this style's axes, already scaled for the reader's text size.
-    private var resolved: UIFont {
+    fileprivate func resolved(for dynamicTypeSize: DynamicTypeSize) -> UIFont {
         var coordinates = axes
         coordinates[BookclubFontAxis.weight] = weight
 
@@ -696,7 +873,10 @@ struct BookclubTextStyle {
         if base.familyName != family {
             base = .systemFont(ofSize: size, weight: fallbackWeight)
         }
-        return UIFontMetrics(forTextStyle: relativeTo.uiKit).scaledFont(for: base)
+        return UIFontMetrics(forTextStyle: relativeTo.uiKit).scaledFont(
+            for: base,
+            compatibleWith: UITraitCollection(preferredContentSizeCategory: dynamicTypeSize.uiKit)
+        )
     }
 
     /// Nearest system weight, for the one case where the brand face is unavailable.
@@ -711,16 +891,25 @@ struct BookclubTextStyle {
         }
     }
 
-    var font: Font {
-        Font(resolved)
-    }
+}
 
-    /// Extra leading needed to reach the token's line height from the face's natural
-    /// one. The token scales with the resolved font, so Dynamic Type keeps the ratio.
-    var lineSpacing: CGFloat {
-        let face = resolved
-        let scaled = lineHeight * (face.pointSize / size)
-        return max(0, scaled - face.lineHeight)
+private extension DynamicTypeSize {
+    var uiKit: UIContentSizeCategory {
+        switch self {
+        case .xSmall: .extraSmall
+        case .small: .small
+        case .medium: .medium
+        case .large: .large
+        case .xLarge: .extraLarge
+        case .xxLarge: .extraExtraLarge
+        case .xxxLarge: .extraExtraExtraLarge
+        case .accessibility1: .accessibilityMedium
+        case .accessibility2: .accessibilityLarge
+        case .accessibility3: .accessibilityExtraLarge
+        case .accessibility4: .accessibilityExtraExtraLarge
+        case .accessibility5: .accessibilityExtraExtraExtraLarge
+        @unknown default: .large
+        }
     }
 }
 
@@ -744,9 +933,20 @@ extension Font.TextStyle {
 
 extension View {
     func bookclubText(_ style: BookclubTextStyle) -> some View {
-        self.font(style.font)
+        modifier(BookclubTextModifier(style: style))
+    }
+}
+
+private struct BookclubTextModifier: ViewModifier {
+    let style: BookclubTextStyle
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    func body(content: Content) -> some View {
+        let face = style.resolved(for: dynamicTypeSize)
+        let lineHeight = style.lineHeight * (face.pointSize / style.size)
+        content.font(Font(face))
             .tracking(style.tracking)
-            .lineSpacing(style.lineSpacing)
+            .lineSpacing(max(0, lineHeight - face.lineHeight))
     }
 }
 
@@ -989,9 +1189,8 @@ struct BookclubCard<Content: View>: View {
 
 /// Text input, standing on the page rather than inside a card.
 ///
-/// Persistent label above, one hairline box, one helper line that is always present
-/// so validating never shifts the layout. The hairline is the only border allowed:
-/// no leading accent stripe, no coloured left edge.
+/// Labels and inputs stay 8pt apart. Errors take space only when present; the parent
+/// owns the 24pt gap to the next field rather than inheriting an invisible helper row.
 struct BookclubField: View {
     let label: String
     let placeholder: String
@@ -1042,9 +1241,9 @@ struct BookclubField: View {
             HStack(spacing: BookclubSpace.stackSm) {
                 Group {
                     if isSecure && !isRevealed.wrappedValue {
-                        SecureField(placeholder, text: $text)
+                        SecureField(placeholder, text: $text, prompt: Text(placeholder).foregroundColor(BookclubColor.onSurfaceVariant))
                     } else {
-                        TextField(placeholder, text: $text, axis: axis)
+                        TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundColor(BookclubColor.onSurfaceVariant), axis: axis)
                     }
                 }
                 .bookclubText(.bodyMd)
@@ -1056,6 +1255,7 @@ struct BookclubField: View {
                 .submitLabel(submitLabel)
                 .lineLimit(lineLimit)
                 .onSubmit(onSubmit)
+                .accessibilityLabel(label)
 
                 if showsVisibilityToggle {
                     Button {
@@ -1082,19 +1282,12 @@ struct BookclubField: View {
                     .stroke(border, lineWidth: borderWidth)
             }
 
-            // Always drawn, so appearing does not push the next field down. Colour
-            // alone is invisible to colourblind readers — the icon and the sentence
-            // carry the same information.
-            Label {
-                Text(errorMessage ?? " ")
-            } icon: {
-                Image(systemName: "exclamationmark.circle.fill")
+            if let errorMessage {
+                Label(errorMessage, systemImage: "exclamationmark.circle.fill")
+                    .bookclubText(.labelSm)
+                    .foregroundStyle(BookclubColor.error)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .bookclubText(.labelSm)
-            .foregroundStyle(BookclubColor.error)
-            .opacity(hasError ? 1 : 0)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityHidden(!hasError)
         }
         .animation(BookclubMotion.press, value: isFocused)
         .animation(BookclubMotion.press, value: hasError)
@@ -2014,8 +2207,7 @@ struct BookclubPage<Content: View>: View {
     }
 }
 
-/// A section header inside a page: one line of `label-bold`, optionally with an action
-/// on the trailing edge. Deliberately not uppercase and not tracked out.
+/// Section titles share the prominent Fraunces hierarchy established on Club detail.
 struct BookclubSectionHeader: View {
     let title: String
     var actionLabel: String?
@@ -2024,8 +2216,9 @@ struct BookclubSectionHeader: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: BookclubSpace.stackSm) {
             Text(title)
-                .bookclubText(.labelBold)
-                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .bookclubText(.headlineLg)
+                .foregroundStyle(BookclubColor.onSurface)
+                .accessibilityAddTraits(.isHeader)
 
             Spacer(minLength: 0)
 
@@ -2037,7 +2230,7 @@ struct BookclubSectionHeader: View {
     }
 }
 
-/// Reading progress. The one place mint appears.
+/// Reading progress, moving through existing palette milestones toward mint.
 ///
 /// The percentage uses tabular figures and the label keeps its slot whether or not
 /// there is a number in it, so counting up never nudges the row.
@@ -2066,7 +2259,7 @@ struct BookclubProgressBar: View {
                         Text("\(Int((clamped * 100).rounded()))%")
                             .bookclubText(.labelBold)
                             .monospacedDigit()
-                            .foregroundStyle(BookclubColor.tertiary)
+                            .foregroundStyle(BookclubReadingProgress.color(for: clamped))
                     }
                 }
             }
@@ -2076,7 +2269,7 @@ struct BookclubProgressBar: View {
                     Capsule().fill(BookclubColor.surfaceContainerHigh)
 
                     Capsule()
-                        .fill(BookclubColor.tertiary)
+                        .fill(BookclubReadingProgress.color(for: clamped))
                         .frame(width: max(clamped > 0 ? 8 : 0, proxy.size.width * clamped))
                 }
             }
@@ -2150,14 +2343,20 @@ struct BookclubCover: View {
     /// Grid tiles let the column decide the width; the 1.5 ratio still decides the
     /// height. `size` then only chooses how a typeset fallback is set.
     var fillsWidth = false
+    /// Background artwork blends into its parent without a cover frame or shadow.
+    var showsChrome = true
 
     private var width: CGFloat { size.width }
     /// `foundations.md` — covers are 1.5.
     private var height: CGFloat { size.height }
 
+    @ViewBuilder
     var body: some View {
-        art
-            .modifier(Chrome())
+        if showsChrome {
+            art.modifier(Chrome())
+        } else {
+            art.clipped().accessibilityHidden(true)
+        }
     }
 
     @ViewBuilder
@@ -2210,15 +2409,20 @@ struct BookclubCover: View {
     /// and a library of them looks like a shelf rather than a spreadsheet.
     private var accent: BookclubAccent { BookclubAccent.forKey(title) }
 
+    @ViewBuilder
     private var typeset: some View {
-        Text(title)
-            .bookclubText(size.titleStyle)
-            .foregroundStyle(accent.ink)
-            .multilineTextAlignment(.leading)
-            .lineLimit(4)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(size == .sm ? 6 : 10)
-            .background(accent.fill)
+        if showsChrome {
+            Text(title)
+                .bookclubText(size.titleStyle)
+                .foregroundStyle(accent.ink)
+                .multilineTextAlignment(.leading)
+                .lineLimit(4)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .padding(size == .sm ? 6 : 10)
+                .background(accent.fill)
+        } else {
+            accent.fill
+        }
     }
 }
 
@@ -2524,8 +2728,8 @@ extension View {
 /// The page a reader is on, as a ring around the number itself.
 ///
 /// This is the app's one recurring call to action, so it is deliberately an object and
-/// not a button: a round mint thing with your own number in it, big enough to hit
-/// without looking. Mint because it is reading progress, and mint is only ever that.
+/// not a button: a dial with your own number in it, big enough to hit without looking.
+/// Its fill changes at reading milestones while the surrounding progress surface stays mint.
 struct BookclubReadingDial: View {
     /// Nil for a book that was never opened — the ring is empty and the dial offers a
     /// start rather than a page nobody is on.
@@ -2571,7 +2775,7 @@ struct BookclubReadingDial: View {
             Circle()
                 .trim(from: 0, to: fraction)
                 .stroke(
-                    BookclubColor.tertiary,
+                    BookclubReadingProgress.color(for: fraction),
                     style: StrokeStyle(lineWidth: stroke, lineCap: .round)
                 )
                 .rotationEffect(.degrees(-90))
@@ -2812,13 +3016,13 @@ final class BookclubAccessibilityAnnouncer: AccessibilityAnnouncing {
     }
 }
 
-/// Confirmation for work the reader cannot see finish. A rating writes to the server;
-/// a photo goes somewhere. One line, then gone — nothing here is ever waiting to be
-/// dismissed, and nothing that already shows its own result gets one.
+/// Brief result feedback for saves and destructive actions. A newer result replaces
+/// the previous message, and each result is announced once.
 @MainActor
 @Observable
 final class BookclubToastCenter {
     private(set) var message: String?
+    private(set) var isError = false
     private let announcer: any AccessibilityAnnouncing
     /// Each show invalidates the one before it, so a burst of saves leaves one line.
     private var generation = 0
@@ -2827,8 +3031,9 @@ final class BookclubToastCenter {
         self.announcer = announcer
     }
 
-    func show(_ message: String) {
+    func show(_ message: String, isError: Bool = false) {
         self.message = message
+        self.isError = isError
         announcer.announce(message)
         generation += 1
         let current = generation
@@ -2843,12 +3048,13 @@ final class BookclubToastCenter {
 
 struct BookclubToast: View {
     let message: String
+    var isError = false
 
     var body: some View {
         HStack(spacing: BookclubSpace.stackSm) {
-            Image(systemName: "checkmark.circle.fill")
+            Image(systemName: isError ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(BookclubColor.tertiary)
+                .foregroundStyle(isError ? BookclubColor.error : BookclubColor.tertiary)
 
             Text(message)
                 .bookclubText(.labelBold)
@@ -2879,7 +3085,7 @@ private struct BookclubToastLayer: ViewModifier {
         content
             .overlay(alignment: .bottom) {
                 if let message = center.message {
-                    BookclubToast(message: message)
+                    BookclubToast(message: message, isError: center.isError)
                         .padding(.horizontal, BookclubSpace.containerMargin)
                         .padding(.bottom, bottomInset + BookclubSpace.stackMd)
                         .zIndex(1)

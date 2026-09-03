@@ -32,6 +32,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -319,13 +320,18 @@ internal fun SharedReadingBookOption(book: ClubBook, isSelected: Boolean? = null
 @Composable
 internal fun SharedReadingRandomDraw(books: List<ClubBook>, copy: ProductCopy, language: ProductLanguage, previousWinner: ClubBook? = null, onChoose: (ClubBook) -> Unit) {
     val drawBooks = remember { books }
-    val plan = remember { (previousWinner ?: drawBooks.randomOrNull())?.let { SharedReadingDrawPlan.create(drawBooks.map(ClubBook::id), it.id) } }
+    var drawAttempt by remember { mutableIntStateOf(0) }
+    val plan = remember(drawAttempt) {
+        val chosen = previousWinner?.takeIf { drawAttempt == 0 } ?: drawBooks.randomOrNull()
+        chosen?.let { SharedReadingDrawPlan.create(drawBooks.map(ClubBook::id), it.id) }
+    }
     val position = remember { Animatable(if (previousWinner == null) 0f else plan?.landingIndex?.toFloat() ?: 0f) }
     var revealed by remember { mutableStateOf(previousWinner != null) }
     val allowsMotion = ValueAnimator.areAnimatorsEnabled()
     val winner = drawBooks.firstOrNull { it.id == plan?.winnerId }
-    LaunchedEffect(plan) {
+    LaunchedEffect(drawAttempt, allowsMotion) {
         if (plan == null || revealed) return@LaunchedEffect
+        position.snapTo(0f)
         if (allowsMotion && drawBooks.size > 1) {
             delay(BookclubMotion.drawEntranceMillis.toLong())
             position.animateTo(plan.landingIndex.toFloat(), tween(BookclubMotion.drawMillis, easing = BookclubMotion.drawEasing))
@@ -349,6 +355,16 @@ internal fun SharedReadingRandomDraw(books: List<ClubBook>, copy: ProductCopy, l
                 Text(winner.book.title, style = BookclubThemeValues.type.headlineSmall, color = BookclubThemeValues.colors.primary, textAlign = TextAlign.Center)
                 Text(winner.book.authors.joinToString(", "), style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant, textAlign = TextAlign.Center)
                 BookclubButton(copy.text("sharedReadingUseBook", language), onClick = { onChoose(winner) })
+                BookclubButton(
+                    copy.text("sharedReadingReroll", language),
+                    variant = BookclubButtonVariant.Text,
+                    onClick = {
+                        if (revealed) {
+                            revealed = false
+                            drawAttempt += 1
+                        }
+                    },
+                )
             }
         }
     }
