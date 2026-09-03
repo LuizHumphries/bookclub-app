@@ -22,6 +22,21 @@ def load_json(relative: str) -> object:
         return json.load(handle)
 
 
+def load_json_strict(relative: str) -> object:
+    """Load a canonical JSON document without silently accepting duplicate keys."""
+
+    def unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+        result: dict[str, object] = {}
+        for key, value in pairs:
+            if key in result:
+                fail(f"{relative} contains duplicate JSON key {key!r}")
+            result[key] = value
+        return result
+
+    with (ROOT / relative).open(encoding="utf-8") as handle:
+        return json.load(handle, object_pairs_hook=unique_object)
+
+
 def empty_success(response: dict[str, object]) -> bool:
     content = response.get("content")
     if not isinstance(content, dict):
@@ -136,6 +151,31 @@ def token_path(contract: dict[str, object], path: str) -> object:
     return cursor
 
 
+def validate_token_refs(contract: dict[str, object], value: object, path: str) -> None:
+    """Resolve every ref in a token layer, including refs not used by today's runtime."""
+
+    if isinstance(value, dict):
+        if "ref" in value:
+            ref = value["ref"]
+            if not isinstance(ref, str):
+                fail(f"canonical token ref at {path} must be a string")
+            target_layer = ref.split(".", 1)[0]
+            source_layer = path.split(".", 1)[0]
+            allowed_targets = {
+                "primitives": set(),
+                "semantic": {"primitives", "semantic"},
+                "components": {"primitives", "semantic"},
+            }
+            if target_layer not in allowed_targets[source_layer]:
+                fail(f"canonical token ref at {path} cannot target {target_layer}")
+            resolve_token(contract, {"ref": ref})
+        for key, child in value.items():
+            validate_token_refs(contract, child, f"{path}.{key}")
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            validate_token_refs(contract, child, f"{path}[{index}]")
+
+
 def check_design_tokens() -> None:
     """Validate the approved visual SSOT and its runtime palette mirrors.
 
@@ -145,7 +185,7 @@ def check_design_tokens() -> None:
     either platform's theme file.
     """
 
-    contract = load_json("design-system/design-tokens.json")
+    contract = load_json_strict("design-system/design-tokens.json")
     if not isinstance(contract, dict):
         fail("canonical design token contract must be an object")
     if contract.get("status") != "approved":
@@ -155,6 +195,7 @@ def check_design_tokens() -> None:
     for layer in ("primitives", "semantic", "components"):
         if not isinstance(contract.get(layer), dict):
             fail(f"canonical design token layer is missing: {layer}")
+        validate_token_refs(contract, contract[layer], layer)
 
     # Every semantic alias used by implementation has to resolve to a primitive or a documented
     # semantic value. This also prevents an accidental second value from silently becoming the
@@ -265,6 +306,41 @@ def check_design_tokens() -> None:
         if native_name not in generator:
             fail(f"asset generator is missing PageBackdrop output name {native_name}")
 
+    # Generated platform resources are outputs, never independent artwork. Exact byte equality
+    # makes accidental compression, tinting, resizing, or hand replacement fail in CI.
+    backdrop_outputs = {
+        "backdropLiteraryLight": (
+            "app-ios/Bookclub/Resources/Assets.xcassets/"
+            "PageBackdropLiteraryLight.imageset/PageBackdropLiteraryLight.png",
+            "app-android/app/src/main/res/drawable-nodpi/page_backdrop_literary_light.png",
+        ),
+        "backdropLiteraryDark": (
+            "app-ios/Bookclub/Resources/Assets.xcassets/"
+            "PageBackdropLiteraryDark.imageset/PageBackdropLiteraryDark.png",
+            "app-android/app/src/main/res/drawable-nodpi/page_backdrop_literary_dark.png",
+        ),
+        "backdropAchievementsLight": (
+            "app-ios/Bookclub/Resources/Assets.xcassets/"
+            "PageBackdropAchievementsLight.imageset/PageBackdropAchievementsLight.png",
+            "app-android/app/src/main/res/drawable-nodpi/page_backdrop_achievements_light.png",
+        ),
+        "backdropAchievementsDark": (
+            "app-ios/Bookclub/Resources/Assets.xcassets/"
+            "PageBackdropAchievementsDark.imageset/PageBackdropAchievementsDark.png",
+            "app-android/app/src/main/res/drawable-nodpi/page_backdrop_achievements_dark.png",
+        ),
+    }
+    canonical_assets = token_path(contract, "primitives.asset")
+    for token_name, output_paths in backdrop_outputs.items():
+        canonical_path = ROOT / str(canonical_assets[token_name])
+        canonical_bytes = canonical_path.read_bytes()
+        for output in output_paths:
+            output_path = ROOT / output
+            if not output_path.is_file():
+                fail(f"generated backdrop output is missing: {output}")
+            if output_path.read_bytes() != canonical_bytes:
+                fail(f"generated backdrop output drifted from {canonical_assets[token_name]}: {output}")
+
     navigation = token_path(contract, "navigation")
     if navigation.get("tabCount") != 5 or navigation.get("tabs") != [
         "home",
@@ -288,6 +364,79 @@ def check_design_tokens() -> None:
     kotlin = (ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt").read_text(
         encoding="utf-8"
     )
+
+    # The JSON is authoritative, but both native mirrors must expose the same named rhythm.
+    # Parsing the deliberately small Primitive/Semantic blocks makes spacing drift executable:
+    # a changed 8dp label gap or an invented platform-only primitive fails this check.
+    canonical_spacing = token_path(contract, "primitives.space")
+    expected_spacing = {name: float(value) for name, value in canonical_spacing.items()}
+    swift_space = swift.split("enum BookclubSpace {", 1)[1].split("enum BookclubRadius", 1)[0]
+    swift_primitives = swift_space.split("enum Primitive {", 1)[1].split("\n    }", 1)[0]
+    ios_spacing = {
+        name: float(value)
+        for name, value in re.findall(
+            r"static let (\w+): CGFloat = ([0-9.]+)", swift_primitives
+        )
+    }
+    kotlin_space = kotlin.split("object BookclubSpace {", 1)[1].split(
+        "enum class BookclubPageFlow", 1
+    )[0]
+    kotlin_primitives = kotlin_space.split("object Primitive {", 1)[1].split("\n    }", 1)[0]
+    android_spacing = {
+        name: float(value)
+        for name, value in re.findall(r"val (\w+) = ([0-9.]+)\.dp", kotlin_primitives)
+    }
+    if ios_spacing != expected_spacing:
+        fail(f"iOS spacing primitives drifted from the canonical scale: {ios_spacing}")
+    if android_spacing != expected_spacing:
+        fail(f"Android spacing primitives drifted from the canonical scale: {android_spacing}")
+
+    expected_semantic_spacing = {
+        name: str(value["ref"]).rsplit(".", 1)[1]
+        for name, value in semantic_space.items()
+        if name
+        in {
+            "metadataOptical",
+            "inlineIconLabel",
+            "labelControl",
+            "sectionContent",
+            "relatedSiblings",
+            "pageHorizontalInset",
+            "cardInset",
+            "fieldGroup",
+            "pageSection",
+            "pageEnd",
+        }
+    }
+    swift_semantic = swift_space.split("enum Semantic {", 1)[1].split("\n    }", 1)[0]
+    ios_semantic_spacing = dict(
+        re.findall(r"static let (\w+): CGFloat = Primitive\.(\w+)", swift_semantic)
+    )
+    kotlin_semantic = kotlin_space.split("object Semantic {", 1)[1].split("\n    }", 1)[0]
+    android_semantic_spacing = dict(
+        re.findall(r"val (\w+) = Primitive\.(\w+)", kotlin_semantic)
+    )
+    if ios_semantic_spacing != expected_semantic_spacing:
+        fail("iOS semantic spacing aliases drifted from the canonical vocabulary")
+    if android_semantic_spacing != expected_semantic_spacing:
+        fail("Android semantic spacing aliases drifted from the canonical vocabulary")
+
+    if not re.search(
+        r"case \.page:\s*BookclubSpace\.pageSection.*case \.form:\s*BookclubSpace\.fieldGroup",
+        swift,
+        re.DOTALL,
+    ):
+        fail("iOS page/form flow no longer resolves to canonical section spacing")
+    if not re.search(
+        r"Page\(BookclubSpace\.pageSection\).*Form\(BookclubSpace\.fieldGroup\)",
+        kotlin,
+        re.DOTALL,
+    ):
+        fail("Android page/form flow no longer resolves to canonical section spacing")
+    for legacy_pattern in (r"\bBookclubBadge\b", r"\bshowsPattern\b", r"typealias PageFlow"):
+        if re.search(legacy_pattern, swift) or re.search(legacy_pattern, kotlin):
+            fail(f"legacy design-system API remains in a runtime mirror: {legacy_pattern}")
+
     color_block = swift.split("enum BookclubColor {", 1)[1].split("enum BookclubEmphasis", 1)[0]
     ios_light = {
         name: light.lower()
@@ -503,10 +652,11 @@ def check_visuals() -> None:
     previews = (
         ROOT / "app-android/app/src/screenshotTest/kotlin/com/bookclub/app/ParityScreenshotPreviews.kt"
     ).read_text(encoding="utf-8")
-    if previews.count("@PreviewTest") < 38:
-        fail("Android screenshot coverage must retain all thirty-eight deterministic iOS parity previews")
+    if previews.count("@PreviewTest") != 40:
+        fail("Android screenshot coverage must retain exactly forty deterministic iOS parity previews")
 
     expected_android = {
+        "AccountLongNameAccessibilityEnglishLightPreview_account-long-name-accessibility-en-light_29ce76ea_0.png",
         "AccountPortugueseDarkPreview_account-pt-dark_882eb063_0.png",
         "AuthLandingEnglishLightPreview_auth-landing-en-light_b1900401_0.png",
         "AuthSignInPortugueseDarkPreview_auth-sign-in-pt-dark_28d41f32_0.png",
@@ -518,6 +668,7 @@ def check_visuals() -> None:
         "ReadingFeedbackEnglishLightPreview_reading-feedback-en-light_f1ce652f_0.png",
         "ReadingFeedbackPortugueseLargeTextPreview_reading-feedback-pt-large-text_6ae504ff_0.png",
         "HomeClosedOwnerEnglishLightPreview_home-closed-owner-en-light_2cd0e1c8_0.png",
+        "HomeLongNameAccessibilityEnglishLightPreview_home-long-name-accessibility-en-light_0b152f5e_0.png",
         "HomeOpenNoBookEnglishLightPreview_home-open-no-book-en-light_eea22871_0.png",
         "LibraryAllEnglishLightPreview_library-all-en-light_66ed6c3f_0.png",
         "LibraryAllPortugueseLargeTextPreview_library-all-pt-large-text_9841cd82_0.png",

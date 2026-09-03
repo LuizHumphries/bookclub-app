@@ -98,6 +98,8 @@ import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubCompletion
 import com.bookclub.app.ui.theme.BookclubTheme
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import com.bookclub.app.ui.theme.BookclubPageFlow
+import com.bookclub.app.ui.theme.PageBackdrop
 
 @PreviewTest
 @Preview(name = "auth-landing-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
@@ -191,7 +193,11 @@ fun ClubBookDeckEnglishLightPreview() {
     val copy = ProductCopy.load(LocalContext.current)
     val books = deckBooks()
     BookclubTheme {
-        BookclubPage(topPadding = BookclubSpace.s2, showsPattern = false) {
+        BookclubPage(
+            flow = BookclubPageFlow.Page,
+            backdrop = PageBackdrop.None,
+            topPadding = BookclubSpace.s2,
+        ) {
             androidx.compose.material3.Text(
                 "Book deck",
                 style = BookclubThemeValues.type.headlineLarge,
@@ -442,6 +448,38 @@ fun HomeOpenNoBookEnglishLightPreview() {
 }
 
 @PreviewTest
+@Preview(
+    name = "home-long-name-accessibility-en-light",
+    widthDp = 393,
+    heightDp = 852,
+    locale = "en-rUS",
+    fontScale = 1.5f,
+)
+@Composable
+fun HomeLongNameAccessibilityEnglishLightPreview() {
+    PreviewScreen(
+        state = BookclubUiState(
+            session = SessionState.Authenticated(
+                AuthUser(
+                    name = "Alexandria Beatrice Montgomery-Silva",
+                    email = "alexandria.beatrice.montgomery-silva@example.com",
+                ),
+            ),
+            selectedTab = AppTab.Home,
+            product = homeClubProduct(closed = false),
+        ),
+    ) { state, copy ->
+        HomeScreen(
+            state,
+            (state.session as SessionState.Authenticated).user,
+            copy,
+            BookclubActions(),
+            greetingHour = 18,
+        )
+    }
+}
+
+@PreviewTest
 @Preview(name = "personal-book-club-tape-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
 @Composable
 fun PersonalBookClubTapeEnglishLightPreview() {
@@ -479,6 +517,38 @@ fun AccountPortugueseDarkPreview() {
         AccountScreen(
             state,
             state.session.let { it as SessionState.Authenticated }.user,
+            copy,
+            BookclubActions(),
+        )
+    }
+}
+
+@PreviewTest
+@Preview(
+    name = "account-long-name-accessibility-en-light",
+    widthDp = 393,
+    heightDp = 852,
+    locale = "en-rUS",
+    fontScale = 1.5f,
+)
+@Composable
+fun AccountLongNameAccessibilityEnglishLightPreview() {
+    PreviewScreen(
+        state = BookclubUiState(
+            session = SessionState.Authenticated(
+                AuthUser(
+                    name = "Alexandria Beatrice Montgomery-Silva",
+                    email = "alexandria.beatrice.montgomery-silva@example.com",
+                    emailVerified = true,
+                ),
+            ),
+            selectedTab = AppTab.Account,
+            product = parityProduct(),
+        ),
+    ) { state, copy ->
+        AccountScreen(
+            state,
+            (state.session as SessionState.Authenticated).user,
             copy,
             BookclubActions(),
         )
@@ -530,7 +600,11 @@ fun ReadingFeedbackPortugueseLargeTextPreview() {
 
 @Composable
 private fun ReadingFeedbackCatalog(state: BookclubUiState, copy: ProductCopy) {
-    BookclubPage(topPadding = BookclubSpace.s2, showsPattern = false) {
+    BookclubPage(
+        flow = BookclubPageFlow.Page,
+        backdrop = PageBackdrop.None,
+        topPadding = BookclubSpace.s2,
+    ) {
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm, Alignment.CenterHorizontally),
@@ -559,7 +633,11 @@ private fun ReadingFeedbackCatalog(state: BookclubUiState, copy: ProductCopy) {
 @Composable
 fun ComponentContractsEnglishLightPreview() {
     BookclubTheme {
-        BookclubPage(topPadding = BookclubSpace.s2) {
+        BookclubPage(
+            flow = BookclubPageFlow.Page,
+            backdrop = PageBackdrop.None,
+            topPadding = BookclubSpace.s2,
+        ) {
             androidx.compose.material3.Text(
                 "Component contracts",
                 style = BookclubThemeValues.type.headlineLarge,
@@ -637,7 +715,11 @@ private fun SharedReadingCardPreview(
             color = BookclubThemeValues.colors.surface,
             contentColor = BookclubThemeValues.colors.onSurface,
         ) {
-            BookclubPage(topPadding = BookclubSpace.s2, showsPattern = false) {
+            BookclubPage(
+                flow = BookclubPageFlow.Page,
+                backdrop = PageBackdrop.None,
+                topPadding = BookclubSpace.s2,
+            ) {
                 content(copy)
             }
         }
