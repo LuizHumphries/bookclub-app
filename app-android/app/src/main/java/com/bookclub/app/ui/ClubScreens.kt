@@ -590,7 +590,7 @@ fun ClubDetailScreen(
     if (snapshot == null) {
         BookclubPage(
             flow = BookclubPageFlow.Page,
-            backdrop = PageBackdrop.Literary,
+            backdrop = PageBackdrop.ClubDetail,
             topPadding = BookclubSpace.zero,
             bottomPadding = BookclubSpace.s1,
         ) {
@@ -646,7 +646,7 @@ fun ClubDetailScreen(
     Box(Modifier.fillMaxSize()) {
         BookclubPage(
             flow = BookclubPageFlow.Page,
-            backdrop = PageBackdrop.Literary,
+            backdrop = PageBackdrop.ClubDetail,
             isRefreshing = isLoading,
             onRefresh = {
                 actions.loadClub(clubId, true)

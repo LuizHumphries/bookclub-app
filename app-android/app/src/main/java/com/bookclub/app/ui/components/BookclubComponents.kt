@@ -719,6 +719,16 @@ fun BookclubPage(
 private fun BookclubPageBackdrop(mode: PageBackdrop) {
     val resource = when (mode) {
         PageBackdrop.None -> null
+        PageBackdrop.Home -> if (BookclubThemeValues.isDarkTheme) {
+            R.drawable.page_backdrop_home_dark
+        } else {
+            R.drawable.page_backdrop_home_light
+        }
+        PageBackdrop.ClubDetail -> if (BookclubThemeValues.isDarkTheme) {
+            R.drawable.page_backdrop_club_detail_dark
+        } else {
+            R.drawable.page_backdrop_club_detail_light
+        }
         PageBackdrop.Literary -> if (BookclubThemeValues.isDarkTheme) {
             R.drawable.page_backdrop_literary_dark
         } else {

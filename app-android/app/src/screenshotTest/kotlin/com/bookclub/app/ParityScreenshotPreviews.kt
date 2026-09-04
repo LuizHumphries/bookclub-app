@@ -1171,7 +1171,7 @@ private fun fixtureEntry(
 @Preview(name = "home-loading-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
 @Composable
 fun HomeLoadingPreview() {
-    SharedReadingCardPreview(darkTheme = false) { copy ->
+    SharedReadingCardPreview(darkTheme = false, backdrop = PageBackdrop.Home) { copy ->
         val language = ProductLanguage.EnglishUS
         HomeLoadingState(copy.text("homeLoading", language))
     }
@@ -1211,7 +1211,7 @@ fun ClubsLoadingPreview() {
 @Preview(name = "club-detail-loading-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
 @Composable
 fun ClubDetailLoadingPreview() {
-    SharedReadingCardPreview(darkTheme = false) { copy ->
+    SharedReadingCardPreview(darkTheme = false, backdrop = PageBackdrop.ClubDetail) { copy ->
         val language = ProductLanguage.EnglishUS
         ClubDetailLoadingState(copy.text("clubLoading", language))
     }
