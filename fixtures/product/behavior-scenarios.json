@@ -183,12 +183,12 @@
       "iosEvidence": ["BookPageSheet", "LibraryStore.setPage"]
     },
     {
-      "id": "library.grid-cover-inset",
+      "id": "library.grid-card-geometry",
       "area": "library",
-      "given": ["Library uses its two-column grid", "books may have remote art with different intrinsic aspect ratios, typeset fallbacks, or loading placeholders"],
+      "given": ["Library uses its two-column grid", "books may have one-line or wrapped titles", "books may have remote art with different intrinsic aspect ratios, typeset fallbacks, or loading placeholders"],
       "action": "render loaded books or their skeletons",
-      "expect": ["use two equal columns with a 12pt/dp gap", "inset every cover horizontally by 12pt/dp within a card with 12pt/dp padding", "give remote art, fallback art, and skeletons the same 2:3 cover slot", "reserve two title lines and one author line", "give Reading, Finished, and Want to read the same 18pt/dp base footer uniformly scaled for accessibility", "render progress on an 8pt/dp track", "retain the 56pt/dp list cover geometry"],
-      "iosEvidence": ["LibraryTile", "LibraryLoadingState", "ParityGoldenTests.testLibraryGridCoverSlotIgnoresRemoteImageAspectRatio"],
+      "expect": ["use two equal columns with a 12pt/dp gap", "inset every cover horizontally by 12pt/dp within a card with 12pt/dp padding", "give remote art, fallback art, and skeletons the same 2:3 cover slot", "place every title in an exact two-line label-bold slot and every author in an exact one-line label-sm slot with a 4pt/dp gap", "align author, footer, progress, and card-bottom guides for one-line and wrapped titles", "give Reading, Finished, and Want to read the same 18pt/dp base footer uniformly scaled for accessibility", "render progress on an 8pt/dp track", "retain the 56pt/dp list cover geometry"],
+      "iosEvidence": ["LibraryTile", "LibraryLoadingState", "ParityGoldenTests.testLibraryGridCoverSlotIgnoresRemoteImageAspectRatio", "ParityGoldenTests.testLibraryGridCardsAlignAcrossOneAndTwoLineTitles"],
       "androidEvidence": ["LibraryTile", "LibraryLoadingState", "BookclubLibraryCardMetric"]
     },
     {

@@ -58,8 +58,9 @@ perceived-opacity cap, and TalkBack-hidden semantics. Home uses `Home`, Club det
 - Repeating and bounded Compose animations honor the system animator-duration scale. Club tape
   motion stops under Remove Animations and inactive eligible states render at `0.45` saturation.
 - Reading rings and bars mirror the four iOS milestone colors while their mint surfaces remain.
-  `BookclubLibraryCardMetric` mirrors the two-column/12dp rhythm, fixed 2:3 cover slot, reserved
-  two-line title and one-line author slots, shared 18dp base footer, and 8dp progress track. Remote art,
+  `BookclubLibraryCardMetric` mirrors the two-column/12dp rhythm, fixed 2:3 cover slot, exact
+  line-height-based two-line title and one-line author rows, shared 18dp base footer, and 8dp
+  progress track. `LibraryMetadataSlot` owns those row heights instead of `Text.minLines`. Remote art,
   fallback art, and loading placeholders share the slot; intrinsic bitmap dimensions never affect
   measurement. Club list cards
   omit the trailing chevron and name the viewer in the no-selection message.

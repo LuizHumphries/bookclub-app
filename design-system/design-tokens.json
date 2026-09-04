@@ -544,14 +544,17 @@
       "coverInlineInset": { "ref": "primitives.space.stackSm" },
       "metadataGap": { "ref": "primitives.space.micro" },
       "coverHeightToWidthRatio": { "ref": "primitives.ratio.bookCoverHeightToWidth" },
+      "titleTypography": { "ref": "semantic.typography.labelBold" },
       "titleLines": 2,
+      "authorTypography": { "ref": "semantic.typography.labelSm" },
       "authorLines": 1,
+      "metadataSlotRule": "Title and author use exact resolved line boxes: label-bold line height times 2, then metadataGap, then label-sm line height times 1. Do not use content-driven minimum lines or reserves-space hints.",
       "footerBaseHeight": { "ref": "primitives.size.libraryCardFooterBaseHeight" },
       "footerAdaptation": "Resolve one shared footer height for the current content-size category/font scale, never one height per status state.",
       "progressTrackHeight": { "ref": "primitives.size.progressBarHeight" },
       "listCoverWidth": { "ref": "primitives.size.coverSmall" },
       "compactStatusMaxWidth": { "ref": "primitives.space.s6" },
-      "geometryRule": "Loaded remote art, typeset fallback art, missing-art placeholders, and loading skeletons occupy the same cover slot. Reading, finished, and want-to-read states occupy the same footer slot."
+      "geometryRule": "Loaded remote art, typeset fallback art, missing-art placeholders, and loading skeletons occupy the same cover slot. One-line and two-line titles occupy the same exact metadata slot. Reading, finished, and want-to-read states occupy the same footer slot."
     },
     "sectionHeader": { "typography": { "ref": "semantic.typography.headlineLg" }, "gapToContent": { "ref": "semantic.space.sectionContent" }, "foreground": { "ref": "semantic.color.onSurface" }, "rule": "Sentence case, no all-caps eyebrow, optional text action only." },
     "emptyState": { "shape": { "ref": "semantic.shape.card" }, "inset": { "ref": "semantic.space.denseCardInset" }, "title": { "ref": "semantic.typography.headlineSm" }, "body": { "ref": "semantic.typography.bodyMd" }, "glyphTile": { "size": { "ref": "primitives.size.emptyArtwork" }, "shape": { "ref": "semantic.shape.small" }, "icon": { "ref": "primitives.size.emptyIcon" } }, "actions": "At most one solid and one text action." },

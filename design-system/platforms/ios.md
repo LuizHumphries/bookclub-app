@@ -68,7 +68,10 @@ implementation opts into a mode per screen and verifies real compositing before 
 Form composition uses the existing 8pt label/control and 24pt field-group tokens. Empty validation
 rows do not reserve space. Club create/settings use the same label style for image, name,
 description, rules, policies, and duration. `BookclubLibraryCardMetric` maps the canonical
-two-column/12pt rhythm, 2:3 cover slot, reserved text lines, shared 18pt base footer, and 8pt progress track.
+two-column/12pt rhythm, 2:3 cover slot, shared 18pt base footer, and 8pt progress track.
+`LibraryMetadataSlot` frames title and author with their scaled token line heights; SwiftUI
+`lineLimit(_:reservesSpace:)` is not the geometry authority because one-line and wrapped text can
+round to different heights.
 `BookclubCoverMetric` fixes the slot before `BookclubCachedRemoteImage` resolves; remote artwork
 aspect-fills and clips without contributing intrinsic geometry. List covers retain their size.
 Club list cards have no trailing chevron and their
