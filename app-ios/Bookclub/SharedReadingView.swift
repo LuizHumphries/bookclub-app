@@ -115,7 +115,7 @@ struct SharedReadingView: View {
     var body: some View {
         BookclubPage(
             flow: .page,
-            backdrop: .none,
+            backdrop: .literary,
             topPadding: BookclubSpace.zero,
             bottomPadding: BookclubSpace.s1
         ) {

@@ -167,8 +167,18 @@ final class ParityGoldenTests: XCTestCase {
                 name: "shared-reading-loading-en-light", language: .englishUS, theme: .light,
                 content: {
                     let copy = BookclubCopy(language: .englishUS)
-                    return AnyView(BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
-                        SharedReadingLoadingState(label: copy.sharedReadingLoading, canManage: true)
+                    return AnyView(BookclubPage(flow: .page, backdrop: .literary, topPadding: BookclubSpace.zero) {
+                        VStack(alignment: .leading, spacing: BookclubSpace.stackLg) {
+                            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                                Text(copy.sharedReadingTitle)
+                                    .bookclubText(.headlineMd)
+                                    .foregroundStyle(BookclubColor.onSurface)
+                                Text(copy.sharedReadingSubtitle)
+                                    .bookclubText(.bodyMd)
+                                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                            }
+                            SharedReadingLoadingState(label: copy.sharedReadingLoading, canManage: true)
+                        }
                     })
                 }
             ),
