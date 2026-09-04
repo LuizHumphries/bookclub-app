@@ -32,8 +32,8 @@ achievement golden is required until that feature receives an iOS-led product/ba
 | --- | --- |
 | `auth-landing-en-light.png` | Landing artwork, headline, body, primary/text action hierarchy. |
 | `auth-sign-in-pt-dark.png` | Portuguese auth copy, dark surfaces, fields, password control. |
-| `library-all-en-light.png` | Filters, view toggle, typeset covers, book state metadata. |
-| `library-all-pt-large-text.png` | Portuguese wrapping at Accessibility 2 Dynamic Type. |
+| `library-all-en-light.png` | Filters, view toggle, equal 2:3 cover slots, reserved metadata, and aligned 18pt-base status slots. |
+| `library-all-pt-large-text.png` | Portuguese wrapping at Accessibility 2 Dynamic Type with one uniformly scaled status slot. |
 | `clubs-populated-en-dark.png` | Club cards and the stacked Enter/Create floating actions in dark mode. |
 | `club-book-deck-en-light.png` | Four/five-cover drawer buttons, the four-cover `82° / 86° / 94° / 98°` fan with its equally raised inner pair, even/odd emphasis progression, bottom anchoring, and launch-style lower blend. |
 | `home-closed-owner-en-light.png` | Closed Home Club state with lock and owner-only reopen action, even when stale reading data exists. |
@@ -59,7 +59,7 @@ achievement golden is required until that feature receives an iOS-led product/ba
 | `club-shared-draw-en-light.png` | Centered winning cover, quiet neighboring covers, celebratory sparks, Use this book, and secondary Draw again below it. |
 | `club-shared-poll-setup-en-light.png` | Read-only ballot preview and a single Open voting action. |
 | `home-loading-en-light.png` | Four stat cells, section headings, reading cover/title/progress dial, and Club card. |
-| `library-loading-grid-en-light.png` | Filter slots, inset grid covers, title/author and status/footer geometry. |
+| `library-loading-grid-en-light.png` | Filter slots and the same inset 2:3 cover, title/author, and status/footer geometry as loaded cards. |
 | `library-loading-list-en-dark.png` | Dark divided-list skeleton with small covers and metadata. |
 | `clubs-loading-en-light.png` | Club cards with cover, Club name, member count and current-book line. |
 | `club-detail-loading-en-light.png` | Club identity, four stats, Books area, leaderboard and members. |

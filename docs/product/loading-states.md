@@ -8,8 +8,8 @@ Available rows stay visible when another domain is still loading or a refresh fa
 | Surface | Initial presentation | Refresh / completion |
 | --- | --- | --- |
 | Home | Four stat cells, large section headings, 116pt reading cover, title/author, progress dial, Club identity and book row. | Keep available books and Clubs visible; no placeholder over an existing projection. |
-| Library grid | Filter slots, two columns, inset 2:3 covers, two-line title slots, author and status/footer. | Preserve the chosen layout and existing books, including when refresh fails. |
-| Library list | Same filters, one divided card with 56pt covers, title/author/status and navigation slots. | Switching view mode while initially loading changes the placeholder too. |
+| Library grid | Filter slots; two equal columns with 12pt/dp gaps and card/cover insets; identical 2:3 remote, fallback, and skeleton cover slots; two title lines, one author line, and an 18pt/dp base footer uniformly scaled for accessibility with an 8pt/dp progress track. | Preserve the chosen layout and existing books, including when refresh fails. Book state and source-image dimensions never change geometry. |
+| Library list | Same filters, one divided card with 56pt/dp covers, title/author, the shared status-slot resolver, and navigation slots. | Switching view mode while initially loading changes the placeholder too. |
 | Clubs | Individual cards with a 56pt cover, Club name, member count, and current-book line. | Keep existing Club cards while refreshing. |
 | Club detail | Club mark, identity, four stat cells, Books area, leaderboard and member rows. | Refresh leaves the current Club projection readable. |
 | Shared book in Club detail | Compact title/author/timing block, right-side blended artwork area, divided collection footer. | Keep the selected round or poll while refreshing; show a recoverable error if no projection exists. |
@@ -28,8 +28,10 @@ Skeletons have no actionable controls and expose one localized loading descripti
 
 The iOS shimmer is a subtle highlight masked to the placeholder bounds. It stops under Reduce
 Motion and does not wash out the base shapes or paint outside them. Android uses static placeholders.
-The book image loader already reserves the cover's aspect ratio; image loading never changes a
-row's geometry. A missing image in the blended selected-book background does not repeat its title.
+The book-cover component reserves its 2:3 slot before resolving an image. Remote art aspect-fills
+and crops inside it, so loading, success, failure, and source-image aspect ratio never change a
+row or grid card's geometry. A missing image in the blended selected-book background does not
+repeat its title.
 
 Launch/session restoration and auth-link confirmation retain progress indicators because they are
 operations with their own visible context. Account updates, saves, invitations, membership/lifecycle

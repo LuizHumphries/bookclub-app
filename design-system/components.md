@@ -124,9 +124,19 @@ reset-to-page-zero consequence.
 
 ### Library grid and Club list
 
-Library grid covers use `stack-sm` (12) horizontal insets within each tile, making the cover about
-15% smaller at the standard phone width. The cover's layout height shrinks proportionally; the
-loading skeleton follows the same geometry. List covers retain their existing size.
+`LibraryBookCard` is one geometry contract, not a collection of per-state layouts. Its standard
+grid has two equal columns separated by `stack-sm` (12). Every card uses `stack-sm` (12) internal
+padding, and its cover uses another `stack-sm` (12) horizontal inset, making the cover about 15%
+smaller at the standard phone width. The cover slot is always 2:3: remote artwork aspect-fills and
+crops inside that slot, while a typeset fallback and the loading skeleton occupy the exact same
+width and height. Source-image dimensions never resize the card.
+
+Below the cover, every card reserves exactly two `label-bold` title lines and one `label-sm` author
+line. Reading progress, Finished, and Want to read all occupy the same footer slot: 18pt/dp at the
+base content size and one uniformly scaled height at accessibility sizes. A progress track is
+exactly 8pt/dp tall and fills the available footer width. The loading skeleton uses the same cover,
+text, and footer slots. List covers remain 56pt/dp wide and use the same footer-height resolver,
+with compact progress capped at 48pt/dp.
 
 The entire Club list card remains tappable without a trailing chevron. An empty viewer reading says
 “You haven't chosen your book yet” / “Você ainda não escolheu seu livro” and can wrap naturally.
@@ -448,9 +458,9 @@ a tokenized symbol slot above `label-sm`. Active is `primary`; inactive is
 Symbol twin. A matched-geometry spring moves the capsule and the symbol receives the platform
 bounce; both transitions disappear under Reduce Motion. Selection produces light haptic feedback.
 
-The destinations, in order, are Home, Library, Clubs, Search, and Account. Switching tabs resets
-that tab's navigation path when the already-selected item is tapped; cross-tab routing first
-selects the owning tab and then pushes its destination.
+The destinations, in order, are Home, Library, Clubs, Search, and Account. Every tab press clears
+the shared pushed-route path. Pressing the already-selected tab therefore returns it to its root;
+cross-tab routing first selects the owning tab and then pushes its destination.
 
 ---
 
@@ -467,14 +477,18 @@ Sprints, which do not ship.
 
 ## Book cover
 
-The one place art beats layout. `radius-cover` 4 — sharp corners, because rounding someone's
-cover art crops the design. Ratio 1.5, `level-1`, and one of four widths: **lg 136** (the book's
+The one place art beats decoration, never geometry. `radius-cover` 4 — sharp corners, because
+rounding someone's cover art crops the design. Height-to-width ratio 1.5 (a 2:3 slot), `level-1`,
+and one of four widths: **lg 136** (the book's
 own screen), **hero 116** (the focused reading card), **md 84** (library grid and club rows), and
 **sm 56** (inline lists). A screen shows at most one lg or hero cover.
 
 Cover art runs to its own edge, so a pale cover would dissolve into the card behind it: the cover
 carries a 0.5px `on-surface` 10% edge. That is the art exception to "cards never get a border",
 and it applies to nothing else.
+
+Remote art aspect-fills and clips inside the declared cover slot. Intrinsic image dimensions never
+change the slot's measured width or height.
 
 Without art: an accent fill with the title typeset in that pair's ink at `label-bold`, wrapped,
 clipped at four lines. The pair comes from the title, so a book keeps its colour across screens
