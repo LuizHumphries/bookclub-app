@@ -58,8 +58,10 @@ perceived-opacity cap, and TalkBack-hidden semantics. Home uses `Home`, Club det
 - Repeating and bounded Compose animations honor the system animator-duration scale. Club tape
   motion stops under Remove Animations and inactive eligible states render at `0.45` saturation.
 - Reading rings and bars mirror the four iOS milestone colors while their mint surfaces remain.
-  Library grid covers have 12dp horizontal insets, including loading placeholders; status footers
-  retain their minimum height and grow with font scaling. Club list cards
+  `BookclubLibraryCardMetric` mirrors the two-column/12dp rhythm, fixed 2:3 cover slot, reserved
+  two-line title and one-line author slots, shared 18dp base footer, and 8dp progress track. Remote art,
+  fallback art, and loading placeholders share the slot; intrinsic bitmap dimensions never affect
+  measurement. Club list cards
   omit the trailing chevron and name the viewer in the no-selection message.
   Compose cards composite translucent fills over the page surface before elevation, so shadows
   cannot show through their interiors.
@@ -130,6 +132,11 @@ unexpected origins, ports, paths, fragments, extra query items, and malformed in
 Tokens stay in memory and never enter saved state, analytics, screenshots, or logs. Auth links take
 presentation priority over the signed-in shell. Invite links are held until authentication and
 then route through Clubs. Notification destinations follow the same signed-in gate.
+
+Every bottom-tab press runs the same state transition: select the pressed tab and clear
+`detailRoute` plus `detailBackStack`. This includes pressing the active tab, which returns that tab
+to its root. Club destinations select Clubs before pushing; personal books preserve their
+documented originating-tab behavior.
 
 ## Firebase and Inngest
 

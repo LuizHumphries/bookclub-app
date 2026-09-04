@@ -67,8 +67,11 @@ implementation opts into a mode per screen and verifies real compositing before 
 
 Form composition uses the existing 8pt label/control and 24pt field-group tokens. Empty validation
 rows do not reserve space. Club create/settings use the same label style for image, name,
-description, rules, policies, and duration. Library grid covers gain 12pt horizontal insets within
-their tiles; list covers retain their size. Club list cards have no trailing chevron and their
+description, rules, policies, and duration. `BookclubLibraryCardMetric` maps the canonical
+two-column/12pt rhythm, 2:3 cover slot, reserved text lines, shared 18pt base footer, and 8pt progress track.
+`BookclubCoverMetric` fixes the slot before `BookclubCachedRemoteImage` resolves; remote artwork
+aspect-fills and clips without contributing intrinsic geometry. List covers retain their size.
+Club list cards have no trailing chevron and their
 empty-reading copy names the viewer's missing selection.
 
 Personal-book completion uses `BookclubFinishCard` inside the centered native overlay, with the
@@ -97,11 +100,12 @@ Account's Badges row; it is not a sixth tab and is not implemented by this contr
 existing Verified `BookclubStatusBadge` concept separate from the future round
 `BookclubAchievementMedallion` and its earned/in-progress/locked tile states.
 
-Each tab owns a `NavigationStack` path. The shared pushed routes are personal book, create club,
+The shell owns one shared `NavigationStack` path across the five roots. The shared pushed routes are personal book, create club,
 club detail, Shared Reading, club book vault, and club invitations. Opening a club selects the
 Clubs tab before pushing it. Shared Reading remains nested under its Club and is removed with the
-other Club routes after departure. Opening a personal book keeps the originating tab. Re-selecting
-a tab returns that tab to its root.
+other Club routes after departure. Opening a personal book keeps the originating tab. Every tab-bar
+press runs `AppShellNavigationState.selectTab`; it clears the pushed path even when the pressed tab
+is already selected, returning that tab to its root.
 
 Supported inbound links are:
 

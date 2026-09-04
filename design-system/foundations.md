@@ -167,7 +167,7 @@ Two families, both variable, both bundled from `/assets/fonts`:
 | `card-padding` | 16 | Dense card inset. |
 | `card-padding-lg` | 24 | Default card inset. |
 | `bottom-content-inset` | 112 | Clears the persistent bottom navigation and floating actions. |
-| `row-footer-height` | 18 | Stable footer slot in compact library tiles. |
+| `library-card-footer-base-height` | 18 | Base status/progress slot; every Library card resolves the same scaled height. |
 | `avatar-profile` | 84 | Account identity avatar. |
 | `avatar-default` | 44 | Default avatar in rows and lists. |
 | `reading-dial` | 56 | Compact Home reading-progress dial. |
@@ -220,6 +220,15 @@ The token name describes the relationship; do not substitute a nearby value:
 
 These are semantic aliases in `design-tokens.json`, not new primitive values. Feature code must
 resolve spacing through the platform theme and may not introduce visible numeric spacing literals.
+
+### Library card geometry
+
+The `LibraryBookCard` component owns a two-column grid, 12pt/dp grid gap, 12pt/dp card inset,
+12pt/dp horizontal cover inset, two reserved title lines, one reserved author line, and an 18pt/dp
+base footer. Accessibility text resolves one larger footer height for every status state rather
+than letting states grow independently. Its cover slot is 2:3 (height-to-width 1.5) for remote art,
+fallback art, and skeletons alike. The 8pt/dp progress track is measured inside the footer; status
+changes may not change card height.
 
 ---
 
