@@ -302,6 +302,37 @@ def check_design_tokens() -> None:
         fail("iOS navigation material must use the canonical 72% surface overlay")
     if "Reduce Transparency" not in str(tab_bar.get("accessibilityFallback", "")):
         fail("navigation material must document its opaque accessibility fallback")
+    if "already-selected tab" not in str(tab_bar.get("selectionRule", "")):
+        fail("TabBar must route active-tab presses through the root-reset transition")
+
+    cover = token_path(contract, "components.bookCover")
+    if resolve_token(contract, cover.get("heightToWidthRatio")) != 1.5:
+        fail("BookCover must retain the canonical 1.5 height-to-width ratio")
+    if "never participate in layout" not in str(cover.get("imageFit", "")):
+        fail("BookCover must keep intrinsic image dimensions out of layout")
+
+    library_card = token_path(contract, "components.libraryBookCard")
+    expected_library_card = {
+        "gridColumns": 2,
+        "gridGap": 12,
+        "cardInset": 12,
+        "contentGap": 12,
+        "coverInlineInset": 12,
+        "coverHeightToWidthRatio": 1.5,
+        "metadataGap": 4,
+        "titleLines": 2,
+        "authorLines": 1,
+        "footerBaseHeight": 18,
+        "progressTrackHeight": 8,
+        "listCoverWidth": 56,
+        "compactStatusMaxWidth": 48,
+    }
+    for name, expected in expected_library_card.items():
+        resolved = resolve_token(contract, library_card.get(name))
+        if resolved != expected:
+            fail(f"LibraryBookCard {name} must resolve to {expected}, got {resolved!r}")
+    if "one shared footer height" not in str(library_card.get("footerAdaptation", "")):
+        fail("LibraryBookCard accessibility must scale one shared footer slot")
     for asset in token_path(contract, "primitives.asset").values():
         if not isinstance(asset, str) or not (ROOT / asset).is_file():
             fail(f"canonical backdrop asset is missing: {asset}")
@@ -391,6 +422,8 @@ def check_design_tokens() -> None:
         "account",
     ]:
         fail("navigation contract must retain exactly the current five tabs")
+    if "active tab returns it to its root" not in str(navigation.get("selectionRule", "")):
+        fail("navigation contract must define active-tab root reset")
     badges = navigation.get("badges")
     if not isinstance(badges, dict) or badges.get("isTab") is not False or badges.get("presentation") != "pushedDestination":
         fail("future Badges must remain a pushed destination, not a tab")
@@ -405,6 +438,97 @@ def check_design_tokens() -> None:
     kotlin = (ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt").read_text(
         encoding="utf-8"
     )
+
+    cover_sizes = {
+        "largeWidth": float(resolve_token(contract, cover["sizes"]["large"])),
+        "heroWidth": float(resolve_token(contract, cover["sizes"]["hero"])),
+        "mediumWidth": float(resolve_token(contract, cover["sizes"]["medium"])),
+        "smallWidth": float(resolve_token(contract, cover["sizes"]["small"])),
+    }
+    swift_cover_metric = swift.split("enum BookclubCoverMetric {", 1)[1].split("\n}", 1)[0]
+    kotlin_cover_metric = kotlin.split("object BookclubCoverMetric {", 1)[1].split("\n}", 1)[0]
+    ios_cover_sizes = {
+        name: float(value)
+        for name, value in re.findall(
+            r"static let (\w+): CGFloat = ([0-9.]+)", swift_cover_metric
+        )
+        if name in cover_sizes
+    }
+    android_cover_sizes = {
+        name: float(value)
+        for name, value in re.findall(r"val (\w+) = ([0-9.]+)\.dp", kotlin_cover_metric)
+        if name in cover_sizes
+    }
+    if ios_cover_sizes != cover_sizes or android_cover_sizes != cover_sizes:
+        fail("BookCover named widths drifted between the canonical contract and native mirrors")
+    for source, label in ((swift_cover_metric, "iOS"), (kotlin_cover_metric, "Android")):
+        ratio = re.search(r"heightToWidthRatio[^=]*=\s*([0-9.]+)", source)
+        if ratio is None or float(ratio.group(1)) != 1.5:
+            fail(f"{label} BookCover height-to-width ratio drifted from 1.5")
+
+    swift_library_metric = swift.split("enum BookclubLibraryCardMetric {", 1)[1].split("\n}", 1)[0]
+    kotlin_library_metric = kotlin.split("object BookclubLibraryCardMetric {", 1)[1].split("\n}", 1)[0]
+    for source, label in ((swift_library_metric, "iOS"), (kotlin_library_metric, "Android")):
+        for symbol in (
+            "gridColumnCount",
+            "gridGap",
+            "cardInset",
+            "contentGap",
+            "coverInlineInset",
+            "metadataGap",
+            "titleLineCount",
+            "authorLineCount",
+            "footerBaseHeight",
+            "compactStatusMaxWidth",
+        ):
+            if symbol not in source:
+                fail(f"{label} LibraryBookCard metric is missing {symbol}")
+
+    swift_progress_metric = swift.split("enum BookclubProgressBarMetric {", 1)[1].split("\n}", 1)[0]
+    kotlin_progress_metric = kotlin.split("object BookclubProgressBarMetric {", 1)[1].split("\n}", 1)[0]
+    if "trackHeight: CGFloat = 8" not in swift_progress_metric or "trackHeight = 8.dp" not in kotlin_progress_metric:
+        fail("ProgressBar track height drifted from the canonical 8pt/dp token")
+
+    ios_navigation = (ROOT / "app-ios/Bookclub/AppShellView.swift").read_text(encoding="utf-8")
+    ios_select_tab = ios_navigation.split("mutating func selectTab(_ tab: AppTab) {", 1)[1].split("\n    }", 1)[0]
+    if "path.removeAll()" not in ios_select_tab or "guard" in ios_select_tab:
+        fail("iOS active-tab selection must clear the pushed path")
+    ios_tab_button = swift.split("struct BookclubTabBar<Tab: Hashable>: View", 1)[1].split(
+        "struct BookclubAuthHeader", 1
+    )[0]
+    if "selection = item.tab" not in ios_tab_button or "guard !isSelected" in ios_tab_button:
+        fail("iOS TabBar must deliver active-tab presses to the router")
+
+    android_navigation = (
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt"
+    ).read_text(encoding="utf-8")
+    android_select_tab = android_navigation.split(
+        "internal fun BookclubUiState.selectingTab", 1
+    )[1].split("\n)", 1)[0]
+    for required in ("selectedTab = tab", "detailRoute = null", "detailBackStack = emptyList()"):
+        if required not in android_select_tab:
+            fail(f"Android active-tab root transition is missing {required}")
+
+    ios_library = (ROOT / "app-ios/Bookclub/LibraryView.swift").read_text(encoding="utf-8")
+    for required in (
+        "libraryGridColumns",
+        "BookclubCoverMetric.widthToHeightRatio",
+        "BookclubLibraryCardMetric.authorLineCount, reservesSpace: true",
+        "LibraryStatusSlot",
+    ):
+        if required not in ios_library:
+            fail(f"iOS LibraryBookCard implementation is missing {required}")
+    android_library = (
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/ReadingScreens.kt"
+    ).read_text(encoding="utf-8")
+    for required in (
+        "BookclubLibraryCardMetric.gridColumnCount",
+        "BookclubCoverMetric.widthToHeightRatio",
+        "fillsWidth = true",
+        "maxOf(BookclubLibraryCardMetric.footerBaseHeight, labelLineHeight)",
+    ):
+        if required not in android_library:
+            fail(f"Android LibraryBookCard implementation is missing {required}")
     swift_page = swift.split("struct BookclubPage<Content: View>: View", 1)[1].split(
         "struct BookclubSectionHeader", 1
     )[0]

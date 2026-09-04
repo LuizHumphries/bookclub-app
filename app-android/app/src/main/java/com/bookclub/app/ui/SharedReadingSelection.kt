@@ -67,6 +67,7 @@ import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.bookclubPress
 import com.bookclub.app.ui.components.bookclubSelectable
 import com.bookclub.app.ui.theme.BookclubIconSize
+import com.bookclub.app.ui.theme.BookclubCoverMetric
 import com.bookclub.app.ui.theme.BookclubMotion
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubSelection
@@ -307,7 +308,7 @@ internal fun SharedReadingBookOption(book: ClubBook, isSelected: Boolean? = null
             Modifier.fillMaxWidth().padding(BookclubSpace.gutter),
             horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter), verticalAlignment = Alignment.CenterVertically,
         ) {
-            BookclubCover(book.book.title, book.book.normalizedCoverUrl, width = BookclubSpace.coverWidthSm)
+            BookclubCover(book.book.title, book.book.normalizedCoverUrl, width = BookclubCoverMetric.smallWidth)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
                 Text(book.book.title, style = BookclubThemeValues.type.headlineSmall)
                 Text(book.book.authors.joinToString(", "), style = BookclubThemeValues.type.labelSmall, color = colors.onSurfaceVariant)
@@ -379,8 +380,8 @@ internal fun SharedReadingDrawStage(
     val radius = with(density) { BookclubSelection.sparkRadius.toPx() }
     SelectionSurface {
         BoxWithConstraints(Modifier.fillMaxWidth().height(BookclubSelection.carouselHeight).clipToBounds()) {
-            val center = with(density) { (maxWidth - BookclubSpace.coverWidthLg).toPx() / 2 }
-            val stride = with(density) { (BookclubSpace.coverWidthLg + BookclubSelection.carouselSpacing).toPx() }
+            val center = with(density) { (maxWidth - BookclubCoverMetric.largeWidth).toPx() / 2 }
+            val stride = with(density) { (BookclubCoverMetric.largeWidth + BookclubSelection.carouselSpacing).toPx() }
             Row(
                 Modifier.align(Alignment.CenterStart).wrapContentWidth(Alignment.Start, unbounded = true)
                     .graphicsLayer { translationX = center - position() * stride },
@@ -389,7 +390,7 @@ internal fun SharedReadingDrawStage(
                 repeat(if (books.size == 1) 1 else plan.landingIndex + 3) { index ->
                     val book = books.first { it.id == plan.bookIdAt(index) }
                     BookclubCover(
-                        book.book.title, book.book.normalizedCoverUrl, width = BookclubSpace.coverWidthLg,
+                        book.book.title, book.book.normalizedCoverUrl, width = BookclubCoverMetric.largeWidth,
                         modifier = Modifier.graphicsLayer {
                             val scale = if (index == plan.landingIndex) BookclubSelection.carouselScale + (1 - BookclubSelection.carouselScale) * celebration else BookclubSelection.carouselScale
                             scaleX = scale; scaleY = scale

@@ -89,9 +89,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.bookclub.app.ui.theme.BookclubCompletion
+import com.bookclub.app.ui.theme.BookclubCoverMetric
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubMotion
+import com.bookclub.app.ui.theme.BookclubProgressBarMetric
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubReadingProgress
 import com.bookclub.app.ui.theme.BookclubShadows
@@ -346,7 +348,8 @@ fun BookclubCover(
     title: String,
     imageReference: String?,
     modifier: Modifier = Modifier,
-    width: Dp = BookclubSpace.coverWidthMd,
+    width: Dp = BookclubCoverMetric.mediumWidth,
+    fillsWidth: Boolean = false,
     showsChrome: Boolean = true,
     onClick: (() -> Unit)? = null,
 ) {
@@ -363,8 +366,16 @@ fun BookclubCover(
             onClick = onClick,
         )
     }
+    val slotModifier = if (fillsWidth) {
+        // Claim the column before applying the caller's inset. This gives aspectRatio an
+        // exact inline constraint even when the vertically scrolling parent is unbounded.
+        Modifier.fillMaxWidth().then(modifier)
+    } else {
+        modifier.width(width)
+    }
     Surface(
-        modifier = modifier.width(width).aspectRatio(2f / 3f).then(interactionModifier),
+        modifier = slotModifier.aspectRatio(BookclubCoverMetric.widthToHeightRatio)
+            .then(interactionModifier),
         shape = if (showsChrome) shape else androidx.compose.ui.graphics.RectangleShape,
         color = accent.fill,
         border = if (showsChrome) BorderStroke(0.5.dp, BookclubThemeValues.colors.onSurfaceTint10) else null,
@@ -381,16 +392,16 @@ fun BookclubCover(
         } else if (showsChrome) {
             Box(
                 modifier = Modifier.padding(
-                    if (width <= BookclubSpace.coverWidthSm) BookclubSpace.coverInsetSm
-                    else BookclubSpace.coverInset,
+                    if (width <= BookclubCoverMetric.smallWidth) BookclubCoverMetric.compactTitleInset
+                    else BookclubCoverMetric.titleInset,
                 ),
                 contentAlignment = Alignment.TopStart,
             ) {
                 Text(
                     title,
                     style = when {
-                        width >= BookclubSpace.coverWidthLg -> BookclubThemeValues.type.headlineSmall
-                        width >= BookclubSpace.coverWidthMd -> BookclubThemeValues.type.labelBold
+                        width >= BookclubCoverMetric.largeWidth -> BookclubThemeValues.type.headlineSmall
+                        width >= BookclubCoverMetric.mediumWidth -> BookclubThemeValues.type.labelBold
                         else -> BookclubThemeValues.type.labelSmall
                     },
                     color = accent.ink,
@@ -407,10 +418,10 @@ fun BookclubCover(
 @Composable
 fun BookclubCoverPlaceholder(
     modifier: Modifier = Modifier,
-    width: Dp = BookclubSpace.coverWidthSm,
+    width: Dp = BookclubCoverMetric.smallWidth,
 ) {
     Surface(
-        modifier = modifier.width(width).aspectRatio(2f / 3f),
+        modifier = modifier.width(width).aspectRatio(BookclubCoverMetric.widthToHeightRatio),
         shape = RoundedCornerShape(BookclubRadius.cover),
         color = BookclubThemeValues.colors.surfaceContainerHigh,
     ) {
@@ -420,7 +431,7 @@ fun BookclubCoverPlaceholder(
                 contentDescription = null,
                 tint = BookclubThemeValues.colors.outline,
                 modifier = Modifier.size(
-                    if (width <= BookclubSpace.coverWidthSm) BookclubIconSize.coverPlaceholderSmall
+                    if (width <= BookclubCoverMetric.smallWidth) BookclubIconSize.coverPlaceholderSmall
                     else BookclubIconSize.large,
                 ),
             )
@@ -523,14 +534,14 @@ fun BookclubProgressBar(
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(BookclubSpace.progressBarHeight)
+                .height(BookclubProgressBarMetric.trackHeight)
                 .clip(RoundedCornerShape(BookclubRadius.pill))
                 .background(BookclubThemeValues.colors.surfaceContainerHigh)
         ) {
             Box(
                 Modifier
                     .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                    .height(BookclubSpace.progressBarHeight)
+                    .height(BookclubProgressBarMetric.trackHeight)
                     .clip(RoundedCornerShape(BookclubRadius.pill))
                     .background(BookclubReadingProgress.color(fraction))
             )
@@ -941,9 +952,9 @@ fun BookclubSkeletonLine(
 }
 
 @Composable
-fun BookclubSkeletonCover(width: Dp = BookclubSpace.coverWidthSm) {
+fun BookclubSkeletonCover(width: Dp = BookclubCoverMetric.smallWidth) {
     Box(
-        Modifier.width(width).aspectRatio(BookclubLayout.coverAspectRatio)
+        Modifier.width(width).aspectRatio(BookclubCoverMetric.widthToHeightRatio)
             .background(BookclubThemeValues.colors.surfaceContainerHigh, RoundedCornerShape(BookclubRadius.cover))
     )
 }

@@ -159,6 +159,7 @@ import com.bookclub.app.ui.components.BookclubTextButton
 import com.bookclub.app.ui.components.bookclubPress
 import com.bookclub.app.ui.theme.BookclubBookDeck
 import com.bookclub.app.ui.theme.BookclubIconSize
+import com.bookclub.app.ui.theme.BookclubCoverMetric
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubPageFlow
 import com.bookclub.app.ui.theme.PageBackdrop
@@ -268,8 +269,8 @@ private fun ClubListRow(
     val members = snapshot?.memberships?.count { it.state == "active" } ?: 0
     BookclubCard(onClick = onOpen, contentPadding = BookclubSpace.cardPadding) {
         Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter), verticalAlignment = Alignment.Top) {
-            if (book == null) BookclubCoverPlaceholder(width = BookclubSpace.coverWidthSm)
-            else BookclubCover(book.book.title, book.book.normalizedCoverUrl, width = BookclubSpace.coverWidthSm)
+            if (book == null) BookclubCoverPlaceholder(width = BookclubCoverMetric.smallWidth)
+            else BookclubCover(book.book.title, book.book.normalizedCoverUrl, width = BookclubCoverMetric.smallWidth)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                 Text(club.name, style = BookclubThemeValues.type.headlineSmall)
                 Text(
@@ -455,14 +456,14 @@ internal fun ClubImagePicker(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
             if (imageReference == null) {
                 Box(
-                    Modifier.size(BookclubSpace.coverWidthSm).background(
+                    Modifier.size(BookclubSpace.controlHeight).background(
                         BookclubThemeValues.colors.primaryFixed,
                         RoundedCornerShape(BookclubRadius.small),
                     ),
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, tint = BookclubThemeValues.colors.primary) }
             } else {
-                BookclubClubMark(name, imageReference, size = BookclubSpace.coverWidthSm)
+                BookclubClubMark(name, imageReference, size = BookclubSpace.controlHeight)
             }
             Column(Modifier.weight(1f)) {
                 Text(
@@ -1629,12 +1630,12 @@ internal fun SharedReadingPollCard(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (book == null) {
-                            BookclubCoverPlaceholder(width = BookclubSpace.coverWidthSm)
+                            BookclubCoverPlaceholder(width = BookclubCoverMetric.smallWidth)
                         } else {
                             BookclubCover(
                                 book.book.title,
                                 book.book.normalizedCoverUrl,
-                                width = BookclubSpace.coverWidthSm,
+                                width = BookclubCoverMetric.smallWidth,
                             )
                         }
                         Column(
@@ -1945,7 +1946,7 @@ private fun ClubBookDeckArtwork(
                         scaleY = BookclubBookDeck.scale(index, books.size)
                         rotationZ = BookclubBookDeck.rotation(index, books.size)
                     },
-                width = BookclubSpace.coverWidthLg,
+                width = BookclubCoverMetric.largeWidth,
             )
         }
     }
@@ -2010,9 +2011,9 @@ internal fun ClubBookRowCard(
         contentSpacing = BookclubSpace.stackMd,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter), verticalAlignment = Alignment.Top) {
-            BookclubCover(book.book.title, book.book.normalizedCoverUrl, width = BookclubSpace.coverWidthMd)
+            BookclubCover(book.book.title, book.book.normalizedCoverUrl, width = BookclubCoverMetric.mediumWidth)
             Column(
-                Modifier.weight(1f).heightIn(min = BookclubSpace.coverWidthMd),
+                Modifier.weight(1f).heightIn(min = BookclubCoverMetric.mediumWidth),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
@@ -2544,7 +2545,7 @@ fun ClubVaultScreen(
 
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackLg)) {
             Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd), verticalAlignment = Alignment.Top) {
-                BookclubCover(book.book.title, book.book.normalizedCoverUrl, width = BookclubSpace.coverWidthHero)
+                BookclubCover(book.book.title, book.book.normalizedCoverUrl, width = BookclubCoverMetric.heroWidth)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                     Text(book.book.title, style = BookclubThemeValues.type.headlineMedium)
                     Text(
@@ -2657,7 +2658,7 @@ internal fun ClubVaultLoadingState(label: String) {
         verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackLg),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd), verticalAlignment = Alignment.Top) {
-            BookclubSkeletonCover(BookclubSpace.coverWidthHero)
+            BookclubSkeletonCover(BookclubCoverMetric.heroWidth)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                 BookclubSkeletonLine(type.headlineMedium)
                 BookclubSkeletonLine(type.headlineMedium)
