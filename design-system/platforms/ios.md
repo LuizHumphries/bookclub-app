@@ -61,7 +61,8 @@ aspect-filled, clipped, noninteractive, hidden from VoiceOver, limited to the up
 viewport, fully faded by 40%, and capped at 8% perceived opacity. The semantic page surface remains
 terminal and cards remain opaque. The approved masters in `assets/illustration/page-backdrop-*.png`
 emit as `PageBackdropLiteraryLight/Dark` and `PageBackdropAchievementsLight/Dark`; an iOS-led
-implementation opts into a mode per screen and verifies real compositing before release.
+implementation opts into a mode per screen and verifies real compositing before release. Home,
+Account, Club detail, and the pushed Shared Reading detail use `literary`.
 
 Form composition uses the existing 8pt label/control and 24pt field-group tokens. Empty validation
 rows do not reserve space. Club create/settings use the same label style for image, name,

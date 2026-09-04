@@ -66,7 +66,7 @@ achievement golden is required until that feature receives an iOS-led product/ba
 | `club-book-picker-loading-en-light.png` | Picker rows with their own title/author and leading add-control geometry. |
 | `club-vault-loading-en-light.png` | Book header, verdict, member avatars, reading metadata and notes. |
 | `club-invitations-loading-en-light.png` | One divided list with badge, dates and invitation-action slots. |
-| `shared-reading-loading-en-light.png` | Round status, large title, deadline and manager-control slots. |
+| `shared-reading-loading-en-light.png` | Literary top backdrop, route heading, round status, large title, deadline and manager-control slots. |
 | `personal-book-loading-en-light.png` | Cover/metadata, progress, rating targets and notes/input skeleton. |
 
 The files live in `docs/product/visual-baselines/ios/`. `ParityGoldenTests` compares decoded RGBA

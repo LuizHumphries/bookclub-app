@@ -398,7 +398,7 @@
         "achievements": { "light": { "ref": "primitives.asset.backdropAchievementsLight" }, "dark": { "ref": "primitives.asset.backdropAchievementsDark" } }
       },
       "suggestedUse": {
-        "literary": ["Home", "Account", "Club detail"],
+        "literary": ["Home", "Account", "Club detail", "Shared Reading detail"],
         "achievements": ["Badges future pushed destination"],
         "none": ["Forms", "Library", "Search", "long data lists"]
       },

@@ -288,6 +288,13 @@ def check_design_tokens() -> None:
         fail("light PageBackdrop must preserve the leading and center title-safe regions")
     if resolve_token(contract, backdrop.get("maxPerceivedOpacity")) != 0.08:
         fail("PageBackdrop perceived opacity must be capped at 8%")
+    if backdrop.get("suggestedUse", {}).get("literary") != [
+        "Home",
+        "Account",
+        "Club detail",
+        "Shared Reading detail",
+    ]:
+        fail("literary PageBackdrop must include Shared Reading detail")
     tab_bar = token_path(contract, "components.tabBar")
     if resolve_token(contract, tab_bar.get("materialSurfaceOpacity")) != 0.72:
         fail("iOS navigation material must use the canonical 72% surface overlay")
@@ -384,6 +391,18 @@ def check_design_tokens() -> None:
     )[0]
     if "modifier.fillMaxSize()" not in android_page or ".fillMaxSize()" not in android_page:
         fail("Android Page must claim the full viewport before applying its content inset")
+
+    ios_shared_reading = (
+        ROOT / "app-ios/Bookclub/SharedReadingView.swift"
+    ).read_text(encoding="utf-8")
+    if "backdrop: .literary" not in ios_shared_reading:
+        fail("iOS Shared Reading detail must render the literary PageBackdrop")
+
+    android_shared_reading = (
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/SharedReadingScreen.kt"
+    ).read_text(encoding="utf-8")
+    if "backdrop = PageBackdrop.Literary" not in android_shared_reading:
+        fail("Android Shared Reading detail must render the literary PageBackdrop")
 
     # The JSON is authoritative, but both native mirrors must expose the same named rhythm.
     # Parsing the deliberately small Primitive/Semantic blocks makes spacing drift executable:
