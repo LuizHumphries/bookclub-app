@@ -76,7 +76,7 @@ final class ParityGoldenTests: XCTestCase {
                 name: "home-loading-en-light", language: .englishUS, theme: .light,
                 content: {
                     let copy = BookclubCopy(language: .englishUS)
-                    return AnyView(BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
+                    return AnyView(BookclubPage(flow: .page, backdrop: .home, topPadding: BookclubSpace.s2) {
                         HomeLoadingState(label: copy.homeLoading)
                     })
                 }
@@ -112,7 +112,7 @@ final class ParityGoldenTests: XCTestCase {
                 name: "club-detail-loading-en-light", language: .englishUS, theme: .light,
                 content: {
                     let copy = BookclubCopy(language: .englishUS)
-                    return AnyView(BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
+                    return AnyView(BookclubPage(flow: .page, backdrop: .clubDetail, topPadding: BookclubSpace.s2) {
                         ClubDetailLoadingState(label: copy.clubLoading)
                     })
                 }

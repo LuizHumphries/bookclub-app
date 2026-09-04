@@ -2175,12 +2175,18 @@ struct BookclubClubBookArtwork: View {
 /// light/dark illustration from the generated iOS asset catalog.
 enum PageBackdrop: Equatable {
     case none
+    case home
+    case clubDetail
     case literary
     case achievements
 
     fileprivate func assetName(for colorScheme: ColorScheme) -> String? {
         switch (self, colorScheme) {
         case (.none, _): nil
+        case (.home, .light): "PageBackdropHomeLight"
+        case (.home, .dark): "PageBackdropHomeDark"
+        case (.clubDetail, .light): "PageBackdropClubDetailLight"
+        case (.clubDetail, .dark): "PageBackdropClubDetailDark"
         case (.literary, .light): "PageBackdropLiteraryLight"
         case (.literary, .dark): "PageBackdropLiteraryDark"
         case (.achievements, .light): "PageBackdropAchievementsLight"
@@ -2196,7 +2202,6 @@ enum PageBackdrop: Equatable {
 struct BookclubPageBackdrop: View {
     let mode: PageBackdrop
 
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorScheme) private var colorScheme
 
     private enum Contract {
@@ -2218,7 +2223,7 @@ struct BookclubPageBackdrop: View {
 
     var body: some View {
         Group {
-            if !reduceTransparency, let assetName = validatedAssetName(for: colorScheme) {
+            if let assetName = validatedAssetName(for: colorScheme) {
                 GeometryReader { proxy in
                     Image(assetName)
                         .resizable()
