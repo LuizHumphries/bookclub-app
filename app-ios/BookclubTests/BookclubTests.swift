@@ -1385,6 +1385,21 @@ final class BookclubTests: XCTestCase {
         XCTAssertTrue(navigation.path.isEmpty)
     }
 
+    func testSelectingCurrentTabReturnsToItsRoot() {
+        var navigation = AppShellNavigationState(
+            selectedTab: .clubs,
+            path: [
+                .club("club-id"),
+                .sharedReading("club-id")
+            ]
+        )
+
+        navigation.selectTab(.clubs)
+
+        XCTAssertEqual(navigation.selectedTab, .clubs)
+        XCTAssertTrue(navigation.path.isEmpty)
+    }
+
     func testAuthorResultsMatchTheStructuredAuthorInsteadOfLooseSearchHits() throws {
         let matching = try makeSearchItem(
             externalID: "matching-author",
