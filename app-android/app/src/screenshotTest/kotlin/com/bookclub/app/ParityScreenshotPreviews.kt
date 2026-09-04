@@ -140,7 +140,7 @@ fun LibraryAllEnglishLightPreview() {
                 AuthUser(name = "Avery", email = "avery@example.com")
             ),
             selectedTab = AppTab.Library,
-            product = parityProduct(),
+            product = libraryAlignmentProduct(),
         ),
     ) { state, copy -> LibraryScreen(state, copy, BookclubActions()) }
 }
@@ -162,7 +162,7 @@ fun LibraryAllPortugueseLargeTextPreview() {
             ),
             language = ProductLanguage.PortugueseBR,
             selectedTab = AppTab.Library,
-            product = parityProduct(),
+            product = libraryAlignmentProduct(),
         ),
     ) { state, copy -> LibraryScreen(state, copy, BookclubActions()) }
 }
@@ -1113,6 +1113,33 @@ private fun parityProduct(): ProductUiState {
             snapshots = mapOf(AFTER_HOURS_ID to afterSnapshot, SUNDAY_MARGINS_ID to sundaySnapshot),
         ),
     )
+}
+
+private fun libraryAlignmentProduct(): ProductUiState {
+    val product = parityProduct()
+    val entries = product.library.entries.mapIndexed { index, entry ->
+        val book = when (index) {
+            0 -> entry.book.copy(
+                externalId = "alignment-clean-code",
+                title = "Clean Code",
+                authors = listOf("Robert C. Martin"),
+                pageCount = 464,
+            )
+            1 -> entry.book.copy(
+                externalId = "alignment-pragmatic-programmer",
+                title = "The Pragmatic Programmer",
+                authors = listOf("David Thomas", "Andrew Hunt"),
+                pageCount = 352,
+            )
+            else -> entry.book
+        }
+        entry.copy(
+            userBook = entry.userBook.copy(book = book),
+            currentRecord = entry.currentRecord?.copy(book = book),
+            history = entry.history.map { it.copy(book = book) },
+        )
+    }
+    return product.copy(library = product.library.copy(entries = entries))
 }
 
 private fun fixtureBook(

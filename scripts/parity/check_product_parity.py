@@ -331,8 +331,23 @@ def check_design_tokens() -> None:
         resolved = resolve_token(contract, library_card.get(name))
         if resolved != expected:
             fail(f"LibraryBookCard {name} must resolve to {expected}, got {resolved!r}")
+    for name, ref, expected_line_height in (
+        ("titleTypography", "semantic.typography.labelBold", 20),
+        ("authorTypography", "semantic.typography.labelSm", 16),
+    ):
+        typography_ref = library_card.get(name)
+        if not isinstance(typography_ref, dict) or typography_ref.get("ref") != ref:
+            fail(f"LibraryBookCard {name} must reference {ref}")
+        typography = resolve_token(contract, typography_ref)
+        if not isinstance(typography, dict) or (
+            resolve_token(contract, typography.get("lineHeight")) != expected_line_height
+        ):
+            fail(f"LibraryBookCard {name} line height must resolve to {expected_line_height}")
     if "one shared footer height" not in str(library_card.get("footerAdaptation", "")):
         fail("LibraryBookCard accessibility must scale one shared footer slot")
+    metadata_rule = str(library_card.get("metadataSlotRule", ""))
+    if "exact resolved line boxes" not in metadata_rule or "minimum lines" not in metadata_rule:
+        fail("LibraryBookCard metadata must use exact token line boxes, not content-driven hints")
     for asset in token_path(contract, "primitives.asset").values():
         if not isinstance(asset, str) or not (ROOT / asset).is_file():
             fail(f"canonical backdrop asset is missing: {asset}")
@@ -513,11 +528,15 @@ def check_design_tokens() -> None:
     for required in (
         "libraryGridColumns",
         "BookclubCoverMetric.widthToHeightRatio",
-        "BookclubLibraryCardMetric.authorLineCount, reservesSpace: true",
+        "LibraryMetadataSlot",
+        "BookclubTextStyle.labelBold.lineHeight * CGFloat(BookclubLibraryCardMetric.titleLineCount)",
+        "BookclubTextStyle.labelSm.lineHeight * CGFloat(BookclubLibraryCardMetric.authorLineCount)",
         "LibraryStatusSlot",
     ):
         if required not in ios_library:
             fail(f"iOS LibraryBookCard implementation is missing {required}")
+    if "reservesSpace: true" in ios_library:
+        fail("iOS LibraryBookCard must not delegate metadata geometry to reservesSpace")
     android_library = (
         ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/ReadingScreens.kt"
     ).read_text(encoding="utf-8")
@@ -525,10 +544,15 @@ def check_design_tokens() -> None:
         "BookclubLibraryCardMetric.gridColumnCount",
         "BookclubCoverMetric.widthToHeightRatio",
         "fillsWidth = true",
+        "LibraryMetadataSlot",
+        "BookclubThemeValues.type.labelBold.lineHeight.toDp()",
+        "BookclubThemeValues.type.labelSmall.lineHeight.toDp()",
         "maxOf(BookclubLibraryCardMetric.footerBaseHeight, labelLineHeight)",
     ):
         if required not in android_library:
             fail(f"Android LibraryBookCard implementation is missing {required}")
+    if "minLines = BookclubLibraryCardMetric" in android_library:
+        fail("Android LibraryBookCard must not delegate metadata geometry to Text.minLines")
     swift_page = swift.split("struct BookclubPage<Content: View>: View", 1)[1].split(
         "struct BookclubSectionHeader", 1
     )[0]
