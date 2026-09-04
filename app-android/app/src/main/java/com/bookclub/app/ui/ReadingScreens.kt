@@ -811,14 +811,21 @@ internal fun LibraryLoadingState(label: String, showsGrid: Boolean = true) {
                                 verticalArrangement = Arrangement.spacedBy(BookclubLibraryCardMetric.contentGap),
                             ) {
                                 Box(Modifier.fillMaxWidth().padding(horizontal = BookclubLibraryCardMetric.coverInlineInset).aspectRatio(BookclubCoverMetric.widthToHeightRatio).background(BookclubThemeValues.colors.surfaceContainerHigh, RoundedCornerShape(BookclubRadius.cover)))
-                                Column(verticalArrangement = Arrangement.spacedBy(BookclubLibraryCardMetric.metadataGap)) {
-                                    Column {
-                                        repeat(BookclubLibraryCardMetric.titleLineCount) {
-                                            BookclubSkeletonLine(type.labelBold)
+                                LibraryMetadataSlot(
+                                    title = {
+                                        Column {
+                                            repeat(BookclubLibraryCardMetric.titleLineCount) {
+                                                BookclubSkeletonLine(type.labelBold)
+                                            }
                                         }
-                                    }
-                                    BookclubSkeletonLine(type.labelSmall, width = BookclubSpace.s6 * 2)
-                                }
+                                    },
+                                    author = {
+                                        BookclubSkeletonLine(
+                                            type.labelSmall,
+                                            width = BookclubSpace.s6 * 2,
+                                        )
+                                    },
+                                )
                                 LibraryStatusSlot {
                                     BookclubSkeletonLine(type.labelSmall, width = BookclubSpace.s6)
                                 }
@@ -927,21 +934,25 @@ private fun LibraryTile(
                 width = BookclubCoverMetric.mediumWidth,
                 fillsWidth = true,
             )
-            Column(verticalArrangement = Arrangement.spacedBy(BookclubLibraryCardMetric.metadataGap)) {
-                Text(
-                    entry.book.title,
-                    style = BookclubThemeValues.type.labelBold,
-                    minLines = BookclubLibraryCardMetric.titleLineCount,
-                    maxLines = BookclubLibraryCardMetric.titleLineCount,
-                )
-                Text(
-                    entry.book.authorLine,
-                    style = BookclubThemeValues.type.labelSmall,
-                    color = BookclubThemeValues.colors.onSurfaceVariant,
-                    minLines = BookclubLibraryCardMetric.authorLineCount,
-                    maxLines = BookclubLibraryCardMetric.authorLineCount,
-                )
-            }
+            LibraryMetadataSlot(
+                title = {
+                    Text(
+                        entry.book.title,
+                        style = BookclubThemeValues.type.labelBold,
+                        maxLines = BookclubLibraryCardMetric.titleLineCount,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                author = {
+                    Text(
+                        entry.book.authorLine,
+                        style = BookclubThemeValues.type.labelSmall,
+                        color = BookclubThemeValues.colors.onSurfaceVariant,
+                        maxLines = BookclubLibraryCardMetric.authorLineCount,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+            )
             LibraryStatus(entry, copy, language)
         }
     }
@@ -1015,6 +1026,36 @@ private fun LibraryStatus(
                 color = BookclubThemeValues.colors.onSurfaceVariant,
                 maxLines = 1,
             )
+        }
+    }
+}
+
+/** Exact token line boxes keep every card row aligned regardless of rendered glyph count. */
+@Composable
+private fun LibraryMetadataSlot(
+    title: @Composable () -> Unit,
+    author: @Composable () -> Unit,
+) {
+    val density = LocalDensity.current
+    val titleHeight = with(density) {
+        BookclubThemeValues.type.labelBold.lineHeight.toDp()
+    } * BookclubLibraryCardMetric.titleLineCount
+    val authorHeight = with(density) {
+        BookclubThemeValues.type.labelSmall.lineHeight.toDp()
+    } * BookclubLibraryCardMetric.authorLineCount
+
+    Column(verticalArrangement = Arrangement.spacedBy(BookclubLibraryCardMetric.metadataGap)) {
+        Box(
+            modifier = Modifier.fillMaxWidth().height(titleHeight),
+            contentAlignment = Alignment.TopStart,
+        ) {
+            title()
+        }
+        Box(
+            modifier = Modifier.fillMaxWidth().height(authorHeight),
+            contentAlignment = Alignment.TopStart,
+        ) {
+            author()
         }
     }
 }
