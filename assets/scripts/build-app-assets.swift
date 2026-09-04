@@ -27,6 +27,26 @@ let readingRoom = assets.appendingPathComponent("illustration/reading-room.png")
 let clubReadingBook = assets.appendingPathComponent("illustration/club-reading-book.png")
 let pageBackdrops: [(source: String, iosName: String, androidName: String)] = [
     (
+        "illustration/page-backdrop-home-light.png",
+        "PageBackdropHomeLight",
+        "page_backdrop_home_light"
+    ),
+    (
+        "illustration/page-backdrop-home-dark.png",
+        "PageBackdropHomeDark",
+        "page_backdrop_home_dark"
+    ),
+    (
+        "illustration/page-backdrop-club-detail-light.png",
+        "PageBackdropClubDetailLight",
+        "page_backdrop_club_detail_light"
+    ),
+    (
+        "illustration/page-backdrop-club-detail-dark.png",
+        "PageBackdropClubDetailDark",
+        "page_backdrop_club_detail_dark"
+    ),
+    (
         "illustration/page-backdrop-literary-light.png",
         "PageBackdropLiteraryLight",
         "page_backdrop_literary_light"

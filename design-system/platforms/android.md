@@ -39,12 +39,12 @@ shadows mirror `BookclubTheme.swift`. All feature Composables resolve values thr
 
 The canonical visual values and component aliases are in
 [`../design-tokens.json`](../design-tokens.json). `Theme.kt` is its runtime mirror, while iOS
-remains the product-behavior authority. The four optional `PageBackdrop` masters emit as
-`page_backdrop_literary_light`, `page_backdrop_literary_dark`, `page_backdrop_achievements_light`,
-and `page_backdrop_achievements_dark` through the shared asset generator. Compose uses them as a
+remains the product-behavior authority. The eight optional `PageBackdrop` masters emit as named
+`page_backdrop_home_*`, `page_backdrop_club_detail_*`, `page_backdrop_literary_*`, and
+`page_backdrop_achievements_*` resources through the shared asset generator. Compose uses them as a
 normal clipped image layer (never emulated iOS glass), with the same 30% extent, 40% fade, 8%
-perceived-opacity cap, and TalkBack-hidden semantics. Home, Account, Club detail, and the pushed
-Shared Reading detail use the `literary` mode inherited from iOS.
+perceived-opacity cap, and TalkBack-hidden semantics. Home uses `Home`, Club detail uses
+`ClubDetail`, and Account plus the pushed Shared Reading detail use `Literary`, inherited from iOS.
 
 - Fraunces Variable maps to iOS Fraunces display/headline roles.
 - Plus Jakarta Sans Variable maps to every body/label/input role.

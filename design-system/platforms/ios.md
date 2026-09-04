@@ -56,13 +56,14 @@ For a deliberate visual change, update the contract and `BookclubTheme.swift` to
 update this mirror, foundations/components, baselines, and Android's one theme file. For a product
 behavior change, iOS remains the first implementation and behavior authority.
 
-`PageBackdrop` has exactly `none`, `literary`, and `achievements` modes. It is top-aligned,
+`PageBackdrop` has exactly `none`, `home`, `clubDetail`, `literary`, and `achievements` modes. It is top-aligned,
 aspect-filled, clipped, noninteractive, hidden from VoiceOver, limited to the upper 30% of the
 viewport, fully faded by 40%, and capped at 8% perceived opacity. The semantic page surface remains
 terminal and cards remain opaque. The approved masters in `assets/illustration/page-backdrop-*.png`
-emit as `PageBackdropLiteraryLight/Dark` and `PageBackdropAchievementsLight/Dark`; an iOS-led
-implementation opts into a mode per screen and verifies real compositing before release. Home,
-Account, Club detail, and the pushed Shared Reading detail use `literary`.
+emit as `PageBackdropHomeLight/Dark`, `PageBackdropClubDetailLight/Dark`,
+`PageBackdropLiteraryLight/Dark`, and `PageBackdropAchievementsLight/Dark`; an iOS-led
+implementation opts into a mode per screen and verifies real compositing before release. Home uses
+`home`, Club detail uses `clubDetail`, and Account plus Shared Reading detail use `literary`.
 
 Form composition uses the existing 8pt label/control and 24pt field-group tokens. Empty validation
 rows do not reserve space. Club create/settings use the same label style for image, name,

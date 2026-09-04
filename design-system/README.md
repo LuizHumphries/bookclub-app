@@ -37,7 +37,7 @@ shows composition only. Its former contract was removed after promotion to this 
 token values back into that package or measure implementation values from its PNGs.
 
 Images live in `/assets` at the repo root — one master per shipped asset, one generator, every
-platform's copies produced from it. The four approved page-backdrop masters are in
+platform's copies produced from it. The eight approved page-backdrop masters are in
 `assets/illustration/` and emit named iOS/Android mirrors through the generator; the runtime opts
 into them only through the `PageBackdrop` contract. This directory holds no binaries.
 

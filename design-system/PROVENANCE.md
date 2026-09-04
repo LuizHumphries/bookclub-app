@@ -52,10 +52,12 @@ The old machine-readable proposal contract was removed after promotion. The appr
 package links directly to `design-system/design-tokens.json`; there is no second editable token
 file to drift from it.
 
-The four generated page-backdrop masters were promoted from that approved concept package to
-`assets/illustration/page-backdrop-*.png`. `assets/scripts/build-app-assets.swift` emits the stable
-`PageBackdropLiteraryLight`, `PageBackdropAchievementsLight`, `PageBackdropLiteraryDark`, and
-`PageBackdropAchievementsDark` iOS names plus snake_case Android names. They remain optional
+The original four generated page-backdrop masters were promoted from that approved concept
+package to `assets/illustration/page-backdrop-*.png`. The approved Home and Club-detail scenes were
+later recovered as their own light/dark masters because collapsing those screen concepts into the
+generic `literary` pair erased their visual identity. `assets/scripts/build-app-assets.swift` emits
+stable `PageBackdropHome*`, `PageBackdropClubDetail*`, `PageBackdropLiterary*`, and
+`PageBackdropAchievements*` iOS names plus snake_case Android names. They remain optional
 decorative layers; a screen must opt into them through the `PageBackdrop` contract and preserve
 its fade/opacity/accessibility rules.
 

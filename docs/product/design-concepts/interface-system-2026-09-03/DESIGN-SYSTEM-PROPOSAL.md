@@ -145,7 +145,8 @@ Content cards remain opaque and borderless with the existing cobalt-tinted eleva
 
 ## 7. Page backdrop contract
 
-`PageBackdrop` has exactly three modes: `none`, `literary`, and `achievements`.
+`PageBackdrop` has exactly five modes: `none`, `home`, `clubDetail`, `literary`, and
+`achievements`.
 
 - Artwork occupies at most the upper 30% of the viewport and is fully faded by 40%.
 - Perceived line/glow opacity is capped at 8% against the page surface.
@@ -160,11 +161,13 @@ Content cards remain opaque and borderless with the existing cobalt-tinted eleva
 
 Suggested use:
 
-- Home, Account, Club detail, Shared Reading detail: `literary`.
+- Home: `home`.
+- Club detail: `clubDetail`.
+- Account and Shared Reading detail: `literary`.
 - Badges: `achievements`.
 - Forms, Library, Search, and long data lists: `none` until a screen-specific review proves benefit.
 
-The four supplied background images are concept masters. Implementation must make the backdrop
+The eight supplied background images are concept masters. Implementation must make the backdrop
 optional so the product still works with the semantic surface alone.
 
 ## 8. Navigation and future Badges

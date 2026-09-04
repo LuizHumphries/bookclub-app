@@ -58,12 +58,18 @@ selection indicators, native system bars, and 48dp interaction targets.
 
 ## Background assets
 
+- [`page-backdrop-home-light.png`](../../../../assets/illustration/page-backdrop-home-light.png)
+- [`page-backdrop-home-dark.png`](../../../../assets/illustration/page-backdrop-home-dark.png)
+- [`page-backdrop-club-detail-light.png`](../../../../assets/illustration/page-backdrop-club-detail-light.png)
+- [`page-backdrop-club-detail-dark.png`](../../../../assets/illustration/page-backdrop-club-detail-dark.png)
 - [`page-backdrop-literary-light.png`](../../../../assets/illustration/page-backdrop-literary-light.png)
 - [`page-backdrop-achievements-light.png`](../../../../assets/illustration/page-backdrop-achievements-light.png)
 - [`page-backdrop-literary-dark.png`](../../../../assets/illustration/page-backdrop-literary-dark.png)
 - [`page-backdrop-achievements-dark.png`](../../../../assets/illustration/page-backdrop-achievements-dark.png)
 
-These are reusable approved masters at approximately 9:19.5. They intentionally fade to the page
+These are reusable approved masters at approximately 9:19.5. Home uses its shelf, plant, and
+open-book pair; Club detail uses its two-reader pair; Account and Shared Reading use the generic
+literary pair; future Badges uses the achievements pair. They intentionally fade to the page
 surface before the content-heavy part of a screen. They are shared design assets whose named iOS
 and Android mirrors are emitted by `assets/scripts/build-app-assets.swift`; screen adoption stays
 opt-in through the `PageBackdrop` contract. Verify contrast after real compositing. Decorative

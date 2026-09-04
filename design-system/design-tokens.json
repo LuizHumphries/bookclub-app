@@ -271,6 +271,10 @@
       "leaderboardFirstRankAlpha": 0.24
     },
     "asset": {
+      "backdropHomeLight": "assets/illustration/page-backdrop-home-light.png",
+      "backdropHomeDark": "assets/illustration/page-backdrop-home-dark.png",
+      "backdropClubDetailLight": "assets/illustration/page-backdrop-club-detail-light.png",
+      "backdropClubDetailDark": "assets/illustration/page-backdrop-club-detail-dark.png",
       "backdropLiteraryLight": "assets/illustration/page-backdrop-literary-light.png",
       "backdropAchievementsLight": "assets/illustration/page-backdrop-achievements-light.png",
       "backdropLiteraryDark": "assets/illustration/page-backdrop-literary-dark.png",
@@ -381,7 +385,7 @@
       "reduced": { "ref": "primitives.motion.reduceMotion" }
     },
     "backdrop": {
-      "modes": ["none", "literary", "achievements"],
+      "modes": ["none", "home", "clubDetail", "literary", "achievements"],
       "artMaxViewportFraction": 0.3,
       "fadeCompleteViewportFraction": 0.4,
       "lightTextSafeZoneViewportFraction": 0.22,
@@ -394,17 +398,21 @@
       "semanticSurfaceTerminal": true,
       "onePerViewport": true,
       "assets": {
+        "home": { "light": { "ref": "primitives.asset.backdropHomeLight" }, "dark": { "ref": "primitives.asset.backdropHomeDark" } },
+        "clubDetail": { "light": { "ref": "primitives.asset.backdropClubDetailLight" }, "dark": { "ref": "primitives.asset.backdropClubDetailDark" } },
         "literary": { "light": { "ref": "primitives.asset.backdropLiteraryLight" }, "dark": { "ref": "primitives.asset.backdropLiteraryDark" } },
         "achievements": { "light": { "ref": "primitives.asset.backdropAchievementsLight" }, "dark": { "ref": "primitives.asset.backdropAchievementsDark" } }
       },
       "suggestedUse": {
-        "literary": ["Home", "Account", "Club detail", "Shared Reading detail"],
+        "home": ["Home"],
+        "clubDetail": ["Club detail"],
+        "literary": ["Account", "Shared Reading detail"],
         "achievements": ["Badges future pushed destination"],
         "none": ["Forms", "Library", "Search", "long data lists"]
       },
       "platformRules": {
-        "assetEmission": "The four shared masters emit through assets/scripts/build-app-assets.swift as PageBackdropLiteraryLight/Dark and PageBackdropAchievementsLight/Dark on iOS, plus page_backdrop_* on Android.",
-        "ios": "Use the named static, noninteractive image behind content. Increase Contrast/Reduce Transparency use solid navigation/control chrome.",
+        "assetEmission": "The eight shared masters emit through assets/scripts/build-app-assets.swift as PageBackdropHomeLight/Dark, PageBackdropClubDetailLight/Dark, PageBackdropLiteraryLight/Dark, and PageBackdropAchievementsLight/Dark on iOS, plus page_backdrop_* on Android.",
+        "ios": "Use the named static, noninteractive image behind content. Increase Contrast/Reduce Transparency use solid navigation/control chrome without removing backdrop art.",
         "android": "Use the named image as an ordinary image/background layer; do not emulate iOS blur or glass."
       }
     }
