@@ -21,7 +21,7 @@ final class ParityGoldenTests: XCTestCase {
         }
         BookclubImageCache.shared.insert(wideImage, for: coverURL)
 
-        let observation = LibraryCoverGeometryObservation()
+        let observation = LibraryGeometryObservation()
         let host = UIHostingController(
             rootView: LibraryCoverGeometryProbe(coverURL: coverURL) { observation.sizes = $0 }
                 .frame(width: 353)
@@ -42,6 +42,36 @@ final class ParityGoldenTests: XCTestCase {
         XCTAssertEqual(remote.width, placeholder.width, accuracy: 0.5)
         XCTAssertEqual(remote.height, placeholder.height, accuracy: 0.5)
         XCTAssertEqual(remote.width / remote.height, 2.0 / 3.0, accuracy: 0.01)
+    }
+
+    func testLibraryGridCardsAlignAcrossOneAndTwoLineTitles() async throws {
+        let entries = makeLibraryAlignmentStore().books
+        let singleLine = try XCTUnwrap(entries.first)
+        let twoLines = try XCTUnwrap(entries.dropFirst().first)
+
+        let observation = LibraryGeometryObservation()
+        let host = UIHostingController(
+            rootView: LibraryTileGeometryProbe(
+                first: singleLine,
+                second: twoLines,
+                onChange: { observation.sizes = $0 }
+            )
+            .frame(width: 353)
+        )
+        host.view.frame = CGRect(x: 0, y: 0, width: 353, height: 500)
+        let window = UIWindow(frame: host.view.frame)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+
+        host.view.layoutIfNeeded()
+        await Task.yield()
+        await Task.yield()
+        host.view.layoutIfNeeded()
+
+        let first = try XCTUnwrap(observation.sizes["single-line"])
+        let second = try XCTUnwrap(observation.sizes["two-lines"])
+        XCTAssertEqual(first.height, second.height, accuracy: 0.1)
     }
 
     func testIOSPageClaimsFullViewportForSparseDestination() throws {
@@ -246,6 +276,7 @@ final class ParityGoldenTests: XCTestCase {
 
     private func makeCases() -> [GoldenCase] {
         let store = makeStore()
+        let libraryStore = makeLibraryAlignmentStore()
 
         return [
             GoldenCase(
@@ -279,7 +310,7 @@ final class ParityGoldenTests: XCTestCase {
                 content: {
                     AnyView(
                         LibraryView(
-                            store: store,
+                            store: libraryStore,
                             filter: .constant(.all),
                             onNavigate: { _ in },
                             onOpenBook: { _ in }
@@ -295,7 +326,7 @@ final class ParityGoldenTests: XCTestCase {
                 content: {
                     AnyView(
                         LibraryView(
-                            store: store,
+                            store: libraryStore,
                             filter: .constant(.all),
                             onNavigate: { _ in },
                             onOpenBook: { _ in }
@@ -1045,6 +1076,43 @@ final class ParityGoldenTests: XCTestCase {
         return LibraryStore(books: [reading, paused, wantToRead, finished], clubs: clubs)
     }
 
+    private func makeLibraryAlignmentStore() -> LibraryStore {
+        let base = makeStore()
+        let cleanCode = makeLibraryBook(
+            userBookID: "00000000-0000-4000-8000-000000000101",
+            book: makeBook(
+                id: "00000000-0000-4000-8000-000000000001",
+                externalID: "alignment-clean-code",
+                title: "Clean Code",
+                author: "Robert C. Martin",
+                pages: 464
+            ),
+            status: .reading,
+            page: 143,
+            rating: 4.5,
+            notes: []
+        )
+        let pragmaticProgrammer = makeLibraryBook(
+            userBookID: "00000000-0000-4000-8000-000000000102",
+            book: makeBook(
+                id: "00000000-0000-4000-8000-000000000002",
+                externalID: "alignment-pragmatic-programmer",
+                title: "The Pragmatic Programmer",
+                author: "David Thomas, Andrew Hunt",
+                pages: 352
+            ),
+            status: .paused,
+            page: 92,
+            rating: 4,
+            notes: []
+        )
+
+        return LibraryStore(
+            books: [cleanCode, pragmaticProgrammer] + Array(base.books.dropFirst(2)),
+            clubs: base.clubs
+        )
+    }
+
     private func makeBook(
         id: String,
         externalID: String,
@@ -1106,11 +1174,11 @@ final class ParityGoldenTests: XCTestCase {
 }
 
 @MainActor
-private final class LibraryCoverGeometryObservation {
+private final class LibraryGeometryObservation {
     var sizes: [String: CGSize] = [:]
 }
 
-private struct LibraryCoverSizePreferenceKey: PreferenceKey {
+private struct LibraryGeometrySizePreferenceKey: PreferenceKey {
     static let defaultValue: [String: CGSize] = [:]
 
     static func reduce(value: inout [String: CGSize], nextValue: () -> [String: CGSize]) {
@@ -1127,7 +1195,7 @@ private struct LibraryCoverGeometryProbe: View {
             column(id: "remote", url: coverURL)
             column(id: "placeholder", url: nil)
         }
-        .onPreferenceChange(LibraryCoverSizePreferenceKey.self, perform: onChange)
+        .onPreferenceChange(LibraryGeometrySizePreferenceKey.self, perform: onChange)
     }
 
     private func column(id: String, url: URL?) -> some View {
@@ -1136,7 +1204,7 @@ private struct LibraryCoverGeometryProbe: View {
                 .background {
                     GeometryReader { proxy in
                         Color.clear.preference(
-                            key: LibraryCoverSizePreferenceKey.self,
+                            key: LibraryGeometrySizePreferenceKey.self,
                             value: [id: proxy.size]
                         )
                     }
@@ -1144,6 +1212,38 @@ private struct LibraryCoverGeometryProbe: View {
                 .padding(.horizontal, BookclubSpace.stackSm)
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+private struct LibraryTileGeometryProbe: View {
+    let first: LibraryBook
+    let second: LibraryBook
+    let onChange: ([String: CGSize]) -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: BookclubLibraryCardMetric.gridGap) {
+            measuredTile(id: "single-line", entry: first)
+            measuredTile(id: "two-lines", entry: second)
+        }
+        .onPreferenceChange(LibraryGeometrySizePreferenceKey.self, perform: onChange)
+    }
+
+    private func measuredTile(id: String, entry: LibraryBook) -> some View {
+        LibraryTile(
+            entry: entry,
+            copy: BookclubCopy(language: .englishUS),
+            namespace: nil,
+            onOpen: {}
+        )
+        .frame(maxWidth: .infinity)
+        .background {
+            GeometryReader { proxy in
+                Color.clear.preference(
+                    key: LibraryGeometrySizePreferenceKey.self,
+                    value: [id: proxy.size]
+                )
+            }
+        }
     }
 }
 
