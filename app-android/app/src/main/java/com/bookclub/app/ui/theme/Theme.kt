@@ -336,6 +336,8 @@ enum class BookclubPageFlow(val sectionSpacing: Dp) {
 /** Optional, named page artwork modes. */
 enum class PageBackdrop {
     None,
+    Home,
+    ClubDetail,
     Literary,
     Achievements,
 }

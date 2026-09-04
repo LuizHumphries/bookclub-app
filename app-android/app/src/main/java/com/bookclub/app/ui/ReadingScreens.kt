@@ -116,7 +116,7 @@ fun HomeScreen(
         .firstOrNull { it.viewerReading != null && it.viewerPage < it.viewerBook!!.book.pageCount }
         ?: homeClubProjections(library.clubs, state.product.clubs.snapshots).firstOrNull()
 
-    BookclubPage(flow = BookclubPageFlow.Page, backdrop = PageBackdrop.Literary) {
+    BookclubPage(flow = BookclubPageFlow.Page, backdrop = PageBackdrop.Home) {
         Column {
             Text(
                 copy.text(
