@@ -3498,7 +3498,7 @@ struct ClubDetailView: View {
     var body: some View {
         BookclubPage(
             flow: .page,
-            backdrop: .literary,
+            backdrop: .clubDetail,
             topPadding: BookclubSpace.zero,
             bottomPadding: BookclubSpace.s1,
         ) {

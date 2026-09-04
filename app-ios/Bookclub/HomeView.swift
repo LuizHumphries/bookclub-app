@@ -34,7 +34,7 @@ struct HomeView: View {
     }
 
     var body: some View {
-        BookclubPage(flow: .page, backdrop: .literary) {
+        BookclubPage(flow: .page, backdrop: .home) {
             greeting
 
             // The skeleton has to be keyed on "has the first load landed", not on
