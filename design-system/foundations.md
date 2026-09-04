@@ -233,6 +233,9 @@ and `achievements`. It is defined in the semantic and component layers of
   it is fully faded by 40% of the viewport.
 - Perceived line/glow opacity is capped at 8% against the page surface. The semantic page surface
   remains the terminal color; imagery never changes an opaque card surface.
+- In light appearance, the upper 22% is a title-safe zone. Keep its leading and center regions near
+  `surface`; recognizable library linework belongs at the outer edges and stays under the same 8%
+  ceiling. This rule is encoded in the master rather than approximated per screen.
 - Only one backdrop may exist in a viewport. Dense text sits on the clean, faded portion rather
   than on linework. Localization and Dynamic Type may cover only that clean portion.
 - The image is noninteractive and hidden from VoiceOver/TalkBack. Increase Contrast/Reduce

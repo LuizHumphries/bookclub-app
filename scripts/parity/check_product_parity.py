@@ -282,6 +282,10 @@ def check_design_tokens() -> None:
         fail("PageBackdrop modes must be none, literary, achievements")
     if backdrop.get("artMaxViewportFraction") != 0.3 or backdrop.get("fadeCompleteViewportFraction") != 0.4:
         fail("PageBackdrop extent/fade contract drifted")
+    if backdrop.get("lightTextSafeZoneViewportFraction") != 0.22:
+        fail("light PageBackdrop title-safe zone must occupy the upper 22%")
+    if "leading and center" not in str(backdrop.get("lightTextSafeZoneRule", "")):
+        fail("light PageBackdrop must preserve the leading and center title-safe regions")
     if resolve_token(contract, backdrop.get("maxPerceivedOpacity")) != 0.08:
         fail("PageBackdrop perceived opacity must be capped at 8%")
     tab_bar = token_path(contract, "components.tabBar")
@@ -364,6 +368,22 @@ def check_design_tokens() -> None:
     kotlin = (ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt").read_text(
         encoding="utf-8"
     )
+    swift_page = swift.split("struct BookclubPage<Content: View>: View", 1)[1].split(
+        "struct BookclubSectionHeader", 1
+    )[0]
+    if ".frame(maxWidth: .infinity, alignment: .leading)" not in swift_page or (
+        ".frame(maxWidth: .infinity, maxHeight: .infinity)" not in swift_page
+    ):
+        fail("iOS Page must claim the full viewport before applying its content inset")
+
+    android_components = (
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/components/BookclubComponents.kt"
+    ).read_text(encoding="utf-8")
+    android_page = android_components.split("fun BookclubPage(", 1)[1].split(
+        "private fun BookclubPageBackdrop", 1
+    )[0]
+    if "modifier.fillMaxSize()" not in android_page or ".fillMaxSize()" not in android_page:
+        fail("Android Page must claim the full viewport before applying its content inset")
 
     # The JSON is authoritative, but both native mirrors must expose the same named rhythm.
     # Parsing the deliberately small Primitive/Semantic blocks makes spacing drift executable:

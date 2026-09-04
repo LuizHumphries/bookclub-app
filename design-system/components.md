@@ -79,7 +79,8 @@ independent page sections use `page-section` (40pt/dp), while forms and modal fi
 `field-group` (24pt/dp). A section heading sits `section-content` (12pt/dp) above its card/list,
 and a field label sits `label-control` (8pt/dp) above its control. The mobile horizontal inset is
 20pt/dp; the bottom content inset is 112pt/dp so content clears persistent navigation and floating
-actions.
+actions. The scaffold always claims the full available width and height before applying those
+insets. Sparse content must never reveal a navigation-host gutter at either side.
 
 `PageBackdrop` is an optional, noninteractive top layer with exactly three modes: `none`,
 `literary`, and `achievements`. It uses the named light/dark masters from
@@ -90,7 +91,9 @@ against the semantic page surface. Only one backdrop appears per viewport, it ne
 opaque card surface, and it is hidden from VoiceOver/TalkBack. iOS uses solid navigation/control
 chrome under Increase Contrast/Reduce Transparency; Android uses a normal image layer rather than
 emulated glass. Suggested modes are literary on Home/Account/Club detail, achievements on future
-Badges, and none on forms/Library/Search/long lists until reviewed.
+Badges, and none on forms/Library/Search/long lists until reviewed. In light appearance, the upper
+22% is additionally a title-safe zone: the leading and center regions stay near `surface`, with
+recognizable linework held to the outer edges under the same 8% ceiling.
 
 ### Reading progress card
 
