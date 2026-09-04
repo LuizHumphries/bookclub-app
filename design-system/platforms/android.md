@@ -118,6 +118,7 @@ perceived-opacity cap, and TalkBack-hidden semantics. Home uses `Home`, Club det
 | `Menu` | Material dropdown/overflow menu | Server-gated items, order, and destructive semantics. |
 | `ShareLink` / activity sheet | Android Sharesheet intent | Only the server-provided invitation share value crosses the boundary. |
 | Photos picker | Android system Photo Picker | Same normalization, size validation, and server-first commit behavior. |
+| `UIApplication.setAlternateIconName` | One launcher `activity-alias` per Nookling icon, switched through `PackageManager` | A1 is the default; exactly one of A1–A6 is enabled and the Account picker exposes the same order, names, and selected meaning. |
 | Keychain | Android Keystore AES/GCM key plus private ciphertext preferences | Bearer/FCM tokens never appear in plaintext preferences or logs. |
 | Dynamic Type | scalable `sp` typography and wrapping Compose layouts | No clipping at supported accessibility scales; information order unchanged. |
 | Reduce Motion | system animator-duration accessibility setting | Final state remains; repeating/bounce/celebration motion stops. |

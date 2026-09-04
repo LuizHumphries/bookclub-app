@@ -340,6 +340,16 @@ enum BookclubLibraryCardMetric {
     static let compactStatusMaxWidth = BookclubSpace.s6
 }
 
+/// `components.appIconPicker` — one token-driven layout for the Account icon choices.
+enum BookclubAppIconPickerMetric {
+    static let standardColumnCount = 3
+    static let accessibilityColumnCount = 2
+    static let gridGap = BookclubSpace.stackSm
+    static let itemGap = BookclubSpace.labelControl
+    static let selectionInset = BookclubSpace.micro
+    static let previewRadius = BookclubRadius.sm
+}
+
 /// `design-system/foundations.md` — Shape.
 enum BookclubRadius {
     /// Checkbox — the single non-pill control.
@@ -2935,6 +2945,99 @@ extension BookclubSettingsRow where Trailing == EmptyView {
         ) {
             EmptyView()
         }
+    }
+}
+
+struct BookclubAppIconPickerItem: Identifiable, Hashable {
+    let id: String
+    let label: String
+    let previewAsset: String
+}
+
+/// A single-choice settings row for artwork-rich app icon options. The checkmark and
+/// selected trait carry state independently of the tonal selection mat.
+struct BookclubAppIconPicker: View {
+    let title: String
+    let items: [BookclubAppIconPickerItem]
+    let selectedID: String
+    let onSelect: (String) -> Void
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var columns: [GridItem] {
+        let count = dynamicTypeSize.isBookclubAccessibilitySize
+            ? BookclubAppIconPickerMetric.accessibilityColumnCount
+            : BookclubAppIconPickerMetric.standardColumnCount
+        return Array(
+            repeating: GridItem(.flexible(), spacing: BookclubAppIconPickerMetric.gridGap),
+            count: count
+        )
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            Text(title)
+                .bookclubText(.bodyMd)
+                .fontWeight(.medium)
+                .foregroundStyle(BookclubColor.onSurface)
+
+            LazyVGrid(columns: columns, spacing: BookclubAppIconPickerMetric.gridGap) {
+                ForEach(items) { item in
+                    let isSelected = item.id == selectedID
+                    Button {
+                        onSelect(item.id)
+                    } label: {
+                        VStack(spacing: BookclubAppIconPickerMetric.itemGap) {
+                            ZStack(alignment: .topTrailing) {
+                                Image(item.previewAsset)
+                                    .resizable()
+                                    .scaledToFill()
+                                    .aspectRatio(1, contentMode: .fit)
+                                    .clipShape(
+                                        RoundedRectangle(
+                                            cornerRadius: BookclubAppIconPickerMetric.previewRadius,
+                                            style: .continuous
+                                        )
+                                    )
+
+                                if isSelected {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .bookclubIcon(BookclubIcon.xl)
+                                        .foregroundStyle(BookclubColor.primary)
+                                        .padding(BookclubSpace.micro)
+                                        .background(BookclubColor.surfaceContainerLowest, in: Circle())
+                                        .padding(BookclubSpace.micro)
+                                        .accessibilityHidden(true)
+                                }
+                            }
+                            .padding(BookclubAppIconPickerMetric.selectionInset)
+                            .background(
+                                isSelected ? BookclubColor.primaryFixed : Color.clear,
+                                in: RoundedRectangle(
+                                    cornerRadius: BookclubAppIconPickerMetric.previewRadius,
+                                    style: .continuous
+                                )
+                            )
+
+                            Text(item.label)
+                                .bookclubText(.labelSm)
+                                .foregroundStyle(BookclubColor.onSurface)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .top)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(BookclubPressStyle())
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(item.label)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                }
+            }
+        }
+        .padding(.horizontal, BookclubSpace.cardPadding)
+        .padding(.vertical, BookclubSpace.stackSm)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

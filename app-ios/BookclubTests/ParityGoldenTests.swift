@@ -114,6 +114,17 @@ final class ParityGoldenTests: XCTestCase {
         try assertGoldens(makeCases())
     }
 
+    func testIOSAppIconPickerGolden() throws {
+        try assertGoldens([
+            GoldenCase(
+                name: "app-icon-picker-en-light",
+                language: .englishUS,
+                theme: .light,
+                content: { AnyView(ParityAppIconPickerCatalog()) }
+            )
+        ])
+    }
+
     func testIOSHomeClubStateGoldensMatchCurrentViews() throws {
         try assertGoldens(makeHomeClubCases())
     }
@@ -1378,6 +1389,42 @@ private struct ParityComponentCatalog: View {
                     .buttonStyle(
                         BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false)
                     )
+            }
+        }
+        .toolbar(.hidden, for: .navigationBar)
+    }
+}
+
+private struct ParityAppIconPickerCatalog: View {
+    private let copy = BookclubCopy(language: .englishUS)
+
+    private var items: [BookclubAppIconPickerItem] {
+        let choices: [(AppIcon, String)] = [
+            (.nooklingA1, copy.appIconOriginal),
+            (.nooklingA2, copy.appIconSpark),
+            (.nooklingA3, copy.appIconTide),
+            (.nooklingA4, copy.appIconGarden),
+            (.nooklingA5, copy.appIconCozy),
+            (.nooklingA6, copy.appIconNight)
+        ]
+        return choices.map { icon, label in
+            BookclubAppIconPickerItem(
+                id: icon.id,
+                label: label,
+                previewAsset: icon.previewAsset
+            )
+        }
+    }
+
+    var body: some View {
+        BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
+            BookclubSettingsGroup(title: copy.accountSectionPreferences) {
+                BookclubAppIconPicker(
+                    title: copy.appIconLabel,
+                    items: items,
+                    selectedID: AppIcon.nooklingA4.id,
+                    onSelect: { _ in }
+                )
             }
         }
         .toolbar(.hidden, for: .navigationBar)

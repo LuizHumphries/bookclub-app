@@ -83,6 +83,15 @@
       "iosEvidence": ["AppSettings", "BookclubTests.testSettingsFallsBackToEnglishWhenRegionIsUnknown", "BookclubTests.testChosenLanguageSurvivesTheRegionRefresh"]
     },
     {
+      "id": "settings.app-icon.single-choice",
+      "area": "settings",
+      "given": ["the reader opens Account Preferences", "six approved Nookling icons are available"],
+      "action": "choose a different app icon",
+      "expect": ["change only this device's launcher icon", "keep exactly one icon selected", "show selection with a check and assistive-technology semantics rather than colour alone", "restore A1 when the primary choice is selected"],
+      "iosEvidence": ["AppSettings.setIcon", "BookclubAppIconPicker", "BookclubTests.testAppIconMapsBackFromItsAlternateName"],
+      "androidEvidence": ["AppIconManager", "BookclubAppIconPicker", "AppIconManagerTest"]
+    },
+    {
       "id": "navigation.club-selects-clubs-tab",
       "area": "navigation",
       "given": ["a Club is opened from Home, an invitation, or another tab"],

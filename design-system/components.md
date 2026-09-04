@@ -568,6 +568,20 @@ put their options **under** the title rather than squeezing chips onto the trail
 
 ---
 
+## App icon picker
+
+A single-choice row inside the Account Preferences `Settings group`. It presents the six approved
+Nookling icon masters in a three-column grid, dropping to two columns at accessibility text sizes.
+Each option keeps a square preview with the `small` radius and a short localized `label-sm` name.
+
+The selected option receives a `primary-fixed` tonal mat plus a visible checkmark and selected
+assistive-technology semantics. The checkmark is required: artwork colour is never the only state
+signal. The whole preview-and-label cell is one target and uses the standard 98% press response.
+The grid stays inside the group's one opaque card; individual icon choices do not become cards and
+do not add borders or shadows.
+
+---
+
 ## Search field
 
 A `Field` in one line: pill, height 56, leading 17px glyph in `on-surface-variant`, hairline. No label above it — the placeholder names what is searchable ("Título ou

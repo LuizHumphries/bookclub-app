@@ -51,6 +51,7 @@ import com.bookclub.app.core.product.LibraryFilter
 import com.bookclub.app.core.product.MembershipMutation
 import com.bookclub.app.core.product.ReadingTransition
 import com.bookclub.app.core.settings.BookclubAppearance
+import com.bookclub.app.core.settings.BookclubAppIcon
 import com.bookclub.app.ui.components.BookclubAuthHeader
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonVariant
@@ -85,6 +86,7 @@ data class BookclubActions(
     val signOut: () -> Unit = {},
     val setLanguage: (ProductLanguage) -> Unit = {},
     val setAppearance: (BookclubAppearance) -> Unit = {},
+    val setAppIcon: (BookclubAppIcon) -> Unit = {},
     val openDetail: (AppRoute) -> Unit = {},
     val closeDetail: () -> Unit = {},
     val showSheet: (ProductSheet) -> Unit = {},

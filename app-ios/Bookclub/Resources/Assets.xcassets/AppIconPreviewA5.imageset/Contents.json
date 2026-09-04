@@ -1,17 +1,17 @@
 {
   "images" : [
     {
-      "filename" : "RoomMark.png",
+      "filename" : "AppIconPreviewA5.png",
       "idiom" : "universal",
       "scale" : "1x"
     },
     {
-      "filename" : "RoomMark@2x.png",
+      "filename" : "AppIconPreviewA5@2x.png",
       "idiom" : "universal",
       "scale" : "2x"
     },
     {
-      "filename" : "RoomMark@3x.png",
+      "filename" : "AppIconPreviewA5@3x.png",
       "idiom" : "universal",
       "scale" : "3x"
     }

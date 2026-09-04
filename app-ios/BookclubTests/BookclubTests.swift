@@ -4061,9 +4061,13 @@ final class BookclubTests: XCTestCase {
     }
 
     func testAppIconMapsBackFromItsAlternateName() {
-        XCTAssertEqual(AppIcon.forAlternateName(nil), .reader)
-        XCTAssertEqual(AppIcon.forAlternateName("AppIconRoom"), .room)
-        XCTAssertEqual(AppIcon.forAlternateName("Something else"), .reader)
+        XCTAssertEqual(AppIcon.forAlternateName(nil), .nooklingA1)
+        XCTAssertEqual(AppIcon.forAlternateName("AppIconA2"), .nooklingA2)
+        XCTAssertEqual(AppIcon.forAlternateName("AppIconA3"), .nooklingA3)
+        XCTAssertEqual(AppIcon.forAlternateName("AppIconA4"), .nooklingA4)
+        XCTAssertEqual(AppIcon.forAlternateName("AppIconA5"), .nooklingA5)
+        XCTAssertEqual(AppIcon.forAlternateName("AppIconA6"), .nooklingA6)
+        XCTAssertEqual(AppIcon.forAlternateName("Something else"), .nooklingA1)
     }
 
     func testAuthServiceCapturesTokenAndRestoresSession() async throws {

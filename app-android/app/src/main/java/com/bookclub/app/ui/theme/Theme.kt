@@ -350,6 +350,16 @@ object BookclubLibraryCardMetric {
     val compactStatusMaxWidth = BookclubSpace.s6
 }
 
+/** `components.appIconPicker`: shared Account icon-choice geometry. */
+object BookclubAppIconPickerMetric {
+    const val standardColumnCount = 3
+    const val accessibilityColumnCount = 2
+    val gridGap = BookclubSpace.stackSm
+    val itemGap = BookclubSpace.labelControl
+    val selectionInset = BookclubSpace.micro
+    val previewRadius = BookclubRadius.small
+}
+
 /** Semantic page rhythm: independent sections breathe more than form fields. */
 enum class BookclubPageFlow(val sectionSpacing: Dp) {
     Page(BookclubSpace.pageSection),

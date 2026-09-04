@@ -29,8 +29,12 @@ re-run, commit the result. If a platform asset and a master disagree, the master
 
 | File | Size | What it is |
 | --- | --- | --- |
-| `brand/app-icon-reader.png` | 1024² | Default app icon and the `BrandMark` source. A reader on a beanbag. |
-| `brand/app-icon-room.png` | 1024² | Alternate app icon and the `RoomMark` source. The reading room, close-cropped. |
+| `brand/app-icon-nookling-a1.png` | 1254² | Default Nookling app icon and the shared `BrandMark` source. |
+| `brand/app-icon-nookling-a2.png` | 1254² | Selectable Nookling app icon A2. |
+| `brand/app-icon-nookling-a3.png` | 1254² | Selectable Nookling app icon A3. |
+| `brand/app-icon-nookling-a4.png` | 1254² | Selectable Nookling app icon A4. |
+| `brand/app-icon-nookling-a5.png` | 1254² | Selectable Nookling app icon A5. |
+| `brand/app-icon-nookling-a6.png` | 1254² | Selectable Nookling app icon A6. |
 | `illustration/reading-room.png` | 1320 × 1056 | The isometric reading room. The auth artwork. |
 | `illustration/club-reading-book.png` | 1698 × 926 | A text-free cosmic open book used as a quiet Club book-card treatment. |
 | `illustration/page-backdrop-home-light.png` | 853 × 1844 | Approved Home shelf, plant, and open-book scene for light appearance; emits as `PageBackdropHomeLight` / `page_backdrop_home_light`. |
@@ -64,7 +68,7 @@ appearance instead of synthesizing larger density variants.
 - `illustration/reading-room.png` is a **1320px re-export, not the original.** It was recovered
   from the iOS `@3x` slice. Replace it with the original at 2048px or wider and re-run the
   generator — the auth screen shows this artwork nearly full-bleed, where the softness shows.
-- There is **no icon set.** The design system specifies Lucide, nothing was supplied, and iOS
+- There is **no interface-symbol icon set.** The design system specifies Lucide, nothing was supplied, and iOS
   currently substitutes SF Symbols. A real set belongs in `assets/icons/` as SVG, with the
   generator producing platform families from it.
 - There is **no cover art and no photography.** Book covers render as typeset placeholders.

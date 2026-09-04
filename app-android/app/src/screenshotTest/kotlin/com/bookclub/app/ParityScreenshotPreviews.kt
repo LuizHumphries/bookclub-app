@@ -51,6 +51,7 @@ import com.bookclub.app.core.product.SharedReadingPollOption
 import com.bookclub.app.core.product.SharedReadingRound
 import com.bookclub.app.core.product.UserBook
 import com.bookclub.app.core.settings.BookclubAppearance
+import com.bookclub.app.core.settings.BookclubAppIcon
 import com.bookclub.app.ui.HomeLoadingState
 import com.bookclub.app.ui.LibraryLoadingState
 import com.bookclub.app.ui.ClubsLoadingState
@@ -82,6 +83,8 @@ import com.bookclub.app.ui.SharedReadingSelectedBookCard
 import com.bookclub.app.ui.SharedReadingWaitingCard
 import com.bookclub.app.ui.components.BookclubSearchLoadingRows
 import com.bookclub.app.ui.components.BookclubButton
+import com.bookclub.app.ui.components.BookclubAppIconPicker
+import com.bookclub.app.ui.components.BookclubAppIconPickerItem
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubChip
@@ -95,6 +98,7 @@ import com.bookclub.app.ui.components.BookclubSectionTitle
 import com.bookclub.app.ui.components.BookclubProgressDial
 import com.bookclub.app.ui.components.BookclubRating
 import com.bookclub.app.ui.components.BookclubRatingMark
+import com.bookclub.app.ui.components.BookclubSettingsGroup
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubCompletion
 import com.bookclub.app.ui.theme.BookclubTheme
@@ -675,6 +679,59 @@ fun ComponentContractsEnglishLightPreview() {
                 action = "Add book",
                 onAction = {},
             )
+        }
+    }
+}
+
+@PreviewTest
+@Preview(name = "app-icon-picker-en-light", widthDp = 393, heightDp = 600)
+@Composable
+fun AppIconPickerEnglishLightPreview() {
+    BookclubTheme {
+        BookclubPage(
+            flow = BookclubPageFlow.Page,
+            backdrop = PageBackdrop.None,
+            topPadding = BookclubSpace.s2,
+        ) {
+            BookclubSettingsGroup("Preferences") {
+                BookclubAppIconPicker(
+                    title = "App icon",
+                    items = listOf(
+                        BookclubAppIconPickerItem(
+                            BookclubAppIcon.NooklingA1.id,
+                            "Original",
+                            R.drawable.app_icon_preview_a1,
+                        ),
+                        BookclubAppIconPickerItem(
+                            BookclubAppIcon.NooklingA2.id,
+                            "Spark",
+                            R.drawable.app_icon_preview_a2,
+                        ),
+                        BookclubAppIconPickerItem(
+                            BookclubAppIcon.NooklingA3.id,
+                            "Tide",
+                            R.drawable.app_icon_preview_a3,
+                        ),
+                        BookclubAppIconPickerItem(
+                            BookclubAppIcon.NooklingA4.id,
+                            "Garden",
+                            R.drawable.app_icon_preview_a4,
+                        ),
+                        BookclubAppIconPickerItem(
+                            BookclubAppIcon.NooklingA5.id,
+                            "Cozy",
+                            R.drawable.app_icon_preview_a5,
+                        ),
+                        BookclubAppIconPickerItem(
+                            BookclubAppIcon.NooklingA6.id,
+                            "Night",
+                            R.drawable.app_icon_preview_a6,
+                        ),
+                    ),
+                    selectedId = BookclubAppIcon.NooklingA4.id,
+                    onSelect = {},
+                )
+            }
         }
     }
 }

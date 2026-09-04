@@ -28,12 +28,16 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
+import com.bookclub.app.R
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.settings.BookclubAppearance
+import com.bookclub.app.core.settings.BookclubAppIcon
+import com.bookclub.app.ui.components.BookclubAppIconPicker
+import com.bookclub.app.ui.components.BookclubAppIconPickerItem
 import com.bookclub.app.ui.components.BookclubAvatar
 import com.bookclub.app.ui.components.BookclubIdentityName
 import com.bookclub.app.ui.components.BookclubStatusBadge
@@ -228,6 +232,48 @@ fun AccountScreen(
                     )
                 }
             }
+            BookclubDivider()
+            BookclubAppIconPicker(
+                title = copy.text("appIconLabel", language),
+                items = listOf(
+                    BookclubAppIconPickerItem(
+                        BookclubAppIcon.NooklingA1.id,
+                        copy.text("appIconOriginal", language),
+                        R.drawable.app_icon_preview_a1,
+                    ),
+                    BookclubAppIconPickerItem(
+                        BookclubAppIcon.NooklingA2.id,
+                        copy.text("appIconSpark", language),
+                        R.drawable.app_icon_preview_a2,
+                    ),
+                    BookclubAppIconPickerItem(
+                        BookclubAppIcon.NooklingA3.id,
+                        copy.text("appIconTide", language),
+                        R.drawable.app_icon_preview_a3,
+                    ),
+                    BookclubAppIconPickerItem(
+                        BookclubAppIcon.NooklingA4.id,
+                        copy.text("appIconGarden", language),
+                        R.drawable.app_icon_preview_a4,
+                    ),
+                    BookclubAppIconPickerItem(
+                        BookclubAppIcon.NooklingA5.id,
+                        copy.text("appIconCozy", language),
+                        R.drawable.app_icon_preview_a5,
+                    ),
+                    BookclubAppIconPickerItem(
+                        BookclubAppIcon.NooklingA6.id,
+                        copy.text("appIconNight", language),
+                        R.drawable.app_icon_preview_a6,
+                    ),
+                ),
+                selectedId = state.appIcon.id,
+                onSelect = { selectedId ->
+                    BookclubAppIcon.entries
+                        .firstOrNull { it.id == selectedId }
+                        ?.let(actions.setAppIcon)
+                },
+            )
         }
 
         BookclubSettingsGroup(copy.text("accountSectionDanger", language)) {
