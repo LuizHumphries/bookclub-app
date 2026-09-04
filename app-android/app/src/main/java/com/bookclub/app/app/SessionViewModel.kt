@@ -85,6 +85,13 @@ data class BookclubUiState(
     val product: ProductUiState = ProductUiState(),
 )
 
+/** Every bottom-tab press is a root transition, including a press on the active tab. */
+internal fun BookclubUiState.selectingTab(tab: AppTab): BookclubUiState = copy(
+    selectedTab = tab,
+    detailRoute = null,
+    detailBackStack = emptyList(),
+)
+
 class SessionViewModel(
     private val repository: AuthRepository,
     private val productRepository: ProductRepository,
@@ -151,10 +158,7 @@ class SessionViewModel(
     }
 
     fun selectTab(tab: AppTab) {
-        mutableState.update { current ->
-            if (current.selectedTab == tab) current
-            else current.copy(selectedTab = tab, detailRoute = null, detailBackStack = emptyList())
-        }
+        mutableState.update { current -> current.selectingTab(tab) }
     }
 
     fun setLanguage(language: ProductLanguage) {
