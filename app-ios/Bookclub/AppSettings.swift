@@ -61,33 +61,45 @@ enum AppTheme: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// The home-screen icons the reader can pick between.
+/// The six Nookling home-screen icons the reader can pick between.
 ///
-/// `reader` is the primary icon in the asset catalog, so it has no alternate name —
-/// that is how UIKit spells "go back to the default".
+/// A1 is the primary icon in the asset catalog, so it has no alternate name — that is
+/// how UIKit spells "go back to the default".
 enum AppIcon: String, CaseIterable, Identifiable, Sendable {
-    case reader
-    case room
+    case nooklingA1 = "nookling-a1"
+    case nooklingA2 = "nookling-a2"
+    case nooklingA3 = "nookling-a3"
+    case nooklingA4 = "nookling-a4"
+    case nooklingA5 = "nookling-a5"
+    case nooklingA6 = "nookling-a6"
 
     var id: String { rawValue }
 
     var alternateName: String? {
         switch self {
-        case .reader: return nil
-        case .room: return "AppIconRoom"
+        case .nooklingA1: return nil
+        case .nooklingA2: return "AppIconA2"
+        case .nooklingA3: return "AppIconA3"
+        case .nooklingA4: return "AppIconA4"
+        case .nooklingA5: return "AppIconA5"
+        case .nooklingA6: return "AppIconA6"
         }
     }
 
     /// The square artwork used to preview the choice inside the app.
     var previewAsset: String {
         switch self {
-        case .reader: return "BrandMark"
-        case .room: return "RoomMark"
+        case .nooklingA1: return "AppIconPreviewA1"
+        case .nooklingA2: return "AppIconPreviewA2"
+        case .nooklingA3: return "AppIconPreviewA3"
+        case .nooklingA4: return "AppIconPreviewA4"
+        case .nooklingA5: return "AppIconPreviewA5"
+        case .nooklingA6: return "AppIconPreviewA6"
         }
     }
 
     static func forAlternateName(_ name: String?) -> AppIcon {
-        allCases.first { $0.alternateName == name } ?? .reader
+        allCases.first { $0.alternateName == name } ?? .nooklingA1
     }
 }
 
@@ -2413,6 +2425,13 @@ struct BookclubCopy {
     var themeLabel: String { localized("Theme", "Tema") }
     var themeLight: String { localized("Light", "Claro") }
     var themeDark: String { localized("Dark", "Escuro") }
+    var appIconLabel: String { localized("App icon", "Ícone do app") }
+    var appIconOriginal: String { localized("Original", "Original") }
+    var appIconSpark: String { localized("Spark", "Faísca") }
+    var appIconTide: String { localized("Tide", "Maré") }
+    var appIconGarden: String { localized("Garden", "Jardim") }
+    var appIconCozy: String { localized("Cozy", "Aconchego") }
+    var appIconNight: String { localized("Night", "Noite") }
 
     var photoLabel: String { localized("Photo", "Foto") }
     var photoAdd: String { localized("Choose photo", "Escolher foto") }

@@ -31,6 +31,8 @@ import com.bookclub.app.core.product.ReadingTransition
 import com.bookclub.app.core.product.SearchBook
 import com.bookclub.app.core.product.UserBook
 import com.bookclub.app.core.settings.AppPreferences
+import com.bookclub.app.core.settings.AppIconManager
+import com.bookclub.app.core.settings.BookclubAppIcon
 import com.bookclub.app.core.settings.BookclubAppearance
 import com.bookclub.app.core.settings.ProfileImageStore
 import com.bookclub.app.core.settings.ProfileImageException
@@ -82,6 +84,7 @@ data class BookclubUiState(
     val detailRoute: AppRoute? = null,
     val detailBackStack: List<AppRoute> = emptyList(),
     val appearance: BookclubAppearance = BookclubAppearance.Light,
+    val appIcon: BookclubAppIcon = BookclubAppIcon.NooklingA1,
     val product: ProductUiState = ProductUiState(),
 )
 
@@ -97,6 +100,7 @@ class SessionViewModel(
     private val productRepository: ProductRepository,
     private val copy: ProductCopy,
     private val preferences: AppPreferences,
+    private val appIconManager: AppIconManager,
     private val profileImages: ProfileImageStore,
 ) : ViewModel() {
     private val initialPreferences = preferences.load()
@@ -104,6 +108,7 @@ class SessionViewModel(
         BookclubUiState(
             language = initialPreferences.language,
             appearance = initialPreferences.appearance,
+            appIcon = appIconManager.current(),
         )
     )
     val state: StateFlow<BookclubUiState> = mutableState.asStateFlow()
@@ -169,6 +174,11 @@ class SessionViewModel(
     fun setAppearance(appearance: BookclubAppearance) {
         preferences.setAppearance(appearance)
         mutableState.update { it.copy(appearance = appearance) }
+    }
+
+    fun setAppIcon(icon: BookclubAppIcon) {
+        appIconManager.set(icon)
+        mutableState.update { it.copy(appIcon = appIconManager.current()) }
     }
 
     fun openDetail(route: AppRoute) {
@@ -3182,12 +3192,20 @@ class SessionViewModel(
         private val productRepository: ProductRepository,
         private val copy: ProductCopy,
         private val preferences: AppPreferences,
+        private val appIconManager: AppIconManager,
         private val profileImages: ProfileImageStore,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             require(modelClass.isAssignableFrom(SessionViewModel::class.java))
-            return SessionViewModel(repository, productRepository, copy, preferences, profileImages) as T
+            return SessionViewModel(
+                repository,
+                productRepository,
+                copy,
+                preferences,
+                appIconManager,
+                profileImages,
+            ) as T
         }
     }
 }

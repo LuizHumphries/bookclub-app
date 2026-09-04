@@ -126,7 +126,8 @@ present them.
 
 - The bearer token is the only credential persisted in Keychain. It is never logged.
 - Language and appearance are user defaults. Copy is English or Portuguese; locale variants fall
-  back through the app's language resolver.
+  back through the app's language resolver. The selected Nookling icon is read from and changed by
+  UIKit's alternate-icon state; A1 is the primary icon and A2–A6 are named alternates.
 - `LibraryStore` is the local projection of user books, reading records, and Club connections.
   Initial load is distinct from refresh so the first frame is a skeleton, never a false empty state.
 - Image caching is in-memory because the API has no invalidation contract for image URLs.

@@ -27,6 +27,7 @@ class MainActivity : ComponentActivity() {
                 productRepository = dependencies.productRepository,
                 copy = dependencies.copy,
                 preferences = dependencies.preferences,
+                appIconManager = dependencies.appIconManager,
                 profileImages = dependencies.profileImages,
             ),
         )[SessionViewModel::class.java]
@@ -54,6 +55,7 @@ class MainActivity : ComponentActivity() {
                         signOut = sessionViewModel::signOut,
                         setLanguage = sessionViewModel::setLanguage,
                         setAppearance = sessionViewModel::setAppearance,
+                        setAppIcon = sessionViewModel::setAppIcon,
                         openDetail = sessionViewModel::openDetail,
                         closeDetail = sessionViewModel::closeDetail,
                         showSheet = sessionViewModel::showSheet,

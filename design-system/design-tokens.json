@@ -560,6 +560,18 @@
     "emptyState": { "shape": { "ref": "semantic.shape.card" }, "inset": { "ref": "semantic.space.denseCardInset" }, "title": { "ref": "semantic.typography.headlineSm" }, "body": { "ref": "semantic.typography.bodyMd" }, "glyphTile": { "size": { "ref": "primitives.size.emptyArtwork" }, "shape": { "ref": "semantic.shape.small" }, "icon": { "ref": "primitives.size.emptyIcon" } }, "actions": "At most one solid and one text action." },
     "settingsGroup": { "headingTypography": { "ref": "semantic.typography.headlineLg" }, "headingGap": { "ref": "semantic.space.sectionContent" }, "rows": "One opaque card with hairline separators; no card per row." },
     "settingsRow": { "minimumHeight": { "ref": "semantic.size.minimumTargetIos" }, "title": { "ref": "semantic.typography.bodyMd" }, "note": { "ref": "semantic.typography.labelSm" }, "rule": "Values wrap/move below labels; no silent truncation of names or email." },
+    "appIconPicker": {
+      "columns": { "standard": 3, "accessibility": 2 },
+      "gridGap": { "ref": "primitives.space.stackSm" },
+      "itemGap": { "ref": "semantic.space.labelControl" },
+      "selectionInset": { "ref": "primitives.space.micro" },
+      "previewShape": { "ref": "semantic.shape.small" },
+      "label": { "ref": "semantic.typography.labelSm" },
+      "selectedMat": { "ref": "semantic.color.primaryFixed" },
+      "selectedIndicator": { "icon": "check", "foreground": { "ref": "semantic.color.primary" }, "background": { "ref": "semantic.color.surfaceContainerLowest" } },
+      "interaction": { "minimumTargetIos": { "ref": "semantic.size.minimumTargetIos" }, "minimumTargetAndroid": { "ref": "semantic.size.minimumTargetAndroid" }, "press": { "ref": "semantic.motion.press" } },
+      "selectionRule": "Single choice. Show a check indicator and selected semantics; colour alone never communicates selection."
+    },
     "searchField": { "fieldContract": "field", "height": { "ref": "primitives.size.controlHeight" }, "shape": { "ref": "semantic.shape.pill" }, "leadingIcon": { "ref": "primitives.size.searchGlyph" }, "rule": "Placeholder names what is searchable; clear action appears only when text exists." },
     "pageBackdrop": { "ref": "semantic.backdrop", "rule": "Decorative image is optional, static, noninteractive, and hidden from accessibility; cards remain opaque semantic surfaces." }
   },

@@ -42,6 +42,7 @@ achievement golden is required until that feature receives an iOS-led product/ba
 | `personal-book-club-tape-en-light.png` | Connected-book tape, cover, progress, rating, notes, and history. |
 | `account-pt-dark.png` | Identity and grouped Account settings in Portuguese/dark mode. |
 | `account-long-name-accessibility-en-light.png` | Long reader identity and settings values at Accessibility 2, with stacked identity and non-ellipsized rows. |
+| `app-icon-picker-en-light.png` | Six Nookling choices in the shared single-choice picker, with Garden selected by tonal mat, checkmark, and selected semantics. |
 | `component-contracts-en-light.png` | Shared chip, buttons, notice, cover, dial, ratings, and empty state. |
 | `club-create-pt-light.png` | Image/name/description/rules labels, 8pt label gaps, and 24pt form-group rhythm. |
 | `personal-book-finished-pt-light.png` | Direct completion copy and full-width solid/outlined Reread/Undo actions. |
@@ -107,11 +108,11 @@ rendering, and icons may differ. Compare these invariant layers:
 5. Empty/loading/error placement.
 6. Accessibility labels, values, target sizes, and Reduce Motion outcome.
 
-Android preview definitions live under `app-android/app/src/screenshotTest/`; their thirty-eight reviewed
+Android preview definitions live under `app-android/app/src/screenshotTest/`; their forty-one reviewed
 references live under `app-android/app/src/screenshotTestDebug/reference/`. They mirror the full
 iOS set above with the same populated synthetic Library, Clubs, connected personal-book, and
 Account states, plus the two auth states, shared component contracts, Club creation, reading feedback,
-completed personal book, all eleven shared-reading book-selection variants, and twelve loading
+completed personal book, the isolated app-icon picker, all eleven shared-reading book-selection variants, and twelve loading
 layouts documented in `loading-states.md`. CI runs
 `validateDebugScreenshotTest` and fails on pixel drift. Any intentional native substitution is recorded in
 `design-system/platforms/android.md`; an undocumented mismatch is a parity defect.
