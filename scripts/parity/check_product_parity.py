@@ -278,8 +278,8 @@ def check_design_tokens() -> None:
         fail("typography rules must distinguish 12pt metadata from interactive/control text")
 
     backdrop = token_path(contract, "semantic.backdrop")
-    if backdrop.get("modes") != ["none", "literary", "achievements"]:
-        fail("PageBackdrop modes must be none, literary, achievements")
+    if backdrop.get("modes") != ["none", "home", "clubDetail", "literary", "achievements"]:
+        fail("PageBackdrop modes must be none, home, clubDetail, literary, achievements")
     if backdrop.get("artMaxViewportFraction") != 0.3 or backdrop.get("fadeCompleteViewportFraction") != 0.4:
         fail("PageBackdrop extent/fade contract drifted")
     if backdrop.get("lightTextSafeZoneViewportFraction") != 0.22:
@@ -288,13 +288,15 @@ def check_design_tokens() -> None:
         fail("light PageBackdrop must preserve the leading and center title-safe regions")
     if resolve_token(contract, backdrop.get("maxPerceivedOpacity")) != 0.08:
         fail("PageBackdrop perceived opacity must be capped at 8%")
-    if backdrop.get("suggestedUse", {}).get("literary") != [
-        "Home",
-        "Account",
-        "Club detail",
-        "Shared Reading detail",
-    ]:
-        fail("literary PageBackdrop must include Shared Reading detail")
+    expected_backdrop_use = {
+        "home": ["Home"],
+        "clubDetail": ["Club detail"],
+        "literary": ["Account", "Shared Reading detail"],
+        "achievements": ["Badges future pushed destination"],
+        "none": ["Forms", "Library", "Search", "long data lists"],
+    }
+    if backdrop.get("suggestedUse") != expected_backdrop_use:
+        fail("PageBackdrop route usage drifted from the approved semantic mapping")
     tab_bar = token_path(contract, "components.tabBar")
     if resolve_token(contract, tab_bar.get("materialSurfaceOpacity")) != 0.72:
         fail("iOS navigation material must use the canonical 72% surface overlay")
@@ -305,10 +307,18 @@ def check_design_tokens() -> None:
             fail(f"canonical backdrop asset is missing: {asset}")
     generator = (ROOT / "assets/scripts/build-app-assets.swift").read_text(encoding="utf-8")
     for native_name in (
+        "PageBackdropHomeLight",
+        "PageBackdropHomeDark",
+        "PageBackdropClubDetailLight",
+        "PageBackdropClubDetailDark",
         "PageBackdropLiteraryLight",
         "PageBackdropAchievementsLight",
         "PageBackdropLiteraryDark",
         "PageBackdropAchievementsDark",
+        "page_backdrop_home_light",
+        "page_backdrop_home_dark",
+        "page_backdrop_club_detail_light",
+        "page_backdrop_club_detail_dark",
         "page_backdrop_literary_light",
         "page_backdrop_achievements_light",
         "page_backdrop_literary_dark",
@@ -320,6 +330,26 @@ def check_design_tokens() -> None:
     # Generated platform resources are outputs, never independent artwork. Exact byte equality
     # makes accidental compression, tinting, resizing, or hand replacement fail in CI.
     backdrop_outputs = {
+        "backdropHomeLight": (
+            "app-ios/Bookclub/Resources/Assets.xcassets/"
+            "PageBackdropHomeLight.imageset/PageBackdropHomeLight.png",
+            "app-android/app/src/main/res/drawable-nodpi/page_backdrop_home_light.png",
+        ),
+        "backdropHomeDark": (
+            "app-ios/Bookclub/Resources/Assets.xcassets/"
+            "PageBackdropHomeDark.imageset/PageBackdropHomeDark.png",
+            "app-android/app/src/main/res/drawable-nodpi/page_backdrop_home_dark.png",
+        ),
+        "backdropClubDetailLight": (
+            "app-ios/Bookclub/Resources/Assets.xcassets/"
+            "PageBackdropClubDetailLight.imageset/PageBackdropClubDetailLight.png",
+            "app-android/app/src/main/res/drawable-nodpi/page_backdrop_club_detail_light.png",
+        ),
+        "backdropClubDetailDark": (
+            "app-ios/Bookclub/Resources/Assets.xcassets/"
+            "PageBackdropClubDetailDark.imageset/PageBackdropClubDetailDark.png",
+            "app-android/app/src/main/res/drawable-nodpi/page_backdrop_club_detail_dark.png",
+        ),
         "backdropLiteraryLight": (
             "app-ios/Bookclub/Resources/Assets.xcassets/"
             "PageBackdropLiteraryLight.imageset/PageBackdropLiteraryLight.png",
@@ -403,6 +433,37 @@ def check_design_tokens() -> None:
     ).read_text(encoding="utf-8")
     if "backdrop = PageBackdrop.Literary" not in android_shared_reading:
         fail("Android Shared Reading detail must render the literary PageBackdrop")
+
+    ios_home = (ROOT / "app-ios/Bookclub/HomeView.swift").read_text(encoding="utf-8")
+    if "BookclubPage(flow: .page, backdrop: .home)" not in ios_home:
+        fail("iOS Home must render the dedicated home PageBackdrop")
+    ios_club_detail = (ROOT / "app-ios/Bookclub/ClubsView.swift").read_text(encoding="utf-8")
+    if "backdrop: .clubDetail" not in ios_club_detail:
+        fail("iOS Club detail must render the dedicated clubDetail PageBackdrop")
+    ios_account = (ROOT / "app-ios/Bookclub/AccountTabView.swift").read_text(encoding="utf-8")
+    if "BookclubPage(flow: .page, backdrop: .literary)" not in ios_account:
+        fail("iOS Account must retain the literary PageBackdrop")
+    swift_backdrop = swift.split("struct BookclubPageBackdrop: View", 1)[1].split(
+        "enum BookclubPageDecoration", 1
+    )[0]
+    if "accessibilityReduceTransparency" in swift_backdrop or "!reduceTransparency" in swift_backdrop:
+        fail("iOS Reduce Transparency must not remove static PageBackdrop artwork")
+
+    android_home = (
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/ReadingScreens.kt"
+    ).read_text(encoding="utf-8")
+    if "BookclubPage(flow = BookclubPageFlow.Page, backdrop = PageBackdrop.Home)" not in android_home:
+        fail("Android Home must render the dedicated Home PageBackdrop")
+    android_club_detail = (
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt"
+    ).read_text(encoding="utf-8")
+    if android_club_detail.count("backdrop = PageBackdrop.ClubDetail") < 2:
+        fail("Android Club detail loading and content states must render ClubDetail PageBackdrop")
+    android_account = (
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/AccountScreen.kt"
+    ).read_text(encoding="utf-8")
+    if "BookclubPage(flow = BookclubPageFlow.Page, backdrop = PageBackdrop.Literary)" not in android_account:
+        fail("Android Account must retain the Literary PageBackdrop")
 
     # The JSON is authoritative, but both native mirrors must expose the same named rhythm.
     # Parsing the deliberately small Primitive/Semantic blocks makes spacing drift executable:

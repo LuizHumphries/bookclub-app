@@ -82,16 +82,17 @@ and a field label sits `label-control` (8pt/dp) above its control. The mobile ho
 actions. The scaffold always claims the full available width and height before applying those
 insets. Sparse content must never reveal a navigation-host gutter at either side.
 
-`PageBackdrop` is an optional, noninteractive top layer with exactly three modes: `none`,
-`literary`, and `achievements`. It uses the named light/dark masters from
+`PageBackdrop` is an optional, noninteractive top layer with exactly five modes: `none`, `home`,
+`clubDetail`, `literary`, and `achievements`. It uses the named light/dark masters from
 `assets/illustration/page-backdrop-*.png` (emitted as stable native asset names by
 `assets/scripts/build-app-assets.swift`). Art is aspect-filled and clipped, occupies at most the
 upper 30% of the viewport, and is fully faded by 40%; perceived line/glow opacity is capped at 8%
 against the semantic page surface. Only one backdrop appears per viewport, it never changes an
 opaque card surface, and it is hidden from VoiceOver/TalkBack. iOS uses solid navigation/control
 chrome under Increase Contrast/Reduce Transparency; Android uses a normal image layer rather than
-emulated glass. Suggested modes are literary on Home/Account/Club detail/Shared Reading detail,
-achievements on future Badges, and none on forms/Library/Search/long lists until reviewed. In light
+emulated glass. Suggested modes are home on Home, clubDetail on Club detail, literary on Account
+and Shared Reading detail, achievements on future Badges, and none on forms/Library/Search/long
+lists until reviewed. In light
 appearance, the upper 22% is additionally a title-safe zone: the leading and center regions stay
 near `surface`, with recognizable linework held to the outer edges under the same 8% ceiling.
 

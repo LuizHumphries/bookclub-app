@@ -225,8 +225,8 @@ resolve spacing through the platform theme and may not introduce visible numeric
 
 ## Page backdrop
 
-`PageBackdrop` is a named, optional decorative layer with exactly three modes: `none`, `literary`,
-and `achievements`. It is defined in the semantic and component layers of
+`PageBackdrop` is a named, optional decorative layer with exactly five modes: `none`, `home`,
+`clubDetail`, `literary`, and `achievements`. It is defined in the semantic and component layers of
 [`design-tokens.json`](design-tokens.json), not assembled ad hoc by each screen.
 
 - Art is top-aligned, aspect-filled, clipped, and occupies at most the upper 30% of the viewport;
@@ -241,10 +241,10 @@ and `achievements`. It is defined in the semantic and component layers of
 - The image is noninteractive and hidden from VoiceOver/TalkBack. Increase Contrast/Reduce
   Transparency use solid iOS navigation/control chrome; Android uses a normal image layer and does
   not emulate iOS glass.
-- Suggested modes: `literary` on Home, Account, Club detail, and the pushed Shared Reading detail;
-  `achievements` on the future Badges route; `none` on forms, Library, Search, and long data lists
-  until a screen review says otherwise.
-- The four approved masters live under `assets/illustration/page-backdrop-*.png` and emit through
+- Suggested modes: `home` on Home; `clubDetail` on Club detail; `literary` on Account and the
+  pushed Shared Reading detail; `achievements` on the future Badges route; `none` on forms,
+  Library, Search, and long data lists until a screen review says otherwise.
+- The eight approved masters live under `assets/illustration/page-backdrop-*.png` and emit through
   `assets/scripts/build-app-assets.swift` as named iOS/Android mirrors. Adoption remains opt-in per
   screen and requires an iOS-led implementation plus post-compositing contrast verification.
 
