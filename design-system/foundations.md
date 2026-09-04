@@ -224,11 +224,13 @@ resolve spacing through the platform theme and may not introduce visible numeric
 ### Library card geometry
 
 The `LibraryBookCard` component owns a two-column grid, 12pt/dp grid gap, 12pt/dp card inset,
-12pt/dp horizontal cover inset, two reserved title lines, one reserved author line, and an 18pt/dp
-base footer. Accessibility text resolves one larger footer height for every status state rather
-than letting states grow independently. Its cover slot is 2:3 (height-to-width 1.5) for remote art,
-fallback art, and skeletons alike. The 8pt/dp progress track is measured inside the footer; status
-changes may not change card height.
+12pt/dp horizontal cover inset, and an exact metadata grid: resolved `label-bold` line height × 2,
+`micro` (4), then resolved `label-sm` line height × 1. A renderer must not approximate those rows
+with minimum-line or reserve-space behavior. Accessibility text resolves the same scaled metadata
+and footer heights for every card rather than letting content or status grow independently. Its
+18pt/dp base footer contains the 8pt/dp progress track. Its cover slot is 2:3 (height-to-width 1.5)
+for remote art, fallback art, and skeletons alike. Title length, image source, loading state, and
+reading status may not change alignment or card height within a grid row.
 
 ---
 

@@ -131,12 +131,15 @@ smaller at the standard phone width. The cover slot is always 2:3: remote artwor
 crops inside that slot, while a typeset fallback and the loading skeleton occupy the exact same
 width and height. Source-image dimensions never resize the card.
 
-Below the cover, every card reserves exactly two `label-bold` title lines and one `label-sm` author
-line. Reading progress, Finished, and Want to read all occupy the same footer slot: 18pt/dp at the
-base content size and one uniformly scaled height at accessibility sizes. A progress track is
-exactly 8pt/dp tall and fills the available footer width. The loading skeleton uses the same cover,
-text, and footer slots. List covers remain 56pt/dp wide and use the same footer-height resolver,
-with compact progress capped at 48pt/dp.
+Below the cover, every card uses an exact metadata grid: two resolved `label-bold` line boxes for
+the title, `micro` (4) between rows, then one resolved `label-sm` line box for the author. These are
+fixed slots at the current content-size category—not content-driven minimums or `reservesSpace`
+hints—so a one-line title and a wrapped title put their author, status, progress track, and card
+bottom on identical horizontal guides. Reading progress, Finished, and Want to read all occupy the
+same footer slot: 18pt/dp at the base content size and one uniformly scaled height at accessibility
+sizes. A progress track is exactly 8pt/dp tall and fills the available footer width. The loading
+skeleton uses the same cover, text, and footer slots. List covers remain 56pt/dp wide and use the
+same footer-height resolver, with compact progress capped at 48pt/dp.
 
 The entire Club list card remains tappable without a trailing chevron. An empty viewer reading says
 “You haven't chosen your book yet” / “Você ainda não escolheu seu livro” and can wrap naturally.

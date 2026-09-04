@@ -32,8 +32,8 @@ achievement golden is required until that feature receives an iOS-led product/ba
 | --- | --- |
 | `auth-landing-en-light.png` | Landing artwork, headline, body, primary/text action hierarchy. |
 | `auth-sign-in-pt-dark.png` | Portuguese auth copy, dark surfaces, fields, password control. |
-| `library-all-en-light.png` | Filters, view toggle, equal 2:3 cover slots, reserved metadata, and aligned 18pt-base status slots. |
-| `library-all-pt-large-text.png` | Portuguese wrapping at Accessibility 2 Dynamic Type with one uniformly scaled status slot. |
+| `library-all-en-light.png` | Filters, view toggle, equal 2:3 cover slots, and the one-line `Clean Code` / wrapped `The Pragmatic Programmer` fixture pair sharing exact author, progress, and card-bottom guides. |
+| `library-all-pt-large-text.png` | Portuguese UI at Accessibility 2 Dynamic Type with exact scaled metadata rows and one uniformly scaled status slot. |
 | `clubs-populated-en-dark.png` | Club cards and the stacked Enter/Create floating actions in dark mode. |
 | `club-book-deck-en-light.png` | Four/five-cover drawer buttons, the four-cover `82° / 86° / 94° / 98°` fan with its equally raised inner pair, even/odd emphasis progression, bottom anchoring, and launch-style lower blend. |
 | `home-closed-owner-en-light.png` | Closed Home Club state with lock and owner-only reopen action, even when stale reading data exists. |
