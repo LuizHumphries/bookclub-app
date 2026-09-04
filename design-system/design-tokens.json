@@ -384,6 +384,8 @@
       "modes": ["none", "literary", "achievements"],
       "artMaxViewportFraction": 0.3,
       "fadeCompleteViewportFraction": 0.4,
+      "lightTextSafeZoneViewportFraction": 0.22,
+      "lightTextSafeZoneRule": "In light appearance, the upper 22% reserves its leading and center regions for title copy; recognizable linework stays at the outer edges and remains within maxPerceivedOpacity.",
       "maxPerceivedOpacity": { "ref": "primitives.opacity.backdropPerceivedMaximum" },
       "alignment": "top",
       "sizing": "aspect-fill, clipped",
@@ -415,6 +417,7 @@
       "formFlow": { "ref": "semantic.space.formFlow" },
       "sectionContent": { "ref": "semantic.space.sectionContent" },
       "bottomContentInset": { "ref": "primitives.size.bottomContentInset" },
+      "viewport": "Always claims the full available width and height; sparse content may not expose a navigation-host gutter.",
       "rule": "The scaffold does not impose one gap on all children. Use pageFlow (40) for independent sections and formFlow (24) for fields/groups."
     },
     "button": {
@@ -566,6 +569,8 @@
       "Home's current stats, reading interaction, no-book Club state, and section order remain unchanged.",
       "Account's current group order and rows remain unchanged.",
       "The shell remains five tabs; Badges remains pushed.",
+      "The Page scaffold claims the full viewport before applying its 20pt/dp content inset; sparse content exposes no navigation-host gutters.",
+      "The light literary backdrop keeps the upper 22% title-safe while preserving the global 8% perceived-opacity ceiling.",
       "Backdrop artwork is absent from accessibility and live text remains at least 4.5:1 after compositing.",
       "Controls meet 44pt iOS / 48dp Android targets at all supported text sizes.",
       "Reduce Motion and Android animator scale remove decorative travel without removing state."

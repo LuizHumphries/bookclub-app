@@ -19,7 +19,8 @@ The optional `PageBackdrop` modes use the shared masters in `assets/illustration
 | `achievements` (future Badges) | `page-backdrop-achievements-light.png` / `PageBackdropAchievementsLight` | `page-backdrop-achievements-dark.png` / `PageBackdropAchievementsDark` |
 
 `assets/scripts/build-app-assets.swift` emits Android `page_backdrop_*` mirrors as well. These
-images are decorative and optional: verify top-30%-art, 40%-fade, 8%-perceived-opacity,
+images are decorative and optional: verify top-30%-art, 40%-fade, 8%-perceived-opacity, the light
+literary master’s top-22% title-safe zone,
 noninteractive, accessibility-hidden behavior after compositing. No Badges route or future
 achievement golden is required until that feature receives an iOS-led product/backend decision.
 
