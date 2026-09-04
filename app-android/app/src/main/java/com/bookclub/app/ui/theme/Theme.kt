@@ -291,19 +291,11 @@ object BookclubSpace {
     val cardPadding = Semantic.relatedSiblings
     val cardPaddingLg = Semantic.cardInset
     val bottomContentInset = 112.dp
-    val rowFooterHeight = 18.dp
     val avatarProfile = 84.dp
     val avatarDefault = 44.dp
     val readingDial = 56.dp
     val readingDialLarge = 76.dp
-    val coverWidthLg = 136.dp
-    val coverWidthHero = 116.dp
-    val coverWidthMd = 84.dp
-    val coverWidthSm = 56.dp
-    val coverInset = 10.dp
-    val coverInsetSm = 6.dp
     val dividerHeight = 1.dp
-    val progressBarHeight = 8.dp
     val homeClubMinHeight = 126.dp
     val detailMetadataGap = 6.dp
     val clubArtworkWidth = 180.dp
@@ -325,6 +317,37 @@ object BookclubSpace {
     val heroMaximumHeight = 520.dp
     val emptyArtwork = 48.dp
     val emptyIcon = 22.dp
+}
+
+/** `components.bookCover`: bitmap dimensions never participate in slot measurement. */
+object BookclubCoverMetric {
+    const val heightToWidthRatio = 1.5f
+    const val widthToHeightRatio = 1f / heightToWidthRatio
+    val largeWidth = 136.dp
+    val heroWidth = 116.dp
+    val mediumWidth = 84.dp
+    val smallWidth = 56.dp
+    val titleInset = 10.dp
+    val compactTitleInset = 6.dp
+}
+
+/** `components.progressBar`: every reading track has one measurable thickness. */
+object BookclubProgressBarMetric {
+    val trackHeight = 8.dp
+}
+
+/** `components.libraryBookCard`: one anatomy for loaded, fallback, and loading cards. */
+object BookclubLibraryCardMetric {
+    const val gridColumnCount = 2
+    val gridGap = BookclubSpace.stackSm
+    val cardInset = BookclubSpace.stackSm
+    val contentGap = BookclubSpace.stackSm
+    val coverInlineInset = BookclubSpace.stackSm
+    val metadataGap = BookclubSpace.micro
+    const val titleLineCount = 2
+    const val authorLineCount = 1
+    val footerBaseHeight = 18.dp
+    val compactStatusMaxWidth = BookclubSpace.s6
 }
 
 /** Semantic page rhythm: independent sections breathe more than form fields. */
@@ -533,7 +556,6 @@ object BookclubBookDeck {
 
 object BookclubLayout {
     const val skeletonInkHeightFraction = 0.65f
-    const val coverAspectRatio = 2f / 3f
     const val authHeroFraction = 0.58f
     const val launchHeroFraction = 0.68f
     const val authHeroTopCropFraction = 0.16f

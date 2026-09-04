@@ -87,6 +87,7 @@ import com.bookclub.app.ui.components.BookclubSearchField
 import com.bookclub.app.ui.components.BookclubTextButton
 import com.bookclub.app.ui.components.bookclubPress
 import com.bookclub.app.ui.theme.BookclubIconSize
+import com.bookclub.app.ui.theme.BookclubCoverMetric
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
@@ -322,7 +323,7 @@ private fun ClubReadingSetupSheet(
         if (!canStart) BookclubNotice(copy.text("clubClosedNotice", language), false)
         if (book != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter), verticalAlignment = Alignment.Top) {
-                BookclubCover(book.book.title, book.book.normalizedCoverUrl, width = BookclubSpace.coverWidthLg)
+                BookclubCover(book.book.title, book.book.normalizedCoverUrl, width = BookclubCoverMetric.largeWidth)
                 Column(Modifier.weight(1f)) {
                     Text(book.book.title, style = BookclubThemeValues.type.headlineMedium)
                     Text(
@@ -665,7 +666,7 @@ private fun ClubBookSearchRow(
     val adding = state.product.clubs.bookPickerAddingId == item.id
     BookclubCard(contentPadding = BookclubSpace.cardPadding) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
-            BookclubCover(item.title, item.normalizedCoverUrl, width = BookclubSpace.coverWidthSm)
+            BookclubCover(item.title, item.normalizedCoverUrl, width = BookclubCoverMetric.smallWidth)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                 Text(item.title, style = BookclubThemeValues.type.headlineSmall)
                 Text(

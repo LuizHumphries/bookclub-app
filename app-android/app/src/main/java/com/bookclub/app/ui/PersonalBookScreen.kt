@@ -82,6 +82,7 @@ import com.bookclub.app.ui.components.BookclubRating
 import com.bookclub.app.ui.components.BookclubSectionTitle
 import com.bookclub.app.ui.components.BookclubTextButton
 import com.bookclub.app.ui.theme.BookclubIconSize
+import com.bookclub.app.ui.theme.BookclubCoverMetric
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubPageFlow
 import com.bookclub.app.ui.theme.PageBackdrop
@@ -202,7 +203,7 @@ fun PersonalBookScreen(
                     BookclubCover(
                         entry.book.title,
                         entry.book.normalizedCoverUrl,
-                        width = BookclubSpace.coverWidthLg,
+                        width = BookclubCoverMetric.largeWidth,
                     )
                     Column(
                         Modifier.weight(1f),
@@ -822,7 +823,7 @@ internal fun PersonalBookLoadingState(label: String) {
         verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackLg),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd), verticalAlignment = Alignment.Top) {
-            BookclubSkeletonCover(BookclubSpace.coverWidthLg)
+            BookclubSkeletonCover(BookclubCoverMetric.largeWidth)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                 BookclubSkeletonLine(type.headlineMedium)
                 BookclubSkeletonLine(type.headlineMedium)
