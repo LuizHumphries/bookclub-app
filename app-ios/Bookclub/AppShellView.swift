@@ -34,7 +34,6 @@ struct AppShellNavigationState: Equatable {
     private(set) var departedClubIDs: Set<String> = []
 
     mutating func selectTab(_ tab: AppTab) {
-        guard selectedTab != tab else { return }
         selectedTab = tab
         path.removeAll()
     }

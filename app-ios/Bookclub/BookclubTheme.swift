@@ -1975,7 +1975,6 @@ struct BookclubTabBar<Tab: Hashable>: View {
                 let isSelected = item.tab == selection
 
                 Button {
-                    guard !isSelected else { return }
                     selection = item.tab
                 } label: {
                     VStack(spacing: BookclubSpace.inlineIconLabel) {
