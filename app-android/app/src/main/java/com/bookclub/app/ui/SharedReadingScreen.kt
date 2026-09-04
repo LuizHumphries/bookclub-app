@@ -105,7 +105,7 @@ fun SharedReadingScreen(
 
     BookclubPage(
         flow = BookclubPageFlow.Page,
-        backdrop = PageBackdrop.None,
+        backdrop = PageBackdrop.Literary,
         isRefreshing = isLoading && !isInitialLoading,
         onRefresh = { actions.loadSharedReadingRounds(clubId) },
         topPadding = BookclubSpace.zero,

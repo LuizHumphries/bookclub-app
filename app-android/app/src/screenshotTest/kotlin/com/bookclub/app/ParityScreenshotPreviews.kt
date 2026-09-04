@@ -20,6 +20,7 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import com.bookclub.app.app.AppRoute
@@ -706,6 +707,8 @@ private fun PreviewScreen(
 @Composable
 private fun SharedReadingCardPreview(
     darkTheme: Boolean = false,
+    backdrop: PageBackdrop = PageBackdrop.None,
+    topPadding: Dp = BookclubSpace.s2,
     content: @Composable (ProductCopy) -> Unit,
 ) {
     val copy = ProductCopy.load(LocalContext.current)
@@ -717,8 +720,8 @@ private fun SharedReadingCardPreview(
         ) {
             BookclubPage(
                 flow = BookclubPageFlow.Page,
-                backdrop = PageBackdrop.None,
-                topPadding = BookclubSpace.s2,
+                backdrop = backdrop,
+                topPadding = topPadding,
             ) {
                 content(copy)
             }
@@ -1268,9 +1271,26 @@ fun ClubInvitationsLoadingPreview() {
 @Preview(name = "shared-reading-loading-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
 @Composable
 fun SharedReadingLoadingPreview() {
-    SharedReadingCardPreview(darkTheme = false) { copy ->
+    SharedReadingCardPreview(
+        darkTheme = false,
+        backdrop = PageBackdrop.Literary,
+        topPadding = BookclubSpace.zero,
+    ) { copy ->
         val language = ProductLanguage.EnglishUS
-        SharedReadingLoadingState(copy.text("sharedReadingLoading", language), canManage = true)
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackLg)) {
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                Text(
+                    copy.text("sharedReadingTitle", language),
+                    style = BookclubThemeValues.type.headlineMedium,
+                )
+                Text(
+                    copy.text("sharedReadingSubtitle", language),
+                    style = BookclubThemeValues.type.bodyMedium,
+                    color = BookclubThemeValues.colors.onSurfaceVariant,
+                )
+            }
+            SharedReadingLoadingState(copy.text("sharedReadingLoading", language), canManage = true)
+        }
     }
 }
 
