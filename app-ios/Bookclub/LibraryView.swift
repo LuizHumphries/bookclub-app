@@ -185,12 +185,13 @@ struct LibraryLoadingState: View {
                                 .fill(BookclubColor.surfaceContainerHigh)
                                 .aspectRatio(BookclubCoverMetric.widthToHeightRatio, contentMode: .fit)
                                 .padding(.horizontal, BookclubLibraryCardMetric.coverInlineInset)
-                            VStack(alignment: .leading, spacing: BookclubLibraryCardMetric.metadataGap) {
+                            LibraryMetadataSlot {
                                 VStack(spacing: 0) {
                                     ForEach(0..<BookclubLibraryCardMetric.titleLineCount, id: \.self) { _ in
                                         BookclubSkeletonLine(.labelBold)
                                     }
                                 }
+                            } author: {
                                 BookclubSkeletonLine(.labelSm, width: BookclubSpace.s6 * 2)
                             }
                             LibraryStatusSlot {
@@ -381,7 +382,7 @@ private struct LibraryListRow: View {
 /// A card whose subject is the cover. Title and author live under it in a slot of fixed
 /// height, so two tiles side by side line up whether one is called *It* and the other
 /// *The Strange Case of Dr Jekyll and Mr Hyde*.
-private struct LibraryTile: View {
+struct LibraryTile: View {
     let entry: LibraryBook
     let copy: BookclubCopy
     var namespace: Namespace.ID?
@@ -392,19 +393,18 @@ private struct LibraryTile: View {
             VStack(alignment: .leading, spacing: BookclubLibraryCardMetric.contentGap) {
                 cover
 
-                VStack(alignment: .leading, spacing: BookclubLibraryCardMetric.metadataGap) {
+                LibraryMetadataSlot {
                     Text(entry.title)
                         .bookclubText(.labelBold)
                         .foregroundStyle(BookclubColor.onSurface)
-                        .lineLimit(BookclubLibraryCardMetric.titleLineCount, reservesSpace: true)
+                        .lineLimit(BookclubLibraryCardMetric.titleLineCount)
                         .multilineTextAlignment(.leading)
-
+                } author: {
                     Text(entry.author)
                         .bookclubText(.labelSm)
                         .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        .lineLimit(BookclubLibraryCardMetric.authorLineCount, reservesSpace: true)
+                        .lineLimit(BookclubLibraryCardMetric.authorLineCount)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
 
                 footer
             }
@@ -457,6 +457,31 @@ private struct LibraryTile: View {
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
                     .lineLimit(1)
             }
+        }
+    }
+}
+
+/// One exact metadata grid for every tile. SwiftUI's `reservesSpace` still rounds a
+/// one-line and a wrapped `Text` differently, so the token line heights own both rows.
+private struct LibraryMetadataSlot<Title: View, Author: View>: View {
+    @ScaledMetric(relativeTo: .subheadline) private var titleHeight =
+        BookclubTextStyle.labelBold.lineHeight * CGFloat(BookclubLibraryCardMetric.titleLineCount)
+    @ScaledMetric(relativeTo: .caption) private var authorHeight =
+        BookclubTextStyle.labelSm.lineHeight * CGFloat(BookclubLibraryCardMetric.authorLineCount)
+    @ViewBuilder let title: () -> Title
+    @ViewBuilder let author: () -> Author
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: BookclubLibraryCardMetric.metadataGap) {
+            title()
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+                .frame(height: titleHeight, alignment: .topLeading)
+                .clipped()
+
+            author()
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+                .frame(height: authorHeight, alignment: .topLeading)
+                .clipped()
         }
     }
 }
