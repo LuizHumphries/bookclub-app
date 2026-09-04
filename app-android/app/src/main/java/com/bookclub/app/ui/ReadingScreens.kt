@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -50,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.bookclub.app.app.AppRoute
@@ -1069,6 +1071,88 @@ internal fun SearchLoadingState(label: String) {
 }
 
 @Composable
+fun AuthorBooksSheet(
+    sheet: ProductSheet.AuthorBooks,
+    state: BookclubUiState,
+    copy: ProductCopy,
+    actions: BookclubActions,
+) {
+    val language = state.language
+    val search = state.product.search.authorBooks
+    val results = search.results.filter { it.matchesAuthor(sheet.author) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(BookclubSpace.containerMargin),
+        verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+        ) {
+            Text(
+                copy.text(
+                    "searchAuthorBooksTitle",
+                    language,
+                    parameters = mapOf("author" to sheet.author),
+                ),
+                modifier = Modifier.weight(1f),
+                style = BookclubThemeValues.type.headlineLarge,
+            )
+            BookclubButton(
+                copy.text("closeAction", language),
+                actions.dismissSheet,
+                variant = BookclubButtonVariant.Text,
+                size = BookclubButtonSize.Medium,
+                fullWidth = false,
+            )
+        }
+
+        state.product.search.addErrorMessage?.let { BookclubNotice(it, true) }
+
+        when {
+            search.errorMessage != null && search.results.isEmpty() ->
+                BookclubNotice(search.errorMessage, true)
+            search.isSearching -> SearchLoadingState(copy.text("searchLoading", language))
+            results.isNotEmpty() -> Column(
+                verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)
+            ) {
+                results.forEach { item -> SearchResultCard(item, state, copy, actions) }
+            }
+            else -> Text(
+                copy.text(
+                    "searchNoResults",
+                    language,
+                    parameters = mapOf("term" to sheet.author),
+                ),
+                style = BookclubThemeValues.type.bodyMedium,
+                color = BookclubThemeValues.colors.onSurfaceVariant,
+            )
+        }
+
+        when {
+            search.isLoadingMore -> Box(
+                Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator(color = BookclubThemeValues.colors.primary)
+            }
+            search.hasNextPage -> BookclubButton(
+                copy.text("searchLoadMore", language),
+                actions.loadMoreAuthorBooks,
+                variant = BookclubButtonVariant.Ghost,
+                size = BookclubButtonSize.Medium,
+            )
+        }
+
+        Spacer(Modifier.height(BookclubSpace.s2))
+    }
+}
+
+@Composable
 private fun SearchResultCard(
     item: SearchBook,
     state: BookclubUiState,
@@ -1171,7 +1255,9 @@ fun SearchBookDetailScreen(
     copy: ProductCopy,
     actions: BookclubActions,
 ) {
-    val item = state.product.search.results.firstOrNull { it.id == searchBookId }
+    val search = state.product.search
+    val item = search.results.firstOrNull { it.id == searchBookId }
+        ?: search.authorBooks.results.firstOrNull { it.id == searchBookId }
     val language = state.language
     if (item == null) {
         BookclubPage(flow = BookclubPageFlow.Form, backdrop = PageBackdrop.None) {
@@ -1200,7 +1286,35 @@ fun SearchBookDetailScreen(
                 item.subtitle?.takeIf(String::isNotBlank)?.let {
                     Text(it, style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant)
                 }
-                Text(item.authorLine, style = BookclubThemeValues.type.labelBold, color = BookclubThemeValues.colors.primary)
+                if (item.authors.isEmpty()) {
+                    Text(
+                        item.authorLine,
+                        style = BookclubThemeValues.type.labelBold,
+                        color = BookclubThemeValues.colors.onSurfaceVariant,
+                    )
+                } else {
+                    item.authors.forEach { author ->
+                        Text(
+                            author,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = BookclubSpace.minimumTouchTarget)
+                                .bookclubPress(role = Role.Button) {
+                                    actions.openAuthorBooks(author)
+                                }
+                                .padding(vertical = BookclubSpace.s1)
+                                .semantics {
+                                    contentDescription = copy.text(
+                                        "searchAuthorAction",
+                                        language,
+                                        parameters = mapOf("author" to author),
+                                    )
+                                },
+                            style = BookclubThemeValues.type.labelBold,
+                            color = BookclubThemeValues.colors.primary,
+                        )
+                    }
+                }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {

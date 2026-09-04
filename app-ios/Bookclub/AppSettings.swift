@@ -2256,6 +2256,12 @@ struct BookclubCopy {
     var searchTitle: String { localized("Search", "Buscar") }
     var searchDetailsTitle: String { localized("Book details", "Detalhes do livro") }
     var searchDetailsAction: String { localized("More details", "Mais detalhes") }
+    func searchAuthorAction(_ author: String) -> String {
+        localized("Search books by \(author)", "Buscar livros de \(author)")
+    }
+    func searchAuthorBooksTitle(_ author: String) -> String {
+        localized("Books by \(author)", "Livros de \(author)")
+    }
     var searchPlaceholder: String {
         localized("Title or author", "Título ou autor")
     }

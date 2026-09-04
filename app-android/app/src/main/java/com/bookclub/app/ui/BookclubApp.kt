@@ -121,6 +121,8 @@ data class BookclubActions(
     val loadMoreSearch: () -> Unit = {},
     val addSearchBook: (String) -> Unit = {},
     val openSearchDetail: (String) -> Unit = {},
+    val openAuthorBooks: (String) -> Unit = {},
+    val loadMoreAuthorBooks: () -> Unit = {},
     val loadClub: (String, Boolean) -> Unit = { _, _ -> },
     val updateCreateClubName: (String) -> Unit = {},
     val updateCreateClubDescription: (String) -> Unit = {},

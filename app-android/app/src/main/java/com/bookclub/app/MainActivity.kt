@@ -90,6 +90,8 @@ class MainActivity : ComponentActivity() {
                         loadMoreSearch = sessionViewModel::loadMoreSearch,
                         addSearchBook = sessionViewModel::addSearchBook,
                         openSearchDetail = sessionViewModel::openSearchDetail,
+                        openAuthorBooks = sessionViewModel::openAuthorBooks,
+                        loadMoreAuthorBooks = sessionViewModel::loadMoreAuthorBooks,
                         loadClub = sessionViewModel::loadClub,
                         updateCreateClubName = sessionViewModel::updateCreateClubName,
                         updateCreateClubDescription = sessionViewModel::updateCreateClubDescription,

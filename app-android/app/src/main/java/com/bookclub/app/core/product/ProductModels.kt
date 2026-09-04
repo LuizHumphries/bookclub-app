@@ -1,7 +1,9 @@
 package com.bookclub.app.core.product
 
 import android.text.Html
+import java.text.Normalizer
 import java.time.Instant
+import java.util.Locale
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -125,6 +127,10 @@ data class SearchBook(
 ) {
     val id: String get() = bookId ?: externalId ?: title
     val authorLine: String get() = authors.takeIf(List<String>::isNotEmpty)?.joinToString(", ") ?: publisher
+    fun matchesAuthor(author: String): Boolean {
+        val expected = normalizedAuthor(author)
+        return expected.isNotEmpty() && authors.any { normalizedAuthor(it) == expected }
+    }
     val isAddable: Boolean get() = source == "google_books" && !externalId.isNullOrBlank()
     val publishedYear: String? get() = publishedDate?.takeIf { it.length >= 4 }?.take(4)
     val normalizedCoverUrl: String? get() = coverImageUrl?.replaceFirst("http://", "https://")
@@ -147,6 +153,12 @@ data class SearchBook(
                 .joinToString("\n\n")
                 .ifBlank { null }
         }
+
+    private fun normalizedAuthor(author: String): String = Normalizer
+        .normalize(author, Normalizer.Form.NFD)
+        .replace(Regex("\\p{M}+"), "")
+        .lowercase(Locale.ROOT)
+        .filter(Char::isLetterOrDigit)
 }
 
 @Serializable

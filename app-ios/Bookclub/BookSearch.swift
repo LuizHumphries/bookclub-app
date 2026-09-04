@@ -91,6 +91,12 @@ struct BookSearchItem: Identifiable, Equatable, Sendable, Decodable {
         authors.isEmpty ? publisher : authors.joined(separator: ", ")
     }
 
+    func matchesAuthor(_ author: String) -> Bool {
+        let expected = Self.normalizedAuthor(author)
+        guard !expected.isEmpty else { return false }
+        return authors.contains { Self.normalizedAuthor($0) == expected }
+    }
+
     var publishedYear: String? {
         guard let publishedDate, publishedDate.count >= 4 else { return nil }
         return String(publishedDate.prefix(4))
@@ -115,6 +121,18 @@ struct BookSearchItem: Identifiable, Equatable, Sendable, Decodable {
     /// typed into the catalogue by hand — cannot be added through it.
     var isAddable: Bool {
         source == .googleBooks && !(externalId ?? "").isEmpty
+    }
+
+    private static func normalizedAuthor(_ author: String) -> String {
+        author
+            .folding(
+                options: [.caseInsensitive, .diacriticInsensitive],
+                locale: Locale(identifier: "en_US_POSIX")
+            )
+            .unicodeScalars
+            .filter(CharacterSet.alphanumerics.contains)
+            .map(String.init)
+            .joined()
     }
 
     /// The API sends this as a number for its own rows and as a string for Google's.
@@ -268,6 +286,19 @@ final class SearchViewModel {
     init(service: BookSearchService? = nil, libraryStore: LibraryStore? = nil) {
         self.service = service
         self.libraryStore = libraryStore
+    }
+
+    func item(withID id: String) -> BookSearchItem? {
+        results.first { $0.id == id }
+    }
+
+    func makeSecondarySearchModel() -> SearchViewModel {
+        SearchViewModel(service: service, libraryStore: libraryStore)
+    }
+
+    func searchImmediately(for query: String, language: AppLanguage) {
+        term = query
+        submit(language: language)
     }
 
     /// Search results can be a different projection of the same catalogue row the
