@@ -13,6 +13,37 @@ private final class SilentAccessibilityAnnouncer: AccessibilityAnnouncing {
 final class ParityGoldenTests: XCTestCase {
     private let canvas = CGSize(width: 393, height: 852)
 
+    func testLibraryGridCoverSlotIgnoresRemoteImageAspectRatio() async throws {
+        let coverURL = try XCTUnwrap(URL(string: "https://bookclub.invalid/wide-cover.png"))
+        let wideImage = UIGraphicsImageRenderer(size: CGSize(width: 300, height: 400)).image { context in
+            UIColor.systemPink.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 300, height: 400))
+        }
+        BookclubImageCache.shared.insert(wideImage, for: coverURL)
+
+        let observation = LibraryCoverGeometryObservation()
+        let host = UIHostingController(
+            rootView: LibraryCoverGeometryProbe(coverURL: coverURL) { observation.sizes = $0 }
+                .frame(width: 353)
+        )
+        host.view.frame = CGRect(x: 0, y: 0, width: 353, height: 320)
+        let window = UIWindow(frame: host.view.frame)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+
+        host.view.layoutIfNeeded()
+        await Task.yield()
+        await Task.yield()
+        host.view.layoutIfNeeded()
+
+        let remote = try XCTUnwrap(observation.sizes["remote"])
+        let placeholder = try XCTUnwrap(observation.sizes["placeholder"])
+        XCTAssertEqual(remote.width, placeholder.width, accuracy: 0.5)
+        XCTAssertEqual(remote.height, placeholder.height, accuracy: 0.5)
+        XCTAssertEqual(remote.width / remote.height, 2.0 / 3.0, accuracy: 0.01)
+    }
+
     func testIOSPageClaimsFullViewportForSparseDestination() throws {
         let fixture = GoldenCase(
             name: "page-sparse-viewport-probe",
@@ -1071,6 +1102,48 @@ final class ParityGoldenTests: XCTestCase {
             book: book
         )
         return LibraryBook(userBook: userBook, record: record, history: [record])
+    }
+}
+
+@MainActor
+private final class LibraryCoverGeometryObservation {
+    var sizes: [String: CGSize] = [:]
+}
+
+private struct LibraryCoverSizePreferenceKey: PreferenceKey {
+    static let defaultValue: [String: CGSize] = [:]
+
+    static func reduce(value: inout [String: CGSize], nextValue: () -> [String: CGSize]) {
+        value.merge(nextValue(), uniquingKeysWith: { _, latest in latest })
+    }
+}
+
+private struct LibraryCoverGeometryProbe: View {
+    let coverURL: URL
+    let onChange: ([String: CGSize]) -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
+            column(id: "remote", url: coverURL)
+            column(id: "placeholder", url: nil)
+        }
+        .onPreferenceChange(LibraryCoverSizePreferenceKey.self, perform: onChange)
+    }
+
+    private func column(id: String, url: URL?) -> some View {
+        VStack {
+            BookclubCover(title: "Fixture", url: url, size: .md, fillsWidth: true)
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear.preference(
+                            key: LibraryCoverSizePreferenceKey.self,
+                            value: [id: proxy.size]
+                        )
+                    }
+                }
+                .padding(.horizontal, BookclubSpace.stackSm)
+        }
+        .frame(maxWidth: .infinity)
     }
 }
 

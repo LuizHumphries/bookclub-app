@@ -282,8 +282,6 @@ enum BookclubSpace {
 
     static let cardPadding: CGFloat = Primitive.s2
     static let cardPaddingLg: CGFloat = Semantic.cardInset
-    /// Fixed footer slot used by compact library tiles.
-    static let rowFooterHeight: CGFloat = 18
     /// Profile identity avatar; list avatars use the default size below.
     static let avatarProfile: CGFloat = 84
     static let avatarDefault: CGFloat = 44
@@ -308,6 +306,38 @@ enum BookclubSpace {
     /// available for accessibility text sizes and unusually large action sets.
     static let memberActionsSheetHeight: CGFloat = 360
     static let completionCardWidth: CGFloat = 320
+}
+
+/// `components.bookCover` — a cover's slot owns geometry before any image resolves.
+enum BookclubCoverMetric {
+    static let heightToWidthRatio: CGFloat = 1.5
+    static let widthToHeightRatio: CGFloat = 1 / heightToWidthRatio
+    static let largeWidth: CGFloat = 136
+    static let heroWidth: CGFloat = 116
+    static let mediumWidth: CGFloat = 84
+    static let smallWidth: CGFloat = 56
+    static let titleInset: CGFloat = 10
+    static let compactTitleInset: CGFloat = 6
+}
+
+/// `components.progressBar` — every reading track has one measurable thickness.
+enum BookclubProgressBarMetric {
+    static let trackHeight: CGFloat = 8
+    static let minimumVisibleFillWidth = trackHeight
+}
+
+/// `components.libraryBookCard` — one anatomy for loaded, fallback, and loading cards.
+enum BookclubLibraryCardMetric {
+    static let gridColumnCount = 2
+    static let gridGap = BookclubSpace.stackSm
+    static let cardInset = BookclubSpace.stackSm
+    static let contentGap = BookclubSpace.stackSm
+    static let coverInlineInset = BookclubSpace.stackSm
+    static let metadataGap = BookclubSpace.micro
+    static let titleLineCount = 2
+    static let authorLineCount = 1
+    static let footerBaseHeight: CGFloat = 18
+    static let compactStatusMaxWidth = BookclubSpace.s6
 }
 
 /// `design-system/foundations.md` — Shape.
@@ -2483,7 +2513,7 @@ struct BookclubProgressBar: View {
     private var clamped: Double { min(1, max(0, fraction)) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: BookclubSpace.inlineIconLabel) {
             if label != nil || showsPercent {
                 HStack(spacing: BookclubSpace.s1) {
                     Text(label ?? "")
@@ -2508,10 +2538,15 @@ struct BookclubProgressBar: View {
 
                     Capsule()
                         .fill(BookclubReadingProgress.color(for: clamped))
-                        .frame(width: max(clamped > 0 ? 8 : 0, proxy.size.width * clamped))
+                        .frame(
+                            width: max(
+                                clamped > 0 ? BookclubProgressBarMetric.minimumVisibleFillWidth : 0,
+                                proxy.size.width * clamped
+                            )
+                        )
                 }
             }
-            .frame(height: 8)
+            .frame(height: BookclubProgressBarMetric.trackHeight)
             .animation(reduceMotion ? nil : BookclubMotion.expressive, value: clamped)
         }
         .accessibilityElement(children: .ignore)
@@ -2534,7 +2569,7 @@ struct BookclubCoverPlaceholder: View {
     var body: some View {
         RoundedRectangle(cornerRadius: BookclubRadius.cover, style: .continuous)
             .fill(BookclubColor.surfaceContainerHigh)
-            .frame(width: size.width, height: (size.width * 1.5).rounded())
+            .frame(width: size.width, height: size.height)
             .overlay {
                 Image(systemName: "book.closed")
                     .font(.system(size: size == .sm ? 15 : 20, weight: .regular))
@@ -2557,14 +2592,14 @@ struct BookclubCover: View {
 
         var width: CGFloat {
             switch self {
-            case .lg: return 136
-            case .hero: return 116
-            case .md: return 84
-            case .sm: return 56
+            case .lg: return BookclubCoverMetric.largeWidth
+            case .hero: return BookclubCoverMetric.heroWidth
+            case .md: return BookclubCoverMetric.mediumWidth
+            case .sm: return BookclubCoverMetric.smallWidth
             }
         }
 
-        var height: CGFloat { (width * 1.5).rounded() }
+        var height: CGFloat { (width * BookclubCoverMetric.heightToWidthRatio).rounded() }
 
         var titleStyle: BookclubTextStyle {
             switch self {
@@ -2600,8 +2635,13 @@ struct BookclubCover: View {
     @ViewBuilder
     private var art: some View {
         if fillsWidth {
-            picture
-                .aspectRatio(1 / 1.5, contentMode: .fit)
+            Color.clear
+                .aspectRatio(BookclubCoverMetric.widthToHeightRatio, contentMode: .fit)
+                .overlay {
+                    picture
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .clipped()
         } else {
             picture
                 .frame(width: width, height: height)
@@ -2656,7 +2696,11 @@ struct BookclubCover: View {
                 .multilineTextAlignment(.leading)
                 .lineLimit(4)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(size == .sm ? 6 : 10)
+                .padding(
+                    size == .sm
+                        ? BookclubCoverMetric.compactTitleInset
+                        : BookclubCoverMetric.titleInset
+                )
                 .background(accent.fill)
         } else {
             accent.fill

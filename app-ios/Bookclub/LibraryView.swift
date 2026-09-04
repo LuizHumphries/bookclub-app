@@ -1,5 +1,14 @@
 import SwiftUI
 
+private let libraryGridColumns = Array(
+    repeating: GridItem(
+        .flexible(),
+        spacing: BookclubLibraryCardMetric.gridGap,
+        alignment: .top
+    ),
+    count: BookclubLibraryCardMetric.gridColumnCount
+)
+
 /// Every book the reader has added, filtered by its reading state or want-to-read state.
 ///
 /// A grid of covers, because the cover is how a teenager finds a book again — the
@@ -29,13 +38,6 @@ struct LibraryView: View {
         case .all: return copy.libraryFilterAll
         }
     }
-
-    /// Two columns with inset covers. The 1.5 ratio fixes each cover's height so tiles
-    /// in the same row stay aligned.
-    private let columns = [
-        GridItem(.flexible(), spacing: BookclubSpace.stackSm, alignment: .top),
-        GridItem(.flexible(), spacing: BookclubSpace.stackSm, alignment: .top)
-    ]
 
     var body: some View {
         BookclubPage(flow: .page, backdrop: .none) {
@@ -107,9 +109,9 @@ struct LibraryView: View {
                             .transition(.opacity)
                         } else if viewMode == .grid {
                             LazyVGrid(
-                                columns: columns,
+                                columns: libraryGridColumns,
                                 alignment: .leading,
-                                spacing: BookclubSpace.stackSm
+                                spacing: BookclubLibraryCardMetric.gridGap
                             ) {
                                 ForEach(entries) { entry in
                                     LibraryTile(
@@ -161,10 +163,6 @@ struct LibraryView: View {
 struct LibraryLoadingState: View {
     let label: String
     var viewMode: BookclubViewMode = .grid
-    private let columns = [
-        GridItem(.flexible(), spacing: BookclubSpace.stackSm, alignment: .top),
-        GridItem(.flexible(), spacing: BookclubSpace.stackSm, alignment: .top)
-    ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
@@ -176,24 +174,30 @@ struct LibraryLoadingState: View {
                 }
             }
             if viewMode == .grid {
-                LazyVGrid(columns: columns, alignment: .leading, spacing: BookclubSpace.stackSm) {
+                LazyVGrid(
+                    columns: libraryGridColumns,
+                    alignment: .leading,
+                    spacing: BookclubLibraryCardMetric.gridGap
+                ) {
                     ForEach(0..<4, id: \.self) { _ in
-                        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                        VStack(alignment: .leading, spacing: BookclubLibraryCardMetric.contentGap) {
                             RoundedRectangle(cornerRadius: BookclubRadius.cover, style: .continuous)
                                 .fill(BookclubColor.surfaceContainerHigh)
-                                .aspectRatio(1 / 1.5, contentMode: .fit)
-                                .padding(.horizontal, BookclubSpace.stackSm)
-                            VStack(alignment: .leading, spacing: BookclubSpace.micro) {
+                                .aspectRatio(BookclubCoverMetric.widthToHeightRatio, contentMode: .fit)
+                                .padding(.horizontal, BookclubLibraryCardMetric.coverInlineInset)
+                            VStack(alignment: .leading, spacing: BookclubLibraryCardMetric.metadataGap) {
                                 VStack(spacing: 0) {
-                                    BookclubSkeletonLine(.labelBold)
-                                    BookclubSkeletonLine(.labelBold)
+                                    ForEach(0..<BookclubLibraryCardMetric.titleLineCount, id: \.self) { _ in
+                                        BookclubSkeletonLine(.labelBold)
+                                    }
                                 }
                                 BookclubSkeletonLine(.labelSm, width: BookclubSpace.s6 * 2)
                             }
-                            BookclubSkeletonLine(.labelSm, width: BookclubSpace.s6)
-                                .frame(height: BookclubSpace.rowFooterHeight)
+                            LibraryStatusSlot {
+                                BookclubSkeletonLine(.labelSm, width: BookclubSpace.s6)
+                            }
                         }
-                        .padding(BookclubSpace.stackSm)
+                        .padding(BookclubLibraryCardMetric.cardInset)
                         .background(BookclubColor.surfaceContainerLowest)
                         .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
                     }
@@ -356,17 +360,20 @@ private struct LibraryListRow: View {
 
     @ViewBuilder
     private var listStatus: some View {
-        if entry.isFinished {
-            Label(copy.libraryFinishedBadge, systemImage: "checkmark.circle.fill")
-                .bookclubText(.labelSm)
-                .foregroundStyle(BookclubColor.tertiary)
-        } else if entry.hasStarted {
-            BookclubProgressBar(fraction: entry.fraction, showsPercent: false)
-                .frame(maxWidth: BookclubSpace.s6)
-        } else {
-            Text(copy.bookStatusWantToRead)
-                .bookclubText(.labelSm)
-                .foregroundStyle(BookclubColor.onSurfaceVariant)
+        LibraryStatusSlot(compact: true) {
+            if entry.isFinished {
+                Label(copy.libraryFinishedBadge, systemImage: "checkmark.circle.fill")
+                    .bookclubText(.labelSm)
+                    .foregroundStyle(BookclubColor.tertiary)
+                    .lineLimit(1)
+            } else if entry.hasStarted {
+                BookclubProgressBar(fraction: entry.fraction, showsPercent: false)
+            } else {
+                Text(copy.bookStatusWantToRead)
+                    .bookclubText(.labelSm)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .lineLimit(1)
+            }
         }
     }
 }
@@ -382,26 +389,26 @@ private struct LibraryTile: View {
 
     var body: some View {
         Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            VStack(alignment: .leading, spacing: BookclubLibraryCardMetric.contentGap) {
                 cover
 
-                VStack(alignment: .leading, spacing: BookclubSpace.micro) {
+                VStack(alignment: .leading, spacing: BookclubLibraryCardMetric.metadataGap) {
                     Text(entry.title)
                         .bookclubText(.labelBold)
                         .foregroundStyle(BookclubColor.onSurface)
-                        .lineLimit(2, reservesSpace: true)
+                        .lineLimit(BookclubLibraryCardMetric.titleLineCount, reservesSpace: true)
                         .multilineTextAlignment(.leading)
 
                     Text(entry.author)
                         .bookclubText(.labelSm)
                         .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        .lineLimit(1)
+                        .lineLimit(BookclubLibraryCardMetric.authorLineCount, reservesSpace: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 footer
             }
-            .padding(BookclubSpace.stackSm)
+            .padding(BookclubLibraryCardMetric.cardInset)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(BookclubColor.surfaceContainerLowest)
             .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
@@ -418,7 +425,7 @@ private struct LibraryTile: View {
             size: .md,
             fillsWidth: true
         )
-        .padding(.horizontal, BookclubSpace.stackSm)
+        .padding(.horizontal, BookclubLibraryCardMetric.coverInlineInset)
 
         if let namespace {
             art.bookclubZoomSource(id: entry.id, in: namespace)
@@ -431,24 +438,50 @@ private struct LibraryTile: View {
     /// line it has filled, and a want-to-read book names the next action.
     @ViewBuilder
     private var footer: some View {
-        if entry.isFinished {
-            HStack(spacing: BookclubSpace.micro) {
-                Image(systemName: "checkmark.circle.fill")
-                    .bookclubIcon(BookclubIcon.xs)
+        LibraryStatusSlot {
+            if entry.isFinished {
+                HStack(spacing: BookclubSpace.inlineIconLabel) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .bookclubIcon(BookclubIcon.xs)
 
-                Text(copy.libraryFinishedBadge)
+                    Text(copy.libraryFinishedBadge)
+                        .bookclubText(.labelSm)
+                        .lineLimit(1)
+                }
+                .foregroundStyle(BookclubColor.tertiary)
+            } else if entry.hasStarted {
+                BookclubProgressBar(fraction: entry.fraction, showsPercent: false)
+            } else {
+                Text(copy.bookStatusWantToRead)
                     .bookclubText(.labelSm)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .lineLimit(1)
             }
-            .foregroundStyle(BookclubColor.tertiary)
-            .frame(height: BookclubSpace.rowFooterHeight)
-        } else if entry.hasStarted {
-            BookclubProgressBar(fraction: entry.fraction, showsPercent: false)
-                .frame(height: BookclubSpace.rowFooterHeight)
-        } else {
-            Text(copy.bookStatusWantToRead)
-                .bookclubText(.labelSm)
-                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                .frame(height: BookclubSpace.rowFooterHeight)
         }
+    }
+}
+
+/// Library status changes content, never geometry. The base height scales once for the
+/// current content-size category and is then shared by every status and skeleton state.
+private struct LibraryStatusSlot<Content: View>: View {
+    var compact = false
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            // The actual label style is the measuring stick. It preserves one readable
+            // line at large content sizes without letting status branches size themselves.
+            Text(verbatim: "Ag")
+                .bookclubText(.labelSm)
+                .hidden()
+                .accessibilityHidden(true)
+
+            content()
+        }
+            .frame(
+                maxWidth: compact ? BookclubLibraryCardMetric.compactStatusMaxWidth : .infinity,
+                alignment: .leading
+            )
+            .frame(minHeight: BookclubLibraryCardMetric.footerBaseHeight, alignment: .leading)
     }
 }
