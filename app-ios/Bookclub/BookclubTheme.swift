@@ -2365,10 +2365,17 @@ struct BookclubPage<Content: View>: View {
         // the last card on every page ends up parked under the tab bar, unreachable.
         ScrollView {
             VStack(alignment: .leading, spacing: flow.sectionSpacing, content: content)
+                // A vertical scroll view otherwise accepts the ideal width of sparse
+                // content. Pushed destinations with a short card then expose the
+                // NavigationStack behind the page as two side gutters. The page
+                // contract owns the viewport; content still observes the canonical
+                // horizontal inset below.
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, BookclubSpace.pageHorizontalInset)
                 .padding(.top, topPadding)
                 .padding(.bottom, bottomPadding)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .scrollDismissesKeyboard(.interactively)
         // A scroll view takes the top inset as a content inset rather than a bound, so
         // whatever is scrolling passes straight under the clock and the island. The band

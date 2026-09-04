@@ -13,6 +13,42 @@ private final class SilentAccessibilityAnnouncer: AccessibilityAnnouncing {
 final class ParityGoldenTests: XCTestCase {
     private let canvas = CGSize(width: 393, height: 852)
 
+    func testIOSPageClaimsFullViewportForSparseDestination() throws {
+        let fixture = GoldenCase(
+            name: "page-sparse-viewport-probe",
+            language: .portugueseBR,
+            theme: .dark,
+            content: {
+                AnyView(
+                    ZStack {
+                        // Deliberately loud host paint: any horizontal strip means the
+                        // page shrink-wrapped its content instead of owning the route.
+                        Color(red: 1, green: 0, blue: 1)
+                        BookclubPage(
+                            flow: .page,
+                            backdrop: .none,
+                            topPadding: BookclubSpace.zero,
+                            bottomPadding: BookclubSpace.s1
+                        ) {
+                            Text("Leitura compartilhada")
+                                .bookclubText(.headlineMd)
+                        }
+                    }
+                )
+            }
+        )
+
+        let image = try XCTUnwrap(try render(fixture).cgImage)
+        let bytes = try rgbaBytes(image)
+        let sampleY = image.height / 2
+        for sampleX in [2, image.width - 3] {
+            let offset = (sampleY * image.width + sampleX) * 4
+            XCTAssertLessThanOrEqual(abs(Int(bytes[offset]) - 0x12), 2)
+            XCTAssertLessThanOrEqual(abs(Int(bytes[offset + 1]) - 0x14), 2)
+            XCTAssertLessThanOrEqual(abs(Int(bytes[offset + 2]) - 0x16), 2)
+        }
+    }
+
     func testIOSProductGoldensMatchCurrentViews() throws {
         try assertGoldens(makeCases())
     }
