@@ -43,7 +43,8 @@ remains the product-behavior authority. The four optional `PageBackdrop` masters
 `page_backdrop_literary_light`, `page_backdrop_literary_dark`, `page_backdrop_achievements_light`,
 and `page_backdrop_achievements_dark` through the shared asset generator. Compose uses them as a
 normal clipped image layer (never emulated iOS glass), with the same 30% extent, 40% fade, 8%
-perceived-opacity cap, and TalkBack-hidden semantics.
+perceived-opacity cap, and TalkBack-hidden semantics. Home, Account, Club detail, and the pushed
+Shared Reading detail use the `literary` mode inherited from iOS.
 
 - Fraunces Variable maps to iOS Fraunces display/headline roles.
 - Plus Jakarta Sans Variable maps to every body/label/input role.

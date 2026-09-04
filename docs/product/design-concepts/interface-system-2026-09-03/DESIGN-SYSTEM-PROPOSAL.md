@@ -160,7 +160,7 @@ Content cards remain opaque and borderless with the existing cobalt-tinted eleva
 
 Suggested use:
 
-- Home, Account, Club detail: `literary`.
+- Home, Account, Club detail, Shared Reading detail: `literary`.
 - Badges: `achievements`.
 - Forms, Library, Search, and long data lists: `none` until a screen-specific review proves benefit.
 

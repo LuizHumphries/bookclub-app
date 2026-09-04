@@ -241,9 +241,9 @@ and `achievements`. It is defined in the semantic and component layers of
 - The image is noninteractive and hidden from VoiceOver/TalkBack. Increase Contrast/Reduce
   Transparency use solid iOS navigation/control chrome; Android uses a normal image layer and does
   not emulate iOS glass.
-- Suggested modes: `literary` on Home, Account, and Club detail; `achievements` on the future
-  Badges route; `none` on forms, Library, Search, and long data lists until a screen review says
-  otherwise.
+- Suggested modes: `literary` on Home, Account, Club detail, and the pushed Shared Reading detail;
+  `achievements` on the future Badges route; `none` on forms, Library, Search, and long data lists
+  until a screen review says otherwise.
 - The four approved masters live under `assets/illustration/page-backdrop-*.png` and emit through
   `assets/scripts/build-app-assets.swift` as named iOS/Android mirrors. Adoption remains opt-in per
   screen and requires an iOS-led implementation plus post-compositing contrast verification.

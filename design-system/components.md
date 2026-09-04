@@ -90,10 +90,10 @@ upper 30% of the viewport, and is fully faded by 40%; perceived line/glow opacit
 against the semantic page surface. Only one backdrop appears per viewport, it never changes an
 opaque card surface, and it is hidden from VoiceOver/TalkBack. iOS uses solid navigation/control
 chrome under Increase Contrast/Reduce Transparency; Android uses a normal image layer rather than
-emulated glass. Suggested modes are literary on Home/Account/Club detail, achievements on future
-Badges, and none on forms/Library/Search/long lists until reviewed. In light appearance, the upper
-22% is additionally a title-safe zone: the leading and center regions stay near `surface`, with
-recognizable linework held to the outer edges under the same 8% ceiling.
+emulated glass. Suggested modes are literary on Home/Account/Club detail/Shared Reading detail,
+achievements on future Badges, and none on forms/Library/Search/long lists until reviewed. In light
+appearance, the upper 22% is additionally a title-safe zone: the leading and center regions stay
+near `surface`, with recognizable linework held to the outer edges under the same 8% ceiling.
 
 ### Reading progress card
 
