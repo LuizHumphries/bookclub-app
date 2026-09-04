@@ -14,6 +14,7 @@ Available rows stay visible when another domain is still loading or a refresh fa
 | Club detail | Club mark, identity, four stat cells, Books area, leaderboard and member rows. | Refresh leaves the current Club projection readable. |
 | Shared book in Club detail | Compact title/author/timing block, right-side blended artwork area, divided collection footer. | Keep the selected round or poll while refreshing; show a recoverable error if no projection exists. |
 | Book search | 56pt cover, title/author/metadata, detail target, trailing add control. | Keep results during subsequent requests; pagination has its own spinner. |
+| Author books drawer | Reuse the book-search rows while the selected-author request is unresolved. | Keep exact structured-author matches visible during pagination; unrelated loose search hits never replace them. |
 | Club book picker | 56pt cover, title/author, leading add control; no search-detail target. | Keep existing results during another search or an add operation. |
 | Club vault | 116pt book cover, title/author, verdict block, member avatars/reading metadata and notes. | A known book header stays visible while shared data loads. Do not present an unrated verdict before the response. Preserve valid entries after a refresh error. |
 | Invitations | One divided card with status badge, created/expiry lines and action slot per invitation. | Keep rows during refresh and place revoke progress in the affected row. |

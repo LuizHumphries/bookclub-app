@@ -10,6 +10,7 @@ enum AppTab: Hashable {
 
 enum AppRoute: Hashable {
     case book(String)
+    case searchBook(String)
     case createClub
     case club(String)
     /// A club book's vault: what the club said about one of its books. Carries the club
@@ -69,7 +70,7 @@ struct AppShellNavigationState: Equatable {
                 return clubID == id
             case let .sharedReading(clubID):
                 return clubID == id
-            case .book, .createClub:
+            case .book, .searchBook, .createClub:
                 return false
             }
         }
@@ -213,6 +214,9 @@ struct AppShellView: View {
                 case let .book(id):
                     UserBookView(bookID: id, store: store, namespace: covers)
                         .bookclubZoomDestination(id: id, in: covers)
+                        .bookclubTabBarInset(tabBarHeight)
+                case let .searchBook(id):
+                    BookSearchDetailRouteView(itemID: id, model: searchModel)
                         .bookclubTabBarInset(tabBarHeight)
                 case .createClub:
                     CreateClubView(store: store) { id in

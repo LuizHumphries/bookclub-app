@@ -148,6 +148,24 @@
       "iosEvidence": ["SearchViewModel", "BookclubTests.testSearchSerializesAddsUntilTheFirstBookIsHandedToShell"]
     },
     {
+      "id": "search.author-books-drawer",
+      "area": "search",
+      "given": ["a provider search result has one or more structured authors", "the reader is on that provider result's search detail"],
+      "action": "tap an author",
+      "expect": ["present a native drawer", "search with that author through searchBooks", "show only structured author matches after normalized comparison", "retain normal result-detail, pagination, and add behavior", "leave the author in personal-library detail non-interactive"],
+      "iosEvidence": ["BookSearchDetailView", "AuthorBooksSheet", "BookclubTests.testAuthorResultsMatchTheStructuredAuthorInsteadOfLooseSearchHits"],
+      "androidEvidence": ["SearchBookDetailScreen", "AuthorBooksSheet", "SearchBookAuthorTest"]
+    },
+    {
+      "id": "search.detail-tab-exit",
+      "area": "search",
+      "given": ["a provider search detail is open over the Search tab"],
+      "action": "select Home, Library, Clubs, or another tab",
+      "expect": ["clear the typed search-detail route", "show the selected tab immediately", "do not require Back to reveal it"],
+      "iosEvidence": ["AppRoute.searchBook", "AppShellNavigationState.selectTab", "BookclubTests.testSelectingAnotherTabClearsSearchBookDetailRoute"],
+      "androidEvidence": ["SessionViewModel.selectTab"]
+    },
+    {
       "id": "reading.progress.absolute",
       "area": "personal-reading",
       "given": ["an open personal reading record has a page-count snapshot"],

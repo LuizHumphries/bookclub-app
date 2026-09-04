@@ -1373,6 +1373,32 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(description, "A bold idea.\n\nKeep reading.")
     }
 
+    func testSelectingAnotherTabClearsSearchBookDetailRoute() {
+        var navigation = AppShellNavigationState(
+            selectedTab: .search,
+            path: [.searchBook("google-volume-id")]
+        )
+
+        navigation.selectTab(.library)
+
+        XCTAssertEqual(navigation.selectedTab, .library)
+        XCTAssertTrue(navigation.path.isEmpty)
+    }
+
+    func testAuthorResultsMatchTheStructuredAuthorInsteadOfLooseSearchHits() throws {
+        let matching = try makeSearchItem(
+            externalID: "matching-author",
+            authors: ["José Saramago"]
+        )
+        let unrelated = try makeSearchItem(
+            externalID: "unrelated-author",
+            authors: ["José Silva"]
+        )
+
+        XCTAssertTrue(matching.matchesAuthor("Jose Saramago"))
+        XCTAssertFalse(unrelated.matchesAuthor("Jose Saramago"))
+    }
+
     func testSearchRecognizesBooksAlreadyInLibraryAfterStoreRefresh() throws {
         let item = try makeSearchItem(externalID: "existing-book")
         let entry = makeLibraryEntry(id: "existing-book", status: nil)
@@ -3089,12 +3115,16 @@ final class BookclubTests: XCTestCase {
         )
     }
 
-    private func makeSearchItem(externalID: String, bookID: String? = nil) throws -> BookSearchItem {
+    private func makeSearchItem(
+        externalID: String,
+        bookID: String? = nil,
+        authors: [String] = ["An author"]
+    ) throws -> BookSearchItem {
         var payload: [String: Any] = [
             "source": "google_books",
             "externalId": externalID,
             "title": "A book",
-            "authors": ["An author"],
+            "authors": authors,
             "publisher": "Publisher"
         ]
         if let bookID {

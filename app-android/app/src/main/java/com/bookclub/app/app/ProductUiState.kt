@@ -47,6 +47,16 @@ data class LibraryUiState(
     val operationErrors: Map<String, String> = emptyMap(),
 )
 
+data class AuthorBooksUiState(
+    val author: String = "",
+    val results: List<SearchBook> = emptyList(),
+    val page: Int = 1,
+    val hasNextPage: Boolean = false,
+    val isSearching: Boolean = false,
+    val isLoadingMore: Boolean = false,
+    val errorMessage: String? = null,
+)
+
 data class SearchUiState(
     val term: String = "",
     val submittedTerm: String = "",
@@ -60,6 +70,7 @@ data class SearchUiState(
     val addedIds: Set<String> = emptySet(),
     val addErrorMessage: String? = null,
     val detailItemId: String? = null,
+    val authorBooks: AuthorBooksUiState = AuthorBooksUiState(),
 )
 
 data class ClubsUiState(
@@ -118,6 +129,7 @@ sealed interface ProductSheet {
     data object ChangePassword : ProductSheet
     data object DeleteAccount : ProductSheet
     data object EnterClub : ProductSheet
+    data class AuthorBooks(val author: String) : ProductSheet
     data object ClubRulesInfo : ProductSheet
     data class ClubBooks(val clubId: String) : ProductSheet
     data class ClubReadingSetup(val clubId: String, val clubBookId: String) : ProductSheet

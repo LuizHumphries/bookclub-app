@@ -112,6 +112,8 @@ class SessionViewModel(
     private val invitationLoadGenerations = mutableMapOf<String, Long>()
     private var searchJob: Job? = null
     private var searchGeneration = 0L
+    private var authorSearchJob: Job? = null
+    private var authorSearchGeneration = 0L
     private var clubBookSearchJob: Job? = null
     private var clubBookSearchGeneration = 0L
     private val mutationIntents = MutationIntentStore()
@@ -266,6 +268,8 @@ class SessionViewModel(
     fun dismissSheet() {
         clubBookSearchGeneration += 1L
         clubBookSearchJob?.cancel()
+        authorSearchGeneration += 1L
+        authorSearchJob?.cancel()
         val beforeDismissal = mutableState.value
         abandonMutationForSheet(beforeDismissal.product.sheet, beforeDismissal.product.clubs)
         mutableState.update { current ->
@@ -330,6 +334,8 @@ class SessionViewModel(
     private fun closeAllSheets() {
         clubBookSearchGeneration += 1L
         clubBookSearchJob?.cancel()
+        authorSearchGeneration += 1L
+        authorSearchJob?.cancel()
         mutableState.update { current ->
             current.copy(
                 product = current.product.copy(
@@ -1033,9 +1039,91 @@ class SessionViewModel(
         }
     }
 
+    fun openAuthorBooks(author: String) {
+        val query = author.trim()
+        if (query.isEmpty()) return
+
+        authorSearchGeneration += 1L
+        val generation = authorSearchGeneration
+        authorSearchJob?.cancel()
+        showSheet(ProductSheet.AuthorBooks(query))
+        mutableState.update { current ->
+            current.copy(
+                product = current.product.copy(
+                    search = current.product.search.copy(
+                        authorBooks = AuthorBooksUiState(
+                            author = query,
+                            isSearching = true,
+                        )
+                    )
+                )
+            )
+        }
+        authorSearchJob = viewModelScope.launch {
+            runAuthorSearch(query, generation)
+        }
+    }
+
+    fun loadMoreAuthorBooks() {
+        val authorBooks = mutableState.value.product.search.authorBooks
+        if (!authorBooks.hasNextPage || authorBooks.isSearching ||
+            authorBooks.isLoadingMore || authorBooks.author.isEmpty()
+        ) return
+        val generation = authorSearchGeneration
+        mutableState.update { current ->
+            current.copy(
+                product = current.product.copy(
+                    search = current.product.search.copy(
+                        authorBooks = current.product.search.authorBooks.copy(
+                            isLoadingMore = true,
+                            errorMessage = null,
+                        )
+                    )
+                )
+            )
+        }
+        viewModelScope.launch {
+            runCatching {
+                productRepository.searchBooks(authorBooks.author, authorBooks.page + 1)
+            }.onSuccess { page ->
+                if (generation != authorSearchGeneration) return@onSuccess
+                mutableState.update { current ->
+                    val active = current.product.search.authorBooks
+                    if (active.author != authorBooks.author) return@update current
+                    current.copy(
+                        product = current.product.copy(
+                            search = current.product.search.copy(
+                                authorBooks = active.copy(
+                                    results = active.results + page.items,
+                                    page = page.page,
+                                    hasNextPage = page.hasNextPage,
+                                    isLoadingMore = false,
+                                )
+                            )
+                        )
+                    )
+                }
+            }.onFailure { error ->
+                if (generation != authorSearchGeneration) return@onFailure
+                mutableState.update { current ->
+                    current.copy(
+                        product = current.product.copy(
+                            search = current.product.search.copy(
+                                authorBooks = current.product.search.authorBooks.copy(
+                                    isLoadingMore = false,
+                                    errorMessage = searchError(error, current.language),
+                                )
+                            )
+                        )
+                    )
+                }
+            }
+        }
+    }
+
     fun addSearchBook(itemId: String) {
         val state = mutableState.value
-        val item = state.product.search.results.firstOrNull { it.id == itemId } ?: return
+        val item = state.product.search.item(withID = itemId) ?: return
         if (state.product.search.addingId != null || !item.isAddable || isSearchBookOwned(item)) return
         mutableState.update { current ->
             current.copy(
@@ -1056,6 +1144,7 @@ class SessionViewModel(
             }.onSuccess { userBook ->
                 insertUserBook(userBook)
                 mutableState.update { current ->
+                    val closesAuthorSheet = current.product.sheet is ProductSheet.AuthorBooks
                     current.copy(
                         detailRoute = AppRoute.PersonalBook(userBook.id),
                         detailBackStack = emptyList(),
@@ -1063,7 +1152,13 @@ class SessionViewModel(
                             search = current.product.search.copy(
                                 addingId = null,
                                 addedIds = current.product.search.addedIds + item.id,
-                            )
+                            ),
+                            sheet = if (closesAuthorSheet) null else current.product.sheet,
+                            sheetBackStack = if (closesAuthorSheet) {
+                                emptyList()
+                            } else {
+                                current.product.sheetBackStack
+                            },
                         )
                     )
                 }
@@ -1083,10 +1178,18 @@ class SessionViewModel(
     }
 
     fun openSearchDetail(itemId: String) {
+        if (mutableState.value.product.search.item(withID = itemId) == null) return
         mutableState.update { current ->
+            val closesAuthorSheet = current.product.sheet is ProductSheet.AuthorBooks
             current.copy(
                 product = current.product.copy(
-                    search = current.product.search.copy(detailItemId = itemId)
+                    search = current.product.search.copy(detailItemId = itemId),
+                    sheet = if (closesAuthorSheet) null else current.product.sheet,
+                    sheetBackStack = if (closesAuthorSheet) {
+                        emptyList()
+                    } else {
+                        current.product.sheetBackStack
+                    },
                 )
             )
         }
@@ -2741,6 +2844,48 @@ class SessionViewModel(
             }
     }
 
+    private suspend fun runAuthorSearch(query: String, generation: Long) {
+        runCatching { productRepository.searchBooks(query, 1) }
+            .onSuccess { page ->
+                if (generation != authorSearchGeneration) return@onSuccess
+                mutableState.update { current ->
+                    val active = current.product.search.authorBooks
+                    if (active.author != query) return@update current
+                    current.copy(
+                        product = current.product.copy(
+                            search = current.product.search.copy(
+                                authorBooks = active.copy(
+                                    results = page.items,
+                                    page = page.page,
+                                    hasNextPage = page.hasNextPage,
+                                    isSearching = false,
+                                    errorMessage = null,
+                                )
+                            )
+                        )
+                    )
+                }
+            }.onFailure { error ->
+                if (generation != authorSearchGeneration) return@onFailure
+                mutableState.update { current ->
+                    val active = current.product.search.authorBooks
+                    if (active.author != query) return@update current
+                    current.copy(
+                        product = current.product.copy(
+                            search = current.product.search.copy(
+                                authorBooks = active.copy(
+                                    results = emptyList(),
+                                    hasNextPage = false,
+                                    isSearching = false,
+                                    errorMessage = searchError(error, current.language),
+                                )
+                            )
+                        )
+                    )
+                }
+            }
+    }
+
     private fun updateSearchFailure(
         error: Throwable,
         loadingMore: Boolean,
@@ -3068,6 +3213,10 @@ private fun ClubsUiState.resetBookPicker(): ClubsUiState = copy(
     bookPickerAddingId = null,
     bookPickerError = null,
 )
+
+private fun SearchUiState.item(withID: String): SearchBook? =
+    results.firstOrNull { it.id == withID }
+        ?: authorBooks.results.firstOrNull { it.id == withID }
 
 /** Maps only the stable add-book capacity code; unrelated conflicts stay generic. */
 internal fun clubBookAddErrorKey(error: Throwable): String {

@@ -1,5 +1,5 @@
 {
-  "count" : 746,
+  "count" : 748,
   "entries" : [
     {
       "enUS" : "Read together.",
@@ -5906,12 +5906,30 @@
       "variant" : 1
     },
     {
+      "enUS" : "Search books by {author}",
+      "key" : "searchAuthorAction",
+      "member" : "searchAuthorAction",
+      "ptBR" : "Buscar livros de {author}",
+      "section" : "Search",
+      "sourceLine" : 2260,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Books by {author}",
+      "key" : "searchAuthorBooksTitle",
+      "member" : "searchAuthorBooksTitle",
+      "ptBR" : "Livros de {author}",
+      "section" : "Search",
+      "sourceLine" : 2263,
+      "variant" : 1
+    },
+    {
       "enUS" : "Title or author",
       "key" : "searchPlaceholder",
       "member" : "searchPlaceholder",
       "ptBR" : "Título ou autor",
       "section" : "Search",
-      "sourceLine" : 2260,
+      "sourceLine" : 2266,
       "variant" : 1
     },
     {
@@ -5920,7 +5938,7 @@
       "member" : "searchLoading",
       "ptBR" : "Buscando livros",
       "section" : "Search",
-      "sourceLine" : 2262,
+      "sourceLine" : 2268,
       "variant" : 1
     },
     {
@@ -5929,7 +5947,7 @@
       "member" : "searchIdleTitle",
       "ptBR" : "Encontre um livro",
       "section" : "Search",
-      "sourceLine" : 2263,
+      "sourceLine" : 2269,
       "variant" : 1
     },
     {
@@ -5938,7 +5956,7 @@
       "member" : "searchIdleBody",
       "ptBR" : "Busque por título ou autor para adicionar à sua biblioteca.",
       "section" : "Search",
-      "sourceLine" : 2265,
+      "sourceLine" : 2271,
       "variant" : 1
     },
     {
@@ -5947,7 +5965,7 @@
       "member" : "searchNoResults",
       "ptBR" : "Nada para “{term}”.",
       "section" : "Search",
-      "sourceLine" : 2271,
+      "sourceLine" : 2277,
       "variant" : 1
     },
     {
@@ -5956,7 +5974,7 @@
       "member" : "searchClear",
       "ptBR" : "Limpar busca",
       "section" : "Search",
-      "sourceLine" : 2273,
+      "sourceLine" : 2279,
       "variant" : 1
     },
     {
@@ -5965,7 +5983,7 @@
       "member" : "searchAddAction",
       "ptBR" : "Adicionar",
       "section" : "Search",
-      "sourceLine" : 2274,
+      "sourceLine" : 2280,
       "variant" : 1
     },
     {
@@ -5974,7 +5992,7 @@
       "member" : "searchAdding",
       "ptBR" : "Adicionando",
       "section" : "Search",
-      "sourceLine" : 2275,
+      "sourceLine" : 2281,
       "variant" : 1
     },
     {
@@ -5983,7 +6001,7 @@
       "member" : "searchAdded",
       "ptBR" : "Na sua biblioteca",
       "section" : "Search",
-      "sourceLine" : 2276,
+      "sourceLine" : 2282,
       "variant" : 1
     },
     {
@@ -5992,7 +6010,7 @@
       "member" : "searchLoadMore",
       "ptBR" : "Mostrar mais",
       "section" : "Search",
-      "sourceLine" : 2277,
+      "sourceLine" : 2283,
       "variant" : 1
     },
     {
@@ -6001,7 +6019,7 @@
       "member" : "searchPublisherLabel",
       "ptBR" : "Editora",
       "section" : "Search",
-      "sourceLine" : 2279,
+      "sourceLine" : 2285,
       "variant" : 1
     },
     {
@@ -6010,7 +6028,7 @@
       "member" : "searchPublishedLabel",
       "ptBR" : "Publicado",
       "section" : "Search",
-      "sourceLine" : 2280,
+      "sourceLine" : 2286,
       "variant" : 1
     },
     {
@@ -6019,7 +6037,7 @@
       "member" : "searchPagesLabel",
       "ptBR" : "Páginas",
       "section" : "Search",
-      "sourceLine" : 2281,
+      "sourceLine" : 2287,
       "variant" : 1
     },
     {
@@ -6028,7 +6046,7 @@
       "member" : "searchDescriptionTitle",
       "ptBR" : "Sobre este livro",
       "section" : "Search",
-      "sourceLine" : 2282,
+      "sourceLine" : 2288,
       "variant" : 1
     },
     {
@@ -6037,7 +6055,7 @@
       "member" : "searchIsbnLabel",
       "ptBR" : "ISBN",
       "section" : "Search",
-      "sourceLine" : 2283,
+      "sourceLine" : 2289,
       "variant" : 1
     },
     {
@@ -6046,7 +6064,7 @@
       "member" : "searchLanguageLabel",
       "ptBR" : "Idioma",
       "section" : "Search",
-      "sourceLine" : 2284,
+      "sourceLine" : 2290,
       "variant" : 1
     },
     {
@@ -6055,7 +6073,7 @@
       "member" : "searchCategoryLabel",
       "ptBR" : "Categoria",
       "section" : "Search",
-      "sourceLine" : 2285,
+      "sourceLine" : 2291,
       "variant" : 1
     },
     {
@@ -6064,7 +6082,7 @@
       "member" : "searchRatingCount",
       "ptBR" : "1 avaliação",
       "section" : "Search",
-      "sourceLine" : 2288,
+      "sourceLine" : 2294,
       "variant" : 1
     },
     {
@@ -6073,7 +6091,7 @@
       "member" : "searchRatingCount",
       "ptBR" : "{count} avaliações",
       "section" : "Search",
-      "sourceLine" : 2289,
+      "sourceLine" : 2295,
       "variant" : 2
     },
     {
@@ -6082,7 +6100,7 @@
       "member" : "searchPageCount",
       "ptBR" : "{pages} páginas",
       "section" : "Search",
-      "sourceLine" : 2293,
+      "sourceLine" : 2299,
       "variant" : 1
     },
     {
@@ -6091,7 +6109,7 @@
       "member" : "searchNotAddable",
       "ptBR" : "Ainda não pode ser adicionado",
       "section" : "Search",
-      "sourceLine" : 2297,
+      "sourceLine" : 2303,
       "variant" : 1
     },
     {
@@ -6100,7 +6118,7 @@
       "member" : "searchFailed",
       "ptBR" : "A busca não funcionou. Tente de novo.",
       "section" : "Search",
-      "sourceLine" : 2300,
+      "sourceLine" : 2306,
       "variant" : 1
     },
     {
@@ -6109,7 +6127,7 @@
       "member" : "searchProviderDown",
       "ptBR" : "O catálogo de livros não está respondendo agora. Tente de novo em um minuto.",
       "section" : "Search",
-      "sourceLine" : 2306,
+      "sourceLine" : 2312,
       "variant" : 1
     },
     {
@@ -6118,7 +6136,7 @@
       "member" : "searchNoPageCount",
       "ptBR" : "Esta edição não tem número de páginas, então não há o que acompanhar. Tente outra.",
       "section" : "Search",
-      "sourceLine" : 2312,
+      "sourceLine" : 2318,
       "variant" : 1
     },
     {
@@ -6127,7 +6145,7 @@
       "member" : "searchAddFailed",
       "ptBR" : "Não foi possível adicionar esse livro. Tente de novo.",
       "section" : "Search",
-      "sourceLine" : 2318,
+      "sourceLine" : 2324,
       "variant" : 1
     },
     {
@@ -6136,7 +6154,7 @@
       "member" : "tabHome",
       "ptBR" : "Início",
       "section" : "Tabs",
-      "sourceLine" : 2326,
+      "sourceLine" : 2332,
       "variant" : 1
     },
     {
@@ -6145,7 +6163,7 @@
       "member" : "tabLibrary",
       "ptBR" : "Biblioteca",
       "section" : "Tabs",
-      "sourceLine" : 2327,
+      "sourceLine" : 2333,
       "variant" : 1
     },
     {
@@ -6154,7 +6172,7 @@
       "member" : "tabClubs",
       "ptBR" : "Clubes",
       "section" : "Tabs",
-      "sourceLine" : 2328,
+      "sourceLine" : 2334,
       "variant" : 1
     },
     {
@@ -6163,7 +6181,7 @@
       "member" : "tabSearch",
       "ptBR" : "Buscar",
       "section" : "Tabs",
-      "sourceLine" : 2329,
+      "sourceLine" : 2335,
       "variant" : 1
     },
     {
@@ -6172,7 +6190,7 @@
       "member" : "tabAccount",
       "ptBR" : "Conta",
       "section" : "Tabs",
-      "sourceLine" : 2330,
+      "sourceLine" : 2336,
       "variant" : 1
     },
     {
@@ -6181,7 +6199,7 @@
       "member" : "accountTitle",
       "ptBR" : "Conta",
       "section" : "Account",
-      "sourceLine" : 2334,
+      "sourceLine" : 2340,
       "variant" : 1
     },
     {
@@ -6190,7 +6208,7 @@
       "member" : "signOutAction",
       "ptBR" : "Sair da conta",
       "section" : "Account",
-      "sourceLine" : 2335,
+      "sourceLine" : 2341,
       "variant" : 1
     },
     {
@@ -6199,7 +6217,7 @@
       "member" : "accountSectionProfile",
       "ptBR" : "Perfil",
       "section" : "Account",
-      "sourceLine" : 2337,
+      "sourceLine" : 2343,
       "variant" : 1
     },
     {
@@ -6208,7 +6226,7 @@
       "member" : "accountSectionSecurity",
       "ptBR" : "Segurança",
       "section" : "Account",
-      "sourceLine" : 2338,
+      "sourceLine" : 2344,
       "variant" : 1
     },
     {
@@ -6217,7 +6235,7 @@
       "member" : "accountSectionPreferences",
       "ptBR" : "Preferências",
       "section" : "Account",
-      "sourceLine" : 2339,
+      "sourceLine" : 2345,
       "variant" : 1
     },
     {
@@ -6226,7 +6244,7 @@
       "member" : "accountSectionDanger",
       "ptBR" : "Conta",
       "section" : "Account",
-      "sourceLine" : 2340,
+      "sourceLine" : 2346,
       "variant" : 1
     },
     {
@@ -6235,7 +6253,7 @@
       "member" : "accountNameRow",
       "ptBR" : "Nome",
       "section" : "Account",
-      "sourceLine" : 2342,
+      "sourceLine" : 2348,
       "variant" : 1
     },
     {
@@ -6244,7 +6262,7 @@
       "member" : "accountEmailRow",
       "ptBR" : "E-mail",
       "section" : "Account",
-      "sourceLine" : 2343,
+      "sourceLine" : 2349,
       "variant" : 1
     },
     {
@@ -6253,7 +6271,7 @@
       "member" : "accountEmailVerified",
       "ptBR" : "Verificado",
       "section" : "Account",
-      "sourceLine" : 2344,
+      "sourceLine" : 2350,
       "variant" : 1
     },
     {
@@ -6262,7 +6280,7 @@
       "member" : "accountEmailUnverified",
       "ptBR" : "Não verificado",
       "section" : "Account",
-      "sourceLine" : 2345,
+      "sourceLine" : 2351,
       "variant" : 1
     },
     {
@@ -6271,7 +6289,7 @@
       "member" : "verifyEmailRow",
       "ptBR" : "Confirmar seu e-mail",
       "section" : "Account",
-      "sourceLine" : 2347,
+      "sourceLine" : 2353,
       "variant" : 1
     },
     {
@@ -6280,7 +6298,7 @@
       "member" : "verifyEmailSent",
       "ptBR" : "Confirmação enviada. Abra o link na sua caixa de entrada.",
       "section" : "Account",
-      "sourceLine" : 2349,
+      "sourceLine" : 2355,
       "variant" : 1
     },
     {
@@ -6289,7 +6307,7 @@
       "member" : "sendingValue",
       "ptBR" : "Enviando…",
       "section" : "Account",
-      "sourceLine" : 2354,
+      "sourceLine" : 2360,
       "variant" : 1
     },
     {
@@ -6298,7 +6316,7 @@
       "member" : "changePasswordRow",
       "ptBR" : "Senha",
       "section" : "Account",
-      "sourceLine" : 2356,
+      "sourceLine" : 2362,
       "variant" : 1
     },
     {
@@ -6307,7 +6325,7 @@
       "member" : "changePasswordNeedsEmail",
       "ptBR" : "Confirme seu e-mail primeiro.",
       "section" : "Account",
-      "sourceLine" : 2358,
+      "sourceLine" : 2364,
       "variant" : 1
     },
     {
@@ -6316,7 +6334,7 @@
       "member" : "changePasswordTitle",
       "ptBR" : "Trocar sua senha",
       "section" : "Account",
-      "sourceLine" : 2360,
+      "sourceLine" : 2366,
       "variant" : 1
     },
     {
@@ -6325,7 +6343,7 @@
       "member" : "changePasswordBody",
       "ptBR" : "Vamos enviar um link para {email}. Abra o link para definir uma nova senha.",
       "section" : "Account",
-      "sourceLine" : 2362,
+      "sourceLine" : 2368,
       "variant" : 1
     },
     {
@@ -6334,7 +6352,7 @@
       "member" : "changePasswordSend",
       "ptBR" : "Enviar link",
       "section" : "Account",
-      "sourceLine" : 2367,
+      "sourceLine" : 2373,
       "variant" : 1
     },
     {
@@ -6343,7 +6361,7 @@
       "member" : "changePasswordSent",
       "ptBR" : "Link enviado. Confira sua caixa de entrada.",
       "section" : "Account",
-      "sourceLine" : 2369,
+      "sourceLine" : 2375,
       "variant" : 1
     },
     {
@@ -6352,7 +6370,7 @@
       "member" : "deleteAccountTitle",
       "ptBR" : "Excluir conta",
       "section" : "Account",
-      "sourceLine" : 2374,
+      "sourceLine" : 2380,
       "variant" : 1
     },
     {
@@ -6361,7 +6379,7 @@
       "member" : "deleteAccountBody",
       "ptBR" : "Isso apaga sua biblioteca, suas anotações e todas as páginas que você marcou. Não dá para desfazer.",
       "section" : "Account",
-      "sourceLine" : 2376,
+      "sourceLine" : 2382,
       "variant" : 1
     },
     {
@@ -6370,7 +6388,7 @@
       "member" : "deleteAccountAction",
       "ptBR" : "Excluir conta",
       "section" : "Account",
-      "sourceLine" : 2381,
+      "sourceLine" : 2387,
       "variant" : 1
     },
     {
@@ -6379,7 +6397,7 @@
       "member" : "deleteConfirmTitle",
       "ptBR" : "Excluir sua conta?",
       "section" : "Account",
-      "sourceLine" : 2382,
+      "sourceLine" : 2388,
       "variant" : 1
     },
     {
@@ -6388,7 +6406,7 @@
       "member" : "deleteConfirmBody",
       "ptBR" : "Confirme com sua senha. Sua biblioteca, suas anotações e seu progresso de leitura vão junto.",
       "section" : "Account",
-      "sourceLine" : 2384,
+      "sourceLine" : 2390,
       "variant" : 1
     },
     {
@@ -6397,7 +6415,7 @@
       "member" : "deleteConfirmAction",
       "ptBR" : "Excluir para sempre",
       "section" : "Account",
-      "sourceLine" : 2389,
+      "sourceLine" : 2395,
       "variant" : 1
     },
     {
@@ -6406,7 +6424,7 @@
       "member" : "cancelAction",
       "ptBR" : "Cancelar",
       "section" : "Account",
-      "sourceLine" : 2390,
+      "sourceLine" : 2396,
       "variant" : 1
     },
     {
@@ -6415,7 +6433,7 @@
       "member" : "closeAction",
       "ptBR" : "Fechar",
       "section" : "Account",
-      "sourceLine" : 2391,
+      "sourceLine" : 2397,
       "variant" : 1
     },
     {
@@ -6424,7 +6442,7 @@
       "member" : "currentPasswordLabel",
       "ptBR" : "Senha atual",
       "section" : "Account",
-      "sourceLine" : 2392,
+      "sourceLine" : 2398,
       "variant" : 1
     },
     {
@@ -6433,7 +6451,7 @@
       "member" : "deleteWrongPassword",
       "ptBR" : "Essa senha não confere.",
       "section" : "Account",
-      "sourceLine" : 2395,
+      "sourceLine" : 2401,
       "variant" : 1
     },
     {
@@ -6442,7 +6460,7 @@
       "member" : "deleteOwnsClub",
       "ptBR" : "Você ainda é dono de um clube. Passe para outro membro ou exclua o clube antes.",
       "section" : "Account",
-      "sourceLine" : 2398,
+      "sourceLine" : 2404,
       "variant" : 1
     },
     {
@@ -6451,7 +6469,7 @@
       "member" : "languageLabel",
       "ptBR" : "Idioma",
       "section" : "Account settings",
-      "sourceLine" : 2406,
+      "sourceLine" : 2412,
       "variant" : 1
     },
     {
@@ -6460,7 +6478,7 @@
       "member" : "themeLabel",
       "ptBR" : "Tema",
       "section" : "Account settings",
-      "sourceLine" : 2407,
+      "sourceLine" : 2413,
       "variant" : 1
     },
     {
@@ -6469,7 +6487,7 @@
       "member" : "themeLight",
       "ptBR" : "Claro",
       "section" : "Account settings",
-      "sourceLine" : 2408,
+      "sourceLine" : 2414,
       "variant" : 1
     },
     {
@@ -6478,7 +6496,7 @@
       "member" : "themeDark",
       "ptBR" : "Escuro",
       "section" : "Account settings",
-      "sourceLine" : 2409,
+      "sourceLine" : 2415,
       "variant" : 1
     },
     {
@@ -6487,7 +6505,7 @@
       "member" : "photoLabel",
       "ptBR" : "Foto",
       "section" : "Account settings",
-      "sourceLine" : 2411,
+      "sourceLine" : 2417,
       "variant" : 1
     },
     {
@@ -6496,7 +6514,7 @@
       "member" : "photoAdd",
       "ptBR" : "Escolher foto",
       "section" : "Account settings",
-      "sourceLine" : 2412,
+      "sourceLine" : 2418,
       "variant" : 1
     },
     {
@@ -6505,7 +6523,7 @@
       "member" : "photoChange",
       "ptBR" : "Trocar foto",
       "section" : "Account settings",
-      "sourceLine" : 2413,
+      "sourceLine" : 2419,
       "variant" : 1
     },
     {
@@ -6514,7 +6532,7 @@
       "member" : "photoRemove",
       "ptBR" : "Remover foto",
       "section" : "Account settings",
-      "sourceLine" : 2414,
+      "sourceLine" : 2420,
       "variant" : 1
     },
     {
@@ -6523,7 +6541,7 @@
       "member" : "photoRemoving",
       "ptBR" : "Removendo foto",
       "section" : "Account settings",
-      "sourceLine" : 2415,
+      "sourceLine" : 2421,
       "variant" : 1
     },
     {
@@ -6532,7 +6550,7 @@
       "member" : "photoFailed",
       "ptBR" : "Não foi possível salvar essa foto. Escolha outra.",
       "section" : "Account settings",
-      "sourceLine" : 2417,
+      "sourceLine" : 2423,
       "variant" : 1
     },
     {
@@ -6541,7 +6559,7 @@
       "member" : "photoTooLarge",
       "ptBR" : "Essa foto é grande demais. Escolha uma imagem mais simples.",
       "section" : "Account settings",
-      "sourceLine" : 2423,
+      "sourceLine" : 2429,
       "variant" : 1
     },
     {
@@ -6550,7 +6568,7 @@
       "member" : "editName",
       "ptBR" : "Editar nome",
       "section" : "Account settings",
-      "sourceLine" : 2428,
+      "sourceLine" : 2434,
       "variant" : 1
     },
     {
@@ -6559,7 +6577,7 @@
       "member" : "saveChanges",
       "ptBR" : "Salvar alterações",
       "section" : "Account settings",
-      "sourceLine" : 2429,
+      "sourceLine" : 2435,
       "variant" : 1
     },
     {
@@ -6568,7 +6586,7 @@
       "member" : "profileUpdateFailed",
       "ptBR" : "Não foi possível atualizar seu perfil. Tente de novo.",
       "section" : "Account settings",
-      "sourceLine" : 2431,
+      "sourceLine" : 2437,
       "variant" : 1
     },
     {
@@ -6577,7 +6595,7 @@
       "member" : "profileUpdated",
       "ptBR" : "Perfil atualizado",
       "section" : "Account settings",
-      "sourceLine" : 2436,
+      "sourceLine" : 2442,
       "variant" : 1
     },
     {
@@ -6586,7 +6604,7 @@
       "member" : "launchTitle",
       "ptBR" : "Um espaço para o próximo capítulo.",
       "section" : "Launch",
-      "sourceLine" : 2441,
+      "sourceLine" : 2447,
       "variant" : 1
     },
     {
@@ -6595,7 +6613,7 @@
       "member" : "launchSubtitle",
       "ptBR" : "Sua biblioteca está preparando tudo.",
       "section" : "Launch",
-      "sourceLine" : 2444,
+      "sourceLine" : 2450,
       "variant" : 1
     },
     {
@@ -6604,7 +6622,7 @@
       "member" : "enterValidEmail",
       "ptBR" : "Digite um e-mail válido, como voce@exemplo.com.",
       "section" : "Feedback",
-      "sourceLine" : 2450,
+      "sourceLine" : 2456,
       "variant" : 1
     },
     {
@@ -6613,7 +6631,7 @@
       "member" : "enterPassword",
       "ptBR" : "Digite sua senha.",
       "section" : "Feedback",
-      "sourceLine" : 2455,
+      "sourceLine" : 2461,
       "variant" : 1
     },
     {
@@ -6622,7 +6640,7 @@
       "member" : "enterName",
       "ptBR" : "Digite seu nome.",
       "section" : "Feedback",
-      "sourceLine" : 2456,
+      "sourceLine" : 2462,
       "variant" : 1
     },
     {
@@ -6631,7 +6649,7 @@
       "member" : "passwordTooShort",
       "ptBR" : "A senha precisa de pelo menos 8 caracteres.",
       "section" : "Feedback",
-      "sourceLine" : 2458,
+      "sourceLine" : 2464,
       "variant" : 1
     },
     {
@@ -6640,7 +6658,7 @@
       "member" : "passwordsDoNotMatch",
       "ptBR" : "As senhas não são iguais.",
       "section" : "Feedback",
-      "sourceLine" : 2464,
+      "sourceLine" : 2470,
       "variant" : 1
     },
     {
@@ -6649,7 +6667,7 @@
       "member" : "invalidCredentials",
       "ptBR" : "Esse e-mail e senha não conferem. Revise os dois e tente de novo.",
       "section" : "Feedback",
-      "sourceLine" : 2467,
+      "sourceLine" : 2473,
       "variant" : 1
     },
     {
@@ -6658,7 +6676,7 @@
       "member" : "emailAlreadyRegistered",
       "ptBR" : "Já existe uma conta com esse e-mail. Faça login.",
       "section" : "Feedback",
-      "sourceLine" : 2473,
+      "sourceLine" : 2479,
       "variant" : 1
     },
     {
@@ -6667,7 +6685,7 @@
       "member" : "emailNotVerified",
       "ptBR" : "Confirme seu e-mail primeiro. Abra o link que enviamos.",
       "section" : "Feedback",
-      "sourceLine" : 2479,
+      "sourceLine" : 2485,
       "variant" : 1
     },
     {
@@ -6676,7 +6694,7 @@
       "member" : "authRequestFailed",
       "ptBR" : "Não foi possível concluir. Confira sua conexão e tente de novo.",
       "section" : "Feedback",
-      "sourceLine" : 2485,
+      "sourceLine" : 2491,
       "variant" : 1
     },
     {
@@ -6685,7 +6703,7 @@
       "member" : "sessionTokenMissing",
       "ptBR" : "O servidor não retornou uma sessão. Tente de novo.",
       "section" : "Feedback",
-      "sourceLine" : 2491,
+      "sourceLine" : 2497,
       "variant" : 1
     },
     {
@@ -6694,7 +6712,7 @@
       "member" : "sessionNotPersisted",
       "ptBR" : "Este aparelho não guardou sua sessão, então você vai precisar entrar de novo na próxima vez que abrir o Bookclub.",
       "section" : "Feedback",
-      "sourceLine" : 2497,
+      "sourceLine" : 2503,
       "variant" : 1
     },
     {
@@ -6703,7 +6721,7 @@
       "member" : "authStorageUnavailable",
       "ptBR" : "O armazenamento seguro não está disponível. Rode o app assinado pelo Xcode e tente de novo.",
       "section" : "Feedback",
-      "sourceLine" : 2503,
+      "sourceLine" : 2509,
       "variant" : 1
     },
     {
@@ -6712,7 +6730,7 @@
       "member" : "resetRequested",
       "ptBR" : "Se existir conta para este endereço, o link de redefinição está a caminho.",
       "section" : "Feedback",
-      "sourceLine" : 2509,
+      "sourceLine" : 2515,
       "variant" : 1
     }
   ],

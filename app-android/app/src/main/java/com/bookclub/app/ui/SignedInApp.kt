@@ -158,6 +158,7 @@ fun SignedInApp(
                     is ProductSheet.Page,
                     is ProductSheet.DeleteReading,
                     is ProductSheet.RemoveBook -> BookSheet(sheet, state, copy, actions)
+                    is ProductSheet.AuthorBooks -> AuthorBooksSheet(sheet, state, copy, actions)
                     else -> ClubSheet(sheet, state, copy, actions)
                 }
             }
