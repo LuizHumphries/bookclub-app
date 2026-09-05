@@ -1,3 +1,4 @@
+#include "Legal.xcconfig"
 // Replace this origin when the production API is published.
 PRODUCT_BUNDLE_IDENTIFIER = com.bookclub.app
 API_BASE_URL = https:/$()/bookclub-api-staging.vercel.app

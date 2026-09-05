@@ -848,6 +848,8 @@ def check_push(spec: dict[str, object]) -> None:
 def check_visuals() -> None:
     expected_ios = {
         "auth-landing-en-light.png",
+        "auth-create-legal-pt-light.png",
+        "legal-links-pt-large-text.png",
         "auth-sign-in-pt-dark.png",
         "library-all-en-light.png",
         "library-all-pt-large-text.png",

@@ -72,6 +72,11 @@ achievement golden is required until that feature receives an iOS-led product/ba
 | `shared-reading-loading-en-light.png` | Literary top backdrop, route heading, round status, large title, deadline and manager-control slots. |
 | `personal-book-loading-en-light.png` | Cover/metadata, progress, rating targets and notes/input skeleton. |
 
+The iOS-only legal access change adds `auth-create-legal-pt-light.png` and
+`legal-links-pt-large-text.png`, and updates `auth-landing-en-light.png`. These cover
+readable policy/terms links and the vertical fallback at Accessibility 2. Android
+rendering updates are deferred under the explicit iOS-only scope.
+
 The files live in `docs/product/visual-baselines/ios/`. `ParityGoldenTests` compares decoded RGBA
 pixels, allowing only a small antialiasing tolerance. A failure attaches expected and actual images
 to the XCTest result.

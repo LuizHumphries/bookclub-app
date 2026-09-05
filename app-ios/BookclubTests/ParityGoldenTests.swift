@@ -114,6 +114,33 @@ final class ParityGoldenTests: XCTestCase {
         try assertGoldens(makeCases())
     }
 
+    func testIOSLegalAccessGoldens() throws {
+        try assertGoldens([
+            GoldenCase(
+                name: "auth-create-legal-pt-light",
+                language: .portugueseBR,
+                theme: .light,
+                content: {
+                    AnyView(CreateAccountView(model: AccountViewModel(), onNavigate: { _ in }))
+                }
+            ),
+            GoldenCase(
+                name: "legal-links-pt-large-text",
+                language: .portugueseBR,
+                theme: .light,
+                dynamicType: .accessibility2,
+                content: {
+                    AnyView(BookclubPage(flow: .page, backdrop: .none) {
+                        LegalAccessLinks(
+                            legalAccess: LegalAccessConfiguration(infoDictionary: [:]),
+                            copy: BookclubCopy(language: .portugueseBR)
+                        )
+                    })
+                }
+            )
+        ])
+    }
+
     func testIOSAppIconPickerGolden() throws {
         try assertGoldens([
             GoldenCase(

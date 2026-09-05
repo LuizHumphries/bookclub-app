@@ -9,6 +9,15 @@ to the public stores. The staging applications use these permanent identifiers:
 
 The iOS app requires iOS 17 or newer. The Android app requires Android 8.0 / API 26 or newer.
 
+## Current iOS execution status
+
+See [the September 4 execution log](2026-09-04-ios-execution.md). Build `0.1.0 (1)` is
+already Approved in TestFlight and belongs to the existing external `Friends` group. The local
+project now uses build `2`; reuse the existing store record/group. Privacy/Terms/support access
+is implemented but the public values in `app-ios/Config/Legal.xcconfig` remain unconfigured.
+Finish publication and backend UGC safeguards before distributing the next build. Android work
+is deferred under the current iOS-only instruction.
+
 ## What the repository already guarantees
 
 - Xcode's **Archive** action uses the `Staging` configuration, Apple Distribution signing, and the
@@ -27,8 +36,8 @@ store records remain deliberately undecided.
 
 ## Known limitations for this test round
 
-- Do not ask friends to test push notifications yet. The versioned API does not publish a mobile
-  device-registration operation, and Android's staging Firebase configuration is intentionally not
+- Do not ask friends to test push notifications yet. Native notification preferences and token registration remain inactive, and Android's staging
+  Firebase configuration is intentionally not
   committed. Adding a local `google-services.json` alone would not complete the end-to-end feature.
 - Android HTTPS links will not be verified App Links until the Play app-signing fingerprint is
   published in the staging server's `assetlinks.json`; follow section E after the first Play setup.
@@ -63,8 +72,11 @@ Do these in order; the detailed instructions are in the matching sections below.
 
 ## Publish the required policy pages first
 
-This repository cannot truthfully generate these pages without the backend's retention, logging,
-email-provider, and deletion behavior. Before opening either store record:
+The [privacy publication package](../legal/README.md) contains Brazilian Portuguese drafts,
+source-code evidence, and the exact store fields. Those drafts are **not published** and still need
+the operator/contact, production retention/provider settings, and audience decisions recorded in
+that package. Backend source inspection does not establish deployed configuration. Before opening
+either store record:
 
 1. Publish a public HTTPS privacy-policy page that names Bookclub/developer contact information and
    accurately explains collected data, purposes, sharing/providers, retention, security, and how a
@@ -110,8 +122,7 @@ requires the answers to include both the app and its integrated partners.
 2. In `app-ios/Bookclub.xcodeproj`, select the `Bookclub` scheme.
 3. Open the Bookclub target's **General** tab and set:
    - Version to the intended user-facing version, currently `0.1.0`.
-   - Build to a number never uploaded for that version. Build `1` is valid only if it has never
-     been uploaded.
+   - Build to a number never uploaded for that version. Build `1` was already uploaded; use `2` or the next number not consumed in App Store Connect.
 4. Run the staging checks from `app-ios/`:
 
    ```sh

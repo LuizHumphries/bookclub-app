@@ -13,6 +13,7 @@ struct AccountTabView: View {
     var sessionIsMemoryOnly = false
     var onSignOut: () -> Void = {}
     @Bindable var model: AccountTabViewModel
+    var legalAccess = LegalAccessConfiguration()
 
     @Environment(AppSettings.self) private var settings
 
@@ -46,6 +47,8 @@ struct AccountTabView: View {
 
             PreferencesGroup(copy: copy)
 
+            LegalGroup(copy: copy, legalAccess: legalAccess)
+
             BookclubSettingsGroup(title: copy.accountSectionDanger) {
                 BookclubSettingsRow(
                     title: copy.signOutAction,
@@ -77,6 +80,47 @@ struct AccountTabView: View {
         .sheet(isPresented: $model.isChangingPassword, onDismiss: { model.cancelPasswordChange() }) {
             ChangePasswordSheet(email: user?.email ?? "", model: model)
         }
+    }
+}
+
+private struct LegalGroup: View {
+    let copy: BookclubCopy
+    let legalAccess: LegalAccessConfiguration
+
+    @Environment(\.openURL) private var openURL
+    @State private var feedback: String?
+
+    var body: some View {
+        BookclubSettingsGroup(title: copy.accountSectionLegal) {
+            legalRow(copy.privacyPolicy, url: legalAccess.privacyPolicyURL)
+            BookclubRowDivider()
+            legalRow(copy.termsAndCommunityStandards, url: legalAccess.termsURL)
+            BookclubRowDivider()
+            legalRow(copy.support, url: legalAccess.supportURL)
+
+            if let feedback {
+                BookclubNotice(text: feedback, isError: true)
+                    .padding(.horizontal, BookclubSpace.cardPadding)
+                    .padding(.bottom, BookclubSpace.stackSm)
+            }
+        }
+    }
+
+    private func legalRow(_ title: String, url: URL?) -> some View {
+        BookclubSettingsRow(
+            title: title,
+            role: .action,
+            action: {
+                guard let url else {
+                    feedback = title == copy.support ? copy.supportUnavailable : copy.legalLinkUnavailable
+                    return
+                }
+                openURL(url) { accepted in
+                    feedback = accepted ? nil : copy.legalLinkOpenFailed
+                }
+            }
+        )
+        .accessibilityAddTraits(.isLink)
     }
 }
 

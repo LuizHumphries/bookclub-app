@@ -6,6 +6,7 @@ import SwiftUI
 struct AccountLandingView: View {
     @Bindable var model: AccountViewModel
     let onNavigate: (AccountRoute) -> Void
+    var legalAccess = LegalAccessConfiguration()
 
     @Environment(AppSettings.self) private var settings
 
@@ -44,6 +45,8 @@ struct AccountLandingView: View {
                     }
                     .buttonStyle(BookclubButtonStyle(variant: .text, size: .lg))
                 }
+
+                LegalAccessLinks(legalAccess: legalAccess, copy: copy)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, BookclubSpace.containerMargin)
@@ -169,6 +172,7 @@ struct SignInView: View {
 struct CreateAccountView: View {
     @Bindable var model: AccountViewModel
     let onNavigate: (AccountRoute) -> Void
+    var legalAccess = LegalAccessConfiguration()
 
     @Environment(AppSettings.self) private var settings
 
@@ -281,10 +285,11 @@ struct CreateAccountView: View {
             )
             .disabled(model.isSubmitting)
 
-            Text(copy.createTerms)
-                .bookclubText(.labelSm)
-                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                .fixedSize(horizontal: false, vertical: true)
+            LegalAccessLinks(
+                legalAccess: legalAccess,
+                copy: copy,
+                introductoryText: copy.createTerms
+            )
 
             AccountFooterLink(
                 prompt: copy.alreadyHaveAccount,
@@ -435,5 +440,65 @@ private struct AccountFooterLink: View {
         }
         .bookclubText(.labelBold)
         .fontWeight(.regular)
+    }
+}
+
+/// Public legal destinations are deliberately rendered as actions so a missing or
+/// rejected build value can explain itself instead of opening an invented URL.
+struct LegalAccessLinks: View {
+    let legalAccess: LegalAccessConfiguration
+    let copy: BookclubCopy
+    var introductoryText: String?
+
+    @Environment(\.openURL) private var openURL
+    @State private var feedback: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.tightGap) {
+            if let introductoryText {
+                Text(introductoryText)
+                    .bookclubText(.labelSm)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: BookclubSpace.relatedSiblings) {
+                    legalButton(copy.privacyPolicy, url: legalAccess.privacyPolicyURL)
+                    legalButton(copy.termsAndCommunityStandards, url: legalAccess.termsURL)
+                }
+
+                VStack(alignment: .leading, spacing: BookclubSpace.tightGap) {
+                    legalButton(copy.privacyPolicy, url: legalAccess.privacyPolicyURL)
+                    legalButton(copy.termsAndCommunityStandards, url: legalAccess.termsURL)
+                }
+            }
+
+            if let feedback {
+                Text(feedback)
+                    .bookclubText(.labelSm)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func legalButton(_ title: String, url: URL?) -> some View {
+        Button(title) {
+            guard let url else {
+                feedback = copy.legalLinkUnavailable
+                return
+            }
+            openURL(url) { accepted in
+                feedback = accepted ? nil : copy.legalLinkOpenFailed
+            }
+        }
+        .buttonStyle(.plain)
+        .bookclubText(.labelSm)
+        .fontWeight(.bold)
+        .foregroundStyle(BookclubColor.primary)
+        .frame(minHeight: BookclubSpace.tapTarget, alignment: .leading)
+        .accessibilityAddTraits(.isLink)
     }
 }

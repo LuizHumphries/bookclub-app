@@ -1,3 +1,4 @@
+#include "Legal.xcconfig"
 PRODUCT_BUNDLE_IDENTIFIER = com.bookclub.app.debug
 // Points at staging: nothing listens on localhost unless you start the API yourself.
 // Swap for `http:/$()/localhost:3000` when running `pnpm dev` against a local server.

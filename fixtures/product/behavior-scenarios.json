@@ -3,6 +3,22 @@
   "sourceOfTruth": "current app-ios views, models, services, and tests",
   "scenarios": [
     {
+      "id": "legal.public-access",
+      "area": "account",
+      "given": ["the app is on landing, signup or Account", "public legal destinations are configured"],
+      "action": "open Privacy Policy or Terms and Community Standards",
+      "expect": ["open the configured HTTPS document without a Bookclub authentication requirement", "show localized feedback if the destination is missing or cannot open", "never substitute an unfinished draft or invented URL", "signup review copy does not claim persisted terms acceptance"],
+      "iosEvidence": ["LegalAccessLinks", "AccountTabView", "BookclubTests.testLegalAccessUsesConfiguredPublicDestinations", "BookclubTests.testLegalAccessRejectsMissingUnexpandedOrPrivateDestinations"]
+    },
+    {
+      "id": "legal.support-contact",
+      "area": "account",
+      "given": ["Account is open", "a public support email is configured"],
+      "action": "tap Contact support",
+      "expect": ["open a mail draft to the configured recipient without automatic sending", "reject injected recipients, query strings and message headers", "show localized feedback if support is unconfigured or no mail handler accepts the action"],
+      "iosEvidence": ["AccountTabView", "BookclubTests.testLegalSupportRejectsInjectedRecipientsAndMessageHeaders"]
+    },
+    {
       "id": "auth.restore.valid-session",
       "area": "authentication",
       "given": ["a bearer token exists in protected storage", "the current-user response is valid"],

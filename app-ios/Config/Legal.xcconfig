@@ -1,0 +1,6 @@
+// Set these to the verified public policy pages and monitored support contact
+// before TestFlight distribution. Empty values deliberately open no destination.
+// Escape the URL separator as https:/$()/ when entering a value in xcconfig.
+BOOKCLUB_PRIVACY_POLICY_URL =
+BOOKCLUB_TERMS_URL =
+BOOKCLUB_SUPPORT_EMAIL =
