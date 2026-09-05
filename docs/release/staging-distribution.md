@@ -9,14 +9,15 @@ to the public stores. The staging applications use these permanent identifiers:
 
 The iOS app requires iOS 17 or newer. The Android app requires Android 8.0 / API 26 or newer.
 
-## Current iOS execution status
+## Current execution status
 
 See [the September 4 execution log](2026-09-04-ios-execution.md). Build `0.1.0 (1)` is
 already Approved in TestFlight and belongs to the existing external `Friends` group. The local
 project now uses build `2`; reuse the existing store record/group. Privacy/Terms/support access
 is implemented but the public values in `app-ios/Config/Legal.xcconfig` remain unconfigured.
-Finish publication and backend UGC safeguards before distributing the next build. Android work
-is deferred under the current iOS-only instruction.
+Finish publication and backend UGC safeguards before distributing the next build. The
+September 5 instruction now includes Android. See the [September 5 execution record](2026-09-05-execution.md)
+for the contract adaptation, legal-page validation, permanent upload key, and Play verification status.
 
 ## What the repository already guarantees
 
