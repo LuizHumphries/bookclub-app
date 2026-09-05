@@ -14,7 +14,7 @@ struct AuthUser: Decodable, Equatable {
     }
 }
 
-/// `sign-in`, `sign-up` and `auth/me` all wrap the reader under a `user` key. Every
+/// `sign-in` and `auth/me` wrap the reader under a `user` key. Every
 /// `AuthUser` field is optional, so decoding the envelope *as* the user succeeds and
 /// yields nothing but nils — a signed-in reader with no name, no address and no
 /// verification flag. Hence the wrapper.
@@ -141,21 +141,16 @@ final class AuthService {
         email: String,
         password: String,
         confirmPassword: String
-    ) async throws -> AuthUser {
-        let response = try await client.post(
+    ) async throws {
+        try await client.post(
             path: "v1/auth/sign-up",
             body: SignUpRequest(
                 name: name,
                 email: email,
                 password: password,
                 confirmPassword: confirmPassword
-            ),
-            response: AuthUserEnvelope.self
+            )
         )
-
-        try persistSessionToken(from: response.response)
-        installCurrentUser(response.value.user)
-        return response.value.user
     }
 
     func signOut(scope: SignOutScope = .this) async throws {

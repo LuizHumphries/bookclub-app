@@ -16,7 +16,7 @@ sem precisar reinstalar o aplicativo.
 
 ## Sem acesso ao aplicativo
 
-Envie um e-mail para **PENDENTE — e-mail público e monitorado**, com o assunto
+Envie um e-mail para [bookclub.global.contact@gmail.com](mailto:bookclub.global.contact@gmail.com), com o assunto
 **Excluir minha conta Bookclub**. Se possível, envie a partir do e-mail cadastrado.
 No texto, informe que deseja excluir a conta e os dados associados.
 
@@ -24,9 +24,8 @@ Se perdeu acesso ao e-mail cadastrado, explique isso no pedido. Usaremos uma
 verificação proporcional de identidade para evitar que terceiros apaguem sua
 conta. Não envie senha, link de recuperação, código de acesso ou dados de cartão.
 
-**PENDENTE — incluir link `mailto:` funcional e manter o endereço visível para
-quem prefere copiar e usar outro serviço de e-mail. Confirmar que a caixa recebe
-mensagens e que existe um processo de atendimento.**
+**PENDENTE — confirmar recebimento externo e atendimento da caixa indicada pelo
+operador. O endereço e o responsável foram confirmados em 5 de setembro de 2026.**
 
 ## O que acontece com seus dados
 
@@ -51,5 +50,5 @@ instruções de cancelamento deverão estar disponíveis antes da ativação das
 cobranças.
 
 Você também pode pedir a exclusão de dados específicos ou exercer outros direitos
-pelo mesmo contato. Veja a **PENDENTE — URL pública da Política de Privacidade**
+pelo mesmo contato. Veja a [Política de Privacidade](https://bookclub-api-staging.vercel.app/privacy)
 para entender as finalidades e as hipóteses legais de conservação.

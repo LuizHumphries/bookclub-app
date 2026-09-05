@@ -1,5 +1,13 @@
 import java.io.File
 
+fun publicBuildConfigValue(propertyName: String, environmentName: String, defaultValue: String = ""): String {
+    val value = providers.gradleProperty(propertyName)
+        .orElse(providers.environmentVariable(environmentName))
+        .orElse(defaultValue)
+        .get()
+    return "\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+}
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -109,6 +117,21 @@ android {
             "String",
             "APP_LINK_BASE_URL",
             "\"https://bookclub-api-staging.vercel.app\""
+        )
+        buildConfigField(
+            "String",
+            "PRIVACY_POLICY_URL",
+            publicBuildConfigValue("bookclubPrivacyPolicyUrl", "BOOKCLUB_PRIVACY_POLICY_URL")
+        )
+        buildConfigField(
+            "String",
+            "TERMS_URL",
+            publicBuildConfigValue("bookclubTermsUrl", "BOOKCLUB_TERMS_URL")
+        )
+        buildConfigField(
+            "String",
+            "SUPPORT_EMAIL",
+            publicBuildConfigValue("bookclubSupportEmail", "BOOKCLUB_SUPPORT_EMAIL", "bookclub.global.contact@gmail.com")
         )
         manifestPlaceholders["bookclubAppLinkHost"] = "bookclub-api-staging.vercel.app"
     }

@@ -61,6 +61,7 @@ private data class ResetPasswordRequest(
 sealed interface AuthResult {
     data object SignedOut : AuthResult
     data class Authenticated(val user: AuthUser) : AuthResult
+    data object SignupAccepted : AuthResult
     data class Failure(val reason: AuthFailure) : AuthResult
 }
 
@@ -119,7 +120,7 @@ class AuthRepository(
             authenticated = false,
         )
     ) {
-        is ApiResult.Success -> decodeAuthenticatedUser(result.body)
+        is ApiResult.Success -> AuthResult.SignupAccepted
         is ApiResult.Failure -> AuthResult.Failure(AuthFailure.Api(result.failure))
     }
 

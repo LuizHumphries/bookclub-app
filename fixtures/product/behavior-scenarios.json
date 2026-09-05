@@ -3,6 +3,22 @@
   "sourceOfTruth": "current app-ios views, models, services, and tests",
   "scenarios": [
     {
+      "id": "auth.registration.mailbox-setup",
+      "area": "authentication",
+      "given": ["a reader submits valid signup fields"],
+      "action": "receive empty 202 from signUp",
+      "expect": ["remain signed out without storing a session", "clear password fields and retain the destination email", "show password-setup email instructions and return to sign in", "preserve any pending club invitation until authenticated"],
+      "iosEvidence": ["AccountViewModel.createAccount", "EmailVerificationView", "BookclubTests.testRegistrationAcceptedKeepsEmailAndClearsPasswordsWithoutSession"]
+    },
+    {
+      "id": "library.notes.detail-before-edit",
+      "area": "library",
+      "given": ["a library summary omits notes"],
+      "action": "open the personal book",
+      "expect": ["load notes with getUserBook", "disable note editing until detail succeeds", "show retry after failure", "preserve hydrated notes on unchanged summary refresh", "never submit a replacement note array from an unloaded summary"],
+      "iosEvidence": ["UserBookView", "LibraryStore.loadBookDetails", "BookclubTests.testSummaryNotesRequireDetailAndSurviveLibraryReload"]
+    },
+    {
       "id": "legal.public-access",
       "area": "account",
       "given": ["the app is on landing, signup or Account", "public legal destinations are configured"],

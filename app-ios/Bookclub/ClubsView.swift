@@ -361,6 +361,14 @@ struct APIClubBooksResponse: Decodable, Sendable {
     let policy: ClubBookPolicy?
 }
 
+private struct APIClubBooksPage: Decodable, Sendable {
+    let clubBooks: [APIClubBook]
+    let policy: ClubBookPolicy?
+    let page: Int
+    let limit: Int
+    let hasNextPage: Bool
+}
+
 struct ClubBookPolicy: Decodable, Sendable {
     let maxAvailableClubBooks: Int?
     let availableClubBooks: Int?
@@ -1534,15 +1542,30 @@ final class ClubService {
         if loadGeneration == nil {
             _ = beginClubBookCollectionLoad(for: clubID)
         }
-        let response = try await client.get(
-            path: "v1/clubs/\(clubID)/club-books",
-            response: APIClubBooksResponse.self,
-            authenticated: true
-        ).value
+        var page = 1
+        var clubBooks: [APIClubBook] = []
+        var policy: ClubBookPolicy?
+        while true {
+            let response = try await client.get(
+                path: "v1/clubs/\(clubID)/club-books",
+                query: [
+                    URLQueryItem(name: "page", value: String(page)),
+                    URLQueryItem(name: "limit", value: "100")
+                ],
+                response: APIClubBooksPage.self,
+                authenticated: true
+            ).value
+            clubBooks.append(contentsOf: response.clubBooks)
+            if let responsePolicy = response.policy {
+                policy = responsePolicy
+            }
+            guard response.hasNextPage else { break }
+            page += 1
+        }
 
         return ClubBooksResult(
-            clubBooks: response.clubBooks,
-            policy: response.policy
+            clubBooks: clubBooks,
+            policy: policy
         )
     }
 

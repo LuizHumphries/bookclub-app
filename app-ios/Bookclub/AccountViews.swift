@@ -378,8 +378,8 @@ struct EmailVerificationView: View {
             topPadding: BookclubSpace.s2
         ) {
             BookclubAuthHeader(
-                title: copy.verificationTitle,
-                subtitle: copy.verificationSubtitle
+                title: copy.signupPasswordSetupTitle,
+                subtitle: copy.signupPasswordSetupMessage
             )
 
             if !model.email.isEmpty {
@@ -391,11 +391,6 @@ struct EmailVerificationView: View {
                     .background(BookclubColor.primaryFixed)
                     .clipShape(Capsule())
             }
-
-            Text(copy.verificationNote)
-                .bookclubText(.labelSm)
-                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                .fixedSize(horizontal: false, vertical: true)
 
             Button(copy.returnToSignIn) {
                 onReturnToSignIn()

@@ -26,6 +26,7 @@ struct UserBookView: View {
     @State private var draftNote = ""
     @State private var errorMessage: String?
     @State private var isWorking = false
+    @State private var notesLoadFailed = false
     @State private var isShowingFinishCelebration = false
 
     private var copy: BookclubCopy {
@@ -58,6 +59,7 @@ struct UserBookView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .task { await store.loadIfNeeded() }
+        .task(id: entry?.userBook.updatedAt) { await loadNotes() }
         .overlay {
             if isShowingFinishCelebration {
                 BookclubFinishCelebration(copy: copy) {
@@ -640,7 +642,15 @@ struct UserBookView: View {
 
             BookclubCard(padding: BookclubSpace.cardPadding) {
                 VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                    if entry.notes.isEmpty {
+                    if !entry.notesLoaded {
+                        if notesLoadFailed {
+                            BookclubNotice(text: copy.bookLoadFailed, isError: true)
+                            Button(copy.libraryRetry) { Task { await loadNotes() } }
+                                .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm))
+                        } else {
+                            BookclubNotice(text: copy.bookNotesLoading, leading: .progress)
+                        }
+                    } else if entry.notes.isEmpty {
                         Text(copy.bookNotesEmpty)
                             .bookclubText(.bodyMd)
                             .foregroundStyle(BookclubColor.onSurfaceVariant)
@@ -692,6 +702,7 @@ struct UserBookView: View {
                         .accessibilityLabel(copy.bookAddNote)
                     }
                     .padding(.top, entry.notes.isEmpty ? 0 : BookclubSpace.micro)
+                    .disabled(!entry.notesLoaded)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .disabled(isWorking)
@@ -718,6 +729,17 @@ struct UserBookView: View {
             } message: {
                 Text(copy.bookDeleteNoteBody)
             }
+        }
+    }
+
+    private func loadNotes() async {
+        notesLoadFailed = false
+        do {
+            try await store.loadBookDetails(id: bookID)
+        } catch is CancellationError {
+            return
+        } catch {
+            notesLoadFailed = true
         }
     }
 

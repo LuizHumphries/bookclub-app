@@ -8,6 +8,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModelProvider
 import com.bookclub.app.app.SessionViewModel
+import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.core.settings.BookclubAppearance
 import com.bookclub.app.ui.BookclubActions
 import com.bookclub.app.ui.BookclubApp
@@ -39,6 +40,7 @@ class MainActivity : ComponentActivity() {
                 BookclubApp(
                     state = state,
                     copy = dependencies.copy,
+                    legalAccess = LegalAccessConfiguration.fromBuildConfig,
                     actions = BookclubActions(
                         navigate = sessionViewModel::navigate,
                         backToLanding = sessionViewModel::backToLanding,

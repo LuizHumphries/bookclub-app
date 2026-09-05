@@ -42,6 +42,68 @@ final class BookclubContractTests: XCTestCase {
         XCTAssertEqual(invitations.map(\.typedStatus), [.open])
     }
 
+    func testListClubInvitationsFetchesEveryPageWithContractLimit() async throws {
+        let clubID = "00000000-0000-4000-8000-000000000001"
+        let firstPage = Data(#"{"page":1,"limit":100,"hasNextPage":true,"invitations":[{"id":"00000000-0000-4000-8000-000000000002","clubId":"00000000-0000-4000-8000-000000000001","creatorMembershipId":"00000000-0000-4000-8000-000000000003","acceptedMembershipId":null,"expiresAt":"2026-08-30T00:00:00Z","closedAt":null,"closeReason":null,"createdAt":"2026-08-23T00:00:00Z","status":"open"}]}"#.utf8)
+        let secondPage = Data(#"{"page":2,"limit":100,"hasNextPage":false,"invitations":[{"id":"00000000-0000-4000-8000-000000000004","clubId":"00000000-0000-4000-8000-000000000001","creatorMembershipId":"00000000-0000-4000-8000-000000000003","acceptedMembershipId":null,"expiresAt":"2026-08-31T00:00:00Z","closedAt":null,"closeReason":null,"createdAt":"2026-08-24T00:00:00Z","status":"open"}]}"#.utf8)
+        let service = try makeService { request in
+            XCTAssertEqual(request.url?.query, "page=1&limit=100")
+            return (200, firstPage)
+        } next: { request in
+            XCTAssertEqual(request.url?.query, "page=2&limit=100")
+            return (200, secondPage)
+        }
+
+        let invitations = try await service.listClubInvitations(clubID: clubID)
+
+        XCTAssertEqual(invitations.map(\.id), [
+            "00000000-0000-4000-8000-000000000002",
+            "00000000-0000-4000-8000-000000000004"
+        ])
+    }
+
+    func testListSharedReadingPollsFetchesEveryPageWithContractLimit() async throws {
+        let clubID = "00000000-0000-4000-8000-000000000001"
+        let firstPoll = #"{"id":"00000000-0000-4000-8000-000000000002","clubId":"00000000-0000-4000-8000-000000000001","state":"open","selectedClubBookId":null,"options":[],"totalVotes":0,"viewerVoteClubBookId":null,"createdAt":"2026-08-23T00:00:00Z","closedAt":null}"#
+        let secondPoll = #"{"id":"00000000-0000-4000-8000-000000000004","clubId":"00000000-0000-4000-8000-000000000001","state":"closed","selectedClubBookId":null,"options":[],"totalVotes":0,"viewerVoteClubBookId":null,"createdAt":"2026-08-24T00:00:00Z","closedAt":"2026-08-25T00:00:00Z"}"#
+        let service = try makeService { request in
+            XCTAssertEqual(request.url?.path, "/v1/clubs/\(clubID)/shared-reading-polls")
+            XCTAssertEqual(request.url?.query, "page=1&limit=100")
+            return (200, Data(#"{"page":1,"limit":100,"hasNextPage":true,"polls":[\#(firstPoll)]}"#.utf8))
+        } next: { request in
+            XCTAssertEqual(request.url?.query, "page=2&limit=100")
+            return (200, Data(#"{"page":2,"limit":100,"hasNextPage":false,"polls":[\#(secondPoll)]}"#.utf8))
+        }
+
+        let polls = try await service.listSharedReadingPolls(clubID: clubID)
+
+        XCTAssertEqual(polls.map(\.id), [
+            "00000000-0000-4000-8000-000000000002",
+            "00000000-0000-4000-8000-000000000004"
+        ])
+    }
+
+    func testListSharedReadingRoundsFetchesEveryPageWithContractLimit() async throws {
+        let clubID = "00000000-0000-4000-8000-000000000001"
+        let firstRound = #"{"id":"00000000-0000-4000-8000-000000000002","clubId":"00000000-0000-4000-8000-000000000001","clubBookId":"00000000-0000-4000-8000-000000000003","state":"scheduled","startsAt":"2026-08-23T00:00:00Z","deadlineAt":"2026-09-23T00:00:00Z","durationDays":30,"lateJoinPolicySnapshot":"join_current","importCountingPolicySnapshot":"after_import","importedReadingPointPolicySnapshot":"eligible","startedAt":null,"finalizedAt":null,"readings":[]}"#
+        let secondRound = #"{"id":"00000000-0000-4000-8000-000000000004","clubId":"00000000-0000-4000-8000-000000000001","clubBookId":"00000000-0000-4000-8000-000000000003","state":"active","startsAt":"2026-08-24T00:00:00Z","deadlineAt":"2026-09-24T00:00:00Z","durationDays":30,"lateJoinPolicySnapshot":"join_current","importCountingPolicySnapshot":"after_import","importedReadingPointPolicySnapshot":"eligible","startedAt":"2026-08-24T00:00:00Z","finalizedAt":null,"readings":[]}"#
+        let service = try makeService { request in
+            XCTAssertEqual(request.url?.path, "/v1/clubs/\(clubID)/shared-reading-rounds")
+            XCTAssertEqual(request.url?.query, "page=1&limit=100")
+            return (200, Data(#"{"page":1,"limit":100,"hasNextPage":true,"rounds":[\#(firstRound)]}"#.utf8))
+        } next: { request in
+            XCTAssertEqual(request.url?.query, "page=2&limit=100")
+            return (200, Data(#"{"page":2,"limit":100,"hasNextPage":false,"rounds":[\#(secondRound)]}"#.utf8))
+        }
+
+        let rounds = try await service.listSharedReadingRounds(clubID: clubID)
+
+        XCTAssertEqual(rounds.map(\.id), [
+            "00000000-0000-4000-8000-000000000002",
+            "00000000-0000-4000-8000-000000000004"
+        ])
+    }
+
     func testAcceptClubInvitationEncodesMutationAndDecodesClub() async throws {
         let service = try makeService(status: 201, data: Self.clubFixture) { request in
             XCTAssertEqual(request.httpMethod, "POST")
@@ -154,7 +216,7 @@ final class BookclubContractTests: XCTestCase {
             "ffffffff-ffff-ffff-ffff-ffffffffffff"
         ]
         for identifier in accepted {
-            let service = try makeService(status: 200, data: Data(#"[]"#.utf8)) { request in
+            let service = try makeService(status: 200, data: Data(#"{"page":1,"limit":100,"hasNextPage":false,"invitations":[]}"#.utf8)) { request in
                 XCTAssertEqual(request.url?.path, "/v1/clubs/\(identifier)/invitations")
             }
             let invitations = try await service.listClubInvitations(clubID: identifier)
@@ -172,7 +234,7 @@ final class BookclubContractTests: XCTestCase {
             "FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF"
         ]
         for identifier in rejected {
-            let service = try makeService(status: 200, data: Data(#"[]"#.utf8)) { _ in
+            let service = try makeService(status: 200, data: Data(#"{"page":1,"limit":100,"hasNextPage":false,"invitations":[]}"#.utf8)) { _ in
                 XCTFail("A UUID rejected by the contract pattern must not reach the network.")
             }
             do {
@@ -773,6 +835,38 @@ final class BookclubContractTests: XCTestCase {
         )
     }
 
+    private func makeService(
+        _ first: @escaping (URLRequest) throws -> (Int, Data),
+        next: @escaping (URLRequest) throws -> (Int, Data)
+    ) throws -> ClubContractService {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [MockURLProtocol.self]
+        var requestCount = 0
+        MockURLProtocol.requestHandler = { request in
+            requestCount += 1
+            let result = try requestCount == 1 ? first(request) : next(request)
+            return (
+                try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: result.0,
+                    httpVersion: nil,
+                    headerFields: nil
+                )),
+                result.1
+            )
+        }
+
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-for-contract-tests")
+        return ClubContractService(
+            client: APIClient(
+                baseURL: URL(string: "https://example.com")!,
+                session: URLSession(configuration: configuration),
+                tokenStore: tokenStore
+            )
+        )
+    }
+
     private func makeClubService(
         status: Int = 200,
         data: Data? = nil,
@@ -845,9 +939,10 @@ final class BookclubContractTests: XCTestCase {
         """#.utf8)
 
     private static let invitationListFixture = Data(#"""
-        [
+        {
+        "page":1,"limit":100,"hasNextPage":false,"invitations":[
         {"id":"00000000-0000-4000-8000-000000000002","clubId":"00000000-0000-4000-8000-000000000001","creatorMembershipId":"00000000-0000-4000-8000-000000000003","acceptedMembershipId":null,"expiresAt":"2026-08-30T00:00:00Z","closedAt":null,"closeReason":null,"createdAt":"2026-08-23T00:00:00Z","status":"open"}
-        ]
+        ]}
         """#.utf8)
 
     private static let closedInvitationFixture = Data(#"""

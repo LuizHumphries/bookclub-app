@@ -3,4 +3,4 @@
 // Escape the URL separator as https:/$()/ when entering a value in xcconfig.
 BOOKCLUB_PRIVACY_POLICY_URL =
 BOOKCLUB_TERMS_URL =
-BOOKCLUB_SUPPORT_EMAIL =
+BOOKCLUB_SUPPORT_EMAIL = bookclub.global.contact@gmail.com

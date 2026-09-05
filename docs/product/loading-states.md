@@ -46,3 +46,8 @@ retry / later-refresh boundary is covered by
 `testInitialLoadingRetryDoesNotReplaceAResolvedEmptyLibraryDuringLaterRefreshes`.
 
 See [visual-baselines.md](visual-baselines.md) for the complete image inventory and recording rules.
+
+Personal-book notes may be absent from the library summary. Opening the book loads
+`getUserBook`, shows localized note-loading feedback, and disables edits until detail
+succeeds. Failure exposes retry. An unchanged summary preserves loaded notes; a
+changed summary requires fresh detail before replacing the note array.

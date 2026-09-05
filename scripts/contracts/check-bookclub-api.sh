@@ -111,7 +111,7 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLU
   def invitation_status($value;$where):
     if $where == "top" then $value.properties.status
     elif $where == "invitation" then $value.properties.invitation.properties.status
-    elif $where == "list" then $value.items.properties.status
+    elif $where == "list" then $value.properties.invitations.items.properties.status
     else null end;
   def nullable_uri($value):
     (($value | type) == "object")

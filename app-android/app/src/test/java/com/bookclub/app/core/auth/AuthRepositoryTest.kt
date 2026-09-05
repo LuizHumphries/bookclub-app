@@ -45,4 +45,14 @@ class AuthRepositoryTest {
             repository.signIn("reader@example.com", "secret123"),
         )
     }
+
+    @Test
+    fun treatsAcceptedSignupAsSignedOutUntilPasswordSetupAndSignin() = runBlocking {
+        server.enqueue(MockResponse.Builder().code(202).build())
+
+        assertEquals(
+            AuthResult.SignupAccepted,
+            repository.signUp("Reader", "reader@example.com", "secret123", "secret123"),
+        )
+    }
 }

@@ -68,6 +68,22 @@ class ApiClientTest {
     }
 
     @Test
+    fun preservesRetryAfterForRateLimitedResponses() = runBlocking {
+        server.enqueue(
+            MockResponse.Builder()
+                .code(429)
+                .addHeader("Retry-After", "17")
+                .body("{\"code\":\"TOO_MANY_REQUESTS\",\"message\":\"Try later.\"}")
+                .build()
+        )
+
+        val failure = (client.execute(OperationId.GET_HEALTH, authenticated = false) as ApiResult.Failure)
+            .failure as ApiFailure.UnexpectedStatus
+        assertEquals(17L, failure.retryAfterSeconds)
+        assertTrue(requireNotNull(failure.code).isKnown)
+    }
+
+    @Test
     fun enforcesExactSuccessStatusesAndEmptyBodies() = runBlocking {
         server.enqueue(MockResponse.Builder().code(201).body("{}").build())
         assertTrue(

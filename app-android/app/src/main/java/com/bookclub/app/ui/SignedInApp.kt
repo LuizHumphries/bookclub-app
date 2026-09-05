@@ -31,6 +31,7 @@ import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.ui.components.BookclubTabBar
 import com.bookclub.app.ui.components.BookclubTabItem
 import com.bookclub.app.ui.components.BookclubFinishCelebration
@@ -43,6 +44,7 @@ fun SignedInApp(
     user: AuthUser,
     copy: ProductCopy,
     actions: BookclubActions,
+    legalAccess: LegalAccessConfiguration = LegalAccessConfiguration.fromBuildConfig,
 ) {
     val language = state.language
     val snackbar = remember { SnackbarHostState() }
@@ -90,7 +92,7 @@ fun SignedInApp(
                     AppTab.Library -> LibraryScreen(state, copy, actions)
                     AppTab.Clubs -> ClubsScreen(state, copy, actions)
                     AppTab.Search -> SearchScreen(state, copy, actions)
-                    AppTab.Account -> AccountScreen(state, user, copy, actions)
+                    AppTab.Account -> AccountScreen(state, user, copy, actions, legalAccess)
                 }
                 is AppRoute.PersonalBook -> PersonalBookScreen(route.userBookId, state, copy, actions)
                 is AppRoute.SearchBookDetail -> SearchBookDetailScreen(route.searchBookId, state, copy, actions)

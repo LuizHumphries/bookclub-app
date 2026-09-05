@@ -22,6 +22,16 @@ were read for this inventory.
 Backend paths below are relative to `LuizHumphries/bookclub-api` at the inspected
 commit. App paths are relative to this repository.
 
+## September 5 release reconciliation
+
+The staging alias was verified at backend `2355bcd062a83ae36f5495b47964b8cc3b716ac8`
+(deployment `dpl_3M4uPXM96ScvvpyZFpsYGKWsrQsE`, READY), and the mobile snapshot
+was synchronized to that exact revision. Signup now returns an empty 202, sends
+a password-setup email, and creates no mobile session. Library summaries omit
+notes, which remain available in detail and club sharing. The original inventory
+above retains its inspection provenance; hosted-provider configuration and retention
+remain unresolved. The mobile September 5 work adds Android legal-link parity.
+
 ## Data flows
 
 | Area | Observed evidence | Policy consequence |

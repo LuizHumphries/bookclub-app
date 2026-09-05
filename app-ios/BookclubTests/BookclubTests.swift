@@ -500,6 +500,38 @@ final class BookclubTests: XCTestCase {
         )
     }
 
+    func testClubBooksResultFetchesEveryPageAndRetainsCapacityPolicy() async throws {
+        let authService = try makeAuthService()
+        try authService.apiClient.tokenStore.save("session-token-club-books-pages")
+        let service = ClubService(client: authService.apiClient)
+        let clubID = contractFixtureUUID(1)
+        let firstBookID = contractFixtureUUID(20)
+        let secondBookID = contractFixtureUUID(21)
+        let firstBook = Self.clubBookJSON(id: firstBookID, clubID: clubID)
+        let secondBook = Self.clubBookJSON(id: secondBookID, clubID: clubID)
+        var requestCount = 0
+
+        MockURLProtocol.requestHandler = { request in
+            requestCount += 1
+            XCTAssertEqual(request.url?.path, "/v1/clubs/\(clubID)/club-books")
+            XCTAssertEqual(request.url?.query, "page=\(requestCount)&limit=100")
+            let body: Data
+            if requestCount == 1 {
+                body = Data(#"{"page":1,"limit":100,"hasNextPage":true,"clubBooks":[\#(String(decoding: firstBook, as: UTF8.self))],"policy":{"maxAvailableClubBooks":7,"availableClubBooks":5}}"#.utf8)
+            } else {
+                body = Data(#"{"page":2,"limit":100,"hasNextPage":false,"clubBooks":[\#(String(decoding: secondBook, as: UTF8.self))],"policy":{"maxAvailableClubBooks":7,"availableClubBooks":5}}"#.utf8)
+            }
+            return (try Self.emptyResponse(for: request, status: 200), body)
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let result = try await service.clubBooksResult(clubID: clubID)
+
+        XCTAssertEqual(result.clubBooks.map(\.id), [firstBookID, secondBookID])
+        XCTAssertEqual(result.policy?.maxAvailableClubBooks, 7)
+        XCTAssertEqual(result.policy?.availableClubBooks, 5)
+    }
+
     func testClubSummaryPublishesEveryViewerBookConnectionNotOnlyHomeFocus() {
         let viewer = makeTestMembership(role: "member")
         let current = makeTestClubBook(id: contractFixtureUUID(20), state: "available")
@@ -2626,7 +2658,7 @@ final class BookclubTests: XCTestCase {
             case "/v1/clubs/club-independent/club-books":
                 return (
                     try Self.emptyResponse(for: request, status: 200),
-                    Data(#"{"clubBooks":[]}"#.utf8)
+                    Data(#"{"page":1,"limit":100,"hasNextPage":false,"clubBooks":[],"policy":null}"#.utf8)
                 )
             case "/v1/clubs/club-independent/readings":
                 return (
@@ -4340,6 +4372,69 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(service.currentUser?.emailVerified, true)
     }
 
+    func testRegistrationAcceptedKeepsEmailAndClearsPasswordsWithoutSession() async throws {
+        let tokenStore = InMemoryTokenStore()
+        let service = try makeAuthService(tokenStore: tokenStore)
+        MockURLProtocol.requestHandler = { request in
+            (try Self.emptyResponse(for: request, status: 202), Data())
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+        let model = AccountViewModel(authService: service)
+        model.name = "New Reader"
+        model.email = "new@example.com"
+        model.password = "provisional-password"
+        model.confirmPassword = model.password
+        let accepted = await model.createAccount()
+        XCTAssertTrue(accepted)
+        XCTAssertEqual(model.email, "new@example.com")
+        XCTAssertEqual(model.password, "")
+        XCTAssertEqual(model.confirmPassword, "")
+        XCTAssertFalse(service.isAuthenticated)
+        XCTAssertNil(try tokenStore.read())
+    }
+
+    func testSummaryNotesRequireDetailAndSurviveLibraryReload() async throws {
+        let service = try makeAuthService()
+        var payload = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: Self.userBookResponseData(externalID: "summary")
+        ) as? [String: Any])
+        payload.removeValue(forKey: "notes")
+        let summaryData = try JSONSerialization.data(withJSONObject: payload)
+        let summary = try JSONDecoder().decode(APIUserBook.self, from: summaryData)
+        XCTAssertNil(summary.notes)
+        payload["notes"] = ["Saved before this device opened the book"]
+        let detailData = try JSONSerialization.data(withJSONObject: payload)
+        let pageData = try JSONSerialization.data(withJSONObject: [
+            "items": [try JSONSerialization.jsonObject(with: summaryData)],
+            "page": 1, "hasNextPage": false
+        ])
+        let store = LibraryStore(service: UserBookService(client: service.apiClient), books: [
+            LibraryBook(userBook: summary, record: nil)
+        ])
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.httpMethod, "GET", "Unknown notes must never be submitted")
+            let data: Data
+            switch request.url?.path {
+            case "/v1/user-books/user-book-summary": data = detailData
+            case "/v1/user-books": data = pageData
+            case "/v1/reading-records": data = Data(#"{"items":[],"page":1,"hasNextPage":false}"#.utf8)
+            default: throw URLError(.badURL)
+            }
+            return (try Self.emptyResponse(for: request, status: 200), data)
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+        do {
+            _ = try await store.setNotes(["Would erase existing notes"], for: summary.id)
+            XCTFail("Editing an unloaded note array must fail")
+        } catch BookNoteDeletionError.unavailable { }
+        try await store.loadBookDetails(id: summary.id)
+        XCTAssertEqual(store.book(id: summary.id)?.notes, ["Saved before this device opened the book"])
+        let reloaded = await store.reload()
+        XCTAssertTrue(reloaded)
+        XCTAssertEqual(store.book(id: summary.id)?.notes, ["Saved before this device opened the book"])
+        XCTAssertEqual(store.book(id: summary.id)?.notesLoaded, true)
+    }
+
     func testAuthServiceCreatesAccountWithStagingContract() async throws {
         let configuration = try AppConfiguration(infoDictionary: [
             "API_BASE_URL": "https://bookclub-api-staging.vercel.app",
@@ -4349,9 +4444,6 @@ final class BookclubTests: XCTestCase {
         let sessionConfiguration = URLSessionConfiguration.ephemeral
         sessionConfiguration.protocolClasses = [MockURLProtocol.self]
         let session = URLSession(configuration: sessionConfiguration)
-        let userJSON = Data("""
-        {"user":{"id":"user-2","name":"New Reader","email":"new@example.com","emailVerified":false,"image":null}}
-        """.utf8)
 
         MockURLProtocol.requestHandler = { request in
             XCTAssertEqual(request.httpMethod, "POST")
@@ -4370,11 +4462,11 @@ final class BookclubTests: XCTestCase {
             return (
                 try XCTUnwrap(HTTPURLResponse(
                     url: try XCTUnwrap(request.url),
-                    statusCode: 200,
+                    statusCode: 202,
                     httpVersion: nil,
-                    headerFields: ["set-auth-token": "session-token-2"]
+                    headerFields: nil
                 )),
-                userJSON
+                Data()
             )
         }
 
@@ -4383,15 +4475,16 @@ final class BookclubTests: XCTestCase {
             session: session,
             tokenStore: tokenStore
         )
-        let createdUser = try await service.signUp(
+        try await service.signUp(
             name: "New Reader",
             email: "new@example.com",
             password: "correct-horse",
             confirmPassword: "correct-horse"
         )
 
-        XCTAssertEqual(createdUser.email, "new@example.com")
-        XCTAssertEqual(try tokenStore.read(), "session-token-2")
+        XCTAssertNil(service.currentUser)
+        XCTAssertFalse(service.isAuthenticated)
+        XCTAssertNil(try tokenStore.read())
         MockURLProtocol.requestHandler = nil
     }
 
@@ -5137,9 +5230,10 @@ final class BookclubTests: XCTestCase {
 
             switch (request.httpMethod, request.url?.path) {
             case ("GET", "/v1/clubs/\(clubID)/shared-reading-polls"):
+                XCTAssertEqual(request.url?.query, "page=1&limit=100")
                 return (
                     try Self.emptyResponse(for: request, status: 200),
-                    Data(#"{"polls":[\#(String(decoding: pollJSON, as: UTF8.self))]}"#.utf8)
+                    Data(#"{"page":1,"limit":100,"hasNextPage":false,"polls":[\#(String(decoding: pollJSON, as: UTF8.self))]}"#.utf8)
                 )
 
             case ("POST", "/v1/clubs/\(clubID)/shared-reading-polls"):
@@ -8061,7 +8155,7 @@ final class BookclubTests: XCTestCase {
         let service = ClubService(client: authService.apiClient)
         let clubID = "00000000-0000-4000-8000-000000000001"
         let invitationID = "00000000-0000-4000-8000-000000000002"
-        let listBody = Data(#"[]"#.utf8)
+        let listBody = Data(#"{"page":1,"limit":100,"hasNextPage":false,"invitations":[]}"#.utf8)
         let revokedBody = Data(#"{"id":"00000000-0000-4000-8000-000000000002","clubId":"00000000-0000-4000-8000-000000000001","creatorMembershipId":"00000000-0000-4000-8000-000000000003","acceptedMembershipId":null,"expiresAt":"2026-08-30T00:00:00Z","closedAt":"2026-08-24T01:00:00Z","closeReason":"revoked","createdAt":"2026-08-23T00:00:00Z","status":"revoked"}"#.utf8)
         let postStarted = expectation(description: "real revoke POST started")
         let postGate = InvitationAcceptanceGate()
@@ -9419,6 +9513,10 @@ final class BookclubTests: XCTestCase {
             user: nil,
             availableActions: availableActions
         )
+    }
+
+    private static func clubBookJSON(id: String, clubID: String) -> Data {
+        Data(#"{"id":"\#(id)","clubId":"\#(clubID)","state":"available","registeredAt":"2026-08-24T00:00:00Z","archivedAt":null,"createdAt":"2026-08-24T00:00:00Z","updatedAt":"2026-08-24T00:00:00Z","book":{"id":"\#(id)","source":"google_books","externalId":"external-\#(id)","title":"A club book","subtitle":null,"description":null,"authors":["An author"],"pageCount":100,"publisher":"Publisher","publishedDate":null,"mainCategory":null,"categories":[],"isbn10":null,"isbn13":null,"coverImageUrl":null,"language":"en","averageRating":null,"ratingsCount":null,"createdAt":"2026-08-24T00:00:00Z","updatedAt":"2026-08-24T00:00:00Z"}}"#.utf8)
     }
 
     private func makeTestClubBook(

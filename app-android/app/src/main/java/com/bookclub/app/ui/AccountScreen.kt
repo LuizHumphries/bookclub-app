@@ -34,6 +34,7 @@ import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
+import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.core.settings.BookclubAppearance
 import com.bookclub.app.core.settings.BookclubAppIcon
 import com.bookclub.app.ui.components.BookclubAppIconPicker
@@ -69,6 +70,7 @@ fun AccountScreen(
     user: AuthUser,
     copy: ProductCopy,
     actions: BookclubActions,
+    legalAccess: LegalAccessConfiguration = LegalAccessConfiguration.fromBuildConfig,
 ) {
     val language = state.language
     val account = state.product.account
@@ -275,6 +277,8 @@ fun AccountScreen(
                 },
             )
         }
+
+        AccountLegalGroup(legalAccess, copy, language)
 
         BookclubSettingsGroup(copy.text("accountSectionDanger", language)) {
             BookclubSettingsRow(

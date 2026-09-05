@@ -531,15 +531,26 @@ final class ClubContractService {
 
     func listClubInvitations(clubID: String) async throws -> [APIClubInvitation] {
         let safeClubID = try Self.pathComponent(clubID)
-        let response = try await client.get(
-            path: "v1/clubs/\(safeClubID)/invitations",
-            response: [APIClubInvitation].self,
-            authenticated: true
-        )
-        guard response.response.statusCode == 200 else {
-            throw APIClientError.invalidResponse
+        var page = 1
+        var invitations: [APIClubInvitation] = []
+        while true {
+            let response = try await client.get(
+                path: "v1/clubs/\(safeClubID)/invitations",
+                query: [
+                    URLQueryItem(name: "page", value: String(page)),
+                    URLQueryItem(name: "limit", value: "100")
+                ],
+                response: APIClubInvitationsPage.self,
+                authenticated: true
+            )
+            guard response.response.statusCode == 200 else {
+                throw APIClientError.invalidResponse
+            }
+            invitations.append(contentsOf: response.value.invitations)
+            guard response.value.hasNextPage else { break }
+            page += 1
         }
-        return response.value
+        return invitations
     }
 
     func acceptClubInvitation(
@@ -847,6 +858,13 @@ struct APISharedReadingRound: Decodable, Hashable, Sendable, Identifiable {
 
 struct APISharedReadingRoundsResponse: Decodable, Sendable { let rounds: [APISharedReadingRound] }
 
+private struct APISharedReadingRoundsPage: Decodable, Sendable {
+    let rounds: [APISharedReadingRound]
+    let page: Int
+    let limit: Int
+    let hasNextPage: Bool
+}
+
 enum SharedReadingPollState: Hashable, Sendable, Codable {
     case open
     case closed
@@ -899,6 +917,20 @@ struct APISharedReadingPollsResponse: Decodable, Sendable {
     let polls: [APISharedReadingPoll]
 }
 
+private struct APISharedReadingPollsPage: Decodable, Sendable {
+    let polls: [APISharedReadingPoll]
+    let page: Int
+    let limit: Int
+    let hasNextPage: Bool
+}
+
+private struct APIClubInvitationsPage: Decodable, Sendable {
+    let invitations: [APIClubInvitation]
+    let page: Int
+    let limit: Int
+    let hasNextPage: Bool
+}
+
 private struct SharedReadingPollCreateRequest: Encodable {
     let clubBookIds: [String]
     let clientMutationId: String
@@ -948,15 +980,26 @@ private struct PendingClubReadingSelectionRequest: Encodable {
 extension ClubContractService {
     func listSharedReadingPolls(clubID: String) async throws -> [APISharedReadingPoll] {
         let safeClubID = try Self.pathComponent(clubID)
-        let response = try await client.get(
-            path: "v1/clubs/\(safeClubID)/shared-reading-polls",
-            response: APISharedReadingPollsResponse.self,
-            authenticated: true
-        )
-        guard response.response.statusCode == 200 else {
-            throw APIClientError.invalidResponse
+        var page = 1
+        var polls: [APISharedReadingPoll] = []
+        while true {
+            let response = try await client.get(
+                path: "v1/clubs/\(safeClubID)/shared-reading-polls",
+                query: [
+                    URLQueryItem(name: "page", value: String(page)),
+                    URLQueryItem(name: "limit", value: "100")
+                ],
+                response: APISharedReadingPollsPage.self,
+                authenticated: true
+            )
+            guard response.response.statusCode == 200 else {
+                throw APIClientError.invalidResponse
+            }
+            polls.append(contentsOf: response.value.polls)
+            guard response.value.hasNextPage else { break }
+            page += 1
         }
-        return response.value.polls
+        return polls
     }
 
     func getSharedReadingPoll(
@@ -1046,15 +1089,26 @@ extension ClubContractService {
 
     func listSharedReadingRounds(clubID: String) async throws -> [APISharedReadingRound] {
         let safeClubID = try Self.pathComponent(clubID)
-        let response = try await client.get(
-            path: "v1/clubs/\(safeClubID)/shared-reading-rounds",
-            response: APISharedReadingRoundsResponse.self,
-            authenticated: true
-        )
-        guard response.response.statusCode == 200 else {
-            throw APIClientError.invalidResponse
+        var page = 1
+        var rounds: [APISharedReadingRound] = []
+        while true {
+            let response = try await client.get(
+                path: "v1/clubs/\(safeClubID)/shared-reading-rounds",
+                query: [
+                    URLQueryItem(name: "page", value: String(page)),
+                    URLQueryItem(name: "limit", value: "100")
+                ],
+                response: APISharedReadingRoundsPage.self,
+                authenticated: true
+            )
+            guard response.response.statusCode == 200 else {
+                throw APIClientError.invalidResponse
+            }
+            rounds.append(contentsOf: response.value.rounds)
+            guard response.value.hasNextPage else { break }
+            page += 1
         }
-        return response.value.rounds
+        return rounds
     }
 
     func createSharedReadingRound(

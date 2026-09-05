@@ -89,7 +89,7 @@ enum class OperationId(
     REOPEN_SHARED_READING_ROUND("reopenSharedReadingRound", HttpMethod.POST, "/v1/clubs/{clubId}/shared-reading-rounds/{roundId}/reopen", setOf(200)),
     SIGN_IN("signIn", HttpMethod.POST, "/v1/auth/sign-in", setOf(200)),
     SIGN_OUT("signOut", HttpMethod.POST, "/v1/auth/sign-out", setOf(200), true),
-    SIGN_UP("signUp", HttpMethod.POST, "/v1/auth/sign-up", setOf(200)),
+    SIGN_UP("signUp", HttpMethod.POST, "/v1/auth/sign-up", setOf(202), true),
     TRANSFER_CLUB_OWNERSHIP("transferClubOwnership", HttpMethod.POST, "/v1/clubs/{clubId}/ownership-transfer", setOf(200)),
     UNARCHIVE_CLUB_BOOK("unarchiveClubBook", HttpMethod.POST, "/v1/clubs/{clubId}/club-books/{clubBookId}/unarchive", setOf(200)),
     UNBLOCK_CLUB_MEMBERSHIP("unblockClubMembership", HttpMethod.POST, "/v1/clubs/{clubId}/memberships/{membershipId}/unblock", setOf(200)),

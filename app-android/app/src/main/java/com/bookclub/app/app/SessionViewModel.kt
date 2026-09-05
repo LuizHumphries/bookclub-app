@@ -215,6 +215,7 @@ class SessionViewModel(
             )
         }
         when (route) {
+            is AppRoute.PersonalBook -> hydrateUserBook(route.userBookId)
             is AppRoute.Club -> loadClub(route.clubId)
             is AppRoute.SharedReading -> {
                 loadClub(route.clubId)
@@ -226,6 +227,45 @@ class SessionViewModel(
             }
             is AppRoute.ClubInvitations -> loadInvitations(route.clubId)
             else -> Unit
+        }
+    }
+
+    private fun hydrateUserBook(userBookId: String) {
+        val reader = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
+        val original = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId }
+            ?.takeUnless { it.notesLoaded }?.userBook ?: return
+        viewModelScope.launch {
+            runCatching {
+                productRepository.getUserBook(userBookId).also {
+                    check(it.notes != null) { "User book detail must include notes" }
+                }
+            }
+                .onSuccess { detail ->
+                    mutableState.update { current ->
+                        val entry = current.product.library.entries.firstOrNull { it.id == userBookId }
+                        if ((current.session as? SessionState.Authenticated)?.user?.id != reader ||
+                            current.detailRoute != AppRoute.PersonalBook(userBookId) || entry?.userBook != original) {
+                            return@update current
+                        }
+                        current.copy(product = current.product.copy(library = current.product.library.copy(
+                            entries = current.product.library.entries.map { row ->
+                                if (row.id == userBookId) row.copy(userBook = detail, notesLoadFailed = false) else row
+                            }
+                        )))
+                    }
+                }
+                .onFailure {
+                    mutableState.update { current ->
+                        val entry = current.product.library.entries.firstOrNull { it.id == userBookId }
+                        if ((current.session as? SessionState.Authenticated)?.user?.id != reader ||
+                            current.detailRoute != AppRoute.PersonalBook(userBookId) || entry?.userBook != original) return@update current
+                        current.copy(product = current.product.copy(library = current.product.library.copy(
+                            entries = current.product.library.entries.map { entry ->
+                                if (entry.id == userBookId) entry.copy(notesLoadFailed = true) else entry
+                            }
+                        )))
+                    }
+                }
         }
     }
 
@@ -451,7 +491,10 @@ class SessionViewModel(
                         val old = current.product.library
                         val librarySucceeded = bookResult.isSuccess && recordResult.isSuccess
                         val entries = if (librarySucceeded) {
-                            joinLibrary(bookResult.getOrThrow(), recordResult.getOrThrow())
+                            preserveHydratedNotes(
+                                joinLibrary(bookResult.getOrThrow(), recordResult.getOrThrow()),
+                                old.entries,
+                            )
                         } else {
                             old.entries
                         }
@@ -489,6 +532,11 @@ class SessionViewModel(
                     }
                     productHasLoaded = productHasLoaded ||
                         (bookResult.isSuccess && recordResult.isSuccess && clubResult.isSuccess)
+                    val visibleBook = (mutableState.value.detailRoute as? AppRoute.PersonalBook)?.userBookId
+                        ?.let { id -> mutableState.value.product.library.entries.firstOrNull { it.id == id } }
+                    if (visibleBook != null && !visibleBook.notesLoaded && !visibleBook.notesLoadFailed) {
+                        hydrateUserBook(visibleBook.id)
+                    }
                 }
             }
         }
@@ -574,6 +622,7 @@ class SessionViewModel(
                     )
                 }
                 AuthResult.SignedOut -> Unit
+                AuthResult.SignupAccepted -> Unit
             }
         }
     }
@@ -625,6 +674,7 @@ class SessionViewModel(
                     )
                 }
                 AuthResult.SignedOut -> Unit
+                AuthResult.SignupAccepted -> Unit
             }
         }
     }
@@ -655,6 +705,7 @@ class SessionViewModel(
                     )
                 }
                 AuthResult.SignedOut -> Unit
+                AuthResult.SignupAccepted -> Unit
             }
         }
     }
@@ -762,6 +813,7 @@ class SessionViewModel(
                     )
                 }
                 is AuthResult.Authenticated -> Unit
+                AuthResult.SignupAccepted -> Unit
             }
         }
     }
@@ -914,13 +966,15 @@ class SessionViewModel(
     }
 
     fun setBookNotes(userBookId: String, notes: List<String>) {
+        if (mutableState.value.product.library.entries.firstOrNull { it.id == userBookId }?.notesLoaded != true) return
         writeBookNotes(userBookId, notes, "savedToast", "bookUpdateFailed")
     }
 
     fun deleteBookNote(userBookId: String, deletion: BookNoteDeletion) {
         if (userBookId in mutableState.value.product.library.mutatingIds) return
-        val currentNotes = mutableState.value.product.library.entries
-            .firstOrNull { it.id == userBookId }?.userBook?.notes
+        val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId }
+        if (entry?.notesLoaded != true) return
+        val currentNotes = entry.userBook.notes
         val remaining = currentNotes?.let(deletion::remainingNotes)
         if (remaining == null) {
             setLibraryError(userBookId, copy.text("bookNoteDeleteFailed", mutableState.value.language))
@@ -932,6 +986,7 @@ class SessionViewModel(
 
     private fun writeBookNotes(userBookId: String, notes: List<String>, successKey: String, failureKey: String) {
         if (userBookId in mutableState.value.product.library.mutatingIds) return
+        if (mutableState.value.product.library.entries.firstOrNull { it.id == userBookId }?.notesLoaded != true) return
         setLibraryMutation(userBookId, true)
         viewModelScope.launch {
             runCatching { productRepository.updateUserBook(id = userBookId, notes = notes) }
@@ -2572,6 +2627,13 @@ class SessionViewModel(
                         library = current.product.library.copy(isInitialLoad = !productHasLoaded),
                     ),
                 )
+                AuthResult.SignupAccepted -> current.copy(
+                    session = SessionState.SignedOut,
+                    authRoute = AppRoute.EmailVerificationInstructions,
+                    form = AuthFormState(
+                        email = current.form.email,
+                    ),
+                )
                 AuthResult.SignedOut -> current.copy(
                     session = SessionState.SignedOut,
                     authRoute = AppRoute.AccountLanding,
@@ -2760,13 +2822,29 @@ class SessionViewModel(
     private fun applyUserBook(userBook: UserBook) {
         mutableState.update { current ->
             val entries = current.product.library.entries.map { entry ->
-                if (entry.id == userBook.id) entry.copy(userBook = userBook) else entry
+                if (entry.id == userBook.id) {
+                    entry.copy(userBook = userBook, notesLoadFailed = false)
+                } else entry
             }
             current.copy(
                 product = current.product.copy(
                     library = current.product.library.copy(entries = entries)
                 )
             )
+        }
+    }
+
+    private fun preserveHydratedNotes(
+        fresh: List<LibraryEntry>,
+        previous: List<LibraryEntry>,
+    ): List<LibraryEntry> = fresh.map { entry ->
+        val old = previous.firstOrNull { it.id == entry.id }
+        if (entry.userBook.notes == null && old?.notesLoaded == true &&
+            old.userBook.updatedAt == entry.userBook.updatedAt
+        ) {
+            entry.copy(userBook = entry.userBook.copy(notes = old.userBook.notes))
+        } else {
+            entry
         }
     }
 
