@@ -69,6 +69,7 @@ fastlane/test_output
 
 # Android / Gradle
 app-android/.gradle/
+app-android/.kotlin/
 app-android/local.properties
 app-android/**/build/
 app-android/.idea/
