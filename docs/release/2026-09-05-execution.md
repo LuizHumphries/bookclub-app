@@ -46,7 +46,15 @@ These app-distribution controls are separate from finalizing accurate legal text
 - iOS Staging: **291 tests passed, 0 failed** on iPhone 17 Pro.
   Result: `/private/tmp/bookclub-ios-sept5-contract-final.xcresult`.
 - Contract schema checks and root product parity audit passed.
-- Android focused tests and lint passed; final signed bundle/check result is recorded below.
+- Android: **55 unit tests passed**, lint, debug assembly, screenshot validation,
+  staging lint and the optimized/signed `bundleStaging` build passed.
+- Signed Android candidate: `app-android/app/build/outputs/bundle/staging/app-staging.aab`,
+  `com.bookclub.app.staging`, version code `1`, version name `0.1.0-staging`.
+  SHA-256: `f1200027433120491f70c27e4e052326268e9e297ebfc039ec8313d835675c00`.
+  This candidate still has empty Privacy/Terms URL configuration and is not for distribution.
+- Artifact inspection found no `google_app_id`, `google_api_key`, or
+  `default_web_client_id` resource markers; Firebase libraries remain included.
+  This is static evidence, not a runtime network/privacy certification.
 - No Android device is attached, so connected runtime tests were unavailable.
 
 ## Android signing and account
@@ -57,6 +65,9 @@ These app-distribution controls are separate from finalizing accurate legal text
 - Random password is stored in macOS Keychain under service
   `com.bookclub.android.staging.upload`, account `bookclub-staging-upload`.
   It was never printed, placed in source, or passed literally on a command line.
+  Upload certificate SHA-256:
+  `02:C5:8D:83:D3:10:2E:12:0B:E4:EB:77:9F:43:50:E5:81:71:FE:21:AF:C7:73:12:56:F3:F5:05:6A:CA:37:0D`.
+  This is the upload certificate, not the future Google Play app-signing certificate.
 - The user requested Mac-only storage. Verified encrypted backup:
   `/Users/lgfrota/Library/Application Support/Bookclub/signing-backups/bookclub-staging-upload-2026-09-05.p12`.
   Backup SHA-256: `80f1a67eed5c5b0dcf1afe28fb45392712e320d327136f4cf337f31078b1a469`.
