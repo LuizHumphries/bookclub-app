@@ -311,27 +311,40 @@ fun PersonalBookScreen(
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
             BookclubSectionTitle(copy.text("bookNotesTitle", language))
             BookclubCard(contentPadding = BookclubSpace.cardPadding) {
-                if (entry.userBook.notes.isEmpty()) {
+                if (!entry.notesLoaded && !entry.notesLoadFailed) {
+                    Text(
+                        copy.text("bookNotesLoading", language),
+                        style = BookclubThemeValues.type.bodyMedium,
+                        color = BookclubThemeValues.colors.onSurfaceVariant,
+                    )
+                } else if (entry.notesLoadFailed) {
+                    BookclubNotice(copy.text("bookLoadFailed", language), true)
+                    BookclubButton(
+                        label = copy.text("libraryRetry", language),
+                        onClick = { actions.openDetail(com.bookclub.app.app.AppRoute.PersonalBook(userBookId)) },
+                        variant = BookclubButtonVariant.Text,
+                    )
+                } else if (entry.userBook.notes.orEmpty().isEmpty()) {
                     Text(
                         copy.text("bookNotesEmpty", language),
                         style = BookclubThemeValues.type.bodyMedium,
                         color = BookclubThemeValues.colors.onSurfaceVariant,
                     )
                 } else {
-                    entry.userBook.notes.forEachIndexed { index, note ->
+                    entry.userBook.notes.orEmpty().forEachIndexed { index, note ->
                         Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm), verticalAlignment = Alignment.Top) {
                             Text(note, modifier = Modifier.weight(1f), style = BookclubThemeValues.type.bodyMedium)
                             BookclubIconButton(
                                 icon = Icons.Outlined.Close,
                                 contentDescription = copy.text("bookDeleteNote", language),
                                 onClick = {
-                                    noteToDelete = BookNoteDeletion(index, entry.userBook.notes)
+                                    noteToDelete = BookNoteDeletion(index, entry.userBook.notes.orEmpty())
                                 },
                                 enabled = !isWorking,
                                 iconSize = BookclubIconSize.small,
                             )
                         }
-                        if (index != entry.userBook.notes.lastIndex) HorizontalDivider(color = BookclubThemeValues.colors.outlineVariant)
+                        if (index != entry.userBook.notes.orEmpty().lastIndex) HorizontalDivider(color = BookclubThemeValues.colors.outlineVariant)
                     }
                 }
                 val note = draftNote.trim()
@@ -340,19 +353,19 @@ fun PersonalBookScreen(
                     placeholder = copy.text("bookNotePlaceholder", language),
                     value = draftNote,
                     onValueChange = { draftNote = it },
-                    enabled = !isWorking,
+                    enabled = entry.notesLoaded && !isWorking,
                     minLines = 1,
                     maxLines = 4,
                     onTrailingAction = {
                         if (note.isNotEmpty()) {
-                            val updatedNotes = entry.userBook.notes + note
+                            val updatedNotes = entry.userBook.notes.orEmpty() + note
                             notesAfterAdding = updatedNotes
                             actions.setBookNotes(entry.id, updatedNotes)
                         }
                     },
                     trailingActionLabel = copy.text("bookAddNote", language),
                     trailingActionIcon = Icons.Outlined.ArrowUpward,
-                    trailingActionEnabled = note.isNotEmpty() && !isWorking,
+                    trailingActionEnabled = entry.notesLoaded && note.isNotEmpty() && !isWorking,
                 )
             }
         }

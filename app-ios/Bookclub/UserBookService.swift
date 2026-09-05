@@ -59,7 +59,9 @@ struct APIUserBook: Decodable, Hashable, Sendable, Identifiable {
     let id: String
     let origin: String
     let rating: Double?
-    let notes: [String]
+    /// List summaries omit notes. Only detail and mutation responses can establish
+    /// an empty list; missing notes must never authorize replacing the saved array.
+    var notes: [String]?
     let createdAt: String
     let updatedAt: String
     let book: APIBook

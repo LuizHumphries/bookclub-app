@@ -253,12 +253,15 @@ final class AccountViewModel {
         defer { isSubmitting = false }
 
         do {
-            _ = try await authService.signUp(
+            try await authService.signUp(
                 name: name.trimmingCharacters(in: .whitespacesAndNewlines),
                 email: normalizedEmail,
                 password: password,
                 confirmPassword: confirmPassword
             )
+            password = ""
+            confirmPassword = ""
+            isPasswordRevealed = false
             return true
         } catch {
             validationMessage = message(for: error, fallback: copy)

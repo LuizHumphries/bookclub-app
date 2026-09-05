@@ -1,13 +1,29 @@
 # Bookclub Apps
 
-This document is the bootstrap context for the Bookclub client applications.
-Copy it to the root of the application repository as `CONTEXT.md`, keep it under
-version control, and make the root `AGENTS.md` require reading it before client
-product, API, authentication, persistence, or navigation work.
+This document records current client context for the Bookclub application repository.
+Use the task map below to find relevant product, transport, and platform constraints.
+The versioned OpenAPI contract remains authoritative for transport.
 
-It describes the backend contract implemented by the Bookclub API and the
-decisions needed to start a single repository with iOS and Android now and web
-later. It is orientation, not a replacement for the versioned OpenAPI contract.
+## Task-scoped reading
+
+Read only the sections and authoritative files that the task touches, then
+follow the nested platform guidance. Use these routes as a starting point:
+
+- UI, copy, navigation, or product behavior: `Sources of truth`, the relevant
+  domain/API section, `docs/product/README.md`, the affected
+  `docs/product/screen-matrix.md` rows, current iOS implementation and tests,
+  then Android parity files when porting the outcome.
+- API or transport: `Sources of truth`, `Contract integration rules`, the
+  affected `API surface` subsection, `Authentication and secrets` when auth is
+  involved, the OpenAPI snapshot, and the platform transport files.
+- Authentication, persistence, or mutation state: `Authentication and secrets`,
+  `Idempotency, retry, and mutation state`, `Client state and offline boundary`,
+  and the affected platform files.
+- Release or signing: `Backend environments`, `Authentication app links`,
+  `Decisions still required`, and the platform release guidance.
+
+The full document remains useful for cross-cutting changes and initial repository
+orientation; it is not a prerequisite for every task.
 
 ## Mission
 
@@ -61,10 +77,11 @@ When the API contract changes, synchronize the OpenAPI snapshot first, inspect
 its diff, update every affected client or record why one is unaffected, and
 land the contract and client adaptations together.
 
+
 For this app revision, the snapshot is pinned to the successful Staging
-deployment `6211907880` at backend commit
-`d772f81d0a118755076348534a2310f56452b6cc` (snapshot SHA-256
-`b008cded170c8fa4eff3b5049d88620e542c5de2e603267a2cbc61cace2f2bae`). That
+deployment `dpl_3M4uPXM96ScvvpyZFpsYGKWsrQsE` at backend commit
+`2355bcd062a83ae36f5495b47964b8cc3b716ac8` (snapshot SHA-256
+`4f52d213008ad2a5c60475a5bda53aed46fd155334be0e6437238a2fe4c7f102`). That
 full deployed SHA is the provenance authority; backend ref names such as
 `dev` are informational and are not application branches or contract
 selectors. See `contracts/README.md` for the refresh command and deployment
@@ -114,21 +131,25 @@ without introducing a bridging architecture or toolchain.
 
 ### Codex discovery contract
 
-Create a short root `AGENTS.md` with this behavior:
+The root `AGENTS.md` should keep this discovery behavior:
 
 ```md
 # Bookclub Apps
 
 Before changing product behavior, API integration, authentication, persistence,
-or navigation, read `CONTEXT.md` and the relevant platform's `AGENTS.md`.
+or navigation, read the relevant sections of `CONTEXT.md`, the affected source
+files, and the relevant platform's `AGENTS.md`. Use `CONTEXT.md`'s task-scoped
+reading map to choose sections.
 
 The versioned OpenAPI file in `contracts/` is the transport source of truth.
 The current iOS implementation in `app-ios/Bookclub/` is the product source of
-truth for visible behavior, layout, copy, navigation, and state. Documentation
-and Android mirror iOS. Keep platform build and test commands inside their
-respective app directories. Never commit credentials, bearer tokens,
-invitation tokens, authentication-link tokens, FCM registration tokens, or
-Firebase service-account material.
+truth for user-visible behavior, layout, copy, navigation, and state handling.
+Documentation and Android mirror iOS. The approved
+`design-system/design-tokens.json` is the cross-platform visual-token and
+component contract; platform theme files mirror it. Keep platform build and
+test commands inside their respective app directories. Never commit
+credentials, bearer tokens, invitation tokens, authentication-link tokens, FCM
+registration tokens, or Firebase service-account material.
 ```
 
 Add platform-specific commands and conventions to each nested `AGENTS.md` after
@@ -250,7 +271,9 @@ deployed backend code cannot make the entire error response undecodable.
 
 The API uses Better Auth sessions exposed to native clients as bearer tokens.
 
-1. `POST /v1/auth/sign-up` and `POST /v1/auth/sign-in` return safe user JSON.
+1. `POST /v1/auth/sign-up` returns an empty `202` and sends a password-setup
+   link. It creates no authenticated session. After setting a password through
+   that link, the reader signs in. `POST /v1/auth/sign-in` returns safe user JSON.
 2. The session token is returned in the `set-auth-token` response header. It is
    intentionally absent from the JSON body. Header lookup is case-insensitive.
 3. Store the token in iOS Keychain or Android's platform-protected credential
@@ -456,7 +479,7 @@ formats, responses, and errors come from OpenAPI.
 | Operation ID | Request | Authentication | Success |
 |---|---|---|---|
 | `getHealth` | `GET /v1/health` | Public | `200` |
-| `signUp` | `POST /v1/auth/sign-up` with `name`, `email`, `password`, `confirmPassword` | Public | `200` plus `set-auth-token` |
+| `signUp` | `POST /v1/auth/sign-up` with `name`, `email`, `password`, `confirmPassword` | Public | `202`, empty; mailbox password setup then sign-in |
 | `signIn` | `POST /v1/auth/sign-in` with `email`, `password` | Public | `200` plus `set-auth-token` |
 | `getSession` | `GET /v1/auth/me` | Bearer | `200` |
 | `updateAccount` | `PATCH /v1/auth/account` with `name` and/or `image` | Bearer | `200` with the updated safe user |
@@ -473,7 +496,7 @@ formats, responses, and errors come from OpenAPI.
 |---|---|---|
 | `searchBooks` | `GET /v1/books/search?query=...&page=1&limit=10` | Page result; search limit max `40` |
 | `getBook` | `GET /v1/books/{id}` | Persisted Book snapshot |
-| `listUserBooks` | `GET /v1/user-books?page=1&limit=20` | Page result; limit max `100` |
+| `listUserBooks` | `GET /v1/user-books?page=1&limit=20` | Page result; limit max `100`; summaries omit notes, detail supplies them |
 | `createUserBook` | `POST /v1/user-books` with Google source, external ID, mutation ID | `201` created or `200` reused |
 | `getUserBook` | `GET /v1/user-books/{userBookId}` | UserBook with nested Book |
 | `updateUserBook` | `PATCH /v1/user-books/{userBookId}` with rating and/or notes plus mutation ID | Updated UserBook |
@@ -586,73 +609,6 @@ then refresh affected collections whose membership, capacity, available actions,
 or Club tracking may have changed. Avoid calculating authorization or capacity
 solely from stale local state.
 
-## Initial delivery sequence
-
-Each stage ends only when both platform implementations satisfy the same
-acceptance criteria, unless a tracked decision explicitly scopes a stage to one
-platform.
-
-### 1. Repository foundation
-
-- Create the repository structure and independent iOS/Android build roots.
-- Copy the current OpenAPI artifact into `contracts/` without editing generated
-  JSON by hand.
-- Add root and platform `AGENTS.md` files, platform build checks, secret scans,
-  and debug/staging base URL configuration.
-- Decide generated versus handwritten API models from a measured spike on both
-  platforms.
-
-Complete when a clean checkout builds and tests a placeholder app on each
-platform and the committed contract can be traced to an upstream API revision.
-
-### 2. Transport and account lifecycle
-
-- Implement the shared transport behaviors in this document.
-- Implement sign-up, sign-in, session restoration, sign-out, email verification,
-  password reset, and secure token storage.
-- Register and test both authentication link routes.
-- Cover token-header capture, empty responses, error decoding, `401` session
-  expiry, and redaction with automated tests.
-
-Complete when a user can create, verify, restore, recover, and end a real staging
-session without a token appearing in logs or ordinary app storage.
-
-### 3. Personal library and reading
-
-- Build Book search, UserBook list/detail/edit/delete, ReadingRecord list/detail,
-  absolute progress, lifecycle transitions, historical entries, rereading, and
-  reset.
-- Preserve the distinction between provider rating, private UserBook rating,
-  Book page count, and ReadingRecord page snapshot.
-- Add contract fixtures for the optional provider fields and every record state.
-
-Complete when the main personal-reading journeys work against staging and every
-mutation retry uses a stable per-intent ID.
-
-### 4. Clubs
-
-- Build Club list/detail/settings/lifecycle and ClubBook collection management.
-- Build Invitation issue/share/accept/revoke, roster management, ownership
-  transfer preview/commit, and leave behavior.
-- Build ClubReading start/import/list/detail/withdraw flows.
-- Render server-provided actions and policy capacities; keep private personal
-  reading fields out of Club projections.
-
-Complete when Owner, Admin, active Member, and blocked Member scenarios match the
-OpenAPI errors and backend domain rules on both platforms.
-
-### 5. Release boundary
-
-- Define production API origin and verified HTTPS auth-link origin.
-- Configure signing, bundle/application IDs, privacy manifests and disclosures,
-  accessibility checks, localization baseline, observability redaction, and
-  store delivery.
-- Run platform UI tests and staging end-to-end smoke tests without production
-  credentials.
-
-Complete when release builds contain no development transport exceptions or
-operational secrets and both stores can exercise the same supported MVP.
-
 ## Decisions still required
 
 Record these in `docs/decisions/` as they are made:
@@ -664,7 +620,7 @@ Record these in `docs/decisions/` as they are made:
 - analytics/crash provider and its token-redaction policy;
 - signing owners, release lanes, and store ownership.
 
-The implemented native baseline is recorded in `docs/decisions/2026-08-25-android-foundation.md`:
+The implemented native baseline is recorded in `docs/decisions/2026-08-26-android-foundation.md`:
 `com.bookclub.app`, Android API 26 minimum, Compose, a handwritten operation-ID-traceable
 transport boundary, Android Keystore-protected credentials, Firebase Cloud Messaging, and
 GitHub Actions. Inngest remains server-side and delivers through FCM; mobile clients never carry
@@ -673,29 +629,7 @@ an Inngest event key.
 Public Club discovery, numerical Club points, chat, a paid plan, and automatic cross-device
 offline sync are not implemented backend capabilities. Shared Reading rounds, common deadlines,
 and advisory next-book polls are implemented and versioned in the pinned OpenAPI snapshot.
-Push delivery is scaffolded in Android, but device registration is not active until the OpenAPI
-contract publishes registration operations. Treat the remaining items as future product work,
-not placeholders in the first clients.
-
-## First Codex task
-
-After creating and opening the application repository as its own Codex project, use
-this initial task:
-
-```text
-Bootstrap the native phase of the Bookclub application monorepo described in
-CONTEXT.md. Read the entire file first. Create independent Swift/SwiftUI and
-Kotlin/Jetpack Compose application roots under app-ios/ and app-android/, add
-the root and nested agent guidance, import the pinned OpenAPI contract, and
-establish the smallest build and test checks for each platform. Reserve
-app-web/ in the documented repository architecture, but do not scaffold it
-until web implementation begins. Do not implement product screens yet. Run a
-short OpenAPI client-generation spike for both native platforms, report the
-output quality and maintenance tradeoffs, then record the selected contract
-strategy as a decision. Keep credentials out of the repository and verify a
-clean checkout workflow before finishing.
-```
-
-The first task establishes a trustworthy workspace. Implement account and
-product features in later, acceptance-criteria-driven tasks so contract,
-platform, and UI decisions remain reviewable.
+Push delivery is scaffolded in Android. Push-installation and engagement operations are present in
+the contract, but device registration, notification preferences, token upload, and permission
+prompts remain disabled until their UX and prompt timing are deliberately implemented. Treat the
+remaining items as future product work, not placeholders in the first clients.

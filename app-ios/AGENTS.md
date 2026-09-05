@@ -4,8 +4,9 @@ This is a native Swift/SwiftUI app. Do not introduce a cross-platform UI runtime
 
 The current views, view models, services, and tests under `Bookclub/` and `BookclubTests/` are the
 product-behavior source of truth. The canonical cross-platform visual-token and component contract
-is `../design-system/design-tokens.json`; `BookclubTheme.swift` is its iOS runtime mirror. Before changing product behavior, read root `CONTEXT.md`,
-`docs/product/README.md`, and the affected rows in `docs/product/screen-matrix.md`. A deliberate
+is `../design-system/design-tokens.json`; `BookclubTheme.swift` is its iOS runtime mirror. Before changing product behavior, read the relevant
+sections of root `CONTEXT.md`, the affected files, `docs/product/README.md`, and the affected rows in
+`docs/product/screen-matrix.md`. A deliberate
 product change begins here, then updates the product fixtures, design mirror, and Android parity.
 
 OpenAPI remains the transport source of truth. Do not change iOS to match stale prose.
@@ -24,6 +25,11 @@ xcodebuild -project Bookclub.xcodeproj -scheme Bookclub \
   -configuration Staging -sdk iphonesimulator \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
 ```
+
+For a requested build, run, or verification task, you may boot a suitable
+installed iOS Simulator and use it for the requested checks. This authorizes
+local simulator use only; distribution, signing changes, and production
+release work remain subject to the boundaries below.
 
 The shared scheme and all three checked-in configurations currently use the staging API. If local
 API development is needed, change only `Config/Debug.xcconfig` while working and do not commit an

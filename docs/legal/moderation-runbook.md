@@ -23,7 +23,7 @@ implemented and verified.
 
 ## People, access, and targets
 
-- **Operational owner:** `PENDING — named person or team`.
+- **Operational owner:** `Luiz Gustavo Humphries de Araujo Frota`.
 - **Backup owner:** `PENDING — named person or team`.
 - **Urgent safety escalation:** `PENDING — monitored channel and escalation
   recipient`.
@@ -36,6 +36,9 @@ implemented and verified.
 Grant queue access only to the named moderators. Record grants and removals in
 the operator's access log. Never place passwords, bearer tokens, invitation
 tokens, authentication links, or raw user credentials in a report or ticket.
+
+Public contact confirmed by the operator on September 5: `bookclub.global.contact@gmail.com`.
+No test message has been sent by this agent; delivery and response coverage remain unverified.
 
 ## Intake and triage
 

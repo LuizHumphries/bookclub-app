@@ -6,10 +6,9 @@
 > assessoria jurídica brasileira e publicar somente em uma URL HTTPS controlada.
 
 **Vigência:** PENDENTE — data da publicação  
-**Operador responsável:** PENDENTE — nome completo ou razão social  
-**Contato para suporte, denúncias e recursos:** PENDENTE — e-mail público e
-monitorado  
-**URL canônica:** PENDENTE — domínio e caminho HTTPS
+**Operador responsável:** Luiz Gustavo Humphries de Araujo Frota  
+**Contato para suporte, denúncias e recursos:** bookclub.global.contact@gmail.com  
+**URL canônica:** https://bookclub-api-staging.vercel.app/terms
 
 ## 1. Finalidade e aceitação
 
@@ -20,7 +19,7 @@ versão e do momento da aceitação ainda é **PENDENTE — implementar no servi
 confirmar no aplicativo**.
 
 A aceitação destes termos é separada da Política de Privacidade. A Política de
-Privacidade está em **PENDENTE — URL pública**. O público etário e o tratamento
+Privacidade está em **https://bookclub-api-staging.vercel.app/privacy**. O público etário e o tratamento
 de contas de menores são **PENDENTE — decisão do operador e avaliação jurídica**;
 não inferir uma idade mínima apenas a partir desta minuta.
 

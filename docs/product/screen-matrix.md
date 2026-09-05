@@ -11,7 +11,7 @@ launch/session restore
 ├── signed out
 │   ├── account landing
 │   │   ├── sign in ── password-reset request
-│   │   └── create account ── email-verification instructions
+│   │   └── create account ── password-setup email instructions
 │   └── inbound auth link ── verify-email or choose-new-password
 └── signed in shell
     ├── Home
@@ -50,9 +50,9 @@ Every data-backed surface distinguishes these states when its iOS view does:
 | `auth.launch` | `BookclubLaunchView`, app launch while session restoration is unresolved | Reading-room hero artwork, launch title/subtitle, and progress; no false landing flash | `getSession` when a token exists | Success enters shell; absent/expired token shows landing. Android splash/session gate must make the same decision before rendering auth content. |
 | `auth.landing` | `AccountLandingView`, signed out with no auth link | Reading-room artwork, title, subtitle, Create account and Log in; public Privacy Policy and Terms/Community Standards actions | Local navigation; open configured HTTPS legal documents | Missing or unopenable legal links show localized feedback. Push create or sign-in. English/Portuguese comes from resolved app language; no pre-auth language control. |
 | `auth.sign-in` | `SignInView` | Empty, editing, field validation, submitting, known auth error, transport error | `signIn`; Forgot password; Create account; Back | Captures `Set-Auth-Token`, loads user, then shell. Each edited field clears only its own error. |
-| `auth.create-account` | `CreateAccountView` | Name/email/password/confirmation; mismatch and API errors; submitting | `signUp` with name/email/password | Success stores session and shows verification instructions. Privacy Policy and Terms/Community Standards actions are visible with neutral review copy; no persisted acceptance is claimed. Missing/unopenable destinations show feedback. Password visibility is independently accessible. |
+| `auth.create-account` | `CreateAccountView` | Name/email/password/confirmation; mismatch and API errors; submitting | `signUp` with name/email/password | Empty 202 keeps the reader signed out, clears passwords, and shows password-setup email instructions. Privacy Policy and Terms/Community Standards actions are visible with neutral review copy; no persisted acceptance is claimed. Missing/unopenable destinations show feedback. Password visibility is independently accessible. |
 | `auth.reset-request` | `PasswordResetView` from sign in | Email validation, submitting, non-enumerating success, recoverable failure | `requestPasswordReset` | Success never reveals whether an account exists. Back returns to sign in. |
-| `auth.email-instructions` | `EmailVerificationView` after sign-up | Destination email, instructions, resend/result state where invoked | `requestEmailVerification`; return to sign in | The address is information, not an editable field. |
+| `auth.email-instructions` | `EmailVerificationView` after sign-up | Destination email and password-setup instructions | Return to sign in; password setup uses the incoming reset link | The address is information, not an editable field. No bearer-only verification resend is attempted. |
 | `auth.verify-link` | `AuthLinkView`, verify-email deep link | Confirming, confirmed, expired/invalid, connectivity failure | `confirmEmailVerification` with token only | Success refreshes authenticated user when a session exists; otherwise offers return to app/login. Replacement link owns a fresh lifetime and stale callbacks are ignored. |
 | `auth.reset-link` | `AuthLinkView`, password-reset deep link | New password/confirmation, validation, submitting, success, invalid/expired, connectivity failure | `resetPassword` | Successful reset offers login with the new password. A replacement token invalidates the previous screen task/result. |
 
@@ -151,3 +151,5 @@ remain unconfigured pending operator facts; the app shows unavailable feedback w
 a draft or invented URL. Backend acceptance/reporting/user-protection work and publication remain
 release blockers. Android parity for these additions is explicitly deferred by the user's iOS-only
 scope. The common copy catalog records current iOS copy; it does not imply Android implementation.
+
+Personal-book notes load from `getUserBook` when absent from the library summary. Until detail succeeds, show loading or retry and disable note editing. A summary refresh preserves hydrated notes only while its `updatedAt` remains unchanged. Club invitations, books, polls, and rounds follow every response page before publishing their full lists.

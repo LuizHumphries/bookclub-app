@@ -70,10 +70,11 @@ data class ApiErrorCode(
             "PASSWORD_TOO_SHORT",
             "READING_RECORD_CONNECTED",
             "TOKEN_EXPIRED",
+            "TOO_MANY_REQUESTS",
             "UNAUTHORIZED",
             "UNPROCESSABLE_ENTITY",
             "USER_BOOK_CONNECTED",
-            "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL",
+            "USER_BOOK_LIMIT_REACHED",
             "SHARED_READING_DEADLINE",
             "SHARED_READING_DEADLINE_PASSED",
             "SHARED_READING_POLL_ALREADY_OPEN",
@@ -102,6 +103,7 @@ sealed interface ApiFailure {
         val status: Int,
         val code: ApiErrorCode?,
         val serverMessage: String?,
+        val retryAfterSeconds: Long? = null,
     ) : ApiFailure
 
     data class UnexpectedBody(val operationId: String, val status: Int) : ApiFailure
@@ -208,6 +210,7 @@ class ApiClient(
                     status = response.code,
                     code = envelope?.code?.let(::ApiErrorCode),
                     serverMessage = envelope?.message,
+                    retryAfterSeconds = response.header("Retry-After")?.toLongOrNull(),
                 )
             )
         }

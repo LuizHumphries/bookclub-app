@@ -48,7 +48,7 @@ data class UserBook(
     val id: String,
     val origin: String = "personal",
     val rating: Double? = null,
-    val notes: List<String> = emptyList(),
+    val notes: List<String>? = null,
     val createdAt: String = "",
     val updatedAt: String = "",
     val book: CatalogBook,
@@ -244,6 +244,9 @@ data class ClubBookPolicy(
 data class ClubBooksResponse(
     val clubBooks: List<ClubBook> = emptyList(),
     val policy: ClubBookPolicy? = null,
+    val page: Int = 1,
+    val limit: Int = 0,
+    val hasNextPage: Boolean = false,
 )
 
 @Serializable
@@ -294,6 +297,14 @@ data class ClubInvitation(
 }
 
 @Serializable
+data class ClubInvitationsResponse(
+    val page: Int = 1,
+    val limit: Int = 0,
+    val hasNextPage: Boolean = false,
+    val invitations: List<ClubInvitation> = emptyList(),
+)
+
+@Serializable
 data class IssuedClubInvitation(
     val invitation: ClubInvitation,
     val token: String,
@@ -326,7 +337,9 @@ data class LibraryEntry(
     val userBook: UserBook,
     val currentRecord: ReadingRecord?,
     val history: List<ReadingRecord>,
+    val notesLoadFailed: Boolean = false,
 ) {
+    val notesLoaded: Boolean get() = userBook.notes != null
     val id: String get() = userBook.id
     val book: CatalogBook get() = userBook.book
     val status: ReadingStatus? get() = currentRecord?.readingStatus
@@ -383,7 +396,12 @@ data class SharedReadingRound(
 )
 
 @Serializable
-data class SharedReadingRoundsResponse(val rounds: List<SharedReadingRound> = emptyList())
+data class SharedReadingRoundsResponse(
+    val rounds: List<SharedReadingRound> = emptyList(),
+    val page: Int = 1,
+    val limit: Int = 0,
+    val hasNextPage: Boolean = false,
+)
 
 @Serializable
 data class SharedReadingPollOption(
@@ -405,4 +423,9 @@ data class SharedReadingPoll(
 )
 
 @Serializable
-data class SharedReadingPollsResponse(val polls: List<SharedReadingPoll> = emptyList())
+data class SharedReadingPollsResponse(
+    val polls: List<SharedReadingPoll> = emptyList(),
+    val page: Int = 1,
+    val limit: Int = 0,
+    val hasNextPage: Boolean = false,
+)

@@ -2832,14 +2832,14 @@ private fun ViewerVaultCard(
                 )
             }
         }
-        if (entry.userBook.rating == null && entry.userBook.notes.isEmpty()) {
+        if (entry.userBook.rating == null && entry.userBook.notes.orEmpty().isEmpty()) {
             Text(
                 copy.text("clubVaultYouEmpty", language),
                 style = BookclubThemeValues.type.bodyMedium,
                 color = BookclubThemeValues.colors.onSurfaceVariant,
             )
         } else {
-            entry.userBook.notes.forEach { VaultNote(it, null) }
+            entry.userBook.notes.orEmpty().forEach { VaultNote(it, null) }
         }
         BookclubButton(
             copy.text("clubVaultYourNotes", language),

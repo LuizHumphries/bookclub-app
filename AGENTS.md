@@ -1,8 +1,9 @@
 # Bookclub Apps
 
 Before changing product behavior, API integration, authentication,
-persistence, or navigation, read `CONTEXT.md` and the relevant platform's
-`AGENTS.md`.
+persistence, or navigation, read the relevant sections of `CONTEXT.md`, the
+affected source files, and the relevant platform's `AGENTS.md`. The context
+section map is in `CONTEXT.md` under “Task-scoped reading”.
 
 The versioned OpenAPI file in `contracts/` is the transport source of truth.
 The current iOS implementation in `app-ios/Bookclub/` is the product source of

@@ -5,9 +5,10 @@ This is a native Kotlin/Jetpack Compose application. The current iOS implementat
 visual-token and component contract is `../design-system/design-tokens.json`, and Android
 reproduces the observable behavior with Compose-native presentation.
 
-Before behavior/UI/navigation/auth/persistence work, read root `CONTEXT.md`,
-`../docs/product/README.md`, the affected `screen-matrix.md` rows and behavior scenarios, and
-`../design-system/platforms/android.md`. OpenAPI is authoritative for HTTP transport only.
+Before behavior/UI/navigation/auth/persistence work, read the relevant sections of root `CONTEXT.md`,
+the affected source files, `../docs/product/README.md`, the affected `screen-matrix.md` rows and
+behavior scenarios, and `../design-system/platforms/android.md`. OpenAPI is authoritative for HTTP
+transport only.
 
 ## Build and test
 
@@ -64,5 +65,7 @@ invitation, or FCM tokens in DataStore/SharedPreferences plaintext. Do not commi
 `google-services.json`, signing keys, Firebase service accounts, or Inngest keys.
 
 Firebase Messaging is the mobile push SDK. Inngest is server-only: it handles backend events and
-calls FCM with server credentials. Device registration remains disabled until matching operations
-exist in the versioned OpenAPI contract; never invent an endpoint.
+calls FCM with server credentials. Push-installation and engagement operations exist in the
+versioned OpenAPI contract, but notification preferences, token upload, and permission-prompt
+timing remain disabled until that UX is deliberately implemented. Never invent an endpoint or
+activate push as part of transport work.

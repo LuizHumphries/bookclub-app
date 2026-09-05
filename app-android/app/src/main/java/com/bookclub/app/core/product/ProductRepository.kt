@@ -283,10 +283,21 @@ class ProductRepository(private val client: ApiClient) {
         jsonBody = mutationBody(mutationId),
     )
 
-    suspend fun listClubBooks(id: String): ClubBooksResponse = client.executeDecoded(
-        OperationId.LIST_CLUB_BOOKS,
-        pathParameters = mapOf("clubId" to id),
-    )
+    suspend fun listClubBooks(id: String): ClubBooksResponse {
+        val books = mutableListOf<ClubBook>()
+        var page = 1
+        var response: ClubBooksResponse
+        do {
+            response = client.executeDecoded(
+                OperationId.LIST_CLUB_BOOKS,
+                pathParameters = mapOf("clubId" to id),
+                queryParameters = listOf("page" to page.toString(), "limit" to "100"),
+            )
+            books += response.clubBooks
+            page += 1
+        } while (response.hasNextPage && page <= 1000)
+        return response.copy(clubBooks = books, page = 1, hasNextPage = false)
+    }
 
     suspend fun createClubBook(
         clubId: String,
@@ -375,17 +386,37 @@ class ProductRepository(private val client: ApiClient) {
         jsonBody = mutationBody(mutationId),
     )
 
-    suspend fun listSharedReadingRounds(clubId: String): List<SharedReadingRound> =
-        client.executeDecoded<SharedReadingRoundsResponse>(
-            OperationId.LIST_SHARED_READING_ROUNDS,
-            pathParameters = mapOf("clubId" to clubId),
-        ).rounds
+    suspend fun listSharedReadingRounds(clubId: String): List<SharedReadingRound> {
+        val rounds = mutableListOf<SharedReadingRound>()
+        var page = 1
+        var response: SharedReadingRoundsResponse
+        do {
+            response = client.executeDecoded(
+                OperationId.LIST_SHARED_READING_ROUNDS,
+                pathParameters = mapOf("clubId" to clubId),
+                queryParameters = listOf("page" to page.toString(), "limit" to "100"),
+            )
+            rounds += response.rounds
+            page += 1
+        } while (response.hasNextPage && page <= 1000)
+        return rounds
+    }
 
-    suspend fun listSharedReadingPolls(clubId: String): List<SharedReadingPoll> =
-        client.executeDecoded<SharedReadingPollsResponse>(
-            OperationId.LIST_SHARED_READING_POLLS,
-            pathParameters = mapOf("clubId" to clubId),
-        ).polls
+    suspend fun listSharedReadingPolls(clubId: String): List<SharedReadingPoll> {
+        val polls = mutableListOf<SharedReadingPoll>()
+        var page = 1
+        var response: SharedReadingPollsResponse
+        do {
+            response = client.executeDecoded(
+                OperationId.LIST_SHARED_READING_POLLS,
+                pathParameters = mapOf("clubId" to clubId),
+                queryParameters = listOf("page" to page.toString(), "limit" to "100"),
+            )
+            polls += response.polls
+            page += 1
+        } while (response.hasNextPage && page <= 1000)
+        return polls
+    }
 
     suspend fun getSharedReadingPoll(clubId: String, pollId: String): SharedReadingPoll =
         client.executeDecoded(
@@ -528,10 +559,21 @@ class ProductRepository(private val client: ApiClient) {
             jsonBody = mutationBody(mutationId),
         )
 
-    suspend fun listInvitations(clubId: String): List<ClubInvitation> = client.executeDecoded(
-        OperationId.LIST_CLUB_INVITATIONS,
-        pathParameters = mapOf("clubId" to clubId),
-    )
+    suspend fun listInvitations(clubId: String): List<ClubInvitation> {
+        val invitations = mutableListOf<ClubInvitation>()
+        var page = 1
+        var response: ClubInvitationsResponse
+        do {
+            response = client.executeDecoded(
+                OperationId.LIST_CLUB_INVITATIONS,
+                pathParameters = mapOf("clubId" to clubId),
+                queryParameters = listOf("page" to page.toString(), "limit" to "100"),
+            )
+            invitations += response.invitations
+            page += 1
+        } while (response.hasNextPage && page <= 1000)
+        return invitations
+    }
 
     suspend fun revokeInvitation(
         clubId: String,

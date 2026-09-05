@@ -44,6 +44,7 @@ import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.app.SessionState
 import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.ClubBookMutation
 import com.bookclub.app.core.product.BookNoteDeletion
@@ -173,19 +174,21 @@ fun BookclubApp(
     state: BookclubUiState,
     copy: ProductCopy,
     actions: BookclubActions,
+    legalAccess: LegalAccessConfiguration = LegalAccessConfiguration.fromBuildConfig,
 ) {
     val isExternalAuthRoute = state.authRoute is AppRoute.VerifyEmail ||
         state.authRoute is AppRoute.ResetPassword
     when {
-        isExternalAuthRoute -> SignedOutFlow(state, copy, actions)
+        isExternalAuthRoute -> SignedOutFlow(state, copy, actions, legalAccess)
         state.session is SessionState.Restoring -> LaunchScreen(state, copy)
         state.session is SessionState.Authenticated -> SignedInApp(
             state = state,
             user = state.session.user,
             copy = copy,
             actions = actions,
+            legalAccess = legalAccess,
         )
-        else -> SignedOutFlow(state, copy, actions)
+        else -> SignedOutFlow(state, copy, actions, legalAccess)
     }
 }
 
@@ -232,16 +235,17 @@ private fun SignedOutFlow(
     state: BookclubUiState,
     copy: ProductCopy,
     actions: BookclubActions,
+    legalAccess: LegalAccessConfiguration,
 ) {
     when (state.authRoute) {
-        AppRoute.AccountLanding -> LandingScreen(state, copy, actions)
+        AppRoute.AccountLanding -> LandingScreen(state, copy, actions, legalAccess)
         AppRoute.SignIn -> SignInScreen(state, copy, actions)
-        AppRoute.CreateAccount -> CreateAccountScreen(state, copy, actions)
+        AppRoute.CreateAccount -> CreateAccountScreen(state, copy, actions, legalAccess)
         AppRoute.PasswordResetRequest -> PasswordResetRequestScreen(state, copy, actions)
         AppRoute.EmailVerificationInstructions -> VerificationInstructionsScreen(state, copy, actions)
         is AppRoute.VerifyEmail -> VerificationResultScreen(state, copy, actions)
         is AppRoute.ResetPassword -> ResetPasswordScreen(state, copy, actions)
-        else -> LandingScreen(state, copy, actions)
+        else -> LandingScreen(state, copy, actions, legalAccess)
     }
 }
 
@@ -250,6 +254,7 @@ private fun LandingScreen(
     state: BookclubUiState,
     copy: ProductCopy,
     actions: BookclubActions,
+    legalAccess: LegalAccessConfiguration,
 ) {
     val colors = BookclubThemeValues.colors
     Box(
@@ -293,6 +298,7 @@ private fun LandingScreen(
                     variant = BookclubButtonVariant.Text,
                 )
             }
+            LegalAccessLinks(legalAccess, copy, state.language)
         }
     }
 }
@@ -411,6 +417,7 @@ private fun CreateAccountScreen(
     state: BookclubUiState,
     copy: ProductCopy,
     actions: BookclubActions,
+    legalAccess: LegalAccessConfiguration,
 ) {
     val focus = LocalFocusManager.current
     AuthPageWithBack(onBack = { actions.navigate(AppRoute.AccountLanding) }, backLabel = copy.text("backAction", state.language)) {
@@ -485,10 +492,11 @@ private fun CreateAccountScreen(
             enabled = !state.form.isSubmitting,
             isLoading = state.form.isSubmitting,
         )
-        Text(
-            copy.text("createTerms", state.language),
-            style = BookclubThemeValues.type.labelSmall,
-            color = BookclubThemeValues.colors.onSurfaceVariant,
+        LegalAccessLinks(
+            configuration = legalAccess,
+            copy = copy,
+            language = state.language,
+            introductoryText = copy.text("createTerms", state.language),
         )
         BookclubFooterLink(
             prompt = copy.text("alreadyHaveAccount", state.language),
@@ -547,8 +555,8 @@ private fun VerificationInstructionsScreen(
 ) {
     AuthPageWithBack(onBack = { actions.navigate(AppRoute.SignIn) }, backLabel = copy.text("backAction", state.language)) {
         BookclubAuthHeader(
-            copy.text("verificationTitle", state.language),
-            copy.text("verificationSubtitle", state.language),
+            copy.text("signupPasswordSetupTitle", state.language),
+            copy.text("signupPasswordSetupMessage", state.language),
         )
         if (state.form.email.isNotBlank()) {
             Surface(
@@ -566,11 +574,6 @@ private fun VerificationInstructionsScreen(
                 )
             }
         }
-        Text(
-            copy.text("verificationNote", state.language),
-            style = BookclubThemeValues.type.labelSmall,
-            color = BookclubThemeValues.colors.onSurfaceVariant,
-        )
         BookclubButton(
             copy.text("returnToSignIn", state.language),
             onClick = { actions.navigate(AppRoute.SignIn) },

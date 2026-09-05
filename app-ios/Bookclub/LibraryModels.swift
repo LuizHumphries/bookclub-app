@@ -71,7 +71,8 @@ struct LibraryBook: Identifiable, Hashable, Sendable {
     var author: String { book.authorLine }
     var coverURL: URL? { book.coverURL }
     var rating: Double? { userBook.rating }
-    var notes: [String] { userBook.notes }
+    var notes: [String] { userBook.notes ?? [] }
+    var notesLoaded: Bool { userBook.notes != nil }
 
     /// The record's snapshot wins: a catalogue correction must not move the finish line
     /// out from under a reader who has been counting towards it.
@@ -491,7 +492,16 @@ final class LibraryStore {
         guard !wasCancelled, generation == reloadGeneration else { return false }
 
         if let loadedUserBooks, let loadedRecords {
-            books = Self.join(userBooks: loadedUserBooks, records: loadedRecords)
+            let summaries = loadedUserBooks.map { summary in
+                var merged = summary
+                if merged.notes == nil,
+                   let current = book(id: summary.id)?.userBook,
+                   current.updatedAt == summary.updatedAt {
+                    merged.notes = current.notes
+                }
+                return merged
+            }
+            books = Self.join(userBooks: summaries, records: loadedRecords)
         }
         if let loadedClubFetch {
             applyClubSnapshot(
@@ -881,8 +891,19 @@ final class LibraryStore {
 
     @discardableResult
     func setNotes(_ notes: [String], for id: String) async throws -> LibraryBook? {
+        guard book(id: id)?.notesLoaded == true else { throw BookNoteDeletionError.unavailable }
         guard let service else { return nil }
         return apply(userBook: try await service.updateNotes(userBookId: id, notes: notes))
+    }
+
+    func loadBookDetails(id: String) async throws {
+        guard let snapshot = book(id: id)?.userBook, snapshot.notes == nil,
+              let service else { return }
+        let detail = try await service.userBook(id: id)
+        guard detail.notes != nil else { throw BookNoteDeletionError.unavailable }
+        // A concurrent edit or refreshed summary owns the newer projection.
+        guard book(id: id)?.userBook == snapshot else { return }
+        apply(userBook: detail)
     }
 
     func deleteNote(_ deletion: BookNoteDeletion, for id: String) async throws {

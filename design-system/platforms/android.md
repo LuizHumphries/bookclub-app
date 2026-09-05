@@ -178,3 +178,11 @@ change; CI never updates references.
 From the repository root, `scripts/parity/check-product-parity.sh` regenerates iOS copy and checks
 OpenAPI operations/error codes, iOS evidence, semantic palette values, push routes, and baseline
 inventory against Android.
+
+## Public legal access
+
+Landing, signup, and Account expose the same Privacy Policy and Terms actions as iOS.
+Account also opens a support mail draft. Missing or invalid build-time destinations
+show localized feedback. Android uses ACTION_VIEW with safe HTTPS/mail destinations,
+48dp touch targets, and stacked legal actions at large font scales. Signup success
+shows the mailbox password-setup instructions without installing a session.

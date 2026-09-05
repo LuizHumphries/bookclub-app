@@ -13,12 +13,12 @@ O Bookclub é um aplicativo para organizar livros, acompanhar leituras e partici
 de clubes privados de leitura. Seu lançamento inicial é destinado ao Brasil.
 
 O responsável pelas decisões sobre o tratamento dos seus dados pessoais
-(controlador) é **PENDENTE — nome completo ou razão social do operador**, estabelecido
+(controlador) é **Luiz Gustavo Humphries de Araujo Frota**, estabelecido
 no Brasil. **PENDENTE — identificação empresarial, quando aplicável, e endereço de
 contato adequado à operação.**
 
 Para falar sobre privacidade, exercer seus direitos ou solicitar a exclusão da sua
-conta, escreva para **PENDENTE — e-mail público e monitorado**. Não envie sua senha,
+conta, escreva para **bookclub.global.contact@gmail.com**. Não envie sua senha,
 códigos de acesso, links de recuperação ou dados de cartão.
 
 Esta política explica o tratamento de dados nos aplicativos Bookclub para iOS e
@@ -216,7 +216,7 @@ No aplicativo, acesse **Conta → Excluir conta**, informe sua senha atual e con
 Se você for proprietário de um clube, o fluxo automático pedirá que transfira a
 propriedade ou exclua o clube antes de continuar.
 
-Sem acesso ao aplicativo, use **PENDENTE — URL pública da página de exclusão** ou
+Sem acesso ao aplicativo, use **https://bookclub-api-staging.vercel.app/delete-account** ou
 escreva para o canal da seção 1. Se a propriedade de um clube impedir a exclusão
 automática, entre em contato para tratarmos o pedido e os dados do clube; essa
 restrição técnica não retira seus direitos previstos na LGPD.

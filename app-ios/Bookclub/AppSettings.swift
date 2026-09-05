@@ -404,6 +404,14 @@ struct BookclubCopy {
 
     // MARK: Email verification
 
+    var signupPasswordSetupTitle: String { localized("Check your email", "Confira seu e-mail") }
+    var signupPasswordSetupMessage: String {
+        localized(
+            "Open the link we sent to set your password, then sign in.",
+            "Abra o link que enviamos para definir sua senha e depois entre."
+        )
+    }
+
     var verificationTitle: String { localized("Check your email", "Confira seu e-mail") }
     var verificationSubtitle: String {
         localized("We sent a confirmation link to:", "Enviamos um link de confirmação para:")
@@ -2189,6 +2197,7 @@ struct BookclubCopy {
     var bookRatingTitle: String { localized("Your rating", "Sua nota") }
     var bookRatingEmpty: String { localized("Not rated", "Sem nota") }
     var bookNotesTitle: String { localized("Your notes", "Suas anotações") }
+    var bookNotesLoading: String { localized("Loading your notes…", "Carregando suas anotações…") }
     var bookNotesEmpty: String {
         localized(
             "What do you have to say about this book?",
