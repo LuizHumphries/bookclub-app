@@ -308,6 +308,20 @@ struct BookclubCopy {
     }
     var createAccountAction: String { localized("Create account", "Criar conta") }
     var signInAction: String { localized("Log in", "Entrar") }
+    var privacyPolicy: String { localized("Privacy policy", "Política de privacidade") }
+    var termsAndCommunityStandards: String {
+        localized("Terms and Community Standards", "Termos e padrões da comunidade")
+    }
+    var support: String { localized("Contact support", "Falar com o suporte") }
+    var legalLinkUnavailable: String {
+        localized("This link is not available yet.", "Este link ainda não está disponível.")
+    }
+    var legalLinkOpenFailed: String {
+        localized("We couldn't open that link. Try again later.", "Não foi possível abrir o link. Tente novamente.")
+    }
+    var supportUnavailable: String {
+        localized("Support contact is not available yet.", "O contato do suporte ainda não está disponível.")
+    }
 
     // MARK: Sign in
 
@@ -336,8 +350,8 @@ struct BookclubCopy {
     }
     var createTerms: String {
         localized(
-            "By creating an account you accept our terms of use.",
-            "Ao criar a conta você aceita nossos termos de uso."
+            "Review our Terms and Community Standards before creating an account.",
+            "Consulte nossos Termos e padrões da comunidade antes de criar sua conta."
         )
     }
     var alreadyHaveAccount: String { localized("Already have an account?", "Já tem conta?") }
@@ -2355,6 +2369,7 @@ struct BookclubCopy {
     var accountSectionProfile: String { localized("Profile", "Perfil") }
     var accountSectionSecurity: String { localized("Security", "Segurança") }
     var accountSectionPreferences: String { localized("Preferences", "Preferências") }
+    var accountSectionLegal: String { localized("Legal and support", "Legal e suporte") }
     var accountSectionDanger: String { localized("Account", "Conta") }
 
     var accountNameRow: String { localized("Name", "Nome") }

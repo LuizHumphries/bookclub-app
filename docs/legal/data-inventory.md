@@ -1,0 +1,92 @@
+# Privacy inventory and evidence
+
+Inspected 2026-09-04. This is a source-code inventory, not a production audit or a
+store-form submission. It covers the iOS authority, Android mirror and the local
+backend checkout. No credentials, environment files or personal production records
+were read for this inventory.
+
+## Revisions and limits
+
+- App checkout: `07c8c3621f0dca87c5ceba7453d934104eab0b60`.
+- Versioned app OpenAPI snapshot: backend
+  `d772f81d0a118755076348534a2310f56452b6cc`, as recorded in `CONTEXT.md`.
+- Local backend checkout inspected read-only:
+  `506306bb0b0d1100d144ea57c54002484a0d21ff` in sibling `bookclub-api`.
+- The backend checkout is newer than the app's pinned snapshot. Its source
+  confirms implementation intent, not which revision/configuration is running
+  in a particular deployment. Reconcile the final release before publishing.
+- Release app configurations currently use the staging origin. Production
+  provider configuration, contracts, regions, backup lifecycle and log retention
+  remain unverified.
+
+Backend paths below are relative to `LuizHumphries/bookclub-api` at the inspected
+commit. App paths are relative to this repository.
+
+## Data flows
+
+| Area | Observed evidence | Policy consequence |
+| --- | --- | --- |
+| Identity/credentials | Backend `infra/db/schemas/auth-schema.ts`: name, email, profile image, verification status, timestamps, password hash, sessions with IP/user-agent, recovery/verification records. `src/plugins/auth/better-auth.ts` owns credential flows. | Disclose account and security data. A hash is not a reason to omit credential processing. No social sign-in should be claimed merely because generic provider columns exist. |
+| Personal library | OpenAPI and `app-ios/Bookclub/LibraryModels.swift`, `UserBookView.swift`; backend `infra/db/schemas/user-book-schema.ts`. | Books, notes, ratings, progress, reading cycles/dates and derived statistics can identify a reader and reveal sensitive interests. |
+| Club visibility | Backend `src/modules/v1/clubs/club-books.schemas.ts` and `club-books.repository.ts` expose other participating members' ID/name/image, rating, notes and tracked pages. The OpenAPI versions `listClubBookShared`. | Do not promise that all personal notes/ratings are private. The policy needs an explicit disclosure of sharing in a connected ClubBook context. Club privacy is not per-reader secrecy. |
+| Polls | Backend `shared-reading-polls.presenter.ts` returns aggregates and the viewer's vote without voter membership identities; vote persistence links membership and choice. | Differentiate server-held votes from what other members see. |
+| Profile photos | `app-ios/Bookclub/AccountTabView.swift` and `AppSettings.swift`; Android `core/settings/ProfileImageStore.kt`. A selected image becomes a JPEG data reference sent by `updateAccount`; a thumbnail is cached locally. | Do not describe the photo as device-only or assert access to all photos. |
+| Local storage | `AuthTokenStore.swift`, `AppSettings.swift`; Android `core/security/AndroidKeystoreCredentialStore.kt`, `core/settings/`. | Protected credentials, ordinary local preferences and cached profile art are distinct. Avoid claiming all local state is server-side collection. |
+| Book search | Backend `src/modules/v1/books/books.adapter.ts` forwards the query to `https://www.googleapis.com/books/v1/volumes`. | Name Google Books and search terms. The adapter does not add the Bookclub user's name/email to that search request. |
+| Remote imagery | iOS remote image URLs and Android `core/product/ProductModels.kt` / image loading. | Direct remote image requests expose connection metadata to the image host even if the book-search request passes through the API. |
+| Transactional email | Backend `src/plugins/email/auth-email.ts` calls Resend with destination, content and one-time link. | Identify Resend; avoid claiming passwords/recovery links never reach any third party. No marketing-email flow was established. |
+| Hosting/database | Backend uses Vercel functions and PostgreSQL via `infra/db/database.ts`. Database origin is runtime configuration. | Vercel is evidenced; a specific managed database vendor and storage country are not. Do not infer Neon/Supabase or Brazil-only storage. |
+| Durable jobs | Backend `src/plugins/inngest/inngest.ts` and `inngest.functions.ts` dispatch events and run scheduled work. Step results may be retained by the job service. | Disclose Inngest independently of push activation. Verify which identifiers/content/step results reach the hosted service and its actual retention. |
+| Android push | `app-android/app/build.gradle.kts` includes Firebase Messaging and conditionally applies local Google Services configuration. `core/push/PushTokenSynchronizer.kt` defers Bookclub token upload. `POST_NOTIFICATIONS` is declared. | No UI prompt or server registration does not prove no SDK initialization/network collection. Inspect the final configured build, not an unconfigured local build. |
+| Logging | Backend `src/build-app.ts` serializes route templates and sanitized errors. Auth logger maps fixed events. Auth sessions separately have IP and user-agent fields. | No blanket “we store no IPs/logs.” Provider edge logs and retention are not determined by application log redaction. |
+| Billing/analytics | No StoreKit/Play Billing/RevenueCat purchase integration found in the inspected native dependencies, nor advertising/analytics SDKs in those dependency declarations. | Payments remain future plans. Native dependency inspection alone cannot certify absence of all server/host analytics. Re-audit before each release. |
+
+## Deletion and retention
+
+The iOS `AccountTabView.swift` and `AccountTabViewModel.swift` expose deletion with
+the current password. The API defines `deleteAccount`; backend
+`src/modules/v1/auth/account-deletion.repository.ts` checks Club ownership before
+Better Auth deletion. `infra/migrations/0006_account_lifecycle_deletion.sql`
+removes non-owner memberships on user deletion; schema foreign keys cascade
+associated account/library/reading/membership records. Votes cascade with their
+membership. These are code observations, not a freshly executed deletion test.
+
+Important limits:
+
+- A Club owner must transfer ownership or delete the Club before the automatic
+  deletion flow succeeds. Provide support for unresolved requests; do not describe
+  the restriction as removal of LGPD rights.
+- Clubs and collective metadata can survive a transfer. Do not promise erasure of
+  the entire Club and other members' data when one account is deleted.
+- Verification records lack a direct user foreign key in the inspected auth
+  schema. Confirm provider cleanup rather than claiming every token record is
+  immediately removed by the account cascade.
+- The idempotency replay window is three days, but
+  `src/shared/helpers/db/idempotency.repository.ts` shows command-related cleanup;
+  this is not proof of a global maximum storage lifetime for every expired row.
+- `pruneStalePushInstallations` removes installations after 30 days without
+  registration or when their session is no longer valid. The scheduled function's
+  comment mentions sessions, but the actual query deletes installation rows;
+  do not misstate this as a general session-deletion policy. Job deployment and
+  successful execution also require verification.
+- Auth-token expiration is not the same as deletion. Backup expiry, provider
+  logs, email contents/events, durable-job history, support records, restore
+  procedures and lawful retention exceptions are not established here.
+- Do not add a generic “30-day deletion” promise to the public policy based on
+  the push-installation cleanup constant.
+
+## Before completing store data forms
+
+Review name, email, user identifiers, photos/user content, reading and club
+activity, searches, technical/security data and any configured device/SDK
+identifiers under each store's definitions. Determine linkage, purposes, optional
+versus required data and sharing exemptions separately; the two forms do not use
+identical taxonomies. Do not mark “no data collected.”
+
+Apple's `Resources/PrivacyInfo.xcprivacy` currently records UserDefaults reason
+`CA92.1` and tracking false. It does not substitute for App Privacy disclosures or
+prove the absence of collection by the service. Reconcile all disclosures with
+the exact build and backend before submitting.
+
+No native views, navigation, privacy manifests, store declarations or backend
+behavior were changed as part of preparing this inventory and these drafts.

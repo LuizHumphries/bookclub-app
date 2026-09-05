@@ -6,6 +6,12 @@
 	<string>$(API_BASE_URL)</string>
 	<key>APP_LINK_BASE_URL</key>
 	<string>$(APP_LINK_BASE_URL)</string>
+	<key>BOOKCLUB_PRIVACY_POLICY_URL</key>
+	<string>$(BOOKCLUB_PRIVACY_POLICY_URL)</string>
+	<key>BOOKCLUB_TERMS_URL</key>
+	<string>$(BOOKCLUB_TERMS_URL)</string>
+	<key>BOOKCLUB_SUPPORT_EMAIL</key>
+	<string>$(BOOKCLUB_SUPPORT_EMAIL)</string>
 	<key>CFBundleDisplayName</key>
 	<string>Bookclub</string>
 	<key>CFBundleExecutable</key>

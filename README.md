@@ -22,3 +22,7 @@ do not describe Android as fully 1:1 until every row has an implementation and a
 Private friend distribution is documented in `docs/release/staging-distribution.md`. It covers the
 signed iOS TestFlight archive, secure Android upload signing, Play testing tracks, store metadata,
 and the server-side association files required for authentication and invitation links.
+
+The [privacy publication package](docs/legal/README.md) contains the Brazil-first Portuguese
+privacy/deletion drafts, implementation evidence, researched store requirements, and outstanding
+facts needed before publishing and connecting the policy to both apps.
