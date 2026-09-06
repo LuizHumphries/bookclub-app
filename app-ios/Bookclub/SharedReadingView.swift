@@ -1,6 +1,17 @@
 import Foundation
 import SwiftUI
 
+/// The API error envelope carries a safe, operation-specific explanation for a
+/// failed round transition. Keep transport and unknown errors on product copy.
+func sharedReadingUpdateErrorMessage(_ error: Error, fallback: String) -> String {
+    guard let message = (error as? APIClientError)?.serverMessage?
+        .trimmingCharacters(in: .whitespacesAndNewlines),
+          !message.isEmpty else {
+        return fallback
+    }
+    return message
+}
+
 private extension LibraryBook {
     var sharedReadingImportRecords: [APIReadingRecord] {
         var seen = Set<String>()
@@ -475,7 +486,7 @@ struct SharedReadingView: View {
             _ = await store.reload()
             return true
         } catch {
-            errorMessage = copy.sharedReadingUpdateFailed
+            errorMessage = sharedReadingUpdateErrorMessage(error, fallback: copy.sharedReadingUpdateFailed)
             return false
         }
     }
@@ -530,7 +541,7 @@ struct SharedReadingView: View {
             errorMessage = nil
             _ = await store.reload()
         } catch {
-            errorMessage = copy.sharedReadingUpdateFailed
+            errorMessage = sharedReadingUpdateErrorMessage(error, fallback: copy.sharedReadingUpdateFailed)
         }
     }
 
@@ -554,7 +565,7 @@ struct SharedReadingView: View {
             replaceRound(updated)
             errorMessage = nil
         } catch {
-            errorMessage = copy.sharedReadingUpdateFailed
+            errorMessage = sharedReadingUpdateErrorMessage(error, fallback: copy.sharedReadingUpdateFailed)
         }
     }
 
@@ -576,7 +587,7 @@ struct SharedReadingView: View {
             errorMessage = nil
             _ = await store.reload()
         } catch {
-            errorMessage = copy.sharedReadingUpdateFailed
+            errorMessage = sharedReadingUpdateErrorMessage(error, fallback: copy.sharedReadingUpdateFailed)
         }
     }
 
@@ -606,7 +617,7 @@ struct SharedReadingView: View {
             errorMessage = nil
             _ = await store.reload()
         } catch {
-            errorMessage = copy.sharedReadingUpdateFailed
+            errorMessage = sharedReadingUpdateErrorMessage(error, fallback: copy.sharedReadingUpdateFailed)
         }
     }
 

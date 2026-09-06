@@ -1184,6 +1184,9 @@ private fun SharedReadingClubBooksSection(
                         copy = copy,
                         language = language,
                         onOpenDetails = {
+                            actions.openDetail(AppRoute.ClubBook(snapshot.club.id, round.clubBookId))
+                        },
+                        onOpenSharedReading = {
                             actions.openDetail(AppRoute.SharedReading(snapshot.club.id))
                         },
                         onViewBooks = {
@@ -1284,6 +1287,7 @@ internal fun SharedReadingSelectedBookCard(
     copy: ProductCopy,
     language: ProductLanguage,
     onOpenDetails: () -> Unit,
+    onOpenSharedReading: () -> Unit,
     onViewBooks: () -> Unit,
 ) {
     val book = snapshot.books.firstOrNull { it.id == round.clubBookId }
@@ -1330,7 +1334,7 @@ internal fun SharedReadingSelectedBookCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .bookclubPress(
-                        onClickLabel = copy.text("sharedReadingOpenDetailsHint", language),
+                        onClickLabel = copy.text("clubVaultOpenHint", language),
                         onClick = onOpenDetails,
                     ),
             ) {
@@ -1355,7 +1359,7 @@ internal fun SharedReadingSelectedBookCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .bookclubPress(
-                        onClickLabel = copy.text("sharedReadingOpenDetailsHint", language),
+                        onClickLabel = copy.text("clubVaultOpenHint", language),
                         onClick = onOpenDetails,
                     ),
             ) {
@@ -1376,6 +1380,36 @@ internal fun SharedReadingSelectedBookCard(
                     timingLabel = timingLabel,
                 )
             }
+        }
+
+        BookclubDivider()
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = BookclubSpace.minimumTouchTarget)
+                .bookclubPress(
+                    onClickLabel = copy.text("sharedReadingOpenDetailsHint", language),
+                    onClick = onOpenSharedReading,
+                )
+                .padding(horizontal = BookclubSpace.cardPaddingLg, vertical = BookclubSpace.s1),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.AutoStories,
+                contentDescription = null,
+                tint = BookclubThemeValues.colors.primary,
+            )
+            Text(
+                copy.text("sharedReadingTitle", language),
+                modifier = Modifier.weight(1f),
+                style = BookclubThemeValues.type.labelBold,
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                contentDescription = null,
+                tint = BookclubThemeValues.colors.onSurfaceVariant,
+            )
         }
 
         BookclubDivider()

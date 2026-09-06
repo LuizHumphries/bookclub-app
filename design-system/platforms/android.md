@@ -69,6 +69,8 @@ perceived-opacity cap, and TalkBack-hidden semantics. Home uses `Home`, Club det
 - Form labels use `labelBold`, 8dp to their control, and 24dp between groups. Empty validation rows
   occupy no space; single-line fields may grow with font scaling. Club create/settings share the
   same image, description, rules, policy, and duration label hierarchy.
+- Personal-book rating/note saves preserve the progress card’s opacity, colors, and shadow.
+  Its existing click modifier becomes disabled without swapping the card’s rendering path.
 - Personal-book completion uses a centered Compose `Dialog`, the same result card, and a 1.2s
   capsule burst that arcs down and fades away. Remove Animations skips the burst. Reread book and
   Undo completion are full-width medium solid/outlined buttons. Private-note deletion uses one
@@ -79,7 +81,8 @@ perceived-opacity cap, and TalkBack-hidden semantics. Home uses `Home`, Club det
 - That zero/single/deck renderer is used unchanged only in Free Choice. Shared Reading replaces it
   inside the same Books section with the selected-book editorial split card, or role-appropriate
   inset method rows, single-choice poll options, or a waiting card. The blended right-hand cover and
-  all-books footer preserve iOS information order while Compose uses Material surfaces, dialogs,
+  all-books footer preserve iOS information order. The book body opens the Club book, and a separate
+  Shared Reading action opens round participation and management. Compose uses Material surfaces, dialogs,
   TalkBack selection semantics, scalable text reflow, and the system animator-duration setting.
 - Manual choice is a cover-card radio group and advances to a separate reading-pace step. Random
   uses a native modal bottom sheet with the same 4.8s acceleration/deceleration curve and 600ms

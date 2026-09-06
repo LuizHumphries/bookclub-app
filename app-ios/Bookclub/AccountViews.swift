@@ -46,7 +46,7 @@ struct AccountLandingView: View {
                     .buttonStyle(BookclubButtonStyle(variant: .text, size: .lg))
                 }
 
-                LegalAccessLinks(legalAccess: legalAccess, copy: copy)
+                LegalAccessLinks(legalAccess: legalAccess, copy: copy, centered: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, BookclubSpace.containerMargin)
@@ -444,12 +444,13 @@ struct LegalAccessLinks: View {
     let legalAccess: LegalAccessConfiguration
     let copy: BookclubCopy
     var introductoryText: String?
+    var centered = false
 
     @Environment(\.openURL) private var openURL
     @State private var feedback: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: BookclubSpace.tightGap) {
+        VStack(alignment: centered ? .center : .leading, spacing: BookclubSpace.tightGap) {
             if let introductoryText {
                 Text(introductoryText)
                     .bookclubText(.labelSm)
@@ -463,7 +464,7 @@ struct LegalAccessLinks: View {
                     legalButton(copy.termsAndCommunityStandards, url: legalAccess.termsURL)
                 }
 
-                VStack(alignment: .leading, spacing: BookclubSpace.tightGap) {
+                VStack(alignment: centered ? .center : .leading, spacing: BookclubSpace.tightGap) {
                     legalButton(copy.privacyPolicy, url: legalAccess.privacyPolicyURL)
                     legalButton(copy.termsAndCommunityStandards, url: legalAccess.termsURL)
                 }
@@ -476,6 +477,7 @@ struct LegalAccessLinks: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
     }
 
     @ViewBuilder
@@ -491,6 +493,7 @@ struct LegalAccessLinks: View {
         }
         .buttonStyle(.plain)
         .bookclubText(.labelSm)
+        .multilineTextAlignment(centered ? .center : .leading)
         .fontWeight(.bold)
         .foregroundStyle(BookclubColor.primary)
         .frame(minHeight: BookclubSpace.tapTarget, alignment: .leading)

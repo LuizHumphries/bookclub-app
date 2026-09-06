@@ -38,6 +38,7 @@ internal fun LegalAccessLinks(
     copy: ProductCopy,
     language: ProductLanguage,
     introductoryText: String? = null,
+    centered: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -46,6 +47,7 @@ internal fun LegalAccessLinks(
 
     Column(
         modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = if (centered) androidx.compose.ui.Alignment.CenterHorizontally else androidx.compose.ui.Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(BookclubSpace.tightGap),
     ) {
         introductoryText?.let {
@@ -64,6 +66,7 @@ internal fun LegalAccessLinks(
                 language = language,
                 onFeedback = { feedback = it },
                 onOpen = { uri -> feedback = if (openExternalDestination(context, uri)) null else copy.text("legalLinkOpenFailed", language) },
+                centered = centered,
             )
             LegalLink(
                 title = copy.text("termsAndCommunityStandards", language),
@@ -72,12 +75,21 @@ internal fun LegalAccessLinks(
                 language = language,
                 onFeedback = { feedback = it },
                 onOpen = { uri -> feedback = if (openExternalDestination(context, uri)) null else copy.text("legalLinkOpenFailed", language) },
+                centered = centered,
             )
         }
         if (stackLinks) {
-            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.tightGap)) { links() }
+            Column(
+                horizontalAlignment = if (centered) androidx.compose.ui.Alignment.CenterHorizontally else androidx.compose.ui.Alignment.Start,
+                verticalArrangement = Arrangement.spacedBy(BookclubSpace.tightGap),
+            ) { links() }
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.relatedSiblings)) { links() }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(
+                    BookclubSpace.relatedSiblings,
+                    alignment = if (centered) androidx.compose.ui.Alignment.CenterHorizontally else androidx.compose.ui.Alignment.Start,
+                ),
+            ) { links() }
         }
         feedback?.let { BookclubNotice(it, isError = true) }
     }
@@ -91,8 +103,12 @@ private fun LegalLink(
     language: ProductLanguage,
     onFeedback: (String) -> Unit,
     onOpen: (Uri) -> Unit,
+    centered: Boolean,
 ) {
-    BookclubInlineLink(title) {
+    BookclubInlineLink(
+        label = title,
+        textAlign = if (centered) androidx.compose.ui.text.style.TextAlign.Center else null,
+    ) {
         if (uri == null) onFeedback(copy.text("legalLinkUnavailable", language)) else onOpen(uri)
     }
 }

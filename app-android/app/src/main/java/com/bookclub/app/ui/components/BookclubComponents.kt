@@ -898,6 +898,7 @@ fun BookclubNotice(
 fun BookclubInlineLink(
     label: String,
     modifier: Modifier = Modifier,
+    textAlign: TextAlign? = null,
     onClick: () -> Unit,
 ) {
     Text(
@@ -911,6 +912,7 @@ fun BookclubInlineLink(
             .padding(vertical = BookclubSpace.stackSm),
         color = BookclubThemeValues.colors.primary,
         style = BookclubThemeValues.type.labelBold,
+        textAlign = textAlign,
     )
 }
 

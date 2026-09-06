@@ -298,7 +298,7 @@ private fun LandingScreen(
                     variant = BookclubButtonVariant.Text,
                 )
             }
-            LegalAccessLinks(legalAccess, copy, state.language)
+            LegalAccessLinks(legalAccess, copy, state.language, centered = true)
         }
     }
 }

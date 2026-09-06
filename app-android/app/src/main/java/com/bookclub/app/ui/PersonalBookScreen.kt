@@ -51,7 +51,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextOverflow
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
@@ -83,7 +82,6 @@ import com.bookclub.app.ui.components.BookclubSectionTitle
 import com.bookclub.app.ui.components.BookclubTextButton
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubCoverMetric
-import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubPageFlow
 import com.bookclub.app.ui.theme.PageBackdrop
 import com.bookclub.app.ui.theme.BookclubSpace
@@ -241,10 +239,8 @@ fun PersonalBookScreen(
             FinishedPanel(entry, copy, language, isWorking, actions) { correctConfirmation = true }
         } else {
             BookclubCard(
-                modifier = Modifier.alpha(
-                    if (isWorking) BookclubLayout.disabledAlpha else BookclubLayout.fullAlpha,
-                ),
-                onClick = if (isWorking) null else ({ actions.showSheet(ProductSheet.Page(entry.id)) }),
+                enabled = !isWorking,
+                onClick = { actions.showSheet(ProductSheet.Page(entry.id)) },
                 containerColor = BookclubThemeValues.colors.tertiaryTint10,
                 contentPadding = BookclubSpace.cardPadding,
             ) {

@@ -40,6 +40,31 @@ private func makeInvitationFixture(
 
 @MainActor
 final class BookclubTests: XCTestCase {
+    func testSharedReadingUpdateErrorMessagePreservesServerReason() {
+        let error = APIClientError.http(
+            status: 409,
+            code: APIErrorCode(rawValue: "SHARED_READING_ROUND_GATE_OPEN"),
+            message: "Every remaining Club Reading must be Read or Abandoned before early finalization."
+        )
+
+        XCTAssertEqual(
+            sharedReadingUpdateErrorMessage(error, fallback: "The round could not be updated."),
+            "Every remaining Club Reading must be Read or Abandoned before early finalization."
+        )
+    }
+
+    func testSharedReadingUpdateErrorMessageFallsBackForBlankServerReason() {
+        let error = APIClientError.http(
+            status: 409,
+            code: APIErrorCode(rawValue: "SHARED_READING_ROUND_GATE_OPEN"),
+            message: "  \n"
+        )
+
+        XCTAssertEqual(
+            sharedReadingUpdateErrorMessage(error, fallback: "The round could not be updated."),
+            "The round could not be updated."
+        )
+    }
     func testLegalAccessUsesConfiguredPublicDestinations() throws {
         let configuration = LegalAccessConfiguration(infoDictionary: [
             "BOOKCLUB_PRIVACY_POLICY_URL": "https://bookclub.example/privacy",
