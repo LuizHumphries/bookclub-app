@@ -192,6 +192,32 @@ fun ClubsPopulatedEnglishDarkPreview() {
 }
 
 @PreviewTest
+@Preview(name = "club-detail-spacing-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS", showSystemUi = true)
+@Preview(name = "club-detail-spacing-pt-large", widthDp = 393, heightDp = 852, locale = "pt-rBR", fontScale = 1.5f, showSystemUi = true)
+@Composable
+fun ClubDetailSpacingPreview() {
+    val product = parityProduct()
+    val snapshot = product.clubs.snapshots.getValue(AFTER_HOURS_ID)
+    // Missing creation time keeps the day-count fallback deterministic across recording dates.
+    val stableSnapshot = snapshot.copy(club = snapshot.club.copy(createdAt = null))
+    PreviewApp(
+        BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            selectedTab = AppTab.Clubs,
+            detailRoute = AppRoute.Club(AFTER_HOURS_ID),
+            language = if (LocalContext.current.resources.configuration.locales[0].language == "pt") {
+                ProductLanguage.PortugueseBR
+            } else {
+                ProductLanguage.EnglishUS
+            },
+            product = product.copy(clubs = product.clubs.copy(
+                snapshots = product.clubs.snapshots + (AFTER_HOURS_ID to stableSnapshot),
+            )),
+        ),
+    )
+}
+
+@PreviewTest
 @Preview(name = "club-book-deck-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
 @Composable
 fun ClubBookDeckEnglishLightPreview() {

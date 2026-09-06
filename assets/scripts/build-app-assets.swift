@@ -322,6 +322,70 @@ func androidRenderedDrawable(
     )
 }
 
+/// Android 12 treats a plain bitmap launcher icon as a legacy icon and places it
+/// inside a white compatibility plate. Keep the opaque artwork's square framing
+/// by putting its corner colour in the adaptive background and insetting the full
+/// bitmap into the 72dp visible mask (the adaptive icon layer is 108dp).
+func androidAdaptiveIcon(_ name: String, source: NSImage) {
+    guard
+        let data = source.tiffRepresentation,
+        let bitmap = NSBitmapImageRep(data: data),
+        let corner = bitmap.colorAt(x: 0, y: 0)?.usingColorSpace(.deviceRGB)
+    else {
+        fatalError("unable to sample icon background: \(name)")
+    }
+
+    var red: CGFloat = 0
+    var green: CGFloat = 0
+    var blue: CGFloat = 0
+    var alpha: CGFloat = 0
+    corner.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+    let hex = String(
+        format: "#%02X%02X%02X",
+        Int((red * 255).rounded()),
+        Int((green * 255).rounded()),
+        Int((blue * 255).rounded())
+    )
+
+    write(
+        Data(
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+                <solid android:color="\(hex)" />
+            </shape>
+
+            """.utf8
+        ),
+        to: androidRes.appendingPathComponent("drawable/\(name)_background.xml")
+    )
+    write(
+        Data(
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <inset xmlns:android="http://schemas.android.com/apk/res/android"
+                android:inset="16.6667%"
+                android:drawable="@drawable/\(name)" />
+
+            """.utf8
+        ),
+        to: androidRes.appendingPathComponent("drawable/\(name)_foreground.xml")
+    )
+    write(
+        Data(
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+                <background android:drawable="@drawable/\(name)_background" />
+                <foreground android:drawable="@drawable/\(name)_foreground" />
+            </adaptive-icon>
+
+            """.utf8
+        ),
+        to: androidRes.appendingPathComponent("mipmap-anydpi-v26/\(name).xml")
+    )
+}
+
 // MARK: - Run
 
 let appIcons = appIconMasters.map { master in (master, load(master.source)) }
@@ -381,8 +445,9 @@ for backdrop in pageBackdrops {
 if FileManager.default.fileExists(atPath: androidRes.deletingLastPathComponent().path) {
     // Android currently keeps these source-resolution images in the ordinary drawable bucket;
     // the app sizes them explicitly in Compose.
-    for (master, _) in appIcons {
+    for (master, image) in appIcons {
         androidOriginalDrawable(master.androidName, source: master.source, directory: "drawable")
+        androidAdaptiveIcon(master.androidName, source: image)
     }
     for (index, entry) in appIcons.enumerated() {
         androidRenderedDrawable(

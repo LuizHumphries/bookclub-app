@@ -110,6 +110,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.zIndex
 import com.bookclub.app.R
@@ -192,7 +193,6 @@ fun ClubsScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubActi
         BookclubPage(
             flow = BookclubPageFlow.Page,
             backdrop = PageBackdrop.None,
-            topPadding = BookclubSpace.zero,
         ) {
             Text(copy.text("clubsTitle", language), style = BookclubThemeValues.type.headlineLarge)
             clubsState.mutationMessage?.takeIf { !clubsState.mutationFailed }?.let { BookclubNotice(it, false) }
@@ -315,7 +315,6 @@ fun CreateClubScreen(state: BookclubUiState, copy: ProductCopy, actions: Bookclu
     BookclubPage(
         flow = BookclubPageFlow.Form,
         backdrop = PageBackdrop.None,
-        topPadding = BookclubSpace.s2,
     ) {
         BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
@@ -592,7 +591,6 @@ fun ClubDetailScreen(
         BookclubPage(
             flow = BookclubPageFlow.Page,
             backdrop = PageBackdrop.ClubDetail,
-            topPadding = BookclubSpace.zero,
             bottomPadding = BookclubSpace.s1,
         ) {
             BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
@@ -655,7 +653,6 @@ fun ClubDetailScreen(
                     actions.loadSharedReadingRounds(clubId)
                 }
             },
-            topPadding = BookclubSpace.zero,
             bottomPadding = BookclubSpace.s1,
         ) {
             ClubDetailTopBar(
@@ -987,13 +984,25 @@ private fun ClubStats(snapshot: ClubSnapshot, copy: ProductCopy, language: Produ
     BookclubCard(contentPadding = BookclubSpace.cardPadding) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
             values.forEachIndexed { index, (value, label) ->
-                Column(Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+                ) {
                     Text(
                         value.toString(),
+                        modifier = Modifier.fillMaxWidth(),
                         style = BookclubThemeValues.type.headlineMedium,
                         color = if (index == 2) BookclubThemeValues.colors.tertiary else BookclubThemeValues.colors.onSurface,
+                        textAlign = TextAlign.Center,
                     )
-                    Text(label, style = BookclubThemeValues.type.labelSmall, color = BookclubThemeValues.colors.onSurfaceVariant)
+                    Text(
+                        label,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = BookclubThemeValues.type.labelSmall,
+                        color = BookclubThemeValues.colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
         }
@@ -2459,7 +2468,6 @@ fun ClubVaultScreen(
         BookclubPage(
             flow = BookclubPageFlow.Page,
             backdrop = PageBackdrop.None,
-            topPadding = BookclubSpace.stackSm,
         ) {
             BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
             if (clubId in state.product.clubs.loadingClubIds || (snapshot == null && state.product.clubs.detailErrors[clubId] == null)) {
@@ -2496,7 +2504,6 @@ fun ClubVaultScreen(
             actions.loadClub(clubId, true)
             actions.loadSharedClubBook(clubId, clubBookId)
         },
-        topPadding = BookclubSpace.stackSm,
     ) {
         BookclubBackHeader(
             copy.text("backAction", language),
@@ -2955,7 +2962,6 @@ fun ClubInvitationsScreen(
         backdrop = PageBackdrop.None,
         isRefreshing = clubId in state.product.clubs.invitationLoadingClubIds && rows != null,
         onRefresh = { actions.loadInvitations(clubId) },
-        topPadding = BookclubSpace.zero,
     ) {
         BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
         Text(copy.text("clubInvitationsTitle", language), style = BookclubThemeValues.type.headlineLarge)
@@ -3089,7 +3095,6 @@ fun OwnershipTransferScreen(
         BookclubPage(
             flow = BookclubPageFlow.Form,
             backdrop = PageBackdrop.None,
-            topPadding = BookclubSpace.s2,
         ) {
             BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
@@ -3122,7 +3127,6 @@ fun OwnershipTransferScreen(
     BookclubPage(
         flow = BookclubPageFlow.Form,
         backdrop = PageBackdrop.None,
-        topPadding = BookclubSpace.s2,
     ) {
         BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {

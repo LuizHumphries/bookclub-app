@@ -8,7 +8,7 @@
         android:name=".BookclubApplication"
         android:allowBackup="false"
         android:fullBackupContent="false"
-        android:icon="@drawable/app_icon_a1"
+        android:icon="@mipmap/app_icon_a1"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Bookclub"
@@ -52,10 +52,10 @@
         </activity>
 
         <activity-alias
-            android:name=".IconA1"
+            android:name="${applicationId}.IconA1"
             android:enabled="true"
             android:exported="true"
-            android:icon="@drawable/app_icon_a1"
+            android:icon="@mipmap/app_icon_a1"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -65,10 +65,10 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".IconA2"
+            android:name="${applicationId}.IconA2"
             android:enabled="false"
             android:exported="true"
-            android:icon="@drawable/app_icon_a2"
+            android:icon="@mipmap/app_icon_a2"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -78,10 +78,10 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".IconA3"
+            android:name="${applicationId}.IconA3"
             android:enabled="false"
             android:exported="true"
-            android:icon="@drawable/app_icon_a3"
+            android:icon="@mipmap/app_icon_a3"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -91,10 +91,10 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".IconA4"
+            android:name="${applicationId}.IconA4"
             android:enabled="false"
             android:exported="true"
-            android:icon="@drawable/app_icon_a4"
+            android:icon="@mipmap/app_icon_a4"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -104,10 +104,10 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".IconA5"
+            android:name="${applicationId}.IconA5"
             android:enabled="false"
             android:exported="true"
-            android:icon="@drawable/app_icon_a5"
+            android:icon="@mipmap/app_icon_a5"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -117,10 +117,10 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".IconA6"
+            android:name="${applicationId}.IconA6"
             android:enabled="false"
             android:exported="true"
-            android:icon="@drawable/app_icon_a6"
+            android:icon="@mipmap/app_icon_a6"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
             <intent-filter>

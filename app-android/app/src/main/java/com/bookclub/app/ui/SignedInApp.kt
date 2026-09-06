@@ -1,6 +1,7 @@
 package com.bookclub.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -85,7 +86,7 @@ fun SignedInApp(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = { BookclubTabBar(tabs, state.selectedTab, actions.selectTab) },
     ) { padding ->
-        Box(Modifier.padding(padding)) {
+        Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
             when (val route = state.detailRoute) {
                 null -> when (state.selectedTab) {
                     AppTab.Home -> HomeScreen(state, user, copy, actions)

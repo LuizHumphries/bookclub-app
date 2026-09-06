@@ -113,7 +113,7 @@ rendering, and icons may differ. Compare these invariant layers:
 5. Empty/loading/error placement.
 6. Accessibility labels, values, target sizes, and Reduce Motion outcome.
 
-Android preview definitions live under `app-android/app/src/screenshotTest/`; their forty-one reviewed
+Android preview definitions live under `app-android/app/src/screenshotTest/`; their forty-three reviewed
 references live under `app-android/app/src/screenshotTestDebug/reference/`. They mirror the full
 iOS set above with the same populated synthetic Library, Clubs, connected personal-book, and
 Account states, plus the two auth states, shared component contracts, Club creation, reading feedback,
@@ -121,6 +121,11 @@ completed personal book, the isolated app-icon picker, all eleven shared-reading
 layouts documented in `loading-states.md`. CI runs
 `validateDebugScreenshotTest` and fails on pixel drift. Any intentional native substitution is recorded in
 `design-system/platforms/android.md`; an undocumented mismatch is a parity defect.
+
+The Android-only `club-detail-spacing-en-light` and `club-detail-spacing-pt-large` fixtures render
+the complete populated Club route through the signed-in shell. They cover back/overflow clearance
+and equal-width centered metric values and labels, including Portuguese at 1.5× text size. The
+synthetic Club omits its creation date so the day-count fallback is stable across recording dates.
 
 The Android poll-setup golden renders the production sheet content and footer in the fixture page;
 reading-feedback fixtures likewise render the production completion card outside its modal window.

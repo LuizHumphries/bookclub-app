@@ -680,7 +680,6 @@ private fun AuthPageWithBack(
         flow = BookclubPageFlow.Form,
         backdrop = PageBackdrop.None,
         decoration = BookclubPageDecoration.AuthPattern,
-        topPadding = BookclubSpace.s2,
     ) {
         BookclubIconButton(
             icon = Icons.AutoMirrored.Outlined.ArrowBack,
