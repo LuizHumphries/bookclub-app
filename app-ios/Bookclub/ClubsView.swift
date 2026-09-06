@@ -4725,6 +4725,7 @@ private struct SharedReadingClubBooks: View {
                         book: books.first { $0.id == clubBookID },
                         totalBookCount: orderedBooks.count,
                         copy: copy,
+                        onOpenBook: onOpenBook,
                         onViewBooks: { isShowingBookDrawer = true }
                     )
                     if let openPoll {
@@ -4843,6 +4844,7 @@ struct SharedReadingSelectedBookCard: View {
     let book: APIClubBook?
     let totalBookCount: Int
     let copy: BookclubCopy
+    let onOpenBook: (String) -> Void
     let onViewBooks: () -> Void
 
     @Environment(AppSettings.self) private var settings
@@ -4873,14 +4875,31 @@ struct SharedReadingSelectedBookCard: View {
 
     var body: some View {
         BookclubCard(padding: 0) {
+            Button(action: { onOpenBook(round.clubBookId) }) {
+                heroContent
+            }
+            .buttonStyle(BookclubPressStyle())
+            .accessibilityHint(copy.clubVaultOpenHint)
+
+            BookclubRowDivider()
+
             NavigationLink(value: AppRoute.sharedReading(clubID)) {
-                Group {
-                    if dynamicTypeSize.isAccessibilitySize {
-                        accessibleHero
-                    } else {
-                        standardHero
-                    }
+                HStack(alignment: .center, spacing: BookclubSpace.stackSm) {
+                    Image(systemName: "book.pages")
+                        .bookclubIcon(BookclubIcon.md)
+                        .foregroundStyle(BookclubColor.primary)
+                        .accessibilityHidden(true)
+                    Text(copy.sharedReadingTitle)
+                        .bookclubText(.labelBold)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .bookclubIcon(BookclubIcon.sm)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .accessibilityHidden(true)
                 }
+                .padding(.horizontal, BookclubSpace.cardPaddingLg)
+                .padding(.vertical, BookclubSpace.s1)
+                .frame(minHeight: BookclubSpace.tapTarget)
                 .contentShape(Rectangle())
             }
             .buttonStyle(BookclubPressStyle())
@@ -4908,6 +4927,18 @@ struct SharedReadingSelectedBookCard: View {
             }
             .buttonStyle(BookclubPressStyle())
         }
+    }
+
+    @ViewBuilder
+    private var heroContent: some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                accessibleHero
+            } else {
+                standardHero
+            }
+        }
+        .contentShape(Rectangle())
     }
 
     private var collectionCount: some View {

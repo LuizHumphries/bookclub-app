@@ -1520,12 +1520,15 @@ class SessionViewModel(
                             }),
                     )
                 }
-            }.onFailure {
+            }.onFailure { error ->
                 updateClubsState {
                     it.copy(
                         isMutating = false,
                         sharedReadingErrors = it.sharedReadingErrors +
-                            (clubId to copy.text("sharedReadingUpdateFailed", mutableState.value.language)),
+                            (clubId to sharedReadingUpdateErrorMessage(
+                                error,
+                                copy.text("sharedReadingUpdateFailed", mutableState.value.language),
+                            )),
                     )
                 }
             }
@@ -1559,12 +1562,15 @@ class SessionViewModel(
                 if (action in setOf("start", "finalize", "reopen")) {
                     loadProduct(force = true)
                 }
-            }.onFailure {
+            }.onFailure { error ->
                 updateClubsState {
                     it.copy(
                         isMutating = false,
                         sharedReadingErrors = it.sharedReadingErrors +
-                            (clubId to copy.text("sharedReadingUpdateFailed", mutableState.value.language)),
+                            (clubId to sharedReadingUpdateErrorMessage(
+                                error,
+                                copy.text("sharedReadingUpdateFailed", mutableState.value.language),
+                            )),
                     )
                 }
             }
@@ -1582,12 +1588,15 @@ class SessionViewModel(
                 updateClubsState { state -> state.copy(isMutating = false) }
                 loadSharedReadingRounds(clubId)
                 loadProduct(force = true)
-            }.onFailure {
+            }.onFailure { error ->
                 updateClubsState {
                     it.copy(
                         isMutating = false,
                         sharedReadingErrors = it.sharedReadingErrors +
-                            (clubId to copy.text("sharedReadingUpdateFailed", mutableState.value.language)),
+                            (clubId to sharedReadingUpdateErrorMessage(
+                                error,
+                                copy.text("sharedReadingUpdateFailed", mutableState.value.language),
+                            )),
                     )
                 }
             }
@@ -3325,3 +3334,11 @@ internal fun clubBookAddErrorKey(error: Throwable): String {
         ?.rawValue
     return if (code == "CLUB_BOOK_LIMIT_REACHED") "clubBookFull" else "clubBookAddFailed"
 }
+
+/** Displays the contract error reason only when the server supplied safe text. */
+internal fun sharedReadingUpdateErrorMessage(error: Throwable, fallback: String): String =
+    ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)
+        ?.serverMessage
+        ?.trim()
+        ?.takeIf(String::isNotBlank)
+        ?: fallback

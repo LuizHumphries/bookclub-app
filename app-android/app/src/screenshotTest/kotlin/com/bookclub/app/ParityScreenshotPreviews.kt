@@ -264,6 +264,7 @@ fun ClubSharedSelectedEnglishLightPreview() {
             copy = copy,
             language = ProductLanguage.EnglishUS,
             onOpenDetails = {},
+            onOpenSharedReading = {},
             onViewBooks = {},
         )
     }
@@ -288,6 +289,7 @@ fun ClubSharedSelectedEnglishDarkPreview() {
             copy = copy,
             language = ProductLanguage.EnglishUS,
             onOpenDetails = {},
+            onOpenSharedReading = {},
             onViewBooks = {},
         )
         BookclubSectionTitle(copy.text("clubCompetitionTitle", ProductLanguage.EnglishUS))
@@ -313,6 +315,7 @@ fun ClubSharedSelectedPortugueseLargeTextPreview() {
             copy = copy,
             language = ProductLanguage.PortugueseBR,
             onOpenDetails = {},
+            onOpenSharedReading = {},
             onViewBooks = {},
         )
     }

@@ -565,8 +565,6 @@ struct UserBookView: View {
         }
         .buttonStyle(BookclubPressStyle())
         .disabled(isWorking)
-        .opacity(isWorking ? 0.6 : 1)
-        .animation(BookclubMotion.standard, value: isWorking)
     }
 
     /// A completed record has two intentionally separate exits: a new pass that belongs

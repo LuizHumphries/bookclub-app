@@ -332,7 +332,8 @@ When an active or scheduled round selects a book, Books renders one editorial sp
   and 24pt leading padding; missing artwork does not repeat the book title;
 - a full-width footer with the localized count and a cobalt View all club books text action,
   without a chevron, opening the unchanged rows in the native bottom drawer;
-- the card body opens the detailed round schedule, participation, and retained history route.
+- the card body opens the Club book for personal pages, notes, and rating; a separate
+  Shared Reading action inside the card opens the round schedule, participation, and history.
 
 At accessibility text sizes the information spans the card width, followed by a 180pt artwork
 area; the count/action stack when needed. An open

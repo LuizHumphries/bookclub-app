@@ -150,12 +150,14 @@ fun BookclubCard(
     contentPadding: Dp = BookclubSpace.cardPaddingLg,
     contentSpacing: Dp = BookclubSpace.stackSm,
     pressInteractionSource: MutableInteractionSource? = null,
+    enabled: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(BookclubRadius.card)
     val restingShadow = BookclubShadows.level1()
     val interactionModifier = when {
         onClick != null -> Modifier.bookclubPress(
+            enabled = enabled,
             onClickLabel = onClickLabel,
             role = Role.Button,
             shape = shape,

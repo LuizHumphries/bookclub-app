@@ -216,6 +216,15 @@
       "androidEvidence": ["BookclubUiState.selectingTab", "NavigationStateTest"]
     },
     {
+      "id": "reading.progress-stable-during-save",
+      "area": "personal-reading",
+      "given": ["a personal book displays its page-progress card"],
+      "action": "save a rating or private note, including a failed save",
+      "expect": ["keep the progress card at full opacity with unchanged colors, shadow, page value, and geometry throughout the request", "disable the progress action while saving and restore it when the request finishes", "retain existing progress on failure and show the save error"],
+      "iosEvidence": ["UserBookView.progressPanel", "UserBookView.run"],
+      "androidEvidence": ["PersonalBookScreen", "BookclubCard", "SessionViewModel.setBookRating"]
+    },
+    {
       "id": "reading.progress.absolute",
       "area": "personal-reading",
       "given": ["an open personal reading record has a page-count snapshot"],
@@ -405,7 +414,7 @@
       "area": "club-detail",
       "given": ["the Club is in Shared Reading mode", "an active or scheduled round selects a ClubBook"],
       "action": "render the Books section",
-      "expect": ["show no separate Shared Reading section", "show one compact neutral card with a 28/34 book title, 16pt vertical padding, natural content height, and unframed cover artwork spanning the right 60 percent with broad leading and lower fades; omit the active-reading label and keep scheduled status", "open detailed round participation from the card body", "open all unchanged Club book rows in a native bottom drawer from the full-width footer without a chevron", "retain drawer access when the selected book or collection is temporarily missing", "use full-width text followed by artwork and a wrapping footer for accessibility text sizes", "keep an open advisory poll visible below the selected book"],
+      "expect": ["show no separate Shared Reading section", "show one compact neutral card with a 28/34 book title, 16pt vertical padding, natural content height, and unframed cover artwork spanning the right 60 percent with broad leading and lower fades; omit the active-reading label and keep scheduled status", "open the Club book from the card body for personal pages, notes, and rating, including for Owners and Admins", "open detailed round participation and management from a separate Shared Reading action inside the card", "open all unchanged Club book rows in a native bottom drawer from the full-width footer without a chevron", "retain drawer access when the selected book or collection is temporarily missing", "use full-width text followed by artwork and a wrapping footer for accessibility text sizes", "keep an open advisory poll visible below the selected book"],
       "iosEvidence": ["SharedReadingClubBooksPresentation", "SharedReadingSelectedBookCard", "BookclubTests.testSharedReadingClubBooksPrioritizesAnActiveSelectionOverAPoll"]
     },
     {
@@ -479,6 +488,14 @@
       "action": "choose a book and set the reading pace",
       "expect": ["show book-cover cards with one selected indicator", "advance immediately after tapping one book", "show no random selection, voting, or timing controls in the book picker", "show the chosen-book recap in the separate scheduling step", "offer illustrated 14, 30, and 60 day cards with large numbers and calendar marks", "stack duration cards for accessibility text sizes", "retain a custom 1–365 day adjustment and native start-date control", "keep one primary Start shared reading action at the bottom", "retain the book, timing, and inline error after a failed request", "disable duplicate submission and dismissal while saving"],
       "iosEvidence": ["SharedReadingManualPicker", "SharedReadingBookOption", "SharedReadingSetupSheet", "SharedReadingDurationPicker"]
+    },
+    {
+      "id": "club.shared-reading-update-error",
+      "area": "club-shared-reading",
+      "given": ["an Owner or Admin submits a round update", "the API rejects the command"],
+      "action": "display the failed update",
+      "expect": ["preserve the round and allow recovery", "display the trimmed nonblank API error message, including the early-finalization reason", "use localized fallback copy when the response has no reason or the failure is a transport error"],
+      "iosEvidence": ["SharedReadingView", "BookclubTests.testSharedReadingUpdateErrorMessagePreservesServerReason", "BookclubTests.testSharedReadingUpdateErrorMessageFallsBackForBlankServerReason"]
     },
     {
       "id": "club.shared-reading-member-selection",

@@ -114,6 +114,10 @@ final class ParityGoldenTests: XCTestCase {
         try assertGoldens(makeCases())
     }
 
+    func testIOSLandingLegalAlignmentGoldens() throws {
+        try assertGoldens(makeCases().filter { $0.name.hasPrefix("auth-landing-") })
+    }
+
     func testIOSLegalAccessGoldens() throws {
         try assertGoldens([
             GoldenCase(
@@ -534,6 +538,7 @@ final class ParityGoldenTests: XCTestCase {
                                 book: firstBook,
                                 totalBookCount: 4,
                                 copy: BookclubCopy(language: .englishUS),
+                                onOpenBook: { _ in },
                                 onViewBooks: {}
                             )
                         }
@@ -555,6 +560,7 @@ final class ParityGoldenTests: XCTestCase {
                                 book: firstBook,
                                 totalBookCount: 4,
                                 copy: BookclubCopy(language: .englishUS),
+                                onOpenBook: { _ in },
                                 onViewBooks: {}
                             )
                             BookclubSectionHeader(title: "Leaderboard")
@@ -578,6 +584,7 @@ final class ParityGoldenTests: XCTestCase {
                                 book: firstBook,
                                 totalBookCount: 4,
                                 copy: BookclubCopy(language: .portugueseBR),
+                                onOpenBook: { _ in },
                                 onViewBooks: {}
                             )
                         }
