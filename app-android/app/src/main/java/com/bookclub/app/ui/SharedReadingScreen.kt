@@ -108,7 +108,6 @@ fun SharedReadingScreen(
         backdrop = PageBackdrop.Literary,
         isRefreshing = isLoading && !isInitialLoading,
         onRefresh = { actions.loadSharedReadingRounds(clubId) },
-        topPadding = BookclubSpace.zero,
         bottomPadding = BookclubSpace.s1,
     ) {
         BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)

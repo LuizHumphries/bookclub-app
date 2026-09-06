@@ -903,10 +903,12 @@ def check_visuals() -> None:
     previews = (
         ROOT / "app-android/app/src/screenshotTest/kotlin/com/bookclub/app/ParityScreenshotPreviews.kt"
     ).read_text(encoding="utf-8")
-    if previews.count("@PreviewTest") != 41:
-        fail("Android screenshot coverage must retain exactly forty-one deterministic iOS parity previews")
+    if previews.count("@PreviewTest") != 42:
+        fail("Android screenshot coverage must retain forty-one iOS parity preview groups and the Club spacing preview group")
 
     expected_android = {
+        "ClubDetailSpacingPreview_club-detail-spacing-en-light_2fe3ae5b_0.png",
+        "ClubDetailSpacingPreview_club-detail-spacing-pt-large_9c7e0700_0.png",
         "AccountLongNameAccessibilityEnglishLightPreview_account-long-name-accessibility-en-light_29ce76ea_0.png",
         "AccountPortugueseDarkPreview_account-pt-dark_882eb063_0.png",
         "AppIconPickerEnglishLightPreview_app-icon-picker-en-light_e74fe04a_0.png",

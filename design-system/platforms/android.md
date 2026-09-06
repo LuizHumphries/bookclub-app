@@ -106,6 +106,16 @@ perceived-opacity cap, and TalkBack-hidden semantics. Home uses `Home`, Club det
   message. Every active member appears at zero pages with `0` beside the avatar. Compose omits the
   first-row artwork and primary-color emphasis while the rows are placeholders.
 
+## Page clearance
+
+Full-screen Compose pages use the shared 24dp `stackMd` top inset below the device safe area,
+including pages with a back/overflow row. Unlike SwiftUI, those controls are part of page content
+rather than a system navigation bar; zero content padding cannot provide their top clearance.
+The signed-in Scaffold consumes its applied insets so child pages do not add them again.
+Standalone auth pages apply safe-drawing and keyboard insets outside the scroll viewport, keeping
+scrolling controls and content out of system bars. Modal sheets retain their native presentation
+insets. Club metric values and wrapped labels are centered within equal-width columns, matching iOS.
+
 ## Native substitutions
 
 | iOS presentation | Android substitution | Invariant |
@@ -118,12 +128,17 @@ perceived-opacity cap, and TalkBack-hidden semantics. Home uses `Home`, Club det
 | `Menu` | Material dropdown/overflow menu | Server-gated items, order, and destructive semantics. |
 | `ShareLink` / activity sheet | Android Sharesheet intent | Only the server-provided invitation share value crosses the boundary. |
 | Photos picker | Android system Photo Picker | Same normalization, size validation, and server-first commit behavior. |
-| `UIApplication.setAlternateIconName` | One launcher `activity-alias` per Nookling icon, switched through `PackageManager` | A1 is the default; exactly one of A1–A6 is enabled and the Account picker exposes the same order, names, and selected meaning. |
+| `UIApplication.setAlternateIconName` | One launcher `activity-alias` per Nookling icon, switched through `PackageManager`, with generated adaptive foreground/background layers | A1 is the default; exactly one of A1–A6 is enabled and the Account picker exposes the same order, names, and selected meaning. Android applies its native mask to the artwork’s own background without a white compatibility plate. |
 | Keychain | Android Keystore AES/GCM key plus private ciphertext preferences | Bearer/FCM tokens never appear in plaintext preferences or logs. |
 | Dynamic Type | scalable `sp` typography and wrapping Compose layouts | No clipping at supported accessibility scales; information order unchanged. |
 | Reduce Motion | system animator-duration accessibility setting | Final state remains; repeating/bounce/celebration motion stops. |
 
-Startup uses a platform XML theme before Compose owns the frame. Notification small icons
+Startup uses a platform XML theme before Compose owns the frame. All six launcher aliases and
+the application icon reference adaptive mipmap resources. The asset generator samples each
+master’s corner color for the background and insets the full bitmap by 16.6667% in the 108dp
+layer, preserving its framing within Android’s 72dp visible area. See Android’s
+[adaptive icon guidance](https://developer.android.com/develop/ui/compose/system/icon_design_adaptive).
+Notification small icons
 temporarily use a system monochrome information glyph because the repository has no approved
 monochrome notification master; this substitution must be replaced when that asset exists.
 

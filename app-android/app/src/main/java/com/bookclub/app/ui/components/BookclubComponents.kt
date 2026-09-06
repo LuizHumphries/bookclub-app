@@ -675,9 +675,9 @@ fun BookclubPage(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
                 .safeDrawingPadding()
                 .imePadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = BookclubSpace.pageHorizontalInset)
                 .padding(top = topPadding, bottom = bottomPadding),
             verticalArrangement = Arrangement.spacedBy(flow.sectionSpacing),

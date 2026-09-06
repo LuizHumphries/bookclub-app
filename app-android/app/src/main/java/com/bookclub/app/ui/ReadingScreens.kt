@@ -1348,7 +1348,6 @@ fun SearchBookDetailScreen(
     BookclubPage(
         flow = BookclubPageFlow.Form,
         backdrop = PageBackdrop.None,
-        topPadding = BookclubSpace.s2,
     ) {
         BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
         Text(copy.text("searchDetailsTitle", language), style = BookclubThemeValues.type.labelBold, color = BookclubThemeValues.colors.onSurfaceVariant)

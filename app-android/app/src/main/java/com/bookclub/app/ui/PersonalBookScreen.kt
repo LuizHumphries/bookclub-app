@@ -135,7 +135,6 @@ fun PersonalBookScreen(
     BookclubPage(
         flow = BookclubPageFlow.Page,
         backdrop = PageBackdrop.None,
-        topPadding = BookclubSpace.stackSm,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
             connectedClub?.let { club ->

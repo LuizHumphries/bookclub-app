@@ -21,11 +21,21 @@ swift assets/scripts/build-app-assets.swift
 
 That rewrites `app-ios/.../Assets.xcassets` (icons, marks, artwork at 1x/2x/3x), copies the
 fonts into `app-ios/Bookclub/Resources/Fonts/`, and, once the Android project exists,
-`app-android/app/src/main/res/drawable-*`. Generated files are committed
-so a clean checkout builds without running anything — but they are **outputs**. Change a master,
+the drawable and adaptive launcher resources under `app-android/app/src/main/res/`. Generated
+files are committed so a clean checkout builds without running anything — but they are **outputs**. Change a master,
 re-run, commit the result. If a platform asset and a master disagree, the master is right.
 
 ## Masters
+
+The six Nookling masters were refined in place on 2026-09-05. On 2026-09-06, A1–A4 and A6
+received closer, fuller framing using A5 Cozy as the reference. Their palettes, labels, and
+resource names are preserved. See the [generation record](brand/generation-report.md) for
+the image map, native dimensions, and exact prompts.
+
+Android launcher aliases use generated adaptive icons: each combines the master’s corner
+color as its background with the complete artwork inset into the adaptive layer’s visible
+area. This lets Android apply its native launcher/splash mask without a white legacy-icon
+plate. The picker previews continue to use the same square masters.
 
 | File | Size | What it is |
 | --- | --- | --- |
