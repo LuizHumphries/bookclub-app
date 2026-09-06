@@ -30,6 +30,8 @@ import com.bookclub.app.core.product.ReadingStatus
 import com.bookclub.app.core.product.ReadingTransition
 import com.bookclub.app.core.product.SearchBook
 import com.bookclub.app.core.product.UserBook
+import com.bookclub.app.core.product.SafetyReportReason
+import com.bookclub.app.core.product.SafetyReportTarget
 import com.bookclub.app.core.settings.AppPreferences
 import com.bookclub.app.core.settings.AppIconManager
 import com.bookclub.app.core.settings.BookclubAppIcon
@@ -48,6 +50,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
 import java.time.Instant
 
 enum class AccountField {
@@ -119,6 +122,7 @@ class SessionViewModel(
     private var productLoadJob: Job? = null
     private var productHasLoaded = false
     private var productLoadGeneration = 0L
+    private var sessionGeneration = 0L
     private val clubRemovalGenerations = mutableMapOf<String, Long>()
     private val clubLoadGenerations = mutableMapOf<String, Long>()
     private val invitationLoadGenerations = mutableMapOf<String, Long>()
@@ -303,6 +307,12 @@ class SessionViewModel(
                     invitationIntentId = current.product.clubs.invitationIntentId + 1L,
                     invitationError = null,
                 )
+                is ProductSheet.SafetyReport -> current.product.clubs.copy(
+                    safetyReportIsSubmitting = false,
+                    safetyReportError = null,
+                    safetyReportReceipt = null,
+                    safetyReportPresentationId = sheet.presentationId,
+                )
                 else -> current.product.clubs
             }.copy(mutationMessage = null, mutationFailed = false, mutationErrorCode = null)
             current.copy(
@@ -346,6 +356,11 @@ class SessionViewModel(
                     invitationIsInbound = false,
                     invitationError = null,
                 )
+                is ProductSheet.SafetyReport -> clubs.copy(
+                    safetyReportIsSubmitting = false,
+                    safetyReportError = null,
+                    safetyReportReceipt = null,
+                )
                 else -> clubs
             }
             val account = when (sheet) {
@@ -378,6 +393,92 @@ class SessionViewModel(
             )
         }
         presentQueuedInvitationIfPossible()
+    }
+
+    fun reportSafetyConcern(target: SafetyReportTarget) {
+        mutableState.update { current ->
+            val presentationId = current.product.clubs.safetyReportPresentationId + 1L
+            current.copy(
+                product = current.product.copy(
+                    clubs = current.product.clubs.copy(
+                        safetyReportIsSubmitting = false,
+                        safetyReportError = null,
+                        safetyReportReceipt = null,
+                        safetyReportPresentationId = presentationId,
+                    ),
+                    sheet = ProductSheet.SafetyReport(target, presentationId),
+                    sheetBackStack = emptyList(),
+                )
+            )
+        }
+    }
+
+    fun clearSafetyReportError() {
+        updateClubsState { it.copy(safetyReportError = null) }
+    }
+
+    fun submitSafetyReport(
+        target: SafetyReportTarget,
+        presentationId: Long,
+        reason: SafetyReportReason,
+        explanation: String?,
+        mutationId: String,
+    ) {
+        val currentSheet = mutableState.value.product.sheet
+        if (currentSheet !is ProductSheet.SafetyReport ||
+            currentSheet.target != target ||
+            currentSheet.presentationId != presentationId ||
+            mutableState.value.product.clubs.safetyReportIsSubmitting ||
+            mutableState.value.product.clubs.safetyReportReceipt != null
+        ) return
+        updateClubsState {
+            it.copy(safetyReportIsSubmitting = true, safetyReportError = null)
+        }
+        val capturedSessionGeneration = sessionGeneration
+        viewModelScope.launch {
+            try {
+                val receipt = productRepository.submitSafetyReport(
+                    target = target,
+                    reason = reason,
+                    explanation = explanation?.trim()?.takeIf(String::isNotEmpty),
+                    mutationId = mutationId,
+                )
+                mutableState.update { current ->
+                    val sheet = current.product.sheet
+                    if (sessionGeneration != capturedSessionGeneration ||
+                        sheet !is ProductSheet.SafetyReport ||
+                        sheet.target != target || sheet.presentationId != presentationId
+                    ) return@update current
+                    current.copy(
+                        product = current.product.copy(
+                            clubs = current.product.clubs.copy(
+                                safetyReportIsSubmitting = false,
+                                safetyReportError = null,
+                                safetyReportReceipt = receipt,
+                            )
+                        )
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                mutableState.update { current ->
+                    val sheet = current.product.sheet
+                    if (sessionGeneration != capturedSessionGeneration ||
+                        sheet !is ProductSheet.SafetyReport ||
+                        sheet.target != target || sheet.presentationId != presentationId
+                    ) return@update current
+                    current.copy(
+                        product = current.product.copy(
+                            clubs = current.product.clubs.copy(
+                                safetyReportIsSubmitting = false,
+                                safetyReportError = safetyReportError(error, mutableState.value.language),
+                            )
+                        )
+                    )
+                }
+            }
+        }
     }
 
     fun dismissInvitationSheet(expectedIntentId: Long) {
@@ -2622,6 +2723,9 @@ class SessionViewModel(
     }
 
     private fun applyAuthResult(result: AuthResult) {
+        if (result is AuthResult.Authenticated || result is AuthResult.SignedOut) {
+            sessionGeneration += 1L
+        }
         mutableState.update { current ->
             when (result) {
                 is AuthResult.Authenticated -> current.copy(
@@ -3102,6 +3206,21 @@ class SessionViewModel(
             else -> fallbackKey
         }
         return copy.text(key, language)
+    }
+
+    private fun safetyReportError(error: Throwable, language: ProductLanguage): String {
+        val failure = (error as? ApiCallException)?.failure
+        return when (failure) {
+            is ApiFailure.UnexpectedStatus -> when (failure.status) {
+                400 -> copy.text("safetyReportBadRequest", language)
+                403 -> copy.text("safetyReportForbidden", language)
+                404 -> copy.text("safetyReportNotFound", language)
+                409 -> copy.text("safetyReportConflict", language)
+                429 -> copy.text("safetyReportRateLimited", language)
+                else -> copy.text("safetyReportFailed", language)
+            }
+            else -> copy.text("safetyReportFailed", language)
+        }
     }
 
     private fun showToast(key: String) {

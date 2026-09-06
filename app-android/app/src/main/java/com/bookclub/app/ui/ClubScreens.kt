@@ -118,6 +118,7 @@ import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.InvitationTokenPolicy
 import com.bookclub.app.app.ProductSheet
+import com.bookclub.app.app.SessionState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.Club
@@ -131,6 +132,7 @@ import com.bookclub.app.core.product.ReadingStatus
 import com.bookclub.app.core.product.SharedClubBookEntry
 import com.bookclub.app.core.product.SharedReadingPoll
 import com.bookclub.app.core.product.SharedReadingRound
+import com.bookclub.app.core.product.SafetyReportTarget
 import com.bookclub.app.ui.components.BookclubAvatar
 import com.bookclub.app.ui.components.BookclubBackHeader
 import com.bookclub.app.ui.components.BookclubStatusBadge
@@ -738,7 +740,14 @@ fun ClubDetailScreen(
 
                 Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
                     BookclubSectionTitle(copy.text("clubMembersTitle", language))
-                    ClubMembersSection(snapshot, capabilities, copy, language, actions)
+                    ClubMembersSection(
+                        snapshot,
+                        capabilities,
+                        copy,
+                        language,
+                        (state.session as? SessionState.Authenticated)?.user?.id,
+                        actions,
+                    )
                 }
 
                 if (snapshot.club.viewerMembership?.role in setOf("owner", "admin")) {
@@ -835,7 +844,7 @@ private fun ClubDetailTopBar(
         copy.text("backAction", language),
         actions.closeDetail,
         trailing = {
-            if (showBookCollection || capabilities.hasMenu) {
+            if (snapshot.club.id.isNotEmpty()) {
                 Box {
                     BookclubIconButton(
                         icon = Icons.Outlined.MoreHoriz,
@@ -844,6 +853,13 @@ private fun ClubDetailTopBar(
                         enabled = !state.product.clubs.isMutating,
                     )
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        BookclubDropdownMenuItem(
+                            label = copy.text("safetyReportClubAction", language),
+                            onClick = {
+                                menuOpen = false
+                                actions.reportSafetyConcern(SafetyReportTarget.ClubDetails(snapshot.club.id))
+                            },
+                        )
                         if (showBookCollection) {
                             BookclubDropdownMenuItem(
                                 label = copy.text("sharedReadingViewAllBooks", language),
@@ -2278,6 +2294,7 @@ private fun ClubMembersSection(
     capabilities: ClubCapabilities,
     copy: ProductCopy,
     language: ProductLanguage,
+    viewerUserId: String?,
     actions: BookclubActions,
 ) {
     if (snapshot.memberships.isEmpty()) {
@@ -2295,9 +2312,12 @@ private fun ClubMembersSection(
             val hasActions = capabilities.canManageMembers && membership.availableActions.orEmpty().any {
                 it in setOf("promote", "demote", "block", "unblock", "remove")
             }
+            val canReport = membership.id != snapshot.club.viewerMembership?.id &&
+                (viewerUserId == null || membership.user?.id != viewerUserId)
+            val isSelectable = hasActions || canReport
             Row(
                 modifier = Modifier.fillMaxWidth().then(
-                    if (hasActions) {
+                    if (isSelectable) {
                         Modifier.bookclubPress(
                             role = Role.Button,
                             interactionSource = pressInteractionSource,
@@ -2331,7 +2351,7 @@ private fun ClubMembersSection(
                     membershipRole(copy, language, membership.role),
                     tone = BookclubStatusBadgeTone.Primary,
                 )
-                if (hasActions) {
+                if (isSelectable) {
                     Icon(
                         Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                         contentDescription = null,
@@ -2681,7 +2701,9 @@ fun ClubVaultScreen(
                                     accent = BookclubThemeValues.accents.amber,
                                 )
                             } else {
-                                shared.forEach { SharedVaultCard(it, copy, language) }
+                                shared.forEach {
+                                    SharedVaultCard(it, clubId, clubBookId, copy, language, actions)
+                                }
                             }
                         }
                     }
@@ -2893,9 +2915,17 @@ private fun ViewerVaultCard(
 }
 
 @Composable
-private fun SharedVaultCard(entry: SharedClubBookEntry, copy: ProductCopy, language: ProductLanguage) {
+private fun SharedVaultCard(
+    entry: SharedClubBookEntry,
+    clubId: String,
+    clubBookId: String,
+    copy: ProductCopy,
+    language: ProductLanguage,
+    actions: BookclubActions,
+) {
     val name = entry.user.name ?: copy.text("clubMemberFallback", language)
     val accent = BookclubThemeValues.accents.forKey(name)
+    var menuOpen by remember(entry.membershipId) { mutableStateOf(false) }
     BookclubCard(contentPadding = BookclubSpace.cardPadding) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
             BookclubAvatar(name, null, entry.user.image, size = BookclubSpace.avatarDefault)
@@ -2926,6 +2956,30 @@ private fun SharedVaultCard(entry: SharedClubBookEntry, copy: ProductCopy, langu
                     tone = BookclubStatusBadgeTone.Progress,
                 )
                 else -> BookclubStatusBadge(copy.text("clubVaultNotesOnly", language))
+            }
+            if (entry.notes.isNotEmpty()) {
+                Box {
+                    BookclubIconButton(
+                        icon = Icons.Outlined.MoreHoriz,
+                        contentDescription = copy.text("safetyReportNotesAction", language),
+                        onClick = { menuOpen = true },
+                    )
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        BookclubDropdownMenuItem(
+                            label = copy.text("safetyReportNotesAction", language),
+                            onClick = {
+                                menuOpen = false
+                                actions.reportSafetyConcern(
+                                    SafetyReportTarget.SharedNote(
+                                        clubId = clubId,
+                                        clubBookId = clubBookId,
+                                        membershipId = entry.membershipId,
+                                    )
+                                )
+                            },
+                        )
+                    }
+                }
             }
         }
         entry.notes.forEach { VaultNote(it, accent.fill to accent.ink) }

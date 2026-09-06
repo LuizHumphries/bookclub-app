@@ -139,6 +139,7 @@ fun SignedInApp(
                 is ProductSheet.DeleteReading,
                 is ProductSheet.RemoveBook -> state.product.library.mutatingIds.isNotEmpty()
                 ProductSheet.EnterClub -> state.product.clubs.isAcceptingInvitation
+                is ProductSheet.SafetyReport -> state.product.clubs.safetyReportIsSubmitting
                 else -> state.product.clubs.isMutating || state.product.clubs.isCreating ||
                     state.product.clubs.bookPickerAddingId != null
             }

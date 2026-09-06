@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// One club book, and everything the club has said about it.
 ///
@@ -35,6 +36,8 @@ struct ClubVaultView: View {
     @State private var loadError: String?
     @State private var vaultError: String?
     @State private var pageError: String?
+    @State private var isShowingSafetyReport = false
+    @State private var safetyReportMembershipID: String?
     @State private var isEditingPage = false
     @State private var withdrawalCoordinator: ClubReadingWithdrawalCoordinator?
     @State private var isShowingWithdrawal = false
@@ -119,6 +122,18 @@ struct ClubVaultView: View {
                     await savePage(page, finishing: finish, for: entry.id)
                 }
                 .bookclubSheet([.medium, .large])
+            }
+        }
+        .sheet(isPresented: $isShowingSafetyReport) {
+            if let membershipID = safetyReportMembershipID {
+                SafetyReportSheet(
+                    target: .sharedNote(
+                        clubID: clubID,
+                        clubBookID: clubBookID,
+                        membershipID: membershipID
+                    ),
+                    service: service.contractService
+                )
             }
         }
         .sheet(isPresented: $isShowingWithdrawal, onDismiss: {
@@ -400,7 +415,10 @@ struct ClubVaultView: View {
                     }
                 } else {
                     ForEach(entries) { entry in
-                        ClubVaultEntry(entry: entry, copy: copy)
+                        ClubVaultEntry(entry: entry, copy: copy) {
+                            safetyReportMembershipID = entry.membershipId
+                            isShowingSafetyReport = true
+                        }
                     }
                 }
             }
@@ -878,6 +896,7 @@ private struct ClubVaultProgress: View {
 private struct ClubVaultEntry: View {
     let entry: APIClubBookShared
     let copy: BookclubCopy
+    let onReport: () -> Void
 
     private var name: String { entry.user.name ?? copy.clubMemberFallback }
 
@@ -922,6 +941,21 @@ private struct ClubVaultEntry: View {
                         BookclubStatusBadge(label: copy.clubVaultStillReading, tone: .progress)
                     } else {
                         BookclubStatusBadge(label: copy.clubVaultNotesOnly, tone: .neutral)
+                    }
+
+                    // A restricted profile can still expose notes that are safe to
+                    // display. Reporting remains available for that visible content;
+                    // only an entry with no visible notes has nothing to target.
+                    if !entry.notes.isEmpty {
+                        Menu {
+                            Button(copy.safetyReportNotesAction, systemImage: "flag") { onReport() }
+                        } label: {
+                            Image(systemName: "ellipsis")
+                                .bookclubIcon(BookclubIcon.sm)
+                                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                        }
+                        .accessibilityLabel(copy.safetyReportNotesAction)
                     }
                 }
 
@@ -1032,3 +1066,216 @@ struct ClubVaultLoadingRows: View {
         .bookclubSkeleton(label: label)
     }
 }
+
+/// Shared native intake for safety reports. Every entry point supplies a typed target,
+/// so the sheet cannot accidentally report a neighboring note or member after a refresh.
+struct SafetyReportSheet: View {
+    let target: SafetyReportTarget
+    let service: ClubContractService
+    let supportURL: URL? = LegalAccessConfiguration().supportURL
+
+    @Environment(AppSettings.self) private var settings
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @State private var reason: SafetyReportReason?
+    @State private var explanation = ""
+    @State private var phase: SafetyReportPhase = .editing
+    @State private var errorMessage: String?
+    @State private var receipt: APISafetyReportReceipt?
+    @State private var mutationID = UUID().uuidString
+    @State private var didCopyReference = false
+
+    private var copy: BookclubCopy { BookclubCopy(language: settings.language) }
+    private var isSubmitting: Bool { phase == .submitting }
+
+    var body: some View {
+        BookclubPage(
+            flow: .form,
+            backdrop: .none,
+            topPadding: BookclubSpace.stackMd,
+            bottomPadding: BookclubSpace.stackLg
+        ) {
+            Text(copy.safetyReportTitle)
+                .bookclubText(.headlineMd)
+                .foregroundStyle(BookclubColor.onSurface)
+
+            Text(copy.safetyReportBody)
+                .bookclubText(.bodyMd)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+
+            Text(targetContext)
+                .bookclubText(.labelSm)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+
+            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                Text(copy.safetyReportReasonLabel)
+                    .bookclubText(.labelBold)
+                    .foregroundStyle(BookclubColor.onSurface)
+                Picker(copy.safetyReportReasonLabel, selection: $reason) {
+                    Text(copy.safetyReportChooseReason).tag(nil as SafetyReportReason?)
+                    ForEach(SafetyReportReason.allCases, id: \.self) { value in
+                        Text(reasonLabel(value)).tag(Optional(value))
+                    }
+                }
+                .pickerStyle(.menu)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .disabled(isSubmitting || receipt != nil)
+            }
+
+            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                Text(copy.safetyReportExplanationLabel)
+                    .bookclubText(.labelBold)
+                    .foregroundStyle(BookclubColor.onSurface)
+                TextEditor(text: $explanation)
+                    .bookclubText(.bodyMd)
+                    .foregroundStyle(BookclubColor.onSurface)
+                    .frame(minHeight: 120)
+                    .padding(BookclubSpace.stackSm)
+                    .background(BookclubColor.surfaceContainerLow, in: RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
+                            .stroke(BookclubColor.outlineVariant, lineWidth: 1)
+                    }
+                    .overlay(alignment: .topLeading) {
+                        if explanation.isEmpty {
+                            Text(copy.safetyReportExplanationPlaceholder)
+                                .bookclubText(.bodyMd)
+                                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                .padding(.horizontal, BookclubSpace.stackSm + 4)
+                                .padding(.vertical, BookclubSpace.stackSm + 4)
+                                .allowsHitTesting(false)
+                        }
+                    }
+                    .onChange(of: explanation) { _, value in
+                        if value.count > 1000 { explanation = String(value.prefix(1000)) }
+                        payloadDidChange()
+                    }
+                    .disabled(isSubmitting || receipt != nil)
+            }
+
+            if let errorMessage {
+                BookclubNotice(text: errorMessage, isError: true)
+            }
+            if let receipt {
+                BookclubNotice(text: copy.safetyReportSent, isError: false)
+                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    Text(copy.safetyReportReference)
+                        .bookclubText(.labelBold)
+                        .foregroundStyle(BookclubColor.onSurface)
+                    Text(receipt.reportID)
+                        .bookclubText(.bodyMd)
+                        .foregroundStyle(BookclubColor.onSurface)
+                        .textSelection(.enabled)
+                    Button {
+                        UIPasteboard.general.string = receipt.reportID
+                        didCopyReference = true
+                    } label: {
+                        Label(
+                            didCopyReference ? copy.safetyReportReferenceCopied : copy.safetyReportCopyReference,
+                            systemImage: "doc.on.doc"
+                        )
+                    }
+                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
+                    Button(copy.safetyReportSupport) {
+                        guard let supportURL else {
+                            errorMessage = copy.supportUnavailable
+                            return
+                        }
+                        openURL(supportURL)
+                    }
+                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
+                }
+            }
+
+            if receipt == nil {
+                Button {
+                    submit()
+                } label: {
+                    Text(copy.safetyReportSubmit)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg, isLoading: isSubmitting))
+                .disabled(isSubmitting || reason == nil)
+            }
+
+            Button(receipt == nil ? copy.cancelAction : copy.closeAction) {
+                dismiss()
+            }
+            .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
+            .disabled(isSubmitting)
+        }
+        .onChange(of: reason) { _, _ in payloadDidChange() }
+        .interactiveDismissDisabled(isSubmitting)
+    }
+
+    private func reasonLabel(_ value: SafetyReportReason) -> String {
+        switch value {
+        case .harassment: copy.safetyReportHarassment
+        case .hate: copy.safetyReportHate
+        case .sexualContent: copy.safetyReportSexualContent
+        case .threats: copy.safetyReportThreats
+        case .privacy: copy.safetyReportPrivacy
+        case .spam: copy.safetyReportSpam
+        case .other: copy.safetyReportOther
+        }
+    }
+
+    private func submit() {
+        guard !isSubmitting else { return }
+        guard let reason else {
+            errorMessage = copy.safetyReportChooseReason
+            return
+        }
+        phase = .submitting
+        errorMessage = nil
+        let requestID = mutationID
+        Task {
+            do {
+                let submitted = try await service.submitSafetyReport(
+                    target: target,
+                    reason: reason,
+                    explanation: explanation,
+                    clientMutationID: requestID
+                )
+                receipt = submitted
+                phase = .editing
+            } catch is CancellationError {
+                phase = .editing
+            } catch {
+                phase = .failed
+                errorMessage = submissionMessage(for: error)
+            }
+        }
+    }
+
+    private func payloadDidChange() {
+        guard phase == .failed else { return }
+        mutationID = UUID().uuidString
+        phase = .editing
+        errorMessage = nil
+    }
+
+    private var targetContext: String {
+        switch target {
+        case .clubDetails: copy.safetyReportTargetClub
+        case .memberProfile: copy.safetyReportTargetMember
+        case .sharedNote: copy.safetyReportTargetNote
+        }
+    }
+
+    private func submissionMessage(for error: Error) -> String {
+        guard case let APIClientError.http(status, _, _) = error else {
+            return copy.safetyReportFailed
+        }
+        switch status {
+        case 400: return copy.safetyReportBadRequest
+        case 403: return copy.safetyReportForbidden
+        case 404: return copy.safetyReportNotFound
+        case 409: return copy.safetyReportConflict
+        case 429: return copy.safetyReportRateLimited
+        default: return copy.safetyReportFailed
+        }
+    }
+}
+
+private enum SafetyReportPhase { case editing, submitting, failed }

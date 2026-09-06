@@ -141,6 +141,49 @@ class ProductRepository(private val client: ApiClient) {
         pathParameters = mapOf("clubId" to id),
     )
 
+    suspend fun getClubLeaderboard(
+        clubId: String,
+        metric: String = "tracked_pages",
+    ): ClubLeaderboard = client.executeDecoded(
+        OperationId.GET_CLUB_LEADERBOARD,
+        pathParameters = mapOf("clubId" to clubId),
+        queryParameters = listOf("metric" to metric),
+    )
+
+    suspend fun submitSafetyReport(
+        target: SafetyReportTarget,
+        reason: SafetyReportReason,
+        explanation: String? = null,
+        mutationId: String,
+    ): SafetyReportReceipt {
+        require(target.clubId.isNotBlank())
+        return client.executeDecoded(
+            OperationId.CREATE_SAFETY_REPORT,
+            jsonBody = buildJsonObject {
+                put("target", buildJsonObject {
+                    put("type", target.type)
+                    put("clubId", target.clubId)
+                    when (target) {
+                        is SafetyReportTarget.SharedNote -> {
+                            put("clubBookId", target.clubBookId)
+                            put("membershipId", target.membershipId)
+                        }
+                        is SafetyReportTarget.MemberProfile -> put("membershipId", target.membershipId)
+                        is SafetyReportTarget.ClubDetails -> Unit
+                    }
+                })
+                put("reason", reason.wireValue)
+                explanation?.let { put("explanation", it) }
+                put("clientMutationId", mutationId)
+            }.toString(),
+        )
+    }
+
+    suspend fun getSafetyReport(reportId: String): SafetyReportReceipt = client.executeDecoded(
+        OperationId.GET_SAFETY_REPORT,
+        pathParameters = mapOf("reportId" to reportId),
+    )
+
     suspend fun getClubSnapshot(id: String): ClubSnapshot = coroutineScope {
         val club = async { getClub(id) }
         val memberships = async { listClubMemberships(id) }

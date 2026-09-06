@@ -167,6 +167,9 @@ data class BookclubActions(
     val deleteClubBook: (String, String) -> Unit = { _, _ -> },
     val previewOwnershipTransfer: (String, String) -> Unit = { _, _ -> },
     val transferOwnership: (String, String) -> Unit = { _, _ -> },
+    val reportSafetyConcern: (com.bookclub.app.core.product.SafetyReportTarget) -> Unit = {},
+    val submitSafetyReport: (com.bookclub.app.core.product.SafetyReportTarget, Long, com.bookclub.app.core.product.SafetyReportReason, String?, String) -> Unit = { _, _, _, _, _ -> },
+    val clearSafetyReportError: () -> Unit = {},
 )
 
 @Composable
