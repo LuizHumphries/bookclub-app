@@ -166,6 +166,8 @@ data class ClubUser(
     val id: String = "",
     val name: String? = null,
     val image: String? = null,
+    /** Restricted profiles remain visible in roster context but their content is withheld. */
+    val isRestricted: Boolean = false,
 )
 
 @Serializable
@@ -198,6 +200,7 @@ data class Club(
     val updatedAt: String? = null,
     val viewerMembership: ClubMembership? = null,
     val availableActions: List<String> = emptyList(),
+    val isRestricted: Boolean = false,
 ) {
     val isOpen: Boolean get() = state == "open"
     val canManage: Boolean
@@ -279,7 +282,72 @@ data class SharedClubBookEntry(
     val rating: Double? = null,
     val notes: List<String> = emptyList(),
     val trackedPages: Int = 0,
+    val notesRestricted: Boolean = false,
 )
+
+@Serializable
+data class ClubLeaderboardEntry(
+    val rank: Int,
+    val membershipId: String,
+    val user: ClubUser,
+    val trackedPages: Int = 0,
+    val activeDays: Int = 0,
+    val currentStreak: Int = 0,
+    val longestStreak: Int = 0,
+    val completedBooks: Int = 0,
+)
+
+@Serializable
+data class ClubLeaderboard(
+    val metric: String,
+    val entries: List<ClubLeaderboardEntry> = emptyList(),
+)
+
+@Serializable
+data class SafetyReportReceipt(
+    val reportId: String,
+    val status: String,
+    val submittedAt: String,
+    /** Required nullable field: null is valid, omission is a malformed receipt. */
+    val closedAt: String?,
+    val expiresAt: String,
+)
+
+sealed interface SafetyReportTarget {
+    val type: String
+    val clubId: String
+
+    data class SharedNote(
+        override val clubId: String,
+        val clubBookId: String,
+        val membershipId: String,
+    ) : SafetyReportTarget {
+        override val type: String = "shared_note"
+    }
+
+    data class MemberProfile(
+        override val clubId: String,
+        val membershipId: String,
+    ) : SafetyReportTarget {
+        override val type: String = "member_profile"
+    }
+
+    data class ClubDetails(
+        override val clubId: String,
+    ) : SafetyReportTarget {
+        override val type: String = "club_details"
+    }
+}
+
+enum class SafetyReportReason(val wireValue: String) {
+    Harassment("harassment"),
+    Hate("hate"),
+    SexualContent("sexual_content"),
+    Threats("threats"),
+    Privacy("privacy"),
+    Spam("spam"),
+    Other("other"),
+}
 
 @Serializable
 data class ClubInvitation(

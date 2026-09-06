@@ -138,17 +138,23 @@ class ApiClient(
         jsonBody: String? = null,
         authenticated: Boolean = true,
     ): ApiResult {
-        val request = try {
+        val builtRequest = try {
             buildRequest(operation, pathParameters, queryParameters, jsonBody, authenticated)
         } catch (error: IllegalArgumentException) {
             return ApiResult.Failure(ApiFailure.InvalidRequest(error.message ?: "invalid request"))
         }
 
-        return when (val network = httpClient.newCall(request).await()) {
+        return when (val network = httpClient.newCall(builtRequest.request).await()) {
             is NetworkResult.Failure -> ApiResult.Failure(ApiFailure.Transport(network.error))
-            is NetworkResult.Value -> consume(operation, network.response)
+            is NetworkResult.Value -> consume(operation, builtRequest, network.response)
         }
     }
+
+    private data class BuiltRequest(
+        val request: Request,
+        val requestToken: String?,
+        val authenticated: Boolean,
+    )
 
     private fun buildRequest(
         operation: OperationId,
@@ -156,7 +162,7 @@ class ApiClient(
         queryParameters: List<Pair<String, String>>,
         jsonBody: String?,
         authenticated: Boolean,
-    ): Request {
+    ): BuiltRequest {
         val expectedParameters = Placeholder.findAll(operation.pathTemplate)
             .map { match -> match.groupValues[1] }
             .toSet()
@@ -175,10 +181,13 @@ class ApiClient(
             .url(urlBuilder.build())
             .header("Accept", JsonMediaType.toString())
 
-        if (authenticated) {
-            credentials.read(CredentialKey.SessionToken)?.takeIf(String::isNotBlank)?.let { token ->
+        val requestToken = if (authenticated) {
+            credentials.read(CredentialKey.SessionToken)?.takeIf(String::isNotBlank)
+        } else {
+            null
+        }
+        requestToken?.let { token ->
                 requestBuilder.header("Authorization", "Bearer $token")
-            }
         }
 
         val body = jsonBody?.toRequestBody(JsonMediaType)
@@ -191,16 +200,14 @@ class ApiClient(
             HttpMethod.DELETE -> if (body == null) requestBuilder.delete() else requestBuilder.delete(body)
         }
 
-        return requestBuilder.build()
+        return BuiltRequest(
+            request = requestBuilder.build(),
+            requestToken = requestToken,
+            authenticated = authenticated,
+        )
     }
 
-    private fun consume(operation: OperationId, response: Response): ApiResult = response.use {
-        // OkHttp header lookup is case-insensitive. Capture rotation headers on every response,
-        // before feature code has a chance to decode or discard the body.
-        response.header("set-auth-token")
-            ?.takeIf(String::isNotBlank)
-            ?.let { token -> credentials.write(CredentialKey.SessionToken, token) }
-
+    private fun consume(operation: OperationId, request: BuiltRequest, response: Response): ApiResult = response.use {
         val bytes = response.body.bytes()
         val body = bytes.toString(Charsets.UTF_8)
         if (response.code !in operation.successStatuses) {
@@ -213,6 +220,18 @@ class ApiClient(
                     retryAfterSeconds = response.header("Retry-After")?.toLongOrNull(),
                 )
             )
+        }
+
+        // Rotate credentials only after the operation-specific status succeeds. For an
+        // authenticated request, also require the request's bearer to still be current;
+        // a late response from a signed-out/replaced session must never resurrect the old
+        // session or overwrite a newer sign-in. Unauthenticated sign-in responses may
+        // establish the first session because they intentionally had no bearer.
+        val rotatedToken = response.header("set-auth-token")?.takeIf(String::isNotBlank)
+        if (rotatedToken != null &&
+            (!request.authenticated || credentials.read(CredentialKey.SessionToken) == request.requestToken)
+        ) {
+            credentials.write(CredentialKey.SessionToken, rotatedToken)
         }
 
         if (operation.expectsEmptyBody && bytes.isNotEmpty()) {

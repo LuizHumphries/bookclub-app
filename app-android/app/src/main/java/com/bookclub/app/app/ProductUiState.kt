@@ -11,6 +11,8 @@ import com.bookclub.app.core.product.SearchBook
 import com.bookclub.app.core.product.SharedClubBookEntry
 import com.bookclub.app.core.product.SharedReadingPoll
 import com.bookclub.app.core.product.SharedReadingRound
+import com.bookclub.app.core.product.SafetyReportReceipt
+import com.bookclub.app.core.product.SafetyReportTarget
 
 data class AccountUiState(
     val message: String? = null,
@@ -116,6 +118,10 @@ data class ClubsUiState(
     val sharedReadingErrors: Map<String, String> = emptyMap(),
     val transferPreviews: Map<String, OwnershipTransferPreview> = emptyMap(),
     val selectedTransferCandidate: String? = null,
+    val safetyReportIsSubmitting: Boolean = false,
+    val safetyReportError: String? = null,
+    val safetyReportReceipt: SafetyReportReceipt? = null,
+    val safetyReportPresentationId: Long = 0L,
     val isMutating: Boolean = false,
     val mutationMessage: String? = null,
     val mutationFailed: Boolean = false,
@@ -153,6 +159,7 @@ sealed interface ProductSheet {
     data class ClubReadingWithdrawal(val clubId: String, val readingId: String) : ProductSheet
     data class InvitationRevoke(val clubId: String, val invitationId: String) : ProductSheet
     data class TransferConfirmation(val clubId: String, val candidateMembershipId: String) : ProductSheet
+    data class SafetyReport(val target: SafetyReportTarget, val presentationId: Long) : ProductSheet
     data class DeleteReading(val userBookId: String, val readingRecordId: String) : ProductSheet
     data class RemoveBook(val userBookId: String) : ProductSheet
 }

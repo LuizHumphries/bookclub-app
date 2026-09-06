@@ -119,8 +119,11 @@ extension APIClientError {
     }
 
     var isUnauthorized: Bool {
-        guard case let .http(status, code, _) = self else { return false }
-        return status == 401 || code.rawValue == "UNAUTHORIZED"
+        guard case let .http(status, _, _) = self else { return false }
+        // Only the HTTP status establishes an authentication boundary. A 400/403
+        // envelope may legitimately carry the UNAUTHORIZED domain code for an
+        // operation-specific validation path and must not sign out a live session.
+        return status == 401
     }
 }
 

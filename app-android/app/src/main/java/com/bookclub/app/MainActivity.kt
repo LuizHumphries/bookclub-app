@@ -146,6 +146,9 @@ class MainActivity : ComponentActivity() {
                         transferOwnership = { clubId, candidateId ->
                             sessionViewModel.transferOwnership(clubId, candidateId)
                         },
+                        reportSafetyConcern = sessionViewModel::reportSafetyConcern,
+                        submitSafetyReport = sessionViewModel::submitSafetyReport,
+                        clearSafetyReportError = sessionViewModel::clearSafetyReportError,
                     ),
                 )
             }

@@ -404,9 +404,10 @@ private struct OwnershipTransferUserResponse: Decodable {
     let id: String
     let name: String
     let image: String?
+    let isRestricted: Bool
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, image
+        case id, name, image, isRestricted
     }
 
     init(from decoder: Decoder) throws {
@@ -416,6 +417,7 @@ private struct OwnershipTransferUserResponse: Decodable {
         // The nullable key is required by the contract; a missing image is not a
         // valid ownership-transfer result.
         image = try container.decode(String?.self, forKey: .image)
+        isRestricted = try container.decodeIfPresent(Bool.self, forKey: .isRestricted) ?? false
     }
 }
 
@@ -457,7 +459,12 @@ private struct OwnershipTransferMembershipResponse: Decodable {
             blockedAt: blockedAt,
             createdAt: createdAt,
             updatedAt: updatedAt,
-            user: APIClubUser(id: user.id, name: user.name, image: user.image),
+            user: APIClubUser(
+                id: user.id,
+                name: user.name,
+                image: user.image,
+                isRestricted: user.isRestricted
+            ),
             availableActions: availableActions
         )
     }
@@ -501,6 +508,93 @@ typealias ClubOwnershipTransferPreview = OwnershipTransferPreview
 typealias ClubOwnershipTransferResult = OwnershipTransferResult
 typealias ClubOwnershipTransferRejectionReason = OwnershipTransferRejectionReason
 
+enum SafetyReportReason: String, CaseIterable, Codable, Hashable, Sendable {
+    case harassment
+    case hate
+    case sexualContent = "sexual_content"
+    case threats
+    case privacy
+    case spam
+    case other
+}
+
+enum SafetyReportTarget: Encodable, Hashable, Sendable {
+    case sharedNote(clubID: String, clubBookID: String, membershipID: String)
+    case memberProfile(clubID: String, membershipID: String)
+    case clubDetails(clubID: String)
+
+    private enum CodingKeys: String, CodingKey { case type, clubId, clubBookId, membershipId }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case let .sharedNote(clubID, clubBookID, membershipID):
+            try container.encode("shared_note", forKey: .type)
+            try container.encode(clubID, forKey: .clubId)
+            try container.encode(clubBookID, forKey: .clubBookId)
+            try container.encode(membershipID, forKey: .membershipId)
+        case let .memberProfile(clubID, membershipID):
+            try container.encode("member_profile", forKey: .type)
+            try container.encode(clubID, forKey: .clubId)
+            try container.encode(membershipID, forKey: .membershipId)
+        case let .clubDetails(clubID):
+            try container.encode("club_details", forKey: .type)
+            try container.encode(clubID, forKey: .clubId)
+        }
+    }
+}
+
+private struct SafetyReportRequest: Encodable {
+    let target: SafetyReportTarget
+    let reason: SafetyReportReason
+    let explanation: String?
+    let clientMutationId: String
+}
+
+struct APISafetyReportReceipt: Decodable, Hashable, Sendable {
+    let reportID: String
+    let status: String
+    let submittedAt: String
+    let closedAt: String?
+    let expiresAt: String
+
+    private enum CodingKeys: String, CodingKey {
+        case reportID = "reportId", status, submittedAt, closedAt, expiresAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        reportID = try c.decode(String.self, forKey: .reportID)
+        status = try c.decode(String.self, forKey: .status)
+        submittedAt = try c.decode(String.self, forKey: .submittedAt)
+        closedAt = try c.decode(String?.self, forKey: .closedAt)
+        expiresAt = try c.decode(String.self, forKey: .expiresAt)
+    }
+}
+
+struct APIClubLeaderboardEntry: Decodable, Hashable, Sendable, Identifiable {
+    let rank: Int
+    let membershipID: String
+    let user: APIClubUser
+    let trackedPages: Int
+    let activeDays: Int
+    let currentStreak: Int
+    let longestStreak: Int
+    let completedBooks: Int
+
+    var id: String { membershipID }
+
+    private enum CodingKeys: String, CodingKey {
+        case rank, membershipID = "membershipId", user, trackedPages, activeDays
+        case currentStreak, longestStreak, completedBooks
+    }
+}
+
+struct APIClubLeaderboard: Decodable, Hashable, Sendable {
+    let metric: String
+    let entries: [APIClubLeaderboardEntry]
+}
+
 /// The contract-facing facade intentionally accepts mutation IDs from its caller. A
 /// retry must reuse the same ID and payload; generating one inside this layer would make
 /// an otherwise safe retry look like a new user intent to the API.
@@ -510,6 +604,54 @@ final class ClubContractService {
 
     init(client: APIClient) {
         self.client = client
+    }
+
+    func clubLeaderboard(clubID: String, metric: String = "tracked_pages") async throws -> APIClubLeaderboard {
+        let safeClubID = try Self.pathComponent(clubID)
+        let response = try await client.get(
+            path: "v1/clubs/\(safeClubID)/leaderboard",
+            query: [URLQueryItem(name: "metric", value: metric)],
+            response: APIClubLeaderboard.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else { throw APIClientError.invalidResponse }
+        return response.value
+    }
+
+    func submitSafetyReport(
+        target: SafetyReportTarget,
+        reason: SafetyReportReason,
+        explanation: String? = nil,
+        clientMutationID: String
+    ) async throws -> APISafetyReportReceipt {
+        let normalizedExplanation = explanation?.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard normalizedExplanation == nil || normalizedExplanation!.count <= 1000 else {
+            throw APIClientError.invalidResponse
+        }
+        let response = try await client.post(
+            path: "v1/safety/reports",
+            body: SafetyReportRequest(
+                target: target,
+                reason: reason,
+                explanation: normalizedExplanation?.isEmpty == true ? nil : normalizedExplanation,
+                clientMutationId: clientMutationID
+            ),
+            response: APISafetyReportReceipt.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 201 else { throw APIClientError.invalidResponse }
+        return response.value
+    }
+
+    func safetyReport(reportID: String) async throws -> APISafetyReportReceipt {
+        let safeReportID = try Self.pathComponent(reportID)
+        let response = try await client.get(
+            path: "v1/safety/reports/\(safeReportID)",
+            response: APISafetyReportReceipt.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else { throw APIClientError.invalidResponse }
+        return response.value
     }
 
     func createClubInvitation(

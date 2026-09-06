@@ -79,6 +79,26 @@ struct APIClubUser: Decodable, Hashable, Sendable {
     let id: String
     let name: String?
     let image: String?
+    /// The server may omit this for older projections. A restricted profile keeps
+    /// its roster identity while shared content is withheld.
+    let isRestricted: Bool
+
+    init(id: String, name: String?, image: String?, isRestricted: Bool = false) {
+        self.id = id
+        self.name = name
+        self.image = image
+        self.isRestricted = isRestricted
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, name, image, isRestricted }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decodeIfPresent(String.self, forKey: .name)
+        image = try container.decodeIfPresent(String.self, forKey: .image)
+        isRestricted = try container.decodeIfPresent(Bool.self, forKey: .isRestricted) ?? false
+    }
 }
 
 struct APIClubMembership: Decodable, Hashable, Sendable, Identifiable {
@@ -114,6 +134,7 @@ struct APIClub: Hashable, Sendable, Identifiable {
     let updatedAt: String?
     let viewerMembership: APIClubMembership?
     let availableActions: [ClubAction]
+    let isRestricted: Bool
 
     init(
         id: String,
@@ -130,7 +151,8 @@ struct APIClub: Hashable, Sendable, Identifiable {
         createdAt: String?,
         updatedAt: String?,
         viewerMembership: APIClubMembership?,
-        availableActions: [ClubAction]
+        availableActions: [ClubAction],
+        isRestricted: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -147,6 +169,7 @@ struct APIClub: Hashable, Sendable, Identifiable {
         self.updatedAt = updatedAt
         self.viewerMembership = viewerMembership
         self.availableActions = availableActions
+        self.isRestricted = isRestricted
     }
 }
 
@@ -215,12 +238,13 @@ struct APIClubSuccessResponse: Decodable, Hashable, Sendable {
     let updatedAt: String
     let viewerMembership: APIClubViewerMembershipResponse
     let availableActions: [ClubAction]
+    let isRestricted: Bool
 
     private enum CodingKeys: String, CodingKey {
         case id, name, description, image, state
         case importCountingPolicy, importedReadingPointPolicy
         case readingMode, sharedReadingDurationDays, lateJoinPolicy
-        case closedAt, createdAt, updatedAt, viewerMembership, availableActions
+        case closedAt, createdAt, updatedAt, viewerMembership, availableActions, isRestricted
     }
 
     init(from decoder: Decoder) throws {
@@ -241,6 +265,7 @@ struct APIClubSuccessResponse: Decodable, Hashable, Sendable {
         updatedAt = try container.decode(String.self, forKey: .updatedAt)
         viewerMembership = try container.decode(APIClubViewerMembershipResponse.self, forKey: .viewerMembership)
         availableActions = try container.decode([ClubAction].self, forKey: .availableActions)
+        isRestricted = try container.decodeIfPresent(Bool.self, forKey: .isRestricted) ?? false
     }
 
     func asAPIClub() -> APIClub {
@@ -259,7 +284,8 @@ struct APIClubSuccessResponse: Decodable, Hashable, Sendable {
             createdAt: createdAt,
             updatedAt: updatedAt,
             viewerMembership: viewerMembership.asAPIClubMembership(),
-            availableActions: availableActions
+            availableActions: availableActions,
+            isRestricted: isRestricted
         )
     }
 }
@@ -281,12 +307,13 @@ struct APICreateClubResponse: Decodable {
     let createdAt: String
     let updatedAt: String
     let viewerMembership: APIClubViewerMembershipResponse
+    let isRestricted: Bool
 
     private enum CodingKeys: String, CodingKey {
         case id, name, description, image, state
         case importCountingPolicy, importedReadingPointPolicy
         case readingMode, sharedReadingDurationDays, lateJoinPolicy
-        case closedAt, createdAt, updatedAt, viewerMembership
+        case closedAt, createdAt, updatedAt, viewerMembership, isRestricted
     }
 
     init(from decoder: Decoder) throws {
@@ -307,6 +334,7 @@ struct APICreateClubResponse: Decodable {
         createdAt = try container.decode(String.self, forKey: .createdAt)
         updatedAt = try container.decode(String.self, forKey: .updatedAt)
         viewerMembership = try container.decode(APIClubViewerMembershipResponse.self, forKey: .viewerMembership)
+        isRestricted = try container.decodeIfPresent(Bool.self, forKey: .isRestricted) ?? false
     }
 
     func asAPIClub() -> APIClub {
@@ -325,7 +353,8 @@ struct APICreateClubResponse: Decodable {
             createdAt: createdAt,
             updatedAt: updatedAt,
             viewerMembership: viewerMembership.asAPIClubMembership(),
-            availableActions: []
+            availableActions: [],
+            isRestricted: isRestricted
         )
     }
 }
@@ -415,8 +444,39 @@ struct APIClubBookShared: Decodable, Hashable, Sendable, Identifiable {
     let rating: Double?
     let notes: [String]
     let trackedPages: Int
+    let notesRestricted: Bool
 
     var id: String { membershipId }
+
+    private enum CodingKeys: String, CodingKey {
+        case membershipId, user, rating, notes, notesRestricted, trackedPages
+    }
+
+    init(
+        membershipId: String,
+        user: APIClubUser,
+        rating: Double?,
+        notes: [String],
+        trackedPages: Int,
+        notesRestricted: Bool = false
+    ) {
+        self.membershipId = membershipId
+        self.user = user
+        self.rating = rating
+        self.notes = notes
+        self.trackedPages = trackedPages
+        self.notesRestricted = notesRestricted
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        membershipId = try container.decode(String.self, forKey: .membershipId)
+        user = try container.decode(APIClubUser.self, forKey: .user)
+        rating = try container.decode(Double?.self, forKey: .rating)
+        notes = try container.decode([String].self, forKey: .notes)
+        notesRestricted = try container.decodeIfPresent(Bool.self, forKey: .notesRestricted) ?? false
+        trackedPages = try container.decode(Int.self, forKey: .trackedPages)
+    }
 }
 
 struct APIClubReading: Decodable, Hashable, Sendable, Identifiable {
@@ -2880,6 +2940,7 @@ struct ClubDetailView: View {
     /// from here, on the screen that stays, rather than from inside a sheet where the
     /// toast layer sits underneath the presentation and never appears.
     @Environment(BookclubToastCenter.self) private var toasts
+    @Environment(AuthService.self) private var authService
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var projection: ClubDetailProjection
@@ -2908,6 +2969,11 @@ struct ClubDetailView: View {
     @State private var sharedReadingSetupEntryMode: SharedReadingSetupEntryMode?
     @State private var isShowingSharedReadingPollSetup = false
     @State private var isShowingAllClubBooks = false
+    @State private var isShowingSafetyReport = false
+    @State private var safetyReportTarget: SafetyReportTarget?
+    /// A member report is queued while the member actions sheet dismisses. SwiftUI
+    /// cannot present a second sheet from the first sheet's action callback reliably.
+    @State private var pendingSafetyReportTarget: SafetyReportTarget?
 
     init(
         clubID: String,
@@ -3015,6 +3081,23 @@ struct ClubDetailView: View {
 
     private var isSharedReadingMode: Bool {
         club?.readingMode == ClubReadingMode.sharedReading.rawValue
+    }
+
+    private func canReportMembership(_ membership: APIClubMembership) -> Bool {
+        guard let viewerMembershipID = club?.viewerMembership?.id,
+              membership.id != viewerMembershipID else {
+            return false
+        }
+        if let viewerUserID = authService.currentUser?.id,
+           membership.user?.id == viewerUserID {
+            return false
+        }
+        return true
+    }
+
+    private func queueSafetyReport(_ target: SafetyReportTarget) {
+        pendingSafetyReportTarget = target
+        selectedMembership = nil
     }
 
     private var canManageSharedReading: Bool {
@@ -3752,6 +3835,13 @@ struct ClubDetailView: View {
                         .disabled(!surfaceCapabilities.allowsMutation(surfaceCapabilities.canInvite))
                     }
 
+                    if club != nil {
+                        Button(copy.safetyReportClubAction, systemImage: "flag") {
+                            safetyReportTarget = .clubDetails(clubID: clubID)
+                            isShowingSafetyReport = true
+                        }
+                    }
+
                     if surfaceCapabilities.canManageInvitations {
                         NavigationLink(
                             value: AppRoute.clubInvitations(clubID)
@@ -4025,6 +4115,7 @@ struct ClubDetailView: View {
                                 isManageable: surfaceCapabilities.allowsMutation(
                                     surfaceCapabilities.canManageMembers
                                 ),
+                                canReport: canReportMembership(membership),
                                 onSelect: { selectedMembership = membership }
                             )
                             if index < memberships.count - 1 { BookclubRowDivider() }
@@ -4127,6 +4218,13 @@ struct ClubDetailView: View {
                 dismiss()
             }
         }
+        .sheet(isPresented: $isShowingSafetyReport, onDismiss: {
+            safetyReportTarget = nil
+        }) {
+            if let target = safetyReportTarget {
+                SafetyReportSheet(target: target, service: service.contractService)
+            }
+        }
         .sheet(item: $readingSetupBook) { book in
             ClubReadingSetupSheet(
                 clubID: clubID,
@@ -4149,7 +4247,16 @@ struct ClubDetailView: View {
                 Task { await store.reload() }
             }
         }
-        .sheet(item: $selectedMembership) { membership in
+        .sheet(item: $selectedMembership, onDismiss: {
+            guard let target = pendingSafetyReportTarget else { return }
+            pendingSafetyReportTarget = nil
+            // Give SwiftUI one run-loop turn to finish removing the member sheet
+            // before asking it to present the report sheet.
+            DispatchQueue.main.async {
+                safetyReportTarget = target
+                isShowingSafetyReport = true
+            }
+        }) { membership in
             ClubMemberActionsSheet(
                 clubID: clubID,
                 membership: membership,
@@ -4157,7 +4264,14 @@ struct ClubDetailView: View {
                 copy: copy,
                 isClubWritable: surfaceCapabilities.allowsMutation(
                     surfaceCapabilities.canManageMembers
-                )
+                ),
+                canReport: canReportMembership(membership),
+                onReport: {
+                    queueSafetyReport(.memberProfile(
+                        clubID: clubID,
+                        membershipID: membership.id
+                    ))
+                }
             ) { updatedMembership in
                 if let updatedMembership {
                     if let index = self.memberships.firstIndex(where: { $0.id == updatedMembership.id }) {
@@ -7376,6 +7490,7 @@ private struct ClubMemberRow: View {
     let membership: APIClubMembership
     let copy: BookclubCopy
     let isManageable: Bool
+    let canReport: Bool
     let onSelect: () -> Void
 
     private var name: String { membership.user?.name ?? copy.clubMemberFallback }
@@ -7388,9 +7503,11 @@ private struct ClubMemberRow: View {
         return !actions.isDisjoint(with: [.promote, .demote, .block, .unblock, .remove])
     }
 
+    private var isSelectable: Bool { hasActions || canReport }
+
     var body: some View {
         Group {
-            if hasActions {
+            if isSelectable {
                 Button(action: onSelect) {
                     rowContent
                 }
@@ -7427,7 +7544,7 @@ private struct ClubMemberRow: View {
 
             BookclubStatusBadge(label: copy.clubMemberRole(membership.role), tone: .primary)
 
-            if hasActions {
+            if isSelectable {
                 Image(systemName: "chevron.right")
                     .bookclubIcon(BookclubIcon.xs)
                     .foregroundStyle(BookclubColor.outline)
@@ -7437,7 +7554,7 @@ private struct ClubMemberRow: View {
         .padding(.vertical, BookclubSpace.stackSm)
         .frame(minHeight: BookclubSpace.s6 + BookclubSpace.stackSm)
         .contentShape(Rectangle())
-        .accessibilityHint(hasActions ? copy.clubMemberActions : "")
+        .accessibilityHint(isSelectable ? copy.clubMemberActions : "")
     }
 }
 
@@ -7447,6 +7564,8 @@ private struct ClubMemberActionsSheet: View {
     let service: ClubService
     let copy: BookclubCopy
     let isClubWritable: Bool
+    let canReport: Bool
+    let onReport: () -> Void
     let onChanged: (APIClubMembership?) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -7504,6 +7623,17 @@ private struct ClubMemberActionsSheet: View {
                             }
                         }
                     }
+                }
+
+                if canReport {
+                    Button {
+                        onReport()
+                        dismiss()
+                    } label: {
+                        Label(copy.safetyReportProfileAction, systemImage: "flag")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md, fullWidth: false))
                 }
 
                 Button(copy.cancelAction) { dismiss() }

@@ -53,13 +53,21 @@ EXPECTED_OPERATIONS='[
   {"id":"updateEngagementSettings","method":"patch","path":"/v1/engagement-settings","status":"200"},
   {"id":"upsertPushInstallation","method":"put","path":"/v1/push-installations/current","status":"204"},
   {"id":"deletePushInstallation","method":"delete","path":"/v1/push-installations/current","status":"204"},
-  {"id":"getClubLeaderboard","method":"get","path":"/v1/clubs/{clubId}/leaderboard","status":"200"}
+  {"id":"getClubLeaderboard","method":"get","path":"/v1/clubs/{clubId}/leaderboard","status":"200"},
+  {"id":"createSafetyReport","method":"post","path":"/v1/safety/reports","status":"201"},
+  {"id":"getSafetyReport","method":"get","path":"/v1/safety/reports/{reportId}","status":"200"},
+  {"id":"listModerationReports","method":"get","path":"/v1/moderation/reports","status":"200"},
+  {"id":"getModerationReport","method":"get","path":"/v1/moderation/reports/{reportId}","status":"200"},
+  {"id":"closeModerationReport","method":"patch","path":"/v1/moderation/reports/{reportId}","status":"200"},
+  {"id":"setModerationReportRestriction","method":"put","path":"/v1/moderation/reports/{reportId}/restriction","status":"200"},
+  {"id":"setModerationUserSuspension","method":"put","path":"/v1/moderation/users/{userId}/suspension","status":"200"}
 ]'
 
 EXPECTED_CLUB_ACTIONS='["edit_club", "delete_club", "close_club", "reopen_club"]'
 EXPECTED_MEMBERSHIP_ACTIONS='["block", "unblock", "remove", "promote", "demote", "transfer_ownership", "leave_club"]'
 EXPECTED_INVITATION_STATUSES='["open", "accepted", "revoked", "capacity_rejected", "creator_blocked", "expired"]'
-EXPECTED_CLUB_FIELDS='["id", "name", "description", "image", "state", "readingMode", "sharedReadingDurationDays", "lateJoinPolicy", "importCountingPolicy", "importedReadingPointPolicy", "closedAt", "createdAt", "updatedAt", "viewerMembership", "availableActions"]'
+EXPECTED_CLUB_REQUIRED_FIELDS='["id", "name", "description", "image", "state", "readingMode", "sharedReadingDurationDays", "lateJoinPolicy", "importCountingPolicy", "importedReadingPointPolicy", "closedAt", "createdAt", "updatedAt", "viewerMembership", "availableActions"]'
+EXPECTED_CLUB_FIELDS='["id", "name", "description", "image", "state", "readingMode", "sharedReadingDurationDays", "lateJoinPolicy", "importCountingPolicy", "importedReadingPointPolicy", "closedAt", "createdAt", "updatedAt", "viewerMembership", "availableActions", "isRestricted"]'
 
 # Do not print the document: contract content can include deploy-specific URLs.
 jq -e 'type == "object"' "${CONTRACT_FILE}" >/dev/null
@@ -76,7 +84,7 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" '
   | if ($missing_status | length) > 0 then error("required operation status is missing") else true end
 ' "${CONTRACT_FILE}" >/dev/null
 
-jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLUB_ACTIONS}" --argjson membership "${EXPECTED_MEMBERSHIP_ACTIONS}" --argjson statuses "${EXPECTED_INVITATION_STATUSES}" --argjson club_fields "${EXPECTED_CLUB_FIELDS}" '
+jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLUB_ACTIONS}" --argjson membership "${EXPECTED_MEMBERSHIP_ACTIONS}" --argjson statuses "${EXPECTED_INVITATION_STATUSES}" --argjson club_fields "${EXPECTED_CLUB_FIELDS}" --argjson club_required "${EXPECTED_CLUB_REQUIRED_FIELDS}" '
   . as $doc
   | def operation($id;$method;$path): $doc.paths[$path][$method] // {};
   def schema($id;$method;$path;$status):
@@ -91,12 +99,12 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLU
     (($value | type) == "object")
     and ($value.type == "string")
     and ($value.enum == $wanted);
-  def exact_fields($value;$wanted):
+  def exact_fields($value;$required;$wanted):
     (($value | type) == "object")
     and ($value.type == "object")
-    and (($value.required // []) | sort == ($wanted | sort))
+    and (($value.required // []) | sort == ($required | sort))
     and ((($value.properties // {}) | keys) | sort == ($wanted | sort));
-  def club_projection($value): exact_fields($value; $club_fields);
+  def club_projection($value): exact_fields((if $value.type == "array" then $value.items else $value end); $club_required; $club_fields);
   def club_action($value;$where):
     if $where == "top" then $value.properties.availableActions
     elif $where == "list" then $value.items.properties.availableActions
@@ -118,6 +126,13 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLU
     and (($value.anyOf // []) | length == 2)
     and (([ $value.anyOf[] | select(.type == "string" and .format == "uri") ] | length) == 1)
     and (([ $value.anyOf[] | select(.type == "null") ] | length) == 1);
+  def optional_boolean($value):
+    (($value | type) == "object")
+    and ($value.type == "boolean");
+  def optional_property($schema;$name):
+    (($schema.properties // {}) | has($name))
+    and (((($schema.required // []) | index($name)) == null))
+    and optional_boolean($schema.properties[$name]);
 
   # Every expected operation is checked using its operationId, path, method,
   # and success status. The check above proves the binding; this one proves the
@@ -180,7 +195,44 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLU
     else error("invitation issue nested Invitation schema drift") end
   | if (schema("acceptClubInvitation";"post";"/v1/club-invitations/{token}/accept";$status) | club_projection(.)) then .
     else error("acceptClubInvitation response schema drift") end
+  # Member-facing safety intake has a closed request shape: target identifiers
+  # are the only evidence selectors and explanation is optional/capped.
+  | (operation("createSafetyReport";"post";"/v1/safety/reports").requestBody.content["application/json"].schema) as $report_body
+  | if (($report_body.required | sort) == (["target", "reason", "clientMutationId"] | sort)
+      and (($report_body.properties | keys | sort) == (["target", "reason", "explanation", "clientMutationId"] | sort))
+      and ($report_body.properties.explanation.type == "string")
+      and ($report_body.properties.explanation.maxLength == 1000)
+      and (($report_body.properties.reason.enum | sort) == (["harassment", "hate", "sexual_content", "threats", "privacy", "spam", "other"] | sort))
+      and (($report_body.properties.target.oneOf | map(.properties.type.enum[0]) | sort) == (["shared_note", "member_profile", "club_details"] | sort))
+      and (($report_body.properties.target.oneOf | map({type: .properties.type.enum[0], required: (.required | sort), properties: (.properties | keys | sort)}) | sort_by(.type)) == [
+        {type:"club_details", required:["clubId","type"], properties:["clubId","type"]},
+        {type:"member_profile", required:["clubId","membershipId","type"], properties:["clubId","membershipId","type"]},
+        {type:"shared_note", required:["clubBookId","clubId","membershipId","type"], properties:["clubBookId","clubId","membershipId","type"]}
+      ])
+      and (($report_body.properties.target.oneOf | map(.additionalProperties) | unique) == [false])
+    ) then . else error("safety report request schema drift") end
+  | (schema("createSafetyReport";"post";"/v1/safety/reports";"201")) as $receipt
+  | if (($receipt.required | sort) == (["reportId", "status", "submittedAt", "closedAt", "expiresAt"] | sort)
+      and (($receipt.properties | keys | sort) == (["reportId", "status", "submittedAt", "closedAt", "expiresAt"] | sort))
+      and (($receipt.properties.status.enum | sort) == (["open", "dismissed", "action_taken", "expired"] | sort))
+      and (($receipt.properties.closedAt.anyOf | map(.type) | sort) == (["null", "string"] | sort))
+    ) then . else error("safety report receipt schema drift") end
+  | if (schema("getSafetyReport";"get";"/v1/safety/reports/{reportId}";"200") == $receipt) then .
+    else error("getSafetyReport receipt schema drift") end
+  # Restriction metadata is optional in every projection, so an omitted flag
+  # remains the client-side false value while fresh masked responses can clear
+  # cached names/images/notes.
+  | if all([
+      schema("getClub";"get";"/v1/clubs/{clubId}";"200"),
+      schema("listClubs";"get";"/v1/clubs";"200").items,
+      schema("createClub";"post";"/v1/clubs";"201"),
+      schema("updateClub";"patch";"/v1/clubs/{clubId}";"200"),
+      schema("listClubBookShared";"get";"/v1/clubs/{clubId}/club-books/{clubBookId}/shared";"200").items.properties.user,
+      schema("listClubBookShared";"get";"/v1/clubs/{clubId}/club-books/{clubBookId}/shared";"200").items,
+      schema("getClubLeaderboard";"get";"/v1/clubs/{clubId}/leaderboard";"200").properties.entries.items.properties.user
+    ][]; . as $s | if ($s.properties | has("notesRestricted")) then optional_property($s;"notesRestricted") else optional_property($s;"isRestricted") end) then .
+    else error("restriction flag schema drift") end
   | true
 ' "${CONTRACT_FILE}" >/dev/null
 
-echo "Bookclub API contract checks passed (operation bindings, response statuses, Club/Membership/Invitation schemas, shareUrl, and accept projection)."
+echo "Bookclub API contract checks passed (operation bindings, response statuses, Club/Membership/Invitation/Safety schemas, restriction flags, shareUrl, and accept projection)."

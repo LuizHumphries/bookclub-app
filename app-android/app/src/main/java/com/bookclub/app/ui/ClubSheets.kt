@@ -2,6 +2,7 @@ package com.bookclub.app.ui
 
 import com.bookclub.app.ui.components.BookclubSearchLoadingRows
 import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -56,11 +57,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.AnnotatedString
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
@@ -71,6 +74,10 @@ import com.bookclub.app.core.product.ClubSnapshot
 import com.bookclub.app.core.product.MembershipMutation
 import com.bookclub.app.core.product.ReadingStatus
 import com.bookclub.app.core.product.SearchBook
+import com.bookclub.app.core.product.SafetyReportReason
+import com.bookclub.app.core.product.SafetyReportTarget
+import com.bookclub.app.core.legal.LegalAccessConfiguration
+import java.util.UUID
 import com.bookclub.app.ui.components.BookclubAvatar
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
@@ -125,9 +132,162 @@ fun ClubSheet(
         is ProductSheet.ClubBookManagement -> ClubBookManagementSheet(sheet, state, copy, actions)
         is ProductSheet.ClubReadingWithdrawal -> ClubReadingWithdrawalSheet(sheet, state, copy, actions)
         is ProductSheet.TransferConfirmation -> TransferConfirmationSheet(sheet, state, copy, actions)
+        is ProductSheet.SafetyReport -> SafetyReportSheet(sheet, state, copy, actions)
         else -> Unit
     }
 }
+
+@Composable
+private fun SafetyReportSheet(
+    sheet: ProductSheet.SafetyReport,
+    state: BookclubUiState,
+    copy: ProductCopy,
+    actions: BookclubActions,
+) {
+    val language = state.language
+    val reportState = state.product.clubs
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+    var reason by remember(sheet.target) { mutableStateOf<SafetyReportReason?>(null) }
+    var explanation by remember(sheet.target) { mutableStateOf("") }
+    var mutationId by remember(sheet.target) { mutableStateOf(UUID.randomUUID().toString()) }
+    var didCopyReference by remember(sheet.target) { mutableStateOf(false) }
+    val isSubmitting = reportState.safetyReportIsSubmitting
+    val receipt = reportState.safetyReportReceipt
+
+    fun payloadChanged() {
+        if (reportState.safetyReportError != null) {
+            mutationId = UUID.randomUUID().toString()
+            actions.clearSafetyReportError()
+        }
+    }
+
+    ClubSheetColumn {
+        Text(copy.text("safetyReportTitle", language), style = BookclubThemeValues.type.headlineMedium)
+        Text(
+            copy.text("safetyReportBody", language),
+            style = BookclubThemeValues.type.bodyMedium,
+            color = BookclubThemeValues.colors.onSurfaceVariant,
+        )
+        Text(
+            safetyReportTargetLabel(sheet.target, copy, language),
+            style = BookclubThemeValues.type.labelSmall,
+            color = BookclubThemeValues.colors.onSurfaceVariant,
+        )
+
+        Text(
+            copy.text("safetyReportReasonLabel", language),
+            style = BookclubThemeValues.type.labelBold,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+        ) {
+            SafetyReportReason.entries.forEach { value ->
+                BookclubChip(
+                    label = safetyReportReasonLabel(value, copy, language),
+                    selected = reason == value,
+                    onClick = {
+                        reason = value
+                        payloadChanged()
+                    },
+                )
+            }
+        }
+
+        BookclubField(
+            label = copy.text("safetyReportExplanationLabel", language),
+            placeholder = copy.text("safetyReportExplanationPlaceholder", language),
+            value = explanation,
+            onValueChange = { value ->
+                explanation = value.take(1000)
+                payloadChanged()
+            },
+            minLines = 4,
+            maxLines = 6,
+            enabled = !isSubmitting && receipt == null,
+        )
+
+        reportState.safetyReportError?.let { BookclubNotice(it, true) }
+
+        if (receipt != null) {
+            BookclubNotice(copy.text("safetyReportSent", language), false)
+            Text(copy.text("safetyReportReference", language), style = BookclubThemeValues.type.labelBold)
+            Text(receipt.reportId, style = BookclubThemeValues.type.bodyMedium)
+            BookclubTextButton(
+                label = if (didCopyReference) {
+                    copy.text("safetyReportReferenceCopied", language)
+                } else {
+                    copy.text("safetyReportCopyReference", language)
+                },
+                onClick = {
+                    clipboard.setText(AnnotatedString(receipt.reportId))
+                    didCopyReference = true
+                },
+            )
+            BookclubTextButton(
+                label = copy.text("safetyReportSupport", language),
+                onClick = {
+                    val email = LegalAccessConfiguration.fromBuildConfig.supportEmail
+                    if (email.isNullOrBlank()) return@BookclubTextButton
+                    context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$email")))
+                },
+                enabled = !LegalAccessConfiguration.fromBuildConfig.supportEmail.isNullOrBlank(),
+            )
+            BookclubButton(
+                copy.text("closeAction", language),
+                onClick = actions.dismissSheet,
+                variant = BookclubButtonVariant.Text,
+                size = BookclubButtonSize.Medium,
+                enabled = !isSubmitting,
+            )
+        } else {
+            BookclubButton(
+                copy.text("safetyReportSubmit", language),
+                onClick = {
+                    reason?.let {
+                        actions.submitSafetyReport(
+                            sheet.target,
+                            it,
+                            explanation.trim().takeIf(String::isNotEmpty),
+                            mutationId,
+                        )
+                    }
+                },
+                enabled = reason != null && !isSubmitting,
+                isLoading = isSubmitting,
+            )
+            CancelSheet(language, copy, actions, enabled = !isSubmitting)
+        }
+    }
+}
+
+private fun safetyReportTargetLabel(
+    target: SafetyReportTarget,
+    copy: ProductCopy,
+    language: ProductLanguage,
+): String = when (target) {
+    is SafetyReportTarget.ClubDetails -> copy.text("safetyReportTargetClub", language)
+    is SafetyReportTarget.MemberProfile -> copy.text("safetyReportTargetMember", language)
+    is SafetyReportTarget.SharedNote -> copy.text("safetyReportTargetNote", language)
+}
+
+private fun safetyReportReasonLabel(
+    reason: SafetyReportReason,
+    copy: ProductCopy,
+    language: ProductLanguage,
+): String = copy.text(
+    when (reason) {
+        SafetyReportReason.Harassment -> "safetyReportHarassment"
+        SafetyReportReason.Hate -> "safetyReportHate"
+        SafetyReportReason.SexualContent -> "safetyReportSexualContent"
+        SafetyReportReason.Threats -> "safetyReportThreats"
+        SafetyReportReason.Privacy -> "safetyReportPrivacy"
+        SafetyReportReason.Spam -> "safetyReportSpam"
+        SafetyReportReason.Other -> "safetyReportOther"
+    },
+    language,
+)
 
 @Composable
 private fun ClubBooksDrawer(
@@ -815,6 +975,9 @@ private fun ClubMemberActionsSheet(
     val membership = snapshot.memberships.firstOrNull { it.id == sheet.membershipId } ?: return
     val name = membership.user?.name ?: copy.text("clubMemberFallback", language)
     val isClubWritable = clubCapabilities(snapshot).canManageMembers
+    val viewerUserId = (state.session as? com.bookclub.app.app.SessionState.Authenticated)?.user?.id
+    val canReport = membership.id != snapshot.club.viewerMembership?.id &&
+        (viewerUserId == null || membership.user?.id != viewerUserId)
     val memberActions = listOf("promote", "demote", "unblock", "block", "remove").filter {
         isClubWritable && it in membership.availableActions.orEmpty()
     }
@@ -859,6 +1022,19 @@ private fun ClubMemberActionsSheet(
                         if (index != memberActions.lastIndex) BookclubDivider()
                     }
                 }
+            }
+            if (canReport) {
+                BookclubButton(
+                    copy.text("safetyReportProfileAction", language),
+                    onClick = {
+                        actions.reportSafetyConcern(
+                            SafetyReportTarget.MemberProfile(sheet.clubId, sheet.membershipId)
+                        )
+                    },
+                    variant = BookclubButtonVariant.Text,
+                    size = BookclubButtonSize.Medium,
+                    fullWidth = false,
+                )
             }
             BookclubButton(
                 copy.text("cancelAction", language),
