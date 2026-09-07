@@ -166,6 +166,12 @@ final class BadgesStore {
             .map(\.element)
     }
 
+    /// Temporary Home fallback until the API can return a reader-selected featured badge.
+    /// The catalogue order is authoritative, so this deliberately does not sort by earnedAt.
+    var featuredItem: BadgeDefinition? {
+        items.first(where: { $0.earnedAt != nil })
+    }
+
     var selectedItem: BadgeDefinition? {
         guard let selectedID else { return nil }
         return items.first { $0.id == selectedID }

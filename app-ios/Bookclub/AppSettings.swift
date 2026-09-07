@@ -506,12 +506,36 @@ struct BookclubCopy {
     var badgeRow: String { localized("Badges", "Medalhas") }
     var badgeRowNote: String { localized("See your reading milestones", "Veja seus marcos de leitura") }
     var badgeViewAll: String { localized("View all", "Ver tudo") }
+    var badgeFeaturedInvitation: String {
+        localized("Tap to revisit this milestone.", "Toque para rever este marco.")
+    }
+    var badgeExploreInvitation: String {
+        localized("Explore all badges and find your next milestone.", "Explore todas as medalhas e encontre seu próximo marco.")
+    }
     var badgeEarned: String { localized("Earned", "Conquistada") }
     var badgeInProgress: String { localized("In progress", "Em andamento") }
     var badgeLocked: String { localized("Locked", "Bloqueada") }
     var badgeDetailHint: String { localized("Double tap Close to collapse this detail.", "Toque duas vezes em Fechar para recolher este detalhe.") }
     var badgeClose: String { localized("Close", "Fechar") }
+    var badgeSpin: String { localized("Spin medal", "Girar medalha") }
     var badgeUnknownCriterion: String { localized("The server will provide the criterion.", "O servidor informará o critério.") }
+
+    func badgeCollectionHeader(_ earned: Int, _ total: Int) -> String {
+        guard earned > 0 else {
+            return localized(
+                "\(total) badges to discover",
+                "\(total) medalhas para descobrir"
+            )
+        }
+        let remaining = max(total - earned, 0)
+        if remaining == 0 {
+            return localized("All \(total) badges earned", "Todas as \(total) medalhas conquistadas")
+        }
+        return localized(
+            "\(earned) earned · \(remaining) to discover",
+            "\(earned) conquistadas · \(remaining) para descobrir"
+        )
+    }
 
     func badgeEarnedSummary(_ earned: Int, _ total: Int) -> String {
         localized("\(earned) of \(total) earned", "\(earned) de \(total) conquistadas")

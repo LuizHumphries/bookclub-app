@@ -10,7 +10,6 @@ struct BadgesView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hasAppliedInitialSelection = false
 
     private var copy: BookclubCopy { BookclubCopy(language: settings.language) }
@@ -42,8 +41,7 @@ struct BadgesView: View {
                     BadgeCollection(
                         store: store,
                         copy: copy,
-                        dynamicTypeSize: dynamicTypeSize,
-                        reduceMotion: reduceMotion
+                        dynamicTypeSize: dynamicTypeSize
                     )
                 }
             }
@@ -56,15 +54,32 @@ struct BadgesView: View {
         .onAppear { applyInitialSelectionIfNeeded() }
         .onDisappear { store.clearSelection() }
         .refreshable { await store.refresh() }
+        .sheet(
+            item: Binding(
+                get: { store.selectedItem },
+                set: { value in
+                    if value == nil { store.clearSelection() }
+                }
+            ),
+            onDismiss: { store.clearSelection() }
+        ) { item in
+            BadgeDetailSheet(
+                item: item,
+                familyProgress: store.families.first(where: { $0.family == item.family }),
+                copy: copy
+            )
+            .bookclubSheet([.medium, .large])
+        }
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
             Button { dismiss() } label: {
-                Image(systemName: "chevron.left")
+                Image(systemName: "arrow.left")
                     .bookclubIcon(BookclubIcon.sm)
                     .foregroundStyle(BookclubColor.onSurface)
                     .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                    .background(BookclubColor.primaryFixed, in: Circle())
             }
             .accessibilityLabel(copy.backAction)
 
@@ -92,7 +107,6 @@ private struct BadgeCollection: View {
     let store: BadgesStore
     let copy: BookclubCopy
     let dynamicTypeSize: DynamicTypeSize
-    let reduceMotion: Bool
     @State private var availableWidth: CGFloat = .infinity
     @State private var focusReturnID: String?
 
@@ -100,7 +114,8 @@ private struct BadgeCollection: View {
 
     private var columnCount: Int {
         if isAccessibilitySize { return BookclubBadgeMetric.accessibilityColumnCount }
-        if availableWidth.isFinite && availableWidth > 0 && availableWidth < BookclubBadgeMetric.narrowWidthThreshold {
+        if availableWidth.isFinite && availableWidth > 0 && availableWidth <
+            BookclubBadgeMetric.narrowWidthThreshold - BookclubSpace.containerMargin * 2 {
             return BookclubBadgeMetric.narrowColumnCount
         }
         return BookclubBadgeMetric.standardColumnCount
@@ -117,68 +132,26 @@ private struct BadgeCollection: View {
 
             ForEach(store.items.groupedByFamily, id: \.family) { group in
                 VStack(alignment: .leading, spacing: BookclubSpace.sectionContent) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(copy.badgeFamilyTitle(group.family))
-                            .bookclubText(.headlineSm)
-                            .foregroundStyle(BookclubColor.onSurface)
-                        Spacer(minLength: 0)
-                        if let progress = store.families.first(where: { $0.family == group.family }) {
-                            Text(
-                                copy.badgeFamilyProgress(
-                                    group.family,
-                                    progress.current,
-                                    progress.nextThreshold,
-                                    total: group.items.count
-                                )
+                    Text(copy.badgeFamilyTitle(group.family))
+                        .bookclubText(.headlineSm)
+                        .foregroundStyle(BookclubColor.primary)
+
+                    LazyVGrid(
+                        columns: Array(
+                            repeating: GridItem(.flexible(minimum: BookclubSpace.tapTarget), spacing: BookclubBadgeMetric.gridGap),
+                            count: columnCount
+                        ),
+                        spacing: BookclubBadgeMetric.gridGap
+                    ) {
+                        ForEach(group.items) { item in
+                            BookclubAchievementTile(
+                                item: item,
+                                familyProgress: store.families.first(where: { $0.family == item.family }),
+                                copy: copy,
+                                focusOnAppear: focusReturnID == item.id,
+                                onTap: { store.select(item.id) }
                             )
-                                .bookclubText(.labelSm)
-                                .foregroundStyle(BookclubColor.onSurfaceVariant)
                         }
-                    }
-
-                    ForEach(group.items.chunked(into: columnCount), id: \.self) { row in
-                        VStack(spacing: BookclubSpace.sectionContent) {
-                            LazyVGrid(
-                                columns: Array(
-                                    repeating: GridItem(.flexible(minimum: BookclubSpace.tapTarget), spacing: BookclubBadgeMetric.gridGap),
-                                    count: columnCount
-                                ),
-                                spacing: BookclubBadgeMetric.gridGap
-                            ) {
-                                ForEach(row) { item in
-                                    BookclubAchievementTile(
-                                        item: item,
-                                        familyProgress: store.families.first(where: { $0.family == item.family }),
-                                        copy: copy,
-                                        isSelected: store.selectedID == item.id,
-                                        focusOnAppear: focusReturnID == item.id,
-                                        onTap: {
-                                            focusReturnID = store.selectedID == item.id ? item.id : nil
-                                            store.select(item.id)
-                                        }
-                                    )
-                                }
-                            }
-
-                            if let selected = row.first(where: { $0.id == store.selectedID }) {
-                                BookclubAchievementDetail(
-                                    item: selected,
-                                    familyProgress: store.families.first(where: { $0.family == selected.family }),
-                                    copy: copy,
-                                    stackedLayout: columnCount <= BookclubBadgeMetric.narrowColumnCount,
-                                    onClose: {
-                                        focusReturnID = selected.id
-                                        store.select(selected.id)
-                                    }
-                                )
-                                .id("expanded-\(selected.id)")
-                                .transition(reduceMotion ? .identity : .opacity.combined(with: .move(edge: .top)))
-                            }
-                        }
-                        .animation(
-                            reduceMotion ? nil : BookclubMotion.badgeExpansion,
-                            value: store.selectedID
-                        )
                     }
                 }
             }
@@ -189,12 +162,15 @@ private struct BadgeCollection: View {
             }
         }
         .onPreferenceChange(BadgeWidthPreferenceKey.self) { availableWidth = $0 }
+        .onChange(of: store.selectedID) { oldValue, newValue in
+            if newValue == nil, let oldValue { focusReturnID = oldValue }
+        }
     }
 
     private var collectionSummary: some View {
         let earned = store.earnedItems.count
         return HStack(alignment: .firstTextBaseline) {
-            Text(copy.badgeEarnedSummary(earned, store.items.count))
+            Text(copy.badgeCollectionHeader(earned, store.items.count))
                 .bookclubText(.bodyMd)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
             Spacer(minLength: BookclubSpace.s1)
@@ -217,7 +193,6 @@ private struct BookclubAchievementTile: View {
     let item: BadgeDefinition
     let familyProgress: BadgeFamilyProgress?
     let copy: BookclubCopy
-    let isSelected: Bool
     let focusOnAppear: Bool
     let onTap: () -> Void
 
@@ -240,45 +215,16 @@ private struct BookclubAchievementTile: View {
 
     var body: some View {
         Button(action: onTap) {
-            VStack(spacing: BookclubSpace.micro) {
-                BookclubAchievementMedallion(
-                    item: item,
-                    copy: copy,
-                    size: BookclubMotion.badgeArt,
-                    familyProgress: familyProgress
-                )
-                Text(copy.badgeTitle(id: item.id, fallback: item.title))
-                    .bookclubText(.labelBold)
-                    .foregroundStyle(BookclubColor.onSurface)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity)
-                HStack(spacing: BookclubSpace.micro) {
-                    Image(systemName: displayState.icon)
-                        .bookclubIcon(BookclubIcon.xs)
-                    Text(copy.badgeState(displayState))
-                        .bookclubText(.labelSm)
-                }
-                .foregroundStyle(displayState.color)
-                .accessibilityHidden(true)
-            }
-            .padding(.vertical, BookclubSpace.micro)
-            .frame(minHeight: BookclubSpace.tapTarget)
-            .frame(maxWidth: .infinity)
-            .background(
-                RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
-                    .fill(isSelected ? BookclubColor.primaryTint10 : BookclubColor.surfaceContainerLowest)
+            BookclubAchievementMedallion(
+                item: item,
+                copy: copy,
+                size: BookclubBadgeMetric.art,
+                familyProgress: familyProgress
             )
-            .overlay {
-                if isSelected {
-                    RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
-                        .stroke(BookclubColor.primary, lineWidth: BookclubRadius.hairline)
-                }
-            }
+            .frame(maxWidth: .infinity, minHeight: BookclubSpace.tapTarget)
         }
         .buttonStyle(BookclubPressStyle())
         .accessibilityLabel(label)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityFocused($accessibilityFocused)
         .task(id: focusOnAppear) {
             guard focusOnAppear else { return }
@@ -294,15 +240,76 @@ struct BookclubAchievementMedallion: View {
     let size: CGFloat
     var familyProgress: BadgeFamilyProgress? = nil
     var animatesOnAppear = false
+    var continuouslyRotates = false
+    var isInteractive = false
+    var spinRequest = 0
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @State private var turn = 0.0
+    @State private var dragTurn = 0.0
+    @State private var spinTrigger = 0
 
     private var displayState: BadgeDisplayState {
         item.displayState(familyProgress: familyProgress)
     }
 
     var body: some View {
+        Group {
+            if isInteractive {
+                coinArt
+                    .gesture(dragGesture)
+                    .onTapGesture {
+                        guard !reduceMotion else { return }
+                        spinTrigger += 1
+                        withAnimation(BookclubMotion.badgeTurn) { turn += 360 }
+                    }
+            } else {
+                coinArt
+            }
+        }
+        .onChange(of: item.id) { _, _ in
+            guard animatesOnAppear else { return }
+            replayTurn()
+        }
+        .onChange(of: spinRequest) { _, newValue in
+            guard isInteractive, newValue > 0, !reduceMotion else { return }
+            spinTrigger += 1
+            withAnimation(BookclubMotion.badgeTurn) { turn += 360 }
+        }
+        .onAppear {
+            if continuouslyRotates {
+                startContinuousTurn()
+            } else if animatesOnAppear {
+                replayTurn()
+            }
+        }
+        .onDisappear {
+            turn = 0
+            dragTurn = 0
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard continuouslyRotates else { return }
+            if phase == .active {
+                startContinuousTurn()
+            } else {
+                turn = 0
+                dragTurn = 0
+            }
+        }
+        .onChange(of: reduceMotion) { _, reduced in
+            if reduced {
+                turn = 0
+                dragTurn = 0
+            } else if continuouslyRotates {
+                startContinuousTurn()
+            }
+        }
+        .sensoryFeedback(.selection, trigger: spinTrigger)
+        .accessibilityHidden(true)
+    }
+
+    private var coinArt: some View {
         ZStack {
             if BadgeAssetCatalog.ids.contains(item.id) {
                 Image(item.id)
@@ -313,33 +320,54 @@ struct BookclubAchievementMedallion: View {
             } else {
                 Circle()
                     .fill(BookclubColor.primaryFixed)
-                    .overlay {
-                        Image(systemName: "seal.fill")
-                            .bookclubIcon(BookclubIcon.lg)
-                            .foregroundStyle(BookclubColor.primary)
-                    }
             }
 
-            if displayState == .locked {
-                Image(systemName: "lock.fill")
-                    .bookclubIcon(BookclubIcon.sm)
-                    .foregroundStyle(BookclubColor.onSurface)
-                    .padding(BookclubSpace.micro)
-                    .background(Circle().fill(BookclubColor.surfaceContainerLowest))
-                    .offset(x: size * 0.32, y: size * 0.32)
+            if displayState != .locked {
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                .white.opacity(BookclubMotion.badgeLightOpacity),
+                                .clear,
+                                BookclubColor.primary.opacity(BookclubMotion.badgeLightOpacity * 0.55)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .blendMode(.screen)
+                    .allowsHitTesting(false)
             }
         }
         .frame(width: size, height: size)
-        .rotation3DEffect(.degrees(turn), axis: (x: 0, y: 1, z: 0), perspective: 0.24)
-        .onChange(of: item.id) { _, _ in
-            guard animatesOnAppear else { return }
-            replayTurn()
-        }
-        .onAppear {
-            guard animatesOnAppear else { return }
-            replayTurn()
-        }
-        .accessibilityHidden(true)
+        .rotation3DEffect(.degrees(turn + dragTurn), axis: (x: 0, y: 1, z: 0), perspective: 0.24)
+    }
+
+    private var dragGesture: some Gesture {
+        DragGesture(minimumDistance: BookclubSpace.micro)
+            .onChanged { value in
+                guard isInteractive, !reduceMotion else { return }
+                dragTurn = value.translation.width / BookclubMotion.badgeDragSensitivity
+            }
+            .onEnded { value in
+                guard isInteractive, !reduceMotion else { return }
+                let predictedDelta = value.predictedEndTranslation.width / BookclubMotion.badgeDragSensitivity
+                let currentTurn = turn + dragTurn
+                let projectedTurn = currentTurn + predictedDelta
+                let direction = predictedDelta == 0 ? (dragTurn >= 0 ? 1.0 : -1.0) : (predictedDelta > 0 ? 1.0 : -1.0)
+                let turns = direction > 0
+                    ? ceil(projectedTurn / 360)
+                    : floor(projectedTurn / 360)
+                let targetTurn = turns * 360
+                let settledTarget = targetTurn == currentTurn ? currentTurn + direction * 360 : targetTurn
+                withAnimation(BookclubMotion.badgeTurn) {
+                    turn = settledTarget
+                    dragTurn = 0
+                }
+                if abs(settledTarget - currentTurn) > BookclubMotion.badgeHapticThreshold {
+                    spinTrigger += 1
+                }
+            }
     }
 
     private func replayTurn() {
@@ -347,16 +375,38 @@ struct BookclubAchievementMedallion: View {
         guard !reduceMotion else { return }
         withAnimation(BookclubMotion.badgeTurn) { turn = 360 }
     }
+
+    private func startContinuousTurn() {
+        turn = 0
+        guard !reduceMotion, scenePhase == .active else { return }
+        withAnimation(BookclubMotion.badgeContinuousTurn) { turn = 360 }
+    }
 }
 
-private struct BookclubAchievementDetail: View {
+struct BookclubBlankBadgeCoin: View {
+    let size: CGFloat
+    let label: String
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(BookclubColor.primaryFixed)
+                .overlay {
+                    Circle().stroke(BookclubColor.primary.opacity(BookclubMotion.badgeLightOpacity), lineWidth: BookclubRadius.hairline)
+                }
+        }
+        .frame(width: size, height: size)
+        .accessibilityLabel(label)
+    }
+}
+
+private struct BadgeDetailSheet: View {
     let item: BadgeDefinition
     let familyProgress: BadgeFamilyProgress?
     let copy: BookclubCopy
-    let stackedLayout: Bool
-    let onClose: () -> Void
 
-    @AccessibilityFocusState private var accessibilityFocused: Bool
+    @Environment(\.dismiss) private var dismiss
+    @State private var spinRequest = 0
 
     private var displayState: BadgeDisplayState {
         item.displayState(familyProgress: familyProgress)
@@ -365,80 +415,85 @@ private struct BookclubAchievementDetail: View {
     @ViewBuilder
     private var detailCopy: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.relatedSiblings) {
-                Text(copy.badgeTitle(id: item.id, fallback: item.title))
-                    .bookclubText(.headlineSm)
+            Text(copy.badgeTitle(id: item.id, fallback: item.title))
+                .bookclubText(.headlineMd)
+                .foregroundStyle(BookclubColor.primary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(copy.badgeState(displayState))
+                .bookclubText(.labelBold)
+                .foregroundStyle(displayState.color)
+            Text(copy.badgeDescription(id: item.id, fallback: item.description))
+                .bookclubText(.bodyMd)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .fixedSize(horizontal: false, vertical: true)
+            if let criterion = copy.badgeCriterion(id: item.id, threshold: item.threshold) {
+                Text(criterion)
+                    .bookclubText(.bodyMd)
                     .foregroundStyle(BookclubColor.onSurface)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(copy.badgeState(displayState))
-                    .bookclubText(.labelBold)
-                    .foregroundStyle(displayState.color)
-                Text(copy.badgeDescription(id: item.id, fallback: item.description))
-                    .bookclubText(.bodyMd)
+            }
+            if let earnedAt = item.earnedAt, let date = APITimestamp.parse(earnedAt) {
+                Text(copy.badgeEarnedDate(date))
+                    .bookclubText(.labelSm)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let criterion = copy.badgeCriterion(id: item.id, threshold: item.threshold) {
-                    Text(criterion)
-                        .bookclubText(.bodyMd)
-                        .foregroundStyle(BookclubColor.onSurface)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if let earnedAt = item.earnedAt, let date = APITimestamp.parse(earnedAt) {
-                    Text(copy.badgeEarnedDate(date))
-                        .bookclubText(.labelSm)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                } else if displayState == .inProgress,
-                          let familyProgress, let current = familyProgress.current,
-                          let threshold = item.threshold {
-                    Text(copy.badgeProgress(current, threshold))
-                        .bookclubText(.labelSm)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                }
-                Button(copy.badgeClose, action: onClose)
-                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+            } else if displayState == .inProgress,
+                      let familyProgress, let current = familyProgress.current,
+                      let threshold = item.threshold {
+                Text(copy.badgeProgress(current, threshold))
+                    .bookclubText(.labelSm)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     var body: some View {
-        Group {
-            if stackedLayout {
-                VStack(alignment: .leading, spacing: BookclubSpace.relatedSiblings) {
-                    detailCopy
-                    HStack {
-                        Spacer(minLength: 0)
-                        BookclubAchievementMedallion(
-                            item: item,
-                            copy: copy,
-                            size: BookclubBadgeMetric.expandedArt,
-                            familyProgress: familyProgress,
-                            animatesOnAppear: true
-                        )
-                    }
+        BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
+            HStack {
+                Spacer(minLength: 0)
+                Button { dismiss() } label: {
+                        Image(systemName: "xmark")
+                            .bookclubIcon(BookclubIcon.sm)
+                            .foregroundStyle(BookclubColor.onSurface)
+                            .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                            .background(BookclubColor.primaryFixed, in: Circle())
                 }
-            } else {
-                HStack(alignment: .top, spacing: BookclubSpace.relatedSiblings) {
-                    detailCopy
+                .accessibilityLabel(copy.badgeClose)
+            }
+
+            VStack(alignment: .leading, spacing: BookclubSpace.relatedSiblings) {
+                HStack {
+                    Spacer(minLength: 0)
                     BookclubAchievementMedallion(
                         item: item,
                         copy: copy,
                         size: BookclubBadgeMetric.expandedArt,
                         familyProgress: familyProgress,
-                        animatesOnAppear: true
+                        animatesOnAppear: true,
+                        isInteractive: true,
+                        spinRequest: spinRequest
                     )
-                    .layoutPriority(-1)
+                    .accessibilityLabel(copy.badgeAccessibilityLabel(
+                        id: item.id,
+                        fallbackTitle: item.title,
+                        description: item.description,
+                        earned: displayState == .earned,
+                        threshold: item.threshold,
+                        earnedAt: item.earnedAt,
+                        displayState: displayState
+                    ))
+                    Spacer(minLength: 0)
                 }
+                detailCopy
+                Button(copy.badgeSpin) {
+                    spinRequest += 1
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
             }
-        }
-        .padding(BookclubSpace.cardPaddingLg)
-        .background(BookclubColor.surfaceContainerLowest)
-        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
-        .bookclubShadow(.level1)
-        .accessibilityElement(children: .contain)
-        .accessibilityHint(copy.badgeDetailHint)
-        .accessibilityFocused($accessibilityFocused)
-        .task {
-            await Task.yield()
-            accessibilityFocused = true
+            .padding(BookclubSpace.cardPaddingLg)
+            .background(BookclubColor.surfaceContainerLowest)
+            .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
+            .bookclubShadow(.level1)
         }
     }
 }
