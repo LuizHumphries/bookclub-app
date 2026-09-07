@@ -618,6 +618,7 @@ struct ContentView: View {
     @State private var hasFinishedInitialRestore = false
     @State private var pendingAuthLink: AuthDeepLink?
     @State private var appLinkCoordinator = AppLinkCoordinator()
+    @State private var sessionExpiredNotice: String?
 
     init(configuration: AppConfiguration, authService: AuthService) {
         self.configuration = configuration
@@ -646,7 +647,8 @@ struct ContentView: View {
                 NavigationStack(path: $navigationPath) {
                     AccountLandingView(
                         model: accountModel,
-                        onNavigate: navigate
+                        onNavigate: navigate,
+                        sessionNotice: sessionExpiredNotice
                     )
                     .navigationDestination(for: AccountRoute.self) { route in
                         destination(for: route)
@@ -658,10 +660,17 @@ struct ContentView: View {
         .preferredColorScheme(settings.theme.colorScheme)
         .onChange(of: authService.isAuthenticated) { _, isAuthenticated in
             if isAuthenticated {
+                sessionExpiredNotice = nil
                 // A successful sign-in completes the one preservation hand-off. A later
                 // explicit sign-out is cleared by AppShell before AuthService changes.
                 appLinkCoordinator.sessionDidBecomeAuthenticated()
                 return
+            }
+            if authService.consumeDetectedSessionExpiry() {
+                sessionExpiredNotice = BookclubCopy(language: settings.language).sessionExpired
+                appLinkCoordinator.preserveInvitationForAuthentication()
+            } else {
+                sessionExpiredNotice = nil
             }
             // Signing out must not drop the reader back onto a stale form.
             appLinkCoordinator.sessionDidSignOut()

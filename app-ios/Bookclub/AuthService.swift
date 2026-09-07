@@ -91,6 +91,7 @@ enum AuthServiceError: Error {
 final class AuthService {
     @ObservationIgnored private let client: APIClient
     @ObservationIgnored private let tokenStore: any AuthTokenStore
+    @ObservationIgnored private let sessionInvalidation: APIClientSessionInvalidation
     /// A foreground refresh can overlap a deep-link confirmation or profile edit.
     /// Only the newest session projection may publish, so an older response cannot put
     /// an unverified name/image snapshot back after a newer request has completed.
@@ -101,6 +102,9 @@ final class AuthService {
     /// The keychain refused the token: the session is usable now and gone at the
     /// next launch. The UI says so rather than letting the reader find out.
     var sessionIsMemoryOnly = false
+    /// Set only for a transport-detected expiry. ContentView consumes it to preserve
+    /// an invitation link while explicit sign-out still clears that intent.
+    private(set) var didDetectSessionExpiry = false
 
     var isAuthenticated: Bool {
         currentUser != nil
@@ -117,11 +121,21 @@ final class AuthService {
         tokenStore: any AuthTokenStore = ResilientTokenStore()
     ) {
         self.tokenStore = tokenStore
+        let sessionInvalidation = APIClientSessionInvalidation()
+        self.sessionInvalidation = sessionInvalidation
         self.client = APIClient(
             baseURL: configuration.apiBaseURL,
             session: session,
-            tokenStore: tokenStore
+            tokenStore: tokenStore,
+            sessionInvalidation: sessionInvalidation
         )
+        sessionInvalidation.handler = { [weak self] requestToken in
+            guard let self else { return }
+            // APIClient already compared this bearer with the current token. Keep the
+            // parameter in the callback so a future caller cannot omit that boundary.
+            guard !requestToken.isEmpty else { return }
+            self.expireSessionForAuthentication()
+        }
     }
 
     func signIn(email: String, password: String) async throws -> AuthUser {
@@ -172,10 +186,16 @@ final class AuthService {
     /// app must leave the authenticated shell immediately, but the link coordinator owns
     /// the decision to preserve the pending invitation while the reader signs in again.
     func expireSessionForAuthentication() {
+        didDetectSessionExpiry = true
         invalidateSessionProjections()
         currentUser = nil
         sessionIsMemoryOnly = false
         try? tokenStore.delete()
+    }
+
+    func consumeDetectedSessionExpiry() -> Bool {
+        defer { didDetectSessionExpiry = false }
+        return didDetectSessionExpiry
     }
 
     /// Deleting requires the current password, and the server refuses while the

@@ -117,6 +117,162 @@ final class BookclubTests: XCTestCase {
         }
     }
 
+    func testSafetyReportTargetsEncodeOnlyTheirContractFields() throws {
+        let targets: [(SafetyReportTarget, String, Set<String>)] = [
+            (
+                .sharedNote(
+                    clubID: contractFixtureUUID(10),
+                    clubBookID: contractFixtureUUID(11),
+                    membershipID: contractFixtureUUID(12)
+                ),
+                "shared_note",
+                ["type", "clubId", "clubBookId", "membershipId"]
+            ),
+            (
+                .memberProfile(
+                    clubID: contractFixtureUUID(13),
+                    membershipID: contractFixtureUUID(14)
+                ),
+                "member_profile",
+                ["type", "clubId", "membershipId"]
+            ),
+            (
+                .clubDetails(clubID: contractFixtureUUID(15)),
+                "club_details",
+                ["type", "clubId"]
+            )
+        ]
+
+        for (target, type, keys) in targets {
+            let object = try XCTUnwrap(
+                JSONSerialization.jsonObject(
+                    with: JSONEncoder().encode(target),
+                    options: []
+                ) as? [String: Any]
+            )
+            XCTAssertEqual(object["type"] as? String, type)
+            XCTAssertEqual(Set(object.keys), keys)
+        }
+    }
+
+    func testSafetyReportReceiptRequiresClosedAtWhileAcceptingExplicitNull() throws {
+        let decoder = JSONDecoder()
+        let missing = Data(#"{"reportId":"report-1","status":"open","submittedAt":"2026-01-01T00:00:00Z","expiresAt":"2026-01-31T00:00:00Z"}"#.utf8)
+        XCTAssertThrowsError(try decoder.decode(APISafetyReportReceipt.self, from: missing))
+
+        let explicitNull = Data(#"{"reportId":"report-1","status":"open","submittedAt":"2026-01-01T00:00:00Z","closedAt":null,"expiresAt":"2026-01-31T00:00:00Z"}"#.utf8)
+        XCTAssertNil(try decoder.decode(APISafetyReportReceipt.self, from: explicitNull).closedAt)
+    }
+
+    func testSafetyReportDraftRetriesSamePayloadAndRotatesOnlyAfterEditing() {
+        var draft = SafetyReportDraft(
+            target: .clubDetails(clubID: contractFixtureUUID(16)),
+            clientMutationID: "report-intent-1"
+        )
+        draft.setReason(.harassment)
+        draft.setExplanation("  The details  ")
+
+        let first = draft.beginSubmission()
+        XCTAssertEqual(first?.clientMutationID, "report-intent-1")
+        XCTAssertEqual(first?.explanation, "The details")
+
+        draft.markFailed()
+        let retry = draft.retry()
+        XCTAssertEqual(retry, first)
+
+        draft.markFailed()
+        draft.setExplanation("Updated details")
+        XCTAssertNotEqual(draft.clientMutationID, "report-intent-1")
+        let edited = draft.beginSubmission()
+        XCTAssertEqual(edited?.explanation, "Updated details")
+        XCTAssertNotEqual(edited?.clientMutationID, first?.clientMutationID)
+    }
+
+    func testSafetyReportDraftCancelDoesNotCreateASubmission() {
+        var draft = SafetyReportDraft(
+            target: .memberProfile(
+                clubID: contractFixtureUUID(17),
+                membershipID: contractFixtureUUID(18)
+            ),
+            clientMutationID: "report-cancel-1"
+        )
+        draft.setReason(.privacy)
+
+        XCTAssertTrue(draft.cancel())
+        XCTAssertNil(draft.beginSubmission())
+
+        let inFlight = SafetyReportDraft(
+            target: .clubDetails(clubID: contractFixtureUUID(19)),
+            reason: .spam,
+            clientMutationID: "report-in-flight-1"
+        )
+        var submitting = inFlight
+        XCTAssertNotNil(submitting.beginSubmission())
+        XCTAssertFalse(submitting.cancel())
+    }
+
+    func testSafetyReportErrorsKeepDistinctLocalizedStatusMessages() {
+        let copy = BookclubCopy(language: .englishUS)
+        for (status, expected) in [
+            (400, copy.safetyReportBadRequest),
+            (403, copy.safetyReportForbidden),
+            (404, copy.safetyReportNotFound),
+            (409, copy.safetyReportConflict),
+            (429, copy.safetyReportRateLimited)
+        ] {
+            let error = APIClientError.http(
+                status: status,
+                code: APIErrorCode(rawValue: "TEST"),
+                message: "server message"
+            )
+            XCTAssertEqual(safetyReportSubmissionMessage(for: error, copy: copy), expected)
+        }
+    }
+
+    func testRestrictedClubProjectionsRetireIdentityAndSharedNotes() throws {
+        let unrestrictedUser = try JSONDecoder().decode(
+            APIClubUser.self,
+            from: Data(#"{"id":"member-0","name":"Visible name","image":"https://example.com/member-visible.png"}"#.utf8)
+        )
+        XCTAssertFalse(unrestrictedUser.isRestricted)
+        XCTAssertEqual(unrestrictedUser.name, "Visible name")
+        XCTAssertEqual(unrestrictedUser.image, "https://example.com/member-visible.png")
+
+        let unrestrictedShared = try JSONDecoder().decode(
+            APIClubBookShared.self,
+            from: Data(#"{"membershipId":"membership-0","user":{"id":"member-0","name":"Visible name","image":null},"rating":3.5,"notes":["visible note"],"trackedPages":90}"#.utf8)
+        )
+        XCTAssertFalse(unrestrictedShared.notesRestricted)
+        XCTAssertEqual(unrestrictedShared.notes, ["visible note"])
+
+        let user = try JSONDecoder().decode(
+            APIClubUser.self,
+            from: Data(#"{"id":"member-1","name":"Hidden name","image":"https://example.com/member.png","isRestricted":true}"#.utf8)
+        )
+        XCTAssertNil(user.name)
+        XCTAssertNil(user.image)
+        XCTAssertTrue(user.isRestricted)
+
+        let shared = try JSONDecoder().decode(
+            APIClubBookShared.self,
+            from: Data(#"{"membershipId":"membership-1","user":{"id":"member-1","name":"Hidden name","image":"https://example.com/member.png","isRestricted":true},"rating":4.0,"notes":["private note"],"trackedPages":120,"notesRestricted":true}"#.utf8)
+        )
+        XCTAssertEqual(shared.notes, [])
+        XCTAssertNil(shared.user.name)
+        XCTAssertNil(shared.user.image)
+        XCTAssertTrue(shared.notesRestricted)
+        XCTAssertEqual(try XCTUnwrap(shared.rating), 4.0)
+        XCTAssertEqual(shared.trackedPages, 120)
+
+        let unrestrictedClub = try JSONDecoder().decode(
+            APIClubSuccessResponse.self,
+            from: Data(#"{"id":"club-1","name":"Readers","description":"Description","image":"image-ref","state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"not_eligible","closedAt":null,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-02T00:00:00Z","viewerMembership":{"id":"membership-1","role":"member","state":"active","joinedAt":"2026-01-01T00:00:00Z","blockedAt":null,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"},"availableActions":[]}"#.utf8)
+        )
+        XCTAssertFalse(unrestrictedClub.isRestricted)
+        XCTAssertEqual(unrestrictedClub.description, "Description")
+        XCTAssertEqual(unrestrictedClub.image, "image-ref")
+    }
+
     func testConfigurationReadsAPIBaseURL() throws {
         let configuration = try AppConfiguration(infoDictionary: [
             "API_BASE_URL": "https://api.example.com",
@@ -1958,6 +2114,121 @@ final class BookclubTests: XCTestCase {
         }
 
         try await service.deleteReadingRecord(recordID: "reading-1")
+    }
+
+    func testAPIClientDiscardsLateUnauthorizedResponseAfterSessionReplacement() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("old-session")
+        let gate = InvitationAcceptanceGate()
+        let responseStarted = expectation(description: "old response started")
+        var invalidationCount = 0
+        let invalidation = APIClientSessionInvalidation()
+        let configuration = try AppConfiguration(infoDictionary: [
+            "API_BASE_URL": "https://bookclub-api-staging.vercel.app",
+            "APP_LINK_BASE_URL": "https://bookclub-api-staging.vercel.app"
+        ])
+        let sessionConfiguration = URLSessionConfiguration.ephemeral
+        sessionConfiguration.protocolClasses = [MockURLProtocol.self]
+        let client = APIClient(
+            baseURL: configuration.apiBaseURL,
+            session: URLSession(configuration: sessionConfiguration),
+            tokenStore: tokenStore,
+            sessionInvalidation: invalidation
+        )
+        invalidation.handler = { _ in invalidationCount += 1 }
+        MockURLProtocol.asyncRequestHandler = { request in
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer old-session")
+            responseStarted.fulfill()
+            await gate.wait()
+            return (
+                try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 401,
+                    httpVersion: nil,
+                    headerFields: nil
+                )),
+                Data(#"{"code":"UNAUTHORIZED","message":"expired"}"#.utf8)
+            )
+        }
+        defer {
+            MockURLProtocol.asyncRequestHandler = nil
+            MockURLProtocol.requestHandler = nil
+        }
+
+        let pending = Task {
+            _ = try await client.get(
+                path: "v1/auth/me",
+                response: AuthUser.self,
+                authenticated: true
+            )
+        }
+        await fulfillment(of: [responseStarted], timeout: 1)
+        try tokenStore.save("new-session")
+        await gate.open()
+
+        do {
+            _ = try await pending.value
+            XCTFail("A response from the old bearer must be cancelled")
+        } catch is CancellationError {
+            // Expected: the response is stale before 401 handling can run.
+        }
+        XCTAssertEqual(invalidationCount, 0)
+        XCTAssertEqual(try tokenStore.read(), "new-session")
+    }
+
+    func testAPIClientDiscardsLateSuccessBeforeDecodingAfterSessionReplacement() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("old-session")
+        let gate = InvitationAcceptanceGate()
+        let responseStarted = expectation(description: "old response started")
+        let configuration = try AppConfiguration(infoDictionary: [
+            "API_BASE_URL": "https://bookclub-api-staging.vercel.app",
+            "APP_LINK_BASE_URL": "https://bookclub-api-staging.vercel.app"
+        ])
+        let sessionConfiguration = URLSessionConfiguration.ephemeral
+        sessionConfiguration.protocolClasses = [MockURLProtocol.self]
+        let client = APIClient(
+            baseURL: configuration.apiBaseURL,
+            session: URLSession(configuration: sessionConfiguration),
+            tokenStore: tokenStore
+        )
+        MockURLProtocol.asyncRequestHandler = { request in
+            responseStarted.fulfill()
+            await gate.wait()
+            return (
+                try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 200,
+                    httpVersion: nil,
+                    headerFields: nil
+                )),
+                Data("this is deliberately not JSON".utf8)
+            )
+        }
+        defer {
+            MockURLProtocol.asyncRequestHandler = nil
+            MockURLProtocol.requestHandler = nil
+        }
+
+        let pending = Task {
+            _ = try await client.get(
+                path: "v1/auth/me",
+                response: AuthUser.self,
+                authenticated: true
+            )
+        }
+        await fulfillment(of: [responseStarted], timeout: 1)
+        try tokenStore.save("new-session")
+        await gate.open()
+
+        do {
+            _ = try await pending.value
+            XCTFail("A success from the old bearer must be cancelled")
+        } catch is CancellationError {
+            // Expected: stale success is rejected before body decoding.
+        } catch {
+            XCTFail("Expected cancellation, got \(error)")
+        }
     }
 
     func testNoteDeletionRemovesOnlyTheConfirmedOccurrence() {
@@ -5140,6 +5411,7 @@ final class BookclubTests: XCTestCase {
             let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
             XCTAssertNil(json["name"])
             XCTAssertNil(json["description"])
+            XCTAssertNil(json["image"])
             XCTAssertEqual(json["importCountingPolicy"] as? String, "after_import")
             XCTAssertEqual(json["importedReadingPointPolicy"] as? String, "not_eligible")
             XCTAssertNotNil(json["clientMutationId"] as? String)
@@ -5165,6 +5437,174 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(club.importCountingPolicy, "after_import")
         XCTAssertEqual(club.importedReadingPointPolicy, "not_eligible")
         MockURLProtocol.requestHandler = nil
+    }
+
+    func testRestrictedClubSettingsOmitUntouchedMaskedFieldsAndIncludeRules() async throws {
+        let service = try makeAuthService()
+        let clubService = ClubService(client: service.apiClient)
+        try service.apiClient.tokenStore.save("session-token-1")
+        let clubJSON = Data(#"{"id":"club-1","name":"Restricted club","description":null,"image":null,"state":"open","importCountingPolicy":"full_record","importedReadingPointPolicy":"eligible","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[],"isRestricted":true}"#.utf8)
+        defer { MockURLProtocol.requestHandler = nil }
+
+        MockURLProtocol.requestHandler = { request in
+            let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+            XCTAssertNil(json["name"])
+            XCTAssertNil(json["description"])
+            XCTAssertNil(json["image"])
+            XCTAssertEqual(json["importCountingPolicy"] as? String, "full_record")
+            XCTAssertEqual(json["importedReadingPointPolicy"] as? String, "eligible")
+            XCTAssertNotNil(json["clientMutationId"] as? String)
+            return (try Self.emptyResponse(for: request, status: 200), clubJSON)
+        }
+
+        let updated = try await clubService.updateClub(
+            id: "club-1",
+            name: nil,
+            description: nil,
+            image: nil,
+            importCountingPolicy: .fullRecord,
+            importedReadingPointPolicy: .eligible
+        )
+        XCTAssertEqual(updated.importCountingPolicy, "full_record")
+        XCTAssertEqual(updated.importedReadingPointPolicy, "eligible")
+    }
+
+    func testClubSettingsIncludeExplicitlyEditedFieldsInPatch() async throws {
+        let service = try makeAuthService()
+        let clubService = ClubService(client: service.apiClient)
+        try service.apiClient.tokenStore.save("session-token-1")
+        let clubJSON = Data(#"{"id":"club-1","name":"New name","description":"New description","image":"new-image","state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"not_eligible","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[]}"#.utf8)
+        defer { MockURLProtocol.requestHandler = nil }
+
+        MockURLProtocol.requestHandler = { request in
+            let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+            XCTAssertEqual(json["name"] as? String, "New name")
+            XCTAssertEqual(json["description"] as? String, "New description")
+            XCTAssertEqual(json["image"] as? String, "new-image")
+            XCTAssertEqual(json["importCountingPolicy"] as? String, "after_import")
+            XCTAssertEqual(json["importedReadingPointPolicy"] as? String, "not_eligible")
+            XCTAssertNotNil(json["clientMutationId"] as? String)
+            return (try Self.emptyResponse(for: request, status: 200), clubJSON)
+        }
+
+        let updated = try await clubService.updateClub(
+            id: "club-1",
+            name: "New name",
+            description: .some("New description"),
+            image: .some("new-image"),
+            importCountingPolicy: .afterImport,
+            importedReadingPointPolicy: .notEligible
+        )
+        XCTAssertEqual(updated.name, "New name")
+    }
+
+    func testSafetyReportSubmissionSendsEachTypedTargetPayload() async throws {
+        let service = try makeAuthService()
+        let contractService = ClubContractService(client: service.apiClient)
+        try service.apiClient.tokenStore.save("session-token-1")
+        let reportID = contractFixtureUUID(27)
+        let receipt = Data(#"{"reportId":"\#(reportID)","status":"open","submittedAt":"2026-01-01T00:00:00Z","closedAt":null,"expiresAt":"2026-01-31T00:00:00Z"}"#.utf8)
+        let targets: [(SafetyReportTarget, Set<String>)] = [
+            (
+                .sharedNote(
+                    clubID: contractFixtureUUID(20),
+                    clubBookID: contractFixtureUUID(21),
+                    membershipID: contractFixtureUUID(22)
+                ),
+                ["type", "clubId", "clubBookId", "membershipId"]
+            ),
+            (
+                .memberProfile(
+                    clubID: contractFixtureUUID(23),
+                    membershipID: contractFixtureUUID(24)
+                ),
+                ["type", "clubId", "membershipId"]
+            ),
+            (
+                .clubDetails(clubID: contractFixtureUUID(25)),
+                ["type", "clubId"]
+            )
+        ]
+
+        defer { MockURLProtocol.requestHandler = nil }
+        for (index, item) in targets.enumerated() {
+            let target = item.0
+            let expectedKeys = item.1
+            let mutationID = "report-create-\(index + 1)"
+            MockURLProtocol.requestHandler = { request in
+                XCTAssertEqual(request.httpMethod, "POST")
+                XCTAssertEqual(request.url?.path, "/v1/safety/reports")
+                XCTAssertEqual(
+                    request.value(forHTTPHeaderField: "Authorization"),
+                    "Bearer session-token-1"
+                )
+                let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+                let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+                let targetJSON = try XCTUnwrap(json["target"] as? [String: Any])
+                XCTAssertEqual(Set(targetJSON.keys), expectedKeys)
+                XCTAssertEqual(json["reason"] as? String, "other")
+                XCTAssertEqual(json["explanation"] as? String, "context")
+                XCTAssertEqual(json["clientMutationId"] as? String, mutationID)
+
+                switch target {
+                case let .sharedNote(clubID, clubBookID, membershipID):
+                    XCTAssertEqual(targetJSON["type"] as? String, "shared_note")
+                    XCTAssertEqual(targetJSON["clubId"] as? String, clubID)
+                    XCTAssertEqual(targetJSON["clubBookId"] as? String, clubBookID)
+                    XCTAssertEqual(targetJSON["membershipId"] as? String, membershipID)
+                case let .memberProfile(clubID, membershipID):
+                    XCTAssertEqual(targetJSON["type"] as? String, "member_profile")
+                    XCTAssertEqual(targetJSON["clubId"] as? String, clubID)
+                    XCTAssertEqual(targetJSON["membershipId"] as? String, membershipID)
+                case let .clubDetails(clubID):
+                    XCTAssertEqual(targetJSON["type"] as? String, "club_details")
+                    XCTAssertEqual(targetJSON["clubId"] as? String, clubID)
+                }
+                return (try Self.emptyResponse(for: request, status: 201), receipt)
+            }
+
+            let result = try await contractService.submitSafetyReport(
+                target: target,
+                reason: .other,
+                explanation: "  context  ",
+                clientMutationID: mutationID
+            )
+            XCTAssertEqual(result.reportID, reportID)
+        }
+    }
+
+    func testSafetyReportCreateRequiresExact201AndGetAccepts200() async throws {
+        let service = try makeAuthService()
+        let contractService = ClubContractService(client: service.apiClient)
+        try service.apiClient.tokenStore.save("session-token-1")
+        let reportID = contractFixtureUUID(27)
+        let receipt = Data(#"{"reportId":"\#(reportID)","status":"open","submittedAt":"2026-01-01T00:00:00Z","closedAt":null,"expiresAt":"2026-01-31T00:00:00Z"}"#.utf8)
+        defer { MockURLProtocol.requestHandler = nil }
+
+        MockURLProtocol.requestHandler = { request in
+            (try Self.emptyResponse(for: request, status: 200), receipt)
+        }
+        do {
+            _ = try await contractService.submitSafetyReport(
+                target: .clubDetails(clubID: contractFixtureUUID(26)),
+                reason: .spam,
+                clientMutationID: "report-status-1"
+            )
+            XCTFail("Safety report create requires the documented 201 status.")
+        } catch APIClientError.invalidResponse {
+            // Expected: a valid receipt with the wrong status violates the contract.
+        }
+
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.httpMethod, "GET")
+            XCTAssertEqual(request.url?.path, "/v1/safety/reports/\(reportID)")
+            return (try Self.emptyResponse(for: request, status: 200), receipt)
+        }
+        let loaded = try await contractService.safetyReport(reportID: reportID)
+        XCTAssertEqual(loaded.reportID, reportID)
+        XCTAssertNil(loaded.closedAt)
     }
 
     func testCreateSharedReadingRoundSendsTheContractRequestAndRequires201() async throws {

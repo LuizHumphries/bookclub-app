@@ -85,8 +85,8 @@ struct APIClubUser: Decodable, Hashable, Sendable {
 
     init(id: String, name: String?, image: String?, isRestricted: Bool = false) {
         self.id = id
-        self.name = name
-        self.image = image
+        self.name = isRestricted ? nil : name
+        self.image = isRestricted ? nil : image
         self.isRestricted = isRestricted
     }
 
@@ -95,9 +95,15 @@ struct APIClubUser: Decodable, Hashable, Sendable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(String.self, forKey: .id)
-        name = try container.decodeIfPresent(String.self, forKey: .name)
-        image = try container.decodeIfPresent(String.self, forKey: .image)
-        isRestricted = try container.decodeIfPresent(Bool.self, forKey: .isRestricted) ?? false
+        let decodedName = try container.decodeIfPresent(String.self, forKey: .name)
+        let decodedImage = try container.decodeIfPresent(String.self, forKey: .image)
+        let restricted = try container.decodeIfPresent(Bool.self, forKey: .isRestricted) ?? false
+        // A masking response must retire the old public identity from every fresh
+        // projection. Views can then use localized placeholders without accidentally
+        // retaining a name or image that the server just withheld.
+        name = restricted ? nil : decodedName
+        image = restricted ? nil : decodedImage
+        isRestricted = restricted
     }
 }
 
@@ -252,8 +258,8 @@ struct APIClubSuccessResponse: Decodable, Hashable, Sendable {
         id = try container.decode(String.self, forKey: .id)
         name = try container.decode(String.self, forKey: .name)
         // Required-nullable fields reject omission but accept an explicit null.
-        description = try container.decode(String?.self, forKey: .description)
-        image = try container.decode(String?.self, forKey: .image)
+        let decodedDescription = try container.decode(String?.self, forKey: .description)
+        let decodedImage = try container.decode(String?.self, forKey: .image)
         state = try container.decode(ClubState.self, forKey: .state)
         importCountingPolicy = try container.decode(String.self, forKey: .importCountingPolicy)
         importedReadingPointPolicy = try container.decode(String.self, forKey: .importedReadingPointPolicy)
@@ -265,7 +271,10 @@ struct APIClubSuccessResponse: Decodable, Hashable, Sendable {
         updatedAt = try container.decode(String.self, forKey: .updatedAt)
         viewerMembership = try container.decode(APIClubViewerMembershipResponse.self, forKey: .viewerMembership)
         availableActions = try container.decode([ClubAction].self, forKey: .availableActions)
-        isRestricted = try container.decodeIfPresent(Bool.self, forKey: .isRestricted) ?? false
+        let restricted = try container.decodeIfPresent(Bool.self, forKey: .isRestricted) ?? false
+        description = restricted ? nil : decodedDescription
+        image = restricted ? nil : decodedImage
+        isRestricted = restricted
     }
 
     func asAPIClub() -> APIClub {
@@ -322,8 +331,8 @@ struct APICreateClubResponse: Decodable {
         name = try container.decode(String.self, forKey: .name)
         // `createClub` omits only `availableActions`; every other property is still a
         // required response key, including keys whose value is allowed to be null.
-        description = try container.decode(String?.self, forKey: .description)
-        image = try container.decode(String?.self, forKey: .image)
+        let decodedDescription = try container.decode(String?.self, forKey: .description)
+        let decodedImage = try container.decode(String?.self, forKey: .image)
         state = try container.decode(ClubState.self, forKey: .state)
         importCountingPolicy = try container.decode(String.self, forKey: .importCountingPolicy)
         importedReadingPointPolicy = try container.decode(String.self, forKey: .importedReadingPointPolicy)
@@ -334,7 +343,10 @@ struct APICreateClubResponse: Decodable {
         createdAt = try container.decode(String.self, forKey: .createdAt)
         updatedAt = try container.decode(String.self, forKey: .updatedAt)
         viewerMembership = try container.decode(APIClubViewerMembershipResponse.self, forKey: .viewerMembership)
-        isRestricted = try container.decodeIfPresent(Bool.self, forKey: .isRestricted) ?? false
+        let restricted = try container.decodeIfPresent(Bool.self, forKey: .isRestricted) ?? false
+        description = restricted ? nil : decodedDescription
+        image = restricted ? nil : decodedImage
+        isRestricted = restricted
     }
 
     func asAPIClub() -> APIClub {
@@ -463,7 +475,7 @@ struct APIClubBookShared: Decodable, Hashable, Sendable, Identifiable {
         self.membershipId = membershipId
         self.user = user
         self.rating = rating
-        self.notes = notes
+        self.notes = notesRestricted ? [] : notes
         self.trackedPages = trackedPages
         self.notesRestricted = notesRestricted
     }
@@ -473,8 +485,10 @@ struct APIClubBookShared: Decodable, Hashable, Sendable, Identifiable {
         membershipId = try container.decode(String.self, forKey: .membershipId)
         user = try container.decode(APIClubUser.self, forKey: .user)
         rating = try container.decode(Double?.self, forKey: .rating)
-        notes = try container.decode([String].self, forKey: .notes)
-        notesRestricted = try container.decodeIfPresent(Bool.self, forKey: .notesRestricted) ?? false
+        let decodedNotes = try container.decode([String].self, forKey: .notes)
+        let restricted = try container.decodeIfPresent(Bool.self, forKey: .notesRestricted) ?? false
+        notes = restricted ? [] : decodedNotes
+        notesRestricted = restricted
         trackedPages = try container.decode(Int.self, forKey: .trackedPages)
     }
 }
@@ -1228,6 +1242,12 @@ final class ClubService {
         guard acceptsClubBookLoad(snapshot),
               !invalidatedSnapshotIDs.contains(snapshot.club.id) else {
             return snapshots[snapshot.club.id] ?? snapshot
+        }
+
+        if snapshot.club.isRestricted {
+            // A fresh masking response retires any locally selected artwork. The
+            // restricted projection must win over an image loaded before access changed.
+            ClubImageCache.shared.remove(for: snapshot.club.id)
         }
 
         reconcilePostMutationCollection(snapshot)
@@ -2298,6 +2318,10 @@ private struct ClubRow: View {
     let club: ClubSummary
     let copy: BookclubCopy
 
+    private var displayName: String {
+        club.isRestricted ? copy.clubRestrictedFallback : club.name
+    }
+
     private var stateLabel: String {
         switch club.state {
         case .open: return copy.clubOpen
@@ -2315,7 +2339,7 @@ private struct ClubRow: View {
                 }
 
                 VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                    Text(club.name)
+                    Text(displayName)
                         .bookclubText(.headlineSm)
                         .foregroundStyle(BookclubColor.onSurface)
                         .fixedSize(horizontal: false, vertical: true)
@@ -4150,7 +4174,11 @@ struct ClubDetailView: View {
                                 ClubReadingRow(
                                     reading: reading,
                                     book: booksByID[reading.clubBookId],
-                                    memberName: membersByID[reading.clubMembershipId]?.user?.name,
+                                    memberName: membersByID[reading.clubMembershipId]?.user.map { user in
+                                        user.isRestricted
+                                            ? copy.clubMemberRestrictedFallback
+                                            : user.name
+                                    } ?? nil,
                                     copy: copy
                                 )
                                 if index < readings.count - 1 { BookclubRowDivider() }
@@ -4404,11 +4432,15 @@ private struct ClubIdentityHeader: View {
     let copy: BookclubCopy
     let memberCount: Int
 
+    private var displayName: String {
+        club.isRestricted ? copy.clubRestrictedFallback : club.name
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-            ClubMark(name: club.name, image: markImage, url: markImageURL, size: .lg)
+            ClubMark(name: displayName, image: markImage, url: markImageURL, size: .lg)
 
-            Text(club.name)
+            Text(displayName)
                 .bookclubText(.headlineLg)
                 .foregroundStyle(BookclubColor.onSurface)
                 .fixedSize(horizontal: false, vertical: true)
@@ -4435,7 +4467,9 @@ private struct ClubIdentityHeader: View {
             }
             .foregroundStyle(BookclubColor.onSurfaceVariant)
 
-            if let description = club.description, !description.isEmpty {
+            if club.isRestricted {
+                BookclubNotice(text: copy.clubRestrictedNotice, tone: .info)
+            } else if let description = club.description, !description.isEmpty {
                 Text(description)
                     .bookclubText(.bodyMd)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
@@ -4447,10 +4481,11 @@ private struct ClubIdentityHeader: View {
     }
 
     private var markImage: UIImage? {
-        ClubImageCache.shared.image(for: club.id) ?? club.image?.bookclubImage
+        guard !club.isRestricted else { return nil }
+        return ClubImageCache.shared.image(for: club.id) ?? club.image?.bookclubImage
     }
 
-    private var markImageURL: URL? { club.image?.bookclubImageURL }
+    private var markImageURL: URL? { club.isRestricted ? nil : club.image?.bookclubImageURL }
 }
 
 /// The club's mark: its picked image if there is one, otherwise its initials on an
@@ -6310,7 +6345,13 @@ private struct ClubCompetitionRow: View {
     let copy: BookclubCopy
 
     private var memberName: String {
-        membership?.user?.name ?? copy.clubMemberFallback
+        guard let user = membership?.user else { return copy.clubMemberFallback }
+        return user.isRestricted ? copy.clubMemberRestrictedFallback : (user.name ?? copy.clubMemberFallback)
+    }
+
+    private var memberImage: String? {
+        guard let user = membership?.user, !user.isRestricted else { return nil }
+        return user.image
     }
 
     var body: some View {
@@ -6318,8 +6359,8 @@ private struct ClubCompetitionRow: View {
             ClubAvatarSlot(
                 rank: rank,
                 image: nil,
-                remoteImage: membership?.user?.image?.bookclubImage,
-                remoteURL: membership?.user?.image?.bookclubImageURL,
+                remoteImage: memberImage?.bookclubImage,
+                remoteURL: memberImage?.bookclubImageURL,
                 name: memberName,
                 rankLabel: copy.clubLeaderboardRank(rank),
                 highlightsLeader: highlightsLeader
@@ -6576,7 +6617,9 @@ private struct ClubSettingsView: View {
     @State private var clubImageChanged = false
     @State private var clubImageErrorMessage: String?
     @State private var name: String
+    @State private var nameWasEdited = false
     @State private var description: String
+    @State private var descriptionWasEdited = false
     @State private var importCountingPolicy: ClubImportCountingPolicy?
     @State private var importedReadingPointPolicy: ClubImportedReadingPointPolicy?
     @State private var readingMode: ClubReadingMode
@@ -6602,6 +6645,26 @@ private struct ClubSettingsView: View {
         surfaceCapabilities.canEditSettings
     }
 
+    private var nameBinding: Binding<String> {
+        Binding(
+            get: { name },
+            set: {
+                nameWasEdited = true
+                name = $0
+            }
+        )
+    }
+
+    private var descriptionBinding: Binding<String> {
+        Binding(
+            get: { description },
+            set: {
+                descriptionWasEdited = true
+                description = $0
+            }
+        )
+    }
+
     init(
         club: APIClub,
         service: ClubService,
@@ -6613,11 +6676,13 @@ private struct ClubSettingsView: View {
         self.onSaved = onSaved
         self.onDeleted = onDeleted
         _clubImage = State(
-            initialValue: ClubImageCache.shared.image(for: club.id) ?? club.image?.bookclubImage
+            initialValue: club.isRestricted
+                ? nil
+                : (ClubImageCache.shared.image(for: club.id) ?? club.image?.bookclubImage)
         )
-        _clubImageReference = State(initialValue: club.image)
-        _name = State(initialValue: club.name)
-        _description = State(initialValue: club.description ?? "")
+        _clubImageReference = State(initialValue: club.isRestricted ? nil : club.image)
+        _name = State(initialValue: club.isRestricted ? "" : club.name)
+        _description = State(initialValue: club.isRestricted ? "" : (club.description ?? ""))
         _importCountingPolicy = State(
             initialValue: club.importCountingPolicy.flatMap(ClubImportCountingPolicy.init(rawValue:))
         )
@@ -6633,6 +6698,9 @@ private struct ClubSettingsView: View {
         NavigationStack {
             BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
                 VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+                    if club.isRestricted {
+                        BookclubNotice(text: copy.clubRestrictedNotice, tone: .info)
+                    }
                     if club.isReadOnly {
                         BookclubNotice(
                             text: club.state == .closed
@@ -6646,7 +6714,7 @@ private struct ClubSettingsView: View {
                         copy: copy,
                         selectedItem: $pickedPhoto,
                         localImage: clubImage,
-                        remoteImage: clubImageChanged ? nil : club.image,
+                        remoteImage: club.isRestricted || clubImageChanged ? nil : club.image,
                         errorMessage: clubImageErrorMessage,
                         onRemove: {
                             clubImage = nil
@@ -6658,8 +6726,10 @@ private struct ClubSettingsView: View {
 
                     BookclubField(
                         label: copy.clubSettingsNameLabel,
-                        placeholder: copy.clubNamePlaceholder,
-                        text: $name,
+                        placeholder: club.isRestricted && !nameWasEdited
+                            ? copy.clubRestrictedFallback
+                            : copy.clubNamePlaceholder,
+                        text: nameBinding,
                         isFocused: false,
                         errorMessage: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                             && errorMessage != nil ? copy.enterName : nil,
@@ -6668,8 +6738,10 @@ private struct ClubSettingsView: View {
 
                     BookclubField(
                         label: copy.clubSettingsDescriptionLabel,
-                        placeholder: copy.clubSettingsDescriptionPlaceholder,
-                        text: $description,
+                        placeholder: club.isRestricted && !descriptionWasEdited
+                            ? copy.clubRestrictedNotice
+                            : copy.clubSettingsDescriptionPlaceholder,
+                        text: descriptionBinding,
                         isFocused: focusedField == .description,
                         submitLabel: .return,
                         inputAutocapitalization: .sentences,
@@ -6724,6 +6796,20 @@ private struct ClubSettingsView: View {
         .onChange(of: pickedPhoto) { _, item in
             guard item != nil else { return }
             Task { await loadClubImage(item) }
+        }
+        .onChange(of: club.isRestricted) { _, isRestricted in
+            guard isRestricted else { return }
+            // A refresh can replace the projection while this sheet is presented.
+            // Retire every field that belonged to the formerly visible profile so a
+            // stale name, description, or locally cached artwork cannot be submitted
+            // or remain on screen after access is masked.
+            clubImage = nil
+            clubImageReference = nil
+            clubImageChanged = false
+            name = ""
+            nameWasEdited = false
+            description = ""
+            descriptionWasEdited = false
         }
         .sheet(isPresented: $isShowingDelete) {
             ClubDeleteSheet(
@@ -6843,9 +6929,16 @@ private struct ClubSettingsView: View {
             return
         }
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedName.isEmpty else {
+        guard club.isRestricted && !nameWasEdited || !trimmedName.isEmpty else {
             errorMessage = copy.enterName
             return
+        }
+
+        let submittedName: String? = nameWasEdited || !club.isRestricted ? trimmedName : nil
+        let submittedDescription: String?? = if descriptionWasEdited || !club.isRestricted {
+            .some(description.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty)
+        } else {
+            nil
         }
 
         isSaving = true
@@ -6856,8 +6949,8 @@ private struct ClubSettingsView: View {
             let imageUpdate: String?? = clubImageChanged ? .some(clubImageReference) : nil
             let updated = try await service.updateClub(
                 id: club.id,
-                name: trimmedName,
-                description: .some(description.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty),
+                name: submittedName,
+                description: submittedDescription,
                 image: imageUpdate,
                 importCountingPolicy: importCountingPolicy,
                 importedReadingPointPolicy: importedReadingPointPolicy,
@@ -7486,14 +7579,23 @@ private struct ClubDetailEmptyRow: View {
     }
 }
 
-private struct ClubMemberRow: View {
+struct ClubMemberRow: View {
     let membership: APIClubMembership
     let copy: BookclubCopy
     let isManageable: Bool
     let canReport: Bool
     let onSelect: () -> Void
 
-    private var name: String { membership.user?.name ?? copy.clubMemberFallback }
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var name: String {
+        guard let user = membership.user else { return copy.clubMemberFallback }
+        return user.isRestricted ? copy.clubMemberRestrictedFallback : (user.name ?? copy.clubMemberFallback)
+    }
+    private var memberImage: String? {
+        guard let user = membership.user, !user.isRestricted else { return nil }
+        return user.image
+    }
     private var stateLabel: String? {
         membership.state == "active" ? nil : copy.clubMemberBlocked
     }
@@ -7504,6 +7606,10 @@ private struct ClubMemberRow: View {
     }
 
     private var isSelectable: Bool { hasActions || canReport }
+
+    private var usesAccessibleIdentityLayout: Bool {
+        dynamicTypeSize.isBookclubAccessibilitySize
+    }
 
     var body: some View {
         Group {
@@ -7523,8 +7629,8 @@ private struct ClubMemberRow: View {
             ClubAvatarSlot(
                 rank: nil,
                 image: nil,
-                remoteImage: membership.user?.image?.bookclubImage,
-                remoteURL: membership.user?.image?.bookclubImageURL,
+                remoteImage: memberImage?.bookclubImage,
+                remoteURL: memberImage?.bookclubImageURL,
                 name: name,
                 rankLabel: nil,
                 highlightsLeader: false
@@ -7534,15 +7640,21 @@ private struct ClubMemberRow: View {
                     .bookclubText(.bodyMd)
                     .fontWeight(.medium)
                     .foregroundStyle(BookclubColor.onSurface)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let stateLabel {
                     Text(stateLabel)
                         .bookclubText(.labelSm)
                         .foregroundStyle(BookclubColor.onSurfaceVariant)
                 }
+                if usesAccessibleIdentityLayout {
+                    BookclubStatusBadge(label: copy.clubMemberRole(membership.role), tone: .primary)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            BookclubStatusBadge(label: copy.clubMemberRole(membership.role), tone: .primary)
+            if !usesAccessibleIdentityLayout {
+                BookclubStatusBadge(label: copy.clubMemberRole(membership.role), tone: .primary)
+            }
 
             if isSelectable {
                 Image(systemName: "chevron.right")
@@ -7574,7 +7686,8 @@ private struct ClubMemberActionsSheet: View {
     @State private var errorMessage: String?
 
     private var memberName: String {
-        membership.user?.name ?? copy.clubMemberFallback
+        guard let user = membership.user else { return copy.clubMemberFallback }
+        return user.isRestricted ? copy.clubMemberRestrictedFallback : (user.name ?? copy.clubMemberFallback)
     }
 
     private var availableMemberActions: [MembershipAction] {
@@ -7609,6 +7722,10 @@ private struct ClubMemberActionsSheet: View {
 
                 if let errorMessage {
                     BookclubNotice(text: errorMessage, isError: true)
+                }
+
+                if membership.user?.isRestricted == true {
+                    BookclubNotice(text: copy.clubMemberRestrictedNotice, tone: .info)
                 }
 
                 if !availableMemberActions.isEmpty {

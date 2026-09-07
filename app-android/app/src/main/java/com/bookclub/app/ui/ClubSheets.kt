@@ -49,6 +49,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,11 +74,11 @@ import com.bookclub.app.core.product.ClubMembership
 import com.bookclub.app.core.product.ClubSnapshot
 import com.bookclub.app.core.product.MembershipMutation
 import com.bookclub.app.core.product.ReadingStatus
+import com.bookclub.app.core.product.SafetyReportDraft
 import com.bookclub.app.core.product.SearchBook
 import com.bookclub.app.core.product.SafetyReportReason
 import com.bookclub.app.core.product.SafetyReportTarget
 import com.bookclub.app.core.legal.LegalAccessConfiguration
-import java.util.UUID
 import com.bookclub.app.ui.components.BookclubAvatar
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
@@ -148,18 +149,30 @@ private fun SafetyReportSheet(
     val reportState = state.product.clubs
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
-    var reason by remember(sheet.target) { mutableStateOf<SafetyReportReason?>(null) }
-    var explanation by remember(sheet.target) { mutableStateOf("") }
-    var mutationId by remember(sheet.target) { mutableStateOf(UUID.randomUUID().toString()) }
-    var didCopyReference by remember(sheet.target) { mutableStateOf(false) }
+    var draft by remember(sheet.presentationId) {
+        mutableStateOf(
+            SafetyReportDraft(
+                target = sheet.target,
+                reason = sheet.initialReason,
+                explanation = sheet.initialExplanation,
+            ),
+        )
+    }
+    var didCopyReference by remember(sheet.presentationId) { mutableStateOf(false) }
+    var supportError by remember(sheet.presentationId) { mutableStateOf<String?>(null) }
     val isSubmitting = reportState.safetyReportIsSubmitting
     val receipt = reportState.safetyReportReceipt
 
-    fun payloadChanged() {
+    LaunchedEffect(reportState.safetyReportError, receipt) {
         if (reportState.safetyReportError != null) {
-            mutationId = UUID.randomUUID().toString()
-            actions.clearSafetyReportError()
+            draft = draft.markFailed()
+        } else if (receipt != null) {
+            draft = draft.markSent()
         }
+    }
+
+    fun payloadChanged() {
+        if (reportState.safetyReportError != null) actions.clearSafetyReportError()
     }
 
     ClubSheetColumn {
@@ -174,41 +187,6 @@ private fun SafetyReportSheet(
             style = BookclubThemeValues.type.labelSmall,
             color = BookclubThemeValues.colors.onSurfaceVariant,
         )
-
-        Text(
-            copy.text("safetyReportReasonLabel", language),
-            style = BookclubThemeValues.type.labelBold,
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
-        ) {
-            SafetyReportReason.entries.forEach { value ->
-                BookclubChip(
-                    label = safetyReportReasonLabel(value, copy, language),
-                    selected = reason == value,
-                    onClick = {
-                        reason = value
-                        payloadChanged()
-                    },
-                )
-            }
-        }
-
-        BookclubField(
-            label = copy.text("safetyReportExplanationLabel", language),
-            placeholder = copy.text("safetyReportExplanationPlaceholder", language),
-            value = explanation,
-            onValueChange = { value ->
-                explanation = value.take(1000)
-                payloadChanged()
-            },
-            minLines = 4,
-            maxLines = 6,
-            enabled = !isSubmitting && receipt == null,
-        )
-
-        reportState.safetyReportError?.let { BookclubNotice(it, true) }
 
         if (receipt != null) {
             BookclubNotice(copy.text("safetyReportSent", language), false)
@@ -228,33 +206,83 @@ private fun SafetyReportSheet(
             BookclubTextButton(
                 label = copy.text("safetyReportSupport", language),
                 onClick = {
-                    val email = LegalAccessConfiguration.fromBuildConfig.supportEmail
-                    if (email.isNullOrBlank()) return@BookclubTextButton
-                    context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$email")))
+                    val supportUri = LegalAccessConfiguration.fromBuildConfig.supportUri
+                    supportError = when {
+                        supportUri == null -> copy.text("supportUnavailable", language)
+                        openExternalDestination(context, supportUri) -> null
+                        else -> copy.text("legalLinkOpenFailed", language)
+                    }
                 },
-                enabled = !LegalAccessConfiguration.fromBuildConfig.supportEmail.isNullOrBlank(),
             )
+            supportError?.let { BookclubNotice(it, true) }
             BookclubButton(
-                copy.text("closeAction", language),
+                copy.text("doneAction", language),
                 onClick = actions.dismissSheet,
                 variant = BookclubButtonVariant.Text,
                 size = BookclubButtonSize.Medium,
                 enabled = !isSubmitting,
             )
         } else {
+            Text(
+                copy.text("safetyReportReasonLabel", language),
+                style = BookclubThemeValues.type.labelBold,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+            ) {
+                SafetyReportReason.entries.forEach { value ->
+                    BookclubChip(
+                        label = safetyReportReasonLabel(value, copy, language),
+                        selected = draft.reason == value,
+                        onClick = {
+                            draft = draft.setReason(value)
+                            supportError = null
+                            payloadChanged()
+                        },
+                        enabled = !isSubmitting,
+                    )
+                }
+            }
+
+            BookclubField(
+                label = copy.text("safetyReportExplanationLabel", language),
+                placeholder = copy.text("safetyReportExplanationPlaceholder", language),
+                value = draft.explanation,
+                onValueChange = { value ->
+                    draft = draft.setExplanation(value)
+                    payloadChanged()
+                },
+                minLines = 4,
+                maxLines = 6,
+                enabled = !isSubmitting,
+            )
+
+            reportState.safetyReportError?.let { BookclubNotice(it, true) }
+
             BookclubButton(
-                copy.text("safetyReportSubmit", language),
+                copy.text(
+                    if (reportState.safetyReportError != null) "safetyReportRetry" else "safetyReportSubmit",
+                    language,
+                ),
                 onClick = {
-                    reason?.let {
+                    val (updatedDraft, submission) = if (draft.phase == SafetyReportDraft.Phase.Failed) {
+                        draft.retry()
+                    } else {
+                        draft.beginSubmission()
+                    }
+                    draft = updatedDraft
+                    submission?.let {
                         actions.submitSafetyReport(
-                            sheet.target,
-                            it,
-                            explanation.trim().takeIf(String::isNotEmpty),
-                            mutationId,
+                            it.target,
+                            sheet.presentationId,
+                            it.reason,
+                            it.explanation,
+                            it.mutationId,
                         )
                     }
                 },
-                enabled = reason != null && !isSubmitting,
+                enabled = draft.reason != null && !isSubmitting,
                 isLoading = isSubmitting,
             )
             CancelSheet(language, copy, actions, enabled = !isSubmitting)
@@ -528,8 +556,14 @@ private fun ClubSettingsSheet(
     val snapshot = state.product.clubs.snapshots[clubId] ?: return
     val club = snapshot.club
     val capabilities = clubCapabilities(snapshot)
-    var name by remember(club.id) { mutableStateOf(club.name) }
-    var description by remember(club.id) { mutableStateOf(club.description.orEmpty()) }
+    var name by remember(club.id, club.isRestricted, club.visibleName) {
+        mutableStateOf(club.visibleName.orEmpty())
+    }
+    var nameWasEdited by remember(club.id, club.isRestricted) { mutableStateOf(false) }
+    var description by remember(club.id, club.isRestricted, club.visibleDescription) {
+        mutableStateOf(club.visibleDescription.orEmpty())
+    }
+    var descriptionWasEdited by remember(club.id, club.isRestricted) { mutableStateOf(false) }
     var importPolicy by remember(club.id) {
         mutableStateOf(club.importCountingPolicy?.takeIf { it in setOf("forbidden", "after_import", "full_record") })
     }
@@ -540,7 +574,8 @@ private fun ClubSettingsSheet(
     var durationDays by remember(club.id) { mutableStateOf(club.sharedReadingDurationDays) }
     var lateJoinPolicy by remember(club.id) { mutableStateOf(club.lateJoinPolicy) }
     val staged = state.product.clubs.settingsImageReferences
-    val imageReference = if (staged.containsKey(clubId)) staged[clubId] else club.image
+    val imageWasEdited = staged.containsKey(clubId)
+    val imageReference = if (imageWasEdited) staged[clubId] else club.visibleImage
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -561,7 +596,7 @@ private fun ClubSettingsSheet(
                 )
             }
             ClubImagePicker(
-                name,
+                name.ifBlank { club.displayName(copy, language) },
                 imageReference,
                 state.product.clubs.imageErrors[clubId],
                 copy,
@@ -569,12 +604,27 @@ private fun ClubSettingsSheet(
                 onPick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 onRemove = { actions.removeClubSettingsImage(clubId) },
             )
-            BookclubField(copy.text("clubSettingsNameLabel", language), name, { name = it })
+            BookclubField(
+                label = copy.text("clubSettingsNameLabel", language),
+                placeholder = if (club.isRestricted && !nameWasEdited) {
+                    copy.text("clubRestrictedFallback", language)
+                } else copy.text("clubNamePlaceholder", language),
+                value = name,
+                onValueChange = {
+                    nameWasEdited = true
+                    name = it
+                },
+            )
             BookclubField(
                 label = copy.text("clubSettingsDescriptionLabel", language),
-                placeholder = copy.text("clubSettingsDescriptionPlaceholder", language),
+                placeholder = if (club.isRestricted && !descriptionWasEdited) {
+                    copy.text("clubRestrictedNotice", language)
+                } else copy.text("clubSettingsDescriptionPlaceholder", language),
                 value = description,
-                onValueChange = { description = it },
+                onValueChange = {
+                    descriptionWasEdited = true
+                    description = it
+                },
                 minLines = 4,
                 maxLines = 6,
             )
@@ -648,7 +698,7 @@ private fun ClubSettingsSheet(
                 onClick = {
                     actions.updateClubSettings(
                         clubId,
-                        name,
+                        name.trim().takeIf { !club.isRestricted || nameWasEdited },
                         description.trim().ifBlank { null },
                         imageReference,
                         importPolicy,
@@ -656,9 +706,14 @@ private fun ClubSettingsSheet(
                         readingMode,
                         durationDays,
                         lateJoinPolicy,
+                        !club.isRestricted || nameWasEdited,
+                        !club.isRestricted || descriptionWasEdited,
+                        imageWasEdited,
                     )
                 },
-                enabled = capabilities.canSettings && name.trim().isNotEmpty(),
+                enabled = capabilities.canSettings &&
+                    ((!club.isRestricted && name.trim().isNotEmpty()) ||
+                        (club.isRestricted && !nameWasEdited)),
                 isLoading = state.product.clubs.isMutating,
             )
             if (capabilities.canDelete) {
@@ -727,7 +782,7 @@ private fun ClubDeleteDialog(
         title = { Text(copy.text("clubDeleteTitle", language)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                Text(snapshot?.club?.name.orEmpty(), style = BookclubThemeValues.type.bodyLarge)
+                Text(snapshot?.club?.displayName(copy, language).orEmpty(), style = BookclubThemeValues.type.bodyLarge)
                 Text(
                     copy.text("clubDeleteBody", language),
                     style = BookclubThemeValues.type.bodyMedium,
@@ -925,10 +980,11 @@ private fun ClubInviteSheet(clubId: String, state: BookclubUiState, copy: Produc
                 BookclubButton(
                     copy.text("clubInviteShare", language),
                     onClick = {
-                        val message = "${copy.text("clubInviteShareMessage", language, parameters = mapOf("clubName" to club?.name.orEmpty()))}\n$shareValue"
+                        val displayName = club?.displayName(copy, language).orEmpty()
+                        val message = "${copy.text("clubInviteShareMessage", language, parameters = mapOf("clubName" to displayName))}\n$shareValue"
                         val intent = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
-                            putExtra(Intent.EXTRA_SUBJECT, copy.text("clubInviteShareSubject", language, parameters = mapOf("clubName" to club?.name.orEmpty())))
+                            putExtra(Intent.EXTRA_SUBJECT, copy.text("clubInviteShareSubject", language, parameters = mapOf("clubName" to displayName)))
                             putExtra(Intent.EXTRA_TEXT, message)
                         }
                         context.startActivity(Intent.createChooser(intent, copy.text("clubInviteShare", language)))
@@ -973,7 +1029,7 @@ private fun ClubMemberActionsSheet(
     val language = state.language
     val snapshot = state.product.clubs.snapshots[sheet.clubId] ?: return
     val membership = snapshot.memberships.firstOrNull { it.id == sheet.membershipId } ?: return
-    val name = membership.user?.name ?: copy.text("clubMemberFallback", language)
+    val name = membership.user?.displayName(copy, language) ?: copy.text("clubMemberFallback", language)
     val isClubWritable = clubCapabilities(snapshot).canManageMembers
     val viewerUserId = (state.session as? com.bookclub.app.app.SessionState.Authenticated)?.user?.id
     val canReport = membership.id != snapshot.club.viewerMembership?.id &&
@@ -990,6 +1046,9 @@ private fun ClubMemberActionsSheet(
                 style = BookclubThemeValues.type.bodyLarge,
                 color = BookclubThemeValues.colors.onSurfaceVariant,
             )
+            if (membership.user?.isRestricted == true) {
+                BookclubNotice(copy.text("clubMemberRestrictedNotice", language), false)
+            }
             if (!isClubWritable) {
                 BookclubNotice(copy.text("clubClosedNotice", language), false)
             }
@@ -1127,7 +1186,7 @@ private fun ClubMemberConfirmDialog(
     val blocking = sheet.action == "block"
     val membership = state.product.clubs.snapshots[sheet.clubId]
         ?.memberships?.firstOrNull { it.id == sheet.membershipId }
-    val memberName = membership?.user?.name ?: copy.text("clubMemberFallback", language)
+    val memberName = membership?.user?.displayName(copy, language) ?: copy.text("clubMemberFallback", language)
     val isMutating = state.product.clubs.isMutating
     AlertDialog(
         onDismissRequest = { if (!isMutating) actions.dismissSheet() },
@@ -1189,7 +1248,7 @@ private fun ClubLifecycleSheet(
             copy.text(
                 if (isReopen) "clubReopenTitle" else "clubCloseTitle",
                 language,
-                parameters = mapOf("name" to club.name),
+                parameters = mapOf("name" to club.displayName(copy, language)),
             ),
             style = BookclubThemeValues.type.headlineMedium,
         )
@@ -1197,7 +1256,7 @@ private fun ClubLifecycleSheet(
             copy.text(
                 if (isReopen) "clubReopenBody" else "clubCloseBody",
                 language,
-                parameters = mapOf("name" to club.name),
+                parameters = mapOf("name" to club.displayName(copy, language)),
             ),
             style = BookclubThemeValues.type.bodyMedium,
             color = BookclubThemeValues.colors.onSurfaceVariant,
@@ -1222,11 +1281,11 @@ private fun ClubLeaveSheet(clubId: String, state: BookclubUiState, copy: Product
     val canLeave = clubCapabilities(snapshot).canLeave && snapshot.club.viewerMembership?.role != "owner"
     ClubSheetColumn {
         Text(
-            copy.text("clubLeaveTitle", language, parameters = mapOf("name" to snapshot.club.name)),
+            copy.text("clubLeaveTitle", language, parameters = mapOf("name" to snapshot.club.displayName(copy, language))),
             style = BookclubThemeValues.type.headlineMedium,
         )
         Text(
-            copy.text("clubLeaveBody", language, parameters = mapOf("name" to snapshot.club.name)),
+            copy.text("clubLeaveBody", language, parameters = mapOf("name" to snapshot.club.displayName(copy, language))),
             style = BookclubThemeValues.type.bodyMedium,
             color = BookclubThemeValues.colors.onSurfaceVariant,
         )
@@ -1239,7 +1298,7 @@ private fun ClubLeaveSheet(clubId: String, state: BookclubUiState, copy: Product
                             "clubLeaveFacts",
                             language,
                             variant = variant,
-                            parameters = mapOf("name" to snapshot.club.name),
+                            parameters = mapOf("name" to snapshot.club.displayName(copy, language)),
                         ),
                         modifier = Modifier.weight(1f),
                         style = BookclubThemeValues.type.bodyMedium,
@@ -1279,7 +1338,7 @@ private fun ClubBookManagementSheet(
                     "clubBookManagementTitle",
                     language,
                     variant = variant,
-                    parameters = mapOf("bookTitle" to book.book.title, "clubName" to snapshot.club.name),
+                    parameters = mapOf("bookTitle" to book.book.title, "clubName" to snapshot.club.displayName(copy, language)),
                 ),
             style = BookclubThemeValues.type.headlineMedium,
         )
@@ -1288,7 +1347,7 @@ private fun ClubBookManagementSheet(
                 "clubBookManagementBody",
                 language,
                 variant = variant,
-                parameters = mapOf("bookTitle" to book.book.title, "clubName" to snapshot.club.name),
+                parameters = mapOf("bookTitle" to book.book.title, "clubName" to snapshot.club.displayName(copy, language)),
             ),
             style = BookclubThemeValues.type.bodyMedium,
             color = BookclubThemeValues.colors.onSurfaceVariant,
@@ -1297,7 +1356,7 @@ private fun ClubBookManagementSheet(
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
                 (1..2).forEach { fact ->
                     Text(
-                        copy.text("clubBookManagementFacts", language, variant = fact, parameters = mapOf("clubName" to snapshot.club.name)),
+                        copy.text("clubBookManagementFacts", language, variant = fact, parameters = mapOf("clubName" to snapshot.club.displayName(copy, language))),
                         style = BookclubThemeValues.type.bodyMedium,
                     )
                 }
@@ -1306,7 +1365,7 @@ private fun ClubBookManagementSheet(
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
                 (3..4).forEach { fact ->
                     Text(
-                        copy.text("clubBookManagementFacts", language, variant = fact, parameters = mapOf("clubName" to snapshot.club.name)),
+                        copy.text("clubBookManagementFacts", language, variant = fact, parameters = mapOf("clubName" to snapshot.club.displayName(copy, language))),
                         style = BookclubThemeValues.type.bodyMedium,
                     )
                 }
@@ -1377,7 +1436,7 @@ private fun ClubReadingWithdrawalSheet(
             copy.text(
                 "clubRemoveReadingTitle",
                 language,
-                parameters = mapOf("bookTitle" to book.book.title, "clubName" to snapshot.club.name),
+                parameters = mapOf("bookTitle" to book.book.title, "clubName" to snapshot.club.displayName(copy, language)),
             ),
             style = BookclubThemeValues.type.headlineMedium,
         )
@@ -1385,7 +1444,7 @@ private fun ClubReadingWithdrawalSheet(
             copy.text(
                 "clubRemoveReadingBody",
                 language,
-                parameters = mapOf("bookTitle" to book.book.title, "clubName" to snapshot.club.name),
+                parameters = mapOf("bookTitle" to book.book.title, "clubName" to snapshot.club.displayName(copy, language)),
             ),
             style = BookclubThemeValues.type.bodyMedium,
             color = BookclubThemeValues.colors.onSurfaceVariant,
@@ -1397,7 +1456,7 @@ private fun ClubReadingWithdrawalSheet(
                         "clubRemoveReadingFacts",
                         language,
                         variant = variant,
-                        parameters = mapOf("bookTitle" to book.book.title, "clubName" to snapshot.club.name),
+                        parameters = mapOf("bookTitle" to book.book.title, "clubName" to snapshot.club.displayName(copy, language)),
                     ),
                     style = BookclubThemeValues.type.bodyMedium,
                 )
@@ -1475,14 +1534,14 @@ private fun TransferConfirmationSheet(
     val language = state.language
     val snapshot = state.product.clubs.snapshots[sheet.clubId] ?: return
     val candidate = snapshot.memberships.firstOrNull { it.id == sheet.candidateMembershipId } ?: return
-    val name = candidate.user?.name ?: copy.text("clubMemberFallback", language)
+    val name = candidate.user?.displayName(copy, language) ?: copy.text("clubMemberFallback", language)
     val preview = state.product.clubs.transferPreviews[sheet.clubId]
     ClubSheetColumn {
         Text(
             copy.text(
                 "clubTransferConfirmationTitle",
                 language,
-                parameters = mapOf("candidateName" to name, "clubName" to snapshot.club.name),
+                parameters = mapOf("candidateName" to name, "clubName" to snapshot.club.displayName(copy, language)),
             ),
             style = BookclubThemeValues.type.headlineLarge,
         )
@@ -1495,7 +1554,7 @@ private fun TransferConfirmationSheet(
                             "clubTransferConfirmationConsequences",
                             language,
                             variant = variant,
-                            parameters = mapOf("candidateName" to name, "clubName" to snapshot.club.name),
+                            parameters = mapOf("candidateName" to name, "clubName" to snapshot.club.displayName(copy, language)),
                         ),
                         modifier = Modifier.weight(1f),
                         style = BookclubThemeValues.type.bodyMedium,

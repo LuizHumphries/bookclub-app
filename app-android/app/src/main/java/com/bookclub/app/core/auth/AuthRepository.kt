@@ -75,6 +75,13 @@ class AuthRepository(
     private val client: ApiClient,
     private val credentials: CredentialStore,
 ) {
+    /** Clears a bearer invalidated by a protected request without making another request. */
+    fun invalidateSession(requestToken: String): Boolean {
+        if (credentials.read(CredentialKey.SessionToken) != requestToken) return false
+        credentials.delete(CredentialKey.SessionToken)
+        return true
+    }
+
     val sessionIsMemoryOnly: Boolean
         get() = (credentials as? ResilientCredentialStore)?.sessionIsMemoryOnly == true
 

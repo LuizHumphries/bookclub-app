@@ -39,11 +39,15 @@ internal fun LegalAccessLinks(
     language: ProductLanguage,
     introductoryText: String? = null,
     centered: Boolean = false,
+    showsSupport: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var feedback by remember { mutableStateOf<String?>(null) }
-    val stackLinks = LocalDensity.current.fontScale >= 1.3f
+    // Three legal actions do not fit beside one another at the phone widths used by the
+    // landing screen. Keep each action at its intrinsic width instead of letting the last
+    // link collapse to one character per line when Row is width constrained.
+    val stackLinks = showsSupport || LocalDensity.current.fontScale >= 1.3f
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -77,6 +81,18 @@ internal fun LegalAccessLinks(
                 onOpen = { uri -> feedback = if (openExternalDestination(context, uri)) null else copy.text("legalLinkOpenFailed", language) },
                 centered = centered,
             )
+            if (showsSupport) {
+                LegalLink(
+                    title = copy.text("support", language),
+                    uri = configuration.supportUri,
+                    copy = copy,
+                    language = language,
+                    unavailableMessage = copy.text("supportUnavailable", language),
+                    onFeedback = { feedback = it },
+                    onOpen = { uri -> feedback = if (openExternalDestination(context, uri)) null else copy.text("legalLinkOpenFailed", language) },
+                    centered = centered,
+                )
+            }
         }
         if (stackLinks) {
             Column(
@@ -101,6 +117,7 @@ private fun LegalLink(
     uri: Uri?,
     copy: ProductCopy,
     language: ProductLanguage,
+    unavailableMessage: String = copy.text("legalLinkUnavailable", language),
     onFeedback: (String) -> Unit,
     onOpen: (Uri) -> Unit,
     centered: Boolean,
@@ -109,7 +126,7 @@ private fun LegalLink(
         label = title,
         textAlign = if (centered) androidx.compose.ui.text.style.TextAlign.Center else null,
     ) {
-        if (uri == null) onFeedback(copy.text("legalLinkUnavailable", language)) else onOpen(uri)
+        if (uri == null) onFeedback(unavailableMessage) else onOpen(uri)
     }
 }
 

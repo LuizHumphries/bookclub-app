@@ -188,6 +188,9 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
     /// focus reading used by Home.
     let bookConnections: [ClubBookConnection]
     let state: ClubState
+    /// A restricted Club remains in navigation, but its server-provided identity
+    /// must be rendered through localized neutral copy at every summary surface.
+    let isRestricted: Bool
 
     init(
         id: String,
@@ -199,7 +202,8 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
         bookCount: Int = 0,
         bookConnections: [ClubBookConnection] = [],
         state: ClubState = .open,
-        canReopen: Bool = false
+        canReopen: Bool = false,
+        isRestricted: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -211,6 +215,7 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
         self.reading = reading
         self.bookConnections = bookConnections
         self.state = state
+        self.isRestricted = isRestricted
     }
 
     init(apiClub: APIClub) {
@@ -235,7 +240,8 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
             bookConnections: bookConnections,
             state: apiClub.state,
             canReopen: apiClub.viewerMembership?.state == "active"
-                && apiClub.canLifecycle(.reopen)
+                && apiClub.canLifecycle(.reopen),
+            isRestricted: apiClub.isRestricted
         )
     }
 }

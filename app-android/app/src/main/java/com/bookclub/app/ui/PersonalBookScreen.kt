@@ -136,13 +136,14 @@ fun PersonalBookScreen(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
             connectedClub?.let { club ->
+                val displayName = club.displayName(copy, language)
                 BookclubClubTape(
-                    clubName = club.name,
+                    clubName = displayName,
                     active = entry.status == ReadingStatus.Reading,
                     accessibilityLabel = copy.text(
                         "bookReadingWithClubAccessibility",
                         language,
-                        parameters = mapOf("clubName" to club.name),
+                        parameters = mapOf("clubName" to displayName),
                     ),
                 )
             }

@@ -810,6 +810,14 @@ struct BookclubCopy {
     var clubMembersTitle: String { localized("Members", "Integrantes") }
     var clubNoMembers: String { localized("No members yet.", "Nenhum integrante ainda.") }
     var clubMemberFallback: String { localized("Bookclub member", "Integrante do clube") }
+    var clubRestrictedFallback: String { localized("Club unavailable", "Clube indisponível") }
+    var clubRestrictedNotice: String {
+        localized("Some club details are unavailable.", "Alguns detalhes do clube estão indisponíveis.")
+    }
+    var clubMemberRestrictedFallback: String { localized("Member unavailable", "Integrante indisponível") }
+    var clubMemberRestrictedNotice: String {
+        localized("This member's profile is unavailable.", "O perfil deste integrante está indisponível.")
+    }
     var safetyReportAction: String { localized("Report", "Denunciar") }
     var safetyReportClubAction: String { localized("Report Club", "Denunciar clube") }
     var safetyReportProfileAction: String { localized("Report profile", "Denunciar perfil") }
@@ -828,6 +836,7 @@ struct BookclubCopy {
     var safetyReportExplanationLabel: String { localized("Details (optional)", "Detalhes (opcional)") }
     var safetyReportExplanationPlaceholder: String { localized("Tell us what happened", "Conte o que aconteceu") }
     var safetyReportSubmit: String { localized("Send report", "Enviar denúncia") }
+    var safetyReportRetry: String { localized("Try again", "Tentar de novo") }
     var safetyReportSent: String { localized("Report sent. Thank you for helping keep Bookclub safe.", "Denúncia enviada. Obrigado por ajudar a manter o Bookclub seguro.") }
     var safetyReportFailed: String { localized("We couldn't send this report. Try again later.", "Não foi possível enviar a denúncia. Tente novamente.") }
     var safetyReportChooseReason: String { localized("Choose a reason before sending.", "Escolha um motivo antes de enviar.") }
@@ -2023,6 +2032,9 @@ struct BookclubCopy {
     var clubVaultYourNotes: String { localized("Your notes", "Suas notas") }
     var clubVaultNotesOnly: String { localized("Notes, no stars", "Anotações, sem estrelas") }
     var clubVaultStillReading: String { localized("Still reading", "Ainda lendo") }
+    var clubVaultNotesRestrictedNotice: String {
+        localized("Shared notes are unavailable.", "As anotações compartilhadas estão indisponíveis.")
+    }
     var clubVaultEmptyTitle: String { localized("Nothing in the vault yet", "Nada no cofre ainda") }
     var clubVaultEmptyBody: String {
         localized(
@@ -2468,6 +2480,7 @@ struct BookclubCopy {
     var deleteConfirmAction: String { localized("Delete forever", "Excluir para sempre") }
     var cancelAction: String { localized("Cancel", "Cancelar") }
     var closeAction: String { localized("Close", "Fechar") }
+    var doneAction: String { localized("Done", "Concluído") }
     var currentPasswordLabel: String { localized("Current password", "Senha atual") }
 
     var deleteWrongPassword: String {
@@ -2571,6 +2584,12 @@ struct BookclubCopy {
         localized(
             "We couldn't finish that. Check your connection and try again.",
             "Não foi possível concluir. Confira sua conexão e tente de novo."
+        )
+    }
+    var sessionExpired: String {
+        localized(
+            "Your session ended. Sign in again to continue.",
+            "Sua sessão terminou. Entre novamente para continuar."
         )
     }
     var sessionTokenMissing: String {

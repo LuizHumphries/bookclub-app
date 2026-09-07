@@ -4,6 +4,7 @@ import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.core.security.CredentialStore
 import java.io.IOException
 import kotlin.coroutines.resume
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -131,6 +132,14 @@ class ApiClient(
         explicitNulls = false
     },
 ) {
+    /**
+     * Set by the session owner once the application shell exists. The callback fires
+     * only for a 401 received with the same bearer that is still current, so an old
+     * request cannot sign out a newer login.
+     */
+    @Volatile
+    var onSessionInvalidated: ((String) -> Unit)? = null
+
     suspend fun execute(
         operation: OperationId,
         pathParameters: Map<String, String> = emptyMap(),
@@ -145,8 +154,19 @@ class ApiClient(
         }
 
         return when (val network = httpClient.newCall(builtRequest.request).await()) {
-            is NetworkResult.Failure -> ApiResult.Failure(ApiFailure.Transport(network.error))
-            is NetworkResult.Value -> consume(operation, builtRequest, network.response)
+            is NetworkResult.Failure -> {
+                // A transport result can arrive after sign-out or a replacement
+                // login. Do not turn an old request into a visible retry/error on
+                // the new session.
+                ensureCurrentSession(builtRequest)
+                ApiResult.Failure(ApiFailure.Transport(network.error))
+            }
+            is NetworkResult.Value -> {
+                // Check before status handling and body decoding so both late 401s
+                // and late 2xx responses are discarded as cancellation.
+                ensureCurrentSession(builtRequest, network.response)
+                consume(operation, builtRequest, network.response)
+            }
         }
     }
 
@@ -211,6 +231,11 @@ class ApiClient(
         val bytes = response.body.bytes()
         val body = bytes.toString(Charsets.UTF_8)
         if (response.code !in operation.successStatuses) {
+            if (response.code == 401 && request.authenticated && request.requestToken != null &&
+                credentials.read(CredentialKey.SessionToken) == request.requestToken
+            ) {
+                onSessionInvalidated?.invoke(request.requestToken)
+            }
             val envelope = runCatching { json.decodeFromString<ApiErrorEnvelope>(body) }.getOrNull()
             return ApiResult.Failure(
                 ApiFailure.UnexpectedStatus(
@@ -244,6 +269,15 @@ class ApiClient(
             body = body,
             headers = response.headers.toMultimap(),
         )
+    }
+
+    private fun ensureCurrentSession(request: BuiltRequest, response: Response? = null) {
+        if (request.authenticated && request.requestToken != null &&
+            credentials.read(CredentialKey.SessionToken) != request.requestToken
+        ) {
+            response?.close()
+            throw CancellationException("authenticated response belongs to an ended session")
+        }
     }
 
     private sealed interface NetworkResult {

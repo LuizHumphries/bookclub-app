@@ -85,7 +85,7 @@ expect_failure "membership-transfer-new-available-actions" \
   '.paths["/v1/clubs/{clubId}/ownership-transfer"].post.responses["200"].content["application/json"].schema.properties.newOwnerMembership.properties.availableActions.items.enum = ["block"]'
 
 expect_failure "invitation-status" \
-  '.paths["/v1/clubs/{clubId}/invitations"].get.responses["200"].content["application/json"].schema.items.properties.status.enum = ["open"]'
+  '.paths["/v1/clubs/{clubId}/invitations"].get.responses["200"].content["application/json"].schema.properties.invitations.items.properties.status.enum = ["open"]'
 
 expect_failure "invitation-issue-200-status" \
   '.paths["/v1/clubs/{clubId}/invitations"].post.responses["200"].content["application/json"].schema.properties.invitation.properties.status.enum = ["open"]'

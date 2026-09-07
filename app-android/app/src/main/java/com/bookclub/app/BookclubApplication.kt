@@ -15,6 +15,7 @@ import okhttp3.OkHttpClient
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
 data class BookclubDependencies(
+    val apiClient: ApiClient,
     val authRepository: AuthRepository,
     val productRepository: ProductRepository,
     val copy: ProductCopy,
@@ -38,6 +39,7 @@ class BookclubApplication : Application() {
             credentials = credentials,
         )
         dependencies = BookclubDependencies(
+            apiClient = apiClient,
             authRepository = AuthRepository(apiClient, credentials),
             productRepository = ProductRepository(apiClient),
             copy = ProductCopy.load(this),

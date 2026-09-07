@@ -2,9 +2,16 @@ package com.bookclub.app.core.network
 
 import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.core.security.InMemoryCredentialStore
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -125,4 +132,87 @@ class ApiClientTest {
             server.takeRequest().url.encodedPath,
         )
     }
+
+    @Test
+    fun notifiesSessionOwnerOnlyForCurrentAuthenticatedBearer() = runBlocking {
+        credentials.write(CredentialKey.SessionToken, "current-session")
+        var invalidatedToken: String? = null
+        client.onSessionInvalidated = { invalidatedToken = it }
+        server.enqueue(MockResponse.Builder().code(401).body("{}").build())
+
+        val result = client.execute(OperationId.GET_SESSION)
+
+        assertTrue(result is ApiResult.Failure)
+        assertEquals("current-session", invalidatedToken)
+
+        credentials.write(CredentialKey.SessionToken, "new-session")
+        server.enqueue(MockResponse.Builder().code(401).body("{}").build())
+        client.execute(OperationId.GET_SESSION)
+        assertEquals("new-session", invalidatedToken)
+    }
+
+    @Test
+    fun doesNotNotifyForUnauthenticatedUnauthorizedResponse() = runBlocking {
+        var invalidated = false
+        client.onSessionInvalidated = { invalidated = true }
+        server.enqueue(MockResponse.Builder().code(401).body("{}").build())
+
+        client.execute(OperationId.SIGN_IN, jsonBody = "{}", authenticated = false)
+
+        assertFalse(invalidated)
+    }
+
+    @Test
+    fun discardsLateUnauthorizedResponseAfterSessionReplacement() = runBlocking {
+        credentials.write(CredentialKey.SessionToken, "old-session")
+        var invalidated = false
+        client.onSessionInvalidated = { invalidated = true }
+        val responseGate = CountDownLatch(1)
+        server.dispatcher = gatedDispatcher(responseGate, 401)
+
+        val pending = async(Dispatchers.IO) { client.execute(OperationId.GET_SESSION) }
+        server.takeRequest()
+        credentials.write(CredentialKey.SessionToken, "new-session")
+        responseGate.countDown()
+
+        var cancelled = false
+        try {
+            pending.await()
+        } catch (_: CancellationException) {
+            cancelled = true
+        }
+        assertTrue(cancelled)
+        assertFalse(invalidated)
+    }
+
+    @Test
+    fun discardsLateSuccessResponseAfterSessionReplacement() = runBlocking {
+        credentials.write(CredentialKey.SessionToken, "old-session")
+        val responseGate = CountDownLatch(1)
+        server.dispatcher = gatedDispatcher(responseGate, 200)
+
+        val pending = async(Dispatchers.IO) { client.execute(OperationId.GET_SESSION) }
+        server.takeRequest()
+        credentials.write(CredentialKey.SessionToken, "new-session")
+        responseGate.countDown()
+
+        var cancelled = false
+        try {
+            pending.await()
+        } catch (_: CancellationException) {
+            cancelled = true
+        }
+        assertTrue(cancelled)
+    }
+
+    private fun gatedDispatcher(gate: CountDownLatch, status: Int): Dispatcher =
+        object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                check(gate.await(1, TimeUnit.SECONDS)) { "test response gate timed out" }
+                return MockResponse.Builder()
+                    .code(status)
+                    .body(if (status == 200) "{\"user\":{\"id\":\"old\"}}" else "{}")
+                    .build()
+            }
+        }
 }

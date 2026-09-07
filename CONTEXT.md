@@ -41,7 +41,8 @@ symmetry.
 
 The first release supports the implemented backend MVP: authentication,
 personal libraries, reading records and progress, private clubs, club books,
-invitations, memberships, and member-level club readings.
+invitations, memberships, member-level club readings, safety reports, and
+restricted-content projections.
 
 ## Sources of truth
 
@@ -79,9 +80,9 @@ land the contract and client adaptations together.
 
 
 For this app revision, the snapshot is pinned to the successful Staging
-deployment `dpl_3M4uPXM96ScvvpyZFpsYGKWsrQsE` at backend commit
-`2355bcd062a83ae36f5495b47964b8cc3b716ac8` (snapshot SHA-256
-`4f52d213008ad2a5c60475a5bda53aed46fd155334be0e6437238a2fe4c7f102`). That
+deployment `dpl_AY47vE4tzhfQEDucZGM7bBcCHHjP` at backend commit
+`953b94682290f0eb510c8f1a1d64cb5bafc79ae0` (snapshot SHA-256
+`c388477cca0a5ebc1345abed983ea49867f008168674062776bbb86dc85d5218`). That
 full deployed SHA is the provenance authority; backend ref names such as
 `dev` are informational and are not application branches or contract
 selectors. See `contracts/README.md` for the refresh command and deployment
@@ -288,6 +289,16 @@ The API uses Better Auth sessions exposed to native clients as bearer tokens.
 8. Account deletion requires the current password. It can fail while the user
    still owns Clubs; ownership must be transferred or those Clubs deleted.
 
+Every authenticated request uses the shared session invalidation path. A `401`
+received for the bearer that is still current clears the protected token,
+authenticated user, and session-owned projections, then returns the app to the
+signed-out presentation. Requests started with an older bearer are cancelled
+before their late `401` or success can affect a newer login. Public sign-in
+failures and ordinary `403` permission errors remain local failures. The
+invitation coordinator may preserve a pending invite while this expiry path
+hands the reader through sign-in; session-expired copy stays neutral because
+the API does not distinguish suspension from other invalid sessions.
+
 The session response exposes the session `id` and `expiresAt`, but never the
 token. Do not implement a refresh-token flow unless the backend adds one to the
 published contract.
@@ -462,6 +473,38 @@ participating Members' public User profile, UserBook rating, ordered notes, and
 Club-scoped `trackedPages`. The viewer is excluded; blocked Members and Members
 without a ClubReading for the ClubBook are not included.
 
+Club, roster, leaderboard, and shared-vault projections may carry an optional
+`isRestricted` flag on a Club or public profile, and shared-vault entries may
+carry `notesRestricted`. Missing flags mean unrestricted. When a restriction is
+present, clients use localized neutral placeholders and notices, suppress the
+masked name/image/description/notes, and discard stale cached identity or
+artwork from the affected projection. Shared ratings and tracked pages remain
+visible when supplied, and the viewer's own personal notes and editing remain
+private. Club settings show placeholders for masked name/description/image;
+saving rules must not submit those placeholders or empty replacements unless
+the reader explicitly edits the masked field.
+
+### Safety reports
+
+`createSafetyReport` accepts one of the typed targets `shared_note` (Club ID,
+ClubBook ID, and Membership ID), `member_profile` (Club ID and Membership ID),
+or `club_details` (Club ID). It accepts one of the contract reasons
+`harassment`, `hate`, `sexual_content`, `threats`, `privacy`, `spam`, or
+`other`, plus an optional explanation of at most 1,000 characters and a
+`clientMutationId`. The client sends only these identifiers; the server
+captures evidence, so clients never copy note text or private UserBook IDs into
+the request.
+
+The native report sheet is shared by Club overflow, member actions, and visible
+shared-note entry points. It requires a reason, prevents duplicate submission,
+keeps the draft on failure, and retries an ambiguous connectivity attempt with
+the same ID and unchanged payload. Editing a failed draft creates a new ID.
+Success keeps the receipt in memory for its reference, copy, support, and Done
+confirmation; there is no report history or background status polling. The
+documented `201` create and `200` receipt responses are strict, including the
+required nullable `closedAt` field. Validation, unavailable-target, conflict,
+rate-limit, and transport failures remain recoverable UI states.
+
 New Clubs default to import counting `after_import` and imported point policy
 `not_eligible`. Other import counting values are `forbidden` and `full_record`;
 point policy may be `eligible`. A ClubReading snapshots these rules when it
@@ -559,6 +602,18 @@ or both be absent. Current client source is `google_books`.
 | `previewClubOwnershipTransfer` | `POST .../ownership-transfer/preview` with candidate Membership ID | Eligibility and capacity; read-only |
 | `transferClubOwnership` | `POST .../ownership-transfer` with candidate and mutation IDs | Updated Club and both Memberships |
 
+### Safety reports
+
+| Operation ID | Request | Authentication | Success |
+|---|---|---|---|
+| `createSafetyReport` | `POST /v1/safety/reports` with a typed target, contract reason, optional explanation, and mutation ID | Bearer | `201` with the report receipt |
+| `getSafetyReport` | `GET /v1/safety/reports/{reportId}` | Bearer | `200` with the report receipt |
+
+Receipt fields are `reportId`, `status`, `submittedAt`, nullable `closedAt`,
+and `expiresAt`; `closedAt` is required in the JSON shape even when its value is
+`null`. Clients keep a successful receipt only for the confirmation surface and
+do not poll for status.
+
 Membership action raw values are `block`, `unblock`, `remove`, `promote`,
 `demote`, `transfer_ownership`, and `leave_club`.
 
@@ -616,9 +671,10 @@ Record these in `docs/decisions/` as they are made:
 - final application repository and product naming;
 - production API origin;
 - verified HTTPS domain and exact universal/app-link association;
+- final public legal URLs, Terms acceptance requirements, and privacy declarations;
 - local cache scope and whether pending connectivity retries survive restarts;
 - analytics/crash provider and its token-redaction policy;
-- signing owners, release lanes, and store ownership.
+- signing owners, release lanes, store ownership, and the store-upload release step.
 
 The implemented native baseline is recorded in `docs/decisions/2026-08-26-android-foundation.md`:
 `com.bookclub.app`, Android API 26 minimum, Compose, a handwritten operation-ID-traceable

@@ -319,6 +319,15 @@ final class ParityGoldenTests: XCTestCase {
     private func makeCases() -> [GoldenCase] {
         let store = makeStore()
         let libraryStore = makeLibraryAlignmentStore()
+        let safetyReportTarget = SafetyReportTarget.sharedNote(
+            clubID: "00000000-0000-4000-8000-000000000211",
+            clubBookID: "00000000-0000-4000-8000-000000000711",
+            membershipID: "00000000-0000-4000-8000-000000000811"
+        )
+        let safetyReportService = ClubContractService(
+            client: APIClient(baseURL: URL(string: "https://bookclub.invalid")!)
+        )
+        let safetyReportReceipt = makeSafetyReportReceipt()
 
         return [
             GoldenCase(
@@ -343,6 +352,98 @@ final class ParityGoldenTests: XCTestCase {
                             onReturnToLanding: {}
                         )
                     )
+                }
+            ),
+            GoldenCase(
+                name: "safety-report-en-light",
+                language: .englishUS,
+                theme: .light,
+                content: {
+                    AnyView(
+                        SafetyReportSheet(
+                            target: safetyReportTarget,
+                            service: safetyReportService,
+                            supportURL: URL(string: "https://bookclub.invalid/support")
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "safety-report-error-en-light",
+                language: .englishUS,
+                theme: .light,
+                content: {
+                    AnyView(
+                        SafetyReportSheet(
+                            target: safetyReportTarget,
+                            service: safetyReportService,
+                            supportURL: URL(string: "https://bookclub.invalid/support"),
+                            initialReason: .harassment,
+                            initialExplanation: "The shared notes include threatening language.",
+                            initialErrorMessage: BookclubCopy(language: .englishUS).safetyReportFailed,
+                            initiallyFailed: true
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "safety-report-submitting-pt-dark",
+                language: .portugueseBR,
+                theme: .dark,
+                content: {
+                    AnyView(
+                        SafetyReportSheet(
+                            target: safetyReportTarget,
+                            service: safetyReportService,
+                            supportURL: URL(string: "https://bookclub.invalid/support"),
+                            initialReason: .privacy,
+                            initialExplanation: "Esta denúncia inclui informações privadas.",
+                            initiallySubmitting: true
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "safety-report-sent-pt-large-text",
+                language: .portugueseBR,
+                theme: .light,
+                dynamicType: .accessibility2,
+                content: {
+                    AnyView(
+                        SafetyReportSheet(
+                            target: safetyReportTarget,
+                            service: safetyReportService,
+                            supportURL: URL(string: "https://bookclub.invalid/support"),
+                            initialReason: .harassment,
+                            initialExplanation: "As anotações compartilhadas incluem ameaças.",
+                            initialReceipt: safetyReportReceipt
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "club-restricted-en-light",
+                language: .englishUS,
+                theme: .light,
+                content: {
+                    AnyView(ParityRestrictedClubIdentityCatalog(language: .englishUS))
+                }
+            ),
+            GoldenCase(
+                name: "club-restricted-pt-dark",
+                language: .portugueseBR,
+                theme: .dark,
+                content: {
+                    AnyView(ParityRestrictedClubIdentityCatalog(language: .portugueseBR))
+                }
+            ),
+            GoldenCase(
+                name: "club-restricted-pt-large-text",
+                language: .portugueseBR,
+                theme: .light,
+                dynamicType: .accessibility2,
+                content: {
+                    AnyView(ParityRestrictedClubIdentityCatalog(language: .portugueseBR))
                 }
             ),
             GoldenCase(
@@ -1215,6 +1316,79 @@ final class ParityGoldenTests: XCTestCase {
             book: book
         )
         return LibraryBook(userBook: userBook, record: record, history: [record])
+    }
+
+    private func makeSafetyReportReceipt() -> APISafetyReportReceipt {
+        let data = Data(
+            "{\"reportId\":\"report-2026-0001\",\"status\":\"open\",\"submittedAt\":\"2026-09-06T12:00:00Z\",\"closedAt\":null,\"expiresAt\":\"2026-10-06T12:00:00Z\"}".utf8
+        )
+        return try! JSONDecoder().decode(APISafetyReportReceipt.self, from: data)
+    }
+}
+
+private struct ParityRestrictedClubIdentityCatalog: View {
+    let language: AppLanguage
+
+    private var copy: BookclubCopy { BookclubCopy(language: language) }
+
+    private var restrictedMembership: APIClubMembership {
+        APIClubMembership(
+            id: "00000000-0000-4000-8000-000000000801",
+            role: "member",
+            state: "active",
+            joinedAt: "2026-08-01T12:00:00Z",
+            blockedAt: nil,
+            createdAt: "2026-08-01T12:00:00Z",
+            updatedAt: "2026-08-01T12:00:00Z",
+            user: APIClubUser(
+                id: "00000000-0000-4000-8000-000000000802",
+                name: nil,
+                image: nil,
+                isRestricted: true
+            ),
+            availableActions: nil
+        )
+    }
+
+    var body: some View {
+        BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.zero) {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackLg) {
+                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    ClubMark(
+                        name: copy.clubRestrictedFallback,
+                        image: nil,
+                        url: nil,
+                        size: .lg
+                    )
+                    Text(copy.clubRestrictedFallback)
+                        .bookclubText(.headlineLg)
+                        .foregroundStyle(BookclubColor.onSurface)
+                    HStack(spacing: BookclubSpace.s1) {
+                        Image(systemName: "lock")
+                            .bookclubIcon(BookclubIcon.xs)
+                        BookclubStatusBadge(label: copy.clubClosed, tone: .neutral)
+                        Text(verbatim: "·")
+                        Text(copy.clubMemberCount(4))
+                            .bookclubText(.labelSm)
+                    }
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    BookclubNotice(text: copy.clubRestrictedNotice, tone: .info)
+                }
+
+                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    BookclubSectionHeader(title: copy.clubMembersTitle)
+                    BookclubCard(padding: 0) {
+                        ClubMemberRow(
+                            membership: restrictedMembership,
+                            copy: copy,
+                            isManageable: false,
+                            canReport: false,
+                            onSelect: {}
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

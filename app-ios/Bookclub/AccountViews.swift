@@ -6,6 +6,7 @@ import SwiftUI
 struct AccountLandingView: View {
     @Bindable var model: AccountViewModel
     let onNavigate: (AccountRoute) -> Void
+    var sessionNotice: String? = nil
     var legalAccess = LegalAccessConfiguration()
 
     @Environment(AppSettings.self) private var settings
@@ -32,6 +33,9 @@ struct AccountLandingView: View {
                         .bookclubText(.bodyLg)
                         .foregroundStyle(BookclubColor.onSurfaceVariant)
                         .fixedSize(horizontal: false, vertical: true)
+                    if let sessionNotice {
+                        BookclubNotice(text: sessionNotice, isError: false)
+                    }
                 }
 
                 VStack(spacing: BookclubSpace.inlineIconLabel) {
@@ -46,7 +50,7 @@ struct AccountLandingView: View {
                     .buttonStyle(BookclubButtonStyle(variant: .text, size: .lg))
                 }
 
-                LegalAccessLinks(legalAccess: legalAccess, copy: copy, centered: true)
+                LegalAccessLinks(legalAccess: legalAccess, copy: copy, centered: true, showsSupport: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, BookclubSpace.containerMargin)
@@ -445,6 +449,7 @@ struct LegalAccessLinks: View {
     let copy: BookclubCopy
     var introductoryText: String?
     var centered = false
+    var showsSupport = false
 
     @Environment(\.openURL) private var openURL
     @State private var feedback: String?
@@ -462,11 +467,17 @@ struct LegalAccessLinks: View {
                 HStack(spacing: BookclubSpace.relatedSiblings) {
                     legalButton(copy.privacyPolicy, url: legalAccess.privacyPolicyURL)
                     legalButton(copy.termsAndCommunityStandards, url: legalAccess.termsURL)
+                    if showsSupport {
+                        legalButton(copy.support, url: legalAccess.supportURL, unavailableMessage: copy.supportUnavailable)
+                    }
                 }
 
                 VStack(alignment: centered ? .center : .leading, spacing: BookclubSpace.tightGap) {
                     legalButton(copy.privacyPolicy, url: legalAccess.privacyPolicyURL)
                     legalButton(copy.termsAndCommunityStandards, url: legalAccess.termsURL)
+                    if showsSupport {
+                        legalButton(copy.support, url: legalAccess.supportURL, unavailableMessage: copy.supportUnavailable)
+                    }
                 }
             }
 
@@ -481,10 +492,10 @@ struct LegalAccessLinks: View {
     }
 
     @ViewBuilder
-    private func legalButton(_ title: String, url: URL?) -> some View {
+    private func legalButton(_ title: String, url: URL?, unavailableMessage: String? = nil) -> some View {
         Button(title) {
             guard let url else {
-                feedback = copy.legalLinkUnavailable
+                feedback = unavailableMessage ?? copy.legalLinkUnavailable
                 return
             }
             openURL(url) { accepted in
