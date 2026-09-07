@@ -30,8 +30,12 @@ The iOS shimmer is a subtle highlight masked to the placeholder bounds. It stops
 Motion and does not wash out the base shapes or paint outside them. Android uses static placeholders.
 The book-cover component reserves its 2:3 slot before resolving an image. Remote art aspect-fills
 and crops inside it, so loading, success, failure, and source-image aspect ratio never change a
-row or grid card's geometry. A missing image in the blended selected-book background does not
-repeat its title.
+row or grid card's geometry. Artwork stays in a bounded in-memory cache keyed by image identity, so
+returning to a previously visited surface can render the completed image in its first composition;
+a changed URL never reuses the preceding image. Local profile identity combines its file path with
+the server image reference, so re-entry stays cached while a changed reference rereads the replaced
+file even when its local path stays the same.
+A missing image in the blended selected-book background does not repeat its title.
 
 Launch/session restoration and auth-link confirmation retain progress indicators because they are
 operations with their own visible context. Account updates, saves, invitations, membership/lifecycle

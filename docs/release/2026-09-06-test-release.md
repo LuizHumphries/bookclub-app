@@ -36,14 +36,23 @@ iOS `0.1.0 (2)` simulator build and tests passed: 306 tests, with zero failures
 or skips. The result bundle is
 `/Users/lgfrota/Library/Developer/XcodeBuildMCP/workspaces/bookclub-app-09cd727663cc/result-bundles/test_sim_2026-09-07T00-55-14-502Z_pid41956_4912b1ee.xcresult`.
 
-The device archive is still in progress and waiting for macOS authorization to
-allow the Apple Distribution private key. The target archive
-`/private/tmp/bookclub-ios-beta-build-2-fresh-20260906.xcarchive` has not been
-created yet; the build log is
-`/private/tmp/bookclub-ios-build-2-fresh-20260906-archive.log`. The configured
-signing identity uses team `NVK6CA65GX` and the existing
-`Bookclub Staging App Store` provisioning profile. App Store Connect web sign-in
-has expired and is pending user action; no iOS upload is recorded here.
+The device archive succeeded. The archive is at
+`/private/tmp/bookclub-ios-beta-build-2-fresh-20260906.xcarchive`; its log ends
+with `ARCHIVE SUCCEEDED` at
+`/private/tmp/bookclub-ios-build-2-fresh-20260906-archive.log`. Archive metadata
+was verified as version `0.1.0 (2)`, bundle ID `com.bookclub.app.staging`, team
+`NVK6CA65GX`, staging API origin, and
+`ITSAppUsesNonExemptEncryption=false`. `codesign --verify --deep --strict`
+passed with system trust. The archive is imported into Xcode Organizer, and
+Xcode reports the upload to Apple complete for build 2 at 22:14 BRT on
+September 6. Apple processing completed, and build 2 was submitted through Add
+Group to Friends with PT-BR What to Test notes including report instructions.
+The Apple UI immediately showed the build as Approved with a 90-day expiry.
+Build ID: `79905528-c88b-4000-86f3-8a9b7f1de3f1`. The configured groups are
+Internal Testing and Friends. The existing Friends link is
+<https://testflight.apple.com/join/wV8DJXBk> (capacity 20, currently 0 testers).
+Apple browser sign-in is active. The configured signing identity uses the
+existing `Bookclub Staging App Store` provisioning profile.
 
 Privacy and Terms URLs remain empty. Support remains
 `bookclub.global.contact@gmail.com`; the backend legal pages are still drafts,

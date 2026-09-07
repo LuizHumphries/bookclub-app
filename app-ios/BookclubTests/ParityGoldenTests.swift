@@ -44,6 +44,197 @@ final class ParityGoldenTests: XCTestCase {
         XCTAssertEqual(remote.width / remote.height, 2.0 / 3.0, accuracy: 0.01)
     }
 
+    func testCachedRemoteImageUsesCachedArtworkOnFirstRenderAndWhenRecreated() throws {
+        let url = try XCTUnwrap(URL(string: "https://bookclub.invalid/runtime-cache-first-render.png"))
+        let cached = solidImage(
+            color: UIColor(red: 0.08, green: 0.78, blue: 0.28, alpha: 1),
+            size: remoteImageSize
+        )
+        BookclubImageCache.shared.insert(cached, for: url)
+
+        var selectedImages: [UIImage] = []
+        var placeholderCount = 0
+        let recordSelection = { selectedImages.append($0) }
+        let recordPlaceholder = { placeholderCount += 1 }
+
+        let first = makeRemoteImageWindow(
+            url: url,
+            onCachedImage: recordSelection,
+            onPlaceholder: recordPlaceholder
+        )
+        XCTAssertEqual(placeholderCount, 0, "A cached first render must not invoke the placeholder")
+        XCTAssertTrue(selectedImages.first === cached, "The first body pass should select the cached artwork")
+        let firstRender = renderRemoteImage(host: first.host)
+        assertDominantChannel(
+            in: firstRender,
+            expected: .green,
+            message: "A cached image should replace the placeholder in the first body pass"
+        )
+
+        let recreated = makeRemoteImageWindow(
+            url: url,
+            onCachedImage: recordSelection,
+            onPlaceholder: recordPlaceholder
+        )
+        defer {
+            first.window.isHidden = true
+            recreated.window.isHidden = true
+        }
+        XCTAssertEqual(placeholderCount, 0, "A recreated cached view must not invoke the placeholder")
+        XCTAssertTrue(selectedImages.last === cached, "A recreated view should select the cached artwork immediately")
+        let recreatedRender = renderRemoteImage(host: recreated.host)
+        assertDominantChannel(
+            in: recreatedRender,
+            expected: .green,
+            message: "Recreated views should render the same cached image immediately"
+        )
+    }
+
+    func testCachedRemoteImageUsesReplacementCacheEntryWhenURLChanges() throws {
+        let firstURL = try XCTUnwrap(URL(string: "https://bookclub.invalid/runtime-cache-first-url.png"))
+        let secondURL = try XCTUnwrap(URL(string: "https://bookclub.invalid/runtime-cache-second-url.png"))
+        let firstImage = solidImage(
+            color: UIColor(red: 0.08, green: 0.78, blue: 0.28, alpha: 1),
+            size: remoteImageSize
+        )
+        let secondImage = solidImage(
+            color: UIColor(red: 0.10, green: 0.28, blue: 0.88, alpha: 1),
+            size: remoteImageSize
+        )
+        BookclubImageCache.shared.insert(firstImage, for: firstURL)
+        BookclubImageCache.shared.insert(secondImage, for: secondURL)
+
+        var selectedImages: [UIImage] = []
+        let recordSelection = { selectedImages.append($0) }
+
+        let hosted = makeRemoteImageWindow(url: firstURL, onCachedImage: recordSelection)
+        defer { hosted.window.isHidden = true }
+        XCTAssertTrue(selectedImages.first === firstImage, "The initial URL should select its cached artwork")
+        assertDominantChannel(
+            in: renderRemoteImage(host: hosted.host),
+            expected: .green,
+            message: "The initial URL should render its cached artwork"
+        )
+
+        let selectionsBeforeURLChange = selectedImages.count
+        hosted.host.rootView = remoteImageRoot(url: secondURL, onCachedImage: recordSelection)
+        hosted.host.view.setNeedsLayout()
+        hosted.host.view.layoutIfNeeded()
+
+        XCTAssertGreaterThan(selectedImages.count, selectionsBeforeURLChange)
+        XCTAssertTrue(
+            selectedImages.dropFirst(selectionsBeforeURLChange).first === secondImage,
+            "A URL change should select the replacement cache entry in its first body pass"
+        )
+
+        assertDominantChannel(
+            in: renderRemoteImage(host: hosted.host),
+            expected: .blue,
+            message: "Changing URL identity should render the replacement cache entry"
+        )
+    }
+
+    private enum DominantChannel {
+        case green
+        case blue
+    }
+
+    private let remoteImageSize = CGSize(width: 24, height: 24)
+    private let remoteImageCanvasSize = CGSize(width: 120, height: 120)
+
+    private func makeRemoteImageWindow(
+        url: URL,
+        onCachedImage: @escaping (UIImage) -> Void = { _ in },
+        onPlaceholder: @escaping () -> Void = {}
+    ) -> (host: UIHostingController<RemoteImageProbeRoot>, window: UIWindow) {
+        let host = UIHostingController(
+            rootView: remoteImageRoot(
+                url: url,
+                onCachedImage: onCachedImage,
+                onPlaceholder: onPlaceholder
+            )
+        )
+        host.view.frame = CGRect(origin: .zero, size: remoteImageCanvasSize)
+        host.view.backgroundColor = .black
+
+        let window = UIWindow(frame: host.view.frame)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+        return (host, window)
+    }
+
+    private func remoteImageRoot(
+        url: URL,
+        onCachedImage: @escaping (UIImage) -> Void = { _ in },
+        onPlaceholder: @escaping () -> Void = {}
+    ) -> RemoteImageProbeRoot {
+        RemoteImageProbeRoot(
+            url: url,
+            onCachedImage: onCachedImage,
+            onPlaceholder: onPlaceholder
+        )
+    }
+
+    private func renderRemoteImage(host: UIHostingController<RemoteImageProbeRoot>) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let image = UIGraphicsImageRenderer(size: remoteImageCanvasSize, format: format).image { _ in
+            guard host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: false) else {
+                host.view.layer.render(in: UIGraphicsGetCurrentContext()!)
+                return
+            }
+        }
+        return image
+    }
+
+    private func assertDominantChannel(
+        in image: UIImage,
+        expected: DominantChannel,
+        message: String
+    ) {
+        let attachment = XCTAttachment(image: image)
+        attachment.name = "remote-image-probe"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+
+        guard let cgImage = image.cgImage,
+              let bytes = try? rgbaBytes(cgImage) else {
+            XCTFail("Could not inspect rendered remote image: \(message)")
+            return
+        }
+
+        var strongestExpected = 0
+        for offset in stride(from: 0, to: bytes.count, by: 4) {
+            let red = Int(bytes[offset])
+            let green = Int(bytes[offset + 1])
+            let blue = Int(bytes[offset + 2])
+            switch expected {
+            case .green where green > red + 40 && green > blue + 40:
+                strongestExpected = max(strongestExpected, green)
+            case .blue where blue > red + 40 && blue > green + 40:
+                strongestExpected = max(strongestExpected, blue)
+            default:
+                break
+            }
+        }
+        switch expected {
+        case .green:
+            XCTAssertGreaterThan(strongestExpected, 180, message)
+        case .blue:
+            XCTAssertGreaterThan(strongestExpected, 180, message)
+        }
+    }
+
+    private func solidImage(color: UIColor, size: CGSize) -> UIImage {
+        UIGraphicsImageRenderer(size: size).image { _ in
+            color.setFill()
+            UIRectFill(CGRect(origin: .zero, size: size))
+        }
+    }
+
     func testLibraryGridCardsAlignAcrossOneAndTwoLineTitles() async throws {
         let entries = makeLibraryAlignmentStore().books
         let singleLine = try XCTUnwrap(entries.first)
@@ -1431,6 +1622,31 @@ private struct LibraryCoverGeometryProbe: View {
                 .padding(.horizontal, BookclubSpace.stackSm)
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+private struct RemoteImageProbeRoot: View {
+    let url: URL
+    let onCachedImage: (UIImage) -> Void
+    let onPlaceholder: () -> Void
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            BookclubCachedRemoteImage(url: url) { image in
+                let _ = onCachedImage(image)
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            } placeholder: {
+                let _ = onPlaceholder()
+                Color(red: 0.92, green: 0.10, blue: 0.10)
+            } failure: {
+                Color(red: 0.92, green: 0.58, blue: 0.08)
+            }
+            .frame(width: 24, height: 24)
+        }
+        .frame(width: 120, height: 120, alignment: .topLeading)
+        .background(Color.black)
     }
 }
 

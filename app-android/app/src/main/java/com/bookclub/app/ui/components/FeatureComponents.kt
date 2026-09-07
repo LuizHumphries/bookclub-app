@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
+import android.util.LruCache
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloat
@@ -103,6 +104,7 @@ import java.io.File
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
@@ -450,7 +452,10 @@ fun BookclubAvatar(
     size: Dp = BookclubSpace.avatarProfile,
 ) {
     val accent = BookclubThemeValues.accents.forKey(name)
-    val bitmap = rememberBookclubBitmap(localPath ?: remoteReference)
+    val bitmap = rememberBookclubBitmap(
+        reference = localPath ?: remoteReference,
+        identity = bookclubAvatarImageIdentity(localPath, remoteReference),
+    )
     val initials = remember(name) {
         name.trim().split(Regex("\\s+"))
             .filter(String::isNotBlank)
@@ -486,6 +491,14 @@ fun BookclubAvatar(
         }
     }
 }
+
+/**
+ * A profile thumbnail is stored at one stable local path. The server image reference is its
+ * content revision, so a successful replacement must restart the file read even though the path
+ * itself is unchanged. Remote-only avatars use the reference as their identity directly.
+ */
+internal fun bookclubAvatarImageIdentity(localPath: String?, remoteReference: String?): String? =
+    localPath?.let { "$it|${remoteReference.orEmpty()}" } ?: remoteReference
 
 @Composable
 fun BookclubProgressDial(
@@ -1005,11 +1018,52 @@ fun BookclubSearchLoadingRows(label: String, showsDetails: Boolean = true) {
 }
 
 @Composable
-private fun rememberBookclubBitmap(reference: String?): Bitmap? {
-    val bitmap by produceState<Bitmap?>(initialValue = null, key1 = reference) {
-        value = reference?.let { loadBitmap(it) }
+internal fun rememberBookclubBitmap(reference: String?, identity: String? = reference): Bitmap? {
+    // produceState restarts its producer when the key changes, but its value can
+    // survive until that producer gets its first turn. Tag the value with the
+    // request identity so a completed bitmap for the previous URL is never rendered in
+    // the new slot. Resolve a cached replacement synchronously for re-entry.
+    val cached = remember(identity) { identity?.let { BookclubBitmapCache.image(it) } }
+    val result by produceState<BookclubBitmapResult>(
+        initialValue = BookclubBitmapResult(identity, cached),
+        key1 = identity,
+    ) {
+        val currentReference = reference ?: return@produceState
+        val currentIdentity = identity
+        value = BookclubBitmapResult(currentIdentity, cached)
+        val cachedAtLoad = currentIdentity?.let { BookclubBitmapCache.image(it) }
+        cachedAtLoad?.let {
+            value = BookclubBitmapResult(currentIdentity, it)
+            return@produceState
+        }
+
+        val loaded = loadBitmap(currentReference)
+        if (!isActive || loaded == null) return@produceState
+        currentIdentity?.let { BookclubBitmapCache.insert(it, loaded) }
+        value = BookclubBitmapResult(currentIdentity, loaded)
     }
-    return bitmap
+    return if (result.identity == identity) result.bitmap else cached
+}
+
+private data class BookclubBitmapResult(val identity: String?, val bitmap: Bitmap?)
+
+/**
+ * Keeps artwork available on the first composition after navigation. The caller's identity is
+ * the key so local profile files can be cached for re-entry while a changed server reference
+ * still creates a new entry and reads the replaced file.
+ */
+internal object BookclubBitmapCache {
+    private val storage = object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
+    }
+
+    fun image(identity: String): Bitmap? {
+        return storage.get(identity)
+    }
+
+    fun insert(identity: String, bitmap: Bitmap) {
+        storage.put(identity, bitmap)
+    }
 }
 
 private suspend fun loadBitmap(reference: String): Bitmap? = withContext(Dispatchers.IO) {
