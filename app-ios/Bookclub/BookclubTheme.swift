@@ -478,10 +478,12 @@ enum BookclubMotion {
     /// front-facing state is retained under Reduce Motion.
     static let badgeTurnDuration: Double = 0.600
     static let badgeContinuousTurnDuration: Double = 16.000
+    static let badgePreviewPauseDuration: Double = 3.200
     static let badgeArt: CGFloat = 72
     static let homeBadgeArt: CGFloat = 96
     static let badgeExpandedArt: CGFloat = 200
     static let badgeLightOpacity: Double = 0.16
+    static let badgeSecondaryLightOpacity: Double = 0.088
     static let badgeDragSensitivity: CGFloat = 2
     static let badgeHapticThreshold: CGFloat = 24
     static let badgeTurn = Animation.timingCurve(0.20, 0.80, 0.20, 1, duration: badgeTurnDuration)

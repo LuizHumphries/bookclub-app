@@ -233,6 +233,7 @@
       "leaderboardFirstRank": 0.24,
       "disabled": 0.38,
       "badgeLight": 0.16,
+      "badgeSecondaryLight": 0.088,
       "sheetScrim": 0.32,
       "navigationChromeSurface": 0.72,
       "backdropPerceivedMaximum": 0.08
@@ -252,6 +253,7 @@
       "completionDuration": 600,
       "badgeTurnDuration": 600,
       "badgeContinuousTurnDuration": 16000,
+      "badgePreviewPauseDuration": 3200,
       "badgeDragSensitivity": 2.0,
       "badgeHapticThreshold": 24,
       "pressScale": 0.98,
@@ -523,22 +525,28 @@
       "status": "implemented",
       "artSize": { "ref": "primitives.size.badgeArt" },
       "expandedArtSize": { "ref": "primitives.size.badgeExpandedArt" },
+      "highlight": {
+        "foreground": { "ref": "primitives.color.gradientForeground" },
+        "foregroundOpacity": { "ref": "primitives.opacity.badgeLight" },
+        "accent": { "ref": "semantic.color.primary" },
+        "accentOpacity": { "ref": "primitives.opacity.badgeSecondaryLight" }
+      },
       "turn": { "duration": { "ref": "primitives.motion.badgeTurnDuration" }, "axis": "vertical", "travel": "one bounded 360-degree turn" },
       "shape": "round illustrated object",
       "semantics": "Represents one reader milestone; never inline in settings metadata and never interchangeable with statusBadge.",
       "states": ["earned", "inProgress", "locked"],
-      "locked": "Must include lock icon, text, and assistive-technology state; lowered chroma is not sufficient.",
+      "locked": "Use grayscale/subdued art and announce the lock state in the single assistive-technology label; do not repeat it with a visible overlay.",
       "data": "GET /v1/badges response; server-authoritative read-only catalogue and durable awards."
     },
     "achievementTile": {
       "status": "implemented",
-      "anatomy": ["achievementMedallion", "title", "descriptionOrState", "criterionOrProgress"],
-      "accessibility": "One element announces title, state, and criterion/progress once.",
-      "grid": "Five compact columns at standard text, 2 columns below the narrow breakpoint, and 1 column at accessibility text; labels never shrink or silently truncate."
+      "anatomy": ["achievementMedallion"],
+      "accessibility": "One element announces title, state, description, applicable duration criterion, progress, or earned date once; visual grid tiles remain coin-only.",
+      "grid": "Four columns at standard text, 3 columns when content width is below 360 - 2 × 20pt/dp, and 3 columns at accessibility text; labels never shrink or silently truncate."
     },
     "achievementPreview": {
       "status": "implemented",
-      "anatomy": ["one recent achievement", "route affordance to Badges"],
+      "anatomy": ["one featured earned achievement or decorative asset cycle", "route affordance to Badges"],
       "placement": "Home after Reading now and Your club; it never displaces current sections.",
       "route": "Shared pushed Badges destination, not a sixth tab."
     },
@@ -637,7 +645,7 @@
     ],
       "futureFeatureChecks": [
       "Every Badges response keeps the complete server catalogue order, unknown definitions, and safe missing-art placeholders visible.",
-      "VoiceOver/TalkBack announces each achievement once as title, state, and criterion/progress or earned date.",
+      "VoiceOver/TalkBack announces each achievement once as title, state, description, applicable duration criterion, progress, or earned date.",
       "The Badges row remains at the documented Account position and never creates a sixth tab."
     ]
   }

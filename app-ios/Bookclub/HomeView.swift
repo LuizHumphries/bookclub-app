@@ -177,10 +177,15 @@ struct HomeView: View {
     }
 }
 
-private struct BadgesHomePreview: View {
+struct BadgesHomePreview: View {
     let store: BadgesStore
     let copy: BookclubCopy
     let onOpen: (String?) -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var usesStackedFeature: Bool {
+        dynamicTypeSize.isBookclubAccessibilitySize
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
@@ -196,12 +201,18 @@ private struct BadgesHomePreview: View {
             }
 
             if store.isInitialLoading {
-                BookclubCard {
-                    HStack(spacing: BookclubSpace.s1) {
-                        ForEach(0..<3, id: \.self) { _ in
-                            Circle().fill(BookclubColor.surfaceContainerHigh).frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit)
+                BookclubCard(padding: 0) {
+                    HStack(spacing: BookclubSpace.s2) {
+                        Circle()
+                            .fill(BookclubColor.surfaceContainerHigh)
+                            .frame(width: BookclubMotion.homeBadgeArt, height: BookclubMotion.homeBadgeArt)
+                        VStack(alignment: .leading, spacing: BookclubSpace.micro) {
+                            BookclubSkeletonLine(.headlineSm)
+                            BookclubSkeletonLine(.labelSm, width: 150)
                         }
                     }
+                    .padding(.horizontal, BookclubSpace.s2)
+                    .padding(.vertical, BookclubSpace.stackSm)
                 }
                 .bookclubSkeleton(label: copy.badgesLoading)
             } else if case .failed = store.state, store.items.isEmpty {
@@ -213,40 +224,7 @@ private struct BadgesHomePreview: View {
                     BookclubNotice(text: copy.badgesFailedBody, isError: true)
                 }
                 Button { onOpen(store.featuredItem?.id) } label: {
-                    HStack(spacing: BookclubSpace.s2) {
-                        if let item = store.featuredItem {
-                            BookclubAchievementMedallion(
-                                item: item,
-                                copy: copy,
-                                size: BookclubMotion.homeBadgeArt,
-                                familyProgress: store.families.first(where: { $0.family == item.family }),
-                                continuouslyRotates: true
-                            )
-                            .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: BookclubSpace.micro) {
-                                Text(copy.badgeTitle(id: item.id, fallback: item.title))
-                                    .bookclubText(.headlineSm)
-                                    .foregroundStyle(BookclubColor.primary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                Text(copy.badgeFeaturedInvitation)
-                                    .bookclubText(.labelSm)
-                                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        } else {
-                            BookclubBlankBadgeCoin(size: BookclubMotion.homeBadgeArt, label: copy.badgeExploreInvitation)
-                            VStack(alignment: .leading, spacing: BookclubSpace.micro) {
-                                Text(copy.badgeExploreInvitation)
-                                    .bookclubText(.bodyMd)
-                                    .foregroundStyle(BookclubColor.onSurface)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                        Spacer(minLength: BookclubSpace.s1)
-                        Image(systemName: "chevron.right")
-                            .bookclubIcon(BookclubIcon.sm)
-                            .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    }
+                    featureContent
                     .padding(.horizontal, BookclubSpace.s2)
                     .padding(.vertical, BookclubSpace.stackSm)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -270,6 +248,161 @@ private struct BadgesHomePreview: View {
                 .bookclubShadow(.level1)
             }
         }
+    }
+
+    @ViewBuilder
+    private var featureContent: some View {
+        if usesStackedFeature {
+            VStack(alignment: .leading, spacing: BookclubSpace.s2) {
+                HStack {
+                    Spacer(minLength: 0)
+                    featureCoin
+                    Spacer(minLength: 0)
+                }
+                HStack(alignment: .center, spacing: BookclubSpace.s2) {
+                    featureCopy
+                    Spacer(minLength: BookclubSpace.s1)
+                    featureChevron
+                }
+            }
+        } else {
+            HStack(spacing: BookclubSpace.s2) {
+                featureCoin
+                featureCopy
+                Spacer(minLength: BookclubSpace.s1)
+                featureChevron
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var featureCoin: some View {
+        if let item = store.featuredItem {
+            BookclubAchievementMedallion(
+                item: item,
+                copy: copy,
+                size: BookclubMotion.homeBadgeArt,
+                familyProgress: store.families.first(where: { $0.family == item.family }),
+                continuouslyRotates: true
+            )
+            .accessibilityHidden(true)
+        } else {
+            BadgeDecorativePreview(size: BookclubMotion.homeBadgeArt)
+                .accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder
+    private var featureCopy: some View {
+        if let item = store.featuredItem {
+            VStack(alignment: .leading, spacing: BookclubSpace.micro) {
+                Text(copy.badgeTitle(id: item.id, fallback: item.title))
+                    .bookclubText(.headlineSm)
+                    .foregroundStyle(BookclubColor.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(copy.badgeFeaturedInvitation)
+                    .bookclubText(.labelSm)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } else {
+            Text(copy.badgeExploreInvitation)
+                .bookclubText(.bodyMd)
+                .foregroundStyle(BookclubColor.onSurface)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var featureChevron: some View {
+        Image(systemName: "chevron.right")
+            .bookclubIcon(BookclubIcon.sm)
+            .foregroundStyle(BookclubColor.onSurfaceVariant)
+    }
+}
+
+/// Decorative Home artwork for a reader with no earned badge. It never receives a
+/// BadgeDefinition, so the preview cannot imply an award or invent a server state.
+private struct BadgeDecorativePreview: View {
+    let size: CGFloat
+
+    private static let assetIDs = [
+        "first_book_added", "first_club_created", "first_club_joined", "first_book_completed",
+        "first_club_book_completed", "library_books_2", "library_books_5", "reading_books_2",
+        "duration_under_1_day"
+    ]
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var assetIndex = 0
+    @State private var turn = 0.0
+
+    var body: some View {
+        ZStack {
+            Image(Self.assetIDs[assetIndex])
+                .resizable()
+                .scaledToFit()
+            Circle()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            BookclubColor.onGradient.opacity(BookclubMotion.badgeLightOpacity),
+                            .clear,
+                            BookclubColor.primary.opacity(BookclubMotion.badgeSecondaryLightOpacity)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .blendMode(.screen)
+                .allowsHitTesting(false)
+        }
+        .frame(width: size, height: size)
+            .rotation3DEffect(.degrees(turn), axis: (x: 0, y: 1, z: 0), perspective: 0.24)
+            .task(id: "\(scenePhase)-\(reduceMotion)") {
+                await cycleArtwork()
+            }
+            .onDisappear {
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) { turn = 0 }
+            }
+    }
+
+    private func cycleArtwork() async {
+        resetTurnWithoutAnimation()
+        defer { resetTurnWithoutAnimation() }
+        guard !reduceMotion, scenePhase == .active else { return }
+        while !Task.isCancelled {
+            do {
+                try await Task.sleep(for: .seconds(BookclubMotion.badgePreviewPauseDuration))
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeIn(duration: BookclubMotion.badgeTurnDuration / 2)) {
+                    turn = 90
+                }
+                try await Task.sleep(for: .seconds(BookclubMotion.badgeTurnDuration / 2))
+                guard !Task.isCancelled else { return }
+                var next = assetIndex
+                while next == assetIndex, Self.assetIDs.count > 1 {
+                    next = Int.random(in: 0..<Self.assetIDs.count)
+                }
+                assetIndex = next
+                withAnimation(.easeOut(duration: BookclubMotion.badgeTurnDuration / 2)) {
+                    turn = 360
+                }
+                try await Task.sleep(for: .seconds(BookclubMotion.badgeTurnDuration / 2))
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) { turn = 0 }
+            } catch {
+                return
+            }
+        }
+    }
+
+    private func resetTurnWithoutAnimation() {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { turn = 0 }
     }
 }
 

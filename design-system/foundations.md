@@ -267,8 +267,10 @@ Adaptive behavior preserves the same information, action order, and semantic rol
 
 - Four-stat strips use four columns at standard text and a deterministic 2×2 grid at iOS
   accessibility sizes or Android `fontScale >= 1.5`.
-- Achievement grids use five columns at standard width, two columns below 360pt/dp, and one column
-  at accessibility text. Artwork stays 48pt/dp while hit targets remain 44pt/48dp.
+- Achievement grids use four columns at standard width, three columns when the content width is
+  below `360 - 2 × 20`pt/dp, and three columns at accessibility text. Coins are 72pt/dp in the
+  collection, 96pt/dp for the single Home feature, and 200pt/dp in the detail sheet; hit targets
+  remain 44pt/48dp.
 - Account identity is horizontal at standard text and stacks vertically at accessibility text.
 - Shared Reading selected-book copy precedes a fixed 180pt/dp art region at accessibility text;
   the standard split/fade composition remains at ordinary sizes.
@@ -296,6 +298,8 @@ spacing roles.
 | `inactive-tab-icon-scale` | `.94` | Android inactive tab glyph scale. |
 | `sheet-scrim-alpha` | `.32` | Android modal sheet scrim. |
 | `disabled-alpha` | `.38` | Disabled control content. |
+| `badge-light-alpha` | `.16` | Primary medallion highlight foreground. |
+| `badge-secondary-light-alpha` | `.088` | Primary medallion highlight accent. |
 | `accessibility-stack-font-scale` | `1.5` | Switch from side-by-side to stacked layouts. |
 | `book-deck-visible-covers` | Club book count | One visible fan slot for every real Club book. |
 | `book-deck-card-height` | `214` | Full-width cover-led drawer button. |

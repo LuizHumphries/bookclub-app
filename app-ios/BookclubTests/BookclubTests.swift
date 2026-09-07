@@ -1861,7 +1861,8 @@ final class BookclubTests: XCTestCase {
         let model = AccountViewModel(authService: authService)
         model.email = " Reader@Example.COM "
 
-        XCTAssertTrue(await model.requestPasswordReset())
+        let resetRequested = await model.requestPasswordReset()
+        XCTAssertTrue(resetRequested)
         XCTAssertEqual(
             model.infoMessage,
             "If an account exists for this address, a reset link is on its way."

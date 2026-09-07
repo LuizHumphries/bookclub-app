@@ -231,14 +231,30 @@ unverified state.
 `BookclubAchievementMedallion` is a round illustrated object representing one reading or
 Club milestone. It is a different component family from `BookclubStatusBadge`: it is not a pill,
 not inline metadata, not a settings value, and never a replacement for a current status fact.
-The states are `earned`, `inProgress`, and `locked`. A locked medallion must repeat its state
-with a lock icon, text, and accessibility semantics; lowered chroma alone is insufficient.
+The states are `earned`, `inProgress`, and `locked`. The compact collection uses a 72pt/dp coin,
+the Home feature uses one 96pt/dp coin, and the native detail sheet uses a 200pt/dp coin. Locked
+art is grayscale and subdued; the lock state is announced in the tile's single VoiceOver/TalkBack
+label instead of being repeated as a visible overlay.
 
-The medallion is presented inside an `AchievementTile` with its title, description/state, and
-criterion/progress. VoiceOver/TalkBack announce that information once. An `AchievementPreview`
-contains up to three recent items and a route affordance to the pushed Badges destination. The
-collection is read-only and server-authoritative: it does not add a claim action, ranking effect,
-sixth tab, coins, loot, streak-loss threat, or confetti loop.
+Earned and in-progress coins use the shared medallion highlight: the gradient foreground at
+`badge-light` opacity, fading to `primary` at `badge-secondary-light` opacity. The decorative Home
+artwork uses the same highlight treatment so the preview and detail coin remain visually related.
+
+The compact collection is coin-only: titles, state, and progress are revealed in the native detail
+sheet after selection. The grid uses four columns at standard widths, three columns when the
+content width is below `360 - 2 × 20`pt/dp, and three columns at accessibility text sizes. Every
+coin remains inside a 44pt/48dp target. A detail surface includes the localized title, state,
+description, applicable duration criterion or progress, earned date when available, and a fixed
+close action. Spin is available through the selected coin's touch/drag gesture and accessibility
+action without a visible button or hint. The selected 200pt/dp coin supports a bounded vertical-axis turn, haptic feedback,
+and a directional drag that settles to a front-facing whole turn; Reduce Motion, disabled system
+animators, background, and dismissal stop decorative work.
+
+Home features the first earned item in catalogue order. With zero earned or an empty catalogue it
+cycles full-color bundled artwork decoratively at the edge-on turn boundary while announcing only
+the invitation. The collection is read-only and server-authoritative: it
+does not add a claim action, ranking effect, sixth tab, coins, loot, streak-loss threat, or confetti
+loop.
 
 ## Club reading tape
 

@@ -26,6 +26,8 @@ import com.android.tools.screenshot.PreviewTest
 import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.AppTab
 import com.bookclub.app.app.AuthFormState
+import com.bookclub.app.app.BadgesLoadState
+import com.bookclub.app.app.BadgesUiState
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ClubsUiState
 import com.bookclub.app.app.LibraryUiState
@@ -35,6 +37,9 @@ import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.CatalogBook
+import com.bookclub.app.core.product.BadgeDefinition
+import com.bookclub.app.core.product.BadgeFamily
+import com.bookclub.app.core.product.BadgeFamilyProgress
 import com.bookclub.app.core.product.Club
 import com.bookclub.app.core.product.ClubBook
 import com.bookclub.app.core.product.ClubBookPolicy
@@ -56,6 +61,10 @@ import com.bookclub.app.core.product.UserBook
 import com.bookclub.app.core.settings.BookclubAppearance
 import com.bookclub.app.core.settings.BookclubAppIcon
 import com.bookclub.app.ui.HomeLoadingState
+import com.bookclub.app.ui.HomeScreen
+import com.bookclub.app.ui.HomeBadgesPreview
+import com.bookclub.app.ui.BadgeDetailSheet
+import com.bookclub.app.ui.BadgesScreen
 import com.bookclub.app.ui.LibraryLoadingState
 import com.bookclub.app.ui.ClubsLoadingState
 import com.bookclub.app.ui.ClubDetailLoadingState
@@ -138,6 +147,107 @@ fun AuthSignInPortugueseDarkPreview() {
             form = AuthFormState(email = "leitora@exemplo.com"),
         )
     )
+}
+
+@PreviewTest
+@Preview(name = "badges-zero-earned-pt-light", widthDp = 393, heightDp = 852, locale = "pt-rBR")
+@Composable
+fun BadgesZeroEarnedPortugueseLightPreview() {
+    val state = BookclubUiState(
+        session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+        language = ProductLanguage.PortugueseBR,
+        product = parityProduct().copy(badges = badgeFixture("zeroEarned")),
+    )
+    PreviewScreen(state) { current, copy -> BadgesScreen(current, copy, BookclubActions()) }
+}
+
+@PreviewTest
+@Preview(
+    name = "badges-partial-earned-en-dark",
+    widthDp = 393,
+    heightDp = 852,
+    locale = "en-rUS",
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+fun BadgesPartialEarnedEnglishDarkPreview() {
+    val state = BookclubUiState(
+        session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+        appearance = BookclubAppearance.Dark,
+        product = parityProduct().copy(badges = badgeFixture("partialEarned")),
+    )
+    PreviewScreen(state) { current, copy -> BadgesScreen(current, copy, BookclubActions()) }
+}
+
+@PreviewTest
+@Preview(name = "home-badge-featured-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun HomeBadgeFeaturedEnglishLightPreview() {
+    val state = BookclubUiState(
+        session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+        product = parityProduct().copy(badges = badgeFixture("partialEarned")),
+    )
+    PreviewScreen(state) { current, copy ->
+        BookclubPage(flow = BookclubPageFlow.Page, backdrop = PageBackdrop.Home) {
+            HomeBadgesPreview(current, copy, BookclubActions())
+        }
+    }
+}
+
+@PreviewTest
+@Preview(name = "home-badge-no-earned-pt-light", widthDp = 393, heightDp = 852, locale = "pt-rBR")
+@Composable
+fun HomeBadgeNoEarnedPortugueseLightPreview() {
+    val state = BookclubUiState(
+        session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+        language = ProductLanguage.PortugueseBR,
+        product = parityProduct().copy(badges = badgeFixture("zeroEarned")),
+    )
+    PreviewScreen(state) { current, copy ->
+        BookclubPage(flow = BookclubPageFlow.Page, backdrop = PageBackdrop.Home) {
+            HomeBadgesPreview(current, copy, BookclubActions())
+        }
+    }
+}
+
+@PreviewTest
+@Preview(name = "badges-detail-pt-light", widthDp = 393, heightDp = 852, locale = "pt-rBR")
+@Composable
+fun BadgesDetailPortugueseLightPreview() {
+    val state = BookclubUiState(
+        session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+        language = ProductLanguage.PortugueseBR,
+        product = parityProduct(),
+    )
+    val fixture = badgeFixture("zeroEarned")
+    val item = fixture.items.first { it.id == "first_book_added" }
+    PreviewScreen(state) { _, copy ->
+        BadgeDetailSheet(item, fixture.families.first { it.family == item.family }, copy, state.language) {}
+    }
+}
+
+@PreviewTest
+@Preview(
+    name = "badges-detail-large-text-dark",
+    widthDp = 393,
+    heightDp = 852,
+    locale = "pt-rBR",
+    fontScale = 1.5f,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+fun BadgesDetailPortugueseLargeTextDarkPreview() {
+    val state = BookclubUiState(
+        session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+        language = ProductLanguage.PortugueseBR,
+        appearance = BookclubAppearance.Dark,
+        product = parityProduct(),
+    )
+    val fixture = badgeFixture("partialEarned")
+    val item = fixture.items.first { it.id == "library_books_5" }
+    PreviewScreen(state) { _, copy ->
+        BadgeDetailSheet(item, fixture.families.first { it.family == item.family }, copy, state.language) {}
+    }
 }
 
 @PreviewTest
@@ -970,6 +1080,89 @@ private const val READING_USER_BOOK_ID = "00000000-0000-4000-8000-000000000101"
 private const val VIEWER_MEMBERSHIP_ID = "00000000-0000-4000-8000-000000000401"
 private const val AFTER_HOURS_ID = "00000000-0000-4000-8000-000000000201"
 private const val SUNDAY_MARGINS_ID = "00000000-0000-4000-8000-000000000202"
+
+private data class BadgeFixtureSpec(
+    val id: String,
+    val family: BadgeFamily,
+    val threshold: Long? = null,
+)
+
+private fun badgeFixture(responseName: String): BadgesUiState {
+    val specs = listOf(
+        BadgeFixtureSpec("first_book_added", BadgeFamily.FirstEvents),
+        BadgeFixtureSpec("first_club_created", BadgeFamily.FirstEvents),
+        BadgeFixtureSpec("first_club_joined", BadgeFamily.FirstEvents),
+        BadgeFixtureSpec("first_book_completed", BadgeFamily.FirstEvents),
+        BadgeFixtureSpec("first_club_book_completed", BadgeFamily.FirstEvents),
+        BadgeFixtureSpec("library_books_2", BadgeFamily.LibraryMilestones, 2),
+        BadgeFixtureSpec("library_books_5", BadgeFamily.LibraryMilestones, 5),
+        BadgeFixtureSpec("library_books_10", BadgeFamily.LibraryMilestones, 10),
+        BadgeFixtureSpec("library_books_15", BadgeFamily.LibraryMilestones, 15),
+        BadgeFixtureSpec("library_books_25", BadgeFamily.LibraryMilestones, 25),
+        BadgeFixtureSpec("library_books_50", BadgeFamily.LibraryMilestones, 50),
+        BadgeFixtureSpec("library_books_100", BadgeFamily.LibraryMilestones, 100),
+        BadgeFixtureSpec("library_books_150", BadgeFamily.LibraryMilestones, 150),
+        BadgeFixtureSpec("library_books_200", BadgeFamily.LibraryMilestones, 200),
+        BadgeFixtureSpec("library_books_250", BadgeFamily.LibraryMilestones, 250),
+        BadgeFixtureSpec("library_books_500", BadgeFamily.LibraryMilestones, 500),
+        BadgeFixtureSpec("library_books_1000", BadgeFamily.LibraryMilestones, 1000),
+        BadgeFixtureSpec("reading_books_2", BadgeFamily.ReadingMilestones, 2),
+        BadgeFixtureSpec("reading_books_5", BadgeFamily.ReadingMilestones, 5),
+        BadgeFixtureSpec("reading_books_10", BadgeFamily.ReadingMilestones, 10),
+        BadgeFixtureSpec("reading_books_15", BadgeFamily.ReadingMilestones, 15),
+        BadgeFixtureSpec("reading_books_25", BadgeFamily.ReadingMilestones, 25),
+        BadgeFixtureSpec("reading_books_50", BadgeFamily.ReadingMilestones, 50),
+        BadgeFixtureSpec("reading_books_100", BadgeFamily.ReadingMilestones, 100),
+        BadgeFixtureSpec("reading_books_150", BadgeFamily.ReadingMilestones, 150),
+        BadgeFixtureSpec("reading_books_200", BadgeFamily.ReadingMilestones, 200),
+        BadgeFixtureSpec("reading_books_250", BadgeFamily.ReadingMilestones, 250),
+        BadgeFixtureSpec("reading_books_500", BadgeFamily.ReadingMilestones, 500),
+        BadgeFixtureSpec("reading_books_1000", BadgeFamily.ReadingMilestones, 1000),
+        BadgeFixtureSpec("duration_under_1_day", BadgeFamily.Duration),
+        BadgeFixtureSpec("duration_under_2_days", BadgeFamily.Duration),
+        BadgeFixtureSpec("duration_under_7_days", BadgeFamily.Duration),
+        BadgeFixtureSpec("duration_under_30_days", BadgeFamily.Duration),
+        BadgeFixtureSpec("duration_over_100_through_200_days", BadgeFamily.Duration),
+        BadgeFixtureSpec("duration_over_200_through_365_days", BadgeFamily.Duration),
+        BadgeFixtureSpec("duration_over_365_days", BadgeFamily.Duration),
+    )
+    val earned = if (responseName == "partialEarned") {
+        mapOf(
+            "first_book_added" to "2026-08-30T09:00:00Z",
+            "first_club_created" to "2026-08-30T09:00:00Z",
+            "library_books_2" to "2026-08-31T09:00:00Z",
+            "reading_books_2" to "2026-08-29T09:00:00Z",
+        )
+    } else {
+        emptyMap()
+    }
+    val items = specs.map { spec ->
+        BadgeDefinition(
+            id = spec.id,
+            family = spec.family,
+            title = spec.id,
+            description = "",
+            threshold = spec.threshold,
+            earnedAt = earned[spec.id],
+        )
+    }
+    val families = if (responseName == "partialEarned") {
+        listOf(
+            BadgeFamilyProgress(BadgeFamily.FirstEvents, 2, null, null),
+            BadgeFamilyProgress(BadgeFamily.LibraryMilestones, 2, 5, "library_books_5"),
+            BadgeFamilyProgress(BadgeFamily.ReadingMilestones, 2, 5, "reading_books_5"),
+            BadgeFamilyProgress(BadgeFamily.Duration, null, null, null),
+        )
+    } else {
+        listOf(
+            BadgeFamilyProgress(BadgeFamily.FirstEvents, 0, null, null),
+            BadgeFamilyProgress(BadgeFamily.LibraryMilestones, 0, 2, "library_books_2"),
+            BadgeFamilyProgress(BadgeFamily.ReadingMilestones, 0, 2, "reading_books_2"),
+            BadgeFamilyProgress(BadgeFamily.Duration, null, null, null),
+        )
+    }
+    return BadgesUiState(items = items, families = families, state = BadgesLoadState.Loaded)
+}
 
 private data class SharedReadingFixture(
     val snapshot: ClubSnapshot,
