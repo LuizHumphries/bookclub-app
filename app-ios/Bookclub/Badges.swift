@@ -105,9 +105,9 @@ final class BadgeService: BadgesFetching {
     func getBadges() async throws -> BadgesResponse {
         try await client.get(
             path: "v1/badges",
+            cachePolicy: .reloadRevalidatingCacheData,
             response: BadgesResponse.self,
-            authenticated: true,
-            cachePolicy: .reloadRevalidatingCacheData
+            authenticated: true
         ).value
     }
 }
@@ -191,11 +191,11 @@ final class BadgesStore {
             do {
                 let response = try await service.getBadges()
                 guard !Task.isCancelled else { return }
-                await self?.publish(response, generation: requestGeneration)
+                self?.publish(response, generation: requestGeneration)
             } catch is CancellationError {
                 return
             } catch {
-                await self?.publish(error: error, generation: requestGeneration)
+                self?.publish(error: error, generation: requestGeneration)
             }
         }
         request = task

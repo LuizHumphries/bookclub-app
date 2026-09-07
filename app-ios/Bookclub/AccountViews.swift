@@ -319,7 +319,7 @@ struct PasswordResetView: View {
 
     private func submit() {
         isFocused = false
-        _ = model.validatePasswordReset(language: settings.language)
+        Task { await model.requestPasswordReset(language: settings.language) }
     }
 
     var body: some View {
@@ -353,7 +353,10 @@ struct PasswordResetView: View {
             }
 
             Button(copy.sendResetLink, action: submit)
-                .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
+                .buttonStyle(
+                    BookclubButtonStyle(variant: .solid, size: .lg, isLoading: model.isSubmitting)
+                )
+                .disabled(model.isSubmitting)
 
             Text(copy.resetSecurityNote)
                 .bookclubText(.labelSm)

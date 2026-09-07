@@ -1841,15 +1841,32 @@ final class BookclubTests: XCTestCase {
         XCTAssertTrue(model.validateCreateAccount())
     }
 
-    func testPasswordResetUsesNonEnumeratingSuccessMessage() {
-        let model = AccountViewModel()
-        model.email = "reader@example.com"
+    func testPasswordResetRequestsLinkAndUsesNonEnumeratingSuccessMessage() async throws {
+        let authService = try makeAuthService()
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(request.url?.path, "/v1/auth/password-reset")
+            XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
 
-        XCTAssertTrue(model.validatePasswordReset())
+            let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+            let json = try XCTUnwrap(
+                JSONSerialization.jsonObject(with: body) as? [String: String]
+            )
+            XCTAssertEqual(json["email"], "reader@example.com")
+
+            return (try Self.emptyResponse(for: request, status: 202), Data())
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let model = AccountViewModel(authService: authService)
+        model.email = " Reader@Example.COM "
+
+        XCTAssertTrue(await model.requestPasswordReset())
         XCTAssertEqual(
             model.infoMessage,
             "If an account exists for this address, a reset link is on its way."
         )
+        XCTAssertFalse(model.isSubmitting)
     }
 
     func testPasswordResetSameTokenReplacementStartsFreshLifetime() {

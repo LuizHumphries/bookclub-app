@@ -17,8 +17,28 @@ struct HomeView: View {
     let onNavigate: (HomeRoute) -> Void
     let onOpenBook: (String) -> Void
     let onReopenClub: (String, String) async throws -> Void
-    let badges: BadgesStore? = nil
-    let onOpenBadges: (String?) -> Void = { _ in }
+    let badges: BadgesStore?
+    let onOpenBadges: (String?) -> Void
+
+    init(
+        userName: String,
+        store: LibraryStore,
+        namespace: Namespace.ID? = nil,
+        onNavigate: @escaping (HomeRoute) -> Void,
+        onOpenBook: @escaping (String) -> Void,
+        onReopenClub: @escaping (String, String) async throws -> Void,
+        badges: BadgesStore? = nil,
+        onOpenBadges: @escaping (String?) -> Void = { _ in }
+    ) {
+        self.userName = userName
+        self.store = store
+        self.namespace = namespace
+        self.onNavigate = onNavigate
+        self.onOpenBook = onOpenBook
+        self.onReopenClub = onReopenClub
+        self.badges = badges
+        self.onOpenBadges = onOpenBadges
+    }
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

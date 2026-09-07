@@ -166,121 +166,11 @@ struct AppShellView: View {
         // slides the screen while the bar stays where the reader left it.
         NavigationStack(path: $navigation.path) {
             ZStack {
-                switch navigation.selectedTab {
-                case .home:
-                    HomeView(
-                        userName: authService.currentUser?.displayName ?? "",
-                        store: store,
-                        namespace: covers,
-                        onNavigate: navigate,
-                        onOpenBook: open,
-                        onReopenClub: reopenClubFromHome,
-                        badges: badges,
-                        onOpenBadges: { selectedID in
-                            navigation.path = [.badges(selectedID: selectedID, expanded: selectedID != nil)]
-                        }
-                    )
-                case .library:
-                    LibraryView(
-                        store: store,
-                        namespace: covers,
-                        filter: $libraryFilter,
-                        onNavigate: navigate,
-                        onOpenBook: open
-                    )
-                case .clubs:
-                    ClubsView(
-                        store: store,
-                        invitationCoordinator: appLinkCoordinator,
-                        onRequiresAuthentication: {
-                            appLinkCoordinator.preserveInvitationForAuthentication()
-                            authService.expireSessionForAuthentication()
-                        },
-                        onEntered: { clubID in
-                            navigation.allowClubInvitation(clubID)
-                            navigate(.club(clubID))
-                        }
-                    )
-                case .search:
-                    SearchView(model: searchModel)
-                case .account:
-                    AccountTabView(
-                        user: authService.currentUser,
-                        sessionIsMemoryOnly: authService.sessionIsMemoryOnly,
-                        onSignOut: {
-                            appLinkCoordinator.explicitSignOut()
-                        },
-                        model: accountModel,
-                        badges: badges,
-                        onOpenBadges: {
-                            navigation.path = [.badges(selectedID: nil, expanded: false)]
-                        }
-                    )
-                }
+                selectedTabView
             }
             .bookclubTabBarInset(tabBarHeight)
             .navigationDestination(for: AppRoute.self) { route in
-                switch route {
-                case let .book(id):
-                    UserBookView(bookID: id, store: store, namespace: covers)
-                        .bookclubZoomDestination(id: id, in: covers)
-                        .bookclubTabBarInset(tabBarHeight)
-                case let .searchBook(id):
-                    BookSearchDetailRouteView(itemID: id, model: searchModel)
-                        .bookclubTabBarInset(tabBarHeight)
-                case .createClub:
-                    CreateClubView(store: store) { id in
-                        navigation.path = [.club(id)]
-                    }
-                    .bookclubTabBarInset(tabBarHeight)
-                case let .club(id):
-                    ClubDetailView(
-                        clubID: id,
-                        store: store,
-                        service: clubService,
-                        bookSearchService: bookSearchService,
-                        onOpenClubBook: { bookID in
-                            navigation.path.append(.clubBook(club: id, book: bookID))
-                        },
-                        onDeparted: {
-                            navigation.markClubDeparted(id)
-                        }
-                    )
-                        .bookclubTabBarInset(tabBarHeight)
-                case let .clubBook(clubID, bookID):
-                    ClubVaultView(
-                        clubID: clubID,
-                        clubBookID: bookID,
-                        store: store,
-                        service: clubService
-                    )
-                        .bookclubTabBarInset(tabBarHeight)
-                case let .clubInvitations(id):
-                    ClubInvitationsView(
-                        clubID: id,
-                        service: clubService,
-                        onClubUpdated: { club in
-                            store.updateClubProjection(club)
-                        }
-                    )
-                        .bookclubTabBarInset(tabBarHeight)
-                case let .sharedReading(id):
-                    SharedReadingView(
-                        clubID: id,
-                        club: clubService.snapshot(for: id)?.club,
-                        books: clubService.snapshot(for: id)?.books ?? [],
-                        store: store,
-                        service: clubService
-                    )
-                    .bookclubTabBarInset(tabBarHeight)
-                case let .badges(selectedID, expanded):
-                    BadgesView(
-                        store: badges,
-                        initialSelectedID: selectedID,
-                        initiallyExpanded: expanded
-                    )
-                    .bookclubTabBarInset(tabBarHeight)
-                }
+                destination(for: route)
             }
         }
         // Adding a book is a decision about that book, so open its edit screen directly;
@@ -390,6 +280,127 @@ struct AppShellView: View {
             // invoke it while an older sheet is being replaced by a newer intent.
             set: { _ in }
         )
+    }
+
+    @ViewBuilder
+    private var selectedTabView: some View {
+        switch navigation.selectedTab {
+        case .home:
+            HomeView(
+                userName: authService.currentUser?.displayName ?? "",
+                store: store,
+                namespace: covers,
+                onNavigate: navigate,
+                onOpenBook: open,
+                onReopenClub: reopenClubFromHome,
+                badges: badges,
+                onOpenBadges: { selectedID in
+                    navigation.path = [.badges(selectedID: selectedID, expanded: selectedID != nil)]
+                }
+            )
+        case .library:
+            LibraryView(
+                store: store,
+                namespace: covers,
+                filter: $libraryFilter,
+                onNavigate: navigate,
+                onOpenBook: open
+            )
+        case .clubs:
+            ClubsView(
+                store: store,
+                invitationCoordinator: appLinkCoordinator,
+                onRequiresAuthentication: {
+                    appLinkCoordinator.preserveInvitationForAuthentication()
+                    authService.expireSessionForAuthentication()
+                },
+                onEntered: { clubID in
+                    navigation.allowClubInvitation(clubID)
+                    navigate(.club(clubID))
+                }
+            )
+        case .search:
+            SearchView(model: searchModel)
+        case .account:
+            AccountTabView(
+                user: authService.currentUser,
+                sessionIsMemoryOnly: authService.sessionIsMemoryOnly,
+                onSignOut: {
+                    appLinkCoordinator.explicitSignOut()
+                },
+                model: accountModel,
+                badges: badges,
+                onOpenBadges: {
+                    navigation.path = [.badges(selectedID: nil, expanded: false)]
+                }
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func destination(for route: AppRoute) -> some View {
+        switch route {
+        case let .book(id):
+            UserBookView(bookID: id, store: store, namespace: covers)
+                .bookclubZoomDestination(id: id, in: covers)
+                .bookclubTabBarInset(tabBarHeight)
+        case let .searchBook(id):
+            BookSearchDetailRouteView(itemID: id, model: searchModel)
+                .bookclubTabBarInset(tabBarHeight)
+        case .createClub:
+            CreateClubView(store: store) { id in
+                navigation.path = [.club(id)]
+            }
+            .bookclubTabBarInset(tabBarHeight)
+        case let .club(id):
+            ClubDetailView(
+                clubID: id,
+                store: store,
+                service: clubService,
+                bookSearchService: bookSearchService,
+                onOpenClubBook: { bookID in
+                    navigation.path.append(.clubBook(club: id, book: bookID))
+                },
+                onDeparted: {
+                    navigation.markClubDeparted(id)
+                }
+            )
+            .bookclubTabBarInset(tabBarHeight)
+        case let .clubBook(clubID, bookID):
+            ClubVaultView(
+                clubID: clubID,
+                clubBookID: bookID,
+                store: store,
+                service: clubService
+            )
+            .bookclubTabBarInset(tabBarHeight)
+        case let .clubInvitations(id):
+            ClubInvitationsView(
+                clubID: id,
+                service: clubService,
+                onClubUpdated: { club in
+                    store.updateClubProjection(club)
+                }
+            )
+            .bookclubTabBarInset(tabBarHeight)
+        case let .sharedReading(id):
+            let snapshot = clubService.snapshot(for: id)
+            SharedReadingView(
+                clubID: id,
+                club: snapshot?.club,
+                books: snapshot?.books ?? [],
+                store: store,
+                service: clubService
+            )
+            .bookclubTabBarInset(tabBarHeight)
+        case let .badges(selectedID, expanded):
+            BadgesView(
+                store: badges,
+                initialSelectedID: selectedID,
+                initiallyExpanded: expanded
+            )
+            .bookclubTabBarInset(tabBarHeight)
+        }
     }
 
     private func navigate(_ route: HomeRoute) {
