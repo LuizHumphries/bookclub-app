@@ -205,8 +205,9 @@
       "bottomContentInset": 112,
       "bookDeckCardHeight": 214,
       "bookDeckBlendHeight": 132,
-      "badgeArt": 48,
-      "badgeExpandedArt": 120,
+      "badgeArt": 72,
+      "badgeHomeArt": 96,
+      "badgeExpandedArt": 200,
       "badgeGridGap": 8,
       "badgeProgressStroke": 2
     },
@@ -231,6 +232,7 @@
       "leaderboardRank": 0.18,
       "leaderboardFirstRank": 0.24,
       "disabled": 0.38,
+      "badgeLight": 0.16,
       "sheetScrim": 0.32,
       "navigationChromeSurface": 0.72,
       "backdropPerceivedMaximum": 0.08
@@ -249,6 +251,9 @@
       "toggleDuration": 360,
       "completionDuration": 600,
       "badgeTurnDuration": 600,
+      "badgeContinuousTurnDuration": 16000,
+      "badgeDragSensitivity": 2.0,
+      "badgeHapticThreshold": 24,
       "pressScale": 0.98,
       "authBackdropDrift": 48000,
       "reduceMotion": "Remove decorative travel, bounce, repeating motion, and celebration while preserving the final state."

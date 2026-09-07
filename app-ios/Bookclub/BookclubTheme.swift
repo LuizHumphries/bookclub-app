@@ -477,17 +477,23 @@ enum BookclubMotion {
     /// Badges use one bounded vertical-axis turn when a detail card opens. The final
     /// front-facing state is retained under Reduce Motion.
     static let badgeTurnDuration: Double = 0.600
-    static let badgeArt: CGFloat = 48
-    static let badgeExpandedArt: CGFloat = 120
+    static let badgeContinuousTurnDuration: Double = 16.000
+    static let badgeArt: CGFloat = 72
+    static let homeBadgeArt: CGFloat = 96
+    static let badgeExpandedArt: CGFloat = 200
+    static let badgeLightOpacity: Double = 0.16
+    static let badgeDragSensitivity: CGFloat = 2
+    static let badgeHapticThreshold: CGFloat = 24
     static let badgeTurn = Animation.timingCurve(0.20, 0.80, 0.20, 1, duration: badgeTurnDuration)
+    static let badgeContinuousTurn = Animation.linear(duration: badgeContinuousTurnDuration)
     static let badgeExpansion = Animation.timingCurve(0.20, 0, 0, 1, duration: durationBase)
 }
 
 /// Compact Badges geometry; artwork and hit targets are intentionally independent.
 enum BookclubBadgeMetric {
-    static let standardColumnCount = 5
-    static let narrowColumnCount = 2
-    static let accessibilityColumnCount = 1
+    static let standardColumnCount = 4
+    static let narrowColumnCount = 3
+    static let accessibilityColumnCount = 3
     static let narrowWidthThreshold: CGFloat = 360
     static let gridGap = BookclubSpace.s1
     static let art = BookclubMotion.badgeArt
