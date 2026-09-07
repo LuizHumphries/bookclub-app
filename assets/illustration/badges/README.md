@@ -58,6 +58,7 @@ The order below matches the backend catalogue order:
 - `duration_over_200_through_365_days.png`
 - `duration_over_365_days.png`
 
-These are source masters. Platform-specific catalog/resource emission should be
-added when the future Badges destination is implemented; the current product
-contract keeps that destination unexposed.
+These are source masters for the implemented Badges destination. Platform-specific
+catalog/resource emission copies each master byte-for-byte into the iOS asset catalog
+and Android `drawable-nodpi`; the runtime supplies localized copy, locked-state treatment,
+and safe placeholders for unknown definitions.

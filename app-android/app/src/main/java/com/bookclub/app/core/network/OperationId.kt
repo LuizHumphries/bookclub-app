@@ -46,6 +46,7 @@ enum class OperationId(
     DELETE_USER_BOOK("deleteUserBook", HttpMethod.DELETE, "/v1/user-books/{userBookId}", setOf(204), true),
     DEMOTE_CLUB_MEMBERSHIP("demoteClubMembership", HttpMethod.POST, "/v1/clubs/{clubId}/memberships/{membershipId}/demote", setOf(200)),
     GET_BOOK("getBook", HttpMethod.GET, "/v1/books/{id}", setOf(200)),
+    GET_BADGES("getBadges", HttpMethod.GET, "/v1/badges", setOf(200)),
     GET_CLUB("getClub", HttpMethod.GET, "/v1/clubs/{clubId}", setOf(200)),
     GET_CLUB_READING("getClubReading", HttpMethod.GET, "/v1/clubs/{clubId}/readings/{readingId}", setOf(200)),
     GET_HEALTH("getHealth", HttpMethod.GET, "/v1/health", setOf(200)),

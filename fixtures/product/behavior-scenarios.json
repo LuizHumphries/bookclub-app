@@ -690,6 +690,42 @@
       "androidEvidence": ["fixtures/product/push-events.json"]
     },
     {
+      "id": "badges.entry-points-and-shared-route",
+      "area": "badges",
+      "given": ["the authenticated reader has loaded a nonempty badge catalogue", "Home or Account is visible"],
+      "action": "open the Home preview, View all, or the Account Badges row",
+      "expect": ["Home shows up to three earned badges ordered by earnedAt descending with catalogue/ID tie-breaks", "Home opens the selected badge expanded while View all and Account open the same pushed destination collapsed", "keep the originating tab selected and preserve its back/scroll context", "Back returns to the source tab and every tab press clears the pushed route, including the active tab", "Badges is never a sixth tab"],
+      "iosEvidence": ["app-ios/Bookclub/AppShellView.swift", "app-ios/Bookclub/HomeView.swift", "app-ios/Bookclub/AccountTabView.swift", "app-ios/Bookclub/BadgesView.swift"],
+      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/app/AppRoute.kt", "app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt", "app-android/app/src/main/java/com/bookclub/app/ui/BadgesScreen.kt"]
+    },
+    {
+      "id": "badges.catalogue-order-selection-and-adaptive-layout",
+      "area": "badges",
+      "given": ["GET /v1/badges returns the complete catalogue in server order", "the reader evaluates 320, 360, 393, and 430 point/dp widths or large text"],
+      "action": "render the compact grid and tap a first-row, last-row, or middle-row badge",
+      "expect": ["show all returned items grouped by authoritative family order without inventing missing items", "use five columns at standard width, two below the 360 breakpoint, and one at accessibility text", "keep 48pt/dp artwork independent from 44pt/48dp hit targets and wrap full names", "insert one full-width detail card immediately below the selected row", "show copy before artwork at narrow/accessibility layouts", "a second tap or Close collapses the detail and tapping another tile moves the selection without resetting the scroll anchor", "include selected semantics and return assistive-technology focus to the originating tile"],
+      "iosEvidence": ["app-ios/Bookclub/BadgesView.swift", "app-ios/Bookclub/BookclubTheme.swift"],
+      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/ui/BadgesScreen.kt", "app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt"]
+    },
+    {
+      "id": "badges.server-states-and-session-fencing",
+      "area": "badges",
+      "given": ["the response may be loading, empty, populated, refreshing, failed, stale, duplicated, unknown, or session-lost"],
+      "action": "load, refresh, replace, or clear the badge snapshot",
+      "expect": ["distinguish initial loading, honest empty, populated, refreshing, recoverable failure, and session loss", "never show loading, failure, or unknown network state as zero earned", "preserve the last valid items and selection during a failed refresh", "deduplicate duplicate IDs by first occurrence while retaining unknown definitions and safe missing-art placeholders", "ignore stale responses from an older authenticated session", "clear items, family progress, and selection on logout", "keep duration family progress null and never derive awards from LibraryStore"],
+      "iosEvidence": ["app-ios/Bookclub/Badges.swift", "app-ios/BookclubTests/BookclubTests.swift"],
+      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt", "app-android/app/src/main/java/com/bookclub/app/app/ProductUiState.kt", "app-android/app/src/main/java/com/bookclub/app/core/product/ProductModels.kt"]
+    },
+    {
+      "id": "badges.copy-criteria-and-bounded-motion",
+      "area": "badges",
+      "given": ["a known or unknown badge is shown in English or Portuguese", "normal motion, Reduce Motion, Android animator scale zero, and offscreen/background transitions are possible"],
+      "action": "inspect or expand a tile",
+      "expect": ["localize all 36 stable known IDs while keeping unknown API title/description as a safe fallback", "announce title, earned/locked state, criterion/progress or earned date once", "keep locked art grayscale/lowered-chroma with an explicit lock glyph and text", "run one bounded vertical-axis 360-degree turn only on the selected medallion", "settle front-facing and readable immediately under reduced motion or disabled system animation", "stop decorative work when the detail leaves the screen or app"],
+      "iosEvidence": ["app-ios/Bookclub/AppSettings.swift", "app-ios/Bookclub/BadgesView.swift", "app-ios/Bookclub/BookclubTheme.swift"],
+      "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/ui/BadgesScreen.kt", "app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt"]
+    },
+    {
       "id": "accessibility.reduce-motion-final-state",
       "area": "accessibility",
       "given": ["Reduce Motion is enabled"],

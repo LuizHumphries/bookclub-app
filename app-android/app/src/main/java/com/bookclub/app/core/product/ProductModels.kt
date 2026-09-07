@@ -7,6 +7,12 @@ import java.util.Locale
 import java.util.UUID
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -103,6 +109,48 @@ data class PagedResponse<T>(
     val page: Int = 1,
     val limit: Int = 0,
     val hasNextPage: Boolean = false,
+)
+
+/** Stable server family values with an additive unknown fallback. */
+@Serializable(with = BadgeFamilySerializer::class)
+data class BadgeFamily(val wireValue: String) {
+    companion object {
+        val FirstEvents = BadgeFamily("first_events")
+        val LibraryMilestones = BadgeFamily("library_milestones")
+        val ReadingMilestones = BadgeFamily("reading_milestones")
+        val Duration = BadgeFamily("duration")
+        fun fromWire(value: String): BadgeFamily = BadgeFamily(value)
+    }
+}
+
+private object BadgeFamilySerializer : KSerializer<BadgeFamily> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("BadgeFamily", PrimitiveKind.STRING)
+    override fun serialize(encoder: Encoder, value: BadgeFamily) = encoder.encodeString(value.wireValue)
+    override fun deserialize(decoder: Decoder): BadgeFamily = BadgeFamily.fromWire(decoder.decodeString())
+}
+
+@Serializable
+data class BadgeDefinition(
+    val id: String,
+    val family: BadgeFamily,
+    val title: String,
+    val description: String,
+    val threshold: Long?,
+    val earnedAt: String?,
+)
+
+@Serializable
+data class BadgeFamilyProgress(
+    val family: BadgeFamily,
+    val current: Long?,
+    val nextThreshold: Long?,
+    val nextBadgeId: String?,
+)
+
+@Serializable
+data class BadgesResponse(
+    val items: List<BadgeDefinition>,
+    val families: List<BadgeFamilyProgress>,
 )
 
 @Serializable

@@ -17,6 +17,8 @@ struct HomeView: View {
     let onNavigate: (HomeRoute) -> Void
     let onOpenBook: (String) -> Void
     let onReopenClub: (String, String) async throws -> Void
+    let badges: BadgesStore? = nil
+    let onOpenBadges: (String?) -> Void = { _ in }
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -67,7 +69,10 @@ struct HomeView: View {
             value: isShowingFinishCelebration
         )
         .toolbar(.hidden, for: .navigationBar)
-        .task { await store.loadIfNeeded() }
+        .task {
+            await store.loadIfNeeded()
+            if let badges { await badges.loadIfNeeded() }
+        }
         .sheet(item: $clubPendingReopen) { club in
             HomeClubReopenSheet(
                 club: club,
@@ -132,6 +137,10 @@ struct HomeView: View {
                 }
             }
         }
+
+        if let badges {
+            BadgesHomePreview(store: badges, copy: copy, onOpen: onOpenBadges)
+        }
     }
 
     /// Two lines: the hour talks first, quietly, and the reader's own name is the
@@ -145,6 +154,99 @@ struct HomeView: View {
             BookclubIdentityName(name: userName, color: BookclubColor.primary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct BadgesHomePreview: View {
+    let store: BadgesStore
+    let copy: BookclubCopy
+    let onOpen: (String?) -> Void
+
+    private var previewItems: [BadgeDefinition] {
+        if !store.earnedItems.isEmpty { return Array(store.earnedItems.prefix(3)) }
+        return Array(store.items.prefix(3))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            HStack(alignment: .firstTextBaseline) {
+                BookclubSectionHeader(title: copy.badgesTitle)
+                Spacer(minLength: BookclubSpace.s1)
+                if store.hasLoaded && !store.items.isEmpty {
+                    Button(copy.badgeViewAll) { onOpen(nil) }
+                        .bookclubText(.labelBold)
+                        .foregroundStyle(BookclubColor.primary)
+                        .frame(minHeight: BookclubSpace.tapTarget)
+                }
+            }
+
+            if store.isInitialLoading {
+                BookclubCard {
+                    HStack(spacing: BookclubSpace.s1) {
+                        ForEach(0..<3, id: \.self) { _ in
+                            Circle().fill(BookclubColor.surfaceContainerHigh).frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit)
+                        }
+                    }
+                }
+                .bookclubSkeleton(label: copy.badgesLoading)
+            } else if case .failed = store.state, store.items.isEmpty {
+                BookclubNotice(text: copy.badgesFailedBody, isError: true)
+            } else if store.state == .sessionLost {
+                BookclubNotice(text: copy.badgesFailedBody, isError: true)
+            } else if store.isSuccessfulEmpty {
+                BookclubNotice(text: copy.badgesEmptyBody)
+            } else {
+                if case .failed = store.state {
+                    BookclubNotice(text: copy.badgesFailedBody, isError: true)
+                }
+                BookclubCard {
+                    HStack(spacing: BookclubSpace.s2) {
+                        ForEach(previewItems) { item in
+                            Button {
+                                onOpen(item.id)
+                            } label: {
+                                VStack(spacing: BookclubSpace.micro) {
+                                    BookclubAchievementMedallion(
+                                        item: item,
+                                        copy: copy,
+                                        size: BookclubMotion.badgeArt,
+                                        familyProgress: store.families.first(where: { $0.family == item.family })
+                                    )
+                                    Text(copy.badgeTitle(id: item.id, fallback: item.title))
+                                        .bookclubText(.labelBold)
+                                        .foregroundStyle(BookclubColor.onSurface)
+                                        .multilineTextAlignment(.center)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(BookclubPressStyle())
+                            .accessibilityLabel(
+                                copy.badgeAccessibilityLabel(
+                                    id: item.id,
+                                    fallbackTitle: item.title,
+                                    description: item.description,
+                                    earned: item.earnedAt != nil,
+                                    threshold: item.threshold,
+                                    earnedAt: item.earnedAt,
+                                    displayState: item.displayState(
+                                        familyProgress: store.families.first(where: { $0.family == item.family })
+                                    )
+                                )
+                            )
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+
+                    if store.earnedItems.isEmpty {
+                        Text(copy.badgeEarnedSummary(0, store.items.count))
+                            .bookclubText(.labelSm)
+                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            }
+        }
     }
 }
 

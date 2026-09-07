@@ -204,7 +204,11 @@
       "selectedBookAccessibleArtwork": 180,
       "bottomContentInset": 112,
       "bookDeckCardHeight": 214,
-      "bookDeckBlendHeight": 132
+      "bookDeckBlendHeight": 132,
+      "badgeArt": 48,
+      "badgeExpandedArt": 120,
+      "badgeGridGap": 8,
+      "badgeProgressStroke": 2
     },
     "shape": {
       "pill": 999,
@@ -244,6 +248,7 @@
       "layoutDuration": 360,
       "toggleDuration": 360,
       "completionDuration": 600,
+      "badgeTurnDuration": 600,
       "pressScale": 0.98,
       "authBackdropDrift": 48000,
       "reduceMotion": "Remove decorative travel, bounce, repeating motion, and celebration while preserving the final state."
@@ -411,7 +416,7 @@
         "home": ["Home"],
         "clubDetail": ["Club detail"],
         "literary": ["Account", "Shared Reading detail"],
-        "achievements": ["Badges future pushed destination"],
+        "achievements": ["Badges pushed destination"],
         "none": ["Forms", "Library", "Search", "long data lists"]
       },
       "platformRules": {
@@ -510,21 +515,24 @@
       "semantics": "Noninteractive fact such as Verified or Read; never an achievement, never a count of attention."
     },
     "achievementMedallion": {
-      "status": "future",
+      "status": "implemented",
+      "artSize": { "ref": "primitives.size.badgeArt" },
+      "expandedArtSize": { "ref": "primitives.size.badgeExpandedArt" },
+      "turn": { "duration": { "ref": "primitives.motion.badgeTurnDuration" }, "axis": "vertical", "travel": "one bounded 360-degree turn" },
       "shape": "round illustrated object",
       "semantics": "Represents one reader milestone; never inline in settings metadata and never interchangeable with statusBadge.",
       "states": ["earned", "inProgress", "locked"],
       "locked": "Must include lock icon, text, and assistive-technology state; lowered chroma is not sufficient.",
-      "data": "Future product/backend contract; no current route, API, persistence, or gamification logic is implied."
+      "data": "GET /v1/badges response; server-authoritative read-only catalogue and durable awards."
     },
     "achievementTile": {
-      "status": "future",
+      "status": "implemented",
       "anatomy": ["achievementMedallion", "title", "descriptionOrState", "criterionOrProgress"],
       "accessibility": "One element announces title, state, and criterion/progress once.",
-      "grid": "Two columns at standard text and width >= 360pt/dp; one column below 360 or at accessibility text."
+      "grid": "Five compact columns at standard text, 2 columns below the narrow breakpoint, and 1 column at accessibility text; labels never shrink or silently truncate."
     },
     "achievementPreview": {
-      "status": "future",
+      "status": "implemented",
       "anatomy": ["one recent achievement", "route affordance to Badges"],
       "placement": "Home after Reading now and Your club; it never displaces current sections.",
       "route": "Shared pushed Badges destination, not a sixth tab."
@@ -580,11 +588,11 @@
     "tabs": ["home", "library", "clubs", "search", "account"],
     "selectionRule": "Selecting any tab clears the shared pushed-route path. Selecting the active tab returns it to its root; cross-tab routes select their owning tab before pushing.",
     "badges": {
-      "status": "future",
+      "status": "implemented",
       "presentation": "pushedDestination",
       "entryPoints": ["home.achievementPreview", "account.badgesRow"],
       "isTab": false,
-      "productLogic": "Future structure only; no route, API, persistence, ranking, or gamification behavior is implemented by this token contract."
+      "productLogic": "Read-only server-authoritative catalogue and durable awards. One shared pushed destination; never a sixth tab."
     }
   },
   "adaptive": {
@@ -592,7 +600,7 @@
     "androidFontScaleTrigger": 1.5,
     "narrowWidthThreshold": 360,
     "stats": { "standardColumns": 4, "adaptiveColumns": 2, "adaptiveLayout": "2 × 2" },
-    "achievements": { "status": "future", "standardColumns": 2, "adaptiveColumns": 1 },
+    "achievements": { "status": "implemented", "standardColumns": 5, "narrowColumns": 2, "adaptiveColumns": 1 },
     "accountIdentity": { "standard": "horizontal", "adaptive": "vertical" },
     "sharedReadingSelectedBook": { "standard": "text and trailing artwork split", "adaptive": "full-width copy followed by 180pt/dp artwork" },
     "rules": ["Preserve information, action order, and semantic roles while geometry reflows.", "Buttons grow for wrapped labels; painted height is a minimum, never a clipping box.", "Email and personal names are never silently truncated."]
@@ -601,7 +609,7 @@
     "requiredLocales": ["en-US", "pt-BR"],
     "requiredAppearances": ["light", "dark"],
     "requiredCoreScreens": ["home", "account", "clubDetail"],
-    "futureContractScreens": ["badges"],
+      "futureContractScreens": [],
     "minimumTextContrast": 4.5,
     "requiresDeterministicGoldens": true,
     "requiresVoiceOver": true,
@@ -622,10 +630,10 @@
       "Controls meet 44pt iOS / 48dp Android targets at all supported text sizes.",
       "Reduce Motion and Android animator scale remove decorative travel without removing state."
     ],
-    "futureFeatureChecks": [
-      "When Badges is implemented, add deterministic Home/Account/Badges goldens and accessibility checks before exposing its pushed route.",
-      "When Badges is implemented, VoiceOver/TalkBack announces each achievement once as title, state, and criterion/progress.",
-      "A future Badges row is inserted only at the documented Account position and never creates a sixth tab."
+      "futureFeatureChecks": [
+      "Every Badges response keeps the complete server catalogue order, unknown definitions, and safe missing-art placeholders visible.",
+      "VoiceOver/TalkBack announces each achievement once as title, state, and criterion/progress or earned date.",
+      "The Badges row remains at the documented Account position and never creates a sixth tab."
     ]
   }
 }

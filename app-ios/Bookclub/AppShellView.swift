@@ -19,6 +19,7 @@ enum AppRoute: Hashable {
     case clubBook(club: String, book: String)
     case clubInvitations(String)
     case sharedReading(String)
+    case badges(selectedID: String?, expanded: Bool)
 }
 
 /// Owns the tab/path transition rules used by the authenticated shell. Keeping this
@@ -69,7 +70,7 @@ struct AppShellNavigationState: Equatable {
                 return clubID == id
             case let .sharedReading(clubID):
                 return clubID == id
-            case .book, .searchBook, .createClub:
+            case .book, .searchBook, .createClub, .badges:
                 return false
             }
         }
@@ -111,6 +112,7 @@ struct AppShellView: View {
     @State private var accountModel: AccountTabViewModel
     @State private var searchModel: SearchViewModel
     @State private var store: LibraryStore
+    @State private var badges: BadgesStore
     @State private var libraryFilter: LibraryFilter = .reading
     /// Shallow: a club, a club book's vault, a book. A book is still the floor — there
     /// is nothing below one — and the vault is the only screen that sits between.
@@ -144,6 +146,7 @@ struct AppShellView: View {
         let initialStore = library
         #endif
         _store = State(initialValue: initialStore)
+        _badges = State(initialValue: BadgesStore(service: BadgeService(client: authService.apiClient)))
         // Search and Library must observe the same session-owned projection. Otherwise a
         // book added by a reload can still look addable in the search results.
         _searchModel = State(
@@ -171,7 +174,11 @@ struct AppShellView: View {
                         namespace: covers,
                         onNavigate: navigate,
                         onOpenBook: open,
-                        onReopenClub: reopenClubFromHome
+                        onReopenClub: reopenClubFromHome,
+                        badges: badges,
+                        onOpenBadges: { selectedID in
+                            navigation.path = [.badges(selectedID: selectedID, expanded: selectedID != nil)]
+                        }
                     )
                 case .library:
                     LibraryView(
@@ -203,7 +210,11 @@ struct AppShellView: View {
                         onSignOut: {
                             appLinkCoordinator.explicitSignOut()
                         },
-                        model: accountModel
+                        model: accountModel,
+                        badges: badges,
+                        onOpenBadges: {
+                            navigation.path = [.badges(selectedID: nil, expanded: false)]
+                        }
                     )
                 }
             }
@@ -262,6 +273,13 @@ struct AppShellView: View {
                         service: clubService
                     )
                     .bookclubTabBarInset(tabBarHeight)
+                case let .badges(selectedID, expanded):
+                    BadgesView(
+                        store: badges,
+                        initialSelectedID: selectedID,
+                        initiallyExpanded: expanded
+                    )
+                    .bookclubTabBarInset(tabBarHeight)
                 }
             }
         }
@@ -280,6 +298,10 @@ struct AppShellView: View {
         }
         .onChange(of: store.clubs) { _, clubs in
             navigation.reconcilePublishedClubs(clubs)
+        }
+        .onChange(of: authService.isAuthenticated) { _, isAuthenticated in
+            guard !isAuthenticated else { return }
+            badges.clearForSessionLoss()
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             BookclubTabBar(

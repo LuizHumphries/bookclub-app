@@ -455,9 +455,24 @@ object BookclubMotion {
     const val pressScale = 0.98f
     const val waitingHalfTurn = 180f
     const val clubTapeInactiveSaturation = 0.45f
+    const val badgeTurnMillis = 600
+    val badgeArt = 48.dp
+    val badgeExpandedArt = 120.dp
     val pressEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     val drawEasing = CubicBezierEasing(0.76f, 0f, 0.18f, 1f)
     val burstEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+}
+
+/** Compact Badges geometry; artwork and hit targets are intentionally independent. */
+object BookclubBadgeMetric {
+    const val standardColumnCount = 5
+    const val narrowColumnCount = 2
+    const val accessibilityColumnCount = 1
+    val gridGap = BookclubSpace.s1
+    val art = BookclubMotion.badgeArt
+    val expandedArt = BookclubMotion.badgeExpandedArt
+    val progressStroke = 2.dp
+    val narrowWidthThreshold = 360.dp
 }
 
 object BookclubSelection {

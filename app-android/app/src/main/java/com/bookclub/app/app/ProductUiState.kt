@@ -15,6 +15,16 @@ import com.bookclub.app.core.product.SafetyReportReceipt
 import com.bookclub.app.core.product.SafetyReportReason
 import com.bookclub.app.core.product.SafetyReportTarget
 
+enum class BadgesLoadState { Idle, Loading, Loaded, Refreshing, Failed, SessionLost }
+
+data class BadgesUiState(
+    val items: List<com.bookclub.app.core.product.BadgeDefinition> = emptyList(),
+    val families: List<com.bookclub.app.core.product.BadgeFamilyProgress> = emptyList(),
+    val state: BadgesLoadState = BadgesLoadState.Idle,
+    val selectedId: String? = null,
+    val errorMessage: String? = null,
+)
+
 data class AccountUiState(
     val message: String? = null,
     val messageIsError: Boolean = false,
@@ -176,6 +186,7 @@ data class ProductUiState(
     val library: LibraryUiState = LibraryUiState(),
     val search: SearchUiState = SearchUiState(),
     val clubs: ClubsUiState = ClubsUiState(),
+    val badges: BadgesUiState = BadgesUiState(),
     val sheet: ProductSheet? = null,
     val sheetBackStack: List<ProductSheet> = emptyList(),
     val toast: String? = null,

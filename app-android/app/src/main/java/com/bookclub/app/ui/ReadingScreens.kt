@@ -188,6 +188,8 @@ fun HomeScreen(
                     )
                 }
             }
+
+            HomeBadgesPreview(state, copy, actions)
         }
     }
 }

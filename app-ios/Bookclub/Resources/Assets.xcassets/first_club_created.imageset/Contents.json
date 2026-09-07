@@ -1,0 +1,13 @@
+{
+  "images" : [
+    {
+      "filename" : "first_club_created.png",
+      "idiom" : "universal",
+      "scale" : "2x"
+    }
+  ],
+  "info" : {
+    "author" : "assets/scripts/build-app-assets.swift",
+    "version" : 1
+  }
+}

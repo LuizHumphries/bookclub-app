@@ -1,0 +1,13 @@
+{
+  "images" : [
+    {
+      "filename" : "duration_over_200_through_365_days.png",
+      "idiom" : "universal",
+      "scale" : "2x"
+    }
+  ],
+  "info" : {
+    "author" : "assets/scripts/build-app-assets.swift",
+    "version" : 1
+  }
+}

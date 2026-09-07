@@ -4,13 +4,54 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import re
+import struct
 import sys
 from collections import Counter
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
+
+BADGE_IDS = (
+    "first_book_added",
+    "first_club_created",
+    "first_club_joined",
+    "first_book_completed",
+    "first_club_book_completed",
+    "library_books_2",
+    "library_books_5",
+    "library_books_10",
+    "library_books_15",
+    "library_books_25",
+    "library_books_50",
+    "library_books_100",
+    "library_books_150",
+    "library_books_200",
+    "library_books_250",
+    "library_books_500",
+    "library_books_1000",
+    "reading_books_2",
+    "reading_books_5",
+    "reading_books_10",
+    "reading_books_15",
+    "reading_books_25",
+    "reading_books_50",
+    "reading_books_100",
+    "reading_books_150",
+    "reading_books_200",
+    "reading_books_250",
+    "reading_books_500",
+    "reading_books_1000",
+    "duration_under_1_day",
+    "duration_under_2_days",
+    "duration_under_7_days",
+    "duration_under_30_days",
+    "duration_over_100_through_200_days",
+    "duration_over_200_through_365_days",
+    "duration_over_365_days",
+)
 
 
 def fail(message: str) -> None:
@@ -292,7 +333,7 @@ def check_design_tokens() -> None:
         "home": ["Home"],
         "clubDetail": ["Club detail"],
         "literary": ["Account", "Shared Reading detail"],
-        "achievements": ["Badges future pushed destination"],
+        "achievements": ["Badges pushed destination"],
         "none": ["Forms", "Library", "Search", "long data lists"],
     }
     if backdrop.get("suggestedUse") != expected_backdrop_use:
@@ -441,10 +482,10 @@ def check_design_tokens() -> None:
         fail("navigation contract must define active-tab root reset")
     badges = navigation.get("badges")
     if not isinstance(badges, dict) or badges.get("isTab") is not False or badges.get("presentation") != "pushedDestination":
-        fail("future Badges must remain a pushed destination, not a tab")
+        fail("Badges must remain a pushed destination, not a tab")
     achievements = token_path(contract, "components.achievementMedallion")
-    if achievements.get("status") != "future" or token_path(contract, "components.statusBadge").get("status") != "current":
-        fail("StatusBadge must be current and AchievementMedallion future")
+    if achievements.get("status") != "implemented" or token_path(contract, "components.statusBadge").get("status") != "current":
+        fail("StatusBadge and AchievementMedallion statuses drifted")
 
     # Compare the semantic palette against both runtime theme files. This is intentionally
     # name-mapped: iOS/Android symbols use the same semantic names even though primitive names are
@@ -769,6 +810,17 @@ def check_theme() -> None:
     if saturation is None or f"clubTapeInactiveSaturation = {saturation.group(1)}f" not in kotlin:
         fail("Club-tape inactive saturation drifted from iOS")
 
+    swift_badge_metric = swift.split("enum BookclubBadgeMetric {", 1)[1].split("\n}", 1)[0]
+    kotlin_badge_metric = kotlin.split("object BookclubBadgeMetric {", 1)[1].split("\n}", 1)[0]
+    if "static let progressStroke: CGFloat = 2" not in swift_badge_metric:
+        fail("iOS Badges progress stroke drifted from the canonical token")
+    if "val progressStroke = 2.dp" not in kotlin_badge_metric:
+        fail("Android Badges progress stroke drifted from the canonical token")
+    if "static let narrowWidthThreshold: CGFloat = 360" not in swift_badge_metric:
+        fail("iOS Badges narrow breakpoint is not tokenized")
+    if "val narrowWidthThreshold = 360.dp" not in kotlin_badge_metric:
+        fail("Android Badges narrow breakpoint is not tokenized")
+
 
 def check_copy_catalog() -> None:
     catalog = load_json("fixtures/product/copy-catalog.json")
@@ -784,6 +836,253 @@ def check_copy_catalog() -> None:
         fail("copy catalog contains an empty language variant")
 
 
+def check_badges() -> None:
+    """Validate the server-shaped badge fixture, catalogue seam, and platform resources."""
+
+    fixture = load_json_strict("fixtures/product/badges-response.json")
+    if not isinstance(fixture, dict) or fixture.get("schemaVersion") != 1:
+        fail("badge response fixture must be schema version 1")
+    if "GET /v1/badges" not in str(fixture.get("sourceOfTruth", "")):
+        fail("badge response fixture must name the versioned getBadges operation")
+
+    order = fixture.get("catalogueOrder")
+    if order != list(BADGE_IDS):
+        fail("badge fixture catalogue order drifted from the immutable 36-item catalogue")
+
+    catalogue = fixture.get("catalogue")
+    if not isinstance(catalogue, list) or len(catalogue) != len(BADGE_IDS):
+        fail("badge fixture must contain exactly 36 canonical definitions")
+    item_fields = {"id", "family", "title", "description", "threshold", "earnedAt"}
+    expected_families = (
+        ("first_events", 0, 5),
+        ("library_milestones", 5, 17),
+        ("reading_milestones", 17, 29),
+        ("duration", 29, 36),
+    )
+    catalogue_by_id: dict[str, dict[str, object]] = {}
+    for index, item in enumerate(catalogue):
+        if not isinstance(item, dict) or set(item) != item_fields:
+            fail(f"badge catalogue item {index} must match the complete API item shape")
+        badge_id = item.get("id")
+        if badge_id != BADGE_IDS[index] or badge_id in catalogue_by_id:
+            fail(f"badge catalogue item {index} has an unstable or duplicate id")
+        catalogue_by_id[str(badge_id)] = item
+        family = next(
+            family
+            for family, start, end in expected_families
+            if start <= index < end
+        )
+        if item.get("family") != family or not item.get("title") or not item.get("description"):
+            fail(f"badge catalogue item {badge_id} has incomplete family or API copy")
+        expected_threshold = None
+        if family in {"library_milestones", "reading_milestones"}:
+            expected_threshold = int(str(badge_id).rsplit("_", 1)[1])
+        if item.get("threshold") != expected_threshold or item.get("earnedAt") is not None:
+            fail(f"badge catalogue item {badge_id} has invalid canonical threshold/date")
+
+    def validate_families(
+        response_name: str,
+        families: object,
+        expected: list[tuple[str, object, object, object]],
+    ) -> None:
+        if not isinstance(families, list) or len(families) != len(expected):
+            fail(f"{response_name} must contain one progress object per known family")
+        for index, (family, current, next_threshold, next_badge_id) in enumerate(expected):
+            progress = families[index]
+            if not isinstance(progress, dict) or set(progress) != {
+                "family", "current", "nextThreshold", "nextBadgeId"
+            }:
+                fail(f"{response_name} family progress {index} has the wrong API shape")
+            if (
+                progress["family"],
+                progress["current"],
+                progress["nextThreshold"],
+                progress["nextBadgeId"],
+            ) != (family, current, next_threshold, next_badge_id):
+                fail(f"{response_name} family progress drifted for {family}")
+        duration = families[3]
+        if any(duration[key] is not None for key in ("current", "nextThreshold", "nextBadgeId")):
+            fail("duration family progress must keep every progress field null")
+
+    def validate_response(
+        response_name: str,
+        response: object,
+        expected_earned: set[str],
+        expected_families_progress: list[tuple[str, object, object, object]],
+    ) -> None:
+        if not isinstance(response, dict) or set(response) - {"items", "families", "expectedEarnedOrder"}:
+            fail(f"{response_name} response has unexpected fields")
+        items = response.get("items")
+        if not isinstance(items, list) or len(items) != len(BADGE_IDS):
+            fail(f"{response_name} must contain the complete 36-item catalogue")
+        if [item.get("id") for item in items if isinstance(item, dict)] != list(BADGE_IDS):
+            fail(f"{response_name} item order must remain the server catalogue order")
+        for item in items:
+            if not isinstance(item, dict) or set(item) != item_fields:
+                fail(f"{response_name} contains an incomplete API item")
+            badge_id = str(item["id"])
+            canonical = catalogue_by_id[badge_id]
+            for field in ("family", "title", "description", "threshold"):
+                if item[field] != canonical[field]:
+                    fail(f"{response_name} changed canonical field {field} for {badge_id}")
+            earned_at = item["earnedAt"]
+            if earned_at is not None and not re.fullmatch(
+                r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z", str(earned_at)
+            ):
+                fail(f"{response_name} has a non-RFC3339 UTC earnedAt for {badge_id}")
+            if (earned_at is not None) != (badge_id in expected_earned):
+                fail(f"{response_name} earned set drifted for {badge_id}")
+        validate_families(response_name, response.get("families"), expected_families_progress)
+
+    responses = fixture.get("responses")
+    if not isinstance(responses, dict):
+        fail("badge fixture is missing named response states")
+    validate_response(
+        "zeroEarned",
+        responses.get("zeroEarned"),
+        set(),
+        [
+            ("first_events", 0, None, None),
+            ("library_milestones", 0, 2, "library_books_2"),
+            ("reading_milestones", 0, 2, "reading_books_2"),
+            ("duration", None, None, None),
+        ],
+    )
+    partial_earned = {"library_books_2", "first_book_added", "first_club_created", "reading_books_2"}
+    validate_response(
+        "partialEarned",
+        responses.get("partialEarned"),
+        partial_earned,
+        [
+            ("first_events", 2, None, None),
+            ("library_milestones", 2, 5, "library_books_5"),
+            ("reading_milestones", 2, 5, "reading_books_5"),
+            ("duration", None, None, None),
+        ],
+    )
+    validate_response(
+        "allEarned",
+        responses.get("allEarned"),
+        set(BADGE_IDS),
+        [
+            ("first_events", 5, None, None),
+            ("library_milestones", 1000, None, None),
+            ("reading_milestones", 1000, None, None),
+            ("duration", None, None, None),
+        ],
+    )
+    empty = responses.get("empty")
+    if empty != {"items": [], "families": []}:
+        fail("empty badge response must stay an honest empty catalogue")
+
+    partial = responses["partialEarned"]
+    expected_partial_order = [
+        item["id"]
+        for item in sorted(
+            (item for item in partial["items"] if item["earnedAt"] is not None),
+            key=lambda item: item["earnedAt"],
+            reverse=True,
+        )
+    ]
+    if partial.get("expectedEarnedOrder") != expected_partial_order:
+        fail("partial badge awards need a deterministic earnedAt-descending order")
+    all_earned = responses["allEarned"]
+    if all_earned.get("expectedEarnedOrder") != list(BADGE_IDS):
+        fail("same-date badge awards must use catalogue order as their stable tie-break")
+
+    edge_cases = fixture.get("edgeCases")
+    if not isinstance(edge_cases, dict):
+        fail("badge fixture is missing edge-case coverage")
+    duplicates = edge_cases.get("duplicateUnknownMissing")
+    if not isinstance(duplicates, dict):
+        fail("badge fixture is missing duplicate/unknown/missing coverage")
+    duplicate_items = duplicates.get("inputItems")
+    if not isinstance(duplicate_items, list) or [item.get("id") for item in duplicate_items] != [
+        "first_book_added", "first_book_added", "server_future"
+    ]:
+        fail("badge duplicate fixture must preserve the first duplicate and unknown input")
+    if duplicates.get("expectedDeduplicatedIds") != ["first_book_added", "server_future"]:
+        fail("badge duplicate fixture must define first-occurrence deduplication")
+    if duplicates.get("missingKnownIds") != ["library_books_2"] or duplicates.get("unknownFamily") != "future_family":
+        fail("badge duplicate fixture must identify missing known and unknown family cases")
+    placeholder = edge_cases.get("missingArtPlaceholder")
+    if not isinstance(placeholder, dict) or placeholder.get("item", {}).get("id") != "server_future":
+        fail("badge fixture is missing safe missing-art placeholder coverage")
+    if "placeholder" not in str(placeholder.get("expectedRendering", "")).lower():
+        fail("missing-art fixture must require a placeholder")
+    refresh = edge_cases.get("refreshPreservesSnapshot")
+    if not isinstance(refresh, dict) or refresh.get("before") != "partialEarned" or refresh.get("expectedState") != "failed":
+        fail("badge fixture is missing refresh-preservation semantics")
+    if refresh.get("expectedItems") != "partialEarned.items" or refresh.get("expectedSelection") != "library_books_2":
+        fail("badge refresh fixture must retain the previous items and selection")
+    stale = edge_cases.get("staleSession")
+    if not isinstance(stale, dict) or stale.get("currentSession") != "reader-b" or "ignore" not in str(stale.get("expected", "")):
+        fail("badge fixture is missing stale-session fencing semantics")
+    logout = edge_cases.get("logout")
+    if not isinstance(logout, dict) or logout.get("expectedState") != "sessionLost" or logout.get("expectedItems") != [] or logout.get("expectedFamilies") != [] or logout.get("expectedSelection") is not None:
+        fail("badge fixture is missing logout clearing semantics")
+
+    layout = fixture.get("layoutMatrix")
+    expected_layout = {
+        "widths": [320, 360, 393, 430],
+        "standardColumns": 5,
+        "narrowBreakpointExclusive": 360,
+        "narrowColumns": 2,
+        "accessibilityColumns": 1,
+        "pageInset": 20,
+        "gridGap": 8,
+        "artwork": 48,
+        "expandedArtwork": 120,
+        "hitTargetIos": 44,
+        "hitTargetAndroid": 48,
+        "largeTextFontScaleAndroid": 1.5,
+        "durationFamilyProgress": "all fields null",
+    }
+    if layout != expected_layout:
+        fail("badge responsive fixture drifted from the approved layout trial")
+
+    generator = (ROOT / "assets/scripts/build-app-assets.swift").read_text(encoding="utf-8")
+    for marker in ("let badgeIDs = [", "iosOriginalImageSet(badgeID", "androidOriginalDrawable(", "directory: \"drawable-nodpi\""):
+        if marker not in generator:
+            fail(f"badge asset generator is missing its immutable output seam: {marker}")
+
+    for badge_id in BADGE_IDS:
+        master_path = ROOT / f"assets/illustration/badges/{badge_id}.png"
+        ios_path = ROOT / f"app-ios/Bookclub/Resources/Assets.xcassets/{badge_id}.imageset/{badge_id}.png"
+        android_path = ROOT / f"app-android/app/src/main/res/drawable-nodpi/{badge_id}.png"
+        if not master_path.is_file() or not ios_path.is_file() or not android_path.is_file():
+            fail(f"badge asset output is missing for {badge_id}")
+        master = master_path.read_bytes()
+        if master[:8] != b"\x89PNG\r\n\x1a\n" or len(master) < 26:
+            fail(f"badge master is not a PNG for {badge_id}")
+        width, height, bit_depth, color_type = struct.unpack(">IIBB", master[16:26])
+        if (width, height, bit_depth, color_type) != (1254, 1254, 8, 6):
+            fail(f"badge master must remain a 1254² 8-bit RGBA PNG for {badge_id}")
+        expected_hash = hashlib.sha256(master).hexdigest()
+        for output_path in (ios_path, android_path):
+            output = output_path.read_bytes()
+            if output != master:
+                actual_hash = hashlib.sha256(output).hexdigest()
+                fail(f"packaged badge {badge_id} drifted: expected {expected_hash}, got {actual_hash}")
+        contents_path = ios_path.parent / "Contents.json"
+        contents = load_json_strict(str(contents_path.relative_to(ROOT)))
+        if contents.get("images") != [{"filename": f"{badge_id}.png", "idiom": "universal", "scale": "2x"}]:
+            fail(f"iOS badge resource metadata drifted for {badge_id}")
+
+    evidence = {
+        "app-ios/Bookclub/Badges.swift": ("BadgeService", "BadgesStore", "getBadges"),
+        "app-ios/Bookclub/BadgesView.swift": ("struct BadgesView", "narrowWidthThreshold", "AccessibilityFocusState", "badgeTurn"),
+        "app-ios/Bookclub/AppShellView.swift": (".badges(selectedID",),
+        "app-android/app/src/main/java/com/bookclub/app/ui/BadgesScreen.kt": ("fun BadgesScreen", "BadgesLoadState", "contentDescription", "badgeTurnMillis"),
+        "app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt": ("loadBadges", "distinctBy { it.id }", "sessionGeneration"),
+    }
+    for relative, markers in evidence.items():
+        source = (ROOT / relative).read_text(encoding="utf-8")
+        for marker in markers:
+            if marker not in source:
+                fail(f"Badges implementation evidence is missing {marker} in {relative}")
+
+
 def check_behavior_and_screens() -> None:
     behavior = load_json("fixtures/product/behavior-scenarios.json")
     scenarios = behavior["scenarios"]
@@ -795,6 +1094,11 @@ def check_behavior_and_screens() -> None:
         for directory in (ROOT / "app-ios/Bookclub", ROOT / "app-ios/BookclubTests")
         for path in directory.glob("*.swift")
     )
+    android_source = "\n".join(
+        path.read_text(encoding="utf-8", errors="ignore")
+        for directory in (ROOT / "app-android/app/src/main", ROOT / "app-android/app/src/test")
+        for path in directory.rglob("*.kt")
+    )
     for scenario in scenarios:
         if not scenario.get("given") or not scenario.get("expect") or not scenario.get("iosEvidence"):
             fail(f"behavior scenario {scenario['id']} is incomplete")
@@ -805,6 +1109,17 @@ def check_behavior_and_screens() -> None:
             symbol = re.split(r"[.:\s]", evidence, maxsplit=1)[0]
             if symbol not in ios_source:
                 fail(f"iOS evidence '{evidence}' for {scenario['id']} no longer resolves")
+        if scenario.get("area") == "badges":
+            android_evidence = scenario.get("androidEvidence")
+            if not android_evidence:
+                fail(f"badge behavior scenario {scenario['id']} is missing Android evidence")
+            for evidence in android_evidence:
+                candidate_path = evidence.split(maxsplit=1)[0]
+                if (ROOT / candidate_path).is_file():
+                    continue
+                symbol = re.split(r"[.:\s]", evidence, maxsplit=1)[0]
+                if symbol not in android_source:
+                    fail(f"Android evidence '{evidence}' for {scenario['id']} no longer resolves")
 
     matrix = (ROOT / "docs/product/screen-matrix.md").read_text(encoding="utf-8")
     for required in (
@@ -1002,6 +1317,7 @@ def main() -> int:
         )
 
     check_copy_catalog()
+    check_badges()
     check_behavior_and_screens()
     check_design_tokens()
     check_theme()
