@@ -51,8 +51,9 @@ remains the product-behavior authority. The eight optional `PageBackdrop` master
 normal clipped image layer (never emulated iOS glass), with the same 30% extent, 40% fade, 8%
 perceived-opacity cap, and TalkBack-hidden semantics. Home uses `Home`, Club detail uses
 `ClubDetail`, and Account plus the pushed Shared Reading detail use `Literary`, inherited from iOS.
-Badges uses the `Achievements` backdrop and maps its 48dp artwork, 120dp expanded medallion,
-five/two/one column rule, and 360dp narrow breakpoint through `BookclubBadgeMetric`. Its
+Badges uses the `Achievements` backdrop and maps its 72dp collection coin, 96dp Home feature coin,
+200dp detail coin, four/three/three column rule, and the `360 - 2 × 20`dp content-width breakpoint
+through `BookclubBadgeMetric`. Its
 `drawable-nodpi` resources are byte-identical copies of the 36 supplied masters; unknown IDs use a
 native placeholder.
 

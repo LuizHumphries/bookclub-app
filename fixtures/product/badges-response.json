@@ -1409,17 +1409,20 @@
       393,
       430
     ],
-    "standardColumns": 5,
-    "narrowBreakpointExclusive": 360,
-    "narrowColumns": 2,
-    "accessibilityColumns": 1,
+    "standardColumns": 4,
+    "narrowBreakpointExclusive": 320,
+    "narrowColumns": 3,
+    "accessibilityColumns": 3,
     "pageInset": 20,
     "gridGap": 8,
-    "artwork": 48,
-    "expandedArtwork": 120,
+    "artwork": 72,
+    "expandedArtwork": 200,
     "hitTargetIos": 44,
     "hitTargetAndroid": 48,
     "largeTextFontScaleAndroid": 1.5,
-    "durationFamilyProgress": "all fields null"
+    "durationFamilyProgress": "all fields null",
+    "narrowBreakpointRule": "content width < 360 - 2 × pageInset",
+    "homeArtwork": 96,
+    "homePreview": "one featured earned item in catalogue order; full-color decorative asset cycle when zero-earned or empty"
   }
 }

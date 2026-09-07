@@ -1,6 +1,7 @@
 package com.bookclub.app.ui
 
 import android.animation.ValueAnimator
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.LinearEasing
@@ -11,7 +12,6 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,11 +20,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.EmojiEvents
@@ -34,9 +40,10 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -59,7 +66,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -75,7 +81,6 @@ import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.BadgeDefinition
 import com.bookclub.app.core.product.BadgeFamily
 import com.bookclub.app.core.product.BadgeFamilyProgress
-import com.bookclub.app.ui.components.BookclubBackHeader
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
@@ -97,6 +102,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlinx.coroutines.delay
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -143,12 +149,18 @@ fun BadgesScreen(
         isRefreshing = badges.state == BadgesLoadState.Refreshing,
         onRefresh = { actions.loadBadges(true) },
     ) {
-        BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
+        com.bookclub.app.ui.components.BookclubIconButton(
+            icon = Icons.AutoMirrored.Outlined.ArrowBack,
+            contentDescription = copy.text("backAction", language),
+            onClick = actions.closeDetail,
+            modifier = Modifier.background(BookclubThemeValues.colors.primaryFixed, CircleShape),
+            tint = BookclubThemeValues.colors.onSurface,
+        )
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.inlineIconLabel)) {
             Text(
                 copy.text("badgesTitle", language),
                 style = BookclubThemeValues.type.headlineLarge,
-                color = BookclubThemeValues.colors.onSurface,
+                color = BookclubThemeValues.colors.primary,
             )
             Text(
                 copy.text("badgesSubtitle", language),
@@ -187,7 +199,9 @@ fun BadgesScreen(
     }
 
     if (selected != null) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
+            sheetState = sheetState,
             onDismissRequest = actions.closeBadgesDetail,
         ) {
             BadgeDetailSheet(
@@ -267,10 +281,10 @@ private fun BadgeCollection(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                badgeCollectionHeader(copy, language, badges.items.earned().size, badges.items.size),
-                style = BookclubThemeValues.type.bodyMedium,
-                color = BookclubThemeValues.colors.onSurfaceVariant,
+            BadgeCollectionCounter(
+                earned = badges.items.earned().size,
+                total = badges.items.size,
+                accessibilityLabel = badgeEarnedSummary(copy, language, badges.items.earned().size, badges.items.size),
             )
             Spacer(Modifier.weight(1f))
             if (badges.state == BadgesLoadState.Refreshing) {
@@ -328,6 +342,35 @@ private fun BadgeCollection(
 }
 
 @Composable
+private fun BadgeCollectionCounter(earned: Int, total: Int, accessibilityLabel: String) {
+    fun padded(value: Int): String {
+        val text = value.toString()
+        return if (text.length >= 2) text else "0$text"
+    }
+
+    Row(
+        modifier = Modifier.semantics { contentDescription = accessibilityLabel },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            padded(earned),
+            style = BookclubThemeValues.type.headlineSmall,
+            color = BookclubThemeValues.colors.primary,
+        )
+        Text(
+            "/",
+            style = BookclubThemeValues.type.headlineSmall,
+            color = BookclubThemeValues.colors.onSurfaceVariant,
+        )
+        Text(
+            padded(total),
+            style = BookclubThemeValues.type.headlineSmall,
+            color = BookclubThemeValues.colors.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
 private fun BadgeTile(
     item: BadgeDefinition,
     familyProgress: BadgeFamilyProgress?,
@@ -356,7 +399,7 @@ private fun BadgeTile(
 }
 
 @Composable
-private fun BadgeDetailSheet(
+fun BadgeDetailSheet(
     item: BadgeDefinition,
     familyProgress: BadgeFamilyProgress?,
     copy: ProductCopy,
@@ -364,66 +407,67 @@ private fun BadgeDetailSheet(
     onClose: () -> Unit,
 ) {
     val displayState = item.displayState(familyProgress)
-    var spinRequest by remember(item.id) { mutableIntStateOf(0) }
+    val medalLabel = badgeAccessibilityLabel(copy, language, item, familyProgress)
 
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(BookclubSpace.cardPaddingLg),
-        verticalArrangement = Arrangement.spacedBy(BookclubSpace.relatedSiblings),
-    ) {
-        Row(Modifier.fillMaxWidth()) {
-            Spacer(Modifier.weight(1f))
-            com.bookclub.app.ui.components.BookclubIconButton(
-                icon = Icons.Outlined.Close,
-                contentDescription = copy.text("badgeClose", language),
-                onClick = onClose,
-                tint = BookclubThemeValues.colors.onSurface,
-                shape = CircleShape,
+    Box(Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(
+                    start = BookclubSpace.cardPaddingLg,
+                    end = BookclubSpace.cardPaddingLg,
+                    top = BookclubSpace.cardPaddingLg + BookclubSpace.minimumTouchTarget + BookclubSpace.s1,
+                    bottom = BookclubSpace.cardPaddingLg,
+                ),
+            verticalArrangement = Arrangement.spacedBy(BookclubSpace.relatedSiblings),
+        ) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                BadgeMedallion(
+                    item = item,
+                    size = BookclubBadgeMetric.expandedArt,
+                    animatesOnAppear = true,
+                    familyProgress = familyProgress,
+                    interactive = true,
+                    accessibilityLabel = medalLabel,
+                    spinActionLabel = copy.text("badgeSpin", language),
+                )
+            }
+            Text(
+                badgeTitle(copy, language, item),
+                style = BookclubThemeValues.type.headlineMedium,
+                color = BookclubThemeValues.colors.primary,
             )
-        }
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            BadgeMedallion(
-                item = item,
-                size = BookclubBadgeMetric.expandedArt,
-                animatesOnAppear = true,
-                familyProgress = familyProgress,
-                interactive = true,
-                spinRequest = spinRequest,
+            Text(
+                displayState.label(copy, language),
+                style = BookclubThemeValues.type.labelBold,
+                color = displayState.color(),
             )
+            Text(
+                badgeDescription(copy, language, item),
+                style = BookclubThemeValues.type.bodyMedium,
+                color = BookclubThemeValues.colors.onSurfaceVariant,
+            )
+            badgeCriterion(copy, language, item)?.let {
+                Text(it, style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurface)
+            }
+            badgeDetailProgress(copy, language, item, familyProgress)?.let {
+                Text(it, style = BookclubThemeValues.type.labelSmall, color = BookclubThemeValues.colors.onSurfaceVariant)
+            }
         }
-        Text(
-            badgeTitle(copy, language, item),
-            style = BookclubThemeValues.type.headlineMedium,
-            color = BookclubThemeValues.colors.primary,
+        com.bookclub.app.ui.components.BookclubIconButton(
+            icon = Icons.Outlined.Close,
+            contentDescription = copy.text("badgeClose", language),
+            onClick = onClose,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = BookclubSpace.s2, end = BookclubSpace.cardPaddingLg)
+                .background(BookclubThemeValues.colors.primaryFixed, CircleShape),
+            tint = BookclubThemeValues.colors.onSurface,
+            shape = CircleShape,
         )
-        Text(
-            displayState.label(copy, language),
-            style = BookclubThemeValues.type.labelBold,
-            color = displayState.color(),
-        )
-        Text(
-            badgeDescription(copy, language, item),
-            style = BookclubThemeValues.type.bodyMedium,
-            color = BookclubThemeValues.colors.onSurfaceVariant,
-        )
-        badgeCriterion(copy, language, item)?.let {
-            Text(it, style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurface)
-        }
-        badgeDetailProgress(copy, language, item, familyProgress)?.let {
-            Text(it, style = BookclubThemeValues.type.labelSmall, color = BookclubThemeValues.colors.onSurfaceVariant)
-        }
-        BookclubButton(
-            label = copy.text("badgeSpin", language),
-            onClick = { spinRequest += 1 },
-            variant = BookclubButtonVariant.Text,
-            size = BookclubButtonSize.Small,
-            fullWidth = false,
-        )
-        Text(
-            copy.text("badgeDetailHint", language),
-            style = BookclubThemeValues.type.labelSmall,
-            color = BookclubThemeValues.colors.onSurfaceVariant,
-        )
-        androidx.compose.foundation.layout.Spacer(Modifier.size(BookclubSpace.s1))
     }
 }
 
@@ -434,7 +478,8 @@ private fun BadgeMedallion(
     animatesOnAppear: Boolean = false,
     familyProgress: BadgeFamilyProgress? = null,
     interactive: Boolean = false,
-    spinRequest: Int = 0,
+    accessibilityLabel: String? = null,
+    spinActionLabel: String? = null,
     continuouslyRotates: Boolean = false,
 ) {
     val enabled = ValueAnimator.areAnimatorsEnabled()
@@ -483,8 +528,8 @@ private fun BadgeMedallion(
     }
     val locked = item.displayState(familyProgress) == BadgeDisplayState.Locked
 
-    LaunchedEffect(spinRequest) {
-        if (spinRequest > 0 && enabled) {
+    fun spinOnce() {
+        if (enabled) {
             targetTurn += 360f
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         }
@@ -503,7 +548,6 @@ private fun BadgeMedallion(
                     detectDragGestures(
                         onDrag = { change, amount ->
                             if (!enabled) return@detectDragGestures
-                            change.consumePositionChange()
                             dragTurn += amount.x / BookclubMotion.badgeDragSensitivity
                         },
                         onDragEnd = {
@@ -527,18 +571,19 @@ private fun BadgeMedallion(
                 } else Modifier
             )
             .then(
-                if (interactive) Modifier.pointerInput(item.id, enabled) {
-                    detectTapGestures(
-                        onTap = {
-                            if (enabled) {
-                                targetTurn += 360f
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            }
-                        },
-                    )
+                if (interactive && accessibilityLabel != null) {
+                    Modifier
+                        .semantics { contentDescription = accessibilityLabel }
+                        .bookclubPress(
+                            enabled = enabled,
+                            onClickLabel = spinActionLabel,
+                            role = Role.Button,
+                            shape = CircleShape,
+                            showIndication = false,
+                            onClick = ::spinOnce,
+                        )
                 } else Modifier
-            )
-            .clearAndSetSemantics {},
+            ),
         contentAlignment = Alignment.Center,
     ) {
         if (resourceID != 0) {
@@ -566,9 +611,9 @@ private fun BadgeMedallion(
                     .background(
                         Brush.linearGradient(
                             listOf(
-                                Color.White.copy(alpha = BookclubMotion.badgeLightOpacity),
+                                BookclubThemeValues.colors.onGradient.copy(alpha = BookclubMotion.badgeLightOpacity),
                                 Color.Transparent,
-                                BookclubThemeValues.colors.primary.copy(alpha = BookclubMotion.badgeLightOpacity * 0.55f),
+                                BookclubThemeValues.colors.primary.copy(alpha = BookclubMotion.badgeSecondaryLightOpacity),
                             )
                         ),
                         CircleShape,
@@ -579,23 +624,85 @@ private fun BadgeMedallion(
 }
 
 @Composable
-private fun BadgeBlankCoin(size: Dp, contentDescription: String) {
-    val ringColor = BookclubThemeValues.colors.primary.copy(alpha = BookclubMotion.badgeLightOpacity)
+private fun BadgeDecorativePreview(size: Dp) {
+    val enabled = ValueAnimator.areAnimatorsEnabled()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var lifecycleActive by remember(lifecycle) {
+        mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            lifecycleActive = event == androidx.lifecycle.Lifecycle.Event.ON_RESUME ||
+                (event != androidx.lifecycle.Lifecycle.Event.ON_PAUSE && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    var assetIndex by remember { mutableIntStateOf(0) }
+    val turn = remember { Animatable(0f) }
+    val context = LocalContext.current
+    val resourceID = remember(assetIndex) {
+        context.resources.getIdentifier(badgePreviewAssetIDs[assetIndex], "drawable", context.packageName)
+    }
+
+    LaunchedEffect(enabled, lifecycleActive) {
+        if (!enabled || !lifecycleActive) {
+            turn.snapTo(0f)
+            return@LaunchedEffect
+        }
+        while (true) {
+            delay(BookclubMotion.badgePreviewPauseMillis.toLong())
+            turn.animateTo(90f, tween(BookclubMotion.badgeTurnMillis / 2))
+            var next = assetIndex
+            while (next == assetIndex && badgePreviewAssetIDs.size > 1) {
+                next = (0 until badgePreviewAssetIDs.size).random()
+            }
+            assetIndex = next
+            turn.animateTo(360f, tween(BookclubMotion.badgeTurnMillis / 2))
+            turn.snapTo(0f)
+        }
+    }
+
     Box(
         modifier = Modifier
             .size(size)
-            .background(BookclubThemeValues.colors.primaryFixed, CircleShape)
-            .semantics { this.contentDescription = contentDescription },
+            .graphicsLayer {
+                rotationY = turn.value
+                cameraDistance = 14f * density
+            },
         contentAlignment = Alignment.Center,
     ) {
-        androidx.compose.foundation.Canvas(Modifier.size(size)) {
-            drawCircle(
-                color = ringColor,
-                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+        if (resourceID != 0) {
+            Image(
+                painter = painterResource(resourceID),
+                contentDescription = null,
+                modifier = Modifier.size(size),
             )
+        } else {
+            Box(Modifier.size(size).background(BookclubThemeValues.colors.primaryFixed, CircleShape))
         }
+        Box(
+            Modifier
+                .size(size)
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            BookclubThemeValues.colors.onGradient.copy(alpha = BookclubMotion.badgeLightOpacity),
+                            Color.Transparent,
+                            BookclubThemeValues.colors.primary.copy(alpha = BookclubMotion.badgeSecondaryLightOpacity),
+                        )
+                    ),
+                    CircleShape,
+                )
+        )
     }
 }
+
+private val badgePreviewAssetIDs = listOf(
+    "first_book_added", "first_club_created", "first_club_joined", "first_book_completed",
+    "first_club_book_completed", "library_books_2", "library_books_5", "reading_books_2",
+    "duration_under_1_day",
+)
 
 private val badgeCopyIndices = mapOf(
     "first_book_added" to 1,
@@ -650,9 +757,7 @@ private fun badgeCriterion(copy: ProductCopy, language: ProductLanguage, item: B
     "duration_over_100_through_200_days" -> copy.text("badgeCriterion", language, variant = 5)
     "duration_over_200_through_365_days" -> copy.text("badgeCriterion", language, variant = 6)
     "duration_over_365_days" -> copy.text("badgeCriterion", language, variant = 7)
-    else -> item.threshold?.takeIf { badgeCopyIndices.containsKey(item.id) }?.let {
-        copy.text("badgeCriterion", language, variant = 8, parameters = mapOf("threshold!" to it.toString()))
-    }
+    else -> null
 }
 
 private val BadgeDisplayState.icon
@@ -797,67 +902,146 @@ private fun HomeBadgeFeatureCard(
 ) {
     val language = state.language
     val badges = state.product.badges
+    val largeText = LocalDensity.current.fontScale >= com.bookclub.app.ui.theme.BookclubLayout.accessibilityStackFontScale
     val label = featured?.let { item ->
         badgeAccessibilityLabel(copy, language, item, badges.families.firstOrNull { it.family == item.family })
     } ?: copy.text("badgeExploreInvitation", language)
-    BookclubCard {
+    BookclubCard(
+        onClick = {
+            actions.openDetail(
+                com.bookclub.app.app.AppRoute.Badges(featured?.id, expanded = featured != null)
+            )
+        },
+        onClickLabel = label,
+        contentPadding = 0.dp,
+    ) {
+        if (largeText) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = BookclubSpace.s2, vertical = BookclubSpace.stackSm),
+                verticalArrangement = Arrangement.spacedBy(BookclubSpace.s2),
+            ) {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    HomeBadgeCoin(featured, badges, continuouslyRotates = true)
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    HomeBadgeCopy(featured, copy, language, Modifier.weight(1f))
+                    HomeBadgeArrow()
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = BookclubSpace.s2, vertical = BookclubSpace.stackSm),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s2),
+            ) {
+                HomeBadgeCoin(featured, badges, continuouslyRotates = true)
+                HomeBadgeCopy(featured, copy, language, Modifier.weight(1f))
+                HomeBadgeArrow()
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeBadgeCoin(
+    featured: BadgeDefinition?,
+    badges: com.bookclub.app.app.BadgesUiState,
+    continuouslyRotates: Boolean,
+) {
+    if (featured != null) {
+        BadgeMedallion(
+            featured,
+            size = BookclubMotion.homeBadgeArt,
+            familyProgress = badges.families.firstOrNull { it.family == featured.family },
+            continuouslyRotates = continuouslyRotates,
+        )
+    } else {
+        BadgeDecorativePreview(size = BookclubMotion.homeBadgeArt)
+    }
+}
+
+@Composable
+private fun HomeBadgeCopy(
+    featured: BadgeDefinition?,
+    copy: ProductCopy,
+    language: ProductLanguage,
+    modifier: Modifier = Modifier,
+) {
+    if (featured != null) {
+        Column(
+            modifier = modifier,
+            verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
+        ) {
+            Text(
+                badgeTitle(copy, language, featured),
+                style = BookclubThemeValues.type.headlineSmall,
+                color = BookclubThemeValues.colors.primary,
+            )
+            Text(
+                copy.text("badgeFeaturedInvitation", language),
+                style = BookclubThemeValues.type.labelSmall,
+                color = BookclubThemeValues.colors.onSurfaceVariant,
+            )
+        }
+    } else {
+        Text(
+            copy.text("badgeExploreInvitation", language),
+            modifier = modifier,
+            style = BookclubThemeValues.type.bodyMedium,
+            color = BookclubThemeValues.colors.onSurface,
+        )
+    }
+}
+
+@Composable
+private fun HomeBadgeArrow() {
+    Icon(
+        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+        contentDescription = null,
+        modifier = Modifier.size(BookclubIconSize.medium),
+        tint = BookclubThemeValues.colors.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun HomeBadgeLoadingState(label: String) {
+    BookclubCard(
+        contentPadding = 0.dp,
+        modifier = Modifier.semantics { contentDescription = label },
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .bookclubPress(
-                    onClickLabel = label,
-                    role = Role.Button,
-                    onClick = {
-                        actions.openDetail(
-                            com.bookclub.app.app.AppRoute.Badges(featured?.id, expanded = featured != null)
-                        )
-                    },
-                )
-                .semantics(mergeDescendants = true) { contentDescription = label }
                 .padding(horizontal = BookclubSpace.s2, vertical = BookclubSpace.stackSm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s2),
         ) {
-            if (featured != null) {
-                BadgeMedallion(
-                    featured,
-                    size = BookclubMotion.homeBadgeArt,
-                    familyProgress = badges.families.firstOrNull { it.family == featured.family },
-                    continuouslyRotates = true,
+            Box(
+                Modifier
+                    .size(BookclubMotion.homeBadgeArt)
+                    .background(BookclubThemeValues.colors.surfaceContainerHigh, CircleShape)
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.72f)
+                        .heightIn(min = BookclubSpace.s2)
+                        .background(BookclubThemeValues.colors.surfaceContainerHigh, RoundedCornerShape(BookclubRadius.small))
                 )
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
-                ) {
-                    Text(
-                        badgeTitle(copy, language, featured),
-                        style = BookclubThemeValues.type.headlineSmall,
-                        color = BookclubThemeValues.colors.primary,
-                    )
-                    Text(
-                        copy.text("badgeFeaturedInvitation", language),
-                        style = BookclubThemeValues.type.labelSmall,
-                        color = BookclubThemeValues.colors.onSurfaceVariant,
-                    )
-                }
-            } else {
-                BadgeBlankCoin(
-                    size = BookclubMotion.homeBadgeArt,
-                    contentDescription = copy.text("badgeExploreInvitation", language),
-                )
-                Text(
-                    copy.text("badgeExploreInvitation", language),
-                    modifier = Modifier.weight(1f),
-                    style = BookclubThemeValues.type.bodyMedium,
-                    color = BookclubThemeValues.colors.onSurface,
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.92f)
+                        .heightIn(min = BookclubSpace.s1)
+                        .background(BookclubThemeValues.colors.surfaceContainerHigh, RoundedCornerShape(BookclubRadius.small))
                 )
             }
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                contentDescription = null,
-                modifier = Modifier.size(BookclubIconSize.medium),
-                tint = BookclubThemeValues.colors.onSurfaceVariant,
-            )
         }
     }
 }
@@ -888,7 +1072,7 @@ fun HomeBadgesPreview(state: BookclubUiState, copy: ProductCopy, actions: Bookcl
         }
         when {
             (badges.state == BadgesLoadState.Idle || badges.state == BadgesLoadState.Loading) && badges.items.isEmpty() ->
-                BadgesLoadingState(copy.text("badgesLoading", language))
+                HomeBadgeLoadingState(copy.text("badgesLoading", language))
             badges.state == BadgesLoadState.Failed && badges.items.isEmpty() ->
                 androidx.compose.material3.Text(
                     copy.text("badgesFailedBody", language),

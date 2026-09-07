@@ -9,6 +9,19 @@ private final class SilentAccessibilityAnnouncer: AccessibilityAnnouncing {
     func announce(_ message: String) {}
 }
 
+private struct BadgeFixtureDocument: Decodable {
+    let responses: [String: BadgesResponse]
+}
+
+@MainActor
+private struct FixtureBadgesService: BadgesFetching {
+    let response: BadgesResponse
+
+    func getBadges() async throws -> BadgesResponse {
+        response
+    }
+}
+
 @MainActor
 final class ParityGoldenTests: XCTestCase {
     private let canvas = CGSize(width: 393, height: 852)
@@ -362,6 +375,241 @@ final class ParityGoldenTests: XCTestCase {
 
     func testIOSLoadingGoldensMatchCurrentViews() throws {
         try assertGoldens(makeLoadingCases())
+    }
+
+    func testIOSBadgeGoldensMatchCurrentViews() async throws {
+        let zeroEarned = try await makeBadgeStore(responseName: "zeroEarned")
+        let partialEarned = try await makeBadgeStore(responseName: "partialEarned")
+        try assertGoldens(makeBadgeCases(zeroEarned: zeroEarned, partialEarned: partialEarned))
+    }
+
+    func testIOSBadgeSheetPresentsExpandedAndCanReopen() async throws {
+        let store = try await makeBadgeStore(responseName: "partialEarned")
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "ParityGoldenTests.badges-sheet-presentation"))
+        defaults.removePersistentDomain(forName: "ParityGoldenTests.badges-sheet-presentation")
+        let settings = AppSettings(
+            defaults: defaults,
+            profileImages: ProfileImageStore(
+                directory: FileManager.default.temporaryDirectory
+                    .appendingPathComponent("bookclub-parity-badges-sheet", isDirectory: true)
+            )
+        )
+        settings.setLanguage(.englishUS)
+        settings.theme = .light
+        let toastCenter = BookclubToastCenter(announcer: SilentAccessibilityAnnouncer())
+        let content = BadgesView(
+            store: store,
+            initialSelectedID: "library_books_5",
+            initiallyExpanded: true
+        )
+        .environment(settings)
+        .environment(toastCenter)
+        .environment(\.locale, AppLanguage.englishUS.locale)
+        .preferredColorScheme(.light)
+        .frame(width: canvas.width, height: canvas.height, alignment: .top)
+        .background(BookclubColor.surface)
+        let host = UIHostingController(rootView: content)
+        host.view.frame = CGRect(origin: .zero, size: canvas)
+        host.view.backgroundColor = UIColor(BookclubColor.surface)
+        let window = UIWindow(frame: CGRect(origin: .zero, size: canvas))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer {
+            host.dismiss(animated: false)
+            window.isHidden = true
+        }
+
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+        let firstSheet = try await waitForPresentedViewController(from: host)
+        let sheetPresentation = try XCTUnwrap(firstSheet.sheetPresentationController)
+        XCTAssertEqual(sheetPresentation.detents.map(\.identifier), [.large])
+        XCTAssertGreaterThanOrEqual(firstSheet.view.frame.height, canvas.height * 0.8)
+
+        firstSheet.dismiss(animated: false)
+        try await Task.sleep(for: .milliseconds(80))
+        XCTAssertNil(store.selectedItem)
+        XCTAssertNil(presentedViewController(from: host))
+
+        store.select("library_books_5")
+        let reopenedSheet = try await waitForPresentedViewController(from: host)
+        XCTAssertGreaterThanOrEqual(reopenedSheet.view.frame.height, canvas.height * 0.8)
+    }
+
+    func testIOSNoEarnedHomeBadgePreviewCyclesDecorativeArtwork() async throws {
+        let store = try await makeBadgeStore(responseName: "zeroEarned")
+        XCTAssertTrue(store.items.allSatisfy { $0.earnedAt == nil })
+        XCTAssertNil(store.featuredItem)
+
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "ParityGoldenTests.badges-home-cycle"))
+        defaults.removePersistentDomain(forName: "ParityGoldenTests.badges-home-cycle")
+        let settings = AppSettings(
+            defaults: defaults,
+            profileImages: ProfileImageStore(
+                directory: FileManager.default.temporaryDirectory
+                    .appendingPathComponent("bookclub-parity-badges-home-cycle", isDirectory: true)
+            )
+        )
+        settings.setLanguage(.portugueseBR)
+        settings.theme = .light
+        let toastCenter = BookclubToastCenter(announcer: SilentAccessibilityAnnouncer())
+        let content = BookclubPage(flow: .page, backdrop: .home, topPadding: BookclubSpace.s2) {
+            BadgesHomePreview(
+                store: store,
+                copy: BookclubCopy(language: .portugueseBR),
+                onOpen: { _ in }
+            )
+        }
+        .environment(settings)
+        .environment(toastCenter)
+        .environment(\.locale, AppLanguage.portugueseBR.locale)
+        .environment(\.scenePhase, .active)
+        .preferredColorScheme(.light)
+        .frame(width: canvas.width, height: canvas.height, alignment: .top)
+        .background(BookclubColor.surface)
+        let host = UIHostingController(rootView: content)
+        host.view.frame = CGRect(origin: .zero, size: canvas)
+        host.view.backgroundColor = UIColor(BookclubColor.surface)
+        host.view.overrideUserInterfaceStyle = .light
+        let window = UIWindow(frame: CGRect(origin: .zero, size: canvas))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+        let initial = renderLive(host: host)
+        try await Task.sleep(for: .seconds(
+            BookclubMotion.badgePreviewPauseDuration + BookclubMotion.badgeTurnDuration + 0.2
+        ))
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+        let cycled = renderLive(host: host)
+        let difference = try pixelDifference(initial, cycled)
+        XCTAssertGreaterThan(
+            difference.changedPixelRatio,
+            0.005,
+            "The no-earned Home preview should change decorative artwork after one cycle"
+        )
+    }
+
+    private func waitForPresentedViewController(
+        from host: UIViewController
+    ) async throws -> UIViewController {
+        for _ in 0..<40 {
+            if let presented = presentedViewController(from: host) {
+                presented.viewIfLoaded?.setNeedsLayout()
+                presented.viewIfLoaded?.layoutIfNeeded()
+                if presented.viewIfLoaded?.frame.height ?? 0 > 0 {
+                    return presented
+                }
+            }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTFail("The simulator did not present the badge sheet within the test window.")
+        throw NSError(domain: "ParityGoldenTests", code: 1)
+    }
+
+    private func presentedViewController(from root: UIViewController) -> UIViewController? {
+        var current = root
+        while let presented = current.presentedViewController {
+            current = presented
+        }
+        return current === root ? nil : current
+    }
+
+    private func makeBadgeCases(
+        zeroEarned: BadgesStore,
+        partialEarned: BadgesStore
+    ) -> [GoldenCase] {
+        let partialDetailItem = partialEarned.items.first(where: { $0.id == "library_books_5" })!
+        let partialDetailProgress = partialEarned.families.first(where: { $0.family == partialDetailItem.family })
+        let zeroDetailItem = zeroEarned.items.first(where: { $0.id == "first_book_added" })!
+        let zeroDetailProgress = zeroEarned.families.first(where: { $0.family == zeroDetailItem.family })
+
+        return [
+            GoldenCase(
+                name: "badges-zero-earned-pt-light",
+                language: .portugueseBR,
+                theme: .light,
+                content: {
+                    AnyView(BadgesView(store: zeroEarned))
+                }
+            ),
+            GoldenCase(
+                name: "badges-partial-earned-en-dark",
+                language: .englishUS,
+                theme: .dark,
+                content: {
+                    AnyView(BadgesView(store: partialEarned))
+                }
+            ),
+            GoldenCase(
+                name: "home-badge-featured-en-light",
+                language: .englishUS,
+                theme: .light,
+                content: {
+                    AnyView(
+                        BookclubPage(flow: .page, backdrop: .home, topPadding: BookclubSpace.s2) {
+                            BadgesHomePreview(store: partialEarned, copy: BookclubCopy(language: .englishUS), onOpen: { _ in })
+                        }
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "home-badge-no-earned-pt-light",
+                language: .portugueseBR,
+                theme: .light,
+                content: {
+                    AnyView(
+                        BookclubPage(flow: .page, backdrop: .home, topPadding: BookclubSpace.s2) {
+                            BadgesHomePreview(store: zeroEarned, copy: BookclubCopy(language: .portugueseBR), onOpen: { _ in })
+                        }
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "badges-detail-pt-light",
+                language: .portugueseBR,
+                theme: .light,
+                content: {
+                    AnyView(BadgeDetailSheet(
+                        item: zeroDetailItem,
+                        familyProgress: zeroDetailProgress,
+                        copy: BookclubCopy(language: .portugueseBR)
+                    ))
+                }
+            ),
+            GoldenCase(
+                name: "badges-detail-large-text-dark",
+                language: .portugueseBR,
+                theme: .dark,
+                dynamicType: .accessibility2,
+                content: {
+                    AnyView(BadgeDetailSheet(
+                        item: partialDetailItem,
+                        familyProgress: partialDetailProgress,
+                        copy: BookclubCopy(language: .portugueseBR)
+                    ))
+                }
+            )
+        ]
+    }
+
+    private func makeBadgeStore(responseName: String) async throws -> BadgesStore {
+        let fixtureURL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // BookclubTests
+            .deletingLastPathComponent() // app-ios
+            .deletingLastPathComponent() // repository
+            .appendingPathComponent("fixtures/product/badges-response.json")
+        let document = try JSONDecoder().decode(
+            BadgeFixtureDocument.self,
+            from: Data(contentsOf: fixtureURL)
+        )
+        let response = try XCTUnwrap(document.responses[responseName])
+        let store = BadgesStore(service: FixtureBadgesService(response: response))
+        await store.refresh()
+        return store
     }
 
     private func makeLoadingCases() -> [GoldenCase] {
@@ -1162,6 +1410,18 @@ final class ParityGoldenTests: XCTestCase {
             window.isHidden = true
         }
 
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: canvas, format: format).image { _ in
+            guard host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true) else {
+                host.view.layer.render(in: UIGraphicsGetCurrentContext()!)
+                return
+            }
+        }
+    }
+
+    private func renderLive(host: UIViewController) -> UIImage {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true

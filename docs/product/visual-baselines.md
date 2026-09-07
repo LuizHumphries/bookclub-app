@@ -44,6 +44,12 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `account-long-name-accessibility-en-light.png` | Long reader identity and settings values at Accessibility 2, with stacked identity and non-ellipsized rows. |
 | `app-icon-picker-en-light.png` | Six Nookling choices in the shared single-choice picker, with Garden selected by tonal mat, checkmark, and selected semantics. |
 | `component-contracts-en-light.png` | Shared chip, buttons, notice, cover, dial, ratings, and empty state. |
+| `badges-zero-earned-pt-light.png` | Portuguese/light populated badge collection with the authoritative catalogue and no earned badges. |
+| `badges-partial-earned-en-dark.png` | English/dark populated badge collection with partial family progress and earned dates. |
+| `home-badge-featured-en-light.png` | Home achievement preview featuring the first earned badge in catalogue order. |
+| `home-badge-no-earned-pt-light.png` | Portuguese/light Home achievement preview with decorative no-earned artwork and invitation copy. |
+| `badges-detail-pt-light.png` | Portuguese/light native badge detail sheet with family context, criterion progress, and close affordance. |
+| `badges-detail-large-text-dark.png` | Dark badge detail sheet at Accessibility 2 Dynamic Type with readable criterion hierarchy and progress. |
 | `club-create-pt-light.png` | Image/name/description/rules labels, 8pt label gaps, and 24pt form-group rhythm. |
 | `personal-book-finished-pt-light.png` | Direct completion copy and full-width solid/outlined Reread/Undo actions. |
 | `reading-feedback-en-light.png` | Four progress milestone colors, the production completion card, and note-deletion result feedback. |
@@ -138,6 +144,21 @@ The Android references currently present for the new safety and restriction stat
 - `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/SafetyReportPreview_safety-report-pt-large-text_e6e4d1a9_0.png`
 - `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/SafetyReportErrorPreview_safety-report-error-en-light_06c89bf6_0.png`
 - `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/SafetyReportSubmittingPreview_safety-report-submitting-pt-dark_b0c9196e_0.png`
+
+The badge parity references are:
+
+- iOS `docs/product/visual-baselines/ios/badges-zero-earned-pt-light.png`
+- iOS `docs/product/visual-baselines/ios/badges-partial-earned-en-dark.png`
+- iOS `docs/product/visual-baselines/ios/home-badge-featured-en-light.png`
+- iOS `docs/product/visual-baselines/ios/home-badge-no-earned-pt-light.png`
+- iOS `docs/product/visual-baselines/ios/badges-detail-pt-light.png`
+- iOS `docs/product/visual-baselines/ios/badges-detail-large-text-dark.png`
+- Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/BadgesZeroEarnedPortugueseLightPreview_badges-zero-earned-pt-light_9d6b2f99_0.png`
+- Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/BadgesPartialEarnedEnglishDarkPreview_badges-partial-earned-en-dark_2cdc9504_0.png`
+- Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/HomeBadgeFeaturedEnglishLightPreview_home-badge-featured-en-light_48f6f698_0.png`
+- Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/HomeBadgeNoEarnedPortugueseLightPreview_home-badge-no-earned-pt-light_71b24ee6_0.png`
+- Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/BadgesDetailPortugueseLightPreview_badges-detail-pt-light_fd734e52_0.png`
+- Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/BadgesDetailPortugueseLargeTextDarkPreview_badges-detail-large-text-dark_54c596d1_0.png`
 - `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/SafetyReportSentPreview_safety-report-sent-pt-large-text_94787da1_0.png`
 - `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/RestrictedClubDetailPreview_club-restricted-en-light_7465c5be_0.png`
 - `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/RestrictedClubDetailPreview_club-restricted-pt-dark_4fac3ebe_0.png`

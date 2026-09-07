@@ -457,9 +457,11 @@ object BookclubMotion {
     const val clubTapeInactiveSaturation = 0.45f
     const val badgeTurnMillis = 600
     const val badgeContinuousTurnMillis = 16_000
+    const val badgePreviewPauseMillis = 3_200
     const val badgeDragSensitivity = 2f
     const val badgeHapticThreshold = 24f
     const val badgeLightOpacity = 0.16f
+    const val badgeSecondaryLightOpacity = 0.088f
     val badgeArt = 72.dp
     val homeBadgeArt = 96.dp
     val badgeExpandedArt = 200.dp

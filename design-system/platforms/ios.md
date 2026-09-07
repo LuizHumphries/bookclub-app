@@ -104,9 +104,14 @@ Account's Badges row; it is not a sixth tab. Keep the existing Verified `Bookclu
 concept separate from the round `BookclubAchievementMedallion` and its earned/in-progress/locked
 tile states. The destination is a session-owned, read-only `GET /v1/badges` projection: it keeps
 server catalogue order, localizes known IDs, preserves unknown API copy, and clears on logout.
-The compact grid uses five columns at standard width, two below 360pt, and one at accessibility
-text; the expanded card places copy before its 120pt medallion at constrained widths and runs one
-bounded vertical-axis turn unless Reduce Motion is enabled.
+The compact grid uses four columns at standard width, three when content width is below
+`360 - 2 × 20`pt, and three at accessibility text. The counter is a zero-padded earned/total
+value such as `00/36`; coins are 72pt in the collection, 96pt for the single Home feature, and
+200pt in the native detail surface. The surface places localized copy around the selected coin and
+has a fixed close action; touch/drag and the accessibility Spin action turn the coin without a
+visible Spin button or hint. It runs a bounded vertical-axis turn only while the detail is visible
+and motion is allowed; drag settles to a front-facing whole turn. With zero earned or an empty
+catalogue, Home uses a full-color decorative asset cycle and invitation without implying an award.
 
 The shell owns one shared `NavigationStack` path across the five roots. The shared pushed routes are personal book, create club,
 club detail, Shared Reading, club book vault, and club invitations. Opening a club selects the

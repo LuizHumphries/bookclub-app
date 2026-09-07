@@ -486,6 +486,13 @@ def check_design_tokens() -> None:
     achievements = token_path(contract, "components.achievementMedallion")
     if achievements.get("status") != "implemented" or token_path(contract, "components.statusBadge").get("status") != "current":
         fail("StatusBadge and AchievementMedallion statuses drifted")
+    highlight = achievements.get("highlight")
+    if not isinstance(highlight, dict):
+        fail("AchievementMedallion highlight token is missing")
+    if resolve_token(contract, highlight.get("foregroundOpacity")) != 0.16:
+        fail("AchievementMedallion foreground highlight opacity drifted")
+    if resolve_token(contract, highlight.get("accentOpacity")) != 0.088:
+        fail("AchievementMedallion accent highlight opacity drifted")
 
     # Compare the semantic palette against both runtime theme files. This is intentionally
     # name-mapped: iOS/Android symbols use the same semantic names even though primitive names are
@@ -494,6 +501,16 @@ def check_design_tokens() -> None:
     kotlin = (ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt").read_text(
         encoding="utf-8"
     )
+    motion = swift.split("enum BookclubMotion {", 1)[1].split("enum BookclubBadgeMetric", 1)[0]
+    if re.search(r"badgeLightOpacity:\s*Double\s*=\s*0\.16(?![0-9])", motion) is None:
+        fail("iOS badge foreground highlight opacity drifted from the token")
+    if re.search(r"badgeSecondaryLightOpacity:\s*Double\s*=\s*0\.088(?![0-9])", motion) is None:
+        fail("iOS badge accent highlight opacity drifted from the token")
+    android_motion = kotlin.split("object BookclubMotion {", 1)[1].split("/** Compact Badges geometry", 1)[0]
+    if re.search(r"badgeLightOpacity\s*=\s*0\.16f", android_motion) is None:
+        fail("Android badge foreground highlight opacity drifted from the token")
+    if re.search(r"badgeSecondaryLightOpacity\s*=\s*0\.088f", android_motion) is None:
+        fail("Android badge accent highlight opacity drifted from the token")
 
     cover_sizes = {
         "largeWidth": float(resolve_token(contract, cover["sizes"]["large"])),
@@ -1025,17 +1042,20 @@ def check_badges() -> None:
     layout = fixture.get("layoutMatrix")
     expected_layout = {
         "widths": [320, 360, 393, 430],
-        "standardColumns": 5,
-        "narrowBreakpointExclusive": 360,
-        "narrowColumns": 2,
-        "accessibilityColumns": 1,
+        "standardColumns": 4,
+        "narrowBreakpointExclusive": 320,
+        "narrowColumns": 3,
+        "accessibilityColumns": 3,
         "pageInset": 20,
         "gridGap": 8,
-        "artwork": 48,
-        "expandedArtwork": 120,
+        "artwork": 72,
+        "expandedArtwork": 200,
+        "homeArtwork": 96,
         "hitTargetIos": 44,
         "hitTargetAndroid": 48,
         "largeTextFontScaleAndroid": 1.5,
+        "narrowBreakpointRule": "content width < 360 - 2 × pageInset",
+        "homePreview": "one featured earned item in catalogue order; full-color decorative asset cycle when zero-earned or empty",
         "durationFamilyProgress": "all fields null",
     }
     if layout != expected_layout:
@@ -1178,6 +1198,12 @@ def check_visuals() -> None:
         "account-long-name-accessibility-en-light.png",
         "app-icon-picker-en-light.png",
         "component-contracts-en-light.png",
+        "badges-zero-earned-pt-light.png",
+        "badges-partial-earned-en-dark.png",
+        "home-badge-featured-en-light.png",
+        "home-badge-no-earned-pt-light.png",
+        "badges-detail-pt-light.png",
+        "badges-detail-large-text-dark.png",
         "club-create-pt-light.png",
         "personal-book-finished-pt-light.png",
         "reading-feedback-en-light.png",
@@ -1225,7 +1251,7 @@ def check_visuals() -> None:
     previews = (
         ROOT / "app-android/app/src/screenshotTest/kotlin/com/bookclub/app/ParityScreenshotPreviews.kt"
     ).read_text(encoding="utf-8")
-    if previews.count("@PreviewTest") != 47:
+    if previews.count("@PreviewTest") != 53:
         fail("Android screenshot coverage must retain the parity preview groups and the safety/restriction state groups")
 
     expected_android = {
@@ -1236,6 +1262,10 @@ def check_visuals() -> None:
         "AppIconPickerEnglishLightPreview_app-icon-picker-en-light_e74fe04a_0.png",
         "AuthLandingEnglishLightPreview_auth-landing-en-light_b1900401_0.png",
         "AuthSignInPortugueseDarkPreview_auth-sign-in-pt-dark_28d41f32_0.png",
+        "BadgesDetailPortugueseLargeTextDarkPreview_badges-detail-large-text-dark_54c596d1_0.png",
+        "BadgesDetailPortugueseLightPreview_badges-detail-pt-light_fd734e52_0.png",
+        "BadgesPartialEarnedEnglishDarkPreview_badges-partial-earned-en-dark_2cdc9504_0.png",
+        "BadgesZeroEarnedPortugueseLightPreview_badges-zero-earned-pt-light_9d6b2f99_0.png",
         "SafetyReportPreview_safety-report-en-light_c013e903_0.png",
         "SafetyReportPreview_safety-report-pt-dark_830d3c97_0.png",
         "SafetyReportPreview_safety-report-pt-large-text_e6e4d1a9_0.png",
@@ -1253,6 +1283,8 @@ def check_visuals() -> None:
         "ReadingFeedbackEnglishLightPreview_reading-feedback-en-light_f1ce652f_0.png",
         "ReadingFeedbackPortugueseLargeTextPreview_reading-feedback-pt-large-text_6ae504ff_0.png",
         "HomeClosedOwnerEnglishLightPreview_home-closed-owner-en-light_2cd0e1c8_0.png",
+        "HomeBadgeFeaturedEnglishLightPreview_home-badge-featured-en-light_48f6f698_0.png",
+        "HomeBadgeNoEarnedPortugueseLightPreview_home-badge-no-earned-pt-light_71b24ee6_0.png",
         "HomeLongNameAccessibilityEnglishLightPreview_home-long-name-accessibility-en-light_0b152f5e_0.png",
         "HomeOpenNoBookEnglishLightPreview_home-open-no-book-en-light_eea22871_0.png",
         "LibraryAllEnglishLightPreview_library-all-en-light_66ed6c3f_0.png",

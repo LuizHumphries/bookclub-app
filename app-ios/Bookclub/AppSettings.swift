@@ -667,8 +667,6 @@ struct BookclubCopy {
         case "duration_over_100_through_200_days": localized("Criterion: >100–≤200 elapsed days.", "Critério: >100–≤200 dias corridos.")
         case "duration_over_200_through_365_days": localized("Criterion: >200–≤365 elapsed days.", "Critério: >200–≤365 dias corridos.")
         case "duration_over_365_days": localized("Criterion: >365 elapsed days.", "Critério: >365 dias corridos.")
-        case _ where BadgeAssetCatalog.ids.contains(id) && threshold != nil:
-            localized("Criterion: reach \(threshold!).", "Critério: alcance \(threshold!).")
         default: nil
         }
     }
