@@ -1,0 +1,13 @@
+{
+  "images" : [
+    {
+      "filename" : "duration_under_1_day.png",
+      "idiom" : "universal",
+      "scale" : "2x"
+    }
+  ],
+  "info" : {
+    "author" : "assets/scripts/build-app-assets.swift",
+    "version" : 1
+  }
+}

@@ -28,8 +28,11 @@ the implementation status; it cannot redefine an iOS decision.
 The executable app covers launch/session restoration, every signed-out and auth-link route, the
 five-tab shell, Home data/stats, Library filters/layouts, Search/result detail, the complete Account
 groups, personal-book state/history, and Club creation/detail/vault/member/invitation/lifecycle/
-withdrawal/transfer flows. It also covers restricted Club/member projections, masked Club settings,
-and the typed safety-report sheet from Club, member, and visible shared-note entry points. The
+withdrawal/transfer flows. It also covers the shared, read-only Badges destination from Home and
+Account, including server-authoritative ordering, localized stable IDs, adaptive compact grid,
+selection detail, session-owned loading/refresh/error states, and TalkBack semantics. It also
+covers restricted Club/member projections, masked Club settings, and the typed safety-report sheet
+from Club, member, and visible shared-note entry points. The
 Compose screens use the iOS projections, server capability gates, copy catalog, retry ownership,
 accepted-mutation overlays, and deep-link replacement fences named in
 `docs/product/screen-matrix.md` and `fixtures/product/behavior-scenarios.json`.
@@ -48,6 +51,10 @@ remains the product-behavior authority. The eight optional `PageBackdrop` master
 normal clipped image layer (never emulated iOS glass), with the same 30% extent, 40% fade, 8%
 perceived-opacity cap, and TalkBack-hidden semantics. Home uses `Home`, Club detail uses
 `ClubDetail`, and Account plus the pushed Shared Reading detail use `Literary`, inherited from iOS.
+Badges uses the `Achievements` backdrop and maps its 48dp artwork, 120dp expanded medallion,
+five/two/one column rule, and 360dp narrow breakpoint through `BookclubBadgeMetric`. Its
+`drawable-nodpi` resources are byte-identical copies of the 36 supplied masters; unknown IDs use a
+native placeholder.
 
 - Fraunces Variable maps to iOS Fraunces display/headline roles.
 - Plus Jakarta Sans Variable maps to every body/label/input role.

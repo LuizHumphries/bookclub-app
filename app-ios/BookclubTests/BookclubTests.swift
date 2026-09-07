@@ -10103,6 +10103,117 @@ final class BookclubTests: XCTestCase {
         if coordinator.activeAcceptCount == 0 { return }
         XCTFail("Invitation acceptance did not settle")
     }
+
+    func testBadgesDecodeUnknownFamilyAndPreserveNullableServerFields() throws {
+        let data = Data(
+            #"{"items":[{"id":"server_future","family":"future_family","title":"Future","description":"From the server","threshold":null,"earnedAt":null}],"families":[{"family":"future_family","current":null,"nextThreshold":null,"nextBadgeId":null}]}"#.utf8
+        )
+
+        let response = try JSONDecoder().decode(BadgesResponse.self, from: data)
+
+        XCTAssertEqual(response.items.first?.family, .unknown("future_family"))
+        XCTAssertNil(response.items.first?.threshold)
+        XCTAssertNil(response.items.first?.earnedAt)
+        XCTAssertEqual(response.families.first?.family, .unknown("future_family"))
+    }
+
+    func testBadgesEarnedOrderUsesAwardDateThenCatalogueOrderAndGroupsByServerOrder() async {
+        let response = BadgesResponse(
+            items: [
+                makeBadge(id: "older", family: .libraryMilestones, earnedAt: "2026-08-01T00:00:00Z"),
+                makeBadge(id: "newer", family: .firstEvents, earnedAt: "2026-08-03T00:00:00Z"),
+                makeBadge(id: "same-date-first", family: .firstEvents, earnedAt: "2026-08-02T00:00:00Z"),
+                makeBadge(id: "same-date-second", family: .duration, earnedAt: "2026-08-02T00:00:00Z"),
+                makeBadge(id: "locked", family: .duration)
+            ],
+            families: []
+        )
+        let service = StubBadgesService(result: .success(response))
+        let store = BadgesStore(service: service)
+
+        XCTAssertTrue(store.isInitialLoading)
+        await store.loadIfNeeded()
+        XCTAssertEqual(
+            store.earnedItems.map(\.id),
+            ["newer", "same-date-first", "same-date-second", "older"]
+        )
+        XCTAssertEqual(response.groupedItems.map(\.family), [.libraryMilestones, .firstEvents, .duration])
+        XCTAssertEqual(response.groupedItems.flatMap(\.items).map(\.id), response.items.map(\.id))
+    }
+
+    func testBadgesStorePreservesSnapshotOnRecoverableRefreshAndClearsOnSessionLoss() async {
+        let initial = BadgesResponse(
+            items: [
+                makeBadge(id: "first_book_added", family: .firstEvents, earnedAt: "2026-08-01T00:00:00Z"),
+                makeBadge(id: "library_books_2", family: .libraryMilestones, threshold: 2)
+            ],
+            families: [
+                BadgeFamilyProgress(family: .libraryMilestones, current: 1, nextThreshold: 2, nextBadgeId: "library_books_2")
+            ]
+        )
+        let service = StubBadgesService(result: .success(initial))
+        let store = BadgesStore(service: service)
+
+        await store.loadIfNeeded()
+        XCTAssertEqual(store.state, .loaded)
+        XCTAssertEqual(store.earnedItems.map(\.id), ["first_book_added"])
+        store.select("library_books_2")
+        XCTAssertEqual(store.selectedID, "library_books_2")
+
+        service.result = .failure(URLError(.notConnectedToInternet))
+        await store.refresh()
+        XCTAssertEqual(store.state, .failed)
+        XCTAssertEqual(store.items.map(\.id), initial.items.map(\.id))
+        XCTAssertEqual(store.selectedID, "library_books_2")
+        XCTAssertTrue(store.hasLoaded)
+        XCTAssertFalse(store.isSuccessfulEmpty)
+
+        store.clearForSessionLoss()
+        XCTAssertEqual(store.state, .sessionLost)
+        XCTAssertTrue(store.items.isEmpty)
+        XCTAssertTrue(store.families.isEmpty)
+        XCTAssertNil(store.selectedID)
+    }
+
+    func testBadgesUnknownDefinitionUsesAPICopyWithoutInventedCriterion() {
+        let copy = BookclubCopy(language: .englishUS)
+
+        XCTAssertEqual(copy.badgeTitle(id: "server_future", fallback: "Future from API"), "Future from API")
+        XCTAssertEqual(
+            copy.badgeDescription(id: "server_future", fallback: "The server description"),
+            "The server description"
+        )
+        XCTAssertNil(copy.badgeCriterion(id: "server_future", threshold: 99))
+    }
+
+    private func makeBadge(
+        id: String,
+        family: BadgeFamily,
+        threshold: Int? = nil,
+        earnedAt: String? = nil
+    ) -> BadgeDefinition {
+        BadgeDefinition(
+            id: id,
+            family: family,
+            title: "API (id)",
+            description: "API description for (id)",
+            threshold: threshold,
+            earnedAt: earnedAt
+        )
+    }
+}
+
+@MainActor
+private final class StubBadgesService: BadgesFetching {
+    var result: Result<BadgesResponse, Error>
+
+    init(result: Result<BadgesResponse, Error>) {
+        self.result = result
+    }
+
+    func getBadges() async throws -> BadgesResponse {
+        try result.get()
+    }
 }
 
 private actor RequestCounter {

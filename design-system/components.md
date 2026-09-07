@@ -91,7 +91,7 @@ against the semantic page surface. Only one backdrop appears per viewport, it ne
 opaque card surface, and it is hidden from VoiceOver/TalkBack. iOS uses solid navigation/control
 chrome under Increase Contrast/Reduce Transparency; Android uses a normal image layer rather than
 emulated glass. Suggested modes are home on Home, clubDetail on Club detail, literary on Account
-and Shared Reading detail, achievements on future Badges, and none on forms/Library/Search/long
+and Shared Reading detail, achievements on Badges, and none on forms/Library/Search/long
 lists until reviewed. In light
 appearance, the upper 22% is additionally a title-safe zone: the leading and center regions stay
 near `surface`, with recognizable linework held to the outer edges under the same 8% ceiling.
@@ -226,20 +226,19 @@ people's attention and they are not achievements. A warning that something is *w
 filled verification-seal icon. It must not fall back to the low-emphasis neutral badge used for an
 unverified state.
 
-## Achievement medallion (future)
+## Achievement medallion
 
-`BookclubAchievementMedallion` is a future, round illustrated object representing one reading or
+`BookclubAchievementMedallion` is a round illustrated object representing one reading or
 Club milestone. It is a different component family from `BookclubStatusBadge`: it is not a pill,
 not inline metadata, not a settings value, and never a replacement for a current status fact.
-The future states are `earned`, `inProgress`, and `locked`. A locked medallion must repeat its state
+The states are `earned`, `inProgress`, and `locked`. A locked medallion must repeat its state
 with a lock icon, text, and accessibility semantics; lowered chroma alone is insufficient.
 
 The medallion is presented inside an `AchievementTile` with its title, description/state, and
-criterion/progress. VoiceOver/TalkBack should announce that information once. A future
-`AchievementPreview` contains one recent item and a route affordance to the pushed Badges
-destination. This structure is documentation-only until a backend/product decision implements it;
-it does not add a route, API, persistence, ranking effect, sixth tab, coins, loot, streak-loss
-threat, or confetti loop.
+criterion/progress. VoiceOver/TalkBack announce that information once. An `AchievementPreview`
+contains up to three recent items and a route affordance to the pushed Badges destination. The
+collection is read-only and server-authoritative: it does not add a claim action, ranking effect,
+sixth tab, coins, loot, streak-loss threat, or confetti loop.
 
 ## Club reading tape
 

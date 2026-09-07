@@ -1,0 +1,1425 @@
+{
+  "schemaVersion": 1,
+  "sourceOfTruth": "GET /v1/badges 200 response from contracts/current; server-authoritative catalogue and durable awards",
+  "catalogueOrder": [
+    "first_book_added",
+    "first_club_created",
+    "first_club_joined",
+    "first_book_completed",
+    "first_club_book_completed",
+    "library_books_2",
+    "library_books_5",
+    "library_books_10",
+    "library_books_15",
+    "library_books_25",
+    "library_books_50",
+    "library_books_100",
+    "library_books_150",
+    "library_books_200",
+    "library_books_250",
+    "library_books_500",
+    "library_books_1000",
+    "reading_books_2",
+    "reading_books_5",
+    "reading_books_10",
+    "reading_books_15",
+    "reading_books_25",
+    "reading_books_50",
+    "reading_books_100",
+    "reading_books_150",
+    "reading_books_200",
+    "reading_books_250",
+    "reading_books_500",
+    "reading_books_1000",
+    "duration_under_1_day",
+    "duration_under_2_days",
+    "duration_under_7_days",
+    "duration_under_30_days",
+    "duration_over_100_through_200_days",
+    "duration_over_200_through_365_days",
+    "duration_over_365_days"
+  ],
+  "catalogue": [
+    {
+      "id": "first_book_added",
+      "family": "first_events",
+      "title": "First book added",
+      "description": "Add your first book to your library.",
+      "threshold": null,
+      "earnedAt": null
+    },
+    {
+      "id": "first_club_created",
+      "family": "first_events",
+      "title": "First club created",
+      "description": "Create your first club.",
+      "threshold": null,
+      "earnedAt": null
+    },
+    {
+      "id": "first_club_joined",
+      "family": "first_events",
+      "title": "First club joined",
+      "description": "Join your first club.",
+      "threshold": null,
+      "earnedAt": null
+    },
+    {
+      "id": "first_book_completed",
+      "family": "first_events",
+      "title": "First book completed",
+      "description": "Complete your first personal reading.",
+      "threshold": null,
+      "earnedAt": null
+    },
+    {
+      "id": "first_club_book_completed",
+      "family": "first_events",
+      "title": "First club book completed",
+      "description": "Complete your first club reading.",
+      "threshold": null,
+      "earnedAt": null
+    },
+    {
+      "id": "library_books_2",
+      "family": "library_milestones",
+      "title": "Library of 2",
+      "description": "Keep 2 distinct editions in your library.",
+      "threshold": 2,
+      "earnedAt": null
+    },
+    {
+      "id": "library_books_5",
+      "family": "library_milestones",
+      "title": "Library of 5",
+      "description": "Keep 5 distinct editions in your library.",
+      "threshold": 5,
+      "earnedAt": null
+    },
+    {
+      "id": "library_books_10",
+      "family": "library_milestones",
+      "title": "Library of 10",
+      "description": "Keep 10 distinct editions in your library.",
+      "threshold": 10,
+      "earnedAt": null
+    },
+    {
+      "id": "library_books_15",
+      "family": "library_milestones",
+      "title": "Library of 15",
+      "description": "Keep 15 distinct editions in your library.",
+      "threshold": 15,
+      "earnedAt": null
+    },
+    {
+      "id": "library_books_25",
+      "family": "library_milestones",
+      "title": "Library of 25",
+      "description": "Keep 25 distinct editions in your library.",
+      "threshold": 25,
+      "earnedAt": null
+    },
+    {
+      "id": "library_books_50",
+      "family": "library_milestones",
+      "title": "Library of 50",
+      "description": "Keep 50 distinct editions in your library.",
+      "threshold": 50,
+      "earnedAt": null
+    },
+    {
+      "id": "library_books_100",
+      "family": "library_milestones",
+      "title": "Library of 100",
+      "description": "Keep 100 distinct editions in your library.",
+      "threshold": 100,
+      "earnedAt": null
+    },
+    {
+      "id": "library_books_150",
+      "family": "library_milestones",
+      "title": "Library of 150",
+      "description": "Keep 150 distinct editions in your library.",
+      "threshold": 150,
+      "earnedAt": null
+    },
+    {
+      "id": "library_books_200",
+      "family": "library_milestones",
+      "title": "Library of 200",
+      "description": "Keep 200 distinct editions in your library.",
+      "threshold": 200,
+      "earnedAt": null
+    },
+    {
+      "id": "library_books_250",
+      "family": "library_milestones",
+      "title": "Library of 250",
+      "description": "Keep 250 distinct editions in your library.",
+      "threshold": 250,
+      "earnedAt": null
+    },
+    {
+      "id": "library_books_500",
+      "family": "library_milestones",
+      "title": "Library of 500",
+      "description": "Keep 500 distinct editions in your library.",
+      "threshold": 500,
+      "earnedAt": null
+    },
+    {
+      "id": "library_books_1000",
+      "family": "library_milestones",
+      "title": "Library of 1000",
+      "description": "Keep 1,000 distinct editions in your library.",
+      "threshold": 1000,
+      "earnedAt": null
+    },
+    {
+      "id": "reading_books_2",
+      "family": "reading_milestones",
+      "title": "Read 2 books",
+      "description": "Complete 2 eligible personal readings.",
+      "threshold": 2,
+      "earnedAt": null
+    },
+    {
+      "id": "reading_books_5",
+      "family": "reading_milestones",
+      "title": "Read 5 books",
+      "description": "Complete 5 eligible personal readings.",
+      "threshold": 5,
+      "earnedAt": null
+    },
+    {
+      "id": "reading_books_10",
+      "family": "reading_milestones",
+      "title": "Read 10 books",
+      "description": "Complete 10 eligible personal readings.",
+      "threshold": 10,
+      "earnedAt": null
+    },
+    {
+      "id": "reading_books_15",
+      "family": "reading_milestones",
+      "title": "Read 15 books",
+      "description": "Complete 15 eligible personal readings.",
+      "threshold": 15,
+      "earnedAt": null
+    },
+    {
+      "id": "reading_books_25",
+      "family": "reading_milestones",
+      "title": "Read 25 books",
+      "description": "Complete 25 eligible personal readings.",
+      "threshold": 25,
+      "earnedAt": null
+    },
+    {
+      "id": "reading_books_50",
+      "family": "reading_milestones",
+      "title": "Read 50 books",
+      "description": "Complete 50 eligible personal readings.",
+      "threshold": 50,
+      "earnedAt": null
+    },
+    {
+      "id": "reading_books_100",
+      "family": "reading_milestones",
+      "title": "Read 100 books",
+      "description": "Complete 100 eligible personal readings.",
+      "threshold": 100,
+      "earnedAt": null
+    },
+    {
+      "id": "reading_books_150",
+      "family": "reading_milestones",
+      "title": "Read 150 books",
+      "description": "Complete 150 eligible personal readings.",
+      "threshold": 150,
+      "earnedAt": null
+    },
+    {
+      "id": "reading_books_200",
+      "family": "reading_milestones",
+      "title": "Read 200 books",
+      "description": "Complete 200 eligible personal readings.",
+      "threshold": 200,
+      "earnedAt": null
+    },
+    {
+      "id": "reading_books_250",
+      "family": "reading_milestones",
+      "title": "Read 250 books",
+      "description": "Complete 250 eligible personal readings.",
+      "threshold": 250,
+      "earnedAt": null
+    },
+    {
+      "id": "reading_books_500",
+      "family": "reading_milestones",
+      "title": "Read 500 books",
+      "description": "Complete 500 eligible personal readings.",
+      "threshold": 500,
+      "earnedAt": null
+    },
+    {
+      "id": "reading_books_1000",
+      "family": "reading_milestones",
+      "title": "Read 1000 books",
+      "description": "Complete 1,000 eligible personal readings.",
+      "threshold": 1000,
+      "earnedAt": null
+    },
+    {
+      "id": "duration_under_1_day",
+      "family": "duration",
+      "title": "Finish in under 1 day",
+      "description": "A completed reading lasted under 1 elapsed day.",
+      "threshold": null,
+      "earnedAt": null
+    },
+    {
+      "id": "duration_under_2_days",
+      "family": "duration",
+      "title": "Finish in under 2 days",
+      "description": "A completed reading lasted 1–under 2 elapsed days.",
+      "threshold": null,
+      "earnedAt": null
+    },
+    {
+      "id": "duration_under_7_days",
+      "family": "duration",
+      "title": "Finish in under 7 days",
+      "description": "A completed reading lasted 2–under 7 elapsed days.",
+      "threshold": null,
+      "earnedAt": null
+    },
+    {
+      "id": "duration_under_30_days",
+      "family": "duration",
+      "title": "Finish in under 30 days",
+      "description": "A completed reading lasted 7–under 30 elapsed days.",
+      "threshold": null,
+      "earnedAt": null
+    },
+    {
+      "id": "duration_over_100_through_200_days",
+      "family": "duration",
+      "title": "Finish in over 100–200 days",
+      "description": "A completed reading lasted over 100 through 200 elapsed days.",
+      "threshold": null,
+      "earnedAt": null
+    },
+    {
+      "id": "duration_over_200_through_365_days",
+      "family": "duration",
+      "title": "Finish in over 200–365 days",
+      "description": "A completed reading lasted over 200 through 365 elapsed days.",
+      "threshold": null,
+      "earnedAt": null
+    },
+    {
+      "id": "duration_over_365_days",
+      "family": "duration",
+      "title": "Finish in over 365 days",
+      "description": "A completed reading lasted over 365 elapsed days.",
+      "threshold": null,
+      "earnedAt": null
+    }
+  ],
+  "responses": {
+    "zeroEarned": {
+      "items": [
+        {
+          "id": "first_book_added",
+          "family": "first_events",
+          "title": "First book added",
+          "description": "Add your first book to your library.",
+          "threshold": null,
+          "earnedAt": null
+        },
+        {
+          "id": "first_club_created",
+          "family": "first_events",
+          "title": "First club created",
+          "description": "Create your first club.",
+          "threshold": null,
+          "earnedAt": null
+        },
+        {
+          "id": "first_club_joined",
+          "family": "first_events",
+          "title": "First club joined",
+          "description": "Join your first club.",
+          "threshold": null,
+          "earnedAt": null
+        },
+        {
+          "id": "first_book_completed",
+          "family": "first_events",
+          "title": "First book completed",
+          "description": "Complete your first personal reading.",
+          "threshold": null,
+          "earnedAt": null
+        },
+        {
+          "id": "first_club_book_completed",
+          "family": "first_events",
+          "title": "First club book completed",
+          "description": "Complete your first club reading.",
+          "threshold": null,
+          "earnedAt": null
+        },
+        {
+          "id": "library_books_2",
+          "family": "library_milestones",
+          "title": "Library of 2",
+          "description": "Keep 2 distinct editions in your library.",
+          "threshold": 2,
+          "earnedAt": null
+        },
+        {
+          "id": "library_books_5",
+          "family": "library_milestones",
+          "title": "Library of 5",
+          "description": "Keep 5 distinct editions in your library.",
+          "threshold": 5,
+          "earnedAt": null
+        },
+        {
+          "id": "library_books_10",
+          "family": "library_milestones",
+          "title": "Library of 10",
+          "description": "Keep 10 distinct editions in your library.",
+          "threshold": 10,
+          "earnedAt": null
+        },
+        {
+          "id": "library_books_15",
+          "family": "library_milestones",
+          "title": "Library of 15",
+          "description": "Keep 15 distinct editions in your library.",
+          "threshold": 15,
+          "earnedAt": null
+        },
+        {
+          "id": "library_books_25",
+          "family": "library_milestones",
+          "title": "Library of 25",
+          "description": "Keep 25 distinct editions in your library.",
+          "threshold": 25,
+          "earnedAt": null
+        },
+        {
+          "id": "library_books_50",
+          "family": "library_milestones",
+          "title": "Library of 50",
+          "description": "Keep 50 distinct editions in your library.",
+          "threshold": 50,
+          "earnedAt": null
+        },
+        {
+          "id": "library_books_100",
+          "family": "library_milestones",
+          "title": "Library of 100",
+          "description": "Keep 100 distinct editions in your library.",
+          "threshold": 100,
+          "earnedAt": null
+        },
+        {
+          "id": "library_books_150",
+          "family": "library_milestones",
+          "title": "Library of 150",
+          "description": "Keep 150 distinct editions in your library.",
+          "threshold": 150,
+          "earnedAt": null
+        },
+        {
+          "id": "library_books_200",
+          "family": "library_milestones",
+          "title": "Library of 200",
+          "description": "Keep 200 distinct editions in your library.",
+          "threshold": 200,
+          "earnedAt": null
+        },
+        {
+          "id": "library_books_250",
+          "family": "library_milestones",
+          "title": "Library of 250",
+          "description": "Keep 250 distinct editions in your library.",
+          "threshold": 250,
+          "earnedAt": null
+        },
+        {
+          "id": "library_books_500",
+          "family": "library_milestones",
+          "title": "Library of 500",
+          "description": "Keep 500 distinct editions in your library.",
+          "threshold": 500,
+          "earnedAt": null
+        },
+        {
+          "id": "library_books_1000",
+          "family": "library_milestones",
+          "title": "Library of 1000",
+          "description": "Keep 1,000 distinct editions in your library.",
+          "threshold": 1000,
+          "earnedAt": null
+        },
+        {
+          "id": "reading_books_2",
+          "family": "reading_milestones",
+          "title": "Read 2 books",
+          "description": "Complete 2 eligible personal readings.",
+          "threshold": 2,
+          "earnedAt": null
+        },
+        {
+          "id": "reading_books_5",
+          "family": "reading_milestones",
+          "title": "Read 5 books",
+          "description": "Complete 5 eligible personal readings.",
+          "threshold": 5,
+          "earnedAt": null
+        },
+        {
+          "id": "reading_books_10",
+          "family": "reading_milestones",
+          "title": "Read 10 books",
+          "description": "Complete 10 eligible personal readings.",
+          "threshold": 10,
+          "earnedAt": null
+        },
+        {
+          "id": "reading_books_15",
+          "family": "reading_milestones",
+          "title": "Read 15 books",
+          "description": "Complete 15 eligible personal readings.",
+          "threshold": 15,
+          "earnedAt": null
+        },
+        {
+          "id": "reading_books_25",
+          "family": "reading_milestones",
+          "title": "Read 25 books",
+          "description": "Complete 25 eligible personal readings.",
+          "threshold": 25,
+          "earnedAt": null
+        },
+        {
+          "id": "reading_books_50",
+          "family": "reading_milestones",
+          "title": "Read 50 books",
+          "description": "Complete 50 eligible personal readings.",
+          "threshold": 50,
+          "earnedAt": null
+        },
+        {
+          "id": "reading_books_100",
+          "family": "reading_milestones",
+          "title": "Read 100 books",
+          "description": "Complete 100 eligible personal readings.",
+          "threshold": 100,
+          "earnedAt": null
+        },
+        {
+          "id": "reading_books_150",
+          "family": "reading_milestones",
+          "title": "Read 150 books",
+          "description": "Complete 150 eligible personal readings.",
+          "threshold": 150,
+          "earnedAt": null
+        },
+        {
+          "id": "reading_books_200",
+          "family": "reading_milestones",
+          "title": "Read 200 books",
+          "description": "Complete 200 eligible personal readings.",
+          "threshold": 200,
+          "earnedAt": null
+        },
+        {
+          "id": "reading_books_250",
+          "family": "reading_milestones",
+          "title": "Read 250 books",
+          "description": "Complete 250 eligible personal readings.",
+          "threshold": 250,
+          "earnedAt": null
+        },
+        {
+          "id": "reading_books_500",
+          "family": "reading_milestones",
+          "title": "Read 500 books",
+          "description": "Complete 500 eligible personal readings.",
+          "threshold": 500,
+          "earnedAt": null
+        },
+        {
+          "id": "reading_books_1000",
+          "family": "reading_milestones",
+          "title": "Read 1000 books",
+          "description": "Complete 1,000 eligible personal readings.",
+          "threshold": 1000,
+          "earnedAt": null
+        },
+        {
+          "id": "duration_under_1_day",
+          "family": "duration",
+          "title": "Finish in under 1 day",
+          "description": "A completed reading lasted under 1 elapsed day.",
+          "threshold": null,
+          "earnedAt": null
+        },
+        {
+          "id": "duration_under_2_days",
+          "family": "duration",
+          "title": "Finish in under 2 days",
+          "description": "A completed reading lasted 1–under 2 elapsed days.",
+          "threshold": null,
+          "earnedAt": null
+        },
+        {
+          "id": "duration_under_7_days",
+          "family": "duration",
+          "title": "Finish in under 7 days",
+          "description": "A completed reading lasted 2–under 7 elapsed days.",
+          "threshold": null,
+          "earnedAt": null
+        },
+        {
+          "id": "duration_under_30_days",
+          "family": "duration",
+          "title": "Finish in under 30 days",
+          "description": "A completed reading lasted 7–under 30 elapsed days.",
+          "threshold": null,
+          "earnedAt": null
+        },
+        {
+          "id": "duration_over_100_through_200_days",
+          "family": "duration",
+          "title": "Finish in over 100–200 days",
+          "description": "A completed reading lasted over 100 through 200 elapsed days.",
+          "threshold": null,
+          "earnedAt": null
+        },
+        {
+          "id": "duration_over_200_through_365_days",
+          "family": "duration",
+          "title": "Finish in over 200–365 days",
+          "description": "A completed reading lasted over 200 through 365 elapsed days.",
+          "threshold": null,
+          "earnedAt": null
+        },
+        {
+          "id": "duration_over_365_days",
+          "family": "duration",
+          "title": "Finish in over 365 days",
+          "description": "A completed reading lasted over 365 elapsed days.",
+          "threshold": null,
+          "earnedAt": null
+        }
+      ],
+      "families": [
+        {
+          "family": "first_events",
+          "current": 0,
+          "nextThreshold": null,
+          "nextBadgeId": null
+        },
+        {
+          "family": "library_milestones",
+          "current": 0,
+          "nextThreshold": 2,
+          "nextBadgeId": "library_books_2"
+        },
+        {
+          "family": "reading_milestones",
+          "current": 0,
+          "nextThreshold": 2,
+          "nextBadgeId": "reading_books_2"
+        },
+        {
+          "family": "duration",
+          "current": null,
+          "nextThreshold": null,
+          "nextBadgeId": null
+        }
+      ]
+    },
+    "partialEarned": {
+      "items": [
+        {
+          "id": "first_book_added",
+          "family": "first_events",
+          "title": "First book added",
+          "description": "Add your first book to your library.",
+          "threshold": null,
+          "earnedAt": "2026-08-30T09:00:00Z"
+        },
+        {
+          "id": "first_club_created",
+          "family": "first_events",
+          "title": "First club created",
+          "description": "Create your first club.",
+          "threshold": null,
+          "earnedAt": "2026-08-30T09:00:00Z"
+        },
+        {
+          "id": "first_club_joined",
+          "family": "first_events",
+          "title": "First club joined",
+          "description": "Join your first club.",
+          "threshold": null,
+          "earnedAt": null
+        },
+        {
+          "id": "first_book_completed",
+          "family": "first_events",
+          "title": "First book completed",
+          "description": "Complete your first personal reading.",
+          "threshold": null,
+          "earnedAt": null
+        },
+        {
+          "id": "first_club_book_completed",
+          "family": "first_events",
+          "title": "First club book completed",
+          "description": "Complete your first club reading.",
+          "threshold": null,
+          "earnedAt": null
+        },
+        {
+          "id": "library_books_2",
+          "family": "library_milestones",
+          "title": "Library of 2",
+          "description": "Keep 2 distinct editions in your library.",
+          "threshold": 2,
+          "earnedAt": "2026-08-31T09:00:00Z"
+        },
+        {
+          "id": "library_books_5",
+          "family": "library_milestones",
+          "title": "Library of 5",
+          "description": "Keep 5 distinct editions in your library.",
+          "threshold": 5,
+          "earnedAt": null
+        },
+        {
+          "id": "library_books_10",
+          "family": "library_milestones",
+          "title": "Library of 10",
+          "description": "Keep 10 distinct editions in your library.",
+          "threshold": 10,
+          "earnedAt": null
+        },
+        {
+          "id": "library_books_15",
+          "family": "library_milestones",
+          "title": "Library of 15",
+          "description": "Keep 15 distinct editions in your library.",
+          "threshold": 15,
+          "earnedAt": null
+        },
+        {
+          "id": "library_books_25",
+          "family": "library_milestones",
+          "title": "Library of 25",
+          "description": "Keep 25 distinct editions in your library.",
+          "threshold": 25,
+          "earnedAt": null
+        },
+        {
+          "id": "library_books_50",
+          "family": "library_milestones",
+          "title": "Library of 50",
+          "description": "Keep 50 distinct editions in your library.",
+          "threshold": 50,
+          "earnedAt": null
+        },
+        {
+          "id": "library_books_100",
+          "family": "library_milestones",
+          "title": "Library of 100",
+          "description": "Keep 100 distinct editions in your library.",
+          "threshold": 100,
+          "earnedAt": null
+        },
+        {
+          "id": "library_books_150",
+          "family": "library_milestones",
+          "title": "Library of 150",
+          "description": "Keep 150 distinct editions in your library.",
+          "threshold": 150,
+          "earnedAt": null
+        },
+        {
+          "id": "library_books_200",
+          "family": "library_milestones",
+          "title": "Library of 200",
+          "description": "Keep 200 distinct editions in your library.",
+          "threshold": 200,
+          "earnedAt": null
+        },
+        {
+          "id": "library_books_250",
+          "family": "library_milestones",
+          "title": "Library of 250",
+          "description": "Keep 250 distinct editions in your library.",
+          "threshold": 250,
+          "earnedAt": null
+        },
+        {
+          "id": "library_books_500",
+          "family": "library_milestones",
+          "title": "Library of 500",
+          "description": "Keep 500 distinct editions in your library.",
+          "threshold": 500,
+          "earnedAt": null
+        },
+        {
+          "id": "library_books_1000",
+          "family": "library_milestones",
+          "title": "Library of 1000",
+          "description": "Keep 1,000 distinct editions in your library.",
+          "threshold": 1000,
+          "earnedAt": null
+        },
+        {
+          "id": "reading_books_2",
+          "family": "reading_milestones",
+          "title": "Read 2 books",
+          "description": "Complete 2 eligible personal readings.",
+          "threshold": 2,
+          "earnedAt": "2026-08-29T09:00:00Z"
+        },
+        {
+          "id": "reading_books_5",
+          "family": "reading_milestones",
+          "title": "Read 5 books",
+          "description": "Complete 5 eligible personal readings.",
+          "threshold": 5,
+          "earnedAt": null
+        },
+        {
+          "id": "reading_books_10",
+          "family": "reading_milestones",
+          "title": "Read 10 books",
+          "description": "Complete 10 eligible personal readings.",
+          "threshold": 10,
+          "earnedAt": null
+        },
+        {
+          "id": "reading_books_15",
+          "family": "reading_milestones",
+          "title": "Read 15 books",
+          "description": "Complete 15 eligible personal readings.",
+          "threshold": 15,
+          "earnedAt": null
+        },
+        {
+          "id": "reading_books_25",
+          "family": "reading_milestones",
+          "title": "Read 25 books",
+          "description": "Complete 25 eligible personal readings.",
+          "threshold": 25,
+          "earnedAt": null
+        },
+        {
+          "id": "reading_books_50",
+          "family": "reading_milestones",
+          "title": "Read 50 books",
+          "description": "Complete 50 eligible personal readings.",
+          "threshold": 50,
+          "earnedAt": null
+        },
+        {
+          "id": "reading_books_100",
+          "family": "reading_milestones",
+          "title": "Read 100 books",
+          "description": "Complete 100 eligible personal readings.",
+          "threshold": 100,
+          "earnedAt": null
+        },
+        {
+          "id": "reading_books_150",
+          "family": "reading_milestones",
+          "title": "Read 150 books",
+          "description": "Complete 150 eligible personal readings.",
+          "threshold": 150,
+          "earnedAt": null
+        },
+        {
+          "id": "reading_books_200",
+          "family": "reading_milestones",
+          "title": "Read 200 books",
+          "description": "Complete 200 eligible personal readings.",
+          "threshold": 200,
+          "earnedAt": null
+        },
+        {
+          "id": "reading_books_250",
+          "family": "reading_milestones",
+          "title": "Read 250 books",
+          "description": "Complete 250 eligible personal readings.",
+          "threshold": 250,
+          "earnedAt": null
+        },
+        {
+          "id": "reading_books_500",
+          "family": "reading_milestones",
+          "title": "Read 500 books",
+          "description": "Complete 500 eligible personal readings.",
+          "threshold": 500,
+          "earnedAt": null
+        },
+        {
+          "id": "reading_books_1000",
+          "family": "reading_milestones",
+          "title": "Read 1000 books",
+          "description": "Complete 1,000 eligible personal readings.",
+          "threshold": 1000,
+          "earnedAt": null
+        },
+        {
+          "id": "duration_under_1_day",
+          "family": "duration",
+          "title": "Finish in under 1 day",
+          "description": "A completed reading lasted under 1 elapsed day.",
+          "threshold": null,
+          "earnedAt": null
+        },
+        {
+          "id": "duration_under_2_days",
+          "family": "duration",
+          "title": "Finish in under 2 days",
+          "description": "A completed reading lasted 1–under 2 elapsed days.",
+          "threshold": null,
+          "earnedAt": null
+        },
+        {
+          "id": "duration_under_7_days",
+          "family": "duration",
+          "title": "Finish in under 7 days",
+          "description": "A completed reading lasted 2–under 7 elapsed days.",
+          "threshold": null,
+          "earnedAt": null
+        },
+        {
+          "id": "duration_under_30_days",
+          "family": "duration",
+          "title": "Finish in under 30 days",
+          "description": "A completed reading lasted 7–under 30 elapsed days.",
+          "threshold": null,
+          "earnedAt": null
+        },
+        {
+          "id": "duration_over_100_through_200_days",
+          "family": "duration",
+          "title": "Finish in over 100–200 days",
+          "description": "A completed reading lasted over 100 through 200 elapsed days.",
+          "threshold": null,
+          "earnedAt": null
+        },
+        {
+          "id": "duration_over_200_through_365_days",
+          "family": "duration",
+          "title": "Finish in over 200–365 days",
+          "description": "A completed reading lasted over 200 through 365 elapsed days.",
+          "threshold": null,
+          "earnedAt": null
+        },
+        {
+          "id": "duration_over_365_days",
+          "family": "duration",
+          "title": "Finish in over 365 days",
+          "description": "A completed reading lasted over 365 elapsed days.",
+          "threshold": null,
+          "earnedAt": null
+        }
+      ],
+      "families": [
+        {
+          "family": "first_events",
+          "current": 2,
+          "nextThreshold": null,
+          "nextBadgeId": null
+        },
+        {
+          "family": "library_milestones",
+          "current": 2,
+          "nextThreshold": 5,
+          "nextBadgeId": "library_books_5"
+        },
+        {
+          "family": "reading_milestones",
+          "current": 2,
+          "nextThreshold": 5,
+          "nextBadgeId": "reading_books_5"
+        },
+        {
+          "family": "duration",
+          "current": null,
+          "nextThreshold": null,
+          "nextBadgeId": null
+        }
+      ],
+      "expectedEarnedOrder": [
+        "library_books_2",
+        "first_book_added",
+        "first_club_created",
+        "reading_books_2"
+      ]
+    },
+    "allEarned": {
+      "items": [
+        {
+          "id": "first_book_added",
+          "family": "first_events",
+          "title": "First book added",
+          "description": "Add your first book to your library.",
+          "threshold": null,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "first_club_created",
+          "family": "first_events",
+          "title": "First club created",
+          "description": "Create your first club.",
+          "threshold": null,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "first_club_joined",
+          "family": "first_events",
+          "title": "First club joined",
+          "description": "Join your first club.",
+          "threshold": null,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "first_book_completed",
+          "family": "first_events",
+          "title": "First book completed",
+          "description": "Complete your first personal reading.",
+          "threshold": null,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "first_club_book_completed",
+          "family": "first_events",
+          "title": "First club book completed",
+          "description": "Complete your first club reading.",
+          "threshold": null,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "library_books_2",
+          "family": "library_milestones",
+          "title": "Library of 2",
+          "description": "Keep 2 distinct editions in your library.",
+          "threshold": 2,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "library_books_5",
+          "family": "library_milestones",
+          "title": "Library of 5",
+          "description": "Keep 5 distinct editions in your library.",
+          "threshold": 5,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "library_books_10",
+          "family": "library_milestones",
+          "title": "Library of 10",
+          "description": "Keep 10 distinct editions in your library.",
+          "threshold": 10,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "library_books_15",
+          "family": "library_milestones",
+          "title": "Library of 15",
+          "description": "Keep 15 distinct editions in your library.",
+          "threshold": 15,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "library_books_25",
+          "family": "library_milestones",
+          "title": "Library of 25",
+          "description": "Keep 25 distinct editions in your library.",
+          "threshold": 25,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "library_books_50",
+          "family": "library_milestones",
+          "title": "Library of 50",
+          "description": "Keep 50 distinct editions in your library.",
+          "threshold": 50,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "library_books_100",
+          "family": "library_milestones",
+          "title": "Library of 100",
+          "description": "Keep 100 distinct editions in your library.",
+          "threshold": 100,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "library_books_150",
+          "family": "library_milestones",
+          "title": "Library of 150",
+          "description": "Keep 150 distinct editions in your library.",
+          "threshold": 150,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "library_books_200",
+          "family": "library_milestones",
+          "title": "Library of 200",
+          "description": "Keep 200 distinct editions in your library.",
+          "threshold": 200,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "library_books_250",
+          "family": "library_milestones",
+          "title": "Library of 250",
+          "description": "Keep 250 distinct editions in your library.",
+          "threshold": 250,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "library_books_500",
+          "family": "library_milestones",
+          "title": "Library of 500",
+          "description": "Keep 500 distinct editions in your library.",
+          "threshold": 500,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "library_books_1000",
+          "family": "library_milestones",
+          "title": "Library of 1000",
+          "description": "Keep 1,000 distinct editions in your library.",
+          "threshold": 1000,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "reading_books_2",
+          "family": "reading_milestones",
+          "title": "Read 2 books",
+          "description": "Complete 2 eligible personal readings.",
+          "threshold": 2,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "reading_books_5",
+          "family": "reading_milestones",
+          "title": "Read 5 books",
+          "description": "Complete 5 eligible personal readings.",
+          "threshold": 5,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "reading_books_10",
+          "family": "reading_milestones",
+          "title": "Read 10 books",
+          "description": "Complete 10 eligible personal readings.",
+          "threshold": 10,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "reading_books_15",
+          "family": "reading_milestones",
+          "title": "Read 15 books",
+          "description": "Complete 15 eligible personal readings.",
+          "threshold": 15,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "reading_books_25",
+          "family": "reading_milestones",
+          "title": "Read 25 books",
+          "description": "Complete 25 eligible personal readings.",
+          "threshold": 25,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "reading_books_50",
+          "family": "reading_milestones",
+          "title": "Read 50 books",
+          "description": "Complete 50 eligible personal readings.",
+          "threshold": 50,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "reading_books_100",
+          "family": "reading_milestones",
+          "title": "Read 100 books",
+          "description": "Complete 100 eligible personal readings.",
+          "threshold": 100,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "reading_books_150",
+          "family": "reading_milestones",
+          "title": "Read 150 books",
+          "description": "Complete 150 eligible personal readings.",
+          "threshold": 150,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "reading_books_200",
+          "family": "reading_milestones",
+          "title": "Read 200 books",
+          "description": "Complete 200 eligible personal readings.",
+          "threshold": 200,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "reading_books_250",
+          "family": "reading_milestones",
+          "title": "Read 250 books",
+          "description": "Complete 250 eligible personal readings.",
+          "threshold": 250,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "reading_books_500",
+          "family": "reading_milestones",
+          "title": "Read 500 books",
+          "description": "Complete 500 eligible personal readings.",
+          "threshold": 500,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "reading_books_1000",
+          "family": "reading_milestones",
+          "title": "Read 1000 books",
+          "description": "Complete 1,000 eligible personal readings.",
+          "threshold": 1000,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "duration_under_1_day",
+          "family": "duration",
+          "title": "Finish in under 1 day",
+          "description": "A completed reading lasted under 1 elapsed day.",
+          "threshold": null,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "duration_under_2_days",
+          "family": "duration",
+          "title": "Finish in under 2 days",
+          "description": "A completed reading lasted 1–under 2 elapsed days.",
+          "threshold": null,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "duration_under_7_days",
+          "family": "duration",
+          "title": "Finish in under 7 days",
+          "description": "A completed reading lasted 2–under 7 elapsed days.",
+          "threshold": null,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "duration_under_30_days",
+          "family": "duration",
+          "title": "Finish in under 30 days",
+          "description": "A completed reading lasted 7–under 30 elapsed days.",
+          "threshold": null,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "duration_over_100_through_200_days",
+          "family": "duration",
+          "title": "Finish in over 100–200 days",
+          "description": "A completed reading lasted over 100 through 200 elapsed days.",
+          "threshold": null,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "duration_over_200_through_365_days",
+          "family": "duration",
+          "title": "Finish in over 200–365 days",
+          "description": "A completed reading lasted over 200 through 365 elapsed days.",
+          "threshold": null,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        },
+        {
+          "id": "duration_over_365_days",
+          "family": "duration",
+          "title": "Finish in over 365 days",
+          "description": "A completed reading lasted over 365 elapsed days.",
+          "threshold": null,
+          "earnedAt": "2026-08-01T00:00:00Z"
+        }
+      ],
+      "families": [
+        {
+          "family": "first_events",
+          "current": 5,
+          "nextThreshold": null,
+          "nextBadgeId": null
+        },
+        {
+          "family": "library_milestones",
+          "current": 1000,
+          "nextThreshold": null,
+          "nextBadgeId": null
+        },
+        {
+          "family": "reading_milestones",
+          "current": 1000,
+          "nextThreshold": null,
+          "nextBadgeId": null
+        },
+        {
+          "family": "duration",
+          "current": null,
+          "nextThreshold": null,
+          "nextBadgeId": null
+        }
+      ],
+      "expectedEarnedOrder": [
+        "first_book_added",
+        "first_club_created",
+        "first_club_joined",
+        "first_book_completed",
+        "first_club_book_completed",
+        "library_books_2",
+        "library_books_5",
+        "library_books_10",
+        "library_books_15",
+        "library_books_25",
+        "library_books_50",
+        "library_books_100",
+        "library_books_150",
+        "library_books_200",
+        "library_books_250",
+        "library_books_500",
+        "library_books_1000",
+        "reading_books_2",
+        "reading_books_5",
+        "reading_books_10",
+        "reading_books_15",
+        "reading_books_25",
+        "reading_books_50",
+        "reading_books_100",
+        "reading_books_150",
+        "reading_books_200",
+        "reading_books_250",
+        "reading_books_500",
+        "reading_books_1000",
+        "duration_under_1_day",
+        "duration_under_2_days",
+        "duration_under_7_days",
+        "duration_under_30_days",
+        "duration_over_100_through_200_days",
+        "duration_over_200_through_365_days",
+        "duration_over_365_days"
+      ]
+    },
+    "empty": {
+      "items": [],
+      "families": []
+    }
+  },
+  "edgeCases": {
+    "duplicateUnknownMissing": {
+      "inputItems": [
+        {
+          "id": "first_book_added",
+          "family": "first_events",
+          "title": "First book added",
+          "description": "Add your first book to your library.",
+          "threshold": null,
+          "earnedAt": null
+        },
+        {
+          "id": "first_book_added",
+          "family": "first_events",
+          "title": "First book added",
+          "description": "Add your first book to your library.",
+          "threshold": null,
+          "earnedAt": null
+        },
+        {
+          "id": "server_future",
+          "family": "future_family",
+          "title": "A future badge",
+          "description": "Returned by the server before this client knows its family.",
+          "threshold": null,
+          "earnedAt": null
+        }
+      ],
+      "expectedDeduplicatedIds": [
+        "first_book_added",
+        "server_future"
+      ],
+      "missingKnownIds": [
+        "library_books_2"
+      ],
+      "unknownFamily": "future_family"
+    },
+    "missingArtPlaceholder": {
+      "item": {
+        "id": "server_future",
+        "family": "future_family",
+        "title": "A future badge",
+        "description": "Returned by the server before this client knows its family.",
+        "threshold": null,
+        "earnedAt": null
+      },
+      "expectedRendering": "native placeholder with safe fallback title/description; no invented criterion or artwork"
+    },
+    "refreshPreservesSnapshot": {
+      "before": "partialEarned",
+      "request": "refresh",
+      "response": "transport failure",
+      "expectedState": "failed",
+      "expectedItems": "partialEarned.items",
+      "expectedSelection": "library_books_2"
+    },
+    "staleSession": {
+      "requestSession": "reader-a",
+      "responseSession": "reader-a",
+      "currentSession": "reader-b",
+      "expected": "ignore response and keep reader-b state"
+    },
+    "logout": {
+      "expectedState": "sessionLost",
+      "expectedItems": [],
+      "expectedFamilies": [],
+      "expectedSelection": null
+    }
+  },
+  "layoutMatrix": {
+    "widths": [
+      320,
+      360,
+      393,
+      430
+    ],
+    "standardColumns": 5,
+    "narrowBreakpointExclusive": 360,
+    "narrowColumns": 2,
+    "accessibilityColumns": 1,
+    "pageInset": 20,
+    "gridGap": 8,
+    "artwork": 48,
+    "expandedArtwork": 120,
+    "hitTargetIos": 44,
+    "hitTargetAndroid": 48,
+    "largeTextFontScaleAndroid": 1.5,
+    "durationFamilyProgress": "all fields null"
+  }
+}

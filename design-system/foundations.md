@@ -253,7 +253,7 @@ reading status may not change alignment or card height within a grid row.
   Transparency use solid iOS navigation/control chrome; Android uses a normal image layer and does
   not emulate iOS glass.
 - Suggested modes: `home` on Home; `clubDetail` on Club detail; `literary` on Account and the
-  pushed Shared Reading detail; `achievements` on the future Badges route; `none` on forms,
+  pushed Shared Reading detail; `achievements` on the Badges route; `none` on forms,
   Library, Search, and long data lists until a screen review says otherwise.
 - The eight approved masters live under `assets/illustration/page-backdrop-*.png` and emit through
   `assets/scripts/build-app-assets.swift` as named iOS/Android mirrors. Adoption remains opt-in per
@@ -267,8 +267,8 @@ Adaptive behavior preserves the same information, action order, and semantic rol
 
 - Four-stat strips use four columns at standard text and a deterministic 2×2 grid at iOS
   accessibility sizes or Android `fontScale >= 1.5`.
-- Future achievement grids use two columns at standard text and width at least 360pt/dp; they use
-  one column below 360pt/dp or at accessibility text.
+- Achievement grids use five columns at standard width, two columns below 360pt/dp, and one column
+  at accessibility text. Artwork stays 48pt/dp while hit targets remain 44pt/48dp.
 - Account identity is horizontal at standard text and stacks vertically at accessibility text.
 - Shared Reading selected-book copy precedes a fixed 180pt/dp art region at accessibility text;
   the standard split/fade composition remains at ordinary sizes.

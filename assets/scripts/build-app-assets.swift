@@ -87,6 +87,14 @@ let readingScenes = (1...4).compactMap { index -> URL? in
     let url = assets.appendingPathComponent("illustration/reading_\(index).png")
     return FileManager.default.fileExists(atPath: url.path) ? url : nil
 }
+/// Badge artwork is an immutable catalogue seam. These IDs mirror the supplied README and
+/// are copied byte-for-byte; no platform renderer is allowed to resample or re-encode them.
+let badgeIDs = [
+    "first_book_added", "first_club_created", "first_club_joined", "first_book_completed", "first_club_book_completed",
+    "library_books_2", "library_books_5", "library_books_10", "library_books_15", "library_books_25", "library_books_50", "library_books_100", "library_books_150", "library_books_200", "library_books_250", "library_books_500", "library_books_1000",
+    "reading_books_2", "reading_books_5", "reading_books_10", "reading_books_15", "reading_books_25", "reading_books_50", "reading_books_100", "reading_books_150", "reading_books_200", "reading_books_250", "reading_books_500", "reading_books_1000",
+    "duration_under_1_day", "duration_under_2_days", "duration_under_7_days", "duration_under_30_days", "duration_over_100_through_200_days", "duration_over_200_through_365_days", "duration_over_365_days"
+]
 let fontsMaster = assets.appendingPathComponent("fonts")
 let iosFonts = repoRoot.appendingPathComponent("app-ios/Bookclub/Resources/Fonts")
 let androidFonts = androidRes.appendingPathComponent("font")
@@ -442,6 +450,13 @@ for backdrop in pageBackdrops {
     )
 }
 
+// Achievement medallions retain their 1254² RGBA master on both platforms. iOS uses a
+// single 2x image because the runtime scales the artwork independently of its hit target.
+for badgeID in badgeIDs {
+    let source = assets.appendingPathComponent("illustration/badges/\(badgeID).png")
+    iosOriginalImageSet(badgeID, source: source)
+}
+
 if FileManager.default.fileExists(atPath: androidRes.deletingLastPathComponent().path) {
     // Android currently keeps these source-resolution images in the ordinary drawable bucket;
     // the app sizes them explicitly in Compose.
@@ -469,6 +484,13 @@ if FileManager.default.fileExists(atPath: androidRes.deletingLastPathComponent()
         androidOriginalDrawable(
             backdrop.androidName,
             source: assets.appendingPathComponent(backdrop.source)
+        )
+    }
+    for badgeID in badgeIDs {
+        androidOriginalDrawable(
+            badgeID,
+            source: assets.appendingPathComponent("illustration/badges/\(badgeID).png"),
+            directory: "drawable-nodpi"
         )
     }
 } else {

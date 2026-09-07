@@ -479,6 +479,205 @@ struct BookclubCopy {
     }
     var addFirstBook: String { localized("Add a book", "Adicionar livro") }
 
+    // MARK: Badges
+
+    var badgesTitle: String { localized("Badges", "Medalhas") }
+    var badgesSubtitle: String {
+        localized(
+            "A record of the reading milestones you earn from here on.",
+            "Um registro dos marcos de leitura que você conquistar daqui para frente."
+        )
+    }
+    var badgesLoading: String { localized("Loading your badges", "Carregando suas medalhas") }
+    var badgesFailedTitle: String { localized("Badges are unavailable", "As medalhas estão indisponíveis") }
+    var badgesFailedBody: String {
+        localized(
+            "We couldn't load your badge collection. Check your connection and try again.",
+            "Não foi possível carregar suas medalhas. Confira sua conexão e tente de novo."
+        )
+    }
+    var badgesEmptyTitle: String { localized("No badges yet", "Nenhuma medalha ainda") }
+    var badgesEmptyBody: String {
+        localized(
+            "Your badge catalogue is empty right now. New milestones will appear here when the server makes them available.",
+            "Seu catálogo de medalhas está vazio no momento. Novos marcos aparecerão aqui quando o servidor os disponibilizar."
+        )
+    }
+    var badgeRow: String { localized("Badges", "Medalhas") }
+    var badgeRowNote: String { localized("See your reading milestones", "Veja seus marcos de leitura") }
+    var badgeViewAll: String { localized("View all", "Ver tudo") }
+    var badgeEarned: String { localized("Earned", "Conquistada") }
+    var badgeInProgress: String { localized("In progress", "Em andamento") }
+    var badgeLocked: String { localized("Locked", "Bloqueada") }
+    var badgeDetailHint: String { localized("Double tap Close to collapse this detail.", "Toque duas vezes em Fechar para recolher este detalhe.") }
+    var badgeClose: String { localized("Close", "Fechar") }
+    var badgeUnknownCriterion: String { localized("The server will provide the criterion.", "O servidor informará o critério.") }
+
+    func badgeEarnedSummary(_ earned: Int, _ total: Int) -> String {
+        localized("\(earned) of \(total) earned", "\(earned) de \(total) conquistadas")
+    }
+
+    func badgeFamilyTitle(_ family: BadgeFamily) -> String {
+        switch family {
+        case .firstEvents: localized("First events", "Primeiros eventos")
+        case .libraryMilestones: localized("Library milestones", "Marcos da biblioteca")
+        case .readingMilestones: localized("Reading milestones", "Marcos de leitura")
+        case .duration: localized("Reading duration", "Duração da leitura")
+        case let .unknown(value): value
+        }
+    }
+
+    func badgeFamilyProgress(_ family: BadgeFamily, _ current: Int?, _ next: Int?, total: Int) -> String {
+        guard let current else { return localized("No progress data", "Sem dados de progresso") }
+        // The first-events family reports how many of its independent events have
+        // been earned. It is not a threshold progression, so "complete" would
+        // incorrectly imply that the family has no remaining events.
+        if family == .firstEvents {
+            return badgeEarnedSummary(current, total)
+        }
+        if let next { return localized("\(current) · next \(next)", "\(current) · próxima \(next)") }
+        return localized("\(current) complete", "\(current) concluído")
+    }
+
+    func badgeProgress(_ current: Int, _ threshold: Int) -> String {
+        localized("Progress: \(current) of \(threshold)", "Progresso: \(current) de \(threshold)")
+    }
+
+    func badgeEarnedDate(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: language == .englishUS ? "en_US" : "pt_BR")
+        formatter.dateStyle = .medium
+        return localized("Earned \(formatter.string(from: date))", "Conquistada em \(formatter.string(from: date))")
+    }
+
+    func badgeTitle(id: String, fallback: String) -> String {
+        switch id {
+        case "first_book_added": localized("First book added", "Primeiro livro adicionado")
+        case "first_club_created": localized("First club created", "Primeiro clube criado")
+        case "first_club_joined": localized("First club joined", "Primeiro clube ingressado")
+        case "first_book_completed": localized("First book completed", "Primeiro livro concluído")
+        case "first_club_book_completed": localized("First club book completed", "Primeiro livro do clube concluído")
+        case "library_books_2": localized("Library of 2", "Biblioteca com 2")
+        case "library_books_5": localized("Library of 5", "Biblioteca com 5")
+        case "library_books_10": localized("Library of 10", "Biblioteca com 10")
+        case "library_books_15": localized("Library of 15", "Biblioteca com 15")
+        case "library_books_25": localized("Library of 25", "Biblioteca com 25")
+        case "library_books_50": localized("Library of 50", "Biblioteca com 50")
+        case "library_books_100": localized("Library of 100", "Biblioteca com 100")
+        case "library_books_150": localized("Library of 150", "Biblioteca com 150")
+        case "library_books_200": localized("Library of 200", "Biblioteca com 200")
+        case "library_books_250": localized("Library of 250", "Biblioteca com 250")
+        case "library_books_500": localized("Library of 500", "Biblioteca com 500")
+        case "library_books_1000": localized("Library of 1,000", "Biblioteca com 1.000")
+        case "reading_books_2": localized("Read 2 books", "Leia 2 livros")
+        case "reading_books_5": localized("Read 5 books", "Leia 5 livros")
+        case "reading_books_10": localized("Read 10 books", "Leia 10 livros")
+        case "reading_books_15": localized("Read 15 books", "Leia 15 livros")
+        case "reading_books_25": localized("Read 25 books", "Leia 25 livros")
+        case "reading_books_50": localized("Read 50 books", "Leia 50 livros")
+        case "reading_books_100": localized("Read 100 books", "Leia 100 livros")
+        case "reading_books_150": localized("Read 150 books", "Leia 150 livros")
+        case "reading_books_200": localized("Read 200 books", "Leia 200 livros")
+        case "reading_books_250": localized("Read 250 books", "Leia 250 livros")
+        case "reading_books_500": localized("Read 500 books", "Leia 500 livros")
+        case "reading_books_1000": localized("Read 1,000 books", "Leia 1.000 livros")
+        case "duration_under_1_day": localized("Finish in under 1 day", "Conclua em menos de 1 dia")
+        case "duration_under_2_days": localized("Finish in under 2 days", "Conclua em menos de 2 dias")
+        case "duration_under_7_days": localized("Finish in under 7 days", "Conclua em menos de 7 dias")
+        case "duration_under_30_days": localized("Finish in under 30 days", "Conclua em menos de 30 dias")
+        case "duration_over_100_through_200_days": localized("Finish in over 100–200 days", "Conclua em mais de 100–200 dias")
+        case "duration_over_200_through_365_days": localized("Finish in over 200–365 days", "Conclua em mais de 200–365 dias")
+        case "duration_over_365_days": localized("Finish in over 365 days", "Conclua em mais de 365 dias")
+        default: fallback
+        }
+    }
+
+    func badgeDescription(id: String, fallback: String) -> String {
+        switch id {
+        case "first_book_added": localized("Add your first book to your library.", "Adicione seu primeiro livro à biblioteca.")
+        case "first_club_created": localized("Create your first club.", "Crie seu primeiro clube.")
+        case "first_club_joined": localized("Join your first club.", "Entre no seu primeiro clube.")
+        case "first_book_completed": localized("Complete your first personal reading.", "Conclua sua primeira leitura pessoal.")
+        case "first_club_book_completed": localized("Complete your first club reading.", "Conclua sua primeira leitura do clube.")
+        case "library_books_2": localized("Keep 2 distinct editions in your library.", "Mantenha 2 edições distintas na biblioteca.")
+        case "library_books_5": localized("Keep 5 distinct editions in your library.", "Mantenha 5 edições distintas na biblioteca.")
+        case "library_books_10": localized("Keep 10 distinct editions in your library.", "Mantenha 10 edições distintas na biblioteca.")
+        case "library_books_15": localized("Keep 15 distinct editions in your library.", "Mantenha 15 edições distintas na biblioteca.")
+        case "library_books_25": localized("Keep 25 distinct editions in your library.", "Mantenha 25 edições distintas na biblioteca.")
+        case "library_books_50": localized("Keep 50 distinct editions in your library.", "Mantenha 50 edições distintas na biblioteca.")
+        case "library_books_100": localized("Keep 100 distinct editions in your library.", "Mantenha 100 edições distintas na biblioteca.")
+        case "library_books_150": localized("Keep 150 distinct editions in your library.", "Mantenha 150 edições distintas na biblioteca.")
+        case "library_books_200": localized("Keep 200 distinct editions in your library.", "Mantenha 200 edições distintas na biblioteca.")
+        case "library_books_250": localized("Keep 250 distinct editions in your library.", "Mantenha 250 edições distintas na biblioteca.")
+        case "library_books_500": localized("Keep 500 distinct editions in your library.", "Mantenha 500 edições distintas na biblioteca.")
+        case "library_books_1000": localized("Keep 1,000 distinct editions in your library.", "Mantenha 1.000 edições distintas na biblioteca.")
+        case "reading_books_2": localized("Complete 2 eligible personal readings.", "Conclua 2 leituras pessoais elegíveis.")
+        case "reading_books_5": localized("Complete 5 eligible personal readings.", "Conclua 5 leituras pessoais elegíveis.")
+        case "reading_books_10": localized("Complete 10 eligible personal readings.", "Conclua 10 leituras pessoais elegíveis.")
+        case "reading_books_15": localized("Complete 15 eligible personal readings.", "Conclua 15 leituras pessoais elegíveis.")
+        case "reading_books_25": localized("Complete 25 eligible personal readings.", "Conclua 25 leituras pessoais elegíveis.")
+        case "reading_books_50": localized("Complete 50 eligible personal readings.", "Conclua 50 leituras pessoais elegíveis.")
+        case "reading_books_100": localized("Complete 100 eligible personal readings.", "Conclua 100 leituras pessoais elegíveis.")
+        case "reading_books_150": localized("Complete 150 eligible personal readings.", "Conclua 150 leituras pessoais elegíveis.")
+        case "reading_books_200": localized("Complete 200 eligible personal readings.", "Conclua 200 leituras pessoais elegíveis.")
+        case "reading_books_250": localized("Complete 250 eligible personal readings.", "Conclua 250 leituras pessoais elegíveis.")
+        case "reading_books_500": localized("Complete 500 eligible personal readings.", "Conclua 500 leituras pessoais elegíveis.")
+        case "reading_books_1000": localized("Complete 1,000 eligible personal readings.", "Conclua 1.000 leituras pessoais elegíveis.")
+        case "duration_under_1_day": localized("A completed reading lasted under 1 elapsed day.", "Uma leitura concluída durou menos de 1 dia corrido.")
+        case "duration_under_2_days": localized("A completed reading lasted 1–under 2 elapsed days.", "Uma leitura concluída durou de 1 a menos de 2 dias corridos.")
+        case "duration_under_7_days": localized("A completed reading lasted 2–under 7 elapsed days.", "Uma leitura concluída durou de 2 a menos de 7 dias corridos.")
+        case "duration_under_30_days": localized("A completed reading lasted 7–under 30 elapsed days.", "Uma leitura concluída durou de 7 a menos de 30 dias corridos.")
+        case "duration_over_100_through_200_days": localized("A completed reading lasted over 100 through 200 elapsed days.", "Uma leitura concluída durou mais de 100 até 200 dias corridos.")
+        case "duration_over_200_through_365_days": localized("A completed reading lasted over 200 through 365 elapsed days.", "Uma leitura concluída durou mais de 200 até 365 dias corridos.")
+        case "duration_over_365_days": localized("A completed reading lasted over 365 elapsed days.", "Uma leitura concluída durou mais de 365 dias corridos.")
+        default: fallback
+        }
+    }
+
+    func badgeCriterion(id: String, threshold: Int?) -> String? {
+        switch id {
+        case "duration_under_1_day": localized("Criterion: <1 elapsed day.", "Critério: <1 dia corrido.")
+        case "duration_under_2_days": localized("Criterion: 1–<2 elapsed days.", "Critério: 1–<2 dias corridos.")
+        case "duration_under_7_days": localized("Criterion: 2–<7 elapsed days.", "Critério: 2–<7 dias corridos.")
+        case "duration_under_30_days": localized("Criterion: 7–<30 elapsed days.", "Critério: 7–<30 dias corridos.")
+        case "duration_over_100_through_200_days": localized("Criterion: >100–≤200 elapsed days.", "Critério: >100–≤200 dias corridos.")
+        case "duration_over_200_through_365_days": localized("Criterion: >200–≤365 elapsed days.", "Critério: >200–≤365 dias corridos.")
+        case "duration_over_365_days": localized("Criterion: >365 elapsed days.", "Critério: >365 dias corridos.")
+        case _ where BadgeAssetCatalog.ids.contains(id) && threshold != nil:
+            localized("Criterion: reach \(threshold!).", "Critério: alcance \(threshold!).")
+        default: nil
+        }
+    }
+
+    func badgeState(_ state: BadgeDisplayState) -> String {
+        switch state {
+        case .earned: badgeEarned
+        case .inProgress: badgeInProgress
+        case .locked: badgeLocked
+        }
+    }
+
+    func badgeAccessibilityLabel(
+        id: String,
+        fallbackTitle: String,
+        description: String,
+        earned: Bool,
+        threshold: Int? = nil,
+        earnedAt: String?,
+        displayState: BadgeDisplayState? = nil
+    ) -> String {
+        let title = badgeTitle(id: id, fallback: fallbackTitle)
+        let state = badgeState(displayState ?? (earned ? .earned : .locked))
+        var details = [title, state, badgeDescription(id: id, fallback: description)]
+        if let criterion = badgeCriterion(id: id, threshold: threshold) {
+            details.append(criterion)
+        }
+        if let earnedAt, let date = APITimestamp.parse(earnedAt) {
+            details.append(badgeEarnedDate(date))
+        }
+        return details.joined(separator: ". ")
+    }
+
     func clubMemberCount(_ count: Int) -> String {
         if count == 1 {
             return localized("1 member", "1 integrante")

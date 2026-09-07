@@ -104,6 +104,7 @@ fun SignedInApp(
                 is AppRoute.ClubInvitations -> ClubInvitationsScreen(route.clubId, state, copy, actions)
                 is AppRoute.ClubOwnershipTransfer -> OwnershipTransferScreen(route.clubId, state, copy, actions)
                 is AppRoute.EnterClub -> EnterClubScreen(route.invitationToken, state, copy, actions)
+                is AppRoute.Badges -> BadgesScreen(state, copy, actions)
                 else -> HomeScreen(state, user, copy, actions)
             }
             if (state.product.finishCelebrationBookId != null) {

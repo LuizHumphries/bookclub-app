@@ -63,7 +63,8 @@ terminal and cards remain opaque. The approved masters in `assets/illustration/p
 emit as `PageBackdropHomeLight/Dark`, `PageBackdropClubDetailLight/Dark`,
 `PageBackdropLiteraryLight/Dark`, and `PageBackdropAchievementsLight/Dark`; an iOS-led
 implementation opts into a mode per screen and verifies real compositing before release. Home uses
-`home`, Club detail uses `clubDetail`, and Account plus Shared Reading detail use `literary`.
+`home`, Club detail uses `clubDetail`, Account plus Shared Reading detail use `literary`, and the
+pushed Badges destination uses `achievements`.
 
 Form composition uses the existing 8pt label/control and 24pt field-group tokens. Empty validation
 rows do not reserve space. Club create/settings use the same label style for image, name,
@@ -98,10 +99,14 @@ The signed-in shell has five tabs in this exact order:
 4. Search
 5. Account
 
-The future Badges destination is a shared pushed route entered from Home's achievement preview or
-Account's Badges row; it is not a sixth tab and is not implemented by this contract. Keep the
-existing Verified `BookclubStatusBadge` concept separate from the future round
-`BookclubAchievementMedallion` and its earned/in-progress/locked tile states.
+The Badges destination is a shared pushed route entered from Home's achievement preview or
+Account's Badges row; it is not a sixth tab. Keep the existing Verified `BookclubStatusBadge`
+concept separate from the round `BookclubAchievementMedallion` and its earned/in-progress/locked
+tile states. The destination is a session-owned, read-only `GET /v1/badges` projection: it keeps
+server catalogue order, localizes known IDs, preserves unknown API copy, and clears on logout.
+The compact grid uses five columns at standard width, two below 360pt, and one at accessibility
+text; the expanded card places copy before its 120pt medallion at constrained widths and runs one
+bounded vertical-axis turn unless Reduce Motion is enabled.
 
 The shell owns one shared `NavigationStack` path across the five roots. The shared pushed routes are personal book, create club,
 club detail, Shared Reading, club book vault, and club invitations. Opening a club selects the

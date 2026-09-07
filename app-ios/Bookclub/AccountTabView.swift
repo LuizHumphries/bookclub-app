@@ -13,6 +13,8 @@ struct AccountTabView: View {
     var sessionIsMemoryOnly = false
     var onSignOut: () -> Void = {}
     @Bindable var model: AccountTabViewModel
+    let badges: BadgesStore? = nil
+    let onOpenBadges: () -> Void = {}
     var legalAccess = LegalAccessConfiguration()
 
     @Environment(AppSettings.self) private var settings
@@ -37,7 +39,7 @@ struct AccountTabView: View {
                 BookclubNotice(text: errorMessage, isError: true)
             }
 
-            ProfileGroup(user: user, copy: copy, model: model)
+            ProfileGroup(user: user, copy: copy, model: model, badges: badges, onOpenBadges: onOpenBadges)
 
             SecurityGroup(
                 copy: copy,
@@ -80,6 +82,7 @@ struct AccountTabView: View {
         .sheet(isPresented: $model.isChangingPassword, onDismiss: { model.cancelPasswordChange() }) {
             ChangePasswordSheet(email: user?.email ?? "", model: model)
         }
+        .task { if let badges { await badges.loadIfNeeded() } }
     }
 }
 
@@ -205,6 +208,8 @@ private struct ProfileGroup: View {
     let user: AuthUser?
     let copy: BookclubCopy
     @Bindable var model: AccountTabViewModel
+    let badges: BadgesStore?
+    let onOpenBadges: () -> Void
 
     @Environment(AppSettings.self) private var settings
     @Environment(BookclubToastCenter.self) private var toasts
@@ -282,6 +287,22 @@ private struct ProfileGroup: View {
                     if model.isSendingVerification {
                         BookclubSettingsValue(text: copy.sendingValue)
                     }
+                }
+            }
+
+            if badges != nil {
+                BookclubRowDivider()
+
+                BookclubSettingsRow(
+                    title: copy.badgeRow,
+                    note: copy.badgeRowNote,
+                    role: .action,
+                    action: onOpenBadges
+                ) {
+                    Image(systemName: "chevron.right")
+                        .bookclubIcon(BookclubIcon.sm)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .accessibilityHidden(true)
                 }
             }
         }

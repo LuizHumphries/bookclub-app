@@ -16,6 +16,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 class ProductRepository(private val client: ApiClient) {
+    suspend fun getBadges(): BadgesResponse = client.executeDecoded(OperationId.GET_BADGES)
+
     suspend fun listUserBooks(pageLimit: Int = 10): List<UserBook> = allPages(
         operation = OperationId.LIST_USER_BOOKS,
         pageLimit = pageLimit,

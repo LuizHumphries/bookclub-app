@@ -175,6 +175,14 @@ fun AccountScreen(
                     } else null,
                 )
             }
+            BookclubDivider()
+            BookclubSettingsRow(
+                title = copy.text("badgeRow", language),
+                note = copy.text("badgeRowNote", language),
+                actionTone = true,
+                onClick = { actions.openDetail(com.bookclub.app.app.AppRoute.Badges()) },
+                showsChevron = true,
+            )
         }
 
         BookclubSettingsGroup(copy.text("accountSectionSecurity", language)) {

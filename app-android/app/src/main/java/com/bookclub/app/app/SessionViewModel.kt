@@ -17,6 +17,7 @@ import com.bookclub.app.core.push.PushDestination
 import com.bookclub.app.core.push.PushPayload
 import com.bookclub.app.core.product.ProductRepository
 import com.bookclub.app.core.product.BookNoteDeletion
+import com.bookclub.app.core.product.BadgeDefinition
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.LibraryFilter
 import com.bookclub.app.core.product.Club
@@ -116,6 +117,7 @@ internal fun BookclubUiState.selectingTab(tab: AppTab): BookclubUiState = copy(
     selectedTab = tab,
     detailRoute = null,
     detailBackStack = emptyList(),
+    product = product.copy(badges = product.badges.copy(selectedId = null)),
 )
 
 class SessionViewModel(
@@ -140,8 +142,10 @@ class SessionViewModel(
     private var pendingInvitationToken: String? = null
     private var queuedInvitationToken: String? = null
     private var productLoadJob: Job? = null
+    private var badgesLoadJob: Job? = null
     private var productHasLoaded = false
     private var productLoadGeneration = 0L
+    private var badgesLoadGeneration = 0L
     private var sessionGeneration = 0L
     private val clubRemovalGenerations = mutableMapOf<String, Long>()
     private val clubLoadGenerations = mutableMapOf<String, Long>()
@@ -236,6 +240,13 @@ class SessionViewModel(
                 selectedTab = selectedTab,
                 detailRoute = route,
                 detailBackStack = history,
+                product = current.product.copy(
+                    badges = current.product.badges.copy(
+                        selectedId = (route as? AppRoute.Badges)?.let { badgesRoute ->
+                            badgesRoute.selectedId.takeIf { badgesRoute.expanded }
+                        },
+                    )
+                ),
             )
         }
         when (route) {
@@ -250,6 +261,7 @@ class SessionViewModel(
                 loadSharedClubBook(route.clubId, route.clubBookId)
             }
             is AppRoute.ClubInvitations -> loadInvitations(route.clubId)
+            is AppRoute.Badges -> loadBadges()
             else -> Unit
         }
     }
@@ -297,7 +309,65 @@ class SessionViewModel(
         if (mutableState.value.detailRoute == AppRoute.CreateClub) {
             mutationIntents.abandon(clubCreateIntent())
         }
-        mutableState.update(::popDetail)
+        mutableState.update { popDetail(it).copy(product = it.product.copy(badges = it.product.badges.copy(selectedId = null))) }
+    }
+
+    fun loadBadges(force: Boolean = false) {
+        if (mutableState.value.session !is SessionState.Authenticated) return
+        if (!force && mutableState.value.product.badges.state == BadgesLoadState.Loaded) return
+        if (badgesLoadJob?.isActive == true) {
+            if (!force) return
+            badgesLoadJob?.cancel()
+        }
+        val generation = ++badgesLoadGeneration
+        val capturedSessionGeneration = sessionGeneration
+        badgesLoadJob = viewModelScope.launch {
+            mutableState.update { current ->
+                val badges = current.product.badges
+                current.copy(product = current.product.copy(badges = badges.copy(
+                    state = if (badges.items.isEmpty()) BadgesLoadState.Loading else BadgesLoadState.Refreshing,
+                    errorMessage = null,
+                )))
+            }
+            try {
+                val response = productRepository.getBadges()
+                if (generation != badgesLoadGeneration || capturedSessionGeneration != sessionGeneration) return@launch
+                mutableState.update { current ->
+                    current.copy(product = current.product.copy(badges = current.product.badges.copy(
+                        items = response.items.distinctBy { it.id },
+                        families = response.families,
+                        state = BadgesLoadState.Loaded,
+                        errorMessage = null,
+                        selectedId = current.product.badges.selectedId
+                            ?.takeIf { id -> response.items.any { it.id == id } },
+                    )))
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                if (generation != badgesLoadGeneration || capturedSessionGeneration != sessionGeneration) return@launch
+                mutableState.update { current ->
+                    current.copy(product = current.product.copy(badges = current.product.badges.copy(
+                        state = BadgesLoadState.Failed,
+                        errorMessage = copy.text("badgesFailedBody", current.language),
+                    )))
+                }
+            }
+        }
+    }
+
+    fun selectBadge(id: String) {
+        mutableState.update { current ->
+            val badges = current.product.badges
+            if (badges.items.none { it.id == id }) current
+            else current.copy(product = current.product.copy(badges = badges.copy(
+                selectedId = if (badges.selectedId == id) null else id,
+            )))
+        }
+    }
+
+    fun closeBadgesDetail() {
+        mutableState.update { current -> current.copy(product = current.product.copy(badges = current.product.badges.copy(selectedId = null))) }
     }
 
     fun showSheet(sheet: ProductSheet) {
@@ -2822,7 +2892,9 @@ class SessionViewModel(
                     selectedTab = AppTab.Home,
                     detailRoute = null,
                     detailBackStack = emptyList(),
-                    product = ProductUiState(),
+                    product = ProductUiState(
+                        badges = BadgesUiState(state = BadgesLoadState.SessionLost),
+                    ),
                 )
                 is AuthResult.Failure -> current.copy(
                     session = SessionState.SignedOut,
@@ -2837,6 +2909,7 @@ class SessionViewModel(
         }
         if (result is AuthResult.Authenticated) {
             loadProduct()
+            loadBadges()
             pendingInvitationToken?.let(::openInvitation)
             pendingInvitationToken = null
             pendingPush?.let(::openPush)
@@ -2844,6 +2917,7 @@ class SessionViewModel(
         } else if (result is AuthResult.SignedOut) {
             productHasLoaded = false
             productLoadGeneration += 1L
+            badgesLoadGeneration += 1L
             clubRemovalGenerations.clear()
             clubLoadGenerations.clear()
             invitationLoadGenerations.clear()
@@ -2851,6 +2925,7 @@ class SessionViewModel(
             invitationAuthenticationHandoffs.clear()
             mutationIntents.clear()
             productLoadJob?.cancel()
+            badgesLoadJob?.cancel()
             searchJob?.cancel()
             clubBookSearchJob?.cancel()
         }
