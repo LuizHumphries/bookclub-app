@@ -96,8 +96,31 @@ final class AccountViewModel {
             return false
         }
 
-        infoMessage = copy.resetRequested
         return true
+    }
+
+    func requestPasswordReset(language: AppLanguage = .englishUS) async -> Bool {
+        guard !isSubmitting else { return false }
+        guard validatePasswordReset(language: language) else { return false }
+
+        let copy = BookclubCopy(language: language)
+        guard let authService else {
+            validationMessage = copy.authRequestFailed
+            return false
+        }
+
+        isSubmitting = true
+        defer { isSubmitting = false }
+
+        do {
+            try await authService.requestPasswordReset(email: normalizedEmail)
+            infoMessage = copy.resetRequested
+            return true
+        } catch {
+            validationMessage = message(for: error, fallback: copy)
+            invalidField = nil
+            return false
+        }
     }
 
     /// Starts a new reset-screen lifetime. Any request started for a previous token

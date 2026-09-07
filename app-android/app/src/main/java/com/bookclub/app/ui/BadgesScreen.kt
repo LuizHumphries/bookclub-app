@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,7 +34,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -413,12 +413,12 @@ private fun BadgeTile(
                 imageVector = displayState.icon,
                 contentDescription = null,
                 modifier = Modifier.size(BookclubIconSize.extraSmall),
-                tint = displayState.color,
+                tint = displayState.color(),
             )
             Text(
                 displayState.label(copy, language),
                 style = BookclubThemeValues.type.labelSmall,
-                color = displayState.color,
+                color = displayState.color(),
             )
         }
     }
@@ -455,7 +455,7 @@ private fun BadgeDetail(
             Text(
                 displayState.label(copy, language),
                 style = BookclubThemeValues.type.labelBold,
-                color = displayState.color,
+                color = displayState.color(),
             )
             Text(
                 badgeDescription(copy, language, item),
@@ -666,8 +666,9 @@ private val BadgeDisplayState.labelKey
 private fun BadgeDisplayState.label(copy: ProductCopy, language: ProductLanguage): String =
     copy.text(labelKey, language)
 
-private val BadgeDisplayState.color
-    get() = when (this) {
+@Composable
+private fun BadgeDisplayState.color() =
+    when (this) {
         BadgeDisplayState.Earned -> BookclubThemeValues.colors.tertiary
         BadgeDisplayState.InProgress -> BookclubThemeValues.colors.primary
         BadgeDisplayState.Locked -> BookclubThemeValues.colors.onSurfaceVariant
@@ -691,7 +692,7 @@ private fun badgeAccessibilityLabel(
     return details.joinToString(". ")
 }
 
-private fun badgeEarnedSummary(copy: ProductCopy, language: ProductLanguage, earned: Int, total: Int): String =
+private fun badgeEarnedSummary(copy: ProductCopy, language: ProductLanguage, earned: Number, total: Number): String =
     copy.text("badgeEarnedSummary", language, parameters = mapOf("earned" to earned.toString(), "total" to total.toString()))
 
 private fun badgeFamilyTitle(copy: ProductCopy, language: ProductLanguage, family: BadgeFamily): String =

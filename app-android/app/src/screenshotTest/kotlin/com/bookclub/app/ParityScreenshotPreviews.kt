@@ -88,6 +88,8 @@ import com.bookclub.app.ui.SharedReadingWaitingCard
 import com.bookclub.app.ui.components.BookclubSearchLoadingRows
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubAppIconPicker
+import java.time.LocalDate
+import java.time.ZoneId
 import com.bookclub.app.ui.components.BookclubAppIconPickerItem
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
@@ -1193,7 +1195,11 @@ private fun homeClubProduct(closed: Boolean): ProductUiState {
 private fun restrictedClubProduct(): ProductUiState {
     val product = parityProduct()
     val snapshot = product.clubs.snapshots.getValue(AFTER_HOURS_ID)
-    val restrictedClub = snapshot.club.copy(isRestricted = true)
+    val restrictedClub = snapshot.club.copy(
+        isRestricted = true,
+        // Keep the rendered day count fixed while still exercising the creation-date path.
+        createdAt = stableScreenshotClubCreatedAt(),
+    )
     val restrictedMemberships = snapshot.memberships.map { membership ->
         membership.copy(user = membership.user?.copy(isRestricted = true))
     }
@@ -1211,6 +1217,16 @@ private fun restrictedClubProduct(): ProductUiState {
             snapshots = product.clubs.snapshots + (AFTER_HOURS_ID to restrictedSnapshot),
         ),
     )
+}
+
+private fun stableScreenshotClubCreatedAt(): String {
+    val zone = ZoneId.systemDefault()
+    return LocalDate.now(zone)
+        .minusDays(67)
+        .atTime(12, 0)
+        .atZone(zone)
+        .toInstant()
+        .toString()
 }
 
 private fun parityProduct(): ProductUiState {

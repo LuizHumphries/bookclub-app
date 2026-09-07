@@ -13,9 +13,27 @@ struct AccountTabView: View {
     var sessionIsMemoryOnly = false
     var onSignOut: () -> Void = {}
     @Bindable var model: AccountTabViewModel
-    let badges: BadgesStore? = nil
-    let onOpenBadges: () -> Void = {}
+    let badges: BadgesStore?
+    let onOpenBadges: () -> Void
     var legalAccess = LegalAccessConfiguration()
+
+    init(
+        user: AuthUser?,
+        sessionIsMemoryOnly: Bool = false,
+        onSignOut: @escaping () -> Void = {},
+        model: AccountTabViewModel,
+        badges: BadgesStore? = nil,
+        onOpenBadges: @escaping () -> Void = {},
+        legalAccess: LegalAccessConfiguration = LegalAccessConfiguration()
+    ) {
+        self.user = user
+        self.sessionIsMemoryOnly = sessionIsMemoryOnly
+        self.onSignOut = onSignOut
+        _model = Bindable(wrappedValue: model)
+        self.badges = badges
+        self.onOpenBadges = onOpenBadges
+        self.legalAccess = legalAccess
+    }
 
     @Environment(AppSettings.self) private var settings
 
