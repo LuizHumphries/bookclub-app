@@ -156,6 +156,7 @@ class SessionViewModel(
     private var authorSearchGeneration = 0L
     private var clubBookSearchJob: Job? = null
     private var clubBookSearchGeneration = 0L
+    private val clubBookSearchGate = ClubBookSearchRequestGate()
     private val mutationIntents = MutationIntentStore()
     private val invitationAuthenticationHandoffs = mutableSetOf<String>()
 
@@ -422,6 +423,7 @@ class SessionViewModel(
     fun dismissSheet() {
         clubBookSearchGeneration += 1L
         clubBookSearchJob?.cancel()
+        clubBookSearchGate.cancel()
         authorSearchGeneration += 1L
         authorSearchJob?.cancel()
         val beforeDismissal = mutableState.value
@@ -583,6 +585,7 @@ class SessionViewModel(
     private fun closeAllSheets() {
         clubBookSearchGeneration += 1L
         clubBookSearchJob?.cancel()
+        clubBookSearchGate.cancel()
         authorSearchGeneration += 1L
         authorSearchJob?.cancel()
         mutableState.update { current ->
@@ -2398,7 +2401,9 @@ class SessionViewModel(
     }
 
     fun addClubBook(clubId: String, searchBookId: String) {
-        if (mutableState.value.product.clubs.snapshots[clubId]?.bookPolicy?.isAtCapacity == true) {
+        val clubs = mutableState.value.product.clubs
+        if (clubs.bookPickerAddingId != null) return
+        if (clubs.snapshots[clubId]?.bookPolicy?.isAtCapacity == true) {
             updateClubsState {
                 it.copy(
                     bookPickerAddingId = null,
@@ -2421,10 +2426,13 @@ class SessionViewModel(
         viewModelScope.launch {
             runCatching { productRepository.createClubBook(clubId, externalId) }
                 .onSuccess { clubBook ->
-                    replaceClubBook(clubId, clubBook)
+                    replaceClubBook(
+                        clubId,
+                        clubBook,
+                        availableBookDelta = if (clubBook.state == "available") 1 else 0,
+                    )
                     closeAllSheets()
                     showToast("clubBookAddedToast")
-                    loadClub(clubId, force = true)
                 }
                 .onFailure { error ->
                     val errorKey = clubBookAddErrorKey(error)
@@ -2446,9 +2454,29 @@ class SessionViewModel(
     fun submitClubBookSearch() {
         val query = mutableState.value.product.clubs.bookPickerTerm.trim()
         if (query.length < 2) return
+
+        when (val decision = clubBookSearchGate.begin(query)) {
+            ClubBookSearchRequestDecision.InFlight -> return
+            is ClubBookSearchRequestDecision.Cached -> {
+                clubBookSearchJob?.cancel()
+                clubBookSearchJob = null
+                clubBookSearchGeneration += 1L
+                updateClubsState {
+                    it.copy(
+                        bookPickerResults = decision.items,
+                        bookPickerIsSearching = false,
+                        bookPickerHasSearched = true,
+                        bookPickerError = null,
+                    )
+                }
+                return
+            }
+            ClubBookSearchRequestDecision.Start -> Unit
+        }
+
+        clubBookSearchJob?.cancel()
         clubBookSearchGeneration += 1L
         val generation = clubBookSearchGeneration
-        clubBookSearchJob?.cancel()
         updateClubsState {
             it.copy(
                 bookPickerIsSearching = true,
@@ -2459,7 +2487,9 @@ class SessionViewModel(
         clubBookSearchJob = viewModelScope.launch {
             runCatching { productRepository.searchBooks(query, 1) }
                 .onSuccess { page ->
-                    if (generation != clubBookSearchGeneration) return@onSuccess
+                    if (generation != clubBookSearchGeneration ||
+                        !clubBookSearchGate.complete(query, page.items)
+                    ) return@onSuccess
                     updateClubsState {
                         it.copy(
                             bookPickerResults = page.items,
@@ -2469,7 +2499,9 @@ class SessionViewModel(
                     }
                 }
                 .onFailure {
-                    if (generation != clubBookSearchGeneration) return@onFailure
+                    if (generation != clubBookSearchGeneration ||
+                        !clubBookSearchGate.fail(query)
+                    ) return@onFailure
                     updateClubsState { clubs ->
                         clubs.copy(
                             bookPickerResults = emptyList(),
@@ -3441,17 +3473,35 @@ class SessionViewModel(
         }
     }
 
-    private fun replaceClubBook(clubId: String, clubBook: ClubBook) {
+    private fun replaceClubBook(
+        clubId: String,
+        clubBook: ClubBook,
+        availableBookDelta: Int = 0,
+    ) {
         mutableState.update { current ->
             val snapshot = current.product.clubs.snapshots[clubId] ?: return@update current
+            val wasAlreadyPresent = snapshot.books.any { it.id == clubBook.id }
             val books = snapshot.books.map {
                 if (it.id == clubBook.id) clubBook else it
             }.let { rows -> if (rows.none { it.id == clubBook.id }) rows + clubBook else rows }
+            val bookPolicy = snapshot.bookPolicy?.let { policy ->
+                val available = policy.availableClubBooks
+                if (available == null || availableBookDelta == 0 || wasAlreadyPresent) {
+                    policy
+                } else {
+                    val nextAvailable = (available + availableBookDelta).coerceAtLeast(0)
+                    policy.copy(
+                        availableClubBooks = policy.maxAvailableClubBooks
+                            ?.let(nextAvailable::coerceAtMost)
+                            ?: nextAvailable
+                    )
+                }
+            }
             current.copy(
                 product = current.product.copy(
                     clubs = current.product.clubs.copy(
                         snapshots = current.product.clubs.snapshots +
-                            (clubId to snapshot.copy(books = books))
+                            (clubId to snapshot.copy(books = books, bookPolicy = bookPolicy))
                     )
                 )
             )
@@ -3564,6 +3614,47 @@ private fun AppRoute.clubIdOrNull(): String? = when (this) {
     is AppRoute.ClubInvitations -> clubId
     is AppRoute.ClubOwnershipTransfer -> clubId
     else -> null
+}
+
+internal sealed interface ClubBookSearchRequestDecision {
+    data object Start : ClubBookSearchRequestDecision
+    data object InFlight : ClubBookSearchRequestDecision
+    data class Cached(val items: List<SearchBook>) : ClubBookSearchRequestDecision
+}
+
+internal class ClubBookSearchRequestGate {
+    private val cache = mutableMapOf<String, List<SearchBook>>()
+    private var inFlightQuery: String? = null
+
+    fun begin(query: String): ClubBookSearchRequestDecision {
+        if (inFlightQuery == query) return ClubBookSearchRequestDecision.InFlight
+
+        val cached = cache[query]
+        if (cached != null) {
+            inFlightQuery = null
+            return ClubBookSearchRequestDecision.Cached(cached)
+        }
+
+        inFlightQuery = query
+        return ClubBookSearchRequestDecision.Start
+    }
+
+    fun complete(query: String, items: List<SearchBook>): Boolean {
+        if (inFlightQuery != query) return false
+        cache[query] = items
+        inFlightQuery = null
+        return true
+    }
+
+    fun fail(query: String): Boolean {
+        if (inFlightQuery != query) return false
+        inFlightQuery = null
+        return true
+    }
+
+    fun cancel() {
+        inFlightQuery = null
+    }
 }
 
 private fun ClubsUiState.resetBookPicker(): ClubsUiState = copy(
