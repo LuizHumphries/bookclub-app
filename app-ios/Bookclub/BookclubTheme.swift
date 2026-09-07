@@ -1644,46 +1644,97 @@ struct BookclubCachedRemoteImage<Content: View, Placeholder: View, Failure: View
     @ViewBuilder let failure: () -> Failure
 
     @State private var image: UIImage?
+    @State private var loadedURL: URL?
     @State private var hasFailed = false
+    @State private var activeRequestID: UUID?
+
+    init(
+        url: URL,
+        @ViewBuilder content: @escaping (UIImage) -> Content,
+        @ViewBuilder placeholder: @escaping () -> Placeholder,
+        @ViewBuilder failure: @escaping () -> Failure
+    ) {
+        self.url = url
+        self.content = content
+        self.placeholder = placeholder
+        self.failure = failure
+
+        let cachedImage = BookclubImageCache.shared.image(for: url)
+        _image = State(initialValue: cachedImage)
+        _loadedURL = State(initialValue: cachedImage == nil ? nil : url)
+        _activeRequestID = State(initialValue: nil)
+    }
 
     var body: some View {
         Group {
-            if let image {
+            // `@State` survives a view's URL change. Only use that state for the
+            // URL that produced it; a cached replacement can still render in the
+            // first body pass before the new task starts.
+            if let image = displayedImage {
                 content(image)
-            } else if hasFailed {
+            } else if hasFailed && loadedURL == url {
                 failure()
             } else {
                 placeholder()
             }
         }
         .task(id: url) {
-            await load()
+            let requestID = UUID()
+            activeRequestID = requestID
+            await load(for: url, requestID: requestID)
         }
     }
 
-    private func load() async {
-        if let cached = BookclubImageCache.shared.image(for: url) {
+    private var displayedImage: UIImage? {
+        if loadedURL == url {
+            return image
+        }
+        return BookclubImageCache.shared.image(for: url)
+    }
+
+    private func load(for requestedURL: URL, requestID: UUID) async {
+        if let cached = BookclubImageCache.shared.image(for: requestedURL) {
+            guard isCurrent(requestID) else { return }
             image = cached
+            loadedURL = requestedURL
+            hasFailed = false
             return
         }
 
+        // Clear the previous URL before awaiting. `loadedURL` also fences any
+        // completion from an obsolete task from becoming the current failure or
+        // image if SwiftUI has already started a replacement task.
+        image = nil
+        loadedURL = nil
+        hasFailed = false
+
         do {
-            let (data, response) = try await URLSession.shared.data(from: url)
-            guard !Task.isCancelled,
+            let (data, response) = try await URLSession.shared.data(from: requestedURL)
+            guard isCurrent(requestID),
                   let http = response as? HTTPURLResponse,
                   200..<300 ~= http.statusCode,
                   let decoded = UIImage(data: data) else {
+                guard isCurrent(requestID) else { return }
+                loadedURL = requestedURL
                 hasFailed = true
                 return
             }
 
-            BookclubImageCache.shared.insert(decoded, for: url)
+            guard isCurrent(requestID) else { return }
+            BookclubImageCache.shared.insert(decoded, for: requestedURL)
             image = decoded
+            loadedURL = requestedURL
         } catch is CancellationError {
             return
         } catch {
+            guard isCurrent(requestID) else { return }
+            loadedURL = requestedURL
             hasFailed = true
         }
+    }
+
+    private func isCurrent(_ requestID: UUID) -> Bool {
+        !Task.isCancelled && activeRequestID == requestID
     }
 }
 
