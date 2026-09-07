@@ -1,0 +1,45 @@
+package com.bookclub.app.app
+
+import com.bookclub.app.core.product.SearchBook
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ClubBookSearchRequestGateTest {
+    private val result = SearchBook(
+        bookId = "book-1",
+        source = "google_books",
+        externalId = "external-1",
+        title = "A book",
+    )
+
+    @Test
+    fun repeatedQueryIsIgnoredInFlightAndServedFromCacheAfterSuccess() {
+        val gate = ClubBookSearchRequestGate()
+
+        assertEquals(ClubBookSearchRequestDecision.Start, gate.begin("a book"))
+        assertEquals(ClubBookSearchRequestDecision.InFlight, gate.begin("a book"))
+        assertTrue(gate.complete("a book", listOf(result)))
+
+        assertEquals(
+            ClubBookSearchRequestDecision.Cached(listOf(result)),
+            gate.begin("a book"),
+        )
+    }
+
+    @Test
+    fun staleCompletionCannotPopulateCacheAfterAReplacementQuery() {
+        val gate = ClubBookSearchRequestGate()
+
+        assertEquals(ClubBookSearchRequestDecision.Start, gate.begin("old query"))
+        assertEquals(ClubBookSearchRequestDecision.Start, gate.begin("new query"))
+        assertFalse(gate.complete("old query", listOf(result)))
+        assertTrue(gate.complete("new query", listOf(result)))
+
+        assertEquals(
+            ClubBookSearchRequestDecision.Cached(listOf(result)),
+            gate.begin("new query"),
+        )
+    }
+}

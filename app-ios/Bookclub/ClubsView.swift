@@ -700,6 +700,42 @@ struct ClubSnapshot: Sendable {
         )
     }
 
+    /// Installs a newly created ClubBook in the cached snapshot immediately. The POST
+    /// response is authoritative for the new row, while the capacity projection stays
+    /// locally coherent until the next collection response arrives.
+    func insertingClubBook(_ returned: APIClubBook) -> ClubSnapshot? {
+        guard returned.clubId == club.id,
+              !books.contains(where: { $0.id == returned.id }) else {
+            return nil
+        }
+
+        let updatedPolicy = clubBookPolicy.map { policy in
+            guard returned.state == "available",
+                  let available = policy.availableClubBooks else {
+                return policy
+            }
+
+            let nextAvailable = available + 1
+            return ClubBookPolicy(
+                maxAvailableClubBooks: policy.maxAvailableClubBooks,
+                availableClubBooks: policy.maxAvailableClubBooks
+                    .map { min(nextAvailable, $0) }
+                    ?? nextAvailable
+            )
+        }
+
+        return ClubSnapshot(
+            club: club,
+            memberships: memberships,
+            membershipPolicy: membershipPolicy,
+            clubBookPolicy: updatedPolicy,
+            clubBookLoadEpoch: clubBookLoadEpoch,
+            clubBookLoadGeneration: clubBookLoadGeneration,
+            books: [returned] + books,
+            readings: readings
+        )
+    }
+
     /// Removes only the ClubBook row after a confirmed 204. Personal library data
     /// is intentionally outside this snapshot and is therefore untouched.
     func removingClubBook(id: String) -> ClubSnapshot {
@@ -1307,6 +1343,26 @@ final class ClubService {
         clubBookOverlayEpochs[key] = advanceClubBookMutationEpoch(for: clubID)
         snapshots[clubID] = replaced
         return replaced
+    }
+
+    /// Installs the exact response from a successful create command and fences older
+    /// collection responses with the same overlay mechanism as archive/unarchive.
+    @discardableResult
+    func adoptCreatedClubBook(_ returned: APIClubBook, clubID: String) -> ClubSnapshot? {
+        guard returned.clubId == clubID,
+              let current = snapshots[clubID],
+              let inserted = current.insertingClubBook(returned) else {
+            return nil
+        }
+
+        let key = bookKey(clubID, returned.id)
+        let mutationEpoch = advanceClubBookMutationEpoch(for: clubID)
+        clubBookTombstones.remove(key)
+        clubBookTombstoneEpochs.removeValue(forKey: key)
+        clubBookOverlays[key] = returned
+        clubBookOverlayEpochs[key] = mutationEpoch
+        snapshots[clubID] = inserted
+        return inserted
     }
 
     /// Marks a ClubBook deleted only after the transport has accepted its 204.
@@ -3662,7 +3718,12 @@ struct ClubDetailView: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { clubToolbar }
-        .task(id: clubID) { await lifecycle.refresh() }
+        // The Clubs list has already paid for this complete snapshot. A direct deep link
+        // has no cache, so it still performs the authoritative detail refresh.
+        .task(id: clubID) {
+            guard service.snapshot(for: clubID) == nil else { return }
+            await lifecycle.refresh()
+        }
         .task(id: sharedReadingTaskID) {
             if isSharedReadingMode {
                 await loadSharedReadingOverview()
@@ -4200,7 +4261,11 @@ struct ClubDetailView: View {
                     await lifecycle.refresh()
                 }
             ) { book in
-                projection.books.insert(book, at: 0)
+                if let snapshot = service.adoptCreatedClubBook(book, clubID: clubID) {
+                    projection.apply(snapshot)
+                } else if !projection.books.contains(where: { $0.id == book.id }) {
+                    projection.books.insert(book, at: 0)
+                }
                 toasts.show(copy.clubBookAddedToast)
             }
         }
@@ -7121,6 +7186,8 @@ private struct ClubBookPickerView: View {
     @State private var hasSearched = false
     @State private var addingID: String?
     @State private var errorMessage: String?
+    @State private var searchTask: Task<Void, Never>?
+    @State private var searchGate = ClubBookSearchRequestGate()
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
@@ -7146,7 +7213,7 @@ private struct ClubBookPickerView: View {
                         placeholder: copy.clubBookSearchPlaceholder,
                         text: $term,
                         clearLabel: copy.searchClear,
-                        onSubmit: { Task { await search() } }
+                        onSubmit: search
                     )
 
                     if isSearching && results.isEmpty {
@@ -7158,7 +7225,8 @@ private struct ClubBookPickerView: View {
                                     item: item,
                                     copy: copy,
                                     isAlreadyAdded: existingBookIDs.contains(item.bookID ?? ""),
-                                    isAdding: addingID == item.id
+                                    isAdding: addingID == item.id,
+                                    isAddInFlight: addingID != nil
                                 ) {
                                     Task { await add(item) }
                                 }
@@ -7191,29 +7259,66 @@ private struct ClubBookPickerView: View {
             }
         }
         .bookclubSheet([.medium, .large])
+        .onDisappear { cancelSearch() }
     }
 
-    private func search() async {
+    private func search() {
         let query = term.trimmingCharacters(in: .whitespacesAndNewlines)
         guard query.count >= 2 else { return }
 
-        isSearching = true
-        hasSearched = true
-        errorMessage = nil
-
-        do {
-            results = try await searchService.search(query: query, page: 1).items
-        } catch is CancellationError {
+        switch searchGate.begin(query: query) {
+        case .inFlight:
             return
-        } catch {
-            results = []
-            errorMessage = copy.clubBookSearchFailed
-        }
+        case .cached(let cachedResults):
+            searchTask?.cancel()
+            searchTask = nil
+            results = cachedResults
+            isSearching = false
+            hasSearched = true
+            errorMessage = nil
+            return
+        case .start(let generation):
+            searchTask?.cancel()
+            isSearching = true
+            hasSearched = true
+            errorMessage = nil
 
+            let searchService = searchService
+            searchTask = Task {
+                do {
+                    let items = try await searchService.search(query: query, page: 1).items
+                    guard !Task.isCancelled,
+                          searchGate.complete(
+                              query: query,
+                              generation: generation,
+                              results: items
+                          ) else { return }
+                    results = items
+                    isSearching = false
+                    errorMessage = nil
+                    searchTask = nil
+                } catch is CancellationError {
+                    return
+                } catch {
+                    guard searchGate.fail(query: query, generation: generation) else { return }
+                    results = []
+                    isSearching = false
+                    errorMessage = copy.clubBookSearchFailed
+                    searchTask = nil
+                }
+            }
+        }
+    }
+
+    private func cancelSearch() {
+        searchGate.cancel()
+        searchTask?.cancel()
+        searchTask = nil
         isSearching = false
     }
 
     private func add(_ item: BookSearchItem) async {
+        guard addingID == nil else { return }
         guard canAddClubBook, let externalId = item.externalId, item.isAddable else {
             errorMessage = copy.clubBookNotAddable
             return
@@ -7239,6 +7344,53 @@ private struct ClubBookPickerView: View {
     }
 }
 
+struct ClubBookSearchRequestGate {
+    enum Decision {
+        case start(generation: UInt64)
+        case cached([BookSearchItem])
+        case inFlight
+    }
+
+    private var generation: UInt64 = 0
+    private var inFlightQuery: String?
+    private var cache: [String: [BookSearchItem]] = [:]
+
+    mutating func begin(query: String) -> Decision {
+        if inFlightQuery == query { return .inFlight }
+
+        generation &+= 1
+        if let cached = cache[query] {
+            inFlightQuery = nil
+            return .cached(cached)
+        }
+
+        inFlightQuery = query
+        return .start(generation: generation)
+    }
+
+    mutating func complete(
+        query: String,
+        generation: UInt64,
+        results: [BookSearchItem]
+    ) -> Bool {
+        guard self.generation == generation, inFlightQuery == query else { return false }
+        cache[query] = results
+        inFlightQuery = nil
+        return true
+    }
+
+    mutating func fail(query: String, generation: UInt64) -> Bool {
+        guard self.generation == generation, inFlightQuery == query else { return false }
+        inFlightQuery = nil
+        return true
+    }
+
+    mutating func cancel() {
+        generation &+= 1
+        inFlightQuery = nil
+    }
+}
+
 /// The stable server code is the behavior input. Status alone is deliberately
 /// insufficient because other add-book conflicts should retain the generic retry
 /// message until the product defines a recovery for them.
@@ -7256,6 +7408,7 @@ private struct ClubBookSearchRow: View {
     let copy: BookclubCopy
     let isAlreadyAdded: Bool
     let isAdding: Bool
+    let isAddInFlight: Bool
     let onAdd: () -> Void
 
     var body: some View {
@@ -7291,6 +7444,7 @@ private struct ClubBookSearchRow: View {
                         Button(copy.clubAddBookAction, action: onAdd)
                             .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .sm, fullWidth: false))
                             .padding(.top, BookclubSpace.s1)
+                            .disabled(isAddInFlight)
                     } else {
                         Text(copy.clubBookNotAddable)
                             .bookclubText(.labelSm)
