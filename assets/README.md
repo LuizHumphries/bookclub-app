@@ -55,6 +55,7 @@ plate. The picker previews continue to use the same square masters.
 | `illustration/page-backdrop-achievements-light.png` | concept master | Approved achievements page backdrop for light appearance; emits as `PageBackdropAchievementsLight` / `page_backdrop_achievements_light`. |
 | `illustration/page-backdrop-literary-dark.png` | concept master | Approved literary page backdrop for dark appearance; emits as `PageBackdropLiteraryDark` / `page_backdrop_literary_dark`. |
 | `illustration/page-backdrop-achievements-dark.png` | concept master | Approved achievements page backdrop for dark appearance; emits as `PageBackdropAchievementsDark` / `page_backdrop_achievements_dark`. |
+| `illustration/badges/*.png` | 36 × 1254² | Achievement medallion masters keyed by the backend badge IDs; see [`illustration/badges/README.md`](illustration/badges/README.md). |
 | `fonts/Fraunces-Variable.ttf` | — | Display and headlines. Variable: `wght` 100–900, `opsz` 9–144, `SOFT` 0–100, `WONK` 0–1. OFL, licence beside it. |
 | `fonts/PlusJakartaSans-Variable.ttf` | — | Body, labels and controls. Variable: `wght` 200–800. OFL, licence beside it. |
 
