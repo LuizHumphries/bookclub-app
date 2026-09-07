@@ -155,8 +155,8 @@ data class BookclubActions(
     val withdrawClubReading: (String, String) -> Unit = { _, _ -> },
     val changeMembership: (String, String, MembershipMutation) -> Unit = { _, _, _ -> },
     val removeMembership: (String, String) -> Unit = { _, _ -> },
-    val updateClubSettings: (String, String, String?, String?, String?, String?, String, Int, String) -> Unit =
-        { _, _, _, _, _, _, _, _, _ -> },
+    val updateClubSettings: (String, String?, String?, String?, String?, String?, String, Int, String, Boolean, Boolean, Boolean) -> Unit =
+        { _, _, _, _, _, _, _, _, _, _, _, _ -> },
     val closeOrReopenClub: (String, Boolean) -> Unit = { _, _ -> },
     val leaveClub: (String) -> Unit = {},
     val deleteClub: (String) -> Unit = {},
@@ -301,7 +301,7 @@ private fun LandingScreen(
                     variant = BookclubButtonVariant.Text,
                 )
             }
-            LegalAccessLinks(legalAccess, copy, state.language, centered = true)
+            LegalAccessLinks(legalAccess, copy, state.language, centered = true, showsSupport = true)
         }
     }
 }

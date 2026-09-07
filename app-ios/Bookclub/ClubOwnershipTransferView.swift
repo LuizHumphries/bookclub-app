@@ -917,6 +917,11 @@ struct ClubOwnershipTransferView: View {
         case status
     }
 
+    private func displayName(for candidate: OwnershipTransferCandidate) -> String {
+        guard let user = candidate.user else { return copy.clubMemberFallback }
+        return user.isRestricted ? copy.clubMemberRestrictedFallback : (user.name ?? copy.clubMemberFallback)
+    }
+
     init(
         coordinator: ClubOwnershipTransferCoordinator,
         copy: BookclubCopy
@@ -1081,7 +1086,7 @@ struct ClubOwnershipTransferView: View {
             .accessibilityFocused($focusedContent, equals: .status)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(
-                "\(copy.clubTransferEligible) \(candidate.user?.name ?? copy.clubMemberFallback)"
+                "\(copy.clubTransferEligible) \(displayName(for: candidate))"
             )
 
         case .confirming:
@@ -1209,14 +1214,20 @@ private struct OwnershipTransferCandidateRow: View {
     let select: () -> Void
 
     private var name: String {
-        candidate.user?.name ?? copy.clubMemberFallback
+        guard let user = candidate.user else { return copy.clubMemberFallback }
+        return user.isRestricted ? copy.clubMemberRestrictedFallback : (user.name ?? copy.clubMemberFallback)
+    }
+
+    private var image: String? {
+        guard let user = candidate.user, !user.isRestricted else { return nil }
+        return user.image
     }
 
     var body: some View {
         Button(action: select) {
             HStack(alignment: .center, spacing: BookclubSpace.gutter) {
                 BookclubAvatar(
-                    remoteURL: candidate.user?.image?.bookclubImageURL,
+                    remoteURL: image?.bookclubImageURL,
                     name: name,
                     size: BookclubSpace.tapTarget
                 )
@@ -1278,12 +1289,17 @@ private struct ClubOwnershipTransferConfirmationView: View {
     let confirm: () -> Void
     let cancel: () -> Void
 
+    private var candidateName: String {
+        guard let user = candidate.user else { return copy.clubMemberFallback }
+        return user.isRestricted ? copy.clubMemberRestrictedFallback : (user.name ?? copy.clubMemberFallback)
+    }
+
     var body: some View {
         BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
             Text(
                 copy.clubTransferConfirmationTitle(
                     clubName: clubName,
-                    candidateName: candidate.user?.name ?? copy.clubMemberFallback
+                    candidateName: candidateName
                 )
             )
             .bookclubText(.headlineLg)
@@ -1295,7 +1311,7 @@ private struct ClubOwnershipTransferConfirmationView: View {
                     ForEach(
                         copy.clubTransferConfirmationConsequences(
                             clubName: clubName,
-                            candidateName: candidate.user?.name ?? copy.clubMemberFallback
+                            candidateName: candidateName
                         ),
                         id: \.self
                     ) { consequence in

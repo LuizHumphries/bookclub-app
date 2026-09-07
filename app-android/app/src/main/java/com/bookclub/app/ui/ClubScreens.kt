@@ -127,6 +127,7 @@ import com.bookclub.app.core.product.ClubInvitation
 import com.bookclub.app.core.product.ClubMembership
 import com.bookclub.app.core.product.ClubReading
 import com.bookclub.app.core.product.ClubSnapshot
+import com.bookclub.app.core.product.ClubUser
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.ReadingStatus
 import com.bookclub.app.core.product.SharedClubBookEntry
@@ -185,6 +186,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+
+internal fun Club.displayName(copy: ProductCopy, language: ProductLanguage): String =
+    visibleName ?: copy.text("clubRestrictedFallback", language)
+
+internal fun ClubUser.displayName(copy: ProductCopy, language: ProductLanguage): String =
+    visibleName ?: copy.text(
+        if (isRestricted) "clubMemberRestrictedFallback" else "clubMemberFallback",
+        language,
+    )
 
 @Composable
 fun ClubsScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubActions) {
@@ -269,12 +279,13 @@ private fun ClubListRow(
     val viewerReading = latestViewerReading(snapshot)
     val book = viewerReading?.let { row -> snapshot?.books?.firstOrNull { it.id == row.clubBookId } }
     val members = snapshot?.memberships?.count { it.state == "active" } ?: 0
+    val displayName = club.displayName(copy, language)
     BookclubCard(onClick = onOpen, contentPadding = BookclubSpace.cardPadding) {
         Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter), verticalAlignment = Alignment.Top) {
             if (book == null) BookclubCoverPlaceholder(width = BookclubCoverMetric.smallWidth)
             else BookclubCover(book.book.title, book.book.normalizedCoverUrl, width = BookclubCoverMetric.smallWidth)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
-                Text(club.name, style = BookclubThemeValues.type.headlineSmall)
+                Text(displayName, style = BookclubThemeValues.type.headlineSmall)
                 Text(
                     when {
                         members > 0 && club.viewerMembership?.role == "owner" ->
@@ -962,9 +973,10 @@ private fun ClubDetailTopBar(
 private fun ClubIdentity(snapshot: ClubSnapshot, copy: ProductCopy, language: ProductLanguage) {
     val club = snapshot.club
     val memberCount = snapshot.memberships.count { it.state == "active" }
+    val displayName = club.displayName(copy, language)
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-        BookclubClubMark(club.name, club.image, size = BookclubSpace.clubMarkLarge)
-        Text(club.name, style = BookclubThemeValues.type.headlineLarge)
+        BookclubClubMark(displayName, club.visibleImage, size = BookclubSpace.clubMarkLarge)
+        Text(displayName, style = BookclubThemeValues.type.headlineLarge)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
             Icon(
                 if (club.state == "open") Icons.Outlined.LockOpen else Icons.Outlined.Lock,
@@ -979,7 +991,9 @@ private fun ClubIdentity(snapshot: ClubSnapshot, copy: ProductCopy, language: Pr
             Text("·", style = BookclubThemeValues.type.labelSmall)
             Text(memberCount(copy, language, memberCount), style = BookclubThemeValues.type.labelSmall)
         }
-        club.description?.takeIf(String::isNotBlank)?.let {
+        if (club.isRestricted) {
+            BookclubNotice(copy.text("clubRestrictedNotice", language), false)
+        } else club.visibleDescription?.takeIf(String::isNotBlank)?.let {
             Text(it, style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant)
         }
     }
@@ -2217,7 +2231,7 @@ private fun ClubLeaderboard(snapshot: ClubSnapshot, copy: ProductCopy, language:
         }
         pages.forEachIndexed { index, row ->
             val membership = snapshot.memberships.firstOrNull { it.id == row.membershipId }
-            val name = membership?.user?.name ?: copy.text("clubMemberFallback", language)
+            val name = membership?.user?.displayName(copy, language) ?: copy.text("clubMemberFallback", language)
             val highlightsLeader = projection.hasActiveReaders && index == 0
             Box(modifier = Modifier.fillMaxWidth()) {
                 if (highlightsLeader) {
@@ -2268,7 +2282,7 @@ private fun ClubLeaderboard(snapshot: ClubSnapshot, copy: ProductCopy, language:
                                 BookclubThemeValues.colors.onSurfaceVariant.copy(alpha = BookclubLayout.leaderboardRankAlpha)
                             },
                         )
-                        BookclubAvatar(name, null, membership?.user?.image, size = BookclubSpace.avatarDefault)
+                        BookclubAvatar(name, null, membership?.user?.visibleImage, size = BookclubSpace.avatarDefault)
                     }
                     Text(
                         name,
@@ -2308,7 +2322,7 @@ private fun ClubMembersSection(
         pressInteractionSource = pressInteractionSource,
     ) {
         snapshot.memberships.forEachIndexed { index, membership ->
-            val name = membership.user?.name ?: copy.text("clubMemberFallback", language)
+            val name = membership.user?.displayName(copy, language) ?: copy.text("clubMemberFallback", language)
             val hasActions = capabilities.canManageMembers && membership.availableActions.orEmpty().any {
                 it in setOf("promote", "demote", "block", "unblock", "remove")
             }
@@ -2333,7 +2347,7 @@ private fun ClubMembersSection(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
             ) {
-                BookclubAvatar(name, null, membership.user?.image, size = BookclubSpace.avatarDefault)
+                BookclubAvatar(name, null, membership.user?.visibleImage, size = BookclubSpace.avatarDefault)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                     Text(
                         name,
@@ -2386,7 +2400,7 @@ private fun ClubReadingsSection(snapshot: ClubSnapshot, copy: ProductCopy, langu
                     )
                     Text(
                         listOfNotNull(
-                            member?.user?.name?.takeIf(String::isNotBlank),
+                            member?.user?.displayName(copy, language)?.takeIf(String::isNotBlank),
                             reading.trackedPages?.let {
                                 copy.text("clubPages", language, parameters = mapOf("pages" to it.toString()))
                             },
@@ -2923,12 +2937,12 @@ private fun SharedVaultCard(
     language: ProductLanguage,
     actions: BookclubActions,
 ) {
-    val name = entry.user.name ?: copy.text("clubMemberFallback", language)
+    val name = entry.user.displayName(copy, language)
     val accent = BookclubThemeValues.accents.forKey(name)
     var menuOpen by remember(entry.membershipId) { mutableStateOf(false) }
     BookclubCard(contentPadding = BookclubSpace.cardPadding) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-            BookclubAvatar(name, null, entry.user.image, size = BookclubSpace.avatarDefault)
+            BookclubAvatar(name, null, entry.user.visibleImage, size = BookclubSpace.avatarDefault)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                 Text(
                     name,
@@ -2951,13 +2965,13 @@ private fun SharedVaultCard(
                         parameters = mapOf("name" to name, "rating.formatted()" to formatClubRating(entry.rating)),
                     ),
                 )
-                entry.notes.isEmpty() -> BookclubStatusBadge(
+                entry.visibleNotes.isEmpty() -> BookclubStatusBadge(
                     copy.text("clubVaultStillReading", language),
                     tone = BookclubStatusBadgeTone.Progress,
                 )
                 else -> BookclubStatusBadge(copy.text("clubVaultNotesOnly", language))
             }
-            if (entry.notes.isNotEmpty()) {
+            if (!entry.notesRestricted && entry.visibleNotes.isNotEmpty()) {
                 Box {
                     BookclubIconButton(
                         icon = Icons.Outlined.MoreHoriz,
@@ -2982,7 +2996,10 @@ private fun SharedVaultCard(
                 }
             }
         }
-        entry.notes.forEach { VaultNote(it, accent.fill to accent.ink) }
+        if (entry.notesRestricted) {
+            BookclubNotice(copy.text("clubVaultNotesRestrictedNotice", language), false)
+        }
+        entry.visibleNotes.forEach { VaultNote(it, accent.fill to accent.ink) }
     }
 }
 
@@ -3329,7 +3346,7 @@ private fun OwnershipCandidateRow(
     pressInteractionSource: MutableInteractionSource,
     onSelect: () -> Unit,
 ) {
-    val name = membership.user?.name ?: copy.text("clubMemberFallback", language)
+    val name = membership.user?.displayName(copy, language) ?: copy.text("clubMemberFallback", language)
     Row(
         modifier = Modifier.fillMaxWidth().bookclubPress(
             role = Role.Button,
@@ -3341,7 +3358,7 @@ private fun OwnershipCandidateRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
     ) {
-        BookclubAvatar(name, null, membership.user?.image, size = BookclubSpace.avatarDefault)
+        BookclubAvatar(name, null, membership.user?.visibleImage, size = BookclubSpace.avatarDefault)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
             Text(name, style = BookclubThemeValues.type.bodyLarge)
             Text(

@@ -12,6 +12,7 @@ import com.bookclub.app.core.product.SharedClubBookEntry
 import com.bookclub.app.core.product.SharedReadingPoll
 import com.bookclub.app.core.product.SharedReadingRound
 import com.bookclub.app.core.product.SafetyReportReceipt
+import com.bookclub.app.core.product.SafetyReportReason
 import com.bookclub.app.core.product.SafetyReportTarget
 
 data class AccountUiState(
@@ -159,7 +160,13 @@ sealed interface ProductSheet {
     data class ClubReadingWithdrawal(val clubId: String, val readingId: String) : ProductSheet
     data class InvitationRevoke(val clubId: String, val invitationId: String) : ProductSheet
     data class TransferConfirmation(val clubId: String, val candidateMembershipId: String) : ProductSheet
-    data class SafetyReport(val target: SafetyReportTarget, val presentationId: Long) : ProductSheet
+    data class SafetyReport(
+        val target: SafetyReportTarget,
+        val presentationId: Long,
+        /** Optional seed used by deterministic previews; production entry points leave it empty. */
+        val initialReason: SafetyReportReason? = null,
+        val initialExplanation: String = "",
+    ) : ProductSheet
     data class DeleteReading(val userBookId: String, val readingRecordId: String) : ProductSheet
     data class RemoveBook(val userBookId: String) : ProductSheet
 }

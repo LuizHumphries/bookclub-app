@@ -29,10 +29,47 @@
     {
       "id": "legal.support-contact",
       "area": "account",
-      "given": ["Account is open", "a public support email is configured"],
+      "given": ["landing or Account is open", "a public support email is configured"],
       "action": "tap Contact support",
       "expect": ["open a mail draft to the configured recipient without automatic sending", "reject injected recipients, query strings and message headers", "show localized feedback if support is unconfigured or no mail handler accepts the action"],
-      "iosEvidence": ["AccountTabView", "BookclubTests.testLegalSupportRejectsInjectedRecipientsAndMessageHeaders"]
+      "iosEvidence": ["AccountLandingView", "AccountTabView", "BookclubTests.testLegalSupportRejectsInjectedRecipientsAndMessageHeaders"],
+      "androidEvidence": ["LandingScreen", "AccountLegalGroup"]
+    },
+    {
+      "id": "club.safety-report.entry-and-payload",
+      "area": "safety-report",
+      "given": ["the reader can open Club overflow, another member's actions, or a visible shared-note menu", "the selected target is still present"],
+      "action": "open the report sheet and submit a selected reason with optional details",
+      "expect": ["use one reusable report form with a typed Club, member-profile, or shared-note target", "require one of harassment, hate, sexual_content, threats, privacy, spam, or other", "cap the optional explanation at 1,000 characters", "send only the target's documented identifiers, reason, optional explanation, and client mutation ID", "never copy note text or private UserBook IDs into the request", "keep cancellation local without creating a submission"],
+      "iosEvidence": ["SafetyReportSheet", "SafetyReportTarget", "BookclubTests.testSafetyReportTargetsEncodeOnlyTheirContractFields", "BookclubTests.testSafetyReportDraftCancelDoesNotCreateASubmission"],
+      "androidEvidence": ["SafetyReportSheet", "SafetyReportTarget", "ProductRepository.submitSafetyReport"]
+    },
+    {
+      "id": "club.safety-report.lifecycle-and-errors",
+      "area": "safety-report",
+      "given": ["a report draft has a selected reason"],
+      "action": "submit, retry an unchanged failure, edit a failed draft, or inspect the receipt",
+      "expect": ["prevent duplicate submission while the request is in flight", "retry an unchanged draft with the same mutation ID and payload", "rotate the mutation ID after editing a failed draft", "keep validation, unavailable-target, conflict, rate-limit, and transport failures recoverable with localized status copy", "require the nullable closedAt receipt field even when its value is null", "show a successful reference with copy, support, and Done actions without report history or status polling"],
+      "iosEvidence": ["SafetyReportSheet", "BookclubTests.testSafetyReportDraftRetriesSamePayloadAndRotatesOnlyAfterEditing", "BookclubTests.testSafetyReportErrorsKeepDistinctLocalizedStatusMessages", "BookclubTests.testSafetyReportReceiptRequiresClosedAtWhileAcceptingExplicitNull"],
+      "androidEvidence": ["SafetyReportDraftTest.editsAreIgnoredAfterSubmissionAndReceipt", "SafetyReportDraftTest.cancelledSubmissionBecomesRetryableFailure", "SafetyReportErrorTest.mapsDocumentedStatusesWithoutSurfacingServerText", "SafetyReportErrorTest.transportAndMalformedBodyFailuresUseGenericCopyInPortuguese", "ProductRepositoryTest.safetyReportReceiptRejectsOmittedNullableClosedAt", "ProductRepositoryTest.safetyReportReceiptAcceptsExplicitNullClosedAt"]
+    },
+    {
+      "id": "club.restricted-projections-and-settings",
+      "area": "club-safety",
+      "given": ["a Club, member profile, or shared-book entry carries isRestricted or notesRestricted"],
+      "action": "render Club detail, member actions, vault, or restricted Club settings",
+      "expect": ["mask restricted names, images, descriptions, or notes with localized neutral fallbacks and notices", "discard stale cached identity and artwork from the affected projection", "preserve supplied ratings and tracked pages", "keep the viewer's private notes and editing private", "show Report notes only for visible nonempty notes", "never submit masked settings placeholders or empty replacements unless the reader explicitly edits that field"],
+      "iosEvidence": ["ClubDetailView", "ClubMemberActionsSheet", "ClubVaultView", "ClubSettingsView", "BookclubTests.testRestrictedClubProjectionsRetireIdentityAndSharedNotes"],
+      "androidEvidence": ["ClubScreens", "ClubSheets", "ProductModels.Club", "ProductModels.ClubUser", "ProductModels.SharedClubBookEntry"]
+    },
+    {
+      "id": "auth.session.current-bearer-access-loss",
+      "area": "authentication",
+      "given": ["an authenticated request is in flight", "the response is unauthorized for the current bearer or arrives after a newer session replaced it"],
+      "action": "apply the response",
+      "expect": ["clear the current protected token, authenticated user, and session-owned projections only for a current-bearer 401", "dismiss private sheets and routes and return to signed-out presentation", "ignore late unauthorized or success responses from an older bearer", "keep public sign-in failures and ordinary 403 permission errors local", "preserve a pending invitation through the single sign-in recovery handoff"],
+      "iosEvidence": ["APIClient", "AuthService.expireSessionForAuthentication", "BookclubTests.testAPIClientDiscardsLateUnauthorizedResponseAfterSessionReplacement", "BookclubTests.testAPIClientDiscardsLateSuccessBeforeDecodingAfterSessionReplacement", "BookclubTests.testActiveSceneClearsAnExpiredSessionDuringTheRefetch", "BookclubTests.testInvitationAcceptanceUsesOneAuthenticationHandoffAndKeepsIntentOwnership"],
+      "androidEvidence": ["ApiClientTest.notifiesSessionOwnerOnlyForCurrentAuthenticatedBearer", "ApiClientTest.doesNotNotifyForUnauthenticatedUnauthorizedResponse", "ApiClientTest.discardsLateUnauthorizedResponseAfterSessionReplacement", "ApiClientTest.discardsLateSuccessResponseAfterSessionReplacement", "SessionViewModel.invalidateSession"]
     },
     {
       "id": "auth.restore.valid-session",

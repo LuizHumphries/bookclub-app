@@ -79,6 +79,8 @@ import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.ImeAction
@@ -579,7 +581,8 @@ fun BookclubField(
             onValueChange = onValueChange,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = BookclubSpace.controlHeight),
+                .heightIn(min = BookclubSpace.controlHeight)
+                .semantics { contentDescription = label },
             placeholder = if (placeholder.isEmpty()) null else {
                 { Text(placeholder, style = BookclubThemeValues.type.bodyMedium) }
             },
@@ -922,6 +925,7 @@ fun BookclubChip(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val colors = BookclubThemeValues.colors
     Box(
@@ -929,6 +933,7 @@ fun BookclubChip(
             .height(BookclubSpace.minimumTouchTarget)
             .bookclubSelectable(
                 selected = selected,
+                enabled = enabled,
                 role = Role.RadioButton,
                 shape = RoundedCornerShape(BookclubRadius.pill),
                 onClick = onClick,

@@ -890,6 +890,13 @@ def check_visuals() -> None:
         "club-invitations-loading-en-light.png",
         "shared-reading-loading-en-light.png",
         "personal-book-loading-en-light.png",
+        "club-restricted-en-light.png",
+        "club-restricted-pt-dark.png",
+        "club-restricted-pt-large-text.png",
+        "safety-report-en-light.png",
+        "safety-report-error-en-light.png",
+        "safety-report-sent-pt-large-text.png",
+        "safety-report-submitting-pt-dark.png",
     }
     baseline_dir = ROOT / "docs/product/visual-baselines/ios"
     actual = {path.name for path in baseline_dir.glob("*.png")}
@@ -903,8 +910,8 @@ def check_visuals() -> None:
     previews = (
         ROOT / "app-android/app/src/screenshotTest/kotlin/com/bookclub/app/ParityScreenshotPreviews.kt"
     ).read_text(encoding="utf-8")
-    if previews.count("@PreviewTest") != 42:
-        fail("Android screenshot coverage must retain forty-one iOS parity preview groups and the Club spacing preview group")
+    if previews.count("@PreviewTest") != 47:
+        fail("Android screenshot coverage must retain the parity preview groups and the safety/restriction state groups")
 
     expected_android = {
         "ClubDetailSpacingPreview_club-detail-spacing-en-light_2fe3ae5b_0.png",
@@ -914,6 +921,15 @@ def check_visuals() -> None:
         "AppIconPickerEnglishLightPreview_app-icon-picker-en-light_e74fe04a_0.png",
         "AuthLandingEnglishLightPreview_auth-landing-en-light_b1900401_0.png",
         "AuthSignInPortugueseDarkPreview_auth-sign-in-pt-dark_28d41f32_0.png",
+        "SafetyReportPreview_safety-report-en-light_c013e903_0.png",
+        "SafetyReportPreview_safety-report-pt-dark_830d3c97_0.png",
+        "SafetyReportPreview_safety-report-pt-large-text_e6e4d1a9_0.png",
+        "SafetyReportErrorPreview_safety-report-error-en-light_06c89bf6_0.png",
+        "SafetyReportSubmittingPreview_safety-report-submitting-pt-dark_b0c9196e_0.png",
+        "SafetyReportSentPreview_safety-report-sent-pt-large-text_94787da1_0.png",
+        "RestrictedClubDetailPreview_club-restricted-en-light_7465c5be_0.png",
+        "RestrictedClubDetailPreview_club-restricted-pt-dark_4fac3ebe_0.png",
+        "RestrictedClubDetailPreview_club-restricted-pt-large-text_05496063_0.png",
         "ClubBookDeckEnglishLightPreview_club-book-deck-en-light_8c970076_0.png",
         "ClubsPopulatedEnglishDarkPreview_clubs-populated-en-dark_0ada61c0_0.png",
         "ComponentContractsEnglishLightPreview_component-contracts-en-light_4dec3377_0.png",

@@ -91,6 +91,26 @@ data class BookclubUiState(
     val product: ProductUiState = ProductUiState(),
 )
 
+/** Maps stable safety-report HTTP outcomes to product copy without exposing server text. */
+internal fun safetyReportErrorMessage(
+    error: Throwable,
+    language: ProductLanguage,
+    copy: ProductCopy,
+): String {
+    val failure = (error as? ApiCallException)?.failure
+    return when (failure) {
+        is ApiFailure.UnexpectedStatus -> when (failure.status) {
+            400 -> copy.text("safetyReportBadRequest", language)
+            403 -> copy.text("safetyReportForbidden", language)
+            404 -> copy.text("safetyReportNotFound", language)
+            409 -> copy.text("safetyReportConflict", language)
+            429 -> copy.text("safetyReportRateLimited", language)
+            else -> copy.text("safetyReportFailed", language)
+        }
+        else -> copy.text("safetyReportFailed", language)
+    }
+}
+
 /** Every bottom-tab press is a root transition, including a press on the active tab. */
 internal fun BookclubUiState.selectingTab(tab: AppTab): BookclubUiState = copy(
     selectedTab = tab,
@@ -472,7 +492,11 @@ class SessionViewModel(
                         product = current.product.copy(
                             clubs = current.product.clubs.copy(
                                 safetyReportIsSubmitting = false,
-                                safetyReportError = safetyReportError(error, mutableState.value.language),
+                                safetyReportError = safetyReportErrorMessage(
+                                    error,
+                                    mutableState.value.language,
+                                    copy,
+                                ),
                             )
                         )
                     )
@@ -609,6 +633,10 @@ class SessionViewModel(
                         val departed = current.product.clubs.departedClubIds - retiredDepartures
                         val visibleClubs = clubProjection?.first?.filterNot { it.id in departed }
                         val visibleSnapshots = clubProjection?.second?.filterKeys { it !in departed }
+                        val restrictedClubIds = visibleSnapshots?.values
+                            ?.filter { it.club.isRestricted }
+                            ?.mapTo(mutableSetOf(), { it.club.id })
+                            .orEmpty()
                         current.copy(
                             product = current.product.copy(
                                 library = old.copy(
@@ -622,6 +650,8 @@ class SessionViewModel(
                                 ),
                                 clubs = current.product.clubs.copy(
                                     snapshots = visibleSnapshots ?: current.product.clubs.snapshots,
+                                    settingsImageReferences = current.product.clubs.settingsImageReferences
+                                        .filterKeys { it !in restrictedClubIds },
                                     isLoadingList = false,
                                     listError = if (clubResult.isFailure) {
                                         copy.text("clubsLoadFailed", current.language)
@@ -1400,6 +1430,11 @@ class SessionViewModel(
                                     detailErrors = current.product.clubs.detailErrors - clubId,
                                     acceptedMutationRefreshClubIds =
                                         current.product.clubs.acceptedMutationRefreshClubIds - clubId,
+                                    settingsImageReferences = if (snapshot.club.isRestricted) {
+                                        current.product.clubs.settingsImageReferences - clubId
+                                    } else {
+                                        current.product.clubs.settingsImageReferences
+                                    },
                                 )
                             )
                         )
@@ -2172,7 +2207,7 @@ class SessionViewModel(
 
     fun updateClubSettings(
         clubId: String,
-        name: String,
+        name: String?,
         description: String?,
         image: String?,
         importPolicy: String?,
@@ -2180,8 +2215,11 @@ class SessionViewModel(
         readingMode: String = "free_choice",
         sharedReadingDurationDays: Int = 30,
         lateJoinPolicy: String = "wait_for_next",
+        includeName: Boolean = true,
+        includeDescription: Boolean = true,
+        includeImage: Boolean = true,
     ) {
-        if (name.trim().isEmpty()) {
+        if (includeName && name?.trim().isNullOrEmpty()) {
             setClubFailure(null, "clubSettingsFailed")
             return
         }
@@ -2190,11 +2228,11 @@ class SessionViewModel(
             runCatching {
                 productRepository.updateClub(
                     id = clubId,
-                    name = name.trim(),
-                    description = description,
+                    name = name?.trim()?.takeIf { includeName },
+                    description = description?.trim()?.ifBlank { null },
                     image = image,
-                    includeDescription = true,
-                    includeImage = true,
+                    includeDescription = includeDescription,
+                    includeImage = includeImage,
                     importCountingPolicy = importPolicy,
                     importedReadingPointPolicy = pointPolicy,
                     readingMode = readingMode,
@@ -2646,6 +2684,36 @@ class SessionViewModel(
         mutationIntents.clear()
         setSubmitting(true)
         viewModelScope.launch { applyAuthResult(repository.signOut()) }
+    }
+
+    /**
+     * Called by the shared API client when a protected request receives 401. Keep an
+     * invitation that was opened before expiry so the next successful sign-in can
+     * resume the same join intent, while discarding every other authenticated surface.
+     */
+    fun invalidateSession(requestToken: String) {
+        // ApiClient already verified the token before invoking this callback. The
+        // argument remains part of the seam so callers cannot accidentally treat an
+        // unrelated transport failure as an authentication boundary.
+        if (requestToken.isBlank()) return
+        val current = mutableState.value
+        val invitation = pendingInvitationToken
+            ?: queuedInvitationToken
+            // A reader may have typed a token into Enter Club without opening a
+            // deep link. Preserve that draft too if a different protected request
+            // discovers that the bearer expired while the sheet is visible.
+            ?: current.product.clubs.invitationToken.takeIf(String::isNotBlank)
+        if (invitation != null) pendingInvitationToken = invitation
+        if (!repository.invalidateSession(requestToken)) return
+        applyAuthResult(AuthResult.SignedOut)
+        mutableState.update { state ->
+            state.copy(
+                form = state.form.copy(
+                    message = copy.text("sessionExpired", state.language),
+                    messageIsError = false,
+                )
+            )
+        }
     }
 
     fun handleIntent(intent: Intent?) {
@@ -3208,21 +3276,6 @@ class SessionViewModel(
         return copy.text(key, language)
     }
 
-    private fun safetyReportError(error: Throwable, language: ProductLanguage): String {
-        val failure = (error as? ApiCallException)?.failure
-        return when (failure) {
-            is ApiFailure.UnexpectedStatus -> when (failure.status) {
-                400 -> copy.text("safetyReportBadRequest", language)
-                403 -> copy.text("safetyReportForbidden", language)
-                404 -> copy.text("safetyReportNotFound", language)
-                409 -> copy.text("safetyReportConflict", language)
-                429 -> copy.text("safetyReportRateLimited", language)
-                else -> copy.text("safetyReportFailed", language)
-            }
-            else -> copy.text("safetyReportFailed", language)
-        }
-    }
-
     private fun showToast(key: String) {
         mutableState.update { current ->
             current.copy(product = current.product.copy(toast = copy.text(key, current.language)))
@@ -3247,7 +3300,12 @@ class SessionViewModel(
                     ),
                     clubs = current.product.clubs.copy(
                         snapshots = if (snapshot == null) current.product.clubs.snapshots else
-                            current.product.clubs.snapshots + (club.id to snapshot.copy(club = club))
+                            current.product.clubs.snapshots + (club.id to snapshot.copy(club = club)),
+                        settingsImageReferences = if (club.isRestricted) {
+                            current.product.clubs.settingsImageReferences - club.id
+                        } else {
+                            current.product.clubs.settingsImageReferences
+                        }
                     )
                 )
             )

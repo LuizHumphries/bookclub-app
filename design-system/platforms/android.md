@@ -17,6 +17,7 @@ the implementation status; it cannot redefine an iOS decision.
 | Theme values | `app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt` |
 | Shared Compose primitives | `app-android/app/src/main/java/com/bookclub/app/ui/components/` |
 | Current app surfaces | `app-android/app/src/main/java/com/bookclub/app/ui/BookclubApp.kt`, `SharedReadingScreen.kt`, `SharedReadingSelection.kt` |
+| Safety reports and restricted projections | `app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt`, `ClubSheets.kt`, `core/product/ProductModels.kt` |
 | HTTP registry/client | `app-android/app/src/main/java/com/bookclub/app/core/network/` |
 | Protected credentials | `app-android/app/src/main/java/com/bookclub/app/core/security/` |
 | Firebase receive/token boundary | `app-android/app/src/main/java/com/bookclub/app/core/push/` |
@@ -27,9 +28,11 @@ the implementation status; it cannot redefine an iOS decision.
 The executable app covers launch/session restoration, every signed-out and auth-link route, the
 five-tab shell, Home data/stats, Library filters/layouts, Search/result detail, the complete Account
 groups, personal-book state/history, and Club creation/detail/vault/member/invitation/lifecycle/
-withdrawal/transfer flows. The Compose screens use the iOS projections, server capability gates,
-copy catalog, retry ownership, accepted-mutation overlays, and deep-link replacement fences named
-in `docs/product/screen-matrix.md` and `fixtures/product/behavior-scenarios.json`.
+withdrawal/transfer flows. It also covers restricted Club/member projections, masked Club settings,
+and the typed safety-report sheet from Club, member, and visible shared-note entry points. The
+Compose screens use the iOS projections, server capability gates, copy catalog, retry ownership,
+accepted-mutation overlays, and deep-link replacement fences named in
+`docs/product/screen-matrix.md` and `fixtures/product/behavior-scenarios.json`.
 
 ## Theme mirror
 
@@ -131,6 +134,7 @@ insets. Club metric values and wrapped labels are centered within equal-width co
 | `Menu` | Material dropdown/overflow menu | Server-gated items, order, and destructive semantics. |
 | `ShareLink` / activity sheet | Android Sharesheet intent | Only the server-provided invitation share value crosses the boundary. |
 | Photos picker | Android system Photo Picker | Same normalization, size validation, and server-first commit behavior. |
+| Safety-report form and flag entry points | `SafetyReportSheet` in a Material modal bottom sheet; `MoreHoriz` overflow controls open the report action, and clipboard/support use Android platform intents | Typed Club, member-profile, and shared-note targets; the reason is required, the explanation is capped at 1,000 characters, duplicate submission is blocked, and a failed draft remains retryable. The success receipt stays in memory and exposes copy-reference, support, and Done actions. |
 | `UIApplication.setAlternateIconName` | One launcher `activity-alias` per Nookling icon, switched through `PackageManager`, with generated adaptive foreground/background layers | A1 is the default; exactly one of A1–A6 is enabled and the Account picker exposes the same order, names, and selected meaning. Android applies its native mask to the artwork’s own background without a white compatibility plate. |
 | Keychain | Android Keystore AES/GCM key plus private ciphertext preferences | Bearer/FCM tokens never appear in plaintext preferences or logs. |
 | Dynamic Type | scalable `sp` typography and wrapping Compose layouts | No clipping at supported accessibility scales; information order unchanged. |
@@ -179,6 +183,25 @@ while client registration remains deliberately deferred. Its user-visible timing
 as an iOS-led product decision alongside the engagement-settings surface; registering an operation
 ID alone must never trigger the prompt.
 
+## Safety and restricted content
+
+`Club.isRestricted`, `ClubUser.isRestricted`, and `SharedClubBookEntry.notesRestricted` are
+optional server projections; missing flags mean unrestricted. Android retires cached identity,
+artwork, descriptions, and notes when the corresponding flag is present, then shows the localized
+neutral Club/member fallback or restricted notice. Ratings and tracked pages remain visible when
+the projection supplies them. The viewer's private notes and editing stay private.
+
+The Club overflow always keeps Report Club independent of manager capabilities. Member actions add
+Report profile for another member, and the vault adds Report notes only for visible, nonempty notes.
+`SafetyReportTarget` carries only the identifiers required by the contract. `SafetyReportDraft`
+requires a reason, prevents duplicate taps, keeps the same mutation ID for an unchanged retry, and
+rotates it after editing a failed draft. Android maps documented report failures to localized copy
+and never surfaces server text. A successful `SafetyReportReceipt` is held only for the in-memory
+confirmation surface; Android does not expose report history or poll for status.
+
+Restricted Club settings use neutral placeholders and do not send those placeholders or empty
+replacements for masked fields. An explicit edit to a masked field enables its value for the update.
+
 ## Verification
 
 From `app-android/` with JDK 17 and Android SDK 37.0:
@@ -199,8 +222,11 @@ inventory against Android.
 
 ## Public legal access
 
-Landing, signup, and Account expose the same Privacy Policy and Terms actions as iOS.
-Account also opens a support mail draft. Missing or invalid build-time destinations
-show localized feedback. Android uses ACTION_VIEW with safe HTTPS/mail destinations,
-48dp touch targets, and stacked legal actions at large font scales. Signup success
-shows the mailbox password-setup instructions without installing a session.
+Landing, signup, and Account expose the same Privacy Policy and Terms/Community Standards actions
+as iOS; landing and Account also expose Contact support. Android uses ACTION_VIEW with safe
+HTTPS/mail destinations, 48dp touch targets, and stacked legal actions at large font scales.
+Missing or invalid build-time destinations show localized feedback without opening a draft.
+Signup success shows the mailbox password-setup instructions without installing a session. The
+configured legal pages remain draft operator content until release; final release work includes
+approving the public destinations, recording the exact Terms acceptance requirements and privacy
+declarations, completing signing, and performing the store upload.

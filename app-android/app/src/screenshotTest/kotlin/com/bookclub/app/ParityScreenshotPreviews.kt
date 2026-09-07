@@ -46,6 +46,9 @@ import com.bookclub.app.core.product.ClubUser
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.LibraryFilter
 import com.bookclub.app.core.product.ReadingRecord
+import com.bookclub.app.core.product.SafetyReportReceipt
+import com.bookclub.app.core.product.SafetyReportReason
+import com.bookclub.app.core.product.SafetyReportTarget
 import com.bookclub.app.core.product.SharedReadingPoll
 import com.bookclub.app.core.product.SharedReadingPollOption
 import com.bookclub.app.core.product.SharedReadingRound
@@ -66,6 +69,7 @@ import com.bookclub.app.ui.BookclubActions
 import com.bookclub.app.ui.BookclubApp
 import com.bookclub.app.ui.AccountScreen
 import com.bookclub.app.ui.ClubBookDeckCard
+import com.bookclub.app.ui.ClubSheet
 import com.bookclub.app.ui.ClubsScreen
 import com.bookclub.app.ui.CreateClubScreen
 import com.bookclub.app.ui.HomeScreen
@@ -131,6 +135,151 @@ fun AuthSignInPortugueseDarkPreview() {
             appearance = BookclubAppearance.Dark,
             form = AuthFormState(email = "leitora@exemplo.com"),
         )
+    )
+}
+
+@PreviewTest
+@Preview(name = "safety-report-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Preview(name = "safety-report-pt-dark", widthDp = 393, heightDp = 852, locale = "pt-rBR", uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "safety-report-pt-large-text", widthDp = 393, heightDp = 852, locale = "pt-rBR", fontScale = 1.5f)
+@Composable
+fun SafetyReportPreview() {
+    val configuration = LocalContext.current.resources.configuration
+    val language = if (configuration.locales[0].language == "pt") ProductLanguage.PortugueseBR else ProductLanguage.EnglishUS
+    val appearance = if (configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES) {
+        BookclubAppearance.Dark
+    } else {
+        BookclubAppearance.Light
+    }
+    val sheet = com.bookclub.app.app.ProductSheet.SafetyReport(
+        SafetyReportTarget.SharedNote(
+            clubId = AFTER_HOURS_ID,
+            clubBookId = "00000000-0000-4000-8000-000000000711",
+            membershipId = VIEWER_MEMBERSHIP_ID,
+        ),
+        presentationId = 1L,
+    )
+    PreviewScreen(
+        BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            language = language,
+            appearance = appearance,
+            product = ProductUiState(
+                clubs = ClubsUiState(isLoadingList = false),
+                sheet = sheet,
+            ),
+        ),
+    ) { state, copy -> ClubSheet(sheet, state, copy, BookclubActions()) }
+}
+
+@PreviewTest
+@Preview(name = "safety-report-error-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun SafetyReportErrorPreview() {
+    val copy = ProductCopy.load(LocalContext.current)
+    val language = ProductLanguage.EnglishUS
+    val sheet = safetyReportSheet(
+        reason = SafetyReportReason.Harassment,
+        explanation = "The shared notes include threatening language.",
+    )
+    PreviewScreen(
+        BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            product = ProductUiState(
+                clubs = ClubsUiState(
+                    isLoadingList = false,
+                    safetyReportError = copy.text("safetyReportFailed", language),
+                ),
+                sheet = sheet,
+            ),
+        ),
+    ) { state, loadedCopy -> ClubSheet(sheet, state, loadedCopy, BookclubActions()) }
+}
+
+@PreviewTest
+@Preview(name = "safety-report-submitting-pt-dark", widthDp = 393, heightDp = 852, locale = "pt-rBR", uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun SafetyReportSubmittingPreview() {
+    val sheet = safetyReportSheet(
+        reason = SafetyReportReason.Privacy,
+        explanation = "This report includes private information.",
+    )
+    PreviewScreen(
+        BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            language = ProductLanguage.PortugueseBR,
+            appearance = BookclubAppearance.Dark,
+            product = ProductUiState(
+                clubs = ClubsUiState(isLoadingList = false, safetyReportIsSubmitting = true),
+                sheet = sheet,
+            ),
+        ),
+    ) { state, copy -> ClubSheet(sheet, state, copy, BookclubActions()) }
+}
+
+@PreviewTest
+@Preview(name = "safety-report-sent-pt-large-text", widthDp = 393, heightDp = 852, locale = "pt-rBR", fontScale = 1.5f)
+@Composable
+fun SafetyReportSentPreview() {
+    val sheet = safetyReportSheet()
+    PreviewScreen(
+        BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            language = ProductLanguage.PortugueseBR,
+            product = ProductUiState(
+                clubs = ClubsUiState(
+                    isLoadingList = false,
+                    safetyReportReceipt = SafetyReportReceipt(
+                        reportId = "report-2026-0001",
+                        status = "open",
+                        submittedAt = "2026-09-06T12:00:00Z",
+                        closedAt = null,
+                        expiresAt = "2026-10-06T12:00:00Z",
+                    ),
+                ),
+                sheet = sheet,
+            ),
+        ),
+    ) { state, copy -> ClubSheet(sheet, state, copy, BookclubActions()) }
+}
+
+private fun safetyReportSheet(
+    reason: SafetyReportReason? = null,
+    explanation: String = "",
+): com.bookclub.app.app.ProductSheet.SafetyReport =
+    com.bookclub.app.app.ProductSheet.SafetyReport(
+        SafetyReportTarget.SharedNote(
+            clubId = AFTER_HOURS_ID,
+            clubBookId = "00000000-0000-4000-8000-000000000711",
+            membershipId = VIEWER_MEMBERSHIP_ID,
+        ),
+        presentationId = 1L,
+        initialReason = reason,
+        initialExplanation = explanation,
+    )
+
+@PreviewTest
+@Preview(name = "club-restricted-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Preview(name = "club-restricted-pt-dark", widthDp = 393, heightDp = 852, locale = "pt-rBR", uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "club-restricted-pt-large-text", widthDp = 393, heightDp = 852, locale = "pt-rBR", fontScale = 1.5f)
+@Composable
+fun RestrictedClubDetailPreview() {
+    val configuration = LocalContext.current.resources.configuration
+    val language = if (configuration.locales[0].language == "pt") ProductLanguage.PortugueseBR else ProductLanguage.EnglishUS
+    val appearance = if (configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES) {
+        BookclubAppearance.Dark
+    } else {
+        BookclubAppearance.Light
+    }
+    PreviewApp(
+        BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            selectedTab = AppTab.Clubs,
+            detailRoute = AppRoute.Club(AFTER_HOURS_ID),
+            language = language,
+            appearance = appearance,
+            product = restrictedClubProduct(),
+        ),
     )
 }
 
@@ -1037,6 +1186,29 @@ private fun homeClubProduct(closed: Boolean): ProductUiState {
         clubs = ClubsUiState(
             isLoadingList = false,
             snapshots = mapOf(club.id to snapshot),
+        ),
+    )
+}
+
+private fun restrictedClubProduct(): ProductUiState {
+    val product = parityProduct()
+    val snapshot = product.clubs.snapshots.getValue(AFTER_HOURS_ID)
+    val restrictedClub = snapshot.club.copy(isRestricted = true)
+    val restrictedMemberships = snapshot.memberships.map { membership ->
+        membership.copy(user = membership.user?.copy(isRestricted = true))
+    }
+    val restrictedSnapshot = snapshot.copy(
+        club = restrictedClub,
+        memberships = restrictedMemberships,
+    )
+    return product.copy(
+        library = product.library.copy(
+            clubs = product.library.clubs.map { club ->
+                if (club.id == AFTER_HOURS_ID) club.copy(isRestricted = true) else club
+            },
+        ),
+        clubs = product.clubs.copy(
+            snapshots = product.clubs.snapshots + (AFTER_HOURS_ID to restrictedSnapshot),
         ),
     )
 }

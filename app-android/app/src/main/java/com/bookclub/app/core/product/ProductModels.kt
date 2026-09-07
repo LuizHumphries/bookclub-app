@@ -4,6 +4,7 @@ import android.text.Html
 import java.text.Normalizer
 import java.time.Instant
 import java.util.Locale
+import java.util.UUID
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -168,7 +169,11 @@ data class ClubUser(
     val image: String? = null,
     /** Restricted profiles remain visible in roster context but their content is withheld. */
     val isRestricted: Boolean = false,
-)
+) {
+    /** The server's masked response retires any previously visible identity. */
+    val visibleName: String? get() = name?.takeUnless { isRestricted }
+    val visibleImage: String? get() = image?.takeUnless { isRestricted }
+}
 
 @Serializable
 data class ClubMembership(
@@ -203,6 +208,9 @@ data class Club(
     val isRestricted: Boolean = false,
 ) {
     val isOpen: Boolean get() = state == "open"
+    val visibleName: String? get() = name.takeUnless { isRestricted }
+    val visibleDescription: String? get() = description.takeUnless { isRestricted }
+    val visibleImage: String? get() = image.takeUnless { isRestricted }
     val canManage: Boolean
         get() = viewerMembership?.state == "active" && viewerMembership.role in setOf("owner", "admin")
 }
@@ -283,7 +291,9 @@ data class SharedClubBookEntry(
     val notes: List<String> = emptyList(),
     val trackedPages: Int = 0,
     val notesRestricted: Boolean = false,
-)
+) {
+    val visibleNotes: List<String> get() = if (notesRestricted) emptyList() else notes
+}
 
 @Serializable
 data class ClubLeaderboardEntry(
@@ -347,6 +357,72 @@ enum class SafetyReportReason(val wireValue: String) {
     Privacy("privacy"),
     Spam("spam"),
     Other("other"),
+}
+
+data class SafetyReportSubmission(
+    val target: SafetyReportTarget,
+    val reason: SafetyReportReason,
+    val explanation: String?,
+    val mutationId: String,
+)
+
+data class SafetyReportDraft(
+    val target: SafetyReportTarget,
+    val reason: SafetyReportReason? = null,
+    val explanation: String = "",
+    val mutationId: String = UUID.randomUUID().toString(),
+    val phase: Phase = Phase.Editing,
+) {
+    enum class Phase { Editing, Submitting, Failed, Sent, Cancelled }
+
+    fun setReason(value: SafetyReportReason?): SafetyReportDraft {
+        if (phase != Phase.Editing && phase != Phase.Failed) return this
+        return copy(reason = value).resetAfterPayloadEdit()
+    }
+
+    fun setExplanation(value: String): SafetyReportDraft {
+        if (phase != Phase.Editing && phase != Phase.Failed) return this
+        return copy(explanation = value.take(1000)).resetAfterPayloadEdit()
+    }
+
+    fun beginSubmission(): Pair<SafetyReportDraft, SafetyReportSubmission?> {
+        val selectedReason = reason ?: return this to null
+        if (phase != Phase.Editing) return this to null
+        return copy(phase = Phase.Submitting) to submission(selectedReason)
+    }
+
+    fun retry(): Pair<SafetyReportDraft, SafetyReportSubmission?> {
+        val selectedReason = reason ?: return this to null
+        if (phase != Phase.Failed) return this to null
+        return copy(phase = Phase.Submitting) to submission(selectedReason)
+    }
+
+    fun markSent(): SafetyReportDraft =
+        if (phase == Phase.Submitting) copy(phase = Phase.Sent) else this
+
+    fun markFailed(): SafetyReportDraft =
+        if (phase == Phase.Submitting) copy(phase = Phase.Failed) else this
+
+    fun markCancelled(): SafetyReportDraft =
+        if (phase == Phase.Submitting) copy(phase = Phase.Failed) else this
+
+    fun cancel(): SafetyReportDraft? =
+        if (phase == Phase.Submitting) null else copy(phase = Phase.Cancelled)
+
+    private fun submission(selectedReason: SafetyReportReason): SafetyReportSubmission =
+        SafetyReportSubmission(
+            target = target,
+            reason = selectedReason,
+            explanation = explanation.trim().takeIf(String::isNotEmpty),
+            mutationId = mutationId,
+        )
+
+    private fun resetAfterPayloadEdit(): SafetyReportDraft =
+        if (phase == Phase.Failed) {
+            copy(mutationId = UUID.randomUUID().toString(), phase = Phase.Editing)
+        } else {
+            this
+        }
 }
 
 @Serializable

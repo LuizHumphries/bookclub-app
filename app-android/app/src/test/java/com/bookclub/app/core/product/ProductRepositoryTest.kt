@@ -2,14 +2,18 @@ package com.bookclub.app.core.product
 
 import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiClient
+import com.bookclub.app.core.network.ApiFailure
 import com.bookclub.app.core.security.InMemoryCredentialStore
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -99,9 +103,201 @@ class ProductRepositoryTest {
         }
     }
 
+    @Test
+    fun safetyReportReceiptRejectsOmittedNullableClosedAt(): Unit = runBlocking {
+        server.enqueue(MockResponse.Builder().code(200).body(
+            """{"reportId":"report-1","status":"open","submittedAt":"2026-01-01T00:00:00Z","expiresAt":"2026-01-31T00:00:00Z"}"""
+        ).build())
+
+        val error = assertThrows(ApiCallException::class.java) {
+            runBlocking { repository.getSafetyReport("report-1") }
+        }
+
+        assertTrue(error.failure is ApiFailure.UnexpectedBody)
+    }
+
+    @Test
+    fun safetyReportReceiptAcceptsExplicitNullClosedAt(): Unit = runBlocking {
+        server.enqueue(MockResponse.Builder().code(200).body(
+            """{"reportId":"report-1","status":"open","submittedAt":"2026-01-01T00:00:00Z","closedAt":null,"expiresAt":"2026-01-31T00:00:00Z"}"""
+        ).build())
+
+        val receipt = repository.getSafetyReport("report-1")
+
+        assertEquals(null, receipt.closedAt)
+        val request = server.takeRequest()
+        assertEquals("GET", request.method)
+        assertEquals("/v1/safety/reports/report-1", request.url.encodedPath)
+    }
+
+    @Test
+    fun createSafetyReportRequiresExact201Status(): Unit = runBlocking {
+        server.enqueue(MockResponse.Builder().code(200).body(safetyReportReceipt()).build())
+
+        val error = assertThrows(ApiCallException::class.java) {
+            runBlocking {
+                repository.submitSafetyReport(
+                    target = SafetyReportTarget.ClubDetails("club-1"),
+                    reason = SafetyReportReason.Spam,
+                    mutationId = "report-create-1",
+                )
+            }
+        }
+
+        assertTrue(error.failure is ApiFailure.UnexpectedStatus)
+    }
+
+    @Test
+    fun createSafetyReportSendsEachTypedTargetPayload(): Unit = runBlocking {
+        val targets = listOf(
+            SafetyReportTarget.SharedNote("club-1", "book-1", "membership-1") to
+                setOf("type", "clubId", "clubBookId", "membershipId"),
+            SafetyReportTarget.MemberProfile("club-2", "membership-2") to
+                setOf("type", "clubId", "membershipId"),
+            SafetyReportTarget.ClubDetails("club-3") to
+                setOf("type", "clubId"),
+        )
+
+        targets.forEachIndexed { index, (target, expectedKeys) ->
+            server.enqueue(MockResponse.Builder().code(201).body(safetyReportReceipt()).build())
+
+            repository.submitSafetyReport(
+                target = target,
+                reason = SafetyReportReason.Other,
+                explanation = "context",
+                mutationId = "report-create-${index + 1}",
+            )
+
+            val request = server.takeRequest()
+            assertEquals("POST", request.method)
+            assertEquals("/v1/safety/reports", request.url.encodedPath)
+            val body = Json.parseToJsonElement(requireNotNull(request.body).utf8()).jsonObject
+            val targetBody = requireNotNull(body["target"]).jsonObject
+            assertEquals(expectedKeys, targetBody.keys)
+            assertEquals(target.type, targetBody["type"]?.toString()?.trim('"'))
+            assertEquals(target.clubId, targetBody["clubId"]?.toString()?.trim('"'))
+            when (target) {
+                is SafetyReportTarget.SharedNote -> {
+                    assertEquals("book-${index + 1}", targetBody["clubBookId"]?.toString()?.trim('"'))
+                    assertEquals("membership-${index + 1}", targetBody["membershipId"]?.toString()?.trim('"'))
+                }
+                is SafetyReportTarget.MemberProfile ->
+                    assertEquals("membership-${index + 1}", targetBody["membershipId"]?.toString()?.trim('"'))
+                is SafetyReportTarget.ClubDetails -> Unit
+            }
+            assertEquals("other", body["reason"]?.toString()?.trim('"'))
+            assertEquals("context", body["explanation"]?.toString()?.trim('"'))
+            assertEquals("report-create-${index + 1}", body["clientMutationId"]?.toString()?.trim('"'))
+        }
+    }
+
+    @Test
+    fun restrictedClubSettingsOmitUntouchedIdentityFieldsButIncludeRules(): Unit = runBlocking {
+        server.enqueue(MockResponse.Builder().code(200).body(
+            """{"id":"club-1","name":"Restricted club","importCountingPolicy":"full_record","importedReadingPointPolicy":"eligible"}"""
+        ).build())
+
+        repository.updateClub(
+            id = "club-1",
+            name = null,
+            description = null,
+            image = null,
+            includeDescription = false,
+            includeImage = false,
+            importCountingPolicy = "full_record",
+            importedReadingPointPolicy = "eligible",
+            mutationId = "settings-1",
+        )
+
+        val request = server.takeRequest()
+        val body = Json.parseToJsonElement(requireNotNull(request.body).utf8()).jsonObject
+        assertEquals(
+            setOf("importCountingPolicy", "importedReadingPointPolicy", "clientMutationId"),
+            body.keys,
+        )
+        assertEquals("full_record", body["importCountingPolicy"]?.toString()?.trim('"'))
+        assertEquals("eligible", body["importedReadingPointPolicy"]?.toString()?.trim('"'))
+        assertEquals("settings-1", body["clientMutationId"]?.toString()?.trim('"'))
+    }
+
+    @Test
+    fun clubSettingsIncludeExplicitlyEditedIdentityFields(): Unit = runBlocking {
+        server.enqueue(MockResponse.Builder().code(200).body(
+            """{"id":"club-1","name":"New name","description":"New description","image":"new-image","importCountingPolicy":"after_import","importedReadingPointPolicy":"not_eligible"}"""
+        ).build())
+
+        val updated = repository.updateClub(
+            id = "club-1",
+            name = "New name",
+            description = "New description",
+            image = "new-image",
+            includeDescription = true,
+            includeImage = true,
+            importCountingPolicy = "after_import",
+            importedReadingPointPolicy = "not_eligible",
+            mutationId = "settings-2",
+        )
+
+        val request = server.takeRequest()
+        val body = Json.parseToJsonElement(requireNotNull(request.body).utf8()).jsonObject
+        assertEquals("New name", body["name"]?.toString()?.trim('"'))
+        assertEquals("New description", body["description"]?.toString()?.trim('"'))
+        assertEquals("new-image", body["image"]?.toString()?.trim('"'))
+        assertEquals("settings-2", body["clientMutationId"]?.toString()?.trim('"'))
+        assertEquals("New name", updated.name)
+    }
+
+    @Test
+    fun restrictionFlagsDefaultToUnrestrictedAndRestoreVisibleValues(): Unit = runBlocking {
+        val user = Json.decodeFromString<ClubUser>(
+            """{"id":"member-1","name":"Reader","image":"image-ref"}"""
+        )
+        val club = Json.decodeFromString<Club>(
+            """{"id":"club-1","name":"Readers","description":"Description","image":"image-ref"}"""
+        )
+        val shared = Json.decodeFromString<SharedClubBookEntry>(
+            """{"membershipId":"membership-1","user":{"id":"member-1","name":"Reader","image":"image-ref"},"rating":4.5,"notes":["A note"],"trackedPages":120}"""
+        )
+
+        assertEquals(false, user.isRestricted)
+        assertEquals("Reader", user.visibleName)
+        assertEquals("image-ref", user.visibleImage)
+        assertEquals(false, club.isRestricted)
+        assertEquals("Readers", club.visibleName)
+        assertEquals("Description", club.visibleDescription)
+        assertEquals("image-ref", club.visibleImage)
+        assertEquals(false, shared.notesRestricted)
+        assertEquals(listOf("A note"), shared.visibleNotes)
+    }
+
+    @Test
+    fun restrictionsHideIdentityAndNotesButPreserveRatingAndPages(): Unit = runBlocking {
+        val user = Json.decodeFromString<ClubUser>(
+            """{"id":"member-1","name":"Hidden","image":"stale-image","isRestricted":true}"""
+        )
+        val club = Json.decodeFromString<Club>(
+            """{"id":"club-1","name":"Hidden club","description":"stale-description","image":"stale-image","isRestricted":true}"""
+        )
+        val shared = Json.decodeFromString<SharedClubBookEntry>(
+            """{"membershipId":"membership-1","user":{"id":"member-1","name":"Hidden","image":"stale-image","isRestricted":true},"rating":4.5,"notes":["private note"],"trackedPages":120,"notesRestricted":true}"""
+        )
+
+        assertEquals(null, user.visibleName)
+        assertEquals(null, user.visibleImage)
+        assertEquals(null, club.visibleName)
+        assertEquals(null, club.visibleDescription)
+        assertEquals(null, club.visibleImage)
+        assertEquals(4.5, requireNotNull(shared.rating), 0.0)
+        assertEquals(120, shared.trackedPages)
+        assertEquals(emptyList<String>(), shared.visibleNotes)
+    }
+
     private fun pollPage(page: Int, hasNext: Boolean, id: String) =
         """{"page":$page,"limit":1,"hasNextPage":$hasNext,"polls":[{"id":"$id","clubId":"club-1","state":"closed","options":[{"clubBookId":"book-1","voteCount":1}],"totalVotes":1,"createdAt":"2026-01-01T00:00:00Z"}]}"""
 
     private fun roundPage(page: Int, hasNext: Boolean, id: String) =
         """{"page":$page,"limit":1,"hasNextPage":$hasNext,"rounds":[{"id":"$id","clubId":"club-1","clubBookId":"book-1","state":"finalized","startsAt":"2026-01-01T00:00:00Z","deadlineAt":"2026-02-01T00:00:00Z","durationDays":31}]}"""
+
+    private fun safetyReportReceipt() =
+        """{"reportId":"report-1","status":"open","submittedAt":"2026-01-01T00:00:00Z","closedAt":null,"expiresAt":"2026-01-31T00:00:00Z"}"""
 }

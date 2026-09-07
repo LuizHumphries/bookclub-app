@@ -176,12 +176,14 @@ class ProductRepository(private val client: ApiClient) {
                 explanation?.let { put("explanation", it) }
                 put("clientMutationId", mutationId)
             }.toString(),
+            requiredResponseFields = setOf("closedAt"),
         )
     }
 
     suspend fun getSafetyReport(reportId: String): SafetyReportReceipt = client.executeDecoded(
         OperationId.GET_SAFETY_REPORT,
         pathParameters = mapOf("reportId" to reportId),
+        requiredResponseFields = setOf("closedAt"),
     )
 
     suspend fun getClubSnapshot(id: String): ClubSnapshot = coroutineScope {

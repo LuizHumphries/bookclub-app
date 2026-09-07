@@ -482,6 +482,10 @@ private struct ClubPaceCard: View {
         .resolve(club)
     }
 
+    private var displayName: String {
+        club.isRestricted ? copy.clubRestrictedFallback : club.name
+    }
+
     var body: some View {
         BookclubCard(padding: 0) {
             VStack(spacing: 0) {
@@ -502,10 +506,10 @@ private struct ClubPaceCard: View {
     private var header: some View {
         Button(action: onOpen) {
             HStack(alignment: .top, spacing: BookclubSpace.gutter) {
-                ClubMark(name: club.name, size: .md)
+                ClubMark(name: displayName, size: .md)
 
                 VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                    Text(club.name)
+                    Text(displayName)
                         .bookclubText(.headlineSm)
                         .foregroundStyle(BookclubColor.onSurface)
                         .multilineTextAlignment(.leading)
@@ -515,7 +519,7 @@ private struct ClubPaceCard: View {
                         .bookclubText(.labelSm)
                         .foregroundStyle(BookclubColor.onSurfaceVariant)
 
-                    if let description = club.description?.trimmingCharacters(
+                    if !club.isRestricted, let description = club.description?.trimmingCharacters(
                         in: .whitespacesAndNewlines
                     ), !description.isEmpty {
                         Text(description)

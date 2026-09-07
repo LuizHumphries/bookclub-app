@@ -107,6 +107,14 @@ enum APIClientError: Error {
     case decoding(Error)
 }
 
+/// Shared by every service that borrows the authenticated API client. Keeping this
+/// reference outside the value type means a 401 from a copied client reaches the one
+/// session owner without allowing an older bearer response to invalidate a newer login.
+@MainActor
+final class APIClientSessionInvalidation {
+    var handler: ((String) -> Void)?
+}
+
 extension APIClientError {
     var serverMessage: String? {
         guard case let .http(_, _, message) = self else { return nil }
@@ -139,15 +147,18 @@ struct APIClient {
     let baseURL: URL
     let session: URLSession
     let tokenStore: any AuthTokenStore
+    let sessionInvalidation: APIClientSessionInvalidation?
 
     init(
         baseURL: URL,
         session: URLSession = .shared,
-        tokenStore: any AuthTokenStore = KeychainTokenStore()
+        tokenStore: any AuthTokenStore = KeychainTokenStore(),
+        sessionInvalidation: APIClientSessionInvalidation? = nil
     ) {
         self.baseURL = baseURL
         self.session = session
         self.tokenStore = tokenStore
+        self.sessionInvalidation = sessionInvalidation
     }
 
     func post<Body: Encodable, Response: Decodable>(
@@ -338,8 +349,12 @@ struct APIClient {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
 
+        let requestToken: String?
         if authenticated, let token = try tokenStore.read() {
+            requestToken = token
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        } else {
+            requestToken = nil
         }
 
         let data: Data
@@ -348,6 +363,12 @@ struct APIClient {
         do {
             (data, urlResponse) = try await session.data(for: request)
         } catch {
+            // A request can outlive the session that created it. Once its bearer is
+            // gone or replaced, even a transport failure belongs to the old session
+            // and must not surface as a live-screen error or trigger a retry there.
+            if authenticated, !isCurrentSession(requestToken) {
+                throw CancellationError()
+            }
             throw APIClientError.transport(error)
         }
 
@@ -355,7 +376,20 @@ struct APIClient {
             throw APIClientError.invalidResponse
         }
 
+        // Check the bearer before status handling and decoding. This covers both a
+        // late 401 (which must not invalidate the newer login) and a late 2xx (which
+        // must not publish old data or rotate credentials into the new session).
+        if authenticated, !isCurrentSession(requestToken) {
+            throw CancellationError()
+        }
+
         guard (200...299).contains(httpResponse.statusCode) else {
+            if httpResponse.statusCode == 401,
+               authenticated,
+               let requestToken,
+               (try? tokenStore.read()) == requestToken {
+                sessionInvalidation?.handler?(requestToken)
+            }
             if let envelope = try? Self.decoder.decode(APIErrorEnvelope.self, from: data) {
                 throw APIClientError.http(
                     status: httpResponse.statusCode,
@@ -372,5 +406,13 @@ struct APIClient {
         }
 
         return (data, httpResponse)
+    }
+
+    private func isCurrentSession(_ requestToken: String?) -> Bool {
+        // A protected request without a bearer is still an authenticated request,
+        // but there is no old session to protect. Once a bearer was captured, every
+        // response must come from that same session generation.
+        guard requestToken != nil else { return true }
+        return (try? tokenStore.read()) == requestToken
     }
 }

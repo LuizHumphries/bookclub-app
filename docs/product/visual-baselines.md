@@ -71,11 +71,20 @@ achievement golden is required until that feature receives an iOS-led product/ba
 | `club-invitations-loading-en-light.png` | One divided list with badge, dates and invitation-action slots. |
 | `shared-reading-loading-en-light.png` | Literary top backdrop, route heading, round status, large title, deadline and manager-control slots. |
 | `personal-book-loading-en-light.png` | Cover/metadata, progress, rating targets and notes/input skeleton. |
+| `club-restricted-en-light.png` | Restricted Club identity fallback, notice, readable content, and preserved stats. |
+| `club-restricted-pt-dark.png` | Portuguese restricted Club projection in dark mode. |
+| `club-restricted-pt-large-text.png` | Restricted Club fallback and notice at Accessibility 2 Dynamic Type. |
+| `safety-report-en-light.png` | Safety-report target context, reason choices, explanation field, and submit/cancel actions. |
+| `safety-report-error-en-light.png` | Recoverable report failure with preserved form state and retry action. |
+| `safety-report-submitting-pt-dark.png` | Portuguese/dark report submission state with duplicate actions disabled. |
+| `safety-report-sent-pt-large-text.png` | Portuguese report receipt, copy-reference, support, and Done actions at Accessibility 2. |
 
-The iOS-only legal access change adds `auth-create-legal-pt-light.png` and
+The legal-access set adds `auth-create-legal-pt-light.png` and
 `legal-links-pt-large-text.png`, and updates `auth-landing-en-light.png`. These cover
-readable policy/terms links and the vertical fallback at Accessibility 2. Android
-rendering updates are deferred under the explicit iOS-only scope.
+readable policy/terms links and the vertical fallback at Accessibility 2. The same landing,
+signup, and Account legal/support actions are implemented in Android. The new safety-report and
+restricted-projection references are now recorded for both native clients; the Android references
+are listed below.
 
 The files live in `docs/product/visual-baselines/ios/`. `ParityGoldenTests` compares decoded RGBA
 pixels, allowing only a small antialiasing tolerance. A failure attaches expected and actual images
@@ -121,6 +130,18 @@ completed personal book, the isolated app-icon picker, all eleven shared-reading
 layouts documented in `loading-states.md`. CI runs
 `validateDebugScreenshotTest` and fails on pixel drift. Any intentional native substitution is recorded in
 `design-system/platforms/android.md`; an undocumented mismatch is a parity defect.
+
+The Android references currently present for the new safety and restriction states are:
+
+- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/SafetyReportPreview_safety-report-en-light_c013e903_0.png`
+- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/SafetyReportPreview_safety-report-pt-dark_830d3c97_0.png`
+- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/SafetyReportPreview_safety-report-pt-large-text_e6e4d1a9_0.png`
+- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/SafetyReportErrorPreview_safety-report-error-en-light_06c89bf6_0.png`
+- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/SafetyReportSubmittingPreview_safety-report-submitting-pt-dark_b0c9196e_0.png`
+- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/SafetyReportSentPreview_safety-report-sent-pt-large-text_94787da1_0.png`
+- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/RestrictedClubDetailPreview_club-restricted-en-light_7465c5be_0.png`
+- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/RestrictedClubDetailPreview_club-restricted-pt-dark_4fac3ebe_0.png`
+- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/RestrictedClubDetailPreview_club-restricted-pt-large-text_05496063_0.png`
 
 The Android-only `club-detail-spacing-en-light` and `club-detail-spacing-pt-large` fixtures render
 the complete populated Club route through the signed-in shell. They cover back/overflow clearance

@@ -544,6 +544,109 @@ enum SafetyReportTarget: Encodable, Hashable, Sendable {
     }
 }
 
+struct SafetyReportSubmission: Equatable, Sendable {
+    let target: SafetyReportTarget
+    let reason: SafetyReportReason
+    let explanation: String?
+    let clientMutationID: String
+}
+
+/// Owns the report draft and its idempotency identity independently of the SwiftUI sheet.
+/// Connectivity retries replay the same submission; editing a failed draft starts a new intent.
+struct SafetyReportDraft: Equatable, Sendable {
+    enum Phase: Equatable, Sendable {
+        case editing
+        case submitting
+        case failed
+        case sent
+        case cancelled
+    }
+
+    let target: SafetyReportTarget
+    private(set) var reason: SafetyReportReason?
+    private(set) var explanation: String
+    private(set) var clientMutationID: String
+    private(set) var phase: Phase = .editing
+
+    init(
+        target: SafetyReportTarget,
+        reason: SafetyReportReason? = nil,
+        explanation: String = "",
+        clientMutationID: String = UUID().uuidString
+    ) {
+        self.target = target
+        self.reason = reason
+        self.explanation = String(explanation.prefix(1000))
+        self.clientMutationID = clientMutationID
+    }
+
+    mutating func setReason(_ value: SafetyReportReason?) {
+        guard phase == .editing || phase == .failed else { return }
+        reason = value
+        resetAfterPayloadEdit()
+    }
+
+    mutating func setExplanation(_ value: String) {
+        guard phase == .editing || phase == .failed else { return }
+        explanation = String(value.prefix(1000))
+        resetAfterPayloadEdit()
+    }
+
+    mutating func beginSubmission() -> SafetyReportSubmission? {
+        guard phase == .editing, let reason else { return nil }
+        phase = .submitting
+        return submission(reason: reason)
+    }
+
+    mutating func retry() -> SafetyReportSubmission? {
+        guard phase == .failed, let reason else { return nil }
+        phase = .submitting
+        return submission(reason: reason)
+    }
+
+    mutating func markSent() {
+        guard phase == .submitting else { return }
+        phase = .sent
+    }
+
+    mutating func markFailed() {
+        guard phase == .submitting else { return }
+        phase = .failed
+    }
+
+    mutating func markCancelled() {
+        guard phase == .submitting else { return }
+        // A cancelled network attempt may have reached the server. Keep its
+        // idempotency identity retryable instead of silently reusing it for edits.
+        phase = .failed
+    }
+
+    @discardableResult
+    mutating func cancel() -> Bool {
+        guard phase != .submitting else { return false }
+        phase = .cancelled
+        return true
+    }
+
+    private func submission(reason: SafetyReportReason) -> SafetyReportSubmission {
+        let normalizedExplanation = explanation.trimmingCharacters(in: .whitespacesAndNewlines)
+        return SafetyReportSubmission(
+            target: target,
+            reason: reason,
+            explanation: normalizedExplanation.isEmpty
+                ? nil
+                : normalizedExplanation,
+            clientMutationID: clientMutationID
+        )
+    }
+
+    private mutating func resetAfterPayloadEdit() {
+        guard phase == .failed else { return }
+        clientMutationID = UUID().uuidString
+        phase = .editing
+    }
+}
+
 private struct SafetyReportRequest: Encodable {
     let target: SafetyReportTarget
     let reason: SafetyReportReason

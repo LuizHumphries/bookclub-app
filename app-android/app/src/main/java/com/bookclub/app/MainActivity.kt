@@ -32,6 +32,9 @@ class MainActivity : ComponentActivity() {
                 profileImages = dependencies.profileImages,
             ),
         )[SessionViewModel::class.java]
+        dependencies.apiClient.onSessionInvalidated = { requestToken ->
+            sessionViewModel.invalidateSession(requestToken)
+        }
         sessionViewModel.handleIntent(intent)
 
         setContent {

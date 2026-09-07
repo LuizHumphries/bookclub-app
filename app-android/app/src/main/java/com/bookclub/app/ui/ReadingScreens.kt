@@ -518,15 +518,16 @@ private fun HomeClubCard(
             horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
             verticalAlignment = Alignment.Top,
         ) {
-            BookclubClubMark(projection.club.name, projection.club.image)
+            val displayName = projection.club.displayName(copy, language)
+            BookclubClubMark(displayName, projection.club.visibleImage)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
-                Text(projection.club.name, style = BookclubThemeValues.type.headlineSmall)
+                Text(displayName, style = BookclubThemeValues.type.headlineSmall)
                 Text(
                     clubSummary(copy, language, memberCount, bookCount),
                     style = BookclubThemeValues.type.labelSmall,
                     color = BookclubThemeValues.colors.onSurfaceVariant,
                 )
-                projection.club.description?.takeIf(String::isNotBlank)?.let {
+                projection.club.visibleDescription?.takeIf(String::isNotBlank)?.let {
                     Text(
                         it,
                         style = BookclubThemeValues.type.labelSmall,
