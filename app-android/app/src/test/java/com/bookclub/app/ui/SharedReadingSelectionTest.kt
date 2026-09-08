@@ -2,9 +2,12 @@ package com.bookclub.app.ui
 
 import com.bookclub.app.core.product.CatalogBook
 import com.bookclub.app.core.product.ClubBook
+import com.bookclub.app.core.product.SharedReadingRound
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import java.time.Instant
 import org.junit.Test
 
 class SharedReadingSelectionTest {
@@ -39,8 +42,30 @@ class SharedReadingSelectionTest {
         assertEquals(books.take(1), sharedReadingPollCandidates(books.take(1)))
     }
 
+    @Test
+    fun scheduledRoundStartIsOnlyAvailableWhenDue() {
+        val now = Instant.parse("2026-09-08T12:00:00Z")
+
+        assertFalse(
+            isSharedReadingRoundDue(round("2026-09-08T12:00:01Z"), now),
+        )
+        assertTrue(
+            isSharedReadingRoundDue(round("2026-09-08T12:00:00Z"), now),
+        )
+    }
+
     private fun book(id: String) = ClubBook(
         id = id, clubId = "club", state = "available",
         book = CatalogBook(id = id, title = "A club book", authors = listOf("An author")),
+    )
+
+    private fun round(startsAt: String) = SharedReadingRound(
+        id = "round-1",
+        clubId = "club",
+        clubBookId = "book-1",
+        state = "scheduled",
+        startsAt = startsAt,
+        deadlineAt = "2026-10-08T12:00:00Z",
+        durationDays = 30,
     )
 }

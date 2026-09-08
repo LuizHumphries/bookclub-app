@@ -33,12 +33,94 @@ class ClubCapabilitiesTest {
         )
     }
 
-    private fun snapshot(policy: ClubBookPolicy): ClubSnapshot {
+    @Test
+    fun leaveUsesTheMatchingRosterActionWhenViewerProjectionOmitsActions() {
+        val viewerProjection = ClubMembership(
+            id = "membership-1",
+            role = "admin",
+            state = "active",
+            availableActions = null,
+        )
+        val roster = viewerProjection.copy(availableActions = listOf("leave_club"))
+
+        assertTrue(
+            clubCapabilities(
+                snapshot(
+                    ClubBookPolicy(maxAvailableClubBooks = 4, availableClubBooks = 3),
+                    viewer = viewerProjection,
+                    memberships = listOf(roster),
+                )
+            ).canLeave
+        )
+    }
+
+    @Test
+    fun leaveFailsClosedForMismatchedUnrelatedMissingOrActionlessRosterRows() {
         val viewer = ClubMembership(
+            id = "membership-1",
+            role = "admin",
+            state = "active",
+        )
+        val leaveRow = viewer.copy(availableActions = listOf("leave_club"))
+
+        assertFalse(
+            clubCapabilities(
+                snapshot(
+                    ClubBookPolicy(),
+                    viewer = viewer,
+                    memberships = listOf(leaveRow.copy(role = "member")),
+                )
+            ).canLeave
+        )
+        assertFalse(
+            clubCapabilities(
+                snapshot(
+                    ClubBookPolicy(),
+                    viewer = viewer,
+                    memberships = listOf(leaveRow.copy(state = "blocked")),
+                )
+            ).canLeave
+        )
+        assertFalse(
+            clubCapabilities(
+                snapshot(
+                    ClubBookPolicy(),
+                    viewer = viewer,
+                    memberships = listOf(viewer),
+                )
+            ).canLeave
+        )
+        assertFalse(
+            clubCapabilities(
+                snapshot(
+                    ClubBookPolicy(),
+                    viewer = viewer,
+                    memberships = listOf(
+                        leaveRow.copy(id = "membership-unrelated"),
+                    ),
+                )
+            ).canLeave
+        )
+        assertFalse(
+            clubCapabilities(
+                snapshot(
+                    ClubBookPolicy(),
+                    viewer = viewer,
+                    memberships = emptyList(),
+                )
+            ).canLeave
+        )
+    }
+
+    private fun snapshot(
+        policy: ClubBookPolicy,
+        viewer: ClubMembership = ClubMembership(
             id = "membership-1",
             role = "owner",
             state = "active",
-        )
+        ),
+        memberships: List<ClubMembership> = listOf(viewer),
+    ): ClubSnapshot {
         return ClubSnapshot(
             club = Club(
                 id = "club-1",
@@ -46,7 +128,7 @@ class ClubCapabilitiesTest {
                 state = "open",
                 viewerMembership = viewer,
             ),
-            memberships = listOf(viewer),
+            memberships = memberships,
             membershipPolicy = null,
             books = emptyList(),
             bookPolicy = policy,
