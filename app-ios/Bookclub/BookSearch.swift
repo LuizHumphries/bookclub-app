@@ -299,12 +299,28 @@ final class SearchViewModel {
     @ObservationIgnored private var cachedPages: [String: [Int: BookSearchPage]] = [:]
     @ObservationIgnored private var searchGeneration = UUID()
     @ObservationIgnored private var pendingAddMutationIDs: [String: String] = [:]
+    @ObservationIgnored private let pendingMutationJournal: (any PendingMutationJournal)?
+    @ObservationIgnored private let pendingMutationAccountScope: PendingMutationAccountScope?
+    @ObservationIgnored private let initialAccountID: String?
 
     var canLoadMore: Bool { hasNextPage && !isSearching && !isLoadingMore }
 
-    init(service: BookSearchService? = nil, libraryStore: LibraryStore? = nil) {
+    init(
+        service: BookSearchService? = nil,
+        libraryStore: LibraryStore? = nil,
+        pendingMutationJournal: (any PendingMutationJournal)? = nil,
+        accountID: String? = nil,
+        pendingMutationAccountScope: PendingMutationAccountScope? = nil
+    ) {
         self.service = service
         self.libraryStore = libraryStore
+        self.pendingMutationJournal = pendingMutationJournal
+        let normalizedAccountID = accountID?.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.initialAccountID = normalizedAccountID?.isEmpty == true ? nil : normalizedAccountID
+        self.pendingMutationAccountScope = pendingMutationAccountScope ??
+            ((pendingMutationJournal != nil || self.initialAccountID != nil)
+                ? PendingMutationAccountScope(accountID: self.initialAccountID, journal: pendingMutationJournal)
+                : nil)
     }
 
     func item(withID id: String) -> BookSearchItem? {
@@ -312,7 +328,13 @@ final class SearchViewModel {
     }
 
     func makeSecondarySearchModel() -> SearchViewModel {
-        SearchViewModel(service: service, libraryStore: libraryStore)
+        SearchViewModel(
+            service: service,
+            libraryStore: libraryStore,
+            pendingMutationJournal: pendingMutationJournal,
+            accountID: initialAccountID,
+            pendingMutationAccountScope: pendingMutationAccountScope
+        )
     }
 
     func searchImmediately(for query: String, language: AppLanguage) {
@@ -369,6 +391,21 @@ final class SearchViewModel {
         return addedBook
     }
 
+    func clearPendingMutationJournal() {
+        pendingAddMutationIDs.removeAll()
+        pendingMutationJournal?.clear(accountID: activeAccountID ?? "")
+    }
+
+    /// Keeps the in-memory retry map in lockstep with the shared account scope.
+    func bindPendingMutationAccount(_ accountID: String?) {
+        pendingMutationAccountScope?.bind(accountID)
+        pendingAddMutationIDs.removeAll()
+    }
+
+    func recoverablePendingMutations() -> [PendingMutationRecovery] {
+        pendingMutationJournal?.recoverableIntents(accountID: activeAccountID ?? "") ?? []
+    }
+
     /// Every keystroke restarts a one-second timer, so a reader typing a title makes one
     /// request instead of one per letter — the external provider is metered. Enter still
     /// submits immediately.
@@ -417,8 +454,9 @@ final class SearchViewModel {
 
         Task {
             defer {
-                guard generation == searchGeneration else { return }
-                isLoadingMore = false
+                if generation == searchGeneration {
+                    isLoadingMore = false
+                }
             }
             do {
                 let result: BookSearchPage
@@ -458,8 +496,23 @@ final class SearchViewModel {
         guard addingID == nil, addedBook == nil else { return }
         addingID = item.id
         addErrorMessage = nil
-        let mutationID = pendingAddMutationIDs[item.id] ?? UUID().uuidString
+        let accountID = activeAccountID
+        let intent = PendingMutationIntentDescriptor.searchAdd(itemID: item.id, externalID: externalId)
+        if pendingMutationJournal?.isExpired(intent: intent, accountID: accountID ?? "") == true {
+            addingID = nil
+            addErrorMessage = copy.searchAddFailed
+            return
+        }
+        let mutationID = pendingAddMutationIDs[item.id]
+            ?? pendingMutationJournal?.mutationID(for: intent, accountID: accountID ?? "")
+            ?? UUID().uuidString
         pendingAddMutationIDs[item.id] = mutationID
+        pendingMutationJournal?.save(
+            mutationID: mutationID,
+            intent: intent,
+            accountID: accountID ?? "",
+            createdAt: Date()
+        )
 
         Task {
             defer {
@@ -472,10 +525,18 @@ final class SearchViewModel {
                     externalId: externalId,
                     mutationID: mutationID
                 )
+                guard accountID == activeAccountID else { return }
                 addedIDs.insert(item.id)
                 pendingAddMutationIDs.removeValue(forKey: item.id)
+                pendingMutationJournal?.mark(
+                    mutationID: mutationID,
+                    intent: intent,
+                    accountID: accountID ?? "",
+                    phase: .completed
+                )
                 addedBook = added
             } catch {
+                guard accountID == activeAccountID else { return }
                 addErrorMessage = message(for: error, copy: copy)
             }
         }
@@ -505,8 +566,9 @@ final class SearchViewModel {
         isSearching = true
         errorMessage = nil
         defer {
-            guard generation == searchGeneration else { return }
-            isSearching = false
+            if generation == searchGeneration {
+                isSearching = false
+            }
         }
 
         do {
@@ -521,6 +583,7 @@ final class SearchViewModel {
             return
         } catch {
             guard !Task.isCancelled else { return }
+            guard generation == searchGeneration else { return }
             submittedTerm = query
             results = []
             hasNextPage = false
@@ -549,5 +612,9 @@ final class SearchViewModel {
         default:
             return copy.searchFailed
         }
+    }
+
+    private var activeAccountID: String? {
+        pendingMutationAccountScope?.accountID ?? initialAccountID
     }
 }

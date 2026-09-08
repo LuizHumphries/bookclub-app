@@ -16,6 +16,7 @@ object CredentialKey {
     const val SessionToken = "session_token"
     const val FcmRegistrationToken = "fcm_registration_token"
     const val FcmRegistrationPending = "fcm_registration_pending"
+    const val PendingMutationJournal = "pending_mutation_journal"
 }
 
 interface CredentialStore {

@@ -334,6 +334,9 @@ final class LibraryStore {
     /// payload reuses the original identifier.
     private var pendingMutationIDs: [String: String] = [:]
     private var pendingCompletionCorrections: [String: PendingCompletionCorrection] = [:]
+    private let pendingMutationJournal: (any PendingMutationJournal)?
+    private let pendingMutationAccountScope: PendingMutationAccountScope?
+    private let initialAccountID: String?
 
     /// True until the first load lands. `isLoading` alone cannot drive a skeleton: `.task`
     /// runs *after* the first render, so a screen keyed on it paints one frame of "you have
@@ -347,12 +350,22 @@ final class LibraryStore {
         service: UserBookService? = nil,
         clubService: ClubService? = nil,
         books: [LibraryBook] = [],
-        clubs: [ClubSummary] = []
+        clubs: [ClubSummary] = [],
+        pendingMutationJournal: (any PendingMutationJournal)? = nil,
+        accountID: String? = nil,
+        pendingMutationAccountScope: PendingMutationAccountScope? = nil
     ) {
         self.service = service
         self.clubService = clubService
         self.books = books
         self.clubs = clubs
+        self.pendingMutationJournal = pendingMutationJournal
+        let normalizedAccountID = accountID?.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.initialAccountID = normalizedAccountID?.isEmpty == true ? nil : normalizedAccountID
+        self.pendingMutationAccountScope = pendingMutationAccountScope ??
+            ((pendingMutationJournal != nil || self.initialAccountID != nil)
+                ? PendingMutationAccountScope(accountID: self.initialAccountID, journal: pendingMutationJournal)
+                : nil)
     }
 
     // MARK: Reading the shelf
@@ -622,21 +635,21 @@ final class LibraryStore {
             let startKey = "reading-start:\(id)"
             let started = try await service.startReading(
                 userBookId: id,
-                mutationID: mutationID(for: startKey)
+                mutationID: try mutationID(for: startKey)
             )
             // Install the first phase immediately. If the progress request fails, the
             // next explicit retry has a concrete record and only replays that phase.
             _ = apply(record: started)
-            pendingMutationIDs.removeValue(forKey: startKey)
+            completeMutation(startKey)
             record = started
         }
         let progressKey = "reading-progress:\(record.id):\(page)"
         let updated = try await service.setPage(
             recordId: record.id,
             page: page,
-            mutationID: mutationID(for: progressKey)
+            mutationID: try mutationID(for: progressKey)
         )
-        pendingMutationIDs.removeValue(forKey: progressKey)
+        completeMutation(progressKey)
         return apply(record: updated)
     }
 
@@ -650,9 +663,9 @@ final class LibraryStore {
                 let updated = try await service.transition(
                     recordId: record.id,
                     to: .resume,
-                    mutationID: mutationID(for: key)
+                    mutationID: try mutationID(for: key)
                 )
-                pendingMutationIDs.removeValue(forKey: key)
+                completeMutation(key)
                 return apply(record: updated)
             case .reading:
                 return entry
@@ -665,9 +678,9 @@ final class LibraryStore {
         let key = "reading-start:\(id):\(entry.record?.id ?? "new")"
         let started = try await service.startReading(
             userBookId: id,
-            mutationID: mutationID(for: key)
+            mutationID: try mutationID(for: key)
         )
-        pendingMutationIDs.removeValue(forKey: key)
+        completeMutation(key)
         return apply(record: started)
     }
 
@@ -679,35 +692,97 @@ final class LibraryStore {
     /// so a failed second request cannot make a retry delete an older, legitimate pass.
     @discardableResult
     func correctMistakenCompletion(id: String) async throws -> LibraryBook? {
-        guard let service, let entry = book(id: id), let record = entry.record else {
+        guard let service else { return nil }
+        guard let entry = book(id: id), let record = entry.record else {
             if let pending = pendingCompletionCorrections[id], pending.deletionCompleted {
+                let accountID = activeAccountID
+                let intent = correctionReplacementIntent(bookID: id, oldRecordID: pending.oldRecordID)
                 let started = try await service.startReading(
                     userBookId: id,
                     mutationID: pending.replacementMutationID
                 )
+                guard accountID == activeAccountID else { return nil }
+                markMutation(
+                    pending.replacementMutationID,
+                    intent: intent,
+                    accountID: accountID,
+                    phase: .completed
+                )
                 pendingCompletionCorrections.removeValue(forKey: id)
+                return apply(record: started)
+            }
+            if let recovered = recoverableCompletionCorrection(for: id) {
+                let started = try await service.startReading(
+                    userBookId: id,
+                    mutationID: recovered.correction.replacementMutationID
+                )
+                guard recovered.accountID == activeAccountID else { return nil }
+                markMutation(
+                    recovered.correction.replacementMutationID,
+                    intent: recovered.replacementIntent,
+                    accountID: recovered.accountID,
+                    phase: .completed
+                )
                 return apply(record: started)
             }
             return nil
         }
         guard record.status == .completed else { return entry }
 
+        let accountID = activeAccountID
+        let deletionIntent = correctionDeletionIntent(bookID: id, oldRecordID: record.id)
+        let replacementIntent = correctionReplacementIntent(bookID: id, oldRecordID: record.id)
+        if pendingMutationJournal?.isExpired(intent: deletionIntent, accountID: accountID ?? "") == true {
+            throw PendingMutationExpiredError(operation: deletionIntent.operation, target: deletionIntent.target)
+        }
+        if pendingMutationJournal?.isExpired(intent: replacementIntent, accountID: accountID ?? "") == true {
+            throw PendingMutationExpiredError(operation: replacementIntent.operation, target: replacementIntent.target)
+        }
+        let deletionState = pendingMutationJournal?.latest(
+            for: deletionIntent,
+            accountID: accountID ?? ""
+        )
+        let replacementState = pendingMutationJournal?.latest(
+            for: replacementIntent,
+            accountID: accountID ?? ""
+        )
         var pending = pendingCompletionCorrections[id] ?? PendingCompletionCorrection(
             bookID: id,
             oldRecordID: record.id,
-            deletionMutationID: UUID().uuidString,
-            replacementMutationID: UUID().uuidString,
-            deletionCompleted: false
+            deletionMutationID: deletionState?.mutationID ?? UUID().uuidString,
+            replacementMutationID: replacementState?.phase == .pending || replacementState?.phase == .retryable
+                ? replacementState?.mutationID ?? UUID().uuidString
+                : UUID().uuidString,
+            deletionCompleted: deletionState?.phase == .completed
         )
         pendingCompletionCorrections[id] = pending
 
+        // Record both phases before the first request so a process death between
+        // DELETE and POST can resume the replacement with its original ID.
+        savePendingMutation(
+            pending.replacementMutationID,
+            intent: replacementIntent,
+            accountID: accountID
+        )
         if !pending.deletionCompleted {
+            savePendingMutation(
+                pending.deletionMutationID,
+                intent: deletionIntent,
+                accountID: accountID
+            )
             try await service.deleteReadingRecord(
                 recordID: pending.oldRecordID,
                 mutationID: pending.deletionMutationID
             )
             pending.deletionCompleted = true
             pendingCompletionCorrections[id] = pending
+            markMutation(
+                pending.deletionMutationID,
+                intent: deletionIntent,
+                accountID: accountID,
+                phase: .completed
+            )
+            guard accountID == activeAccountID else { return nil }
 
             // Re-find by the stable book/record identity after the await. A reload may
             // have reordered the shelf while DELETE was in flight.
@@ -723,6 +798,13 @@ final class LibraryStore {
             userBookId: id,
             mutationID: pending.replacementMutationID
         )
+        guard accountID == activeAccountID else { return nil }
+        markMutation(
+            pending.replacementMutationID,
+            intent: replacementIntent,
+            accountID: accountID,
+            phase: .completed
+        )
         pendingCompletionCorrections.removeValue(forKey: id)
         return apply(record: started)
     }
@@ -734,9 +816,9 @@ final class LibraryStore {
         let updated = try await service.transition(
             recordId: record.id,
             to: transition,
-            mutationID: mutationID(for: key)
+            mutationID: try mutationID(for: key)
         )
-        pendingMutationIDs.removeValue(forKey: key)
+        completeMutation(key)
         return apply(
             record: updated,
             removingRecordID: transition == .reset ? record.id : nil
@@ -973,13 +1055,13 @@ final class LibraryStore {
     @discardableResult
     func setRating(_ rating: Double?, for id: String) async throws -> LibraryBook? {
         guard let service else { return nil }
-        let key = "user-book-rating:\(id):\(rating.map(String.init) ?? "nil")"
+        let key = "user-book-rating:\(id):\(rating.map { String($0) } ?? "nil")"
         let updated = try await service.updateRating(
             userBookId: id,
             rating: rating,
-            mutationID: mutationID(for: key)
+            mutationID: try mutationID(for: key)
         )
-        pendingMutationIDs.removeValue(forKey: key)
+        completeMutation(key)
         return apply(userBook: updated)
     }
 
@@ -991,9 +1073,9 @@ final class LibraryStore {
         let updated = try await service.updateNotes(
             userBookId: id,
             notes: notes,
-            mutationID: mutationID(for: key)
+            mutationID: try mutationID(for: key)
         )
-        pendingMutationIDs.removeValue(forKey: key)
+        completeMutation(key)
         return apply(userBook: updated)
     }
 
@@ -1020,8 +1102,8 @@ final class LibraryStore {
     func remove(id: String) async throws {
         guard let service else { return }
         let key = "user-book-delete:\(id)"
-        try await service.removeFromLibrary(userBookId: id, mutationID: mutationID(for: key))
-        pendingMutationIDs.removeValue(forKey: key)
+        try await service.removeFromLibrary(userBookId: id, mutationID: try mutationID(for: key))
+        completeMutation(key)
         books.removeAll { $0.id == id }
     }
 
@@ -1037,9 +1119,9 @@ final class LibraryStore {
         let key = "reading-delete:\(recordID)"
         try await service.deleteReadingRecord(
             recordID: recordID,
-            mutationID: mutationID(for: key)
+            mutationID: try mutationID(for: key)
         )
-        pendingMutationIDs.removeValue(forKey: key)
+        completeMutation(key)
 
         guard let currentIndex = books.firstIndex(where: { $0.id == bookID }) else { return }
         books[currentIndex].history.removeAll { $0.id == recordID }
@@ -1052,11 +1134,141 @@ final class LibraryStore {
         }
     }
 
-    private func mutationID(for key: String) -> String {
+    private func correctionDeletionIntent(
+        bookID: String,
+        oldRecordID: String
+    ) -> PendingMutationIntentDescriptor {
+        PendingMutationIntentDescriptor(
+            operation: "reading.correction.delete",
+            target: oldRecordID,
+            payload: bookID
+        )
+    }
+
+    private func correctionReplacementIntent(
+        bookID: String,
+        oldRecordID: String
+    ) -> PendingMutationIntentDescriptor {
+        PendingMutationIntentDescriptor(
+            operation: "reading.correction.start",
+            target: bookID,
+            payload: oldRecordID
+        )
+    }
+
+    private func recoverableCompletionCorrection(
+        for bookID: String
+    ) -> (
+        correction: PendingCompletionCorrection,
+        replacementIntent: PendingMutationIntentDescriptor,
+        accountID: String
+    )? {
+        guard let accountID = activeAccountID else { return nil }
+        guard let replacement = pendingMutationJournal?.recoverableIntents(accountID: accountID)
+            .last(where: {
+                $0.operation == "reading.correction.start" &&
+                    $0.target == bookID &&
+                    $0.payload != nil
+            }),
+            let oldRecordID = replacement.payload else {
+            return nil
+        }
+        let deletionIntent = correctionDeletionIntent(bookID: bookID, oldRecordID: oldRecordID)
+        guard pendingMutationJournal?.latest(for: deletionIntent, accountID: accountID)?.phase == .completed else {
+            return nil
+        }
+        return (
+            PendingCompletionCorrection(
+                bookID: bookID,
+                oldRecordID: oldRecordID,
+                deletionMutationID: pendingMutationJournal?.latest(
+                    for: deletionIntent,
+                    accountID: accountID
+                )?.mutationID ?? UUID().uuidString,
+                replacementMutationID: replacement.mutationID,
+                deletionCompleted: true
+            ),
+            correctionReplacementIntent(bookID: bookID, oldRecordID: oldRecordID),
+            accountID
+        )
+    }
+
+    private func savePendingMutation(
+        _ mutationID: String,
+        intent: PendingMutationIntentDescriptor,
+        accountID: String?
+    ) {
+        pendingMutationJournal?.save(
+            mutationID: mutationID,
+            intent: intent,
+            accountID: accountID ?? "",
+            createdAt: Date()
+        )
+    }
+
+    private func markMutation(
+        _ mutationID: String,
+        intent: PendingMutationIntentDescriptor,
+        accountID: String?,
+        phase: PendingMutationPhase
+    ) {
+        pendingMutationJournal?.mark(
+            mutationID: mutationID,
+            intent: intent,
+            accountID: accountID ?? "",
+            phase: phase
+        )
+    }
+
+    private func mutationID(for key: String) throws -> String {
         if let existing = pendingMutationIDs[key] { return existing }
-        let created = UUID().uuidString
+        let intent = PendingMutationIntentDescriptor.library(key: key)
+        if let intent,
+           pendingMutationJournal?.isExpired(intent: intent, accountID: activeAccountID ?? "") == true {
+            throw PendingMutationExpiredError(operation: intent.operation, target: intent.target)
+        }
+        let created = intent.flatMap {
+            pendingMutationJournal?.mutationID(for: $0, accountID: activeAccountID ?? "")
+        } ?? UUID().uuidString
         pendingMutationIDs[key] = created
+        if let intent {
+            pendingMutationJournal?.save(
+                mutationID: created,
+                intent: intent,
+                accountID: activeAccountID ?? "",
+                createdAt: Date()
+            )
+        }
         return created
+    }
+
+    private func completeMutation(_ key: String) {
+        let mutationID = pendingMutationIDs.removeValue(forKey: key)
+        guard let intent = PendingMutationIntentDescriptor.library(key: key), let mutationID else { return }
+        markMutation(mutationID, intent: intent, accountID: activeAccountID, phase: .completed)
+    }
+
+    func clearPendingMutationJournal() {
+        pendingMutationIDs.removeAll()
+        pendingCompletionCorrections.removeAll()
+        pendingMutationJournal?.clear(accountID: activeAccountID ?? "")
+    }
+
+    /// Rebinds all in-memory mutation state at the same boundary as the protected journal.
+    /// The account scope clears the previous account's persisted entries; this map must also
+    /// be cleared so an old response-less request cannot reuse its id for the next account.
+    func bindPendingMutationAccount(_ accountID: String?) {
+        pendingMutationAccountScope?.bind(accountID)
+        pendingMutationIDs.removeAll()
+        pendingCompletionCorrections.removeAll()
+    }
+
+    func recoverablePendingMutations() -> [PendingMutationRecovery] {
+        pendingMutationJournal?.recoverableIntents(accountID: activeAccountID ?? "") ?? []
+    }
+
+    private var activeAccountID: String? {
+        pendingMutationAccountScope?.accountID ?? initialAccountID
     }
 
     /// The server's answer is the truth. Nothing here is optimistic: a page that did not

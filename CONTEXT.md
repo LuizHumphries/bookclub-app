@@ -79,14 +79,13 @@ its diff, update every affected client or record why one is unaffected, and
 land the contract and client adaptations together.
 
 
-For this app revision, the snapshot is pinned to the successful Staging
-deployment `dpl_AY47vE4tzhfQEDucZGM7bBcCHHjP` at backend commit
-`953b94682290f0eb510c8f1a1d64cb5bafc79ae0` (snapshot SHA-256
-`c388477cca0a5ebc1345abed983ea49867f008168674062776bbb86dc85d5218`). That
-full deployed SHA is the provenance authority; backend ref names such as
-`dev` are informational and are not application branches or contract
-selectors. See `contracts/README.md` for the refresh command and deployment
-record.
+For this app revision, the snapshot is pinned to the explicitly synchronized
+backend commit `6b2581332435a197453d509623d9636bad0f7c19` (snapshot SHA-256
+`85f3d24d7e2b5732cf42a3c83be4c6e7d258198b612f9161bc08511d2624179d`). No
+deployment provenance was supplied by this synchronization run; backend ref
+names such as `dev` are informational and are not application branches or
+contract selectors. See `contracts/README.md` for the refresh command and
+deployment record.
 
 Do not generate client code from the protected runtime documentation endpoint.
 The application repository consumes the checked-in upstream artifact. The runtime
@@ -330,6 +329,13 @@ The API combines it with the current iOS bundle identifiers and publishes
 `/auth/*` plus `/invite` paths from
 `/.well-known/apple-app-site-association`. Development and test may omit it;
 those local environments return 404 for the association resource.
+
+Android App Links use the API's `/.well-known/assetlinks.json` endpoint. The
+backend intentionally returns 404 until the paired runtime values
+`ANDROID_APP_PACKAGE` and `ANDROID_APP_SHA256_CERT_FINGERPRINTS` are set. The
+fingerprint must be the complete Play **app-signing** certificate fingerprint,
+not the upload key; never deploy a placeholder. The endpoint then generates the
+JSON association response over HTTPS.
 
 The reset screen sends the token with `newPassword` and `confirmPassword` to
 `POST /v1/auth/password-reset/confirm`. The verification route sends the token

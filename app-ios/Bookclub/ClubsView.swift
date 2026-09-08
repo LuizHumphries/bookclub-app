@@ -628,8 +628,8 @@ struct APIClubReadingsResponse: Decodable, Sendable {
     let readings: [APIClubReading]
 }
 
-/// One club, fully loaded. Built once by `ClubService.listClubSummaries` and reused by the
-/// detail screen so entering a club costs no requests the list has already made.
+/// One club identity plus the bounded list summary. Built once by
+/// `ClubService.fetchClubSummaries`; the detail screen loads its complete snapshot separately.
 struct ClubSnapshot: Sendable {
     let club: APIClub
     let memberships: [APIClubMembership]
@@ -1223,12 +1223,10 @@ final class ClubService {
         ).value
     }
 
-    /// The list endpoint identifies the clubs but carries neither the member count nor the
-    /// active book, so every club still needs its own three GETs. They go out **together**:
-    /// this used to `await` all three inside a `for` loop, which meant the second club's
-    /// requests did not start until the first club's had landed — 1 + 3N requests spread over
-    /// N sequential round trips, on the critical path of the first screen after sign-in.
-    /// One round trip now, whatever N is.
+    /// The list endpoint carries the bounded member/book/reader summary needed by the
+    /// collection surfaces. Full memberships, ClubBooks, and readings remain a detail-only
+    /// fetch, so entering a Club can reconcile its complete snapshot without making the list
+    /// fan out once per Club.
     func fetchClubSummaries() async throws -> ClubSummaryFetch {
         let items = try await listClubItems()
         return ClubSummaryFetch(

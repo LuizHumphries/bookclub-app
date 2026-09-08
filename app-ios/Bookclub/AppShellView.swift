@@ -105,6 +105,7 @@ struct AppShellView: View {
     let authService: AuthService
     let clubService: ClubService
     let bookSearchService: BookSearchService
+    private let pendingMutationAccountScope: PendingMutationAccountScope
 
     @Environment(AppSettings.self) private var settings
     @Bindable private var appLinkCoordinator: AppLinkCoordinator
@@ -135,10 +136,16 @@ struct AppShellView: View {
         self.clubService = clubService
         self.bookSearchService = BookSearchService(client: authService.apiClient)
         _accountModel = State(initialValue: AccountTabViewModel(authService: authService))
+        let pendingMutationJournal = KeychainPendingMutationJournal()
+        let pendingMutationAccountScope = PendingMutationAccountScope(journal: pendingMutationJournal)
+        pendingMutationAccountScope.bind(authService.currentUser?.id)
+        self.pendingMutationAccountScope = pendingMutationAccountScope
         // Same client again, so the shelf is loaded with the session the sign-in wrote.
         let library = LibraryStore(
             service: UserBookService(client: authService.apiClient),
-            clubService: clubService
+            clubService: clubService,
+            pendingMutationJournal: pendingMutationJournal,
+            pendingMutationAccountScope: pendingMutationAccountScope
         )
         #if DEBUG
         let initialStore = LibraryStore.launchOverride ?? library
@@ -152,7 +159,9 @@ struct AppShellView: View {
         _searchModel = State(
             initialValue: SearchViewModel(
                 service: BookSearchService(client: authService.apiClient),
-                libraryStore: initialStore
+                libraryStore: initialStore,
+                pendingMutationJournal: pendingMutationJournal,
+                pendingMutationAccountScope: pendingMutationAccountScope
             )
         )
     }
@@ -191,7 +200,13 @@ struct AppShellView: View {
         }
         .onChange(of: authService.isAuthenticated) { _, isAuthenticated in
             guard !isAuthenticated else { return }
+            store.clearPendingMutationJournal()
+            searchModel.clearPendingMutationJournal()
             badges.clearForSessionLoss()
+        }
+        .onChange(of: authService.currentUser?.id) { _, accountID in
+            store.bindPendingMutationAccount(accountID)
+            searchModel.bindPendingMutationAccount(accountID)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             BookclubTabBar(

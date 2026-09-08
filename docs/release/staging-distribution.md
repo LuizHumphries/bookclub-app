@@ -67,8 +67,10 @@ Do these in order; the detailed instructions are in the matching sections below.
 3. In Play Console, create `Bookclub Staging` and enroll it in Play App Signing. Generate the
    permanent upload key outside this repository, increase `versionCode`, build `app-staging.aab`,
    and roll it out to Internal testing.
-4. Copy Play's **app-signing** SHA-256 fingerprint to the backend's `assetlinks.json`, deploy it,
-   and verify App Links from the Play-installed app.
+4. Configure the backend's paired `ANDROID_APP_PACKAGE` and
+   `ANDROID_APP_SHA256_CERT_FINGERPRINTS` values with Play's **app-signing** fingerprint, deploy
+   the backend, and verify App Links from the Play-installed app. Do not use a placeholder or the
+   upload-key fingerprint.
 5. Complete the two-account, two-platform smoke test before sending either invitation broadly.
 
 ## Publish the required policy pages first
@@ -300,30 +302,27 @@ Google documents tester lists, limits, and track behavior in its
 
 ### E. Publish and verify Android App Links
 
-The Android manifest is ready, but the staging server currently returns 404 for
-`/.well-known/assetlinks.json`. Fix this after Play creates the app-signing certificate.
+The Android manifest is ready. The backend intentionally returns 404 for
+`/.well-known/assetlinks.json` until both `ANDROID_APP_PACKAGE` and
+`ANDROID_APP_SHA256_CERT_FINGERPRINTS` are configured; no placeholder fingerprint should be
+deployed.
 
 1. In Play Console open **Setup > App integrity** or the **Deep links** page.
 2. Copy the SHA-256 fingerprint for the **App signing key certificate**, not the upload key.
-3. In the backend repository, publish this exact shape at
-   `https://bookclub-api-staging.vercel.app/.well-known/assetlinks.json`, replacing the placeholder:
+3. In the backend runtime environment, set the paired values (the API generates the endpoint
+   response):
 
-   ```json
-   [
-     {
-       "relation": ["delegate_permission/common.handle_all_urls"],
-       "target": {
-         "namespace": "android_app",
-         "package_name": "com.bookclub.app.staging",
-         "sha256_cert_fingerprints": [
-           "REPLACE_WITH_UPPERCASE_PLAY_APP_SIGNING_SHA256"
-         ]
-       }
-     }
-   ]
+   ```text
+   ANDROID_APP_PACKAGE=com.bookclub.app.staging
+   ANDROID_APP_SHA256_CERT_FINGERPRINTS=AA:BB:CC:DD:...:11
    ```
 
-4. Serve it over HTTPS with status 200, `application/json`, and no redirect.
+   Replace the example with the complete uppercase colon-separated SHA-256 fingerprint from the
+   **Play app-signing key certificate**. Never use a placeholder, upload-key fingerprint, or a
+   value from an untrusted build.
+4. Verify `https://bookclub-api-staging.vercel.app/.well-known/assetlinks.json` returns status 200,
+   `application/json`, and no redirect after the paired config is deployed. Before then, 404 is
+   the expected safe response.
 5. After installing the Play build, verify from a connected device:
 
    ```sh

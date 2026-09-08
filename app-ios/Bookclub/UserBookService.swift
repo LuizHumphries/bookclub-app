@@ -370,8 +370,8 @@ final class UserBookService {
         try await setPage(recordId: recordId, page: page, mutationID: UUID().uuidString)
     }
 
-    func transition(recordId: String, to transition: ReadingTransition) async throws -> APIReadingRecord {
-        try await transition(recordId: recordId, to: transition, mutationID: UUID().uuidString)
+    func transition(recordId: String, to transitionValue: ReadingTransition) async throws -> APIReadingRecord {
+        try await transition(recordId: recordId, to: transitionValue, mutationID: UUID().uuidString)
     }
 }
 
