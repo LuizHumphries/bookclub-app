@@ -2495,8 +2495,8 @@ internal fun clubCapabilities(snapshot: ClubSnapshot): ClubCapabilities {
         canDelete = active && open && "delete_club" in club.availableActions,
         canClose = active && "close_club" in club.availableActions,
         canReopen = active && "reopen_club" in club.availableActions,
-        canLeave = club.state != "unknown" && viewer?.state in setOf("active", "blocked") &&
-            viewer?.availableActions?.contains("leave_club") == true,
+        canLeave = club.state != "unknown" && coherent?.state in setOf("active", "blocked") &&
+            coherent?.availableActions?.contains("leave_club") == true,
         canTransfer = active && candidates.isNotEmpty(),
     )
 }

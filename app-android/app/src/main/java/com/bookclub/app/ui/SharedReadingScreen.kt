@@ -319,11 +319,13 @@ private fun SharedRoundManagerActions(
                 Text(copy.text("sharedReadingEditSchedule", language))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                OutlinedButton(
-                    onClick = { onAction("start", null) },
-                    enabled = !isMutating,
-                ) {
-                    Text(copy.text("sharedReadingStartNow", language))
+                if (isSharedReadingRoundDue(round)) {
+                    OutlinedButton(
+                        onClick = { onAction("start", null) },
+                        enabled = !isMutating,
+                    ) {
+                        Text(copy.text("sharedReadingStartNow", language))
+                    }
                 }
                 OutlinedButton(
                     onClick = { onAction("cancel", null) },
@@ -629,6 +631,9 @@ private fun readingStatusLabel(
 }
 
 private fun parseInstant(value: String): Instant? = runCatching { Instant.parse(value) }.getOrNull()
+
+internal fun isSharedReadingRoundDue(round: SharedReadingRound, now: Instant = Instant.now()): Boolean =
+    parseInstant(round.startsAt)?.let { !it.isAfter(now) } == true
 
 internal fun formatSharedDate(value: String, language: ProductLanguage): String = runCatching {
     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)

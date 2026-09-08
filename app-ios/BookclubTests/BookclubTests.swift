@@ -368,6 +368,21 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(try encoder.encode(state), Data(#""future_state""#.utf8))
     }
 
+    func testSharedReadingStartActionIsOnlyAvailableWhenRoundIsDue() throws {
+        let now = try XCTUnwrap(APITimestamp.parse("2026-09-08T12:00:00Z"))
+        let future = makeSharedReadingRound(
+            state: .scheduled,
+            startsAt: "2026-09-08T12:00:01Z"
+        )
+        let due = makeSharedReadingRound(
+            state: .scheduled,
+            startsAt: "2026-09-08T12:00:00Z"
+        )
+
+        XCTAssertFalse(sharedReadingRoundIsDue(future, now: now))
+        XCTAssertTrue(sharedReadingRoundIsDue(due, now: now))
+    }
+
     func testSharedReadingClubBooksPrioritizesAnActiveSelectionOverAPoll() {
         let clubID = contractFixtureUUID(1)
         let scheduled = makeSharedReadingRound(
@@ -7512,17 +7527,11 @@ final class BookclubTests: XCTestCase {
         XCTAssertTrue(available.canAddClubBook)
     }
 
-    func testClubDetailSurfaceKeepsNonManagerLeaveMenuEntryWithoutFakeMutation() {
-        let viewerProjection = makeTestMembership(role: "member", availableActions: [.leaveClub])
-        let viewerWithActions = APIClubMembership(
-            id: contractFixtureUUID(3),
-            role: "member",
-            state: "active",
-            joinedAt: nil,
-            blockedAt: nil,
-            createdAt: "2026-08-24T00:00:00Z",
-            updatedAt: "2026-08-24T00:00:00Z",
-            user: nil,
+    func testClubDetailSurfaceUsesMatchingRosterLeaveActionForViewerProjection() {
+        let viewerProjection = makeTestMembership(role: "admin", availableActions: nil)
+        let viewerWithActions = makeTestMembership(
+            id: viewerProjection.id,
+            role: "admin",
             availableActions: [.leaveClub]
         )
         let surface = ClubDetailSurfaceCapabilities.resolve(
@@ -7543,7 +7552,7 @@ final class BookclubTests: XCTestCase {
             id: viewerID,
             role: "member",
             state: "blocked",
-            availableActions: [.leaveClub]
+            availableActions: nil
         )
         let currentRow = makeOwnershipMembership(
             id: viewerID,
@@ -7558,7 +7567,7 @@ final class BookclubTests: XCTestCase {
         XCTAssertTrue(blocked.canLeaveClub)
         XCTAssertTrue(blocked.hasRenderableMenuAction)
 
-        let staleRosterOnly = ClubDetailSurfaceCapabilities.resolve(
+        let missingAction = ClubDetailSurfaceCapabilities.resolve(
             club: makeTestClub(
                 viewerMembership: makeOwnershipMembership(
                     id: viewerID,
@@ -7567,10 +7576,43 @@ final class BookclubTests: XCTestCase {
                     availableActions: nil
                 )
             ),
-            memberships: [currentRow]
+            memberships: [
+                makeOwnershipMembership(
+                    id: viewerID,
+                    role: "member",
+                    state: "blocked",
+                    availableActions: nil
+                )
+            ]
         )
-        XCTAssertFalse(staleRosterOnly.canLeaveClub)
-        XCTAssertFalse(staleRosterOnly.hasRenderableMenuAction)
+        XCTAssertFalse(missingAction.canLeaveClub)
+        XCTAssertFalse(missingAction.hasRenderableMenuAction)
+
+        let roleMismatch = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(viewerMembership: clubViewer),
+            memberships: [
+                makeOwnershipMembership(
+                    id: viewerID,
+                    role: "admin",
+                    state: "blocked",
+                    availableActions: [.leaveClub]
+                )
+            ]
+        )
+        XCTAssertFalse(roleMismatch.canLeaveClub)
+
+        let stateMismatch = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(viewerMembership: clubViewer),
+            memberships: [
+                makeOwnershipMembership(
+                    id: viewerID,
+                    role: "member",
+                    state: "active",
+                    availableActions: [.leaveClub]
+                )
+            ]
+        )
+        XCTAssertFalse(stateMismatch.canLeaveClub)
 
         let unrelatedAction = makeOwnershipMembership(
             id: contractFixtureUUID(12),
@@ -7584,6 +7626,12 @@ final class BookclubTests: XCTestCase {
         )
         XCTAssertFalse(noOwnAction.canLeaveClub)
         XCTAssertFalse(noOwnAction.hasRenderableMenuAction)
+
+        let missingRoster = ClubDetailSurfaceCapabilities.resolve(
+            club: makeTestClub(viewerMembership: clubViewer),
+            memberships: []
+        )
+        XCTAssertFalse(missingRoster.canLeaveClub)
 
         let owner = makeTestMembership(role: "owner")
         var requests = 0
@@ -10459,20 +10507,21 @@ final class BookclubTests: XCTestCase {
         id: String = contractFixtureUUID(10),
         clubID: String = contractFixtureUUID(1),
         bookID: String = contractFixtureUUID(2),
-        state: SharedReadingRoundState = .active
+        state: SharedReadingRoundState = .active,
+        startsAt: String = "2026-09-01T18:00:00Z"
     ) -> APISharedReadingRound {
         APISharedReadingRound(
             id: id,
             clubId: clubID,
             clubBookId: bookID,
             state: state,
-            startsAt: "2026-09-01T18:00:00Z",
+            startsAt: startsAt,
             deadlineAt: "2026-10-01T18:00:00Z",
             durationDays: 30,
             lateJoinPolicySnapshot: "join_current",
             importCountingPolicySnapshot: "after_import",
             importedReadingPointPolicySnapshot: "eligible",
-            startedAt: state == .active ? "2026-09-01T18:00:00Z" : nil,
+            startedAt: state == .active ? startsAt : nil,
             finalizedAt: nil,
             readings: []
         )

@@ -94,9 +94,10 @@ struct ClubDetailSurfaceCapabilities: Equatable, Sendable {
         }
 
         // Callers that only hold the nested Club projection (the lifecycle
-        // coordinator is one) retain the pre-roster API. An explicit empty roster
-        // remains different: the detail surface can represent an unloaded roster
-        // and must fail closed until it receives one.
+        // coordinator is one) retain compatibility with older/full membership-
+        // shaped inputs. An explicit empty roster remains different: the detail
+        // surface can represent an unloaded roster and must fail closed until it
+        // receives one.
         let effectiveMemberships = memberships
             ?? club.viewerMembership.map { [$0] }
             ?? []
@@ -124,9 +125,9 @@ struct ClubDetailSurfaceCapabilities: Equatable, Sendable {
             canDeleteClub: hasActiveViewer && isOpen && club.can(.delete),
             canCloseClub: hasActiveViewer && club.canLifecycle(.close),
             canReopenClub: hasActiveViewer && club.canLifecycle(.reopen),
-            // Leave is the self-service exception: use only the exact nested
-            // Membership projection so a stale roster action cannot grant it.
-            canLeaveClub: canSelfLeave(club: club),
+            // Leave is the self-service exception: use the exact matching roster
+            // Membership because the nested viewer projection has no actions.
+            canLeaveClub: canSelfLeave(club: club, coherentViewer: coherentViewer),
             // Visibility follows the last server-backed projection. The caller
             // disables this row while a refresh is in flight; a refresh must not
             // make the capability disappear and collapse the menu.
@@ -167,15 +168,19 @@ struct ClubDetailSurfaceCapabilities: Equatable, Sendable {
     }
 
     /// Leave remains available to an active or blocked viewer when the exact
-    /// projected Membership advertises `leave_club`, including on a closed Club.
-    private static func canSelfLeave(club: APIClub) -> Bool {
+    /// matching roster Membership advertises `leave_club`, including on a closed
+    /// Club. The roster is authoritative for membership actions; the nested Club
+    /// projection intentionally omits them.
+    private static func canSelfLeave(
+        club: APIClub,
+        coherentViewer: CoherentViewerMembership?
+    ) -> Bool {
         guard club.state != .unknown,
-              let viewer = club.viewerMembership,
-              ["owner", "admin", "member"].contains(viewer.role),
-              ["active", "blocked"].contains(viewer.state) else {
+              let coherentViewer,
+              ["active", "blocked"].contains(coherentViewer.projection.state) else {
             return false
         }
-        return viewer.can(.leaveClub)
+        return coherentViewer.roster.can(.leaveClub)
     }
 }
 

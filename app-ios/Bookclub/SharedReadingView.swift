@@ -12,6 +12,11 @@ func sharedReadingUpdateErrorMessage(_ error: Error, fallback: String) -> String
     return message
 }
 
+func sharedReadingRoundIsDue(_ round: APISharedReadingRound, now: Date = Date()) -> Bool {
+    guard let startsAt = APITimestamp.parse(round.startsAt) else { return false }
+    return startsAt <= now
+}
+
 private extension LibraryBook {
     var sharedReadingImportRecords: [APIReadingRecord] {
         var seen = Set<String>()
@@ -287,11 +292,13 @@ struct SharedReadingView: View {
         .buttonStyle(.bordered)
         .disabled(isSubmitting)
 
-        Button(copy.sharedReadingStartNow) {
-            Task { await perform(.start, on: round) }
+        if sharedReadingRoundIsDue(round) {
+            Button(copy.sharedReadingStartNow) {
+                Task { await perform(.start, on: round) }
+            }
+            .buttonStyle(.bordered)
+            .disabled(isSubmitting)
         }
-        .buttonStyle(.bordered)
-        .disabled(isSubmitting)
 
         Button(copy.sharedReadingCancelRound, role: .destructive) {
             Task { await cancel(round) }

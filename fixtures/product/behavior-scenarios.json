@@ -535,6 +535,15 @@
       "iosEvidence": ["SharedReadingView", "BookclubTests.testSharedReadingUpdateErrorMessagePreservesServerReason", "BookclubTests.testSharedReadingUpdateErrorMessageFallsBackForBlankServerReason"]
     },
     {
+      "id": "club.shared-reading-scheduled-start-eligibility",
+      "area": "club-shared-reading",
+      "given": ["an Owner or Admin has a scheduled Shared Reading Round", "the round's startsAt is in the future"],
+      "action": "inspect the manager actions before and at the scheduled start",
+      "expect": ["keep Edit schedule and Cancel round available before startsAt", "do not expose an actionable Start now before startsAt", "expose Start now only once the round is due", "preserve the scheduled round without sending an invalid start request"],
+      "iosEvidence": ["sharedReadingRoundIsDue", "BookclubTests.testSharedReadingStartActionIsOnlyAvailableWhenRoundIsDue"],
+      "androidEvidence": ["isSharedReadingRoundDue", "SharedReadingSelectionTest.scheduledRoundStartIsOnlyAvailableWhenDue"]
+    },
+    {
       "id": "club.shared-reading-member-selection",
       "area": "club-shared-reading",
       "given": ["the active round contains the viewer's pending or suspended ClubReading"],
