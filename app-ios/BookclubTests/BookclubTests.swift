@@ -1961,6 +1961,195 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(journal.mutationID(for: intent, accountID: "account-a"), "new-id")
     }
 
+    func testExpiredCorrectionPairStaysRetainedUntilExplicitRetry() throws {
+        let persistence = InMemoryPendingMutationJournalDataStore()
+        let now = Date(timeIntervalSince1970: 1_000)
+        let journal = KeychainPendingMutationJournal(dataStore: persistence, maxEntries: 2) { now }
+        let deletion = PendingMutationIntentDescriptor(
+            operation: "reading.correction.delete", target: "record-old", payload: "book-1"
+        )
+        let replacement = PendingMutationIntentDescriptor(
+            operation: "reading.correction.start", target: "book-1", payload: "record-old"
+        )
+        journal.save(mutationID: "delete-id", intent: deletion, accountID: "account-a", createdAt: now)
+        journal.save(mutationID: "replacement-id", intent: replacement, accountID: "account-a", createdAt: now)
+        journal.mark(mutationID: "delete-id", intent: deletion, accountID: "account-a", phase: .completed)
+        journal.mark(mutationID: "replacement-id", intent: replacement, accountID: "account-a", phase: .expired)
+
+        let terminal = PendingMutationIntentDescriptor.searchAdd(itemID: "terminal", externalID: "book-terminal")
+        journal.save(mutationID: "terminal-id", intent: terminal, accountID: "account-a", createdAt: now)
+        XCTAssertEqual(
+            journal.latest(for: replacement, accountID: "account-a")?.phase,
+            .expired
+        )
+        XCTAssertEqual(
+            journal.latest(for: deletion, accountID: "account-a")?.phase,
+            .completed
+        )
+    }
+
+    func testCompletedCorrectionPairIsEvictedAsAGroup() throws {
+        let persistence = InMemoryPendingMutationJournalDataStore()
+        let now = Date(timeIntervalSince1970: 1_000)
+        let journal = KeychainPendingMutationJournal(dataStore: persistence, maxEntries: 4)
+        let oldDeletion = PendingMutationIntentDescriptor(
+            operation: "reading.correction.delete", target: "record-old", payload: "book-1"
+        )
+        let oldReplacement = PendingMutationIntentDescriptor(
+            operation: "reading.correction.start", target: "book-1", payload: "record-old"
+        )
+        let newDeletion = PendingMutationIntentDescriptor(
+            operation: "reading.correction.delete", target: "record-new", payload: "book-1"
+        )
+        let newReplacement = PendingMutationIntentDescriptor(
+            operation: "reading.correction.start", target: "book-1", payload: "record-new"
+        )
+        journal.save(mutationID: "old-delete", intent: oldDeletion, accountID: "account-a", createdAt: now)
+        journal.save(mutationID: "old-replacement", intent: oldReplacement, accountID: "account-a", createdAt: now)
+        journal.save(mutationID: "new-delete", intent: newDeletion, accountID: "account-a", createdAt: now)
+        journal.save(mutationID: "new-replacement", intent: newReplacement, accountID: "account-a", createdAt: now)
+        journal.mark(mutationID: "new-delete", intent: newDeletion, accountID: "account-a", phase: .completed)
+        journal.mark(mutationID: "new-replacement", intent: newReplacement, accountID: "account-a", phase: .completed)
+
+        let terminal = PendingMutationIntentDescriptor.searchAdd(itemID: "terminal", externalID: "book-terminal")
+        journal.save(mutationID: "terminal", intent: terminal, accountID: "account-a", createdAt: now)
+
+        XCTAssertNil(journal.latest(for: oldReplacement, accountID: "account-a"))
+        XCTAssertNil(journal.latest(for: oldDeletion, accountID: "account-a"))
+        XCTAssertNil(journal.latest(for: newReplacement, accountID: "account-a"))
+        XCTAssertNil(journal.latest(for: newDeletion, accountID: "account-a"))
+    }
+
+    func testExpiredLibraryActionRefreshesBeforeMintingAFreshMutationID() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-expired-library-action")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        let entry = makeLibraryEntry(id: "expired-library-action", status: nil)
+        let persistence = InMemoryPendingMutationJournalDataStore()
+        var current = Date(timeIntervalSince1970: 1_000)
+        let journal = KeychainPendingMutationJournal(dataStore: persistence, now: { current })
+        let scope = PendingMutationAccountScope(accountID: "account-a", journal: journal)
+        let intent = PendingMutationIntentDescriptor.library(key: "reading-start:expired-library-action:new")!
+        journal.save(mutationID: "expired-id", intent: intent, accountID: "account-a", createdAt: current)
+        current = current.addingTimeInterval(KeychainPendingMutationJournal.maxAge + 1)
+        let store = LibraryStore(
+            service: UserBookService(client: authService.apiClient),
+            books: [entry],
+            pendingMutationJournal: journal,
+            pendingMutationAccountScope: scope
+        )
+
+        do {
+            _ = try await store.startReading(id: entry.id)
+            XCTFail("An expired mutation must require reconciliation")
+        } catch is PendingMutationExpiredError {
+            // The stale id is blocked before any POST.
+        }
+        XCTAssertTrue(store.mutationReconciliationRequired)
+
+        let userBookObject = String(
+            decoding: Self.userBookResponseData(externalID: entry.id),
+            as: UTF8.self
+        ).replacingOccurrences(of: "user-book-expired-library-action", with: entry.id)
+        let userBookList = Data(
+            ("{\"items\":[" + userBookObject + "],\"page\":1,\"hasNextPage\":false}").utf8
+        )
+        var postedMutationID: String?
+        MockURLProtocol.requestHandler = { request in
+            switch request.url?.path {
+            case "/v1/user-books":
+                return (try Self.emptyResponse(for: request, status: 200), userBookList)
+            case "/v1/reading-records":
+                return (
+                    try Self.emptyResponse(for: request, status: 200),
+                    Data(#"{"items":[],"page":1,"hasNextPage":false}"#.utf8)
+                )
+            case "/v1/user-books/expired-library-action/reading-records":
+                let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+                let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: String])
+                postedMutationID = payload["clientMutationId"]
+                return (
+                    try Self.emptyResponse(for: request, status: 201),
+                    Data(#"{"id":"record-after-reconciliation","userBookId":"expired-library-action","status":"reading","currentPage":0,"totalPagesSnapshot":100,"startedAt":"2026-08-03T00:00:00Z","completedAt":null,"updatedAt":"2026-08-03T00:00:00Z","book":{"id":"book-expired-library-action","source":"google_books","externalId":"expired-library-action","title":"A book","subtitle":null,"description":null,"authors":["An author"],"pageCount":100,"publisher":"Publisher","publishedDate":null,"mainCategory":null,"categories":[],"coverImageUrl":null,"language":"en","averageRating":null,"ratingsCount":null}}"#.utf8)
+                )
+            default:
+                XCTFail("Unexpected request: \(request.url?.path ?? "missing path")")
+                throw URLError(.badURL)
+            }
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let reconciled = await store.reconcileExpiredMutations()
+        XCTAssertTrue(reconciled)
+        XCTAssertFalse(store.mutationReconciliationRequired)
+        _ = try await store.startReading(id: entry.id)
+
+        XCTAssertNotEqual(postedMutationID, "expired-id")
+        XCTAssertEqual(journal.latest(for: intent, accountID: "account-a")?.phase, .completed)
+    }
+
+    func testExpiredReconciliationPreservesAnUnrelatedInFlightMutationID() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-inflight-reconciliation")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        let entry = makeLibraryEntry(id: "inflight-library-action", status: nil)
+        let persistence = InMemoryPendingMutationJournalDataStore()
+        let journal = KeychainPendingMutationJournal(dataStore: persistence)
+        let scope = PendingMutationAccountScope(accountID: "account-a", journal: journal)
+        let store = LibraryStore(
+            service: UserBookService(client: authService.apiClient),
+            books: [entry],
+            pendingMutationJournal: journal,
+            pendingMutationAccountScope: scope
+        )
+        let postGate = InvitationAcceptanceGate()
+        let postStarted = expectation(description: "reading start is in flight")
+        var postedMutationID: String?
+        let userBookObject = String(
+            decoding: Self.userBookResponseData(externalID: entry.id),
+            as: UTF8.self
+        ).replacingOccurrences(of: "user-book-inflight-library-action", with: entry.id)
+        let userBookList = Data(
+            ("{\"items\":[" + userBookObject + "],\"page\":1,\"hasNextPage\":false}").utf8
+        )
+        MockURLProtocol.asyncRequestHandler = { request in
+            switch request.url?.path {
+            case "/v1/user-books":
+                return (try Self.emptyResponse(for: request, status: 200), userBookList)
+            case "/v1/reading-records":
+                return (
+                    try Self.emptyResponse(for: request, status: 200),
+                    Data(#"{"items":[],"page":1,"hasNextPage":false}"#.utf8)
+                )
+            case "/v1/user-books/inflight-library-action/reading-records":
+                let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+                let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: String])
+                postedMutationID = payload["clientMutationId"]
+                postStarted.fulfill()
+                await postGate.wait()
+                return (
+                    try Self.emptyResponse(for: request, status: 201),
+                    Data(#"{"id":"record-inflight","userBookId":"inflight-library-action","status":"reading","currentPage":0,"totalPagesSnapshot":100,"startedAt":"2026-08-03T00:00:00Z","completedAt":null,"updatedAt":"2026-08-03T00:00:00Z","book":{"id":"book-inflight-library-action","source":"google_books","externalId":"inflight-library-action","title":"A book","subtitle":null,"description":null,"authors":["An author"],"pageCount":100,"publisher":"Publisher","publishedDate":null,"mainCategory":null,"categories":[],"coverImageUrl":null,"language":"en","averageRating":null,"ratingsCount":null}}"#.utf8)
+                )
+            default:
+                XCTFail("Unexpected request: \(request.url?.path ?? "missing path")")
+                throw URLError(.badURL)
+            }
+        }
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        let pendingStart = Task { try await store.startReading(id: entry.id) }
+        await fulfillment(of: [postStarted], timeout: 1)
+        let reconciled = await store.reconcileExpiredMutations()
+        XCTAssertTrue(reconciled)
+        await postGate.open()
+        _ = try await pendingStart.value
+
+        let intent = PendingMutationIntentDescriptor.library(key: "reading-start:inflight-library-action:new")!
+        XCTAssertEqual(journal.latest(for: intent, accountID: "account-a")?.phase, .completed)
+        XCTAssertNotNil(postedMutationID)
+    }
+
     func testPendingMutationAccountScopeClearsOldAccountOnRebindAndSignOut() throws {
         let persistence = InMemoryPendingMutationJournalDataStore()
         let intent = PendingMutationIntentDescriptor.searchAdd(itemID: "item-1", externalID: "book-1")
@@ -2679,6 +2868,109 @@ final class BookclubTests: XCTestCase {
         XCTAssertTrue(persistedJournal.contains("reading.correction.delete"))
         XCTAssertTrue(persistedJournal.contains("reading.correction.start"))
         XCTAssertTrue(persistedJournal.contains("\"phase\":\"completed\""))
+    }
+
+    func testRestartedCompletionCorrectionUsesOriginalRecordAfterOlderHistoryBecomesCurrent() async throws {
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-restarted-correction")
+        let authService = try makeAuthService(tokenStore: tokenStore)
+        let finished = makeLibraryEntry(id: "restarted-correction", status: .completed)
+        let oldRecord = try XCTUnwrap(finished.record)
+        let olderRecord = APIReadingRecord(
+            id: "record-older",
+            userBookId: finished.id,
+            status: .completed,
+            currentPage: 80,
+            totalPagesSnapshot: 100,
+            startedAt: "2026-07-01T00:00:00Z",
+            completedAt: "2026-07-02T00:00:00Z",
+            updatedAt: "2026-07-02T00:00:00Z",
+            book: finished.book
+        )
+        let reloaded = LibraryBook(
+            userBook: finished.userBook,
+            record: olderRecord,
+            history: [olderRecord]
+        )
+        let persistence = InMemoryPendingMutationJournalDataStore()
+        let journal = KeychainPendingMutationJournal(dataStore: persistence)
+        let scope = PendingMutationAccountScope(accountID: "account-a", journal: journal)
+        let deletion = PendingMutationIntentDescriptor(
+            operation: "reading.correction.delete",
+            target: oldRecord.id,
+            payload: finished.id
+        )
+        let replacement = PendingMutationIntentDescriptor(
+            operation: "reading.correction.start",
+            target: finished.id,
+            payload: oldRecord.id
+        )
+        let createdAt = Date()
+        journal.save(mutationID: "delete-id", intent: deletion, accountID: "account-a", createdAt: createdAt)
+        journal.mark(mutationID: "delete-id", intent: deletion, accountID: "account-a", phase: .completed)
+        journal.save(mutationID: "replacement-id", intent: replacement, accountID: "account-a", createdAt: createdAt)
+        let store = LibraryStore(
+            service: UserBookService(client: authService.apiClient),
+            books: [reloaded],
+            pendingMutationJournal: journal,
+            pendingMutationAccountScope: scope
+        )
+
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(request.url?.path, "/v1/user-books/restarted-correction/reading-records")
+            let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+            let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: String])
+            XCTAssertEqual(payload["clientMutationId"], "replacement-id")
+            return (
+                try Self.emptyResponse(for: request, status: 201),
+                Data(#"{"id":"record-corrected-after-restart","userBookId":"restarted-correction","status":"reading","currentPage":0,"totalPagesSnapshot":100,"startedAt":"2026-08-03T00:00:00Z","completedAt":null,"updatedAt":"2026-08-03T00:00:00Z","book":{"id":"book-restarted-correction","source":"google_books","externalId":"restarted-correction","title":"A book","subtitle":null,"description":null,"authors":["An author"],"pageCount":100,"publisher":"Publisher","publishedDate":null,"mainCategory":null,"categories":[],"coverImageUrl":null,"language":"en","averageRating":null,"ratingsCount":null}}"#.utf8)
+            )
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let corrected = try await store.correctMistakenCompletion(id: finished.id)
+
+        XCTAssertEqual(corrected?.record?.id, "record-corrected-after-restart")
+        XCTAssertEqual(corrected?.previousReadings.map(\.id), [olderRecord.id])
+        XCTAssertEqual(journal.latest(for: replacement, accountID: "account-a")?.phase, .completed)
+        XCTAssertEqual(journal.latest(for: deletion, accountID: "account-a")?.phase, .completed)
+    }
+
+    func testLatestCompletedCorrectionDoesNotReviveAnOlderExpiredAttempt() {
+        let persistence = InMemoryPendingMutationJournalDataStore()
+        let journal = KeychainPendingMutationJournal(dataStore: persistence)
+        let deletion = PendingMutationIntentDescriptor(
+            operation: "reading.correction.delete",
+            target: "old-record",
+            payload: "book-1"
+        )
+        let replacement = PendingMutationIntentDescriptor(
+            operation: "reading.correction.start",
+            target: "book-1",
+            payload: "old-record"
+        )
+        let oldDate = Date(timeIntervalSince1970: 1_000)
+        journal.save(mutationID: "old-delete", intent: deletion, accountID: "account-a", createdAt: oldDate)
+        journal.mark(mutationID: "old-delete", intent: deletion, accountID: "account-a", phase: .expired)
+        journal.save(mutationID: "old-replacement", intent: replacement, accountID: "account-a", createdAt: oldDate)
+        journal.mark(mutationID: "old-replacement", intent: replacement, accountID: "account-a", phase: .expired)
+        journal.save(
+            mutationID: "new-replacement",
+            intent: replacement,
+            accountID: "account-a",
+            createdAt: Date(timeIntervalSince1970: 2_000)
+        )
+        journal.mark(mutationID: "new-replacement", intent: replacement, accountID: "account-a", phase: .completed)
+
+        let finished = makeLibraryEntry(id: "book-1", status: nil)
+        let store = LibraryStore(
+            books: [finished],
+            pendingMutationJournal: journal,
+            accountID: "account-a"
+        )
+
+        XCTAssertFalse(store.hasPendingCompletionCorrection(for: "book-1"))
     }
 
     func testCompletedBookActionsUseDistinctCopyInBothLanguages() {

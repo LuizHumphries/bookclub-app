@@ -404,11 +404,11 @@ struct BookclubCopy {
 
     // MARK: Email verification
 
-    var signupPasswordSetupTitle: String { localized("Verify your email", "Confirme seu e-mail") }
+    var signupPasswordSetupTitle: String { localized("Check your email", "Confira seu e-mail") }
     var signupPasswordSetupMessage: String {
         localized(
-            "Open the verification link we sent to confirm your address, then sign in with the password you created.",
-            "Abra o link de confirmação que enviamos para confirmar seu endereço e depois entre com a senha que você criou."
+            "Follow the instructions in the email to finish setting up your account, then sign in.",
+            "Siga as instruções do e-mail para terminar de configurar sua conta e depois entre."
         )
     }
     var resendVerificationAction: String { localized("Resend verification email", "Reenviar e-mail de confirmação") }
@@ -459,6 +459,17 @@ struct BookclubCopy {
             "Não foi possível restaurar sua sessão salva. Sua conta está segura; tente novamente quando quiser."
         )
     }
+    var mutationReconciliationTitle: String {
+        localized("Check your latest changes", "Confira as alterações mais recentes")
+    }
+    var mutationReconciliationMessage: String {
+        localized(
+            "A previous change may already be saved. Refresh to check, then try again if needed.",
+            "Uma alteração anterior pode já ter sido salva. Atualize para conferir e tente novamente, se necessário."
+        )
+    }
+    var mutationReconciliationAction: String { localized("Refresh", "Atualizar") }
+    var mutationReconciliationCancel: String { localized("Cancel", "Cancelar") }
     var retryAction: String { localized("Try again", "Tentar novamente") }
 
     // MARK: Home

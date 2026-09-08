@@ -500,6 +500,7 @@ final class SearchViewModel {
         let intent = PendingMutationIntentDescriptor.searchAdd(itemID: item.id, externalID: externalId)
         if pendingMutationJournal?.isExpired(intent: intent, accountID: accountID ?? "") == true {
             addingID = nil
+            libraryStore?.mutationReconciliationRequired = true
             addErrorMessage = copy.searchAddFailed
             return
         }
@@ -540,6 +541,12 @@ final class SearchViewModel {
                 addErrorMessage = message(for: error, copy: copy)
             }
         }
+    }
+
+    /// The shared LibraryStore retires the protected journal entries after its complete
+    /// reload. Clear this model's in-memory IDs so a fresh tap cannot reuse a retired ID.
+    func clearPendingMutationMemoryAfterReconciliation() {
+        pendingAddMutationIDs.removeAll()
     }
 
     private func run(query: String, language: AppLanguage, generation: UUID) async {

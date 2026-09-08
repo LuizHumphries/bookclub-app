@@ -191,7 +191,217 @@ class SessionViewModel(
     private val invitationAuthenticationHandoffs = mutableSetOf<String>()
 
     init {
+        mutationIntents.onExpired = { intent ->
+            requestMutationReconciliation(intent)
+        }
         viewModelScope.launch { applyAuthResult(repository.restoreSession()) }
+    }
+
+    private fun requestMutationReconciliation(intent: MutationIntent) {
+        mutableState.update { current ->
+            current.copy(
+                product = current.product.copy(
+                    mutationReconciliation = MutationReconciliationState(
+                        operation = intent.operation,
+                        target = intent.target,
+                        payload = intent.payload,
+                    )
+                )
+            )
+        }
+    }
+
+    private fun mutationIdOrNull(intent: MutationIntent): String? = try {
+        mutationIntents.idFor(intent)
+    } catch (_: MutationIntentExpiredException) {
+        requestMutationReconciliation(intent)
+        null
+    }
+
+    fun dismissMutationReconciliation() {
+        mutableState.update { current ->
+            current.copy(product = current.product.copy(mutationReconciliation = null))
+        }
+    }
+
+    /** Refreshes every authenticated product domain before retiring expired attempts. */
+    fun reconcileExpiredMutation() {
+        val requested = mutableState.value.product.mutationReconciliation ?: return
+        val capturedSessionGeneration = sessionGeneration
+        val capturedAccountId = (mutableState.value.session as? SessionState.Authenticated)?.user?.id
+        mutableState.update { current ->
+            current.copy(product = current.product.copy(mutationReconciliation = null))
+        }
+        viewModelScope.launch {
+            loadProduct(force = true)
+            val requestedProductLoadGeneration = productLoadGeneration
+            productLoadJob?.join()
+            val current = mutableState.value
+            fun sessionStillMatches(): Boolean {
+                val session = mutableState.value.session as? SessionState.Authenticated
+                return session != null &&
+                    sessionGeneration == capturedSessionGeneration &&
+                    session.user.id == capturedAccountId
+            }
+            val sessionStillMatches = sessionStillMatches()
+            val refreshStillCurrent = productLoadGeneration == requestedProductLoadGeneration &&
+                !current.product.library.isLoading &&
+                !current.product.clubs.isLoadingList
+            val refreshSucceeded = sessionStillMatches && refreshStillCurrent &&
+                !current.product.library.libraryLoadFailed &&
+                !current.product.library.clubsLoadFailed
+            // A sign-out or account switch during the refresh owns the new session's UI.
+            // The old request must finish silently instead of reopening its alert there.
+            if (!sessionStillMatches) return@launch
+            val affectedDomainSucceeded = refreshSucceeded &&
+                refreshExpiredMutationDomain(requested, ::sessionStillMatches)
+            if (!sessionStillMatches()) return@launch
+            if (affectedDomainSucceeded) {
+                if (requested.operation == "reading.correction.delete" ||
+                    requested.operation == "reading.correction.create"
+                ) {
+                    markAbsentCorrectionDeletions()
+                }
+                mutationIntents.retireExpired(
+                    MutationIntent.safe(
+                        operation = requested.operation,
+                        target = requested.target,
+                        payload = requested.payload,
+                    )
+                )
+            } else if (sessionStillMatches()) {
+                requestMutationReconciliation(
+                    MutationIntent.safe(requested.operation, requested.target, requested.payload)
+                )
+            }
+        }
+    }
+
+    private suspend fun refreshExpiredMutationDomain(
+        intent: MutationReconciliationState,
+        sessionStillMatches: () -> Boolean,
+    ): Boolean {
+        val operation = intent.operation
+        val clubOperation = operation.startsWith("club.") || operation.startsWith("shared-reading.") ||
+            operation.startsWith("invitation.")
+        if (!clubOperation) return true
+        val clubId = intent.target.substringBefore('/').takeIf(String::isNotBlank) ?: return false
+        return runCatching {
+            val snapshot = try {
+                productRepository.getClubSnapshot(clubId)
+            } catch (error: Throwable) {
+                if ((operation == "club.leave" || operation == "club.delete") &&
+                    isMissingClubSnapshot(error)
+                ) {
+                    if (!sessionStillMatches()) return@runCatching false
+                    removeClubLocally(clubId)
+                    return@runCatching true
+                }
+                throw error
+            }
+            if (!sessionStillMatches()) return@runCatching false
+            mutableState.update { current ->
+                current.copy(
+                    product = current.product.copy(
+                        library = current.product.library.copy(
+                            clubs = current.product.library.clubs
+                                .filterNot { it.id == clubId } + snapshot.club
+                        ),
+                        clubs = current.product.clubs.copy(
+                            snapshots = current.product.clubs.snapshots + (clubId to snapshot),
+                        ),
+                    )
+                )
+            }
+            if (!sessionStillMatches()) return@runCatching false
+            if (operation.startsWith("shared-reading.")) {
+                val rounds = productRepository.listSharedReadingRounds(clubId)
+                val polls = productRepository.listSharedReadingPolls(clubId)
+                if (!sessionStillMatches()) return@runCatching false
+                mutableState.update { current ->
+                    current.copy(
+                        product = current.product.copy(
+                            clubs = current.product.clubs.copy(
+                                sharedReadingRounds = current.product.clubs.sharedReadingRounds + (clubId to rounds),
+                                sharedReadingPolls = current.product.clubs.sharedReadingPolls + (clubId to polls),
+                            )
+                        )
+                    )
+                }
+            }
+            if (operation.startsWith("invitation.")) {
+                val invitations = productRepository.listInvitations(clubId)
+                if (!sessionStillMatches()) return@runCatching false
+                mutableState.update { current ->
+                    current.copy(
+                        product = current.product.copy(
+                            clubs = current.product.clubs.copy(
+                                invitationRows = current.product.clubs.invitationRows + (clubId to invitations)
+                            )
+                        )
+                    )
+                }
+            }
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun isMissingClubSnapshot(error: Throwable): Boolean {
+        val failure = (error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus
+        return failure?.status in setOf(403, 404) ||
+            failure?.code?.rawValue in setOf("FORBIDDEN", "NOT_FOUND")
+    }
+
+    /** A missing old record proves an ambiguous correction DELETE already took effect. */
+    private fun markAbsentCorrectionDeletions() {
+        val entries = mutationIntents.allIntents()
+        entries.asSequence()
+            .filter {
+                it.operation == "reading.correction.create" &&
+                    it.phase in setOf(MutationPhase.Pending, MutationPhase.Retryable, MutationPhase.Expired)
+            }
+            .groupBy { it.target }
+            .values
+            .mapNotNull { it.lastOrNull() }
+            .forEach { replacement ->
+                val oldRecordId = replacement.payload ?: return@forEach
+                val book = mutableState.value.product.library.entries
+                    .firstOrNull { it.id == replacement.target } ?: return@forEach
+                if (book.history.any { it.id == oldRecordId } || book.currentRecord?.id == oldRecordId) {
+                    return@forEach
+                }
+                val deletion = entries.asReversed()
+                    .firstOrNull {
+                        it.operation == "reading.correction.delete" &&
+                            it.target == oldRecordId &&
+                            it.payload == replacement.target &&
+                            it.phase in setOf(
+                                MutationPhase.Pending,
+                                MutationPhase.Retryable,
+                                MutationPhase.Expired,
+                            )
+                    }
+                deletion?.let {
+                    mutationIntents.mark(it, MutationPhase.Completed)
+                }
+                val currentRecord = book.currentRecord
+                if (currentRecord != null &&
+                    currentRecord.id != oldRecordId &&
+                    currentRecord.readingStatus in setOf(
+                        ReadingStatus.Reading,
+                        ReadingStatus.Paused,
+                        ReadingStatus.Unknown,
+                    )
+                ) {
+                    mutationIntents.mark(replacement, MutationPhase.Completed)
+                    pendingCompletionCorrections.remove(replacement.target)
+                } else if (deletion != null) {
+                    pendingCompletionCorrections[replacement.target]?.let { pending ->
+                        pendingCompletionCorrections[replacement.target] = pending.copy(deletionCompleted = true)
+                    }
+                }
+            }
+        syncPendingCompletionCorrectionState()
     }
 
     fun navigate(route: AppRoute) {
@@ -754,6 +964,7 @@ class SessionViewModel(
                                     libraryLoadFailed = !librarySucceeded,
                                     clubsLoadFailed = clubResult.isFailure,
                                     filter = nextFilter,
+                                    pendingCompletionCorrectionIds = pendingCompletionCorrectionBookIds(),
                                 ),
                                 clubs = current.product.clubs.copy(
                                     summaries = visibleSummaries?.associateBy { it.club.id }
@@ -1202,11 +1413,23 @@ class SessionViewModel(
     fun startOrResumeReading(userBookId: String) {
         val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId } ?: return
         if (userBookId in mutableState.value.product.library.mutatingIds) return
+        // A correction whose DELETE already landed must finish its page-zero replacement.
+        // Starting a fresh pass here would create a second mutation identity and strand the
+        // original Undo action.
+        if (recoverableCompletionCorrection(userBookId) != null) {
+            correctCompletion(userBookId)
+            return
+        }
         val createIntent = readingCreateIntent(userBookId)
         val transitionIntent = entry.currentRecord?.let { record ->
             if (entry.status == ReadingStatus.Paused) {
                 readingTransitionIntent(record.id, ReadingTransition.Resume.name)
             } else null
+        }
+        val mutationId = when (entry.status) {
+            ReadingStatus.Reading -> null
+            ReadingStatus.Paused -> transitionIntent?.let(::mutationIdOrNull) ?: return
+            else -> mutationIdOrNull(createIntent) ?: return
         }
         setLibraryMutation(userBookId, true)
         viewModelScope.launch {
@@ -1216,11 +1439,11 @@ class SessionViewModel(
                     ReadingStatus.Paused -> productRepository.transitionReading(
                         entry.currentRecord!!.id,
                         ReadingTransition.Resume,
-                        mutationIntents.idFor(transitionIntent!!),
+                        requireNotNull(mutationId),
                     )
                     else -> productRepository.createReadingRecord(
                         userBookId,
-                        mutationIntents.idFor(createIntent),
+                        requireNotNull(mutationId),
                     )
                 }
             }.onSuccess { record ->
@@ -1245,7 +1468,7 @@ class SessionViewModel(
             ?.currentRecord ?: return
         if (userBookId in mutableState.value.product.library.mutatingIds) return
         val intent = readingTransitionIntent(record.id, transition.name)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         setLibraryMutation(userBookId, true)
         viewModelScope.launch {
             sessionRunCatching { productRepository.transitionReading(record.id, transition, mutationId) }
@@ -1277,39 +1500,33 @@ class SessionViewModel(
     }
 
     fun correctCompletion(userBookId: String) {
-        val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId } ?: return
         if (userBookId in mutableState.value.product.library.mutatingIds) return
         val recovered = pendingCompletionCorrections[userBookId]
-            ?: recoverableCompletionCorrection(userBookId, entry.currentRecord?.id)
-        val canResume = recovered != null && (
-            entry.currentRecord == null ||
-                entry.currentRecord.id != recovered.oldRecordId ||
-                entry.currentRecord.readingStatus == ReadingStatus.Completed ||
-                recovered.deletionCompleted
-            )
-        if (canResume) {
+            ?: recoverableCompletionCorrection(userBookId)
+        if (recovered != null) {
             runCompletionCorrection(requireNotNull(recovered))
             return
         }
+        val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId } ?: return
         val record = entry.currentRecord?.takeIf { it.readingStatus == ReadingStatus.Completed } ?: return
-        runCompletionCorrection(beginCompletionCorrection(userBookId, record.id))
+        beginCompletionCorrection(userBookId, record.id)?.let(::runCompletionCorrection)
     }
 
     private fun beginCompletionCorrection(
         userBookId: String,
         oldRecordId: String,
-    ): PendingCompletionCorrection {
+    ): PendingCompletionCorrection? {
         val deletionIntent = readingCorrectionDeleteIntent(userBookId, oldRecordId)
         val replacementIntent = readingCorrectionCreateIntent(userBookId, oldRecordId)
         val existingDeletion = mutationIntents.latest(deletionIntent)
         // Persist the replacement before DELETE so process death between phases still
         // carries the old record identity needed to resume the create safely.
-        val replacementMutationId = mutationIntents.idFor(replacementIntent)
+        val replacementMutationId = mutationIdOrNull(replacementIntent) ?: return null
         val deletionCompleted = existingDeletion?.phase == MutationPhase.Completed
         val deletionMutationId = if (deletionCompleted) {
             existingDeletion.mutationId
         } else {
-            mutationIntents.idFor(deletionIntent)
+            mutationIdOrNull(deletionIntent) ?: return null
         }
         return PendingCompletionCorrection(
             userBookId = userBookId,
@@ -1324,20 +1541,27 @@ class SessionViewModel(
 
     private fun recoverableCompletionCorrection(
         userBookId: String,
-        currentRecordId: String?,
     ): PendingCompletionCorrection? {
-        val replacement = mutationIntents.recoverableIntents()
+        val replacement = mutationIntents.allIntents()
             .asReversed()
             .firstOrNull {
                 it.operation == "reading.correction.create" &&
                     it.target == userBookId &&
-                    !it.payload.isNullOrBlank() &&
-                    (currentRecordId == null || it.payload == currentRecordId)
+                    !it.payload.isNullOrBlank()
             } ?: return null
+        if (replacement.phase !in setOf(MutationPhase.Pending, MutationPhase.Retryable, MutationPhase.Expired)) {
+            return null
+        }
         val oldRecordId = replacement.payload ?: return null
         val deletionIntent = readingCorrectionDeleteIntent(userBookId, oldRecordId)
         val deletion = mutationIntents.latest(deletionIntent) ?: return null
-        if (deletion.phase !in setOf(MutationPhase.Pending, MutationPhase.Retryable, MutationPhase.Completed)) {
+        if (deletion.phase !in setOf(
+                MutationPhase.Pending,
+                MutationPhase.Retryable,
+                MutationPhase.Completed,
+                MutationPhase.Expired,
+            )
+        ) {
             return null
         }
         return PendingCompletionCorrection(
@@ -1372,13 +1596,17 @@ class SessionViewModel(
             }.onSuccess {
                 mutationIntents.complete(pending.replacementIntent)
                 pendingCompletionCorrections.remove(pending.userBookId)
+                syncPendingCompletionCorrectionState()
                 applyReadingRecord(it)
                 finishLibraryMutation(
                     pending.userBookId,
                     copy.text("bookCompletionCorrected", mutableState.value.language),
                 )
             }.onFailure { error ->
-                if (deletionCompleted) {
+                if (error is MutationIntentExpiredException) {
+                    // Expiry is awaiting authoritative refresh. Keep both phase records so
+                    // the original correction can resume after reconciliation.
+                } else if (deletionCompleted) {
                     // The completed deletion is durable. Keep the replacement intent even
                     // for a deterministic response so the next explicit correction can
                     // re-enter without needing a completed local record.
@@ -1396,6 +1624,7 @@ class SessionViewModel(
                     pending.userBookId,
                     copy.text("bookCompletionCorrectionFailed", mutableState.value.language),
                 )
+                syncPendingCompletionCorrectionState()
             }
         }
     }
@@ -1403,7 +1632,7 @@ class SessionViewModel(
     fun setBookRating(userBookId: String, rating: Double?) {
         if (userBookId in mutableState.value.product.library.mutatingIds) return
         val intent = userBookRatingIntent(userBookId, rating)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         setLibraryMutation(userBookId, true)
         viewModelScope.launch {
             sessionRunCatching {
@@ -1447,7 +1676,7 @@ class SessionViewModel(
         if (userBookId in mutableState.value.product.library.mutatingIds) return
         if (mutableState.value.product.library.entries.firstOrNull { it.id == userBookId }?.notesLoaded != true) return
         val intent = userBookUpdateIntent(userBookId, "notes=${notes.joinToString("\u0000")}")
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         setLibraryMutation(userBookId, true)
         viewModelScope.launch {
             sessionRunCatching {
@@ -1469,7 +1698,7 @@ class SessionViewModel(
     fun removeBook(userBookId: String) {
         if (userBookId in mutableState.value.product.library.mutatingIds) return
         val intent = userBookDeleteIntent(userBookId)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         setLibraryMutation(userBookId, true)
         viewModelScope.launch {
             sessionRunCatching { productRepository.deleteUserBook(userBookId, mutationId) }
@@ -1498,7 +1727,7 @@ class SessionViewModel(
     fun deleteReading(userBookId: String, recordId: String) {
         if (userBookId in mutableState.value.product.library.mutatingIds) return
         val intent = readingDeleteIntent(recordId)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         setLibraryMutation(userBookId, true)
         viewModelScope.launch {
             sessionRunCatching { productRepository.deleteReadingRecord(recordId, mutationId) }
@@ -1671,7 +1900,7 @@ class SessionViewModel(
         if (state.product.search.addingId != null || !item.isAddable || isSearchBookOwned(item)) return
         val externalId = item.externalId ?: return
         val intent = userBookAddIntent(externalId)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         mutableState.update { current ->
             current.copy(
                 product = current.product.copy(
@@ -1861,7 +2090,7 @@ class SessionViewModel(
     fun createSharedReadingRound(clubId: String, clubBookId: String, startsAt: String?, durationDays: Int?) {
         if (mutableState.value.product.clubs.isMutating) return
         val intent = sharedReadingRoundCreateIntent(clubId, clubBookId, startsAt, durationDays)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         updateClubsState {
             it.copy(isMutating = true, sharedReadingErrors = it.sharedReadingErrors - clubId)
         }
@@ -1912,7 +2141,7 @@ class SessionViewModel(
         if (clubBookIds.size !in 2..4 || clubBookIds.distinct().size != clubBookIds.size) return
         if (mutableState.value.product.clubs.isMutating) return
         val intent = sharedReadingPollCreateIntent(clubId, clubBookIds)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         updateClubsState {
             it.copy(isMutating = true, sharedReadingErrors = it.sharedReadingErrors - clubId)
         }
@@ -1951,7 +2180,7 @@ class SessionViewModel(
     fun castSharedReadingPollVote(clubId: String, pollId: String, clubBookId: String) {
         if (mutableState.value.product.clubs.isMutating) return
         val intent = sharedReadingPollVoteIntent(clubId, pollId, clubBookId)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         updateClubsState {
             it.copy(isMutating = true, sharedReadingErrors = it.sharedReadingErrors - clubId)
         }
@@ -1990,7 +2219,7 @@ class SessionViewModel(
     fun cancelSharedReadingPoll(clubId: String, pollId: String) {
         if (mutableState.value.product.clubs.isMutating) return
         val intent = sharedReadingPollCancelIntent(clubId, pollId)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         updateClubsState {
             it.copy(isMutating = true, sharedReadingErrors = it.sharedReadingErrors - clubId)
         }
@@ -2028,7 +2257,7 @@ class SessionViewModel(
     fun patchSharedReadingRound(clubId: String, roundId: String, startsAt: String, durationDays: Int) {
         if (mutableState.value.product.clubs.isMutating) return
         val intent = sharedReadingRoundUpdateIntent(clubId, roundId, startsAt, durationDays)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         updateClubsState {
             it.copy(isMutating = true, sharedReadingErrors = it.sharedReadingErrors - clubId)
         }
@@ -2071,7 +2300,7 @@ class SessionViewModel(
     fun sharedReadingRoundAction(clubId: String, roundId: String, action: String, days: Int?) {
         if (mutableState.value.product.clubs.isMutating) return
         val intent = sharedReadingRoundActionIntent(clubId, roundId, action, days)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         updateClubsState {
             it.copy(isMutating = true, sharedReadingErrors = it.sharedReadingErrors - clubId)
         }
@@ -2119,7 +2348,7 @@ class SessionViewModel(
     fun selectPendingClubReading(clubId: String, readingId: String, selection: String, readingRecordId: String?) {
         if (mutableState.value.product.clubs.isMutating) return
         val intent = clubReadingCreateIntent(clubId, readingId, selection, readingRecordId)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         updateClubsState {
             it.copy(isMutating = true, sharedReadingErrors = it.sharedReadingErrors - clubId)
         }
@@ -2156,7 +2385,7 @@ class SessionViewModel(
     fun activateClubReading(clubId: String, readingId: String) {
         if (mutableState.value.product.clubs.isMutating) return
         val intent = clubReadingCreateIntent(clubId, readingId, "activate", null)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         updateClubsState { it.copy(isMutating = true) }
         viewModelScope.launch {
             sessionRunCatching { productRepository.activateClubReading(clubId, readingId, mutationId) }
@@ -2237,7 +2466,7 @@ class SessionViewModel(
             return
         }
         val intent = clubCreateIntent()
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         updateClubsState { it.copy(isCreating = true, createError = null) }
         viewModelScope.launch {
             sessionRunCatching {
@@ -2310,7 +2539,7 @@ class SessionViewModel(
         }
         updateClubsState { it.copy(isAcceptingInvitation = true, invitationError = null) }
         val intent = invitationAcceptIntent(token)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         viewModelScope.launch {
             sessionRunCatching { productRepository.acceptInvitation(token, mutationId) }
                 .onSuccess { club ->
@@ -2384,7 +2613,7 @@ class SessionViewModel(
         if (mutableState.value.product.clubs.isMutating) return
         setClubMutation(active = true)
         val intent = invitationIssueIntent(clubId)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         viewModelScope.launch {
             sessionRunCatching { productRepository.createInvitation(clubId, mutationId) }
                 .onSuccess { issued ->
@@ -2466,7 +2695,7 @@ class SessionViewModel(
         if (mutableState.value.product.clubs.isMutating) return
         setClubMutation(active = true)
         val intent = invitationRevokeIntent(clubId, invitationId)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         viewModelScope.launch {
             sessionRunCatching { productRepository.revokeInvitation(clubId, invitationId, mutationId) }
                 .onSuccess { returned ->
@@ -2541,7 +2770,7 @@ class SessionViewModel(
     ) {
         if (mutableState.value.product.clubs.isMutating) return
         val intent = clubReadingCreateIntent(clubId, clubBookId, selection, readingRecordId)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         setClubMutation(active = true)
         viewModelScope.launch {
             sessionRunCatching {
@@ -2595,7 +2824,7 @@ class SessionViewModel(
     fun withdrawClubReading(clubId: String, readingId: String) {
         if (mutableState.value.product.clubs.isMutating) return
         val intent = clubReadingWithdrawalIntent(clubId, readingId)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         setClubMutation(active = true)
         viewModelScope.launch {
             sessionRunCatching { productRepository.withdrawClubReading(clubId, readingId, mutationId) }
@@ -2616,7 +2845,7 @@ class SessionViewModel(
     fun changeMembership(clubId: String, membershipId: String, action: MembershipMutation) {
         if (mutableState.value.product.clubs.isMutating) return
         val intent = membershipMutationIntent(clubId, membershipId, action.name)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         setClubMutation(active = true)
         viewModelScope.launch {
             sessionRunCatching { productRepository.changeMembership(clubId, membershipId, action, mutationId) }
@@ -2644,7 +2873,7 @@ class SessionViewModel(
     fun removeMembership(clubId: String, membershipId: String) {
         if (mutableState.value.product.clubs.isMutating) return
         val intent = membershipMutationIntent(clubId, membershipId, "remove")
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         setClubMutation(active = true)
         viewModelScope.launch {
             sessionRunCatching { productRepository.removeMembership(clubId, membershipId, mutationId) }
@@ -2704,7 +2933,7 @@ class SessionViewModel(
                 includeName.toString(), includeDescription.toString(), includeImage.toString(),
             ).joinToString("\u0000"),
         )
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         setClubMutation(active = true)
         viewModelScope.launch {
             sessionRunCatching {
@@ -2745,7 +2974,7 @@ class SessionViewModel(
     fun closeOrReopenClub(clubId: String, reopen: Boolean) {
         if (mutableState.value.product.clubs.isMutating) return
         val intent = clubLifecycleIntent(clubId, reopen)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         setClubMutation(active = true)
         viewModelScope.launch {
             sessionRunCatching {
@@ -2776,7 +3005,7 @@ class SessionViewModel(
         }
         if (mutableState.value.product.clubs.isMutating) return
         val intent = clubLeaveIntent(clubId)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         setClubMutation(active = true)
         viewModelScope.launch {
             sessionRunCatching { productRepository.leaveClub(clubId, mutationId) }
@@ -2805,7 +3034,7 @@ class SessionViewModel(
     fun deleteClub(clubId: String) {
         if (mutableState.value.product.clubs.isMutating) return
         val intent = clubDeleteIntent(clubId)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         setClubMutation(active = true)
         viewModelScope.launch {
             sessionRunCatching { productRepository.deleteClub(clubId, mutationId) }
@@ -2836,7 +3065,7 @@ class SessionViewModel(
         val item = mutableState.value.product.clubs.bookPickerResults.firstOrNull { it.id == searchBookId }
         val externalId = item?.externalId ?: return
         val intent = clubBookCreateIntent(clubId, externalId)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         val mutationGeneration = ++bookPickerMutationGeneration
         bookPickerMutationIntent = intent
         updateClubsState {
@@ -2956,7 +3185,7 @@ class SessionViewModel(
         if (mutableState.value.product.clubs.isMutating) return
         val action = if (mutation == ClubBookMutation.Archive) "archive" else "unarchive"
         val intent = clubBookMutationIntent(clubId, clubBookId, action)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         setClubMutation(active = true)
         viewModelScope.launch {
             sessionRunCatching { productRepository.mutateClubBook(clubId, clubBookId, mutation, mutationId) }
@@ -2984,7 +3213,7 @@ class SessionViewModel(
     ) {
         if (mutableState.value.product.clubs.isMutating) return
         val intent = clubBookMutationIntent(clubId, clubBookId, "delete")
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         setClubMutation(active = true)
         viewModelScope.launch {
             sessionRunCatching { productRepository.deleteClubBook(clubId, clubBookId, mutationId) }
@@ -3058,7 +3287,7 @@ class SessionViewModel(
         ) return
         if (mutableState.value.product.clubs.isMutating) return
         val intent = clubTransferIntent(clubId, candidateId)
-        val mutationId = mutationIntents.idFor(intent)
+        val mutationId = mutationIdOrNull(intent) ?: return
         setClubMutation(active = true)
         viewModelScope.launch {
             sessionRunCatching { productRepository.transferOwnership(clubId, candidateId, mutationId) }
@@ -3536,6 +3765,7 @@ class SessionViewModel(
                     library = library.copy(
                         mutatingIds = if (active) library.mutatingIds + id else library.mutatingIds - id,
                         operationErrors = library.operationErrors - id,
+                        pendingCompletionCorrectionIds = pendingCompletionCorrectionBookIds(),
                     )
                 )
             )
@@ -3550,6 +3780,7 @@ class SessionViewModel(
                     library = library.copy(
                         mutatingIds = library.mutatingIds - id,
                         operationErrors = library.operationErrors + (id to message),
+                        pendingCompletionCorrectionIds = pendingCompletionCorrectionBookIds(),
                     )
                 )
             )
@@ -3564,11 +3795,55 @@ class SessionViewModel(
                     library = library.copy(
                         mutatingIds = library.mutatingIds - id,
                         operationErrors = library.operationErrors - id,
+                        pendingCompletionCorrectionIds = pendingCompletionCorrectionBookIds(),
                     ),
                     toast = toast,
                 )
             )
         }
+    }
+
+    private fun syncPendingCompletionCorrectionState() {
+        val pending = pendingCompletionCorrectionBookIds()
+        mutableState.update { current ->
+            current.copy(
+                product = current.product.copy(
+                    library = current.product.library.copy(pendingCompletionCorrectionIds = pending),
+                )
+            )
+        }
+    }
+
+    private fun pendingCompletionCorrectionBookIds(): Set<String> {
+        val intents = mutationIntents.allIntents()
+        return intents.asSequence()
+            .filter {
+                it.operation == "reading.correction.create" &&
+                    !it.payload.isNullOrBlank()
+            }
+            .groupBy { it.target }
+            .mapNotNull { (bookID, replacements) ->
+                val replacement = replacements.lastOrNull() ?: return@mapNotNull null
+                if (replacement.phase !in setOf(
+                        MutationPhase.Pending,
+                        MutationPhase.Retryable,
+                        MutationPhase.Expired,
+                    )
+                ) return@mapNotNull null
+                val deletion = intents.asReversed().firstOrNull {
+                    it.operation == "reading.correction.delete" &&
+                        it.target == replacement.payload && it.payload == bookID
+                }
+                if (deletion?.phase !in setOf(
+                        MutationPhase.Pending,
+                        MutationPhase.Retryable,
+                        MutationPhase.Completed,
+                        MutationPhase.Expired,
+                    )
+                ) return@mapNotNull null
+                bookID
+            }
+            .toSet()
     }
 
     private fun applyUserBook(userBook: UserBook) {

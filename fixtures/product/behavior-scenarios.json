@@ -7,7 +7,7 @@
       "area": "authentication",
       "given": ["a reader submits valid signup fields"],
       "action": "receive empty 202 from signUp",
-      "expect": ["remain signed out without storing a session", "clear password fields and retain the destination email", "show password-setup email instructions and return to sign in", "preserve any pending club invitation until authenticated"],
+      "expect": ["remain signed out without storing a session", "clear password fields and retain the destination email", "show neutral check-your-email instructions while the mailbox carries verification steps for a new account or password-reset steps for a duplicate unverified account, then return to sign in", "preserve any pending club invitation until authenticated"],
       "iosEvidence": ["AccountViewModel.createAccount", "EmailVerificationView", "BookclubTests.testRegistrationAcceptedKeepsEmailAndClearsPasswordsWithoutSession"]
     },
     {
@@ -653,6 +653,24 @@
       "action": "create, retry, cancel, or start another logical intent",
       "expect": ["create the ID at the point the user confirms the intent", "reuse it only for an ambiguous retry of that intent", "clear it on explicit cancel or deterministic terminal failure", "use a distinct ID for a later intent"],
       "iosEvidence": ["ClubService command gates", "BookclubTests.testCreateInvitationReusesMutationIDAfterConnectivityRetry", "BookclubTests.testOwnershipTransferCreatesMutationIDOnlyAtConfirmAndIgnoresDuplicateConfirm"]
+    },
+    {
+      "id": "transport.mutation-expiry-reconciliation",
+      "area": "transport",
+      "given": ["a safe ambiguous mutation remains unresolved beyond the replay lifetime", "the reader attempts to retry it"],
+      "action": "block the stale retry and choose the refresh action",
+      "expect": ["keep the exact operation, target, payload, and mutation ID available for reconciliation", "show one global recoverable prompt instead of minting an unverified replacement ID", "reload the complete authenticated projection and any affected Club domain", "retire stale entries only after the refresh succeeds for the same session and account", "leave the prompt available after a refresh failure and finish silently if the session changes during refresh"],
+      "iosEvidence": ["KeychainPendingMutationJournal", "LibraryStore.reconcileExpiredMutations", "AppShellView"],
+      "androidEvidence": ["MutationIntentStore", "SessionViewModel.reconcileExpiredMutation", "BookclubApp"]
+    },
+    {
+      "id": "personal-reading.correction-recovery",
+      "area": "personal-reading",
+      "given": ["a completion correction has a journaled DELETE and page-zero replacement", "the process ends after either phase or a reload no longer shows the old current record"],
+      "action": "open the personal book and choose Undo completion",
+      "expect": ["recover by book and original record identity rather than today's current record", "reuse the DELETE mutation ID until its outcome is known", "treat a completed DELETE as the phase boundary and retry the replacement with its original mutation ID", "keep Undo reachable when the current record is temporarily absent", "never start a separate reading pass that bypasses the pending correction"],
+      "iosEvidence": ["LibraryStore.correctMistakenCompletion", "LibraryStore.hasPendingCompletionCorrection", "UserBookView"],
+      "androidEvidence": ["MutationIntentStore", "SessionViewModel.correctCompletion", "PersonalBookScreen"]
     },
     {
       "id": "transport.secret-redaction",

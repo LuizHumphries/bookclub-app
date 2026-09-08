@@ -59,6 +59,8 @@ data class LibraryUiState(
     val showsGrid: Boolean = true,
     val mutatingIds: Set<String> = emptySet(),
     val operationErrors: Map<String, String> = emptyMap(),
+    /** Books whose completion correction is still recoverable after DELETE or restart. */
+    val pendingCompletionCorrectionIds: Set<String> = emptySet(),
 )
 
 data class AuthorBooksUiState(
@@ -85,6 +87,12 @@ data class SearchUiState(
     val addErrorMessage: String? = null,
     val detailItemId: String? = null,
     val authorBooks: AuthorBooksUiState = AuthorBooksUiState(),
+)
+
+data class MutationReconciliationState(
+    val operation: String,
+    val target: String,
+    val payload: String? = null,
 )
 
 data class ClubsUiState(
@@ -194,4 +202,5 @@ data class ProductUiState(
     val sheetBackStack: List<ProductSheet> = emptyList(),
     val toast: String? = null,
     val finishCelebrationBookId: String? = null,
+    val mutationReconciliation: MutationReconciliationState? = null,
 )

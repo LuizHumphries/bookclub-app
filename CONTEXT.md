@@ -271,9 +271,12 @@ deployed backend code cannot make the entire error response undecodable.
 
 The API uses Better Auth sessions exposed to native clients as bearer tokens.
 
-1. `POST /v1/auth/sign-up` returns an empty `202` and sends a password-setup
-   link. It creates no authenticated session. After setting a password through
-   that link, the reader signs in. `POST /v1/auth/sign-in` returns safe user JSON.
+1. `POST /v1/auth/sign-up` returns an empty `202` and creates no authenticated
+   session. A new account receives a signed email-verification link; a duplicate
+   signup for an unverified account removes the unproven credential and sends a
+   mailbox-controlled password-reset link instead. After the appropriate
+   confirmation, the reader signs in. `POST /v1/auth/sign-in` returns safe user
+   JSON.
 2. The session token is returned in the `set-auth-token` response header. It is
    intentionally absent from the JSON body. Header lookup is case-insensitive.
 3. Store the token in iOS Keychain or Android's platform-protected credential
@@ -528,7 +531,7 @@ formats, responses, and errors come from OpenAPI.
 | Operation ID | Request | Authentication | Success |
 |---|---|---|---|
 | `getHealth` | `GET /v1/health` | Public | `200` |
-| `signUp` | `POST /v1/auth/sign-up` with `name`, `email`, `password`, `confirmPassword` | Public | `202`, empty; mailbox password setup then sign-in |
+| `signUp` | `POST /v1/auth/sign-up` with `name`, `email`, `password`, `confirmPassword` | Public | `202`, empty; new account mailbox verification or duplicate-unverified mailbox password reset, then sign-in |
 | `signIn` | `POST /v1/auth/sign-in` with `email`, `password` | Public | `200` plus `set-auth-token` |
 | `getSession` | `GET /v1/auth/me` | Bearer | `200` |
 | `updateAccount` | `PATCH /v1/auth/account` with `name` and/or `image` | Bearer | `200` with the updated safe user |

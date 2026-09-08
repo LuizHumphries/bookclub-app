@@ -38,7 +38,6 @@ data class PendingMutationRecovery(
     val operation: String,
     val target: String,
     val payload: String? = null,
-    val payloadDigest: String? = null,
     val mutationId: String,
     val createdAtEpochMillis: Long,
     val phase: MutationPhase,
@@ -57,7 +56,6 @@ private data class PendingMutationJournalEntry(
     val operation: String,
     val target: String,
     val payload: String? = null,
-    val payloadDigest: String? = null,
     val mutationId: String,
     val createdAtEpochMillis: Long,
     val phase: String,
@@ -80,10 +78,12 @@ class MutationIntentStore(
     private val idProvider: () -> String = ProductRepository::mutationId,
     private val credentialStore: CredentialStore? = null,
     private val nowEpochMillis: () -> Long = System::currentTimeMillis,
+    private val maxEntries: Int = MAX_ENTRIES,
 ) {
     private val pendingIds = mutableMapOf<String, String>()
-    private val json = Json { ignoreUnknownKeys = false }
+    private val json = Json { ignoreUnknownKeys = true }
     private var accountId: String? = null
+    var onExpired: ((MutationIntent) -> Unit)? = null
 
     /** Selects the authenticated account whose pending IDs this instance may reuse. */
     fun setAccount(accountId: String?) {
@@ -103,6 +103,7 @@ class MutationIntentStore(
     fun idFor(intent: MutationIntent): String {
         pendingIds[intent.key]?.let { currentID ->
             if (isExpired(intent)) {
+                onExpired?.invoke(intent)
                 throw MutationIntentExpiredException(intent.operation, intent.target)
             }
             return currentID
@@ -110,6 +111,7 @@ class MutationIntentStore(
 
         val recovered = recover(intent)
         if (recovered == null && isExpired(intent)) {
+            onExpired?.invoke(intent)
             throw MutationIntentExpiredException(intent.operation, intent.target)
         }
         val mutationId = recovered?.mutationId ?: idProvider()
@@ -133,6 +135,9 @@ class MutationIntentStore(
     }
 
     fun fail(intent: MutationIntent, error: Throwable) {
+        // Expiry is a reconciliation boundary, not a server response. Preserve the
+        // original journal identity until the user refreshes the affected projection.
+        if (error is MutationIntentExpiredException) return
         if (error.hasAmbiguousOutcome()) {
             pendingIds[intent.key]?.let { mutationId ->
                 persistExisting(intent, MutationPhase.Retryable, mutationId)
@@ -204,6 +209,32 @@ class MutationIntentStore(
             .map { it.copy(phase = MutationPhase.Expired) }
     }
 
+    internal fun allIntents(): List<PendingMutationRecovery> {
+        val currentAccount = accountId ?: return emptyList()
+        return readJournal()
+            .filter { it.accountId == currentAccount }
+            .mapNotNull { it.toRecoveryOrNull() }
+    }
+
+    /** Marks a recovered journal entry after an authoritative projection proves its effect. */
+    internal fun mark(recovery: PendingMutationRecovery, phase: MutationPhase) {
+        val currentAccount = accountId ?: return
+        if (recovery.accountId != currentAccount) return
+        val entries = readJournal().toMutableList()
+        val index = entries.indexOfLast {
+            it.accountId == currentAccount &&
+                it.operation == recovery.operation &&
+                it.target == recovery.target &&
+                it.payload == recovery.payload &&
+                it.mutationId == recovery.mutationId
+        }
+        if (index < 0) return
+        entries[index] = entries[index].copy(phase = phase.name)
+        writeJournal(entries)
+        val key = MutationIntent.safe(recovery.operation, recovery.target, recovery.payload).key
+        if (pendingIds[key] == recovery.mutationId) pendingIds.remove(key)
+    }
+
     /** Starts a new explicit idempotency window and retains the old attempt as expired history. */
     fun reconcileExpired(intent: MutationIntent): String {
         check(intent.classification == MutationFieldClassification.Safe) {
@@ -217,8 +248,7 @@ class MutationIntentStore(
             it.accountId == currentAccount &&
                 it.operation == intent.operation &&
                 it.target == intent.target &&
-                (it.payload == intent.payload ||
-                    (it.payload == null && it.payloadDigest == intent.payloadDigest())) &&
+                it.payload == intent.payload &&
                 it.mutationId == old.mutationId
         }
         if (oldIndex >= 0) entries[oldIndex] = entries[oldIndex].copy(phase = MutationPhase.Expired.name)
@@ -228,14 +258,33 @@ class MutationIntentStore(
             operation = intent.operation,
             target = intent.target,
             payload = intent.payload,
-            payloadDigest = intent.payloadDigest(),
             mutationId = newMutationId,
             createdAtEpochMillis = nowEpochMillis(),
             phase = MutationPhase.Pending.name,
         )
-        writeJournal(entries.takeLast(MAX_ENTRIES))
+        writeJournal(entries)
         pendingIds[intent.key] = newMutationId
         return newMutationId
+    }
+
+    /** Retires an expired attempt after the affected domain has been refreshed. */
+    fun retireExpired(intent: MutationIntent): Boolean {
+        if (intent.classification != MutationFieldClassification.Safe) return false
+        val currentAccount = accountId ?: return false
+        val entries = readJournal().toMutableList()
+        val index = entries.indexOfLast {
+            it.accountId == currentAccount &&
+                it.operation == intent.operation &&
+                it.target == intent.target &&
+                it.payload == intent.payload &&
+                (it.phase == MutationPhase.Pending.name || it.phase == MutationPhase.Retryable.name) &&
+                nowEpochMillis() - it.createdAtEpochMillis > MAX_AGE_MILLIS
+        }
+        if (index < 0) return false
+        entries[index] = entries[index].copy(phase = MutationPhase.Expired.name)
+        writeJournal(entries)
+        pendingIds.remove(intent.key)
+        return true
     }
 
     private fun recover(intent: MutationIntent): PendingMutationRecovery? {
@@ -245,8 +294,7 @@ class MutationIntentStore(
             it.accountId == currentAccount &&
                 it.operation == intent.operation &&
                 it.target == intent.target &&
-                (it.payload == intent.payload ||
-                    (it.payload == null && it.payloadDigest == intent.payloadDigest()))
+                it.payload == intent.payload
         }
     }
 
@@ -259,8 +307,7 @@ class MutationIntentStore(
             .lastOrNull {
                 it.operation == intent.operation &&
                     it.target == intent.target &&
-                    (it.payload == intent.payload ||
-                        (it.payload == null && it.payloadDigest == intent.payloadDigest())) &&
+                    it.payload == intent.payload &&
                     (it.phase == MutationPhase.Pending || it.phase == MutationPhase.Retryable) &&
                     nowEpochMillis() - it.createdAtEpochMillis > MAX_AGE_MILLIS
             }
@@ -275,12 +322,11 @@ class MutationIntentStore(
             operation = intent.operation,
             target = intent.target,
             payload = intent.payload,
-            payloadDigest = intent.payloadDigest(),
             mutationId = mutationId,
             createdAtEpochMillis = nowEpochMillis(),
             phase = phase.name,
         )
-        writeJournal(entries.takeLast(MAX_ENTRIES))
+        writeJournal(entries)
     }
 
     private fun persistExisting(intent: MutationIntent, phase: MutationPhase, mutationId: String?) {
@@ -291,8 +337,7 @@ class MutationIntentStore(
             it.accountId == currentAccount &&
                 it.operation == intent.operation &&
                 it.target == intent.target &&
-                (it.payload == intent.payload ||
-                    (it.payload == null && it.payloadDigest == intent.payloadDigest())) &&
+                it.payload == intent.payload &&
                 it.mutationId == mutationId
         }
         if (index < 0) return
@@ -323,9 +368,66 @@ class MutationIntentStore(
         runCatching {
             store.write(
                 CredentialKey.PendingMutationJournal,
-                json.encodeToString(PendingMutationJournalDocument(entries = entries)),
+                json.encodeToString(PendingMutationJournalDocument(entries = trimEntries(entries))),
             )
         }
+    }
+
+    /** A soft limit: terminal history is evicted first, while unresolved entries stay. */
+    private fun trimEntries(entries: List<PendingMutationJournalEntry>): List<PendingMutationJournalEntry> {
+        if (entries.size <= maxEntries) return entries
+        val retained = entries.toMutableList()
+        while (retained.size > maxEntries) {
+            val index = retained.indexOfFirst { entry ->
+                when (entry.phase) {
+                    MutationPhase.Completed.name,
+                    MutationPhase.Abandoned.name,
+                    MutationPhase.Expired.name -> {
+                        val bookId = when (entry.operation) {
+                            "reading.correction.create" -> entry.target
+                            "reading.correction.delete" -> entry.payload
+                            else -> null
+                        }
+                        if (bookId == null) {
+                            true
+                        } else {
+                            // Retain the complete correction history while its newest
+                            // replacement still needs an explicit retry. Evict terminal
+                            // pairs as a group so an older Expired attempt cannot revive
+                            // after the newest completed tombstone is removed.
+                            val newestReplacement = retained.lastOrNull {
+                                it.accountId == entry.accountId &&
+                                    it.operation == "reading.correction.create" &&
+                                    it.target == bookId
+                            }
+                            newestReplacement == null || newestReplacement.phase !in setOf(
+                                MutationPhase.Pending.name,
+                                MutationPhase.Retryable.name,
+                                MutationPhase.Expired.name,
+                            )
+                        }
+                    }
+                    else -> false
+                }
+            }
+            if (index < 0) break
+            val candidate = retained[index]
+            val bookId = correctionBookId(candidate)
+            if (bookId != null) {
+                retained.removeAll { entry ->
+                    entry.accountId == candidate.accountId && correctionBookId(entry) == bookId
+                }
+            } else {
+                retained.removeAt(index)
+            }
+        }
+        return retained
+    }
+
+    private fun correctionBookId(entry: PendingMutationJournalEntry): String? = when (entry.operation) {
+        "reading.correction.create" -> entry.target
+        "reading.correction.delete" -> entry.payload
+        else -> null
     }
 
     private fun PendingMutationJournalEntry.toRecoveryOrNull(): PendingMutationRecovery? =
@@ -335,7 +437,6 @@ class MutationIntentStore(
                 operation = operation,
                 target = target,
                 payload = payload,
-                payloadDigest = payloadDigest ?: payload?.sha256Digest(),
                 mutationId = mutationId,
                 createdAtEpochMillis = createdAtEpochMillis,
                 phase = MutationPhase.valueOf(phase),
@@ -345,23 +446,13 @@ class MutationIntentStore(
     private fun PendingMutationRecovery.matches(intent: MutationIntent): Boolean =
         operation == intent.operation &&
             target == intent.target &&
-            (payload == intent.payload ||
-                (payload == null && payloadDigest == intent.payloadDigest()))
+            payload == intent.payload
 
     private companion object {
         const val MAX_ENTRIES = 64
         const val MAX_AGE_MILLIS = 3 * 24 * 60 * 60 * 1000L
     }
 }
-
-private fun MutationIntent.payloadDigest(): String? = payload?.sha256Digest()
-
-private fun String.sha256Digest(): String =
-    java.security.MessageDigest.getInstance("SHA-256")
-        .digest(toByteArray(Charsets.UTF_8))
-        .joinToString("") { byte ->
-            (byte.toInt() and 0xff).toString(16).padStart(2, '0')
-        }
 
 private fun Throwable.hasAmbiguousOutcome(): Boolean =
     this is CancellationException ||

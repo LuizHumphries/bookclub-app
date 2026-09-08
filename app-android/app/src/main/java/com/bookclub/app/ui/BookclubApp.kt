@@ -22,8 +22,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -96,6 +98,8 @@ data class BookclubActions(
     val clearToast: () -> Unit = {},
     val dismissFinishCelebration: () -> Unit = {},
     val loadProduct: (Boolean) -> Unit = {},
+    val reconcileExpiredMutation: () -> Unit = {},
+    val dismissMutationReconciliation: () -> Unit = {},
     val loadBadges: (Boolean) -> Unit = {},
     val selectBadge: (String) -> Unit = {},
     val closeBadgesDetail: () -> Unit = {},
@@ -185,17 +189,36 @@ fun BookclubApp(
 ) {
     val isExternalAuthRoute = state.authRoute is AppRoute.VerifyEmail ||
         state.authRoute is AppRoute.ResetPassword
-    when {
-        isExternalAuthRoute -> SignedOutFlow(state, copy, actions, legalAccess)
-        state.session is SessionState.Restoring -> LaunchScreen(state, copy)
-        state.session is SessionState.Authenticated -> SignedInApp(
-            state = state,
-            user = state.session.user,
-            copy = copy,
-            actions = actions,
-            legalAccess = legalAccess,
-        )
-        else -> SignedOutFlow(state, copy, actions, legalAccess)
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+        when {
+            isExternalAuthRoute -> SignedOutFlow(state, copy, actions, legalAccess)
+            state.session is SessionState.Restoring -> LaunchScreen(state, copy)
+            state.session is SessionState.Authenticated -> SignedInApp(
+                state = state,
+                user = state.session.user,
+                copy = copy,
+                actions = actions,
+                legalAccess = legalAccess,
+            )
+            else -> SignedOutFlow(state, copy, actions, legalAccess)
+        }
+        state.product.mutationReconciliation?.let {
+            AlertDialog(
+                onDismissRequest = actions.dismissMutationReconciliation,
+                title = { Text(copy.text("mutationReconciliationTitle", state.language)) },
+                text = { Text(copy.text("mutationReconciliationMessage", state.language)) },
+                confirmButton = {
+                    TextButton(onClick = actions.reconcileExpiredMutation) {
+                        Text(copy.text("mutationReconciliationAction", state.language))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = actions.dismissMutationReconciliation) {
+                        Text(copy.text("mutationReconciliationCancel", state.language))
+                    }
+                },
+            )
+        }
     }
 }
 

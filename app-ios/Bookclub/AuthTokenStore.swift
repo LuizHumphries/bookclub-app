@@ -343,8 +343,13 @@ protocol PendingMutationJournal: AnyObject {
         newMutationID: String,
         createdAt: Date
     )
+    func retireExpired(
+        intent: PendingMutationIntentDescriptor,
+        accountID: String
+    )
     func expiredIntents(accountID: String) -> [PendingMutationRecovery]
     func recoverableIntents(accountID: String) -> [PendingMutationRecovery]
+    func allIntents(accountID: String) -> [PendingMutationRecovery]
     func clear(accountID: String)
 }
 
@@ -453,13 +458,11 @@ final class KeychainPendingMutationJournal: PendingMutationJournal {
         guard intent.classification == .safe, !accountID.isEmpty else { return nil }
         lock.lock()
         defer { lock.unlock() }
-        let nowMillis = now().timeIntervalSince1970 * 1000
         guard let entry = entries.last(where: {
             $0.accountID == accountID &&
                 $0.operation == intent.operation &&
                 $0.target == intent.target &&
-                $0.payload == intent.payload &&
-                nowMillis - Double($0.createdAtEpochMillis) <= Self.maxAge * 1000
+                $0.payload == intent.payload
         }) else {
             return nil
         }
@@ -503,9 +506,7 @@ final class KeychainPendingMutationJournal: PendingMutationJournal {
                 phase: .pending
             ))
         }
-        if entries.count > maxEntries {
-            entries.removeFirst(entries.count - maxEntries)
-        }
+        trimEntries()
         persist()
     }
 
@@ -571,9 +572,27 @@ final class KeychainPendingMutationJournal: PendingMutationJournal {
             createdAtEpochMillis: Int64(createdAt.timeIntervalSince1970 * 1000),
             phase: .pending
         ))
-        if entries.count > maxEntries {
-            entries.removeFirst(entries.count - maxEntries)
-        }
+        trimEntries()
+        persist()
+    }
+
+    func retireExpired(
+        intent: PendingMutationIntentDescriptor,
+        accountID: String
+    ) {
+        guard intent.classification == .safe, !accountID.isEmpty else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        guard let index = entries.lastIndex(where: {
+            $0.accountID == accountID &&
+                $0.operation == intent.operation &&
+                $0.target == intent.target &&
+                $0.payload == intent.payload &&
+                ($0.phase == .pending || $0.phase == .retryable) &&
+                now().timeIntervalSince1970 * 1000 - Double($0.createdAtEpochMillis) > Self.maxAge * 1000
+        }) else { return }
+        entries[index] = entries[index].with(phase: .expired)
+        trimEntries()
         persist()
     }
 
@@ -623,6 +642,24 @@ final class KeychainPendingMutationJournal: PendingMutationJournal {
         }
     }
 
+    func allIntents(accountID: String) -> [PendingMutationRecovery] {
+        guard !accountID.isEmpty else { return [] }
+        lock.lock()
+        defer { lock.unlock() }
+        return entries.compactMap { entry in
+            guard entry.accountID == accountID else { return nil }
+            return PendingMutationRecovery(
+                accountID: entry.accountID,
+                operation: entry.operation,
+                target: entry.target,
+                payload: entry.payload,
+                mutationID: entry.mutationID,
+                createdAt: Date(timeIntervalSince1970: Double(entry.createdAtEpochMillis) / 1000),
+                phase: entry.phase
+            )
+        }
+    }
+
     func clear(accountID: String) {
         guard !accountID.isEmpty else { return }
         lock.lock()
@@ -635,6 +672,56 @@ final class KeychainPendingMutationJournal: PendingMutationJournal {
         let document = PendingMutationJournalDocument(version: 3, entries: entries)
         guard let data = try? JSONEncoder().encode(document) else { return }
         try? dataStore.write(data)
+    }
+
+    /// The limit is a soft retention target. Terminal history is discarded first, but an
+    /// unresolved request is never dropped merely to satisfy the target. A completed DELETE
+    /// remains while its correction replacement is still pending because it is the phase
+    /// boundary needed to resume the original correction after a restart.
+    private func trimEntries() {
+        while entries.count > maxEntries,
+              let index = entries.firstIndex(where: { entry in
+                  isEvictableTerminal(entry)
+              }) {
+            let candidate = entries[index]
+            if let bookID = correctionBookID(for: candidate) {
+                entries.removeAll { entry in
+                    entry.accountID == candidate.accountID &&
+                        correctionBookID(for: entry) == bookID
+                }
+            } else {
+                entries.remove(at: index)
+            }
+        }
+    }
+
+    private func isEvictableTerminal(_ entry: PendingMutationJournalEntry) -> Bool {
+        guard entry.phase == .completed || entry.phase == .abandoned || entry.phase == .expired else {
+            return false
+        }
+        guard let bookID = correctionBookID(for: entry) else {
+            return true
+        }
+        // Keep every correction entry while its newest replacement still needs an
+        // explicit retry. Once that replacement is terminal, the pair is disposable
+        // as a group; otherwise an older expired pair could revive after trimming the
+        // newest tombstone alone.
+        guard let newestReplacement = entries.last(where: {
+            $0.accountID == entry.accountID &&
+                $0.operation == "reading.correction.start" &&
+                $0.target == bookID
+        }) else { return true }
+        return newestReplacement.phase != .pending &&
+            newestReplacement.phase != .retryable &&
+            newestReplacement.phase != .expired
+    }
+
+    private func correctionBookID(for entry: PendingMutationJournalEntry) -> String? {
+        switch entry.operation {
+        case "reading.correction.start": return entry.target
+        case "reading.correction.delete": return entry.payload
+        default: return nil
+        }
     }
 
 }
