@@ -291,6 +291,14 @@ final class LibraryStore {
         let minimumReconcileGeneration: UInt64
     }
 
+    private struct PendingCompletionCorrection {
+        let bookID: String
+        let oldRecordID: String
+        let deletionMutationID: String
+        let replacementMutationID: String
+        var deletionCompleted: Bool
+    }
+
     var books: [LibraryBook] = []
     var clubs: [ClubSummary] = []
     var isLoading = false
@@ -321,6 +329,11 @@ final class LibraryStore {
     /// agrees with their state, actions, and closure metadata.
     private var authoritativeClubOverlays: [String: AuthoritativeClubOverlay] = [:]
     private var authoritativeClubOverlayOrder: [String] = []
+    /// Command-owned identifiers survive an ambiguous response for the lifetime of the
+    /// store. A changed payload gets a different key; an explicit retry of the same
+    /// payload reuses the original identifier.
+    private var pendingMutationIDs: [String: String] = [:]
+    private var pendingCompletionCorrections: [String: PendingCompletionCorrection] = [:]
 
     /// True until the first load lands. `isLoading` alone cannot drive a skeleton: `.task`
     /// runs *after* the first render, so a screen keyed on it paints one frame of "you have
@@ -606,9 +619,25 @@ final class LibraryStore {
         if let existing = entry.record {
             record = existing
         } else {
-            record = try await service.startReading(userBookId: id)
+            let startKey = "reading-start:\(id)"
+            let started = try await service.startReading(
+                userBookId: id,
+                mutationID: mutationID(for: startKey)
+            )
+            // Install the first phase immediately. If the progress request fails, the
+            // next explicit retry has a concrete record and only replays that phase.
+            _ = apply(record: started)
+            pendingMutationIDs.removeValue(forKey: startKey)
+            record = started
         }
-        return apply(record: try await service.setPage(recordId: record.id, page: page))
+        let progressKey = "reading-progress:\(record.id):\(page)"
+        let updated = try await service.setPage(
+            recordId: record.id,
+            page: page,
+            mutationID: mutationID(for: progressKey)
+        )
+        pendingMutationIDs.removeValue(forKey: progressKey)
+        return apply(record: updated)
     }
 
     @discardableResult
@@ -617,7 +646,14 @@ final class LibraryStore {
         if let record = entry.record {
             switch record.status {
             case .paused:
-                return apply(record: try await service.transition(recordId: record.id, to: .resume))
+                let key = "reading-transition:\(record.id):resume"
+                let updated = try await service.transition(
+                    recordId: record.id,
+                    to: .resume,
+                    mutationID: mutationID(for: key)
+                )
+                pendingMutationIDs.removeValue(forKey: key)
+                return apply(record: updated)
             case .reading:
                 return entry
             case .completed, .abandoned, .unknown:
@@ -626,7 +662,13 @@ final class LibraryStore {
         }
         // Completed and abandoned records are final. Starting again creates a new pass,
         // preserving the spent record as history instead of sending an invalid transition.
-        return apply(record: try await service.startReading(userBookId: id))
+        let key = "reading-start:\(id):\(entry.record?.id ?? "new")"
+        let started = try await service.startReading(
+            userBookId: id,
+            mutationID: mutationID(for: key)
+        )
+        pendingMutationIDs.removeValue(forKey: key)
+        return apply(record: started)
     }
 
     /// Corrects an accidental completion without turning it into reading history.
@@ -638,24 +680,63 @@ final class LibraryStore {
     @discardableResult
     func correctMistakenCompletion(id: String) async throws -> LibraryBook? {
         guard let service, let entry = book(id: id), let record = entry.record else {
+            if let pending = pendingCompletionCorrections[id], pending.deletionCompleted {
+                let started = try await service.startReading(
+                    userBookId: id,
+                    mutationID: pending.replacementMutationID
+                )
+                pendingCompletionCorrections.removeValue(forKey: id)
+                return apply(record: started)
+            }
             return nil
         }
         guard record.status == .completed else { return entry }
 
-        try await service.deleteReadingRecord(recordID: record.id)
+        var pending = pendingCompletionCorrections[id] ?? PendingCompletionCorrection(
+            bookID: id,
+            oldRecordID: record.id,
+            deletionMutationID: UUID().uuidString,
+            replacementMutationID: UUID().uuidString,
+            deletionCompleted: false
+        )
+        pendingCompletionCorrections[id] = pending
 
-        guard let index = books.firstIndex(where: { $0.id == id }) else { return nil }
-        books[index].history.removeAll { $0.id == record.id }
-        guard books[index].record?.id == record.id else { return books[index] }
-        books[index].record = nil
+        if !pending.deletionCompleted {
+            try await service.deleteReadingRecord(
+                recordID: pending.oldRecordID,
+                mutationID: pending.deletionMutationID
+            )
+            pending.deletionCompleted = true
+            pendingCompletionCorrections[id] = pending
 
-        return apply(record: try await service.startReading(userBookId: id))
+            // Re-find by the stable book/record identity after the await. A reload may
+            // have reordered the shelf while DELETE was in flight.
+            if let index = books.firstIndex(where: { $0.id == pending.bookID }) {
+                books[index].history.removeAll { $0.id == pending.oldRecordID }
+                if books[index].record?.id == pending.oldRecordID {
+                    books[index].record = nil
+                }
+            }
+        }
+
+        let started = try await service.startReading(
+            userBookId: id,
+            mutationID: pending.replacementMutationID
+        )
+        pendingCompletionCorrections.removeValue(forKey: id)
+        return apply(record: started)
     }
 
     @discardableResult
     func transition(id: String, to transition: ReadingTransition) async throws -> LibraryBook? {
         guard let service, let record = book(id: id)?.record else { return nil }
-        let updated = try await service.transition(recordId: record.id, to: transition)
+        let key = "reading-transition:\(record.id):\(transition.rawValue)"
+        let updated = try await service.transition(
+            recordId: record.id,
+            to: transition,
+            mutationID: mutationID(for: key)
+        )
+        pendingMutationIDs.removeValue(forKey: key)
         return apply(
             record: updated,
             removingRecordID: transition == .reset ? record.id : nil
@@ -892,14 +973,28 @@ final class LibraryStore {
     @discardableResult
     func setRating(_ rating: Double?, for id: String) async throws -> LibraryBook? {
         guard let service else { return nil }
-        return apply(userBook: try await service.updateRating(userBookId: id, rating: rating))
+        let key = "user-book-rating:\(id):\(rating.map(String.init) ?? "nil")"
+        let updated = try await service.updateRating(
+            userBookId: id,
+            rating: rating,
+            mutationID: mutationID(for: key)
+        )
+        pendingMutationIDs.removeValue(forKey: key)
+        return apply(userBook: updated)
     }
 
     @discardableResult
     func setNotes(_ notes: [String], for id: String) async throws -> LibraryBook? {
         guard book(id: id)?.notesLoaded == true else { throw BookNoteDeletionError.unavailable }
         guard let service else { return nil }
-        return apply(userBook: try await service.updateNotes(userBookId: id, notes: notes))
+        let key = "user-book-notes:\(id):\(notes.joined(separator: "\u{001F}"))"
+        let updated = try await service.updateNotes(
+            userBookId: id,
+            notes: notes,
+            mutationID: mutationID(for: key)
+        )
+        pendingMutationIDs.removeValue(forKey: key)
+        return apply(userBook: updated)
     }
 
     func loadBookDetails(id: String) async throws {
@@ -924,7 +1019,9 @@ final class LibraryStore {
 
     func remove(id: String) async throws {
         guard let service else { return }
-        try await service.removeFromLibrary(userBookId: id)
+        let key = "user-book-delete:\(id)"
+        try await service.removeFromLibrary(userBookId: id, mutationID: mutationID(for: key))
+        pendingMutationIDs.removeValue(forKey: key)
         books.removeAll { $0.id == id }
     }
 
@@ -936,15 +1033,30 @@ final class LibraryStore {
             return
         }
 
-        try await service.deleteReadingRecord(recordID: recordID)
-        books[index].history.removeAll { $0.id == recordID }
+        let bookID = books[index].id
+        let key = "reading-delete:\(recordID)"
+        try await service.deleteReadingRecord(
+            recordID: recordID,
+            mutationID: mutationID(for: key)
+        )
+        pendingMutationIDs.removeValue(forKey: key)
 
-        if books[index].record?.id == recordID {
-            books[index].record = books[index].history.max {
+        guard let currentIndex = books.firstIndex(where: { $0.id == bookID }) else { return }
+        books[currentIndex].history.removeAll { $0.id == recordID }
+
+        if books[currentIndex].record?.id == recordID {
+            books[currentIndex].record = books[currentIndex].history.max {
                 (APITimestamp.parse($0.updatedAt) ?? .distantPast)
                     < (APITimestamp.parse($1.updatedAt) ?? .distantPast)
             }
         }
+    }
+
+    private func mutationID(for key: String) -> String {
+        if let existing = pendingMutationIDs[key] { return existing }
+        let created = UUID().uuidString
+        pendingMutationIDs[key] = created
+        return created
     }
 
     /// The server's answer is the truth. Nothing here is optimistic: a page that did not

@@ -3,6 +3,7 @@ package com.bookclub.app.app
 import com.bookclub.app.core.product.Club
 import com.bookclub.app.core.product.ClubInvitation
 import com.bookclub.app.core.product.ClubSnapshot
+import com.bookclub.app.core.product.ClubSummary
 import com.bookclub.app.core.product.IssuedClubInvitation
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.LibraryFilter
@@ -89,6 +90,8 @@ data class SearchUiState(
 data class ClubsUiState(
     val isLoadingList: Boolean = true,
     val listError: String? = null,
+    /** Complete list projections. These never stand in for a detail snapshot. */
+    val summaries: Map<String, ClubSummary> = emptyMap(),
     val snapshots: Map<String, ClubSnapshot> = emptyMap(),
     val loadingClubIds: Set<String> = emptySet(),
     val detailErrors: Map<String, String> = emptyMap(),

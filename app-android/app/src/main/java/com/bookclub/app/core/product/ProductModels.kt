@@ -263,6 +263,86 @@ data class Club(
         get() = viewerMembership?.state == "active" && viewerMembership.role in setOf("owner", "admin")
 }
 
+/** A list-only projection. It is intentionally not a [ClubSnapshot]: collection details
+ * are loaded authoritatively when the reader enters a Club. */
+data class ClubSummary(
+    val club: Club,
+    val memberCount: Int,
+    val bookCount: Int,
+    val bookConnections: List<ClubBookConnection> = emptyList(),
+    val viewerReading: ClubViewerReadingSummary? = null,
+)
+
+@Serializable
+data class ClubBookConnection(
+    val bookId: String,
+    val externalId: String? = null,
+    val hasViewerReading: Boolean = false,
+)
+
+@Serializable
+data class ClubViewerReadingSummary(
+    val clubBookId: String,
+    val book: CatalogBook,
+    val trackedPages: Int = 0,
+    val readerCount: Int = 0,
+)
+
+/** Wire shape for listClubs. Club identity remains separate from the aggregate payload. */
+@Serializable
+data class ClubListItemResponse(
+    val id: String,
+    val name: String,
+    val description: String? = null,
+    val image: String? = null,
+    val state: String = "unknown",
+    val readingMode: String = "free_choice",
+    val sharedReadingDurationDays: Int = 30,
+    val lateJoinPolicy: String = "wait_for_next",
+    val importCountingPolicy: String? = null,
+    val importedReadingPointPolicy: String? = null,
+    val closedAt: String? = null,
+    val createdAt: String? = null,
+    val updatedAt: String? = null,
+    val viewerMembership: ClubMembership? = null,
+    val availableActions: List<String> = emptyList(),
+    val isRestricted: Boolean = false,
+    val summary: ClubListSummaryResponse,
+) {
+    fun toSummary(): ClubSummary = ClubSummary(
+        club = Club(
+            id = id,
+            name = name,
+            description = description,
+            image = image,
+            state = state,
+            readingMode = readingMode,
+            sharedReadingDurationDays = sharedReadingDurationDays,
+            lateJoinPolicy = lateJoinPolicy,
+            importCountingPolicy = importCountingPolicy,
+            importedReadingPointPolicy = importedReadingPointPolicy,
+            closedAt = closedAt,
+            createdAt = createdAt,
+            updatedAt = updatedAt,
+            viewerMembership = viewerMembership,
+            availableActions = availableActions,
+            isRestricted = isRestricted,
+        ),
+        memberCount = summary.memberCount.coerceAtLeast(0),
+        bookCount = summary.bookCount.coerceAtLeast(0),
+        bookConnections = summary.bookConnections,
+        viewerReading = summary.viewerReading,
+    )
+}
+
+@Serializable
+data class ClubListSummaryResponse(
+    val memberCount: Int = 0,
+    val bookCount: Int = 0,
+    val bookConnections: List<ClubBookConnection> = emptyList(),
+    val viewerReading: ClubViewerReadingSummary? = null,
+)
+
 @Serializable
 data class ClubMembershipPolicy(
     val maxMembershipsPerClub: Int? = null,

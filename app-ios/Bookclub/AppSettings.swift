@@ -404,12 +404,26 @@ struct BookclubCopy {
 
     // MARK: Email verification
 
-    var signupPasswordSetupTitle: String { localized("Check your email", "Confira seu e-mail") }
+    var signupPasswordSetupTitle: String { localized("Verify your email", "Confirme seu e-mail") }
     var signupPasswordSetupMessage: String {
         localized(
-            "Open the link we sent to set your password, then sign in.",
-            "Abra o link que enviamos para definir sua senha e depois entre."
+            "Open the verification link we sent to confirm your address, then sign in with the password you created.",
+            "Abra o link de confirmação que enviamos para confirmar seu endereço e depois entre com a senha que você criou."
         )
+    }
+    var resendVerificationAction: String { localized("Resend verification email", "Reenviar e-mail de confirmação") }
+    var resendVerificationPending: String { localized("Sending…", "Enviando…") }
+    var resendVerificationAccepted: String {
+        localized(
+            "If your address is eligible, a new verification link is on its way.",
+            "Se seu endereço estiver apto, um novo link de confirmação está a caminho."
+        )
+    }
+    func resendVerificationCooldown(_ seconds: Int) -> String {
+        localized("Try again in \(seconds)s", "Tente novamente em \(seconds)s")
+    }
+    var resendVerificationFailed: String {
+        localized("We couldn't resend the verification email. Try again later.", "Não foi possível reenviar o e-mail de confirmação. Tente novamente mais tarde.")
     }
 
     var verificationTitle: String { localized("Check your email", "Confira seu e-mail") }
@@ -438,6 +452,14 @@ struct BookclubCopy {
             "Este link expirou ou já foi usado. Peça um novo em Conta."
         )
     }
+    var restoreSessionFailedTitle: String { localized("Your library is taking a moment", "Sua biblioteca está demorando um pouco") }
+    var restoreSessionFailedMessage: String {
+        localized(
+            "We couldn't restore your saved session. Your account is safe; try again when you're ready.",
+            "Não foi possível restaurar sua sessão salva. Sua conta está segura; tente novamente quando quiser."
+        )
+    }
+    var retryAction: String { localized("Try again", "Tentar novamente") }
 
     // MARK: Home
 
@@ -2623,6 +2645,18 @@ struct BookclubCopy {
         localized(
             "This edition has no page count, so there's nothing to track. Try another one.",
             "Esta edição não tem número de páginas, então não há o que acompanhar. Tente outra."
+        )
+    }
+    var searchEditionUnavailable: String {
+        localized(
+            "That edition is no longer available. Try another edition.",
+            "Essa edição não está mais disponível. Tente outra edição."
+        )
+    }
+    var searchMetadataInvalid: String {
+        localized(
+            "That book's catalogue details are incomplete. Try another edition.",
+            "Os dados desse livro estão incompletos. Tente outra edição."
         )
     }
     var searchAddFailed: String {

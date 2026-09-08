@@ -399,6 +399,28 @@ struct EmailVerificationView: View {
                     .clipShape(Capsule())
             }
 
+            if model.isResendingEmail {
+                ProgressView(copy.resendVerificationPending)
+                    .tint(BookclubColor.primary)
+            } else if model.resendCooldownSeconds > 0 {
+                Text(copy.resendVerificationCooldown(model.resendCooldownSeconds))
+                    .bookclubText(.labelSm)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+            } else {
+                Button(copy.resendVerificationAction) {
+                    Task { await model.resendEmailVerification(language: settings.language) }
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
+            }
+
+            if let message = model.infoMessage {
+                BookclubNotice(text: message, isError: false)
+            }
+            if model.invalidField == nil,
+               let message = model.validationMessage {
+                BookclubNotice(text: message, isError: true)
+            }
+
             Button(copy.returnToSignIn) {
                 onReturnToSignIn()
             }

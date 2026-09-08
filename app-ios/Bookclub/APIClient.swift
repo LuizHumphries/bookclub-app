@@ -31,6 +31,9 @@ enum APIErrorCode: Equatable {
 
     private static let knownValues: Set<String> = [
         "BAD_GATEWAY",
+        "BOOK_EDITION_UNAVAILABLE",
+        "BOOK_METADATA_INVALID",
+        "BOOK_PROVIDER_UNAVAILABLE",
         "BAD_REQUEST",
         "CLUB_BOOK_IN_USE",
         "CLUB_BOOK_LIMIT_REACHED",
@@ -151,12 +154,13 @@ struct APIClient {
 
     init(
         baseURL: URL,
-        session: URLSession = .shared,
+        session: URLSession? = nil,
         tokenStore: any AuthTokenStore = KeychainTokenStore(),
         sessionInvalidation: APIClientSessionInvalidation? = nil
     ) {
         self.baseURL = baseURL
-        self.session = session
+        Self.removeLegacyCookies(for: baseURL)
+        self.session = session ?? Self.makeCookieIsolatedSession()
         self.tokenStore = tokenStore
         self.sessionInvalidation = sessionInvalidation
     }
@@ -342,6 +346,10 @@ struct APIClient {
 
         var request = URLRequest(url: url, cachePolicy: cachePolicy)
         request.httpMethod = method
+        // The API uses an explicit bearer transport. Do not let a legacy Better Auth
+        // cookie silently become a second session credential, even if a caller supplied
+        // a URLSession with a shared cookie store.
+        request.httpShouldHandleCookies = false
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 
         if let body {
@@ -414,5 +422,26 @@ struct APIClient {
         // response must come from that same session generation.
         guard requestToken != nil else { return true }
         return (try? tokenStore.read()) == requestToken
+    }
+
+    private static func makeCookieIsolatedSession() -> URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpShouldSetCookies = false
+        configuration.httpCookieAcceptPolicy = .never
+        configuration.httpCookieStorage = nil
+        return URLSession(configuration: configuration)
+    }
+
+    /// Older app builds used the shared cookie jar. Remove only cookies belonging to
+    /// this configured API host; an unrelated website's cookies are not app state.
+    private static func removeLegacyCookies(for baseURL: URL) {
+        guard let host = baseURL.host?.lowercased(),
+              let storage = HTTPCookieStorage.shared else { return }
+
+        for cookie in storage.cookies ?? [] {
+            let cookieHost = cookie.domain.trimmingCharacters(in: CharacterSet(charactersIn: ".")).lowercased()
+            guard cookieHost == host else { continue }
+            storage.deleteCookie(cookie)
+        }
     }
 }

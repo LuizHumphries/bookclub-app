@@ -299,6 +299,69 @@ struct APIClubSuccessResponse: Decodable, Hashable, Sendable {
     }
 }
 
+/// The list endpoint has the same Club identity as a detail response plus a bounded,
+/// server-computed summary. Keeping this as a separate transport projection prevents a
+/// list summary from being mistaken for a complete ClubSnapshot.
+struct APIClubListSummaryResponse: Decodable, Sendable {
+    struct BookConnection: Decodable, Sendable {
+        let bookId: String
+        let externalId: String?
+        let hasViewerReading: Bool
+    }
+
+    struct ViewerReading: Decodable, Sendable {
+        let clubBookId: String
+        let book: APIBook
+        let trackedPages: Int
+        let readerCount: Int
+    }
+
+    let memberCount: Int
+    let bookCount: Int
+    let bookConnections: [BookConnection]
+    let viewerReading: ViewerReading?
+}
+
+struct APIClubListItemResponse: Decodable, Sendable {
+    let club: APIClubSuccessResponse
+    let summary: APIClubListSummaryResponse
+
+    init(from decoder: Decoder) throws {
+        club = try APIClubSuccessResponse(from: decoder)
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        summary = try container.decode(APIClubListSummaryResponse.self, forKey: .summary)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case summary
+    }
+
+    func asSummary() -> ClubSummary {
+        let apiClub = club.asAPIClub()
+        let reading = summary.viewerReading.map { value in
+            ClubReading(
+                book: BookSummary(value.book),
+                targetPage: max(0, value.book.pageCount),
+                readerPage: max(0, value.trackedPages),
+                readerCount: max(1, value.readerCount)
+            )
+        }
+        return ClubSummary(
+            apiClub: apiClub,
+            memberCount: summary.memberCount,
+            reading: reading,
+            bookCount: summary.bookCount,
+            bookConnections: summary.bookConnections.map {
+                ClubBookConnection(
+                    bookID: $0.bookId,
+                    externalID: $0.externalId,
+                    hasViewerReading: $0.hasViewerReading
+                )
+            }
+        )
+    }
+}
+
 /// `createClub` legitimately omits `availableActions`; every other required
 /// Club key has the same strict/nullability rules as `APIClubSuccessResponse`.
 struct APICreateClubResponse: Decodable {
@@ -1085,6 +1148,9 @@ final class ClubService {
     /// repopulating the cache after the mutation invalidated this club. An explicit
     /// invitation acceptance calls `allowSnapshot` before publishing the rejoin.
     private var invalidatedSnapshotIDs: Set<String> = []
+    /// Detail entry points can arrive from both a list tap and a deep link. One task per
+    /// Club/session keeps those paths from issuing duplicate authoritative fan-outs.
+    private var snapshotTasks: [String: Task<ClubSnapshot, Error>] = [:]
     /// Commands in flight, and commands that have just landed, keyed by what they do to
     /// what. See `command(_:_:)`.
     private var inFlight: Set<String> = []
@@ -1145,12 +1211,16 @@ final class ClubService {
     }
 
     func listClubs() async throws -> [APIClub] {
-        let responses = try await client.get(
+        let responses = try await listClubItems()
+        return responses.map { $0.club.asAPIClub() }
+    }
+
+    private func listClubItems() async throws -> [APIClubListItemResponse] {
+        try await client.get(
             path: "v1/clubs",
-            response: [APIClubSuccessResponse].self,
+            response: [APIClubListItemResponse].self,
             authenticated: true
         ).value
-        return responses.map { $0.asAPIClub() }
     }
 
     /// The list endpoint identifies the clubs but carries neither the member count nor the
@@ -1160,24 +1230,10 @@ final class ClubService {
     /// N sequential round trips, on the critical path of the first screen after sign-in.
     /// One round trip now, whatever N is.
     func fetchClubSummaries() async throws -> ClubSummaryFetch {
-        let clubs = try await listClubs()
-
-        let fetched = await withTaskGroup(of: ClubSnapshot.self) { group in
-            for club in clubs {
-                group.addTask { await self.snapshot(of: club) }
-            }
-
-            var collected: [String: ClubSnapshot] = [:]
-            collected.reserveCapacity(clubs.count)
-            for await snapshot in group {
-                collected[snapshot.club.id] = snapshot
-            }
-            return collected
-        }
-
+        let items = try await listClubItems()
         return ClubSummaryFetch(
-            summaries: clubs.compactMap { fetched[$0.id]?.summary },
-            snapshots: fetched
+            summaries: items.map { $0.asSummary() },
+            snapshots: [:]
         )
     }
 
@@ -1223,6 +1279,26 @@ final class ClubService {
     /// reconciliation. Unlike the list fan-out, any failed request is surfaced so a
     /// caller cannot mistake a partial snapshot for authoritative state.
     func fetchSnapshot(for clubID: String) async throws -> ClubSnapshot {
+        if let task = snapshotTasks[clubID] {
+            return try await task.value
+        }
+
+        let task = Task { @MainActor [weak self] in
+            guard let self else { throw ClubServiceError.unavailable }
+            return try await self.fetchSnapshotUncoalesced(for: clubID)
+        }
+        snapshotTasks[clubID] = task
+        do {
+            let snapshot = try await task.value
+            snapshotTasks.removeValue(forKey: clubID)
+            return snapshot
+        } catch {
+            snapshotTasks.removeValue(forKey: clubID)
+            throw error
+        }
+    }
+
+    private func fetchSnapshotUncoalesced(for clubID: String) async throws -> ClubSnapshot {
         let loadEpoch = clubBookMutationEpochs[clubID] ?? 0
         let loadGeneration = beginClubBookCollectionLoad(for: clubID)
         async let clubRequest = club(id: clubID)
@@ -1476,6 +1552,8 @@ final class ClubService {
     }
 
     func forgetSnapshot(for clubID: String) {
+        snapshotTasks[clubID]?.cancel()
+        snapshotTasks.removeValue(forKey: clubID)
         snapshots[clubID] = nil
         invalidatedSnapshotIDs.insert(clubID)
         let prefix = "\(clubID):"
@@ -3085,28 +3163,7 @@ struct ClubDetailView: View {
                     try await service.club(id: clubID)
                 },
                 refreshProjection: {
-                    let clubBookLoadEpoch = service.clubBookLoadEpoch(for: clubID)
-                    let clubBookLoadGeneration = service.beginClubBookCollectionLoad(for: clubID)
-                    async let club = service.club(id: clubID)
-                    async let memberships = service.memberships(clubID: clubID)
-                    async let books = service.clubBooksResult(
-                        clubID: clubID,
-                        loadGeneration: clubBookLoadGeneration
-                    )
-                    async let readings = service.readings(clubID: clubID)
-
-                    let membershipResult = try await memberships
-                    let booksResult = try await books
-                    return ClubSnapshot(
-                        club: try await club,
-                        memberships: membershipResult.memberships,
-                        membershipPolicy: membershipResult.policy,
-                        clubBookPolicy: booksResult.policy,
-                        clubBookLoadEpoch: clubBookLoadEpoch,
-                        clubBookLoadGeneration: clubBookLoadGeneration,
-                        books: booksResult.clubBooks,
-                        readings: try await readings
-                    )
+                    try await service.fetchSnapshot(for: clubID)
                 },
                 reloadLibrary: {
                     guard await store.reload() else {

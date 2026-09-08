@@ -30,6 +30,9 @@ data class ApiErrorCode(
     companion object {
         private val KnownValues = setOf(
             "BAD_GATEWAY",
+            "BOOK_EDITION_UNAVAILABLE",
+            "BOOK_METADATA_INVALID",
+            "BOOK_PROVIDER_UNAVAILABLE",
             "BAD_REQUEST",
             "CLUB_BOOK_IN_USE",
             "CLUB_BOOK_LIMIT_REACHED",

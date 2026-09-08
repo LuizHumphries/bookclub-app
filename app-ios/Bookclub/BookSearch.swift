@@ -76,9 +76,27 @@ struct BookSearchItem: Identifiable, Equatable, Sendable, Decodable {
     let isbn10: String?
     let isbn13: String?
 
-    enum Source: String, Decodable, Sendable {
-        case googleBooks = "google_books"
+    enum Source: Equatable, Decodable, Sendable {
+        case googleBooks
         case manual
+        case unknown(String)
+
+        var rawValue: String {
+            switch self {
+            case .googleBooks: "google_books"
+            case .manual: "manual"
+            case let .unknown(value): value
+            }
+        }
+
+        init(from decoder: any Decoder) throws {
+            let rawValue = try decoder.singleValueContainer().decode(String.self)
+            switch rawValue {
+            case "google_books": self = .googleBooks
+            case "manual": self = .manual
+            default: self = .unknown(rawValue)
+            }
+        }
     }
 
     var id: String { bookID ?? externalId ?? title }
@@ -280,6 +298,7 @@ final class SearchViewModel {
 
     @ObservationIgnored private var cachedPages: [String: [Int: BookSearchPage]] = [:]
     @ObservationIgnored private var searchGeneration = UUID()
+    @ObservationIgnored private var pendingAddMutationIDs: [String: String] = [:]
 
     var canLoadMore: Bool { hasNextPage && !isSearching && !isLoadingMore }
 
@@ -391,12 +410,16 @@ final class SearchViewModel {
         let copy = BookclubCopy(language: language)
         let nextPage = page + 1
         let query = submittedTerm
+        let generation = searchGeneration
 
         isLoadingMore = true
         errorMessage = nil
 
         Task {
-            defer { isLoadingMore = false }
+            defer {
+                guard generation == searchGeneration else { return }
+                isLoadingMore = false
+            }
             do {
                 let result: BookSearchPage
                 if let cached = cachedPages[query]?[nextPage] {
@@ -407,11 +430,12 @@ final class SearchViewModel {
                 }
                 // A term the reader has since changed must not get its second page
                 // appended to a different search's results.
-                guard submittedTerm == query else { return }
+                guard generation == searchGeneration, submittedTerm == query else { return }
                 results.append(contentsOf: result.items)
                 page = result.page
                 hasNextPage = result.hasNextPage
             } catch {
+                guard generation == searchGeneration, submittedTerm == query else { return }
                 errorMessage = message(for: error, copy: copy)
             }
         }
@@ -434,16 +458,22 @@ final class SearchViewModel {
         guard addingID == nil, addedBook == nil else { return }
         addingID = item.id
         addErrorMessage = nil
+        let mutationID = pendingAddMutationIDs[item.id] ?? UUID().uuidString
+        pendingAddMutationIDs[item.id] = mutationID
 
         Task {
-            defer { addingID = nil }
+            defer {
+                if addingID == item.id {
+                    addingID = nil
+                }
+            }
             do {
-                // A fresh id per attempt: the server answers 409 to a repeated one.
                 let added = try await service.addToLibrary(
                     externalId: externalId,
-                    mutationID: UUID().uuidString
+                    mutationID: mutationID
                 )
                 addedIDs.insert(item.id)
+                pendingAddMutationIDs.removeValue(forKey: item.id)
                 addedBook = added
             } catch {
                 addErrorMessage = message(for: error, copy: copy)
@@ -454,6 +484,7 @@ final class SearchViewModel {
     private func run(query: String, language: AppLanguage, generation: UUID) async {
         let copy = BookclubCopy(language: language)
         guard let service else {
+            guard generation == searchGeneration else { return }
             submittedTerm = query
             results = []
             errorMessage = copy.searchFailed
@@ -470,9 +501,13 @@ final class SearchViewModel {
             return
         }
 
+        guard generation == searchGeneration else { return }
         isSearching = true
         errorMessage = nil
-        defer { isSearching = false }
+        defer {
+            guard generation == searchGeneration else { return }
+            isSearching = false
+        }
 
         do {
             let result = try await service.search(query: query, page: 1)
@@ -503,8 +538,14 @@ final class SearchViewModel {
         switch code {
         case "BAD_GATEWAY":
             return copy.searchProviderDown
+        case "BOOK_PROVIDER_UNAVAILABLE":
+            return copy.searchProviderDown
+        case "BOOK_EDITION_UNAVAILABLE":
+            return copy.searchEditionUnavailable
         case "PAGE_COUNT_EXCEEDED", "UNPROCESSABLE_ENTITY":
             return copy.searchNoPageCount
+        case "BOOK_METADATA_INVALID":
+            return copy.searchMetadataInvalid
         default:
             return copy.searchFailed
         }

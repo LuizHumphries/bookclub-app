@@ -98,7 +98,7 @@ class ProductRepositoryTest {
             """{"code":"INTERNAL_SERVER_ERROR","message":"failed"}"""
         ).build())
 
-        assertThrows(ApiCallException::class.java) {
+        assertThrows(ProductPaginationException::class.java) {
             runBlocking { repository.listClubBooks("club-1") }
         }
     }

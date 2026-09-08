@@ -473,7 +473,7 @@ private struct ReadingCard: View {
         }
     }
 
-    private func save(page: Int, finishing: Bool) async {
+    private func save(page: Int, finishing: Bool) async -> Bool {
         errorMessage = nil
         do {
             var updated = try await store.setPage(page, for: reading.id)
@@ -485,8 +485,10 @@ private struct ReadingCard: View {
             } else {
                 toasts.show(copy.savedToast)
             }
+            return true
         } catch {
             errorMessage = copy.bookUpdateFailed
+            return false
         }
     }
 

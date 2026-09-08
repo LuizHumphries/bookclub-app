@@ -374,7 +374,7 @@ struct ClubVaultView: View {
         )
     }
 
-    private func savePage(_ page: Int, finishing: Bool, for bookID: String) async {
+    private func savePage(_ page: Int, finishing: Bool, for bookID: String) async -> Bool {
         pageError = nil
 
         do {
@@ -384,8 +384,10 @@ struct ClubVaultView: View {
             }
             await store.reload()
             toasts.show(copy.savedToast)
+            return true
         } catch {
             pageError = copy.bookUpdateFailed
+            return false
         }
     }
 

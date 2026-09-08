@@ -79,6 +79,7 @@ enum class OperationId(
     REMOVE_CLUB_MEMBERSHIP("removeClubMembership", HttpMethod.POST, "/v1/clubs/{clubId}/memberships/{membershipId}/remove", setOf(204), true),
     REOPEN_CLUB("reopenClub", HttpMethod.POST, "/v1/clubs/{clubId}/reopen", setOf(200)),
     REQUEST_EMAIL_VERIFICATION("requestEmailVerification", HttpMethod.POST, "/v1/auth/email-verification", setOf(202), true),
+    RESEND_EMAIL_VERIFICATION("resendEmailVerification", HttpMethod.POST, "/v1/auth/email-verification/resend", setOf(202), true),
     REQUEST_PASSWORD_RESET("requestPasswordReset", HttpMethod.POST, "/v1/auth/password-reset", setOf(202), true),
     RESET_PASSWORD("resetPassword", HttpMethod.POST, "/v1/auth/password-reset/confirm", setOf(204), true),
     RESET_READING_RECORD("resetReadingRecord", HttpMethod.POST, "/v1/reading-records/{readingRecordId}/reset", setOf(200)),
