@@ -8,6 +8,24 @@ permissions:
   contents: read
 
 jobs:
+  ios-functional:
+    name: iOS functional and contract tests
+    runs-on: macos-26
+    steps:
+      - name: Check out application repository
+        uses: actions/checkout@v6
+
+      - name: Run Staging functional tests
+        working-directory: app-ios
+        run: |
+          xcodebuild -project Bookclub.xcodeproj -scheme Bookclub \
+            -configuration Staging \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+            -parallel-testing-enabled NO \
+            -only-testing:BookclubTests/BookclubTests \
+            -only-testing:BookclubTests/BookclubContractTests \
+            test
+
   ios-product-contract:
     name: iOS product contract and goldens
     runs-on: macos-26

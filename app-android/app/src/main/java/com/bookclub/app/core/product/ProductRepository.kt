@@ -15,15 +15,18 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+/** A malformed or runaway page chain is a visible load failure, never a partial success. */
+class ProductPaginationException(message: String) : IllegalStateException(message)
+
 class ProductRepository(private val client: ApiClient) {
     suspend fun getBadges(): BadgesResponse = client.executeDecoded(OperationId.GET_BADGES)
 
-    suspend fun listUserBooks(pageLimit: Int = 10): List<UserBook> = allPages(
+    suspend fun listUserBooks(pageLimit: Int = MAX_PAGES): List<UserBook> = allPages(
         operation = OperationId.LIST_USER_BOOKS,
         pageLimit = pageLimit,
     )
 
-    suspend fun listReadingRecords(pageLimit: Int = 10): List<ReadingRecord> = allPages(
+    suspend fun listReadingRecords(pageLimit: Int = MAX_PAGES): List<ReadingRecord> = allPages(
         operation = OperationId.LIST_READING_RECORDS,
         pageLimit = pageLimit,
     )
@@ -32,15 +35,32 @@ class ProductRepository(private val client: ApiClient) {
         operation: OperationId,
         pageLimit: Int,
     ): List<T> {
+        require(pageLimit > 0) { "pageLimit must be positive" }
+        val maximumPages = pageLimit.coerceAtMost(MAX_PAGES)
         val result = mutableListOf<T>()
         var page = 1
-        while (page <= pageLimit) {
+        while (page <= maximumPages) {
             val response: PagedResponse<T> = client.executeDecoded(
                 operation = operation,
                 queryParameters = listOf("page" to page.toString(), "limit" to "100"),
             )
+            if (response.page != page) {
+                throw ProductPaginationException(
+                    "${operation.wireName} returned page ${response.page}; expected $page"
+                )
+            }
             result += response.items
             if (!response.hasNextPage) break
+            if (response.items.isEmpty()) {
+                throw ProductPaginationException(
+                    "${operation.wireName} returned an empty page with hasNextPage=true"
+                )
+            }
+            if (page == maximumPages) {
+                throw ProductPaginationException(
+                    "${operation.wireName} exceeded the $MAX_PAGES page safety limit"
+                )
+            }
             page += 1
         }
         return result
@@ -136,7 +156,12 @@ class ProductRepository(private val client: ApiClient) {
             jsonBody = mutationBody(mutationId),
         )
 
-    suspend fun listClubs(): List<Club> = client.executeDecoded(OperationId.LIST_CLUBS)
+    suspend fun listClubSummaries(): List<ClubSummary> = client
+        .executeDecoded<List<ClubListItemResponse>>(OperationId.LIST_CLUBS)
+        .map(ClubListItemResponse::toSummary)
+
+    /** Compatibility projection for callers that only need the Club identity. */
+    suspend fun listClubs(): List<Club> = listClubSummaries().map(ClubSummary::club)
 
     suspend fun getClub(id: String): Club = client.executeDecoded(
         OperationId.GET_CLUB,
@@ -330,7 +355,9 @@ class ProductRepository(private val client: ApiClient) {
         jsonBody = mutationBody(mutationId),
     )
 
-    suspend fun listClubBooks(id: String): ClubBooksResponse {
+    suspend fun listClubBooks(id: String, pageLimit: Int = MAX_PAGES): ClubBooksResponse {
+        require(pageLimit > 0) { "pageLimit must be positive" }
+        val maximumPages = pageLimit.coerceAtMost(MAX_PAGES)
         val books = mutableListOf<ClubBook>()
         var page = 1
         var response: ClubBooksResponse
@@ -340,9 +367,18 @@ class ProductRepository(private val client: ApiClient) {
                 pathParameters = mapOf("clubId" to id),
                 queryParameters = listOf("page" to page.toString(), "limit" to "100"),
             )
+            if (response.page != page) {
+                throw ProductPaginationException("listClubBooks returned page ${response.page}; expected $page")
+            }
             books += response.clubBooks
+            if (response.hasNextPage && response.clubBooks.isEmpty()) {
+                throw ProductPaginationException("listClubBooks returned an empty page with hasNextPage=true")
+            }
+            if (response.hasNextPage && page == maximumPages) {
+                throw ProductPaginationException("listClubBooks exceeded the $MAX_PAGES page safety limit")
+            }
             page += 1
-        } while (response.hasNextPage && page <= 1000)
+        } while (response.hasNextPage && page <= maximumPages)
         return response.copy(clubBooks = books, page = 1, hasNextPage = false)
     }
 
@@ -433,7 +469,9 @@ class ProductRepository(private val client: ApiClient) {
         jsonBody = mutationBody(mutationId),
     )
 
-    suspend fun listSharedReadingRounds(clubId: String): List<SharedReadingRound> {
+    suspend fun listSharedReadingRounds(clubId: String, pageLimit: Int = MAX_PAGES): List<SharedReadingRound> {
+        require(pageLimit > 0) { "pageLimit must be positive" }
+        val maximumPages = pageLimit.coerceAtMost(MAX_PAGES)
         val rounds = mutableListOf<SharedReadingRound>()
         var page = 1
         var response: SharedReadingRoundsResponse
@@ -443,13 +481,24 @@ class ProductRepository(private val client: ApiClient) {
                 pathParameters = mapOf("clubId" to clubId),
                 queryParameters = listOf("page" to page.toString(), "limit" to "100"),
             )
+            if (response.page != page) {
+                throw ProductPaginationException("listSharedReadingRounds returned page ${response.page}; expected $page")
+            }
             rounds += response.rounds
+            if (response.hasNextPage && response.rounds.isEmpty()) {
+                throw ProductPaginationException("listSharedReadingRounds returned an empty page with hasNextPage=true")
+            }
+            if (response.hasNextPage && page == maximumPages) {
+                throw ProductPaginationException("listSharedReadingRounds exceeded the $MAX_PAGES page safety limit")
+            }
             page += 1
-        } while (response.hasNextPage && page <= 1000)
+        } while (response.hasNextPage && page <= maximumPages)
         return rounds
     }
 
-    suspend fun listSharedReadingPolls(clubId: String): List<SharedReadingPoll> {
+    suspend fun listSharedReadingPolls(clubId: String, pageLimit: Int = MAX_PAGES): List<SharedReadingPoll> {
+        require(pageLimit > 0) { "pageLimit must be positive" }
+        val maximumPages = pageLimit.coerceAtMost(MAX_PAGES)
         val polls = mutableListOf<SharedReadingPoll>()
         var page = 1
         var response: SharedReadingPollsResponse
@@ -459,9 +508,18 @@ class ProductRepository(private val client: ApiClient) {
                 pathParameters = mapOf("clubId" to clubId),
                 queryParameters = listOf("page" to page.toString(), "limit" to "100"),
             )
+            if (response.page != page) {
+                throw ProductPaginationException("listSharedReadingPolls returned page ${response.page}; expected $page")
+            }
             polls += response.polls
+            if (response.hasNextPage && response.polls.isEmpty()) {
+                throw ProductPaginationException("listSharedReadingPolls returned an empty page with hasNextPage=true")
+            }
+            if (response.hasNextPage && page == maximumPages) {
+                throw ProductPaginationException("listSharedReadingPolls exceeded the $MAX_PAGES page safety limit")
+            }
             page += 1
-        } while (response.hasNextPage && page <= 1000)
+        } while (response.hasNextPage && page <= maximumPages)
         return polls
     }
 
@@ -606,7 +664,9 @@ class ProductRepository(private val client: ApiClient) {
             jsonBody = mutationBody(mutationId),
         )
 
-    suspend fun listInvitations(clubId: String): List<ClubInvitation> {
+    suspend fun listInvitations(clubId: String, pageLimit: Int = MAX_PAGES): List<ClubInvitation> {
+        require(pageLimit > 0) { "pageLimit must be positive" }
+        val maximumPages = pageLimit.coerceAtMost(MAX_PAGES)
         val invitations = mutableListOf<ClubInvitation>()
         var page = 1
         var response: ClubInvitationsResponse
@@ -616,9 +676,18 @@ class ProductRepository(private val client: ApiClient) {
                 pathParameters = mapOf("clubId" to clubId),
                 queryParameters = listOf("page" to page.toString(), "limit" to "100"),
             )
+            if (response.page != page) {
+                throw ProductPaginationException("listClubInvitations returned page ${response.page}; expected $page")
+            }
             invitations += response.invitations
+            if (response.hasNextPage && response.invitations.isEmpty()) {
+                throw ProductPaginationException("listClubInvitations returned an empty page with hasNextPage=true")
+            }
+            if (response.hasNextPage && page == maximumPages) {
+                throw ProductPaginationException("listClubInvitations exceeded the $MAX_PAGES page safety limit")
+            }
             page += 1
-        } while (response.hasNextPage && page <= 1000)
+        } while (response.hasNextPage && page <= maximumPages)
         return invitations
     }
 
@@ -659,6 +728,7 @@ class ProductRepository(private val client: ApiClient) {
     )
 
     companion object {
+        const val MAX_PAGES = 1_000
         fun mutationId(): String = UUID.randomUUID().toString()
 
         private fun mutationBody(id: String): String = body("clientMutationId" to JsonPrimitive(id))

@@ -127,6 +127,7 @@ import com.bookclub.app.core.product.ClubInvitation
 import com.bookclub.app.core.product.ClubMembership
 import com.bookclub.app.core.product.ClubReading
 import com.bookclub.app.core.product.ClubSnapshot
+import com.bookclub.app.core.product.ClubSummary
 import com.bookclub.app.core.product.ClubUser
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.ReadingStatus
@@ -227,7 +228,7 @@ fun ClubsScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubActi
                 )
                 else -> Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
                     library.clubs.forEach { club ->
-                        ClubListRow(club, clubsState.snapshots[club.id], copy, language) {
+                        ClubListRow(club, clubsState.summaries[club.id], clubsState.snapshots[club.id], copy, language) {
                             actions.openDetail(AppRoute.Club(club.id))
                         }
                     }
@@ -271,19 +272,34 @@ fun ClubsScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubActi
 @Composable
 private fun ClubListRow(
     club: Club,
+    summary: ClubSummary?,
     snapshot: ClubSnapshot?,
     copy: ProductCopy,
     language: ProductLanguage,
     onOpen: () -> Unit,
 ) {
-    val viewerReading = latestViewerReading(snapshot)
-    val book = viewerReading?.let { row -> snapshot?.books?.firstOrNull { it.id == row.clubBookId } }
-    val members = snapshot?.memberships?.count { it.state == "active" } ?: 0
+    val viewerBook = if (summary != null) {
+        summary.viewerReading
+    } else {
+        latestViewerReading(snapshot)?.let { reading ->
+            snapshot?.books?.firstOrNull { it.id == reading.clubBookId }?.let { book ->
+                com.bookclub.app.core.product.ClubViewerReadingSummary(
+                    clubBookId = book.id,
+                    book = book.book,
+                    trackedPages = reading.trackedPages ?: 0,
+                    readerCount = 1,
+                )
+            }
+        }
+    }
+    val members = summary?.memberCount
+        ?: snapshot?.memberships?.count { it.state == "active" }
+        ?: 0
     val displayName = club.displayName(copy, language)
     BookclubCard(onClick = onOpen, contentPadding = BookclubSpace.cardPadding) {
         Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter), verticalAlignment = Alignment.Top) {
-            if (book == null) BookclubCoverPlaceholder(width = BookclubCoverMetric.smallWidth)
-            else BookclubCover(book.book.title, book.book.normalizedCoverUrl, width = BookclubCoverMetric.smallWidth)
+            if (viewerBook == null) BookclubCoverPlaceholder(width = BookclubCoverMetric.smallWidth)
+            else BookclubCover(viewerBook.book.title, viewerBook.book.normalizedCoverUrl, width = BookclubCoverMetric.smallWidth)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                 Text(displayName, style = BookclubThemeValues.type.headlineSmall)
                 Text(
@@ -298,11 +314,11 @@ private fun ClubListRow(
                     color = BookclubThemeValues.colors.onSurfaceVariant,
                 )
                 Text(
-                    book?.book?.title ?: copy.text("clubNoBookYet", language),
+                    viewerBook?.book?.title ?: copy.text("clubNoBookYet", language),
                     modifier = Modifier.padding(top = BookclubSpace.s1),
                     style = BookclubThemeValues.type.bodyMedium,
                     color = BookclubThemeValues.colors.onSurfaceVariant,
-                    maxLines = if (book == null) Int.MAX_VALUE else 1,
+                    maxLines = if (viewerBook == null) Int.MAX_VALUE else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

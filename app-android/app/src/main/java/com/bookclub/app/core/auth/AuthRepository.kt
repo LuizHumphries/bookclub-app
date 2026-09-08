@@ -49,6 +49,9 @@ private data class DeleteAccountRequest(val password: String)
 private data class PasswordResetRequest(val email: String)
 
 @Serializable
+private data class EmailVerificationResendRequest(val email: String)
+
+@Serializable
 private data class ConfirmEmailRequest(val token: String)
 
 @Serializable
@@ -179,6 +182,13 @@ class AuthRepository(
 
     suspend fun requestEmailVerification(): ApiResult = client.execute(
         operation = OperationId.REQUEST_EMAIL_VERIFICATION,
+    )
+
+    /** Non-enumerating recovery request. The server always accepts the same 202 shape. */
+    suspend fun resendEmailVerification(email: String): ApiResult = client.execute(
+        operation = OperationId.RESEND_EMAIL_VERIFICATION,
+        jsonBody = client.json.encodeToString(EmailVerificationResendRequest(email)),
+        authenticated = false,
     )
 
     suspend fun deleteAccount(password: String): AuthResult = when (

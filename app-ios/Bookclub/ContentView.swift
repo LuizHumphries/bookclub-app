@@ -596,9 +596,17 @@ struct AuthSessionLifecycle {
         to phase: ScenePhase,
         afterInitialRestore: Bool
     ) async {
-        guard phase == .active,
-              afterInitialRestore,
-              authService.isAuthenticated else { return }
+        guard phase == .active, afterInitialRestore else { return }
+
+        if authService.restoreState == .recoverableFailure {
+            // A launch failure is recoverable without throwing away the saved bearer.
+            // One foreground transition gets one retry; restoreSession coalesces it
+            // with any explicit Retry already in progress.
+            try? await authService.restoreSession()
+            return
+        }
+
+        guard authService.isAuthenticated else { return }
 
         // Verification may have completed in Safari, so the sign-in response is no
         // longer authoritative when the app returns. Connectivity failures preserve
@@ -637,6 +645,10 @@ struct ContentView: View {
                         model: accountModel,
                         onDone: { self.pendingAuthLink = nil }
                     )
+                }
+            } else if authService.restoreState == .recoverableFailure {
+                SessionRestoreRecoveryView {
+                    Task { try? await authService.restoreSession() }
                 }
             } else if authService.isAuthenticated {
                 AppShellView(
@@ -693,7 +705,13 @@ struct ContentView: View {
         }
         .task {
             await settings.refreshLanguage()
-            try? await authService.restoreSession()
+            do {
+                try await authService.restoreSession()
+            } catch is CancellationError {
+                return
+            } catch {
+                // The view below exposes the recoverable state and its explicit retry.
+            }
             hasFinishedInitialRestore = true
         }
     }
@@ -745,14 +763,36 @@ struct ContentView: View {
 
         switch link {
         case let .verifyEmail(token):
-            pendingAuthLink = .verifyEmail(token: token)
-            accountModel.reset()
+            if pendingAuthLink != .verifyEmail(token: token) {
+                accountModel.replaceEmailVerification(token: token)
+                pendingAuthLink = .verifyEmail(token: token)
+            }
         case let .passwordReset(token):
             accountModel.replacePasswordReset(token: token)
             pendingAuthLink = .passwordReset(token: token)
         case let .clubInvitation(token):
             appLinkCoordinator.stageInvitation(token: token)
             pendingAuthLink = nil
+        }
+    }
+}
+
+private struct SessionRestoreRecoveryView: View {
+    @Environment(AppSettings.self) private var settings
+    let onRetry: () -> Void
+
+    private var copy: BookclubCopy {
+        BookclubCopy(language: settings.language)
+    }
+
+    var body: some View {
+        BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
+            BookclubAuthHeader(
+                title: copy.restoreSessionFailedTitle,
+                subtitle: copy.restoreSessionFailedMessage
+            )
+            Button(copy.retryAction, action: onRetry)
+                .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
         }
     }
 }
@@ -797,6 +837,22 @@ private struct AuthLinkView: View {
                 BookclubNotice(text: message, isError: !model.emailConfirmationSucceeded)
             }
 
+            if !model.emailConfirmationSucceeded,
+               !model.isConfirmingEmail,
+               model.emailConfirmationMessage != nil {
+                Button(copy.retryAction) {
+                    let operationID = model.replaceEmailVerification(token: token)
+                    Task {
+                        await model.confirmEmailVerification(
+                            token: token,
+                            language: settings.language,
+                            operationID: operationID
+                        )
+                    }
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
+            }
+
             Button(model.emailConfirmationSucceeded ? copy.returnToSignIn : copy.backAction) {
                 onDone()
             }
@@ -804,8 +860,12 @@ private struct AuthLinkView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .task(id: token) {
-            model.resetConfirmationState()
-            await model.confirmEmailVerification(token: token, language: settings.language)
+            let operationID = model.beginEmailVerification(token: token)
+            await model.confirmEmailVerification(
+                token: token,
+                language: settings.language,
+                operationID: operationID
+            )
         }
     }
 

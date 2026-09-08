@@ -46,6 +46,10 @@ private struct PasswordResetRequest: Encodable {
     let email: String
 }
 
+private struct EmailVerificationResendRequest: Encodable {
+    let email: String
+}
+
 private struct ConfirmEmailVerificationRequest: Encodable {
     let token: String
 }
@@ -86,6 +90,13 @@ enum AuthServiceError: Error {
     case missingSessionToken
 }
 
+enum AuthRestoreState: Equatable, Sendable {
+    case restoring
+    case authenticated
+    case signedOut
+    case recoverableFailure
+}
+
 @MainActor
 @Observable
 final class AuthService {
@@ -96,9 +107,13 @@ final class AuthService {
     /// Only the newest session projection may publish, so an older response cannot put
     /// an unverified name/image snapshot back after a newer request has completed.
     @ObservationIgnored private var sessionProjectionGeneration: UInt = 0
+    @ObservationIgnored private var restoreTask: Task<Void, Error>?
 
     var currentUser: AuthUser?
     var isRestoringSession = false
+    /// Launch recovery is distinct from signed-out. A reader with a valid saved token
+    /// can retry a transient `/auth/me` failure without signing in again.
+    var restoreState: AuthRestoreState = .restoring
     /// The keychain refused the token: the session is usable now and gone at the
     /// next launch. The UI says so rather than letting the reader find out.
     var sessionIsMemoryOnly = false
@@ -117,7 +132,7 @@ final class AuthService {
 
     init(
         configuration: AppConfiguration,
-        session: URLSession = .shared,
+        session: URLSession? = nil,
         tokenStore: any AuthTokenStore = ResilientTokenStore()
     ) {
         self.tokenStore = tokenStore
@@ -190,6 +205,7 @@ final class AuthService {
         invalidateSessionProjections()
         currentUser = nil
         sessionIsMemoryOnly = false
+        restoreState = .signedOut
         try? tokenStore.delete()
     }
 
@@ -220,6 +236,15 @@ final class AuthService {
         )
     }
 
+    /// Unauthenticated and deliberately non-enumerating. This is the recovery path
+    /// available from the post-signup instructions when delivery is delayed.
+    func resendEmailVerification(email: String) async throws {
+        try await client.post(
+            path: "v1/auth/email-verification/resend",
+            body: EmailVerificationResendRequest(email: email)
+        )
+    }
+
     /// `POST /v1/auth/email-verification` mails a fresh confirmation link to whichever
     /// address the session belongs to — bearer-only, so there is no address to get wrong.
     func requestEmailVerification() async throws {
@@ -247,6 +272,7 @@ final class AuthService {
         )
         invalidateSessionProjections()
         currentUser = nil
+        restoreState = .signedOut
         try? tokenStore.delete()
     }
 
@@ -270,19 +296,51 @@ final class AuthService {
     func refreshCurrentUser() async throws {
         guard isAuthenticated else { return }
         try await fetchCurrentUser()
+        if currentUser != nil {
+            restoreState = .authenticated
+        }
     }
 
     func restoreSession() async throws {
-        isRestoringSession = true
-        defer { isRestoringSession = false }
-
-        guard try tokenStore.read() != nil else {
-            invalidateSessionProjections()
-            currentUser = nil
+        if let restoreTask {
+            try await restoreTask.value
             return
         }
 
-        try await fetchCurrentUser()
+        let task = Task { @MainActor [weak self] in
+            guard let self else { return }
+            try await self.performRestore()
+        }
+        restoreTask = task
+        defer { restoreTask = nil }
+        try await task.value
+    }
+
+    private func performRestore() async throws {
+        isRestoringSession = true
+        restoreState = .restoring
+        defer { isRestoringSession = false }
+
+        do {
+            guard try tokenStore.read() != nil else {
+                invalidateSessionProjections()
+                currentUser = nil
+                restoreState = .signedOut
+                return
+            }
+
+            try await fetchCurrentUser()
+            restoreState = currentUser == nil ? .signedOut : .authenticated
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            // Keep the token and any existing projection. The next foreground event or
+            // the explicit Retry action can ask the server again.
+            if currentUser == nil {
+                restoreState = .recoverableFailure
+            }
+            throw error
+        }
     }
 
     private func fetchCurrentUser() async throws {
@@ -298,11 +356,13 @@ final class AuthService {
             ).value.user
             guard generation == sessionProjectionGeneration else { return }
             currentUser = user
+            restoreState = .authenticated
         } catch let error as APIClientError where error.isUnauthorized {
             guard generation == sessionProjectionGeneration else { return }
             invalidateSessionProjections()
             try? tokenStore.delete()
             currentUser = nil
+            restoreState = .signedOut
         }
     }
 
@@ -313,6 +373,7 @@ final class AuthService {
             invalidateSessionProjections()
             currentUser = nil
             sessionIsMemoryOnly = false
+            restoreState = .signedOut
         }
         try tokenStore.delete()
     }
@@ -320,6 +381,7 @@ final class AuthService {
     private func installCurrentUser(_ user: AuthUser) {
         invalidateSessionProjections()
         currentUser = user
+        restoreState = .authenticated
     }
 
     private func invalidateSessionProjections() {

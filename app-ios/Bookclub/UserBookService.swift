@@ -121,6 +121,13 @@ struct APIPage<Item: Decodable & Sendable>: Decodable, Sendable {
     let hasNextPage: Bool
 }
 
+enum APIPaginationError: Error, Equatable {
+    case invalidPageLimit
+    case malformedPage(expected: Int, received: Int)
+    case nonProgressingPage
+    case safetyLimitExceeded
+}
+
 /// The API sends timestamps with or without fractional seconds. One formatter handles
 /// only one of those, so both are kept.
 enum APITimestamp {
@@ -184,8 +191,9 @@ private struct StartReadingRequest: Encodable {
 
 /// The reader's own books and their progress. Every call is bearer-only.
 ///
-/// `clientMutationId` is a fresh UUID per attempt everywhere: the server answers a
-/// repeat with `409 IDEMPOTENCY_KEY_REUSED`, so reusing one turns a retry into an error.
+/// Mutation identifiers are supplied by the owning command. A transport retry of one
+/// logical command therefore replays the exact payload and identifier instead of
+/// silently becoming a second command.
 @MainActor
 final class UserBookService {
     private let client: APIClient
@@ -199,13 +207,13 @@ final class UserBookService {
     /// Every book on the reader's shelf. Followed to the end of the pagination, because
     /// a library is a set the reader expects to be whole — capped so a runaway
     /// `hasNextPage` cannot spin forever.
-    func listUserBooks(pageLimit: Int = 10) async throws -> [APIUserBook] {
+    func listUserBooks(pageLimit: Int = 1_000) async throws -> [APIUserBook] {
         try await allPages(path: "v1/user-books", pageLimit: pageLimit)
     }
 
     /// Progress for every book that has been opened at least once. A book added and
     /// never started has no record here, which is exactly how "not started" is stored.
-    func listReadingRecords(pageLimit: Int = 10) async throws -> [APIReadingRecord] {
+    func listReadingRecords(pageLimit: Int = 1_000) async throws -> [APIReadingRecord] {
         try await allPages(path: "v1/reading-records", pageLimit: pageLimit)
     }
 
@@ -221,10 +229,12 @@ final class UserBookService {
         path: String,
         pageLimit: Int
     ) async throws -> [Item] {
+        guard pageLimit > 0 else { throw APIPaginationError.invalidPageLimit }
+        let maximumPages = min(pageLimit, 1_000)
         var collected: [Item] = []
         var page = 1
 
-        while page <= pageLimit {
+        while page <= maximumPages {
             let result: APIPage<Item> = try await client.get(
                 path: path,
                 query: [
@@ -235,8 +245,18 @@ final class UserBookService {
                 authenticated: true
             ).value
 
+            guard result.page == page else {
+                throw APIPaginationError.malformedPage(expected: page, received: result.page)
+            }
+
             collected.append(contentsOf: result.items)
             guard result.hasNextPage else { break }
+            guard !result.items.isEmpty else {
+                throw APIPaginationError.nonProgressingPage
+            }
+            guard page < maximumPages else {
+                throw APIPaginationError.safetyLimitExceeded
+            }
             page += 1
         }
 
@@ -246,13 +266,13 @@ final class UserBookService {
     // MARK: Writing
 
     /// The reader's own rating, 0…5. `nil` clears it.
-    func updateRating(userBookId: String, rating: Double?) async throws -> APIUserBook {
+    func updateRating(userBookId: String, rating: Double?, mutationID: String) async throws -> APIUserBook {
         try await client.patch(
             path: "v1/user-books/\(userBookId)",
             body: UpdateUserBookRequest(
                 rating: .some(rating),
                 notes: nil,
-                clientMutationId: UUID().uuidString
+                clientMutationId: mutationID
             ),
             response: APIUserBook.self,
             authenticated: true
@@ -261,31 +281,31 @@ final class UserBookService {
 
     /// Notes are stored as a whole array, so adding or deleting one means sending all of
     /// them. The caller owns the list; this only puts it on the wire.
-    func updateNotes(userBookId: String, notes: [String]) async throws -> APIUserBook {
+    func updateNotes(userBookId: String, notes: [String], mutationID: String) async throws -> APIUserBook {
         try await client.patch(
             path: "v1/user-books/\(userBookId)",
             body: UpdateUserBookRequest(
                 rating: nil,
                 notes: notes,
-                clientMutationId: UUID().uuidString
+                clientMutationId: mutationID
             ),
             response: APIUserBook.self,
             authenticated: true
         ).value
     }
 
-    func removeFromLibrary(userBookId: String) async throws {
+    func removeFromLibrary(userBookId: String, mutationID: String) async throws {
         try await client.delete(
             path: "v1/user-books/\(userBookId)",
-            body: MutationRequest(clientMutationId: UUID().uuidString),
+            body: MutationRequest(clientMutationId: mutationID),
             authenticated: true
         )
     }
 
-    func deleteReadingRecord(recordID: String) async throws {
+    func deleteReadingRecord(recordID: String, mutationID: String) async throws {
         try await client.delete(
             path: "v1/reading-records/\(recordID)",
-            body: MutationRequest(clientMutationId: UUID().uuidString),
+            body: MutationRequest(clientMutationId: mutationID),
             authenticated: true
         )
     }
@@ -294,19 +314,19 @@ final class UserBookService {
 
     /// Opens a reading record: the reader has started the book. There is no page on this
     /// call — a new record starts at zero and moves with `setPage`.
-    func startReading(userBookId: String) async throws -> APIReadingRecord {
+    func startReading(userBookId: String, mutationID: String) async throws -> APIReadingRecord {
         try await client.post(
             path: "v1/user-books/\(userBookId)/reading-records",
-            body: StartReadingRequest(clientMutationId: UUID().uuidString),
+            body: StartReadingRequest(clientMutationId: mutationID),
             response: APIReadingRecord.self,
             authenticated: true
         ).value
     }
 
-    func setPage(recordId: String, page: Int) async throws -> APIReadingRecord {
+    func setPage(recordId: String, page: Int, mutationID: String) async throws -> APIReadingRecord {
         try await client.post(
             path: "v1/reading-records/\(recordId)/progress",
-            body: ProgressRequest(page: page, clientMutationId: UUID().uuidString),
+            body: ProgressRequest(page: page, clientMutationId: mutationID),
             response: APIReadingRecord.self,
             authenticated: true
         ).value
@@ -315,13 +335,43 @@ final class UserBookService {
     /// `complete`, `pause`, `resume`, `abandon` and `reset` paths are the whole state machine.
     /// The server rejects an illegal move with `INVALID_READING_RECORD_TRANSITION`, so the
     /// screen offers only the moves the current status allows.
-    func transition(recordId: String, to transition: ReadingTransition) async throws -> APIReadingRecord {
+    func transition(recordId: String, to transition: ReadingTransition, mutationID: String) async throws -> APIReadingRecord {
         try await client.post(
             path: "v1/reading-records/\(recordId)/\(transition.rawValue)",
-            body: MutationRequest(clientMutationId: UUID().uuidString),
+            body: MutationRequest(clientMutationId: mutationID),
             response: APIReadingRecord.self,
             authenticated: true
         ).value
+    }
+
+    // Compatibility seams for callers that are not command owners (including older
+    // fixtures). Production stores use the overloads above and retain their IDs.
+    func updateRating(userBookId: String, rating: Double?) async throws -> APIUserBook {
+        try await updateRating(userBookId: userBookId, rating: rating, mutationID: UUID().uuidString)
+    }
+
+    func updateNotes(userBookId: String, notes: [String]) async throws -> APIUserBook {
+        try await updateNotes(userBookId: userBookId, notes: notes, mutationID: UUID().uuidString)
+    }
+
+    func removeFromLibrary(userBookId: String) async throws {
+        try await removeFromLibrary(userBookId: userBookId, mutationID: UUID().uuidString)
+    }
+
+    func deleteReadingRecord(recordID: String) async throws {
+        try await deleteReadingRecord(recordID: recordID, mutationID: UUID().uuidString)
+    }
+
+    func startReading(userBookId: String) async throws -> APIReadingRecord {
+        try await startReading(userBookId: userBookId, mutationID: UUID().uuidString)
+    }
+
+    func setPage(recordId: String, page: Int) async throws -> APIReadingRecord {
+        try await setPage(recordId: recordId, page: page, mutationID: UUID().uuidString)
+    }
+
+    func transition(recordId: String, to transition: ReadingTransition) async throws -> APIReadingRecord {
+        try await transition(recordId: recordId, to: transition, mutationID: UUID().uuidString)
     }
 }
 

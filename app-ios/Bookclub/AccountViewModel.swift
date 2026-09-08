@@ -23,6 +23,9 @@ final class AccountViewModel {
     @ObservationIgnored private let authService: AuthService?
     @ObservationIgnored private var passwordResetGeneration = UUID()
     @ObservationIgnored private var activePasswordResetToken: String?
+    @ObservationIgnored private var emailVerificationGeneration = UUID()
+    @ObservationIgnored private var activeEmailVerificationToken: String?
+    @ObservationIgnored private var resendCooldownTask: Task<Void, Never>?
 
     var name = ""
     var email = ""
@@ -38,6 +41,8 @@ final class AccountViewModel {
     var isConfirmingEmail = false
     var emailConfirmationMessage: String?
     var emailConfirmationSucceeded = false
+    var isResendingEmail = false
+    var resendCooldownSeconds = 0
 
     init(authService: AuthService? = nil) {
         self.authService = authService
@@ -123,6 +128,40 @@ final class AccountViewModel {
         }
     }
 
+    /// Sends the non-enumerating verification recovery request. The cooldown belongs to
+    /// this model, not the button, so keyboard actions and presentation changes share one
+    /// single-flight gate.
+    func resendEmailVerification(language: AppLanguage = .englishUS) async -> Bool {
+        guard !isResendingEmail, resendCooldownSeconds == 0 else { return false }
+        guard isValidEmail(email) else {
+            let copy = BookclubCopy(language: language)
+            fail(copy.enterValidEmail, on: .email)
+            return false
+        }
+
+        let copy = BookclubCopy(language: language)
+        guard let authService else {
+            validationMessage = copy.authRequestFailed
+            return false
+        }
+
+        isResendingEmail = true
+        defer { isResendingEmail = false }
+
+        do {
+            try await authService.resendEmailVerification(email: normalizedEmail)
+            infoMessage = copy.resendVerificationAccepted
+            validationMessage = nil
+            invalidField = nil
+            startResendCooldown()
+            return true
+        } catch {
+            validationMessage = verificationMessage(for: error, fallback: copy)
+            invalidField = nil
+            return false
+        }
+    }
+
     /// Starts a new reset-screen lifetime. Any request started for a previous token
     /// remains cancellable by state, but it can no longer publish into this screen.
     @discardableResult
@@ -156,6 +195,7 @@ final class AccountViewModel {
         operationID: UUID
     ) async -> Bool {
         guard isCurrentPasswordReset(token: token, generation: operationID) else { return false }
+        guard !isResettingPassword else { return false }
 
         let copy = BookclubCopy(language: language)
         clearFeedback()
@@ -203,9 +243,36 @@ final class AccountViewModel {
         }
     }
 
-    func confirmEmailVerification(token: String, language: AppLanguage = .englishUS) async {
+    @discardableResult
+    func beginEmailVerification(token: String) -> UUID {
+        guard activeEmailVerificationToken != token else { return emailVerificationGeneration }
+        return replaceEmailVerification(token: token)
+    }
+
+    /// Explicit retry/replacement always invalidates every callback from the old link.
+    @discardableResult
+    func replaceEmailVerification(token: String) -> UUID {
+        emailVerificationGeneration = UUID()
+        activeEmailVerificationToken = token
+        resetConfirmationState()
+        return emailVerificationGeneration
+    }
+
+    func confirmEmailVerification(
+        token: String,
+        language: AppLanguage = .englishUS,
+        operationID: UUID? = nil
+    ) async {
+        let operationID = operationID ?? beginEmailVerification(token: token)
+        guard isCurrentEmailVerification(token: token, generation: operationID),
+              !isConfirmingEmail else { return }
+        // A view recreated for the same link must preserve a terminal result. An
+        // explicit retry calls replaceEmailVerification first and gets a new generation.
+        guard !emailConfirmationSucceeded, emailConfirmationMessage == nil else { return }
+
         let copy = BookclubCopy(language: language)
         guard let authService else {
+            guard isCurrentEmailVerification(token: token, generation: operationID) else { return }
             emailConfirmationMessage = copy.authRequestFailed
             emailConfirmationSucceeded = false
             return
@@ -214,16 +281,22 @@ final class AccountViewModel {
         isConfirmingEmail = true
         emailConfirmationMessage = nil
         emailConfirmationSucceeded = false
-        defer { isConfirmingEmail = false }
+        defer {
+            if isCurrentEmailVerification(token: token, generation: operationID) {
+                isConfirmingEmail = false
+            }
+        }
 
         do {
             try await authService.confirmEmailVerification(token: token)
+            guard isCurrentEmailVerification(token: token, generation: operationID) else { return }
             emailConfirmationSucceeded = true
             emailConfirmationMessage = copy.verificationConfirmedBody
             if authService.isAuthenticated {
                 try? await authService.refreshCurrentUser()
             }
         } catch {
+            guard isCurrentEmailVerification(token: token, generation: operationID) else { return }
             emailConfirmationMessage = verificationMessage(for: error, fallback: copy)
         }
     }
@@ -235,6 +308,7 @@ final class AccountViewModel {
     }
 
     func signIn(language: AppLanguage = .englishUS) async {
+        guard !isSubmitting else { return }
         guard validateSignIn(language: language) else { return }
 
         let copy = BookclubCopy(language: language)
@@ -264,6 +338,7 @@ final class AccountViewModel {
     }
 
     func createAccount(language: AppLanguage = .englishUS) async -> Bool {
+        guard !isSubmitting else { return false }
         guard validateCreateAccount(language: language) else { return false }
 
         let copy = BookclubCopy(language: language)
@@ -309,6 +384,11 @@ final class AccountViewModel {
     func reset() {
         passwordResetGeneration = UUID()
         activePasswordResetToken = nil
+        emailVerificationGeneration = UUID()
+        activeEmailVerificationToken = nil
+        resendCooldownTask?.cancel()
+        resendCooldownTask = nil
+        resendCooldownSeconds = 0
         clearFormState()
     }
 
@@ -327,6 +407,25 @@ final class AccountViewModel {
 
     private func isCurrentPasswordReset(token: String, generation: UUID) -> Bool {
         activePasswordResetToken == token && passwordResetGeneration == generation
+    }
+
+    private func isCurrentEmailVerification(token: String, generation: UUID) -> Bool {
+        activeEmailVerificationToken == token && emailVerificationGeneration == generation
+    }
+
+    private func startResendCooldown() {
+        resendCooldownTask?.cancel()
+        resendCooldownSeconds = 60
+        resendCooldownTask = Task { @MainActor [weak self] in
+            while let self, self.resendCooldownSeconds > 0, !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { return }
+                self.resendCooldownSeconds -= 1
+            }
+            if !Task.isCancelled {
+                self?.resendCooldownTask = nil
+            }
+        }
     }
 
     private var normalizedEmail: String {

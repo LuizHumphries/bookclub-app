@@ -784,7 +784,7 @@ struct UserBookView: View {
 
     // MARK: Writing
 
-    private func save(page: Int, finishing: Bool) async {
+    private func save(page: Int, finishing: Bool) async -> Bool {
         errorMessage = nil
         do {
             var updated = try await store.setPage(page, for: bookID)
@@ -796,8 +796,10 @@ struct UserBookView: View {
             } else {
                 toasts.show(copy.savedToast)
             }
+            return true
         } catch {
             errorMessage = copy.bookUpdateFailed
+            return false
         }
     }
 
@@ -915,14 +917,14 @@ struct BookclubFinishCard: View {
 struct BookPageSheet: View {
     let entry: LibraryBook
     let copy: BookclubCopy
-    let onSave: (Int, Bool) async -> Void
+    let onSave: (Int, Bool) async -> Bool
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var page: Double
     @State private var isSaving = false
 
-    init(entry: LibraryBook, copy: BookclubCopy, onSave: @escaping (Int, Bool) async -> Void) {
+    init(entry: LibraryBook, copy: BookclubCopy, onSave: @escaping (Int, Bool) async -> Bool) {
         self.entry = entry
         self.copy = copy
         self.onSave = onSave
@@ -1003,9 +1005,11 @@ struct BookPageSheet: View {
         isSaving = true
 
         Task {
-            await onSave(target, finishing)
+            let didSave = await onSave(target, finishing)
             isSaving = false
-            dismiss()
+            if didSave {
+                dismiss()
+            }
         }
     }
 }

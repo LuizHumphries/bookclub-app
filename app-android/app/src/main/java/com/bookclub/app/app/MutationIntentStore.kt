@@ -56,3 +56,33 @@ internal fun clubBookMutationIntent(clubId: String, clubBookId: String, action: 
     "club:book:$action:$clubId:$clubBookId"
 internal fun clubTransferIntent(clubId: String, candidateId: String) =
     "club:transfer:$clubId:$candidateId"
+internal fun userBookAddIntent(externalId: String) = "user-book:add:$externalId"
+internal fun userBookUpdateIntent(userBookId: String, payload: String) =
+    "user-book:update:$userBookId:$payload"
+internal fun userBookDeleteIntent(userBookId: String) = "user-book:delete:$userBookId"
+internal fun readingCreateIntent(userBookId: String) = "reading:create:$userBookId"
+internal fun readingProgressIntent(recordId: String, page: Int) =
+    "reading:progress:$recordId:$page"
+internal fun readingTransitionIntent(recordId: String, transition: String) =
+    "reading:transition:$recordId:$transition"
+internal fun readingDeleteIntent(recordId: String) = "reading:delete:$recordId"
+internal fun readingCorrectionCreateIntent(userBookId: String) = "reading:correction:create:$userBookId"
+internal fun clubCreateMutationIntent() = "club:create"
+internal fun clubDeleteIntent(clubId: String) = "club:delete:$clubId"
+internal fun clubUpdateIntent(clubId: String, payload: String) = "club:update:$clubId:$payload"
+internal fun membershipMutationIntent(clubId: String, membershipId: String, action: String) =
+    "club:membership:$action:$clubId:$membershipId"
+internal fun clubReadingCreateIntent(clubId: String, clubBookId: String, selection: String, readingRecordId: String?) =
+    "club:reading:create:$clubId:$clubBookId:$selection:${readingRecordId.orEmpty()}"
+internal fun sharedReadingRoundCreateIntent(clubId: String, clubBookId: String, startsAt: String?, durationDays: Int?) =
+    "shared-reading:round:create:$clubId:$clubBookId:${startsAt.orEmpty()}:$durationDays"
+internal fun sharedReadingPollCreateIntent(clubId: String, clubBookIds: List<String>) =
+    "shared-reading:poll:create:$clubId:${clubBookIds.joinToString(",")}"
+internal fun sharedReadingPollVoteIntent(clubId: String, pollId: String, clubBookId: String) =
+    "shared-reading:poll:vote:$clubId:$pollId:$clubBookId"
+internal fun sharedReadingPollCancelIntent(clubId: String, pollId: String) =
+    "shared-reading:poll:cancel:$clubId:$pollId"
+internal fun sharedReadingRoundUpdateIntent(clubId: String, roundId: String, startsAt: String, durationDays: Int) =
+    "shared-reading:round:update:$clubId:$roundId:$startsAt:$durationDays"
+internal fun sharedReadingRoundActionIntent(clubId: String, roundId: String, action: String, days: Int?) =
+    "shared-reading:round:$action:$clubId:$roundId:$days"

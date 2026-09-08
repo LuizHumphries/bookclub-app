@@ -66,6 +66,7 @@ import com.bookclub.app.core.product.Club
 import com.bookclub.app.core.product.ClubBook
 import com.bookclub.app.core.product.ClubReading
 import com.bookclub.app.core.product.ClubSnapshot
+import com.bookclub.app.core.product.ClubSummary
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.LibraryFilter
 import com.bookclub.app.core.product.ReadingStatus
@@ -116,9 +117,17 @@ fun HomeScreen(
     val active = library.entries.firstOrNull { it.status == ReadingStatus.Reading }
         ?: library.entries.firstOrNull { it.status == ReadingStatus.Paused }
         ?: library.entries.firstOrNull(LibraryEntry::isWantToRead)
-    val focusClub = homeClubProjections(library.clubs, state.product.clubs.snapshots)
-        .firstOrNull { it.viewerReading != null && it.viewerPage < it.viewerBook!!.book.pageCount }
-        ?: homeClubProjections(library.clubs, state.product.clubs.snapshots).firstOrNull()
+    val clubProjections = homeClubProjections(
+        library.clubs,
+        state.product.clubs.summaries,
+        state.product.clubs.snapshots,
+    )
+    val focusClub = clubProjections
+        .firstOrNull { projection ->
+            projection.viewerReading != null &&
+                projection.viewerBook?.let { book -> projection.viewerPage < book.book.pageCount } == true
+        }
+        ?: clubProjections.firstOrNull()
 
     BookclubPage(flow = BookclubPageFlow.Page, backdrop = PageBackdrop.Home) {
         Column {
@@ -428,6 +437,7 @@ private fun HomeReadingCard(
 
 private data class HomeClubProjection(
     val club: Club,
+    val summary: ClubSummary?,
     val snapshot: ClubSnapshot?,
     val viewerReading: ClubReading?,
     val viewerBook: ClubBook?,
@@ -467,22 +477,45 @@ internal fun homeClubCardPresentation(club: Club, hasBook: Boolean): HomeClubCar
 
 private fun homeClubProjections(
     clubs: List<Club>,
+    summaries: Map<String, ClubSummary>,
     snapshots: Map<String, ClubSnapshot>,
 ): List<HomeClubProjection> = clubs.map { club ->
+    val summary = summaries[club.id]
     val snapshot = snapshots[club.id]
     val latestByMember = snapshot?.readings.orEmpty()
         .filter(ClubReading::isOpen)
         .groupBy(ClubReading::clubMembershipId)
         .mapValues { (_, rows) -> rows.maxByOrNull { it.startedAt.orEmpty() }!! }
-    val viewerReading = club.viewerMembership?.id?.let(latestByMember::get)
-    val viewerBook = viewerReading?.let { reading -> snapshot?.books?.firstOrNull { it.id == reading.clubBookId } }
+    val snapshotViewerReading = club.viewerMembership?.id?.let(latestByMember::get)
+    val viewerReading = snapshotViewerReading ?: summary?.viewerReading?.let { reading ->
+        ClubReading(
+            id = "summary:${club.id}:${reading.clubBookId}",
+            clubMembershipId = club.viewerMembership?.id.orEmpty(),
+            clubBookId = reading.clubBookId,
+            trackedPages = reading.trackedPages,
+            lifecycle = "active",
+        )
+    }
+    val viewerBook = snapshotViewerReading?.let { reading ->
+        snapshot?.books?.firstOrNull { it.id == reading.clubBookId }
+    } ?: summary?.viewerReading?.let { reading ->
+        ClubBook(
+            id = reading.clubBookId,
+            clubId = club.id,
+            state = "available",
+            book = reading.book,
+        )
+    }
     HomeClubProjection(
         club = club,
+        summary = summary,
         snapshot = snapshot,
         viewerReading = viewerReading,
         viewerBook = viewerBook,
         viewerPage = viewerReading?.trackedPages ?: 0,
-        readerCount = viewerBook?.let { book -> latestByMember.values.count { it.clubBookId == book.id }.coerceAtLeast(1) } ?: 1,
+        readerCount = summary?.viewerReading?.readerCount?.coerceAtLeast(1)
+            ?: viewerBook?.let { book -> latestByMember.values.count { it.clubBookId == book.id }.coerceAtLeast(1) }
+            ?: 1,
     )
 }
 
@@ -494,8 +527,10 @@ private fun HomeClubCard(
     onOpen: () -> Unit,
     onReopen: () -> Unit,
 ) {
-    val memberCount = projection.snapshot?.memberships?.count { it.state == "active" } ?: 0
-    val bookCount = projection.snapshot?.books?.size ?: 0
+    val memberCount = projection.summary?.memberCount
+        ?: projection.snapshot?.memberships?.count { it.state == "active" }
+        ?: 0
+    val bookCount = projection.summary?.bookCount ?: projection.snapshot?.books?.size ?: 0
     val presentation = homeClubCardPresentation(projection.club, projection.viewerBook != null)
     val pressInteractionSource = remember { MutableInteractionSource() }
     BookclubCard(
