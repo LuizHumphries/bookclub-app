@@ -241,6 +241,27 @@ struct AppShellView: View {
         }
         .environment(toasts)
         .bookclubToast(toasts, bottomInset: tabBarHeight)
+        .alert(
+            copy.mutationReconciliationTitle,
+            isPresented: Binding(
+                get: { store.mutationReconciliationRequired },
+                set: { store.mutationReconciliationRequired = $0 }
+            )
+        ) {
+            Button(copy.mutationReconciliationAction) {
+                Task {
+                    let succeeded = await store.reconcileExpiredMutations()
+                    if succeeded {
+                        searchModel.clearPendingMutationMemoryAfterReconciliation()
+                    } else {
+                        store.mutationReconciliationRequired = true
+                    }
+                }
+            }
+            Button(copy.bookCancel, role: .cancel) {}
+        } message: {
+            Text(copy.mutationReconciliationMessage)
+        }
         .sheet(isPresented: invitationPresentation, onDismiss: {
             if let intentID = presentedInvitationIntentID {
                 _ = appLinkCoordinator.handleInvitationSheetDismiss(

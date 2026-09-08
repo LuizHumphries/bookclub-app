@@ -70,6 +70,8 @@ class MainActivity : ComponentActivity() {
                         clearToast = sessionViewModel::clearToast,
                         dismissFinishCelebration = sessionViewModel::dismissFinishCelebration,
                         loadProduct = sessionViewModel::loadProduct,
+                        reconcileExpiredMutation = sessionViewModel::reconcileExpiredMutation,
+                        dismissMutationReconciliation = sessionViewModel::dismissMutationReconciliation,
                         loadBadges = sessionViewModel::loadBadges,
                         selectBadge = sessionViewModel::selectBadge,
                         closeBadgesDetail = sessionViewModel::closeBadgesDetail,

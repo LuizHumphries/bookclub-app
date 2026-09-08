@@ -575,7 +575,8 @@ struct UserBookView: View {
         case .paused: [.transition(.resume), .transition(.complete), .transition(.abandon)]
         case .completed: [.readAgain, .didNotFinish]
         case .abandoned: [.startAgain]
-        case .none, .unknown: []
+        case .none, .unknown:
+            store.hasPendingCompletionCorrection(for: bookID) ? [.didNotFinish] : []
         }
     }
 

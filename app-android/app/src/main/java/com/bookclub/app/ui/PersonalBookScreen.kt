@@ -116,6 +116,7 @@ fun PersonalBookScreen(
         return
     }
     val isWorking = userBookId in state.product.library.mutatingIds
+    val hasPendingCompletionCorrection = userBookId in state.product.library.pendingCompletionCorrectionIds
     var menuOpen by remember(userBookId) { mutableStateOf(false) }
     var correctConfirmation by remember(userBookId) { mutableStateOf(false) }
     var draftNote by remember(userBookId) { mutableStateOf("") }
@@ -167,7 +168,7 @@ fun PersonalBookScreen(
                                 )
                             }
                             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                                bookMenuActions(entry).forEach { action ->
+                                bookMenuActions(entry, hasPendingCompletionCorrection).forEach { action ->
                                     BookclubDropdownMenuItem(
                                         label = bookMenuLabel(action, copy, language),
                                         icon = bookMenuIcon(action),
@@ -658,14 +659,17 @@ private fun SheetColumn(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-private sealed interface BookMenuAction {
+internal sealed interface BookMenuAction {
     data class Move(val transition: ReadingTransition) : BookMenuAction
     data object ReadAgain : BookMenuAction
     data object DidNotFinish : BookMenuAction
     data object StartAgain : BookMenuAction
 }
 
-private fun bookMenuActions(entry: LibraryEntry): List<BookMenuAction> = when (entry.status) {
+internal fun bookMenuActions(
+    entry: LibraryEntry,
+    hasPendingCompletionCorrection: Boolean = false,
+): List<BookMenuAction> = when (entry.status) {
     ReadingStatus.Reading -> listOf(
         BookMenuAction.Move(ReadingTransition.Pause),
         BookMenuAction.Move(ReadingTransition.Complete),
@@ -678,7 +682,11 @@ private fun bookMenuActions(entry: LibraryEntry): List<BookMenuAction> = when (e
     )
     ReadingStatus.Completed -> listOf(BookMenuAction.ReadAgain, BookMenuAction.DidNotFinish)
     ReadingStatus.Abandoned -> listOf(BookMenuAction.StartAgain)
-    null, ReadingStatus.Unknown -> emptyList()
+    null, ReadingStatus.Unknown -> if (hasPendingCompletionCorrection) {
+        listOf(BookMenuAction.DidNotFinish)
+    } else {
+        emptyList()
+    }
 }
 
 private fun bookMenuLabel(action: BookMenuAction, copy: ProductCopy, language: ProductLanguage): String = copy.text(
