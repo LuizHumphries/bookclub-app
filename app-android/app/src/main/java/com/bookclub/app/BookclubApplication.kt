@@ -2,6 +2,7 @@ package com.bookclub.app
 
 import android.app.Application
 import com.bookclub.app.core.auth.AuthRepository
+import com.bookclub.app.app.MutationIntentStore
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.push.PushTokenSynchronizer
@@ -23,6 +24,7 @@ data class BookclubDependencies(
     val preferences: AppPreferences,
     val appIconManager: AppIconManager,
     val profileImages: ProfileImageStore,
+    val mutationIntentStore: MutationIntentStore,
 )
 
 class BookclubApplication : Application() {
@@ -47,6 +49,7 @@ class BookclubApplication : Application() {
             preferences = AppPreferences(this),
             appIconManager = AppIconManager(this),
             profileImages = ProfileImageStore(this),
+            mutationIntentStore = MutationIntentStore(credentialStore = credentials),
         )
     }
 }

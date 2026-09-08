@@ -104,6 +104,58 @@ class ProductRepositoryTest {
     }
 
     @Test
+    fun rejectsAnEmptyReadingRecordPageThatClaimsAnotherPage(): Unit = runBlocking {
+        server.enqueue(MockResponse.Builder().code(200).body(
+            """{"page":1,"limit":100,"hasNextPage":true,"items":[]}"""
+        ).build())
+
+        val error = assertThrows(ProductPaginationException::class.java) {
+            runBlocking { repository.listReadingRecords() }
+        }
+
+        assertTrue(error.message.orEmpty().contains("empty page"))
+        assertEquals("page=1&limit=100", server.takeRequest().url.query)
+    }
+
+    @Test
+    fun rejectsARepeatedReadingRecordPageIdentity(): Unit = runBlocking {
+        server.enqueue(MockResponse.Builder().code(200).body(readingPage(1, true, "record-1")).build())
+        server.enqueue(MockResponse.Builder().code(200).body(readingPage(2, true, "record-1")).build())
+
+        val error = assertThrows(ProductPaginationException::class.java) {
+            runBlocking { repository.listReadingRecords() }
+        }
+
+        assertTrue(error.message.orEmpty().contains("earlier page"))
+        assertEquals("page=1&limit=100", server.takeRequest().url.query)
+        assertEquals("page=2&limit=100", server.takeRequest().url.query)
+    }
+
+    @Test
+    fun retainsTheMaxPagesGuardForAReadingRecordChainBeyondOneThousandPages(): Unit = runBlocking {
+        repeat(ProductRepository.MAX_PAGES) { page ->
+            server.enqueue(
+                MockResponse.Builder()
+                    .code(200)
+                    .body(readingPage(page + 1, hasNext = true, id = "record-${page + 1}"))
+                    .build()
+            )
+        }
+
+        val error = assertThrows(ProductPaginationException::class.java) {
+            runBlocking {
+                repository.listReadingRecords(pageLimit = ProductRepository.MAX_PAGES + 1)
+            }
+        }
+
+        assertTrue(error.message.orEmpty().contains(ProductRepository.MAX_PAGES.toString()))
+        assertEquals(ProductRepository.MAX_PAGES, server.requestCount)
+        var lastQuery: String? = null
+        repeat(ProductRepository.MAX_PAGES) { lastQuery = server.takeRequest().url.query }
+        assertEquals("page=1000&limit=100", lastQuery)
+    }
+
+    @Test
     fun safetyReportReceiptRejectsOmittedNullableClosedAt(): Unit = runBlocking {
         server.enqueue(MockResponse.Builder().code(200).body(
             """{"reportId":"report-1","status":"open","submittedAt":"2026-01-01T00:00:00Z","expiresAt":"2026-01-31T00:00:00Z"}"""
@@ -297,6 +349,9 @@ class ProductRepositoryTest {
 
     private fun roundPage(page: Int, hasNext: Boolean, id: String) =
         """{"page":$page,"limit":1,"hasNextPage":$hasNext,"rounds":[{"id":"$id","clubId":"club-1","clubBookId":"book-1","state":"finalized","startsAt":"2026-01-01T00:00:00Z","deadlineAt":"2026-02-01T00:00:00Z","durationDays":31}]}"""
+
+    private fun readingPage(page: Int, hasNext: Boolean, id: String) =
+        """{"page":$page,"limit":100,"hasNextPage":$hasNext,"items":[{"id":"$id","userBookId":"user-book-1","status":"reading","currentPage":1,"totalPagesSnapshot":100,"book":{"id":"book-1","source":"google_books","title":"A book"}}]}"""
 
     private fun safetyReportReceipt() =
         """{"reportId":"report-1","status":"open","submittedAt":"2026-01-01T00:00:00Z","closedAt":null,"expiresAt":"2026-01-31T00:00:00Z"}"""

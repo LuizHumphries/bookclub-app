@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
                 preferences = dependencies.preferences,
                 appIconManager = dependencies.appIconManager,
                 profileImages = dependencies.profileImages,
+                mutationIntents = dependencies.mutationIntentStore,
             ),
         )[SessionViewModel::class.java]
         dependencies.apiClient.onSessionInvalidated = { requestToken ->
@@ -89,6 +90,7 @@ class MainActivity : ComponentActivity() {
                         selectProfileImage = sessionViewModel::selectProfileImage,
                         removeProfileImage = sessionViewModel::removeProfileImage,
                         sendVerificationEmail = sessionViewModel::sendVerificationEmail,
+                        resendEmailVerification = sessionViewModel::resendEmailVerification,
                         startPasswordChange = sessionViewModel::startPasswordChange,
                         sendAccountPasswordReset = sessionViewModel::sendAccountPasswordReset,
                         startDeleteAccount = sessionViewModel::startDeleteAccount,

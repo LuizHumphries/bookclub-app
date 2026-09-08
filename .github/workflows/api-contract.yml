@@ -35,6 +35,25 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO build-for-testing
 
+  ios-functional:
+    name: iOS functional and contract tests
+    if: github.event_name == 'pull_request'
+    runs-on: macos-26
+    steps:
+      - name: Check out application repository
+        uses: actions/checkout@v6
+
+      - name: Run Staging functional tests
+        working-directory: app-ios
+        run: |
+          xcodebuild -project Bookclub.xcodeproj -scheme Bookclub \
+            -configuration Staging \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+            -parallel-testing-enabled NO \
+            -only-testing:BookclubTests/BookclubTests \
+            -only-testing:BookclubTests/BookclubContractTests \
+            test
+
   upstream-drift:
     name: Detect upstream contract drift
     if: github.event_name != 'pull_request'

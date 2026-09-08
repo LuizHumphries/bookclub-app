@@ -116,6 +116,7 @@ data class BookclubActions(
     val selectProfileImage: (ByteArray) -> Unit = {},
     val removeProfileImage: () -> Unit = {},
     val sendVerificationEmail: () -> Unit = {},
+    val resendEmailVerification: () -> Unit = {},
     val startPasswordChange: () -> Unit = {},
     val sendAccountPasswordReset: () -> Unit = {},
     val startDeleteAccount: () -> Unit = {},
@@ -578,6 +579,36 @@ private fun VerificationInstructionsScreen(
                     ),
                     style = BookclubThemeValues.type.labelBold,
                 )
+            }
+        }
+        if (state.form.email.isNotBlank()) {
+            if (state.form.resendCooldownSeconds > 0) {
+                Text(
+                    copy.text(
+                        "resendVerificationCooldown",
+                        state.language,
+                        parameters = mapOf("seconds" to state.form.resendCooldownSeconds.toString()),
+                    ),
+                    style = BookclubThemeValues.type.labelSmall,
+                    color = BookclubThemeValues.colors.onSurfaceVariant,
+                )
+            } else {
+                BookclubButton(
+                    label = copy.text(
+                        if (state.form.isResendingVerification) {
+                            "resendVerificationPending"
+                        } else {
+                            "resendVerificationAction"
+                        },
+                        state.language,
+                    ),
+                    onClick = actions.resendEmailVerification,
+                    variant = BookclubButtonVariant.Text,
+                    isLoading = state.form.isResendingVerification,
+                )
+            }
+            state.form.resendMessage?.let { message ->
+                BookclubNotice(message, state.form.resendMessageIsError)
             }
         }
         BookclubButton(

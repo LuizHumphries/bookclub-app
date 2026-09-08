@@ -435,8 +435,8 @@ struct APIClient {
     /// Older app builds used the shared cookie jar. Remove only cookies belonging to
     /// this configured API host; an unrelated website's cookies are not app state.
     private static func removeLegacyCookies(for baseURL: URL) {
-        guard let host = baseURL.host?.lowercased(),
-              let storage = HTTPCookieStorage.shared else { return }
+        guard let host = baseURL.host?.lowercased() else { return }
+        let storage = HTTPCookieStorage.shared
 
         for cookie in storage.cookies ?? [] {
             let cookieHost = cookie.domain.trimmingCharacters(in: CharacterSet(charactersIn: ".")).lowercased()

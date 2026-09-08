@@ -68,6 +68,8 @@ EXPECTED_MEMBERSHIP_ACTIONS='["block", "unblock", "remove", "promote", "demote",
 EXPECTED_INVITATION_STATUSES='["open", "accepted", "revoked", "capacity_rejected", "creator_blocked", "expired"]'
 EXPECTED_CLUB_REQUIRED_FIELDS='["id", "name", "description", "image", "state", "readingMode", "sharedReadingDurationDays", "lateJoinPolicy", "importCountingPolicy", "importedReadingPointPolicy", "closedAt", "createdAt", "updatedAt", "viewerMembership", "availableActions"]'
 EXPECTED_CLUB_FIELDS='["id", "name", "description", "image", "state", "readingMode", "sharedReadingDurationDays", "lateJoinPolicy", "importCountingPolicy", "importedReadingPointPolicy", "closedAt", "createdAt", "updatedAt", "viewerMembership", "availableActions", "isRestricted"]'
+EXPECTED_CLUB_LIST_REQUIRED_FIELDS='["id", "name", "description", "image", "state", "readingMode", "sharedReadingDurationDays", "lateJoinPolicy", "importCountingPolicy", "importedReadingPointPolicy", "closedAt", "createdAt", "updatedAt", "viewerMembership", "availableActions", "summary"]'
+EXPECTED_CLUB_LIST_FIELDS='["id", "name", "description", "image", "state", "readingMode", "sharedReadingDurationDays", "lateJoinPolicy", "importCountingPolicy", "importedReadingPointPolicy", "closedAt", "createdAt", "updatedAt", "viewerMembership", "availableActions", "isRestricted", "summary"]'
 
 # Do not print the document: contract content can include deploy-specific URLs.
 jq -e 'type == "object"' "${CONTRACT_FILE}" >/dev/null
@@ -84,7 +86,7 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" '
   | if ($missing_status | length) > 0 then error("required operation status is missing") else true end
 ' "${CONTRACT_FILE}" >/dev/null
 
-jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLUB_ACTIONS}" --argjson membership "${EXPECTED_MEMBERSHIP_ACTIONS}" --argjson statuses "${EXPECTED_INVITATION_STATUSES}" --argjson club_fields "${EXPECTED_CLUB_FIELDS}" --argjson club_required "${EXPECTED_CLUB_REQUIRED_FIELDS}" '
+jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLUB_ACTIONS}" --argjson membership "${EXPECTED_MEMBERSHIP_ACTIONS}" --argjson statuses "${EXPECTED_INVITATION_STATUSES}" --argjson club_fields "${EXPECTED_CLUB_FIELDS}" --argjson club_required "${EXPECTED_CLUB_REQUIRED_FIELDS}" --argjson club_list_fields "${EXPECTED_CLUB_LIST_FIELDS}" --argjson club_list_required "${EXPECTED_CLUB_LIST_REQUIRED_FIELDS}" '
   . as $doc
   | def operation($id;$method;$path): $doc.paths[$path][$method] // {};
   def schema($id;$method;$path;$status):
@@ -104,7 +106,13 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLU
     and ($value.type == "object")
     and (($value.required // []) | sort == ($required | sort))
     and ((($value.properties // {}) | keys) | sort == ($wanted | sort));
-  def club_projection($value): exact_fields((if $value.type == "array" then $value.items else $value end); $club_required; $club_fields);
+  def club_projection($value;$where):
+    (if $value.type == "array" then $value.items else $value end) as $projection
+    | exact_fields(
+        $projection;
+        if $where == "list" then $club_list_required else $club_required end;
+        if $where == "list" then $club_list_fields else $club_fields end
+      );
   def club_action($value;$where):
     if $where == "top" then $value.properties.availableActions
     elif $where == "list" then $value.items.properties.availableActions
@@ -159,7 +167,7 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLU
       if .[4] == "club" then schema(.[0];.[1];.[2];.[3]).properties.club
       elif .[4] == "list" then schema(.[0];.[1];.[2];.[3]).items
       else schema(.[0];.[1];.[2];.[3]) end
-    )) then .
+    ; .[4])) then .
     else error("Club projection schema drift") end
   # Membership.availableActions is asserted for the list item, mutation result,
   # and both ownership-transfer membership projections.
@@ -193,7 +201,7 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLU
     else error("invitation issue shareUrl schema drift") end
   | if (($issued.properties.invitation.required | sort) == (["id","clubId","creatorMembershipId","acceptedMembershipId","expiresAt","closedAt","closeReason","createdAt","status"] | sort)) then .
     else error("invitation issue nested Invitation schema drift") end
-  | if (schema("acceptClubInvitation";"post";"/v1/club-invitations/{token}/accept";$status) | club_projection(.)) then .
+  | if (schema("acceptClubInvitation";"post";"/v1/club-invitations/{token}/accept";$status) | club_projection(.;"top")) then .
     else error("acceptClubInvitation response schema drift") end
   # Member-facing safety intake has a closed request shape: target identifiers
   # are the only evidence selectors and explanation is optional/capped.

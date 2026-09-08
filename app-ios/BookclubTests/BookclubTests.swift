@@ -1808,6 +1808,185 @@ final class BookclubTests: XCTestCase {
         XCTAssertFalse(model.isAddingAny)
     }
 
+    func testSearchIgnoresOldFirstPageFailureAfterAReplacementQuery() async throws {
+        let gateA = InvitationAcceptanceGate()
+        let gateB = InvitationAcceptanceGate()
+        let requestAStarted = expectation(description: "search A started")
+        let requestBStarted = expectation(description: "search B started")
+        let authService = try makeAuthService()
+
+        MockURLProtocol.asyncRequestHandler = { request in
+            let query = URLComponents(url: try XCTUnwrap(request.url), resolvingAgainstBaseURL: false)
+                .flatMap { $0.queryItems?.first(where: { $0.name == "query" })?.value }
+            switch query {
+            case "old query":
+                requestAStarted.fulfill()
+                await gateA.wait()
+                throw URLError(.notConnectedToInternet)
+            case "new query":
+                requestBStarted.fulfill()
+                await gateB.wait()
+                return (
+                    try Self.emptyResponse(for: request, status: 200),
+                    Data(#"{"items":[],"page":1,"hasNextPage":false}"#.utf8)
+                )
+            default:
+                XCTFail("Unexpected search query")
+                return (
+                    try Self.emptyResponse(for: request, status: 500),
+                    Data()
+                )
+            }
+        }
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        let model = SearchViewModel(service: BookSearchService(client: authService.apiClient))
+        model.term = "old query"
+        model.submit(language: .englishUS)
+        await fulfillment(of: [requestAStarted], timeout: 1)
+
+        model.term = "new query"
+        model.submit(language: .englishUS)
+        await fulfillment(of: [requestBStarted], timeout: 1)
+        XCTAssertTrue(model.isSearching)
+
+        await gateA.open()
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertTrue(model.isSearching)
+        XCTAssertEqual(model.submittedTerm, "")
+        XCTAssertNil(model.errorMessage)
+        XCTAssertTrue(model.results.isEmpty)
+
+        await gateB.open()
+        for _ in 0..<100 where model.isSearching {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertFalse(model.isSearching)
+        XCTAssertEqual(model.submittedTerm, "new query")
+        XCTAssertNil(model.errorMessage)
+    }
+
+    func testPendingMutationJournalSurvivesRestartWithExactSafeFieldsAndPhase() throws {
+        let persistence = InMemoryPendingMutationJournalDataStore()
+        let safeIntent = PendingMutationIntentDescriptor.searchAdd(
+            itemID: "search-item-1",
+            externalID: "google-book-123"
+        )
+        let now = Date(timeIntervalSince1970: 1_000)
+        let journal = KeychainPendingMutationJournal(dataStore: persistence, maxEntries: 2) { now }
+
+        journal.save(mutationID: "mutation-a", intent: safeIntent, accountID: "account-a", createdAt: now)
+        journal.mark(mutationID: "mutation-a", intent: safeIntent, accountID: "account-a", phase: .retryable)
+        let recovered = try XCTUnwrap(journal.recoverableIntents(accountID: "account-a").first)
+        XCTAssertEqual(recovered.operation, "user-book.add")
+        XCTAssertEqual(recovered.target, "search-item-1")
+        XCTAssertEqual(recovered.payload, "google-book-123")
+        XCTAssertEqual(recovered.mutationID, "mutation-a")
+        XCTAssertEqual(recovered.createdAt, now)
+        XCTAssertEqual(recovered.phase, .retryable)
+
+        XCTAssertTrue(
+            String(decoding: try XCTUnwrap(persistence.data), as: UTF8.self)
+                .contains("google-book-123")
+        )
+
+        let restarted = KeychainPendingMutationJournal(dataStore: persistence, maxEntries: 2) { now }
+        XCTAssertEqual(restarted.mutationID(for: safeIntent, accountID: "account-a"), "mutation-a")
+        restarted.mark(mutationID: "mutation-a", intent: safeIntent, accountID: "account-a", phase: .completed)
+        XCTAssertEqual(
+            restarted.latest(for: safeIntent, accountID: "account-a")?.phase,
+            .completed
+        )
+        XCTAssertTrue(restarted.recoverableIntents(accountID: "account-a").isEmpty)
+        XCTAssertFalse(
+            String(decoding: try XCTUnwrap(persistence.data), as: UTF8.self)
+                .contains("invite-token-must-stay-memory-only")
+        )
+    }
+
+    func testReadingStartDescriptorRetainsPreviousRecordIdentity() {
+        let firstPass = PendingMutationIntentDescriptor.library(key: "reading-start:book-1")
+        let replacementPass = PendingMutationIntentDescriptor.library(
+            key: "reading-start:book-1:record-7"
+        )
+
+        XCTAssertEqual(firstPass?.operation, "reading.start")
+        XCTAssertEqual(firstPass?.target, "book-1")
+        XCTAssertNil(firstPass?.payload)
+        XCTAssertEqual(replacementPass?.operation, "reading.start")
+        XCTAssertEqual(replacementPass?.target, "book-1")
+        XCTAssertEqual(replacementPass?.payload, "record-7")
+        XCTAssertNotEqual(firstPass, replacementPass)
+    }
+
+    func testSensitiveMutationDescriptorNeverReachesProtectedJournal() throws {
+        let persistence = InMemoryPendingMutationJournalDataStore()
+        let sensitive = PendingMutationIntentDescriptor.sensitive(
+            operation: "invitation.accept",
+            target: "invitation-token",
+            payload: "invite-token-must-stay-memory-only"
+        )
+        let journal = KeychainPendingMutationJournal(dataStore: persistence)
+        journal.save(
+            mutationID: "mutation-secret",
+            intent: sensitive,
+            accountID: "account-a",
+            createdAt: Date(timeIntervalSince1970: 1_000)
+        )
+        XCTAssertNil(persistence.data)
+        XCTAssertNil(journal.mutationID(for: sensitive, accountID: "account-a"))
+    }
+
+    func testExpiredMutationRequiresExplicitReconciliationBeforeNewID() throws {
+        let persistence = InMemoryPendingMutationJournalDataStore()
+        let intent = PendingMutationIntentDescriptor.searchAdd(itemID: "item-1", externalID: "book-1")
+        var current = Date(timeIntervalSince1970: 1_000)
+        let journal = KeychainPendingMutationJournal(
+            dataStore: persistence,
+            now: { current }
+        )
+        journal.save(mutationID: "old-id", intent: intent, accountID: "account-a", createdAt: current)
+        current = current.addingTimeInterval(KeychainPendingMutationJournal.maxAge + 1)
+
+        XCTAssertTrue(journal.isExpired(intent: intent, accountID: "account-a"))
+        XCTAssertNil(journal.mutationID(for: intent, accountID: "account-a"))
+        XCTAssertEqual(journal.expiredIntents(accountID: "account-a").first?.phase, .expired)
+
+        journal.reconcileExpired(
+            intent: intent,
+            accountID: "account-a",
+            newMutationID: "new-id",
+            createdAt: current
+        )
+        XCTAssertEqual(journal.mutationID(for: intent, accountID: "account-a"), "new-id")
+    }
+
+    func testPendingMutationAccountScopeClearsOldAccountOnRebindAndSignOut() throws {
+        let persistence = InMemoryPendingMutationJournalDataStore()
+        let intent = PendingMutationIntentDescriptor.searchAdd(itemID: "item-1", externalID: "book-1")
+        let journal = KeychainPendingMutationJournal(dataStore: persistence)
+        let scope = PendingMutationAccountScope(journal: journal)
+
+        scope.bind("account-a")
+        journal.save(
+            mutationID: "account-a-id",
+            intent: intent,
+            accountID: "account-a",
+            createdAt: Date()
+        )
+        scope.bind("account-b")
+        XCTAssertNil(journal.mutationID(for: intent, accountID: "account-a"))
+
+        journal.save(
+            mutationID: "account-b-id",
+            intent: intent,
+            accountID: "account-b",
+            createdAt: Date()
+        )
+        scope.bind(nil)
+        XCTAssertNil(journal.mutationID(for: intent, accountID: "account-b"))
+    }
+
     func testSignInValidationRequiresEmailAndPassword() {
         let model = AccountViewModel()
 
@@ -2134,6 +2313,75 @@ final class BookclubTests: XCTestCase {
         try await service.deleteReadingRecord(recordID: "reading-1")
     }
 
+    func testAPIClientRejectsResponseCookiesAndScopesLegacyCookieCleanup() async throws {
+        let baseURL = URL(string: "https://bookclub-api-staging.vercel.app")!
+        let unrelatedURL = URL(string: "https://unrelated.example")!
+        let storage = HTTPCookieStorage.shared
+        let legacyCookie = try XCTUnwrap(HTTPCookie(properties: [
+            .domain: baseURL.host!,
+            .path: "/",
+            .name: "legacy-session",
+            .value: "remove-me"
+        ]))
+        let unrelatedCookie = try XCTUnwrap(HTTPCookie(properties: [
+            .domain: unrelatedURL.host!,
+            .path: "/",
+            .name: "unrelated-session",
+            .value: "keep-me"
+        ]))
+        storage.setCookie(legacyCookie)
+        storage.setCookie(unrelatedCookie)
+        defer {
+            storage.deleteCookie(legacyCookie)
+            storage.deleteCookie(unrelatedCookie)
+            storage.cookies?.filter { $0.name == "response-session" }.forEach(storage.deleteCookie)
+            MockURLProtocol.requestHandler = nil
+        }
+
+        let sessionConfiguration = URLSessionConfiguration.ephemeral
+        sessionConfiguration.protocolClasses = [MockURLProtocol.self]
+        sessionConfiguration.httpCookieStorage = storage
+        sessionConfiguration.httpShouldSetCookies = true
+        sessionConfiguration.httpCookieAcceptPolicy = .always
+        let client = APIClient(
+            baseURL: baseURL,
+            session: URLSession(configuration: sessionConfiguration),
+            tokenStore: InMemoryTokenStore()
+        )
+
+        XCTAssertFalse(
+            storage.cookies(for: baseURL)?.contains { $0.name == "legacy-session" } == true
+        )
+        XCTAssertTrue(
+            storage.cookies(for: unrelatedURL)?.contains { $0.name == "unrelated-session" } == true
+        )
+
+        var requestCount = 0
+        var cookieHeaders: [String?] = []
+        MockURLProtocol.requestHandler = { request in
+            requestCount += 1
+            cookieHeaders.append(request.value(forHTTPHeaderField: "Cookie"))
+            let headers = requestCount == 1
+                ? ["Set-Cookie": "response-session=must-not-leak; Path=/"]
+                : nil
+            return (
+                try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 200,
+                    httpVersion: nil,
+                    headerFields: headers
+                )),
+                Data("true".utf8)
+            )
+        }
+
+        _ = try await client.get(path: "v1/auth/me", response: Bool.self)
+        _ = try await client.get(path: "v1/auth/me", response: Bool.self)
+
+        XCTAssertEqual(requestCount, 2)
+        XCTAssertTrue(cookieHeaders.allSatisfy { $0 == nil })
+    }
+
     func testAPIClientDiscardsLateUnauthorizedResponseAfterSessionReplacement() async throws {
         let tokenStore = InMemoryTokenStore()
         try tokenStore.save("old-session")
@@ -2370,9 +2618,17 @@ final class BookclubTests: XCTestCase {
             updatedAt: "2026-07-02T00:00:00Z", book: finished.book
         )
         finished.history = [previousCompletion, mistakenCompletion]
+        let journalPersistence = InMemoryPendingMutationJournalDataStore()
+        let pendingMutationJournal = KeychainPendingMutationJournal(dataStore: journalPersistence)
+        let pendingMutationAccountScope = PendingMutationAccountScope(
+            accountID: "account-a",
+            journal: pendingMutationJournal
+        )
         let store = LibraryStore(
             service: UserBookService(client: authService.apiClient),
-            books: [finished]
+            books: [finished],
+            pendingMutationJournal: pendingMutationJournal,
+            pendingMutationAccountScope: pendingMutationAccountScope
         )
         let requestCounter = RequestCounter()
 
@@ -2416,6 +2672,13 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(corrected.status, .reading)
         XCTAssertEqual(corrected.currentPage, 0)
         XCTAssertEqual(corrected.previousReadings.map(\.id), ["record-previous"])
+        let persistedJournal = String(
+            decoding: try XCTUnwrap(journalPersistence.data),
+            as: UTF8.self
+        )
+        XCTAssertTrue(persistedJournal.contains("reading.correction.delete"))
+        XCTAssertTrue(persistedJournal.contains("reading.correction.start"))
+        XCTAssertTrue(persistedJournal.contains("\"phase\":\"completed\""))
     }
 
     func testCompletedBookActionsUseDistinctCopyInBothLanguages() {
@@ -2773,6 +3036,8 @@ final class BookclubTests: XCTestCase {
         XCTAssertTrue(store.isLoading)
         XCTAssertEqual(store.clubs.map(\.id), [])
         XCTAssertFalse(store.loadFailed)
+        XCTAssertNil(clubService.snapshot(for: "club-old-z"))
+        XCTAssertNil(clubService.snapshot(for: "club-new-y"))
 
         await newGate.open()
         _ = await newReload.value
@@ -2780,7 +3045,7 @@ final class BookclubTests: XCTestCase {
         XCTAssertFalse(store.loadFailed)
         XCTAssertEqual(store.clubs.map(\.id), ["club-new-y"])
         XCTAssertNil(clubService.snapshot(for: "club-old-z"))
-        XCTAssertNotNil(clubService.snapshot(for: "club-new-y"))
+        XCTAssertNil(clubService.snapshot(for: "club-new-y"))
     }
 
     func testReloadGenerationFencesOldSuccessAfterNewError() async throws {
@@ -3557,7 +3822,7 @@ final class BookclubTests: XCTestCase {
 
     private static func clubResponseJSON(id: String) -> Data {
         Data("""
-        {"id":"\(id)","name":"Thursday readers","description":null,"image":null,"state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"eligible","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-\(id)","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[]}
+        {"id":"\(id)","name":"Thursday readers","description":null,"image":null,"state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"eligible","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-\(id)","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[],"summary":{"memberCount":0,"bookCount":0,"bookConnections":[],"viewerReading":null}}
         """.utf8)
     }
 
@@ -10280,6 +10545,16 @@ final class InMemoryTokenStore: AuthTokenStore {
     func delete() throws {
         token = nil
     }
+}
+
+final class InMemoryPendingMutationJournalDataStore: PendingMutationJournalDataStore {
+    var data: Data?
+
+    func read() throws -> Data? { data }
+
+    func write(_ data: Data) throws { self.data = data }
+
+    func delete() throws { data = nil }
 }
 
 /// Stands in for a device whose keychain is unavailable — a missing entitlement

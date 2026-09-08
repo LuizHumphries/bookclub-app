@@ -24,20 +24,24 @@ class ProductRepository(private val client: ApiClient) {
     suspend fun listUserBooks(pageLimit: Int = MAX_PAGES): List<UserBook> = allPages(
         operation = OperationId.LIST_USER_BOOKS,
         pageLimit = pageLimit,
+        itemIdentity = UserBook::id,
     )
 
     suspend fun listReadingRecords(pageLimit: Int = MAX_PAGES): List<ReadingRecord> = allPages(
         operation = OperationId.LIST_READING_RECORDS,
         pageLimit = pageLimit,
+        itemIdentity = ReadingRecord::id,
     )
 
     private suspend inline fun <reified T> allPages(
         operation: OperationId,
         pageLimit: Int,
+        noinline itemIdentity: (T) -> String,
     ): List<T> {
         require(pageLimit > 0) { "pageLimit must be positive" }
         val maximumPages = pageLimit.coerceAtMost(MAX_PAGES)
         val result = mutableListOf<T>()
+        val seenItemIdentities = mutableSetOf<String>()
         var page = 1
         while (page <= maximumPages) {
             val response: PagedResponse<T> = client.executeDecoded(
@@ -49,6 +53,7 @@ class ProductRepository(private val client: ApiClient) {
                     "${operation.wireName} returned page ${response.page}; expected $page"
                 )
             }
+            validatePageProgress(operation.wireName, page, response.items, seenItemIdentities, itemIdentity)
             result += response.items
             if (!response.hasNextPage) break
             if (response.items.isEmpty()) {
@@ -64,6 +69,30 @@ class ProductRepository(private val client: ApiClient) {
             page += 1
         }
         return result
+    }
+
+    /**
+     * A truthful page number is not enough: a broken cursor can repeat page contents forever.
+     * Every paginated product response must make identity progress across pages.
+     */
+    private fun <T> validatePageProgress(
+        operation: String,
+        page: Int,
+        items: List<T>,
+        seenItemIdentities: MutableSet<String>,
+        itemIdentity: (T) -> String,
+    ) {
+        val identities = items.map(itemIdentity)
+        if (identities.any(String::isBlank)) {
+            throw ProductPaginationException("$operation returned an item without a stable identity on page $page")
+        }
+        if (identities.size != identities.toSet().size) {
+            throw ProductPaginationException("$operation returned duplicate item identities on page $page")
+        }
+        if (identities.any(seenItemIdentities::contains)) {
+            throw ProductPaginationException("$operation returned an item from an earlier page on page $page")
+        }
+        seenItemIdentities += identities
     }
 
     suspend fun getUserBook(id: String): UserBook = client.executeDecoded(
@@ -359,6 +388,7 @@ class ProductRepository(private val client: ApiClient) {
         require(pageLimit > 0) { "pageLimit must be positive" }
         val maximumPages = pageLimit.coerceAtMost(MAX_PAGES)
         val books = mutableListOf<ClubBook>()
+        val seenItemIdentities = mutableSetOf<String>()
         var page = 1
         var response: ClubBooksResponse
         do {
@@ -370,6 +400,7 @@ class ProductRepository(private val client: ApiClient) {
             if (response.page != page) {
                 throw ProductPaginationException("listClubBooks returned page ${response.page}; expected $page")
             }
+            validatePageProgress("listClubBooks", page, response.clubBooks, seenItemIdentities, ClubBook::id)
             books += response.clubBooks
             if (response.hasNextPage && response.clubBooks.isEmpty()) {
                 throw ProductPaginationException("listClubBooks returned an empty page with hasNextPage=true")
@@ -473,6 +504,7 @@ class ProductRepository(private val client: ApiClient) {
         require(pageLimit > 0) { "pageLimit must be positive" }
         val maximumPages = pageLimit.coerceAtMost(MAX_PAGES)
         val rounds = mutableListOf<SharedReadingRound>()
+        val seenItemIdentities = mutableSetOf<String>()
         var page = 1
         var response: SharedReadingRoundsResponse
         do {
@@ -484,6 +516,13 @@ class ProductRepository(private val client: ApiClient) {
             if (response.page != page) {
                 throw ProductPaginationException("listSharedReadingRounds returned page ${response.page}; expected $page")
             }
+            validatePageProgress(
+                "listSharedReadingRounds",
+                page,
+                response.rounds,
+                seenItemIdentities,
+                SharedReadingRound::id,
+            )
             rounds += response.rounds
             if (response.hasNextPage && response.rounds.isEmpty()) {
                 throw ProductPaginationException("listSharedReadingRounds returned an empty page with hasNextPage=true")
@@ -500,6 +539,7 @@ class ProductRepository(private val client: ApiClient) {
         require(pageLimit > 0) { "pageLimit must be positive" }
         val maximumPages = pageLimit.coerceAtMost(MAX_PAGES)
         val polls = mutableListOf<SharedReadingPoll>()
+        val seenItemIdentities = mutableSetOf<String>()
         var page = 1
         var response: SharedReadingPollsResponse
         do {
@@ -511,6 +551,7 @@ class ProductRepository(private val client: ApiClient) {
             if (response.page != page) {
                 throw ProductPaginationException("listSharedReadingPolls returned page ${response.page}; expected $page")
             }
+            validatePageProgress("listSharedReadingPolls", page, response.polls, seenItemIdentities, SharedReadingPoll::id)
             polls += response.polls
             if (response.hasNextPage && response.polls.isEmpty()) {
                 throw ProductPaginationException("listSharedReadingPolls returned an empty page with hasNextPage=true")
@@ -668,6 +709,7 @@ class ProductRepository(private val client: ApiClient) {
         require(pageLimit > 0) { "pageLimit must be positive" }
         val maximumPages = pageLimit.coerceAtMost(MAX_PAGES)
         val invitations = mutableListOf<ClubInvitation>()
+        val seenItemIdentities = mutableSetOf<String>()
         var page = 1
         var response: ClubInvitationsResponse
         do {
@@ -679,6 +721,13 @@ class ProductRepository(private val client: ApiClient) {
             if (response.page != page) {
                 throw ProductPaginationException("listClubInvitations returned page ${response.page}; expected $page")
             }
+            validatePageProgress(
+                "listClubInvitations",
+                page,
+                response.invitations,
+                seenItemIdentities,
+                ClubInvitation::id,
+            )
             invitations += response.invitations
             if (response.hasNextPage && response.invitations.isEmpty()) {
                 throw ProductPaginationException("listClubInvitations returned an empty page with hasNextPage=true")
