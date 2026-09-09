@@ -111,7 +111,9 @@ native placeholder.
   padding. Active rounds omit the redundant status label. At large text sizes, full-width
   copy precedes a 180dp artwork area. The footer has a plain collection action without a chevron.
   The top Club menu includes collection access only when there is no selected footer or Free
-  Choice deck, including empty/single collections and read-only Clubs.
+  Choice deck, including empty/single collections and read-only Clubs. Delete is offered directly
+  in that menu when the server returns `delete_club`; an Owner remains unable to Leave until
+  ownership transfer succeeds.
 - New method-row, arrow, and selection glyphs use light custom vectors; the other existing native
   substitutions remain as recorded below.
 - The reading leaderboard uses a horizontally scrolling Material chip row for All books followed by

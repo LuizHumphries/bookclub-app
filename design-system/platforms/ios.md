@@ -180,6 +180,8 @@ present them.
   and large unframed cover art fading into its right and lower edges. Active rounds have no
   redundant reading label. Its collection footer has no chevron and retains a 44pt target. The top Club menu supplies collection access only
   when the selected footer or Free Choice deck is absent, including zero/single collections.
+  Delete is also offered directly in that menu when the server returns `delete_club`; an Owner
+  remains unable to Leave until ownership transfer succeeds.
   The detailed route retains participation/lifecycle/history, and only the final book/timing/duration
   confirmation creates a round.
 - A member contributes to one active-reader count at a time: their most recently started

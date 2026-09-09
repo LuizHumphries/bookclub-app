@@ -3103,6 +3103,7 @@ struct ClubDetailView: View {
     @State private var isShowingBookPicker = false
     @State private var isShowingInvite = false
     @State private var isShowingSettings = false
+    @State private var isShowingDelete = false
     @State private var isShowingClose = false
     @State private var closeSheetPresentationPolicy = ClubCloseSheetPresentationPolicy()
     @State private var hasAppeared = false
@@ -3305,6 +3306,13 @@ struct ClubDetailView: View {
             books: books,
             readings: readings
         )
+    }
+
+    private func handleDeletedClub() {
+        service.forgetSnapshot(for: clubID)
+        store.removeClub(id: clubID)
+        onDeparted()
+        dismiss()
     }
 
     /// Builds the ownership flow from the current projection. The coordinator owns
@@ -4047,6 +4055,13 @@ struct ClubDetailView: View {
                         )
                     }
 
+                    if surfaceCapabilities.canDeleteClub {
+                        Button(copy.clubDeleteAction, systemImage: "trash", role: .destructive) {
+                            isShowingDelete = true
+                        }
+                        .disabled(!surfaceCapabilities.allowsMutation(surfaceCapabilities.canDeleteClub))
+                    }
+
                 } label: {
                     Image(systemName: "ellipsis")
                         .bookclubIcon(BookclubIcon.md)
@@ -4360,9 +4375,7 @@ struct ClubDetailView: View {
                 lifecycle.adopt(updated)
                 toasts.show(copy.clubSettingsSaved)
             } onDeleted: {
-                service.forgetSnapshot(for: club.id)
-                store.removeClub(id: club.id)
-                dismiss()
+                handleDeletedClub()
             }
         }
         .sheet(isPresented: $isShowingSafetyReport, onDismiss: {
@@ -4463,6 +4476,16 @@ struct ClubDetailView: View {
                     lifecycle.cancel()
                     isShowingClose = false
                 }
+            )
+        }
+        .sheet(isPresented: $isShowingDelete) {
+            ClubDeleteSheet(
+                clubID: club.id,
+                clubName: club.name,
+                service: service,
+                copy: copy,
+                canDelete: surfaceCapabilities.allowsMutation(surfaceCapabilities.canDeleteClub),
+                onDeleted: handleDeletedClub
             )
         }
         .sheet(
@@ -5582,6 +5605,7 @@ struct SharedReadingWaitingCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .onAppear { isTurning = !motionIsDisabled }
         .onChange(of: reduceMotion) { _, reduced in

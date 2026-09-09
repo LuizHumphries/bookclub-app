@@ -500,7 +500,7 @@
       "area": "club-detail",
       "given": ["Club state, viewer membership, and availableActions are loaded"],
       "action": "derive menus and mutation controls",
-      "expect": ["derive edit, delete, lifecycle, invitation, membership, transfer, leave, and book controls independently", "never infer them from role alone", "fail closed for missing/unknown state/action", "keep readable content"],
+      "expect": ["derive edit, delete, lifecycle, invitation, membership, transfer, leave, and book controls independently", "show Delete directly in the Club overflow when the server returns delete_club", "keep Leave unavailable to an Owner until ownership transfer", "never infer them from role alone", "fail closed for missing/unknown state/action", "keep readable content"],
       "iosEvidence": ["ClubDetailSurfaceCapabilities", "BookclubTests.testClubDetailCapabilitiesUseIndependentServerActionsForDeleteEditAndLifecycle", "BookclubTests.testClubDetailSurfaceFailsClosedForMissingOrInactiveViewerAndNonManagerBookControls"]
     },
     {

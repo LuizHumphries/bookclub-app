@@ -116,7 +116,7 @@ Every data-backed surface distinguishes these states when its iOS view does:
 | Delete reading history confirmation | `UserBookView` history row/container | Names the pass/date; only unconnected eligible history. Attached once near the trigger; confirm calls `deleteReadingRecord`. |
 | Delete personal book confirmation | `UserBookView` | Names the book and private data affected; connected records prevent/replace destructive action according to iOS capability. |
 | Reset mistaken completion confirmation | `UserBookView` | Undo completion / Desfazer conclusão names the reset to page zero, creates/replaces the active pass, and retains earlier history exactly as the iOS coordinator does. |
-| Club overflow menu | `ClubDetailView` | View all club books is a read-only fallback when neither the selected-book footer nor the Free Choice deck provides collection access. Edit, invitations, lifecycle, ownership transfer, and leave remain independently gated by server actions/state. |
+| Club overflow menu | `ClubDetailView` | View all club books is a read-only fallback when neither the selected-book footer nor the Free Choice deck provides collection access. Edit, Delete, invitations, lifecycle, ownership transfer, and leave remain independently gated by server actions/state. Delete is directly available when the server returns `delete_club`; an Owner still must transfer ownership before Leave. |
 | Open poll overflow | `SharedReadingPollCard` | Active Owner/Admin sees Choose manually and Cancel poll; Members see the single-choice ballot without manager actions. |
 | Vault overflow menu | `ClubVaultView` | Withdrawal and Club-book management appear independently from matching capabilities. |
 
