@@ -799,7 +799,7 @@ struct UserBookView: View {
             }
             return true
         } catch {
-            errorMessage = copy.bookUpdateFailed
+            errorMessage = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.bookUpdateFailed)
             return false
         }
     }

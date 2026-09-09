@@ -1,5 +1,5 @@
 {
-  "count" : 931,
+  "count" : 978,
   "entries" : [
     {
       "enUS" : "Read together.",
@@ -8378,6 +8378,429 @@
       "ptBR" : "Você atingiu o limite de clubes.",
       "section" : "Clubs",
       "sourceLine" : 2889,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The service is unavailable right now. Try again later.",
+      "key" : "apiErrorBadGateway",
+      "member" : "apiErrorBadGateway",
+      "ptBR" : "O serviço está indisponível agora. Tente novamente mais tarde.",
+      "section" : "API errors",
+      "sourceLine" : 2977,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Check the information and try again.",
+      "key" : "apiErrorBadRequest",
+      "member" : "apiErrorBadRequest",
+      "ptBR" : "Confira as informações e tente novamente.",
+      "section" : "API errors",
+      "sourceLine" : 2980,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This club book is no longer available. Refresh and try again.",
+      "key" : "apiErrorClubBookNotFound",
+      "member" : "apiErrorClubBookNotFound",
+      "ptBR" : "Este livro do clube não está mais disponível. Atualize e tente novamente.",
+      "section" : "API errors",
+      "sourceLine" : 2983,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This club has no open seat right now.",
+      "key" : "apiErrorClubCapacity",
+      "member" : "apiErrorClubCapacity",
+      "ptBR" : "Este clube não tem vaga agora.",
+      "section" : "API errors",
+      "sourceLine" : 2986,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This club is already open.",
+      "key" : "apiErrorClubAlreadyOpen",
+      "member" : "apiErrorClubAlreadyOpen",
+      "ptBR" : "Este clube já está aberto.",
+      "section" : "API errors",
+      "sourceLine" : 2989,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This reading is no longer waiting for a choice.",
+      "key" : "apiErrorReadingNotPending",
+      "member" : "apiErrorReadingNotPending",
+      "ptBR" : "Esta leitura não está mais aguardando uma escolha.",
+      "section" : "API errors",
+      "sourceLine" : 2992,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The service couldn't load its data right now. Try again later.",
+      "key" : "apiErrorDatabaseUnavailable",
+      "member" : "apiErrorDatabaseUnavailable",
+      "ptBR" : "O serviço não conseguiu carregar os dados agora. Tente novamente mais tarde.",
+      "section" : "API errors",
+      "sourceLine" : 2995,
+      "variant" : 1
+    },
+    {
+      "enUS" : "You already have an open reading for this book in the club.",
+      "key" : "apiErrorClubReadingAlreadyExists",
+      "member" : "apiErrorClubReadingAlreadyExists",
+      "ptBR" : "Você já tem uma leitura aberta deste livro no clube.",
+      "section" : "API errors",
+      "sourceLine" : 2998,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your email is already confirmed.",
+      "key" : "apiErrorEmailAlreadyVerified",
+      "member" : "apiErrorEmailAlreadyVerified",
+      "ptBR" : "Seu e-mail já está confirmado.",
+      "section" : "API errors",
+      "sourceLine" : 3001,
+      "variant" : 1
+    },
+    {
+      "enUS" : "You don't have permission to do that.",
+      "key" : "apiErrorForbidden",
+      "member" : "apiErrorForbidden",
+      "ptBR" : "Você não tem permissão para fazer isso.",
+      "section" : "API errors",
+      "sourceLine" : 3004,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This request was already used. Refresh and try again.",
+      "key" : "apiErrorRequestAlreadyUsed",
+      "member" : "apiErrorRequestAlreadyUsed",
+      "ptBR" : "Esta solicitação já foi usada. Atualize e tente novamente.",
+      "section" : "API errors",
+      "sourceLine" : 3007,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Something went wrong on our side. Try again later.",
+      "key" : "apiErrorInternal",
+      "member" : "apiErrorInternal",
+      "ptBR" : "Algo deu errado do nosso lado. Tente novamente mais tarde.",
+      "section" : "API errors",
+      "sourceLine" : 3010,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Some information is invalid. Check it and try again.",
+      "key" : "apiErrorInvalidInput",
+      "member" : "apiErrorInvalidInput",
+      "ptBR" : "Algumas informações são inválidas. Confira e tente novamente.",
+      "section" : "API errors",
+      "sourceLine" : 3013,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This link is invalid. Request a new one.",
+      "key" : "apiErrorInvalidToken",
+      "member" : "apiErrorInvalidToken",
+      "ptBR" : "Este link é inválido. Solicite um novo.",
+      "section" : "API errors",
+      "sourceLine" : 3016,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That reading can't move to this state yet. Refresh and try again.",
+      "key" : "apiErrorReadingTransition",
+      "member" : "apiErrorReadingTransition",
+      "ptBR" : "Essa leitura ainda não pode mudar para esse estado. Atualize e tente novamente.",
+      "section" : "API errors",
+      "sourceLine" : 3019,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This invite is no longer available. Ask for a new one.",
+      "key" : "apiErrorInvalidInvite",
+      "member" : "apiErrorInvalidInvite",
+      "ptBR" : "Este convite não está mais disponível. Peça um novo.",
+      "section" : "API errors",
+      "sourceLine" : 3022,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The sender revoked this invite. Ask for a new one.",
+      "key" : "apiErrorInviteRevoked",
+      "member" : "apiErrorInviteRevoked",
+      "ptBR" : "Quem enviou revogou este convite. Peça um novo.",
+      "section" : "API errors",
+      "sourceLine" : 3025,
+      "variant" : 1
+    },
+    {
+      "enUS" : "You are already in this club.",
+      "key" : "apiErrorAlreadyMember",
+      "member" : "apiErrorAlreadyMember",
+      "ptBR" : "Você já está neste clube.",
+      "section" : "API errors",
+      "sourceLine" : 3028,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This member is not blocked anymore. Refresh the club.",
+      "key" : "apiErrorMembershipNotBlocked",
+      "member" : "apiErrorMembershipNotBlocked",
+      "ptBR" : "Este integrante não está mais bloqueado. Atualize o clube.",
+      "section" : "API errors",
+      "sourceLine" : 3031,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This membership is no longer available. Refresh the club.",
+      "key" : "apiErrorMembershipNotFound",
+      "member" : "apiErrorMembershipNotFound",
+      "ptBR" : "Esta participação não está mais disponível. Atualize o clube.",
+      "section" : "API errors",
+      "sourceLine" : 3034,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This member's role changed. Refresh and try again.",
+      "key" : "apiErrorRoleChanged",
+      "member" : "apiErrorRoleChanged",
+      "ptBR" : "A função deste integrante mudou. Atualize e tente novamente.",
+      "section" : "API errors",
+      "sourceLine" : 3037,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That item is no longer available. Refresh and try again.",
+      "key" : "apiErrorNotFound",
+      "member" : "apiErrorNotFound",
+      "ptBR" : "Esse item não está mais disponível. Atualize e tente novamente.",
+      "section" : "API errors",
+      "sourceLine" : 3040,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That password is too long. Choose a shorter one.",
+      "key" : "apiErrorPasswordTooLong",
+      "member" : "apiErrorPasswordTooLong",
+      "ptBR" : "Essa senha é longa demais. Escolha uma mais curta.",
+      "section" : "API errors",
+      "sourceLine" : 3043,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That page is beyond this book's total. Choose an earlier page.",
+      "key" : "apiErrorPageCountExceeded",
+      "member" : "apiErrorPageCountExceeded",
+      "ptBR" : "Essa página ultrapassa o total do livro. Escolha uma página anterior.",
+      "section" : "API errors",
+      "sourceLine" : 3046,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That file is too large. Choose a smaller one.",
+      "key" : "apiErrorPayloadTooLarge",
+      "member" : "apiErrorPayloadTooLarge",
+      "ptBR" : "Esse arquivo é grande demais. Escolha um menor.",
+      "section" : "API errors",
+      "sourceLine" : 3049,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This reading is connected to a club and can't be changed here.",
+      "key" : "apiErrorReadingConnected",
+      "member" : "apiErrorReadingConnected",
+      "ptBR" : "Esta leitura está ligada a um clube e não pode ser alterada aqui.",
+      "section" : "API errors",
+      "sourceLine" : 3052,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This round's deadline does not allow that action yet.",
+      "key" : "apiErrorRoundDeadline",
+      "member" : "apiErrorRoundDeadline",
+      "ptBR" : "O prazo desta rodada ainda não permite essa ação.",
+      "section" : "API errors",
+      "sourceLine" : 3055,
+      "variant" : 1
+    },
+    {
+      "enUS" : "A poll is already open for this club. Finish it before starting another.",
+      "key" : "apiErrorPollAlreadyOpen",
+      "member" : "apiErrorPollAlreadyOpen",
+      "ptBR" : "Já existe uma votação aberta neste clube. Encerre-a antes de iniciar outra.",
+      "section" : "API errors",
+      "sourceLine" : 3058,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That book is already part of another poll choice. Refresh and try again.",
+      "key" : "apiErrorPollBookConflict",
+      "member" : "apiErrorPollBookConflict",
+      "ptBR" : "Esse livro já faz parte de outra opção de votação. Atualize e tente novamente.",
+      "section" : "API errors",
+      "sourceLine" : 3061,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This poll is already closed. Refresh to see the result.",
+      "key" : "apiErrorPollClosed",
+      "member" : "apiErrorPollClosed",
+      "ptBR" : "Esta votação já foi encerrada. Atualize para ver o resultado.",
+      "section" : "API errors",
+      "sourceLine" : 3064,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This poll is no longer available. Refresh and try again.",
+      "key" : "apiErrorPollNotFound",
+      "member" : "apiErrorPollNotFound",
+      "ptBR" : "Esta votação não está mais disponível. Atualize e tente novamente.",
+      "section" : "API errors",
+      "sourceLine" : 3067,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That poll choice is no longer available. Refresh and try again.",
+      "key" : "apiErrorPollOptionNotFound",
+      "member" : "apiErrorPollOptionNotFound",
+      "ptBR" : "Essa opção de votação não está mais disponível. Atualize e tente novamente.",
+      "section" : "API errors",
+      "sourceLine" : 3070,
+      "variant" : 1
+    },
+    {
+      "enUS" : "A round is already active for this club.",
+      "key" : "apiErrorRoundActive",
+      "member" : "apiErrorRoundActive",
+      "ptBR" : "Já existe uma rodada ativa neste clube.",
+      "section" : "API errors",
+      "sourceLine" : 3073,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That book is already part of another round. Refresh and try again.",
+      "key" : "apiErrorRoundBookConflict",
+      "member" : "apiErrorRoundBookConflict",
+      "ptBR" : "Esse livro já faz parte de outra rodada. Atualize e tente novamente.",
+      "section" : "API errors",
+      "sourceLine" : 3076,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This round is already finished and can't be changed.",
+      "key" : "apiErrorRoundFinalized",
+      "member" : "apiErrorRoundFinalized",
+      "ptBR" : "Esta rodada já terminou e não pode ser alterada.",
+      "section" : "API errors",
+      "sourceLine" : 3079,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Finish the current reading before completing this round.",
+      "key" : "apiErrorRoundGateOpen",
+      "member" : "apiErrorRoundGateOpen",
+      "ptBR" : "Conclua a leitura atual antes de finalizar esta rodada.",
+      "section" : "API errors",
+      "sourceLine" : 3082,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That action doesn't match this club's reading mode.",
+      "key" : "apiErrorRoundModeConflict",
+      "member" : "apiErrorRoundModeConflict",
+      "ptBR" : "Essa ação não combina com o modo de leitura deste clube.",
+      "section" : "API errors",
+      "sourceLine" : 3085,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This round is not ready to reopen yet.",
+      "key" : "apiErrorRoundNotFinalized",
+      "member" : "apiErrorRoundNotFinalized",
+      "ptBR" : "Esta rodada ainda não está pronta para ser reaberta.",
+      "section" : "API errors",
+      "sourceLine" : 3088,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This round is no longer available. Refresh and try again.",
+      "key" : "apiErrorRoundNotFound",
+      "member" : "apiErrorRoundNotFound",
+      "ptBR" : "Esta rodada não está mais disponível. Atualize e tente novamente.",
+      "section" : "API errors",
+      "sourceLine" : 3091,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This action requires a shared reading round.",
+      "key" : "apiErrorRoundRequired",
+      "member" : "apiErrorRoundRequired",
+      "ptBR" : "Esta ação exige uma rodada de leitura compartilhada.",
+      "section" : "API errors",
+      "sourceLine" : 3094,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This round is scheduled to start later.",
+      "key" : "apiErrorRoundScheduled",
+      "member" : "apiErrorRoundScheduled",
+      "ptBR" : "Esta rodada está agendada para começar mais tarde.",
+      "section" : "API errors",
+      "sourceLine" : 3097,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Too many requests. Wait a moment and try again.",
+      "key" : "apiErrorTooManyRequests",
+      "member" : "apiErrorTooManyRequests",
+      "ptBR" : "Muitas solicitações. Aguarde um momento e tente novamente.",
+      "section" : "API errors",
+      "sourceLine" : 3100,
+      "variant" : 1
+    },
+    {
+      "enUS" : "You don't have access to do that. Sign in again if needed.",
+      "key" : "apiErrorUnauthorized",
+      "member" : "apiErrorUnauthorized",
+      "ptBR" : "Você não tem acesso para fazer isso. Entre novamente, se necessário.",
+      "section" : "API errors",
+      "sourceLine" : 3103,
+      "variant" : 1
+    },
+    {
+      "enUS" : "That format isn't supported. Choose a different file.",
+      "key" : "apiErrorUnsupportedMedia",
+      "member" : "apiErrorUnsupportedMedia",
+      "ptBR" : "Esse formato não é compatível. Escolha outro arquivo.",
+      "section" : "API errors",
+      "sourceLine" : 3106,
+      "variant" : 1
+    },
+    {
+      "enUS" : "This book is connected to a club and can't be removed here.",
+      "key" : "apiErrorUserBookConnected",
+      "member" : "apiErrorUserBookConnected",
+      "ptBR" : "Este livro está ligado a um clube e não pode ser removido aqui.",
+      "section" : "API errors",
+      "sourceLine" : 3109,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Your library has reached its book limit.",
+      "key" : "apiErrorUserBookLimit",
+      "member" : "apiErrorUserBookLimit",
+      "ptBR" : "Sua biblioteca atingiu o limite de livros.",
+      "section" : "API errors",
+      "sourceLine" : 3112,
+      "variant" : 1
+    },
+    {
+      "enUS" : "We couldn't complete that. Try again later.",
+      "key" : "apiErrorUnknown",
+      "member" : "apiErrorUnknown",
+      "ptBR" : "Não foi possível concluir. Tente novamente mais tarde.",
+      "section" : "API errors",
+      "sourceLine" : 3115,
       "variant" : 1
     }
   ],

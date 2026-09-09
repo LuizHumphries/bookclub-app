@@ -548,9 +548,9 @@
       "area": "club-shared-reading",
       "given": ["an Owner or Admin has a scheduled Shared Reading Round", "the round's startsAt is in the future"],
       "action": "inspect the manager actions before and at the scheduled start",
-      "expect": ["keep Edit schedule and Cancel round available before startsAt", "do not expose an actionable Start now before startsAt", "expose Start now only once the round is due", "preserve the scheduled round without sending an invalid start request"],
-      "iosEvidence": ["sharedReadingRoundIsDue", "BookclubTests.testSharedReadingStartActionIsOnlyAvailableWhenRoundIsDue"],
-      "androidEvidence": ["isSharedReadingRoundDue", "SharedReadingSelectionTest.scheduledRoundStartIsOnlyAvailableWhenDue"]
+      "expect": ["keep Edit schedule and Cancel round available before startsAt", "expose Start now before startsAt for the existing round", "send the documented start operation with the existing round ID", "preserve the scheduled round and display the API error if the server enforces a due-only transition"],
+      "iosEvidence": ["sharedReadingRoundCanStart", "BookclubTests.testSharedReadingStartActionIsAvailableForFutureScheduledRound"],
+      "androidEvidence": ["canStartSharedReadingRound", "SharedReadingSelectionTest.scheduledRoundStartIsAvailableBeforeItsScheduledTime"]
     },
     {
       "id": "club.shared-reading-member-selection",

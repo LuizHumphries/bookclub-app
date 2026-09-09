@@ -386,7 +386,7 @@ struct ClubVaultView: View {
             toasts.show(copy.savedToast)
             return true
         } catch {
-            pageError = copy.bookUpdateFailed
+            pageError = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.bookUpdateFailed)
             return false
         }
     }
@@ -458,7 +458,7 @@ struct ClubVaultView: View {
             return
         } catch {
             guard generation == loadGeneration else { return }
-            loadError = book == nil ? copy.clubLoadFailed : nil
+            loadError = book == nil ? localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.clubLoadFailed) : nil
         }
 
         _ = await refreshShared()
@@ -485,7 +485,7 @@ struct ClubVaultView: View {
             // A vault already on screen stays; only a first load that lands on nothing
             // is allowed to say so, because an empty vault and a failed one look
             // identical and only one of them is true.
-            if entries.isEmpty { vaultError = copy.clubLoadFailed }
+            if entries.isEmpty { vaultError = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.clubLoadFailed) }
             isInitialLoad = false
             return false
         }

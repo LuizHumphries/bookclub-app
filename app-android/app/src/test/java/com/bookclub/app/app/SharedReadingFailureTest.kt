@@ -7,8 +7,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SharedReadingFailureTest {
+    private val copy = com.bookclub.app.core.copy.ProductCopy.forTesting(
+        mapOf("apiErrorRoundGateOpen" to ("Finish the current reading." to "Conclua a leitura atual."))
+    )
+
     @Test
-    fun preservesServerReasonForFinalizationFailure() {
+    fun usesLocalizedCodeCopyForFinalizationFailure() {
         val error = ApiCallException(
             ApiFailure.UnexpectedStatus(
                 status = 409,
@@ -18,13 +22,18 @@ class SharedReadingFailureTest {
         )
 
         assertEquals(
-            "Every remaining Club Reading must be Read or Abandoned before early finalization.",
-            sharedReadingUpdateErrorMessage(error, "The round could not be updated."),
+            "Finish the current reading.",
+            sharedReadingUpdateErrorMessage(
+                error,
+                com.bookclub.app.core.copy.ProductLanguage.EnglishUS,
+                copy,
+                "The round could not be updated.",
+            ),
         )
     }
 
     @Test
-    fun fallsBackWhenServerReasonIsBlank() {
+    fun usesLocalizedCodeCopyWhenServerReasonIsBlank() {
         val error = ApiCallException(
             ApiFailure.UnexpectedStatus(
                 status = 409,
@@ -34,8 +43,13 @@ class SharedReadingFailureTest {
         )
 
         assertEquals(
-            "The round could not be updated.",
-            sharedReadingUpdateErrorMessage(error, "The round could not be updated."),
+            "Conclua a leitura atual.",
+            sharedReadingUpdateErrorMessage(
+                error,
+                com.bookclub.app.core.copy.ProductLanguage.PortugueseBR,
+                copy,
+                "The round could not be updated.",
+            ),
         )
     }
 }

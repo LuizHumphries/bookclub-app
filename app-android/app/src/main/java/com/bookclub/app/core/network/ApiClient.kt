@@ -99,6 +99,9 @@ data class ApiErrorCode(
             "SHARED_READING_ROUND_SCHEDULED",
             "USER_CLUB_LIMIT_REACHED",
         )
+
+        internal val knownValues: Set<String>
+            get() = KnownValues
     }
 }
 
