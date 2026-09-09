@@ -1280,37 +1280,37 @@
       "variant" : 29
     },
     {
-      "enUS" : "Fast reader IV",
+      "enUS" : "Fast reader I",
       "key" : "badgeTitle.30",
       "member" : "badgeTitle",
-      "ptBR" : "Leitor rápido IV",
+      "ptBR" : "Leitor rápido I",
       "section" : "Badges",
       "sourceLine" : 669,
       "variant" : 30
     },
     {
-      "enUS" : "Fast reader III",
+      "enUS" : "Fast reader II",
       "key" : "badgeTitle.31",
       "member" : "badgeTitle",
-      "ptBR" : "Leitor rápido III",
+      "ptBR" : "Leitor rápido II",
       "section" : "Badges",
       "sourceLine" : 670,
       "variant" : 31
     },
     {
-      "enUS" : "Fast reader II",
+      "enUS" : "Fast reader III",
       "key" : "badgeTitle.32",
       "member" : "badgeTitle",
-      "ptBR" : "Leitor rápido II",
+      "ptBR" : "Leitor rápido III",
       "section" : "Badges",
       "sourceLine" : 671,
       "variant" : 32
     },
     {
-      "enUS" : "Fast reader I",
+      "enUS" : "Fast reader IV",
       "key" : "badgeTitle.33",
       "member" : "badgeTitle",
-      "ptBR" : "Leitor rápido I",
+      "ptBR" : "Leitor rápido IV",
       "section" : "Badges",
       "sourceLine" : 672,
       "variant" : 33
