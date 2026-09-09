@@ -67,6 +67,11 @@ dismissal.
 The award scrim fades independently while the card exits, and badge detail uses a content-height
 native sheet rather than forcing the large detent.
 
+Badge detail maps its title to `headlineSmall`, state to `labelBold`, and description/criterion to
+`bodyMedium`. The award modal maps its earned heading to `labelBold`, badge title to
+`headlineSmall`, and supporting copy to `bodyMedium`, preserving the existing Material typography
+roles and font scaling.
+
 - Fraunces Variable maps to iOS Fraunces display/headline roles.
 - Plus Jakarta Sans Variable maps to every body/label/input role.
 - Android uses a 48dp interactive minimum, which is the native-accessibility increase over iOS's

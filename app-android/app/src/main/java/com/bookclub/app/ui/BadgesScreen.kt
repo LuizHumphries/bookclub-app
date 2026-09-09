@@ -543,13 +543,13 @@ private fun BadgeAwardPage(
         ) {
             Text(
                 text = copy.text("badgeAwardTitle", language),
-                style = BookclubThemeValues.type.headlineLarge,
+                style = BookclubThemeValues.type.labelBold,
                 color = BookclubThemeValues.colors.primary,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             Text(
                 text = badgeTitle(copy, language, item),
-                style = BookclubThemeValues.type.headlineMedium,
+                style = BookclubThemeValues.type.headlineSmall,
                 color = BookclubThemeValues.colors.onSurface,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
@@ -904,7 +904,7 @@ fun BadgeDetailSheet(
             }
             Text(
                 badgeTitle(copy, language, item),
-                style = BookclubThemeValues.type.headlineMedium,
+                style = BookclubThemeValues.type.headlineSmall,
                 color = BookclubThemeValues.colors.primary,
             )
             Text(

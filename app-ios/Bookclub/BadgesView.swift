@@ -396,11 +396,11 @@ private struct BadgeAwardPage: View {
 
             VStack(spacing: BookclubSpace.relatedSiblings) {
                 Text(copy.badgeAwardTitle)
-                    .bookclubText(.headlineLg)
+                    .bookclubText(.labelBold)
                     .foregroundStyle(BookclubColor.primary)
                     .multilineTextAlignment(.center)
                 Text(copy.badgeTitle(id: item.id, fallback: item.title))
-                    .bookclubText(.headlineMd)
+                    .bookclubText(.headlineSm)
                     .foregroundStyle(BookclubColor.onSurface)
                     .multilineTextAlignment(.center)
                 Text(copy.badgeAwardBody)
@@ -897,7 +897,7 @@ struct BadgeDetailSheet: View {
     private var detailCopy: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.relatedSiblings) {
             Text(copy.badgeTitle(id: item.id, fallback: item.title))
-                .bookclubText(.headlineMd)
+                .bookclubText(.headlineSm)
                 .foregroundStyle(BookclubColor.primary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(copy.badgeState(displayState))

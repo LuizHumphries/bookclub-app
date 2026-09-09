@@ -228,7 +228,7 @@ fun BadgesDetailPortugueseLightPreview() {
         product = parityProduct(),
     )
     val fixture = badgeFixture("zeroEarned")
-    val item = fixture.items.first { it.id == "first_book_added" }
+    val item = fixture.items.first { it.id == "duration_under_7_days" }
     PreviewScreen(state) { _, copy ->
         BadgeDetailSheet(item, fixture.families.first { it.family == item.family }, copy, state.language) {}
     }
