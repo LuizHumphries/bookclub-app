@@ -5516,6 +5516,11 @@ final class BookclubTests: XCTestCase {
             XCTAssertEqual(json["name"] as? String, "Thursday readers")
             XCTAssertEqual(json["description"] as? String, "A shared room")
             XCTAssertEqual(json["image"] as? String, "data:image/jpeg;base64,abc")
+            XCTAssertEqual(json["readingMode"] as? String, "shared_reading")
+            XCTAssertEqual(json["sharedReadingDurationDays"] as? Int, 30)
+            XCTAssertEqual(json["lateJoinPolicy"] as? String, "join_current")
+            XCTAssertEqual(json["importCountingPolicy"] as? String, "after_import")
+            XCTAssertEqual(json["importedReadingPointPolicy"] as? String, "not_eligible")
             XCTAssertNotNil(json["clientMutationId"] as? String)
 
             return (
@@ -5533,7 +5538,12 @@ final class BookclubTests: XCTestCase {
         let club = try await clubService.createClub(
             name: "Thursday readers",
             description: "A shared room",
-            image: "data:image/jpeg;base64,abc"
+            image: "data:image/jpeg;base64,abc",
+            readingMode: .sharedReading,
+            sharedReadingDurationDays: 30,
+            lateJoinPolicy: .joinCurrent,
+            importCountingPolicy: .afterImport,
+            importedReadingPointPolicy: .notEligible
         )
 
         XCTAssertEqual(club.id, "club-1")

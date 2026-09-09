@@ -926,11 +926,19 @@ fun BookclubChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    allowsMultiline: Boolean = false,
+    fillsWidth: Boolean = false,
 ) {
     val colors = BookclubThemeValues.colors
     Box(
         modifier = modifier
-            .height(BookclubSpace.minimumTouchTarget)
+            .then(
+                if (allowsMultiline) {
+                    Modifier.heightIn(min = BookclubSpace.minimumTouchTarget)
+                } else {
+                    Modifier.height(BookclubSpace.minimumTouchTarget)
+                }
+            )
             .bookclubSelectable(
                 selected = selected,
                 enabled = enabled,
@@ -941,7 +949,11 @@ fun BookclubChip(
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            modifier = Modifier.height(BookclubSpace.chipHeight),
+            modifier = if (allowsMultiline) {
+                Modifier.fillMaxWidth().heightIn(min = BookclubSpace.chipHeight)
+            } else {
+                Modifier.height(BookclubSpace.chipHeight)
+            },
             shape = RoundedCornerShape(BookclubRadius.pill),
             color = if (selected) colors.primary else colors.surfaceContainerLowest,
             contentColor = if (selected) colors.onPrimary else colors.onSurfaceVariant,
@@ -951,10 +963,22 @@ fun BookclubChip(
             ),
         ) {
             Box(
-                modifier = Modifier.padding(horizontal = BookclubSpace.s2),
+                modifier = Modifier.padding(
+                    horizontal = BookclubSpace.s2,
+                    vertical = if (allowsMultiline) BookclubSpace.s1 else BookclubSpace.zero,
+                ),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, style = BookclubThemeValues.type.labelBold)
+                if (allowsMultiline) {
+                    Text(
+                        label,
+                        modifier = if (fillsWidth) Modifier.fillMaxWidth() else Modifier,
+                        style = BookclubThemeValues.type.labelBold,
+                        textAlign = TextAlign.Center,
+                    )
+                } else {
+                    Text(label, style = BookclubThemeValues.type.labelBold)
+                }
             }
         }
     }

@@ -156,9 +156,10 @@ present them.
   provider ID and includes open, paused, resolved, and Club-origin pre-reading states. Only a
   personal `reading` record animates at full saturation. Other eligible states are static at 45%
   saturation; Reduce Motion always stops the tape.
-- Free Choice remains the default Club mode. Create Club sends the selected reading mode, duration,
-  late-join rule, import rule, and point rule in the same atomic command. Settings edits the same
-  rule set.
+- Shared Reading is the default new Club mode with a 30-day duration, Join current, Count from
+  import, and Does not count. The rules section stays expanded; Create Club sends the selected
+  reading mode, duration, late-join rule, import rule, and point rule in the same atomic command.
+  Settings edits the same rule set.
 - In Free Choice, starting a Club reading exposes exactly one valid move based on the personal
   record: use an open reading or start a fresh one. In Shared Reading, a pending row instead offers
   start fresh or an eligible explicit Reading/Paused/Completed import. A suspended row remains

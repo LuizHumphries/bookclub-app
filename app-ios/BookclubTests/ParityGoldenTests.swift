@@ -752,6 +752,7 @@ final class ParityGoldenTests: XCTestCase {
         let language: AppLanguage
         let theme: AppTheme
         var dynamicType: DynamicTypeSize = .large
+        var canvasSize: CGSize = CGSize(width: 393, height: 852)
         let content: () -> AnyView
     }
 
@@ -987,6 +988,30 @@ final class ParityGoldenTests: XCTestCase {
                 language: .portugueseBR,
                 theme: .light,
                 content: { AnyView(CreateClubView(store: LibraryStore())) }
+            ),
+            GoldenCase(
+                name: "club-create-rules-pt-light",
+                language: .portugueseBR,
+                theme: .light,
+                canvasSize: CGSize(width: 393, height: 1600),
+                content: { AnyView(CreateClubView(store: LibraryStore())) }
+            ),
+            GoldenCase(
+                name: "club-create-rules-pt-large-text-dark",
+                language: .portugueseBR,
+                theme: .dark,
+                dynamicType: .accessibility2,
+                canvasSize: CGSize(width: 393, height: 2200),
+                content: { AnyView(CreateClubView(store: LibraryStore())) }
+            ),
+            GoldenCase(
+                name: "club-rules-info-pt-light",
+                language: .portugueseBR,
+                theme: .light,
+                canvasSize: CGSize(width: 393, height: 2200),
+                content: {
+                    AnyView(ClubRulesInfoSheet(copy: BookclubCopy(language: .portugueseBR)))
+                }
             ),
             GoldenCase(
                 name: "personal-book-finished-pt-light",
@@ -1363,6 +1388,7 @@ final class ParityGoldenTests: XCTestCase {
     }
 
     private func render(_ golden: GoldenCase) throws -> UIImage {
+        let canvas = golden.canvasSize
         let suite = "ParityGoldenTests.\(golden.name)"
         guard let defaults = UserDefaults(suiteName: suite) else {
             throw SnapshotError.couldNotCreateSettings

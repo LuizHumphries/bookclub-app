@@ -419,7 +419,7 @@
       "area": "club-create",
       "given": ["the owner chooses Shared Reading and changes any initial rule"],
       "action": "create the Club",
-      "expect": ["keep Free Choice as the default when no change is made", "send reading mode, duration, late-join, import-counting, and imported-point rules in one createClub body", "create one mutation ID", "make no follow-up updateClub request"],
+      "expect": ["preselect Shared Reading, 30 days, Join current, Count from import, and Does not count", "send reading mode, duration, late-join, import-counting, and imported-point rules in one createClub body", "create one mutation ID", "make no follow-up updateClub request"],
       "iosEvidence": ["CreateClubView", "ClubMutationRequest", "LibraryStore.createClub"]
     },
     {

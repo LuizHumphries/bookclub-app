@@ -173,6 +173,10 @@ label. Selection never changes font weight, so the row does not reflow.
 Chips are for **filtering and single-choice selection**. Not decoration, not tags on a card, not
 hashtag genres.
 
+Dense form choice groups may opt into a two-column chip grid with `s1` (8pt/dp) vertical padding
+inside the chip and multiline labels. This keeps every option visible at large text; the wrapping
+variant is local to the form group and does not change the default one-line chip geometry.
+
 ---
 
 ## View mode toggle

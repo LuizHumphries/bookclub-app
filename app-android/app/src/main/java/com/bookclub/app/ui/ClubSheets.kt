@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.ArrowCircleDown
 import androidx.compose.material.icons.outlined.ArrowCircleUp
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -391,7 +392,7 @@ private fun ClubBooksDrawer(
 }
 
 @Composable
-private fun ClubRulesInfoSheet(language: ProductLanguage, copy: ProductCopy, actions: BookclubActions) {
+fun ClubRulesInfoSheet(language: ProductLanguage, copy: ProductCopy, actions: BookclubActions) {
     ClubSheetColumn {
         BookclubCard(contentPadding = BookclubSpace.cardPaddingLg) {
             Text(copy.text("clubRulesInfoTitle", language), style = BookclubThemeValues.type.headlineMedium)
@@ -402,11 +403,34 @@ private fun ClubRulesInfoSheet(language: ProductLanguage, copy: ProductCopy, act
             )
         }
         RulesBlock(
+            Icons.Outlined.AutoStories,
+            copy.text("sharedReadingModeLabel", language),
+            copy.text("clubRuleModeInfoBody", language),
+            listOf(
+                copy.text("clubRuleModeFreeInfo", language),
+                copy.text("clubRuleModeSharedInfo", language),
+            ),
+        )
+        RulesBlock(
+            Icons.Outlined.CalendarMonth,
+            copy.text("sharedReadingDurationLabel", language),
+            copy.text("clubRuleDurationInfoBody", language),
+            listOf(copy.text("clubRuleDurationInfoDetail", language)),
+        )
+        RulesBlock(
+            Icons.Outlined.Groups,
+            copy.text("sharedReadingLateJoinLabel", language),
+            copy.text("clubRuleLateJoinInfoBody", language),
+            listOf(
+                copy.text("clubRuleLateJoinCurrentInfo", language),
+                copy.text("clubRuleLateJoinNextInfo", language),
+            ),
+        )
+        RulesBlock(
             Icons.Outlined.FileDownload,
             copy.text("clubRuleImportInfoTitle", language),
             copy.text("clubRuleImportInfoBody", language),
             listOf(
-                copy.text("clubRuleImportForbiddenInfo", language),
                 copy.text("clubRuleImportAfterImportInfo", language),
                 copy.text("clubRuleImportFullRecordInfo", language),
             ),
@@ -565,7 +589,7 @@ private fun ClubSettingsSheet(
     }
     var descriptionWasEdited by remember(club.id, club.isRestricted) { mutableStateOf(false) }
     var importPolicy by remember(club.id) {
-        mutableStateOf(club.importCountingPolicy?.takeIf { it in setOf("forbidden", "after_import", "full_record") })
+        mutableStateOf(club.importCountingPolicy?.takeIf { it in setOf("after_import", "full_record") })
     }
     var pointPolicy by remember(club.id) {
         mutableStateOf(club.importedReadingPointPolicy?.takeIf { it in setOf("eligible", "not_eligible") })
@@ -653,7 +677,6 @@ private fun ClubSettingsSheet(
                         "shared_reading" to copy.text("sharedReadingModeShared", language),
                     ),
                     readingMode,
-                    showsSelectionLabel = false,
                 ) { readingMode = it }
                 if (readingMode == "shared_reading") {
                     SharedReadingDurationControl(
@@ -669,18 +692,15 @@ private fun ClubSettingsSheet(
                             "join_current" to copy.text("sharedReadingLateJoinCurrent", language),
                         ),
                         lateJoinPolicy,
-                        showsSelectionLabel = false,
                     ) { lateJoinPolicy = it }
                 }
                 ClubPolicyPicker(
                     copy.text("clubRuleImportLabel", language),
                     listOf(
-                        "forbidden" to copy.text("clubRuleImportForbidden", language),
                         "after_import" to copy.text("clubRuleImportAfterImport", language),
                         "full_record" to copy.text("clubRuleImportFullRecord", language),
                     ),
                     importPolicy,
-                    showsSelectionLabel = false,
                 ) { importPolicy = it }
                 ClubPolicyPicker(
                     copy.text("clubRulePointsLabel", language),
@@ -689,7 +709,6 @@ private fun ClubSettingsSheet(
                         "not_eligible" to copy.text("clubRulePointsNotEligible", language),
                     ),
                     pointPolicy,
-                    showsSelectionLabel = false,
                 ) { pointPolicy = it }
             }
             ClubMutationNotice(state, copy)

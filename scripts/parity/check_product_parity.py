@@ -1205,6 +1205,9 @@ def check_visuals() -> None:
         "badges-detail-pt-light.png",
         "badges-detail-large-text-dark.png",
         "club-create-pt-light.png",
+        "club-create-rules-pt-light.png",
+        "club-create-rules-pt-large-text-dark.png",
+        "club-rules-info-pt-light.png",
         "personal-book-finished-pt-light.png",
         "reading-feedback-en-light.png",
         "reading-feedback-pt-large-text.png",
@@ -1251,7 +1254,7 @@ def check_visuals() -> None:
     previews = (
         ROOT / "app-android/app/src/screenshotTest/kotlin/com/bookclub/app/ParityScreenshotPreviews.kt"
     ).read_text(encoding="utf-8")
-    if previews.count("@PreviewTest") != 53:
+    if previews.count("@PreviewTest") != 56:
         fail("Android screenshot coverage must retain the parity preview groups and the safety/restriction state groups")
 
     expected_android = {
@@ -1279,6 +1282,9 @@ def check_visuals() -> None:
         "ClubsPopulatedEnglishDarkPreview_clubs-populated-en-dark_0ada61c0_0.png",
         "ComponentContractsEnglishLightPreview_component-contracts-en-light_4dec3377_0.png",
         "ClubCreatePortugueseLightPreview_club-create-pt-light_9e52f67f_0.png",
+        "ClubCreateRulesPortugueseLightPreview_club-create-rules-pt-light_1f3eb700_0.png",
+        "ClubCreateRulesPortugueseLargeTextDarkPreview_club-create-rules-pt-large-text-dark_1ca0fdb4_0.png",
+        "ClubRulesInfoPortugueseLightPreview_club-rules-info-pt-light_c974e8e2_0.png",
         "PersonalBookFinishedPortugueseLightPreview_personal-book-finished-pt-light_a4685113_0.png",
         "ReadingFeedbackEnglishLightPreview_reading-feedback-en-light_f1ce652f_0.png",
         "ReadingFeedbackPortugueseLargeTextPreview_reading-feedback-pt-large-text_6ae504ff_0.png",
