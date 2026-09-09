@@ -796,7 +796,7 @@ struct BookclubCopy {
         localized("What are you reading together?", "O que vocês vão ler juntos?")
     }
     var clubCreateSubmit: String { localized("Create club", "Criar clube") }
-    var clubRulesTitle: String { localized("Advanced rules", "Regras avançadas") }
+    var clubRulesTitle: String { localized("Club rules", "Regras do clube") }
     var clubRulesInfoTitle: String { localized("How club rules work", "Como funcionam as regras") }
     var clubRulesInfoIntro: String {
         localized(
@@ -806,12 +806,59 @@ struct BookclubCopy {
     }
     var clubRulesSubtitle: String {
         localized(
-            "Fine-tune how past reading counts for this club.",
-            "Ajuste como leituras anteriores contam para este clube."
+            "Set the reading mode, pace, late joining, and past-reading rules for this club.",
+            "Defina o modo de leitura, o ritmo, a entrada tardia e as regras para leituras anteriores."
+        )
+    }
+    var clubRuleModeInfoBody: String {
+        localized(
+            "Choose how members pick their next club book.",
+            "Escolha como as pessoas escolhem o próximo livro do clube."
+        )
+    }
+    var clubRuleModeFreeInfo: String {
+        localized(
+            "Free choice lets members start a Club book when they choose.",
+            "Escolha livre permite começar um livro do clube quando cada pessoa escolher."
+        )
+    }
+    var clubRuleModeSharedInfo: String {
+        localized(
+            "Shared Reading gives the Club one selected book and one shared deadline at a time.",
+            "Leitura compartilhada define um livro escolhido e um prazo compartilhado por vez para o clube."
+        )
+    }
+    var clubRuleDurationInfoBody: String {
+        localized(
+            "Set the default number of days for new shared rounds. The deadline is a target; a manager ends or extends the round.",
+            "Defina a duração padrão das novas rodadas compartilhadas. O prazo é uma meta; uma pessoa gestora encerra ou estende a rodada."
+        )
+    }
+    var clubRuleDurationInfoDetail: String {
+        localized(
+            "Choose from 1 to 365 days.",
+            "Escolha de 1 a 365 dias."
+        )
+    }
+    var clubRuleLateJoinInfoBody: String {
+        localized(
+            "Choose what happens when someone joins after a shared round has started.",
+            "Escolha o que acontece quando alguém entra depois do início de uma rodada compartilhada."
+        )
+    }
+    var clubRuleLateJoinCurrentInfo: String {
+        localized(
+            "Join current lets a member join the active round before its shared deadline and keep that same deadline.",
+            "Entrar na atual permite participar da rodada ativa antes do prazo compartilhado e manter esse mesmo prazo."
+        )
+    }
+    var clubRuleLateJoinNextInfo: String {
+        localized(
+            "Wait for next keeps a late member for the following round.",
+            "Aguardar próxima deixa a entrada para a rodada seguinte."
         )
     }
     var clubRuleImportLabel: String { localized("Past reading", "Leitura anterior") }
-    var clubRuleImportForbidden: String { localized("Start from zero", "Começar do zero") }
     var clubRuleImportAfterImport: String { localized("Count from import", "Contar da importação") }
     var clubRuleImportFullRecord: String { localized("Count the full record", "Contar o registro completo") }
     var clubRulePointsLabel: String { localized("Past reading points", "Pontos de leitura anterior") }
@@ -824,22 +871,16 @@ struct BookclubCopy {
             "Escolha onde começa uma leitura trazida para o clube. Assim, o progresso fica claro mesmo quando cada pessoa entra em uma página diferente."
         )
     }
-    var clubRuleImportForbiddenInfo: String {
-        localized(
-            "Start from zero means only pages read after joining count for the club.",
-            "Começar do zero significa que só as páginas lidas depois da entrada contam para o clube."
-        )
-    }
     var clubRuleImportAfterImportInfo: String {
         localized(
-            "Count from import means the club starts counting at the page you bring in.",
-            "Contar da importação significa que o clube começa a contar na página que você trouxer."
+            "Count from import means only progress after the page you bring in counts for the club.",
+            "Contar da importação significa que só o progresso depois da página trazida conta para o clube."
         )
     }
     var clubRuleImportFullRecordInfo: String {
         localized(
-            "Count the full record means the club includes the reading history you already have.",
-            "Contar o registro completo significa que o clube inclui o histórico de leitura que você já tem."
+            "Count the full record means the club includes the reading history you already have and later progress.",
+            "Contar o registro completo significa que o clube inclui o histórico de leitura que você já tem e o progresso posterior."
         )
     }
     var clubRulePointsInfoTitle: String { localized("Past reading points", "Pontos de leitura anterior") }
@@ -851,20 +892,20 @@ struct BookclubCopy {
     }
     var clubRulePointsEligibleInfo: String {
         localized(
-            "Counts for the club lets imported reading contribute to shared points.",
-            "Conta para o clube permite que a leitura importada contribua para os pontos compartilhados."
+            "Imported readings can earn Club points.",
+            "Leituras importadas podem ganhar pontos para o clube."
         )
     }
     var clubRulePointsNotEligibleInfo: String {
         localized(
-            "Does not count keeps imported reading out of shared points.",
-            "Não conta mantém a leitura importada fora dos pontos compartilhados."
+            "Imported readings do not earn Club points. New readings can still earn them.",
+            "Leituras importadas não ganham pontos para o clube. Leituras novas continuam podendo ganhar."
         )
     }
     var clubRulesSaveFailed: String {
         localized(
-            "The club was created, but its advanced rules could not be saved. Try again from the club.",
-            "O clube foi criado, mas não foi possível salvar as regras avançadas. Tente de novo no clube."
+            "The club was created, but its rules could not be saved. Try again from the club.",
+            "O clube foi criado, mas não foi possível salvar as regras do clube. Tente de novo no clube."
         )
     }
     var clubCreateFailed: String {

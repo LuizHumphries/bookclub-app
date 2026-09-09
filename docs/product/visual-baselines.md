@@ -50,7 +50,10 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `home-badge-no-earned-pt-light.png` | Portuguese/light Home achievement preview with decorative no-earned artwork and invitation copy. |
 | `badges-detail-pt-light.png` | Portuguese/light native badge detail sheet with family context, criterion progress, and close affordance. |
 | `badges-detail-large-text-dark.png` | Dark badge detail sheet at Accessibility 2 Dynamic Type with readable criterion hierarchy and progress. |
-| `club-create-pt-light.png` | Image/name/description/rules labels, 8pt label gaps, and 24pt form-group rhythm. |
+| `club-create-pt-light.png` | Image/name/description plus the always-expanded Club rules card, visible Shared Reading selection, 8pt label gaps, and 24pt form-group rhythm. |
+| `club-create-rules-pt-light.png` | Tall production form frame showing the complete default rules state: 30 days, Join current, Count from import, and Does not count. |
+| `club-create-rules-pt-large-text-dark.png` | Tall Portuguese/dark Accessibility 2 form frame covering readable wrapping and every rules choice at large text. |
+| `club-rules-info-pt-light.png` | Tall production rules-help sheet showing all five explanations and the Close action. |
 | `personal-book-finished-pt-light.png` | Direct completion copy and full-width solid/outlined Reread/Undo actions. |
 | `reading-feedback-en-light.png` | Four progress milestone colors, the production completion card, and note-deletion result feedback. |
 | `reading-feedback-pt-large-text.png` | Portuguese completion and deletion feedback at accessibility text size in dark mode. |
@@ -144,6 +147,12 @@ The Android references currently present for the new safety and restriction stat
 - `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/SafetyReportPreview_safety-report-pt-large-text_e6e4d1a9_0.png`
 - `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/SafetyReportErrorPreview_safety-report-error-en-light_06c89bf6_0.png`
 - `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/SafetyReportSubmittingPreview_safety-report-submitting-pt-dark_b0c9196e_0.png`
+
+The focused Club-creation references are:
+
+- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/ClubCreateRulesPortugueseLightPreview_club-create-rules-pt-light_1f3eb700_0.png`
+- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/ClubCreateRulesPortugueseLargeTextDarkPreview_club-create-rules-pt-large-text-dark_1ca0fdb4_0.png`
+- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/ClubRulesInfoPortugueseLightPreview_club-rules-info-pt-light_c974e8e2_0.png`
 
 The badge parity references are:
 

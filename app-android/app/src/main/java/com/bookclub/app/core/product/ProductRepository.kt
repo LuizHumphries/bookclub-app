@@ -294,12 +294,14 @@ class ProductRepository(private val client: ApiClient) {
         OperationId.CREATE_CLUB,
         jsonBody = buildJsonObject {
             put("name", name)
-            put("description", description?.let(::JsonPrimitive) ?: JsonNull)
-            put("image", image?.let(::JsonPrimitive) ?: JsonNull)
+            description?.let { put("description", it) }
+            image?.let { put("image", it) }
             put("clientMutationId", mutationId)
             put("readingMode", readingMode)
-            put("sharedReadingDurationDays", sharedReadingDurationDays)
-            put("lateJoinPolicy", lateJoinPolicy)
+            if (readingMode == "shared_reading") {
+                put("sharedReadingDurationDays", sharedReadingDurationDays)
+                put("lateJoinPolicy", lateJoinPolicy)
+            }
             put("importCountingPolicy", importCountingPolicy)
             put("importedReadingPointPolicy", importedReadingPointPolicy)
         }.toString(),

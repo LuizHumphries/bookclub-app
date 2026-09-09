@@ -330,7 +330,6 @@ private fun ClubListRow(
 fun CreateClubScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubActions) {
     val clubs = state.product.clubs
     val language = state.language
-    var advanced by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -381,37 +380,32 @@ fun CreateClubScreen(state: BookclubUiState, copy: ProductCopy, actions: Bookclu
                 maxLines = 6,
             )
         }
-        BookclubCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+        BookclubCard(
+            contentPadding = BookclubSpace.cardPadding,
+            contentSpacing = BookclubSpace.stackMd,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         copy.text("clubRulesTitle", language),
+                        modifier = Modifier.weight(1f),
                         style = BookclubThemeValues.type.labelBold,
                         color = BookclubThemeValues.colors.onSurfaceVariant,
                     )
-                    Text(
-                        copy.text("clubRulesSubtitle", language),
-                        style = BookclubThemeValues.type.labelSmall,
-                        color = BookclubThemeValues.colors.onSurfaceVariant,
+                    BookclubIconButton(
+                        icon = Icons.Outlined.Info,
+                        contentDescription = copy.text("clubRulesInfoTitle", language),
+                        onClick = { actions.showSheet(ProductSheet.ClubRulesInfo) },
+                        tint = BookclubThemeValues.colors.primary,
                     )
                 }
-                BookclubIconButton(
-                    icon = Icons.Outlined.Info,
-                    contentDescription = copy.text("clubRulesInfoTitle", language),
-                    onClick = { actions.showSheet(ProductSheet.ClubRulesInfo) },
+                Text(
+                    copy.text("clubRulesSubtitle", language),
+                    style = BookclubThemeValues.type.labelSmall,
+                    color = BookclubThemeValues.colors.onSurfaceVariant,
                 )
             }
-            BookclubIconButton(
-                icon = if (advanced) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
-                contentDescription = copy.text("clubRulesTitle", language),
-                onClick = { advanced = !advanced },
-                modifier = Modifier.fillMaxWidth(),
-                tint = BookclubThemeValues.colors.outline,
-                iconSize = BookclubIconSize.small,
-                shape = RoundedCornerShape(BookclubRadius.pill),
-            )
-            if (advanced) {
-                HorizontalDivider(color = BookclubThemeValues.colors.outlineVariant)
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
                 ClubPolicyPicker(
                     copy.text("sharedReadingModeLabel", language),
                     listOf(
@@ -445,7 +439,6 @@ fun CreateClubScreen(state: BookclubUiState, copy: ProductCopy, actions: Bookclu
                 ClubPolicyPicker(
                     copy.text("clubRuleImportLabel", language),
                     listOf(
-                        "forbidden" to copy.text("clubRuleImportForbidden", language),
                         "after_import" to copy.text("clubRuleImportAfterImport", language),
                         "full_record" to copy.text("clubRuleImportFullRecord", language),
                     ),
@@ -522,31 +515,33 @@ internal fun ClubPolicyPicker(
     title: String,
     options: List<Pair<String, String>>,
     selection: String?,
-    showsSelectionLabel: Boolean = true,
     onSelect: (String) -> Unit,
 ) {
+    val columns = if (LocalDensity.current.fontScale >= BookclubLayout.accessibilityStackFontScale) 1 else 2
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
-        Row {
-            Text(
-                title,
-                modifier = Modifier.weight(1f),
-                style = BookclubThemeValues.type.labelBold,
-                color = BookclubThemeValues.colors.onSurfaceVariant,
-            )
-            if (showsSelectionLabel) {
-                Text(
-                    options.firstOrNull { it.first == selection }?.second.orEmpty(),
-                    style = BookclubThemeValues.type.labelSmall,
-                    color = BookclubThemeValues.colors.primary,
-                )
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
-        ) {
-            options.forEach { (id, label) ->
-                BookclubChip(label, selection == id, onClick = { onSelect(id) })
+        Text(
+            title,
+            style = BookclubThemeValues.type.labelBold,
+            color = BookclubThemeValues.colors.onSurfaceVariant,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+            options.chunked(columns).forEach { rowOptions ->
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+                ) {
+                    rowOptions.forEach { (id, label) ->
+                        BookclubChip(
+                            label,
+                            selection == id,
+                            onClick = { onSelect(id) },
+                            modifier = Modifier.weight(1f),
+                            allowsMultiline = true,
+                            fillsWidth = true,
+                        )
+                    }
+                    if (columns == 2 && rowOptions.size == 1) Spacer(Modifier.weight(1f))
+                }
             }
         }
     }

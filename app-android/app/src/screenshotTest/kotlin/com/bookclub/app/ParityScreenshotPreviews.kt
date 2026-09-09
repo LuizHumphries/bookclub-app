@@ -79,6 +79,7 @@ import com.bookclub.app.ui.BookclubApp
 import com.bookclub.app.ui.AccountScreen
 import com.bookclub.app.ui.ClubBookDeckCard
 import com.bookclub.app.ui.ClubSheet
+import com.bookclub.app.ui.ClubRulesInfoSheet
 import com.bookclub.app.ui.ClubsScreen
 import com.bookclub.app.ui.CreateClubScreen
 import com.bookclub.app.ui.HomeScreen
@@ -856,6 +857,45 @@ fun AccountLongNameAccessibilityEnglishLightPreview() {
 fun ClubCreatePortugueseLightPreview() {
     PreviewScreen(BookclubUiState(language = ProductLanguage.PortugueseBR)) { state, copy ->
         CreateClubScreen(state, copy, BookclubActions())
+    }
+}
+
+@PreviewTest
+@Preview(name = "club-create-rules-pt-light", widthDp = 393, heightDp = 1600, locale = "pt-rBR")
+@Composable
+fun ClubCreateRulesPortugueseLightPreview() {
+    PreviewScreen(BookclubUiState(language = ProductLanguage.PortugueseBR)) { state, copy ->
+        CreateClubScreen(state, copy, BookclubActions())
+    }
+}
+
+@PreviewTest
+@Preview(
+    name = "club-create-rules-pt-large-text-dark",
+    widthDp = 393,
+    heightDp = 2200,
+    locale = "pt-rBR",
+    fontScale = 1.5f,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+fun ClubCreateRulesPortugueseLargeTextDarkPreview() {
+    PreviewScreen(
+        BookclubUiState(
+            language = ProductLanguage.PortugueseBR,
+            appearance = BookclubAppearance.Dark,
+        )
+    ) { state, copy ->
+        CreateClubScreen(state, copy, BookclubActions())
+    }
+}
+
+@PreviewTest
+@Preview(name = "club-rules-info-pt-light", widthDp = 393, heightDp = 2200, locale = "pt-rBR")
+@Composable
+fun ClubRulesInfoPortugueseLightPreview() {
+    PreviewScreen(BookclubUiState(language = ProductLanguage.PortugueseBR)) { state, copy ->
+        ClubRulesInfoSheet(state.language, copy, BookclubActions())
     }
 }
 

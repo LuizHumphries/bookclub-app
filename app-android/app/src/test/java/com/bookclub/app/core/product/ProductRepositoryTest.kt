@@ -12,6 +12,7 @@ import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -28,6 +29,78 @@ class ProductRepositoryTest {
         repository = ProductRepository(
             ApiClient(server.url("/"), OkHttpClient(), InMemoryCredentialStore()),
         )
+    }
+
+    @Test
+    fun createClubOmitsAbsentOptionalIdentityFieldsAndIncludesSharedReadingRules(): Unit = runBlocking {
+        server.enqueue(
+            MockResponse.Builder()
+                .code(201)
+                .body("""{"id":"club-1","name":"Readers"}""")
+                .build()
+        )
+
+        repository.createClub(
+            name = "Readers",
+            description = null,
+            image = null,
+            readingMode = "shared_reading",
+            sharedReadingDurationDays = 30,
+            lateJoinPolicy = "join_current",
+            importCountingPolicy = "after_import",
+            importedReadingPointPolicy = "not_eligible",
+            mutationId = "create-shared-1",
+        )
+
+        val body = Json.parseToJsonElement(requireNotNull(server.takeRequest().body).utf8()).jsonObject
+        assertEquals(
+            setOf(
+                "name",
+                "clientMutationId",
+                "readingMode",
+                "sharedReadingDurationDays",
+                "lateJoinPolicy",
+                "importCountingPolicy",
+                "importedReadingPointPolicy",
+            ),
+            body.keys,
+        )
+        assertEquals("create-shared-1", body["clientMutationId"]?.toString()?.trim('"'))
+        assertEquals("shared_reading", body["readingMode"]?.toString()?.trim('"'))
+        assertEquals(30, body["sharedReadingDurationDays"]?.toString()?.toInt())
+        assertEquals("join_current", body["lateJoinPolicy"]?.toString()?.trim('"'))
+        assertEquals("after_import", body["importCountingPolicy"]?.toString()?.trim('"'))
+        assertEquals("not_eligible", body["importedReadingPointPolicy"]?.toString()?.trim('"'))
+    }
+
+    @Test
+    fun createClubPreservesIdentityFieldsAndOmitsSharedOnlyRulesForFreeChoice(): Unit = runBlocking {
+        server.enqueue(
+            MockResponse.Builder()
+                .code(201)
+                .body("""{"id":"club-1","name":"Readers","description":"Books","image":"image-ref"}""")
+                .build()
+        )
+
+        repository.createClub(
+            name = "Readers",
+            description = "Books",
+            image = "image-ref",
+            readingMode = "free_choice",
+            sharedReadingDurationDays = 30,
+            lateJoinPolicy = "join_current",
+            importCountingPolicy = "full_record",
+            importedReadingPointPolicy = "eligible",
+            mutationId = "create-free-1",
+        )
+
+        val body = Json.parseToJsonElement(requireNotNull(server.takeRequest().body).utf8()).jsonObject
+        assertEquals("Books", body["description"]?.toString()?.trim('"'))
+        assertEquals("image-ref", body["image"]?.toString()?.trim('"'))
+        assertFalse(body.containsKey("sharedReadingDurationDays"))
+        assertFalse(body.containsKey("lateJoinPolicy"))
+        assertEquals("full_record", body["importCountingPolicy"]?.toString()?.trim('"'))
+        assertEquals("eligible", body["importedReadingPointPolicy"]?.toString()?.trim('"'))
     }
 
     @After

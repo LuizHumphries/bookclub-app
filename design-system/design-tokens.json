@@ -499,6 +499,7 @@
       "horizontalPadding": 16,
       "selected": { "fill": { "ref": "semantic.color.primary" }, "foreground": { "ref": "semantic.color.onPrimary" } },
       "unselected": { "fill": { "ref": "semantic.color.surfaceContainerLowest" }, "border": { "ref": "semantic.color.outlineVariant" } },
+      "multilineFormVariant": { "verticalPadding": { "ref": "primitives.space.s1" }, "rule": "Opt-in only for dense form choices; use a wrapping two-column layout and keep the default one-line chip geometry elsewhere." },
       "use": "Filtering and single-choice selection only."
     },
     "viewModeToggle": {

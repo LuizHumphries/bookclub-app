@@ -1774,15 +1774,21 @@ struct BookclubChip: View {
     let label: String
     var isSelected: Bool
     var action: () -> Void
+    var allowsMultiline = false
+    var fillsWidth = false
 
     var body: some View {
         Button(action: action) {
             Text(label)
                 .bookclubText(.labelBold)
                 .foregroundStyle(isSelected ? BookclubColor.onPrimary : BookclubColor.onSurfaceVariant)
-                .lineLimit(1)
+                .lineLimit(allowsMultiline ? nil : 1)
+                .multilineTextAlignment(allowsMultiline ? .center : .leading)
+                .fixedSize(horizontal: false, vertical: allowsMultiline)
                 .padding(.horizontal, 16)
-                .frame(height: 36)
+                .padding(.vertical, allowsMultiline ? 8 : 0)
+                .frame(maxWidth: fillsWidth ? .infinity : nil)
+                .frame(height: allowsMultiline ? nil : 36)
                 .background(isSelected ? BookclubColor.primary : BookclubColor.surfaceContainerLowest)
                 .overlay {
                     if !isSelected {
