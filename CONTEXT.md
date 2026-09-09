@@ -456,6 +456,18 @@ displayed from server policy values where available:
 These are backend policies, not client validation constants. The server remains
 authoritative.
 
+### Club images
+
+Club artwork is selected as an original JPEG, PNG, GIF, WebP, HEIC, or HEIF
+image data URL. The decoded selection must be at most 3,000,000 bytes; preserve
+the original bytes, format, and dimensions when sending `createClub` or
+`updateClub`. The API replaces stored data URLs in Club projections with a
+compact reference such as `/v1/clubs/{clubId}/image?v={updatedAt}`. Load that
+reference with authenticated `getClubImage`, which returns the unchanged
+original data URL for a current Member. A failed optional image load keeps the
+Club readable with its initials/fallback; never pass a managed Club reference
+to an unauthenticated image loader.
+
 ### Invitation and ClubReading
 
 A Club Invitation is a single-use, seven-day link. Only the issue response or an
@@ -581,6 +593,7 @@ or both be absent. Current client source is `google_books`.
 |---|---|---|
 | `listClubs` | `GET /v1/clubs` | Current Membership Clubs |
 | `createClub` | `POST /v1/clubs` with name, optional description/image, mutation ID | New Club and Owner Membership |
+| `getClubImage` | `GET /v1/clubs/{clubId}/image` with bearer authentication | Original Club image data URL for a current Member |
 | `getClub` | `GET /v1/clubs/{clubId}` | Club, viewer Membership, available actions |
 | `updateClub` | `PATCH /v1/clubs/{clubId}` with changed fields, including nullable image, and mutation ID | Updated Club |
 | `closeClub` | `POST /v1/clubs/{clubId}/close` with mutation ID | Closed Club |

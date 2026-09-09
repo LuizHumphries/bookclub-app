@@ -4234,9 +4234,10 @@ final class BookclubTests: XCTestCase {
         XCTAssertTrue(reference.hasPrefix("data:image/png;base64,"))
         let encoded = String(reference.drop(while: { $0 != "," }).dropFirst())
         XCTAssertEqual(Data(base64Encoded: encoded), original)
+        let sourceImage = try XCTUnwrap(UIImage(data: original))
         let decoded = try XCTUnwrap(reference.bookclubImage)
-        XCTAssertEqual(decoded.size.width, 400, accuracy: 1)
-        XCTAssertEqual(decoded.size.height, 200, accuracy: 1)
+        XCTAssertEqual(decoded.cgImage?.width, sourceImage.cgImage?.width)
+        XCTAssertEqual(decoded.cgImage?.height, sourceImage.cgImage?.height)
     }
 
     func testClubImageReferenceRejectsPayloadLargerThanThreeMegabytes() throws {
@@ -5574,6 +5575,87 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(club.image, "data:image/jpeg;base64,abc")
         XCTAssertEqual(club.viewerMembership?.role, "owner")
         MockURLProtocol.requestHandler = nil
+    }
+
+    func testClubServiceCreateAndListSucceedWhenAuthenticatedImageHydrationFails() async throws {
+        let service = try makeAuthService()
+        let clubService = ClubService(client: service.apiClient)
+        try service.apiClient.tokenStore.save("session-token-1")
+
+        let clubID = contractFixtureUUID(41)
+        let imageReference = "/v1/clubs/\(clubID)/image?v=2026-08-23T00:00:00Z"
+        let createJSON = Data("""
+        {"id":"\(clubID)","name":"Thursday readers","description":"A shared room","image":"\(imageReference)","state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"eligible","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z","viewerMembership":{"id":"\(contractFixtureUUID(42))","role":"owner","state":"active","joinedAt":"2026-08-19T00:00:00Z","blockedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z"}}
+        """.utf8)
+        let listJSON = Data("""
+        [{"id":"\(clubID)","name":"Thursday readers","description":"A shared room","image":"\(imageReference)","state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"eligible","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z","viewerMembership":{"id":"\(contractFixtureUUID(42))","role":"owner","state":"active","joinedAt":"2026-08-19T00:00:00Z","blockedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z"},"availableActions":[],"summary":{"memberCount":1,"bookCount":0,"bookConnections":[],"viewerReading":null}}]
+        """.utf8)
+        var requests: [(method: String, path: String)] = []
+        MockURLProtocol.requestHandler = { request in
+            let method = request.httpMethod ?? ""
+            let path = request.url?.path ?? ""
+            requests.append((method, path))
+            XCTAssertEqual(
+                request.value(forHTTPHeaderField: "Authorization"),
+                "Bearer session-token-1"
+            )
+
+            switch (method, path) {
+            case ("POST", "/v1/clubs"):
+                let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+                let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+                XCTAssertEqual(json["image"] as? String, "data:image/png;base64,iVBORw0KGgo=")
+                return (
+                    try XCTUnwrap(HTTPURLResponse(
+                        url: try XCTUnwrap(request.url), statusCode: 201,
+                        httpVersion: nil, headerFields: nil
+                    )),
+                    createJSON
+                )
+
+            case ("GET", "/v1/clubs/\(clubID)/image"):
+                return (
+                    try XCTUnwrap(HTTPURLResponse(
+                        url: try XCTUnwrap(request.url), statusCode: 503,
+                        httpVersion: nil, headerFields: nil
+                    )),
+                    Data(#"{"code":"BAD_GATEWAY","message":"Image storage is unavailable."}"#.utf8)
+                )
+
+            case ("GET", "/v1/clubs"):
+                return (
+                    try XCTUnwrap(HTTPURLResponse(
+                        url: try XCTUnwrap(request.url), statusCode: 200,
+                        httpVersion: nil, headerFields: nil
+                    )),
+                    listJSON
+                )
+
+            default:
+                XCTFail("Unexpected request: \(method) \(path)")
+                throw URLError(.badURL)
+            }
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let created = try await clubService.createClub(
+            name: "Thursday readers",
+            description: "A shared room",
+            image: "data:image/png;base64,iVBORw0KGgo="
+        )
+        XCTAssertEqual(created.image, imageReference)
+
+        let listed = try await clubService.listClubs()
+        XCTAssertEqual(listed.map(\.image), [imageReference])
+        XCTAssertEqual(
+            requests.map { "\($0.method) \($0.path)" },
+            [
+                "POST /v1/clubs",
+                "GET /v1/clubs/\(clubID)/image",
+                "GET /v1/clubs",
+                "GET /v1/clubs/\(clubID)/image"
+            ]
+        )
     }
 
     func testClubServiceAcceptsInvitationTokenWithoutPuttingItInTheBody() async throws {
