@@ -423,6 +423,15 @@
       "iosEvidence": ["CreateClubView", "ClubMutationRequest", "LibraryStore.createClub"]
     },
     {
+      "id": "club.create.limit-error",
+      "area": "club-create",
+      "given": ["the reader has reached the account Club limit", "createClub returns USER_CLUB_LIMIT_REACHED"],
+      "action": "submit the Club create form",
+      "expect": ["show the localized neutral Club-limit notice", "keep the create form recoverable", "use the generic connection/retry copy for other create failures"],
+      "iosEvidence": ["clubCreateErrorMessage", "BookclubTests.testClubCreateLimitUsesAccountLimitCopyAndOtherFailuresStayGeneric"],
+      "androidEvidence": ["clubErrorKey", "ClubErrorMappingTest.userClubLimitUsesNeutralLimitCopy", "ProductCopy.text"]
+    },
+    {
       "id": "club.leaderboard-all-book-filters",
       "area": "club-detail",
       "given": ["the Club collection has multiple ClubBooks", "only one book has a current active reader"],

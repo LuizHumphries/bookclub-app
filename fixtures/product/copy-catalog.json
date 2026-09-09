@@ -1,5 +1,5 @@
 {
-  "count" : 930,
+  "count" : 931,
   "entries" : [
     {
       "enUS" : "Read together.",
@@ -8369,6 +8369,15 @@
       "ptBR" : "Se existir conta para este endereço, o link de redefinição está a caminho.",
       "section" : "Feedback",
       "sourceLine" : 2880,
+      "variant" : 1
+    },
+    {
+      "enUS" : "You have reached your club limit.",
+      "key" : "clubLimitReachedNotice",
+      "member" : "clubLimitReachedNotice",
+      "ptBR" : "Você atingiu o limite de clubes.",
+      "section" : "Clubs",
+      "sourceLine" : 2889,
       "variant" : 1
     }
   ],

@@ -2883,6 +2883,15 @@ struct BookclubCopy {
         )
     }
 
+    // MARK: Clubs
+
+    var clubLimitReachedNotice: String {
+        localized(
+            "You have reached your club limit.",
+            "Você atingiu o limite de clubes."
+        )
+    }
+
     private func localized(_ english: String, _ portuguese: String) -> String {
         language == .englishUS ? english : portuguese
     }

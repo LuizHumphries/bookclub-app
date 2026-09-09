@@ -1366,6 +1366,31 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(clubBookAddErrorMessage(for: otherConflict, copy: copy), copy.clubBookAddFailed)
     }
 
+    func testClubCreateLimitUsesAccountLimitCopyAndOtherFailuresStayGeneric() {
+        let english = BookclubCopy(language: .englishUS)
+        let portuguese = BookclubCopy(language: .portugueseBR)
+        let limit = APIClientError.http(
+            status: 422,
+            code: .known("USER_CLUB_LIMIT_REACHED"),
+            message: "Club limit reached."
+        )
+        let otherFailure = APIClientError.http(
+            status: 500,
+            code: .known("INTERNAL_SERVER_ERROR"),
+            message: "Try again later."
+        )
+
+        XCTAssertEqual(
+            clubCreateErrorMessage(for: limit, copy: english),
+            "You have reached your club limit."
+        )
+        XCTAssertEqual(
+            clubCreateErrorMessage(for: limit, copy: portuguese),
+            "Você atingiu o limite de clubes."
+        )
+        XCTAssertEqual(clubCreateErrorMessage(for: otherFailure, copy: english), english.clubCreateFailed)
+    }
+
     func testClubBookServiceEpochFenceKeepsPreMutationLoadsAndLetsPostMutationDetailWin() throws {
         let service = ClubService(client: try makeAuthService().apiClient)
         let owner = makeTestMembership(role: "owner")
