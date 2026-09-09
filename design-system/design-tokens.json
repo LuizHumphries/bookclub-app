@@ -549,8 +549,19 @@
     "achievementTile": {
       "status": "implemented",
       "anatomy": ["achievementMedallion"],
+      "detailTitle": { "ref": "semantic.typography.headlineSm" },
+      "detailState": { "ref": "semantic.typography.labelBold" },
+      "detailBody": { "ref": "semantic.typography.bodyMd" },
       "accessibility": "One element announces title, state, description, applicable duration criterion, progress, or earned date once; visual grid tiles remain coin-only.",
       "grid": "Four columns at standard text, 3 columns when content width is below 360 - 2 × 20pt/dp, and 3 columns at accessibility text; labels never shrink or silently truncate."
+    },
+    "achievementAward": {
+      "status": "implemented",
+      "anatomy": ["achievementMedallion", "awardHeading", "badgeTitle", "awardBody"],
+      "heading": { "ref": "semantic.typography.labelBold" },
+      "title": { "ref": "semantic.typography.headlineSm" },
+      "body": { "ref": "semantic.typography.bodyMd" },
+      "rule": "The earned heading is secondary to the achievement title; use existing typography roles and preserve Dynamic Type."
     },
     "achievementPreview": {
       "status": "implemented",

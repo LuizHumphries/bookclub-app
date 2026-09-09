@@ -255,6 +255,12 @@ accessibility action without a visible button or hint. The selected 200pt/dp coi
 vertical-axis turn, haptic feedback, and a directional drag that settles to a front-facing whole turn;
 Reduce Motion, disabled system animators, background, and dismissal stop decorative work.
 
+The detail title uses `headline-sm`, the state uses `label-bold`, and the description and criterion
+use `body-md`. Known titles and descriptions are localized from the iOS copy source: reading
+milestones describe books read across eligible origins, library milestones describe acquisitions
+where each edition counts once, and duration badges use achievement-style titles with direct
+reading-action criteria in simple ranges.
+
 Home features the first earned item in catalogue order. With zero earned or an empty catalogue it
 cycles full-color bundled artwork decoratively at the edge-on turn boundary while announcing only
 the invitation. The collection is read-only and server-authoritative: it
@@ -276,6 +282,10 @@ a background dismissal acknowledges the displayed batch. View all acknowledges t
 and then routes to the unselected Badges collection. Reduce Motion, disabled animators,
 backgrounding, and cancellation leave the earned coin in its final readable state without
 decorative effects.
+
+The award heading uses `label-bold`, the badge title uses `headline-sm`, and the award body uses
+`body-md`. This keeps “Badge earned” / “Medalha conquistada” secondary to the achievement itself
+while preserving Dynamic Type and the existing 200pt/dp medallion.
 
 ## Club reading tape
 

@@ -757,7 +757,7 @@ final class ParityGoldenTests: XCTestCase {
     ) -> [GoldenCase] {
         let partialDetailItem = partialEarned.items.first(where: { $0.id == "library_books_5" })!
         let partialDetailProgress = partialEarned.families.first(where: { $0.family == partialDetailItem.family })
-        let zeroDetailItem = zeroEarned.items.first(where: { $0.id == "first_book_added" })!
+        let zeroDetailItem = zeroEarned.items.first(where: { $0.id == "duration_under_7_days" })!
         let zeroDetailProgress = zeroEarned.families.first(where: { $0.family == zeroDetailItem.family })
         let burstItems = ["first_book_added", "first_club_created", "library_books_2"]
             .compactMap { id in partialEarned.items.first(where: { $0.id == id }) }

@@ -48,7 +48,7 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `badges-partial-earned-en-dark.png` | English/dark populated badge collection with partial family progress and earned dates. |
 | `home-badge-featured-en-light.png` | Home achievement preview featuring the first earned badge in catalogue order. |
 | `home-badge-no-earned-pt-light.png` | Portuguese/light Home achievement preview with decorative no-earned artwork and invitation copy. |
-| `badges-detail-pt-light.png` | Portuguese/light native badge detail sheet with family context, criterion progress, and close affordance. |
+| `badges-detail-pt-light.png` | Portuguese/light native badge detail sheet with a duration range criterion and close affordance. |
 | `badges-detail-large-text-dark.png` | Dark badge detail sheet at Accessibility 2 Dynamic Type with readable criterion hierarchy and progress. |
 | `badges-award-en-light.png` | English/light badge award modal at its settled static end state for deterministic parity rendering. |
 | `badges-award-burst-en-light.png` | English/light three-page badge award carousel at its settled static end state for deterministic parity rendering. |

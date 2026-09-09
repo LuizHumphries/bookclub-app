@@ -123,6 +123,10 @@ count. The full-screen scrim remains stationary and fades independently from the
 background dismissal acknowledges the batch after the exit, while View all acknowledges it and then
 opens the unselected collection. Reduce Motion and backgrounding leave the coin settled.
 
+Badge detail uses the existing `headline-sm` title, `label-bold` state, and `body-md` description
+roles. The award modal uses `label-bold` for its earned heading, `headline-sm` for the badge title,
+and `body-md` for its supporting copy; no new type sizes are introduced.
+
 The shell owns one shared `NavigationStack` path across the five roots. The shared pushed routes are personal book, create club,
 club detail, Shared Reading, club book vault, and club invitations. Opening a club selects the
 Clubs tab before pushing it. Shared Reading remains nested under its Club and is removed with the
