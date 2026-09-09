@@ -973,6 +973,17 @@ private fun ClubDetailTopBar(
                                 },
                             )
                         }
+                        if (capabilities.canDelete) {
+                            BookclubDropdownMenuItem(
+                                label = copy.text("clubDeleteAction", language),
+                                icon = Icons.Outlined.Delete,
+                                destructive = true,
+                                onClick = {
+                                    menuOpen = false
+                                    actions.showSheet(ProductSheet.ClubDelete(snapshot.club.id))
+                                },
+                            )
+                        }
                     }
                 }
             }
