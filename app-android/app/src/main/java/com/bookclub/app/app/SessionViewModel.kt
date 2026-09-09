@@ -493,9 +493,7 @@ class SessionViewModel(
                 detailBackStack = history,
                 product = current.product.copy(
                     badges = current.product.badges.copy(
-                        selectedId = (route as? AppRoute.Badges)?.let { badgesRoute ->
-                            badgesRoute.selectedId.takeIf { badgesRoute.expanded }
-                        },
+                        selectedId = null,
                     )
                 ),
             )
