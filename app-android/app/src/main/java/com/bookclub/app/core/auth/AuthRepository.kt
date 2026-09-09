@@ -40,7 +40,7 @@ private data class SignUpRequest(
 )
 
 @Serializable
-private data class SignOutRequest(val session: String = "this")
+private data class SignOutRequest(val session: String)
 
 @Serializable
 private data class DeleteAccountRequest(val password: String)
@@ -137,7 +137,7 @@ class AuthRepository(
     suspend fun signOut(): AuthResult {
         val result = client.execute(
             operation = OperationId.SIGN_OUT,
-            jsonBody = client.json.encodeToString(SignOutRequest()),
+            jsonBody = client.json.encodeToString(SignOutRequest(session = "this")),
         )
         return when (result) {
             is ApiResult.Success -> {

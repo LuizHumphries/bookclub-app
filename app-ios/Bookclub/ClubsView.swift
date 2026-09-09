@@ -2812,7 +2812,7 @@ struct CreateClubView: View {
                 dismiss()
             }
         } catch {
-            errorMessage = copy.clubCreateFailed
+            errorMessage = clubCreateErrorMessage(for: error, copy: copy)
         }
     }
 
@@ -7451,6 +7451,15 @@ struct ClubBookSearchRequestGate {
 /// message until the product defines a recovery for them.
 func clubBookAddErrorMessage(for error: Error, copy: BookclubCopy) -> String {
     isClubBookCapacityError(error) ? copy.clubBookFull : copy.clubBookAddFailed
+}
+
+func clubCreateErrorMessage(for error: Error, copy: BookclubCopy) -> String {
+    guard let clientError = error as? APIClientError,
+          clientError.errorCode?.rawValue == "USER_CLUB_LIMIT_REACHED" else {
+        return copy.clubCreateFailed
+    }
+
+    return copy.clubLimitReachedNotice
 }
 
 private func isClubBookCapacityError(_ error: Error) -> Bool {

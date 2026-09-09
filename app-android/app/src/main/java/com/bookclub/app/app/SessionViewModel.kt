@@ -4106,20 +4106,7 @@ class SessionViewModel(
         language: ProductLanguage,
         fallbackKey: String,
     ): String {
-        val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)?.code?.rawValue
-        val key = when (code) {
-            "CLUB_CAPACITY_REACHED" -> "clubEnterFailed"
-            "INVITATION_ALREADY_ACCEPTED" -> "clubInvitationAlreadyAcceptedNotice"
-            "INVITATION_EXPIRED" -> "clubInvitationExpiredNotice"
-            "INVITATION_REVOKED" -> "clubInvitationAlreadyRevokedNotice"
-            "CLUB_CLOSED" -> "clubClosedNotice"
-            "CLUB_BOOK_LIMIT_REACHED" -> "clubBookCapacity"
-            "CLUB_BOOK_IN_USE" -> "clubBookInUseBody"
-            "MEMBERSHIP_NOT_FOUND", "MEMBERSHIP_NOT_ACTIVE" -> "clubMemberActionFailed"
-            "FORBIDDEN" -> "clubLifecycleAccessChanged"
-            else -> fallbackKey
-        }
-        return copy.text(key, language)
+        return copy.text(clubErrorKey(error, fallbackKey), language)
     }
 
     private fun showToast(key: String) {
@@ -4425,7 +4412,26 @@ private fun SearchUiState.item(withID: String): SearchBook? =
     results.firstOrNull { it.id == withID }
         ?: authorBooks.results.firstOrNull { it.id == withID }
 
-/** Maps only the stable add-book capacity code; unrelated conflicts stay generic. */
+/** Maps stable Club API codes to product copy keys; unrelated failures stay generic. */
+internal fun clubErrorKey(error: Throwable?, fallbackKey: String): String {
+    val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)
+        ?.code
+        ?.rawValue
+    return when (code) {
+        "CLUB_CAPACITY_REACHED" -> "clubEnterFailed"
+        "USER_CLUB_LIMIT_REACHED" -> "clubLimitReachedNotice"
+        "INVITATION_ALREADY_ACCEPTED" -> "clubInvitationAlreadyAcceptedNotice"
+        "INVITATION_EXPIRED" -> "clubInvitationExpiredNotice"
+        "INVITATION_REVOKED" -> "clubInvitationAlreadyRevokedNotice"
+        "CLUB_CLOSED" -> "clubClosedNotice"
+        "CLUB_BOOK_LIMIT_REACHED" -> "clubBookCapacity"
+        "CLUB_BOOK_IN_USE" -> "clubBookInUseBody"
+        "MEMBERSHIP_NOT_FOUND", "MEMBERSHIP_NOT_ACTIVE" -> "clubMemberActionFailed"
+        "FORBIDDEN" -> "clubLifecycleAccessChanged"
+        else -> fallbackKey
+    }
+}
+
 internal fun clubBookAddErrorKey(error: Throwable): String {
     val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)
         ?.code
