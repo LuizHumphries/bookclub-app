@@ -4,6 +4,7 @@ import com.bookclub.app.core.product.Club
 import com.bookclub.app.core.product.ClubInvitation
 import com.bookclub.app.core.product.ClubSnapshot
 import com.bookclub.app.core.product.ClubSummary
+import com.bookclub.app.core.product.BadgeDefinition
 import com.bookclub.app.core.product.IssuedClubInvitation
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.LibraryFilter
@@ -18,12 +19,38 @@ import com.bookclub.app.core.product.SafetyReportTarget
 
 enum class BadgesLoadState { Idle, Loading, Loaded, Refreshing, Failed, SessionLost }
 
+/** Tracks badge awards already presented during the current authenticated session. */
+internal class BadgeAwardTracker {
+    private val presentedIds = mutableSetOf<String>()
+
+    fun unseenAwards(items: List<BadgeDefinition>): List<BadgeDefinition> = items
+        .distinctBy(BadgeDefinition::id)
+        .filter { it.earnedAt != null && it.seenAt == null && it.id !in presentedIds }
+
+    fun markPresented(id: String): Boolean {
+        return presentedIds.add(id)
+    }
+
+    fun isPresented(id: String): Boolean = id in presentedIds
+
+    fun presentedIds(items: List<BadgeDefinition>): Set<String> = items
+        .map(BadgeDefinition::id)
+        .filter(presentedIds::contains)
+        .toSet()
+
+    fun clear() {
+        presentedIds.clear()
+    }
+}
+
 data class BadgesUiState(
     val items: List<com.bookclub.app.core.product.BadgeDefinition> = emptyList(),
     val families: List<com.bookclub.app.core.product.BadgeFamilyProgress> = emptyList(),
     val state: BadgesLoadState = BadgesLoadState.Idle,
     val selectedId: String? = null,
     val errorMessage: String? = null,
+    val awardQueue: List<com.bookclub.app.core.product.BadgeDefinition> = emptyList(),
+    val isAwardPresented: Boolean = false,
 )
 
 data class AccountUiState(

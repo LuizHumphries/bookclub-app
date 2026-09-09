@@ -120,6 +120,30 @@ final class BookclubContractTests: XCTestCase {
         XCTAssertTrue(club.can(.close))
     }
 
+    func testClubImageUsesAuthenticatedVersionedPathAndPreservesReference() async throws {
+        let original = "data:image/png;base64,iVBORw0KGgo="
+        let service = try makeService(status: 200, data: Data(#"{"image":"data:image/png;base64,iVBORw0KGgo="}"#.utf8)) { request in
+            XCTAssertEqual(request.httpMethod, "GET")
+            XCTAssertEqual(
+                request.url?.path,
+                "/v1/clubs/00000000-0000-4000-8000-000000000001/image"
+            )
+            XCTAssertEqual(request.url?.query, "v=2026-08-23T00:00:00Z")
+            XCTAssertEqual(
+                request.value(forHTTPHeaderField: "Authorization"),
+                "Bearer session-token-for-contract-tests"
+            )
+            XCTAssertNil(request.httpBody)
+        }
+
+        let response = try await service.clubImage(
+            clubID: "00000000-0000-4000-8000-000000000001",
+            revision: "2026-08-23T00:00:00Z"
+        )
+
+        XCTAssertEqual(response.image, original)
+    }
+
     func testInvitationIssueAndAcceptanceReject202DespiteValidResponseBodies() async throws {
         defer { MockURLProtocol.requestHandler = nil }
 
@@ -802,6 +826,45 @@ final class BookclubContractTests: XCTestCase {
         }
 
         MockURLProtocol.requestHandler = nil
+    }
+
+    func testBadgeSeenEncodesMutationPathAndDecodesReceipt() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [MockURLProtocol.self]
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-for-contract-tests")
+        let client = APIClient(
+            baseURL: URL(string: "https://example.com")!,
+            session: URLSession(configuration: configuration),
+            tokenStore: tokenStore
+        )
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(request.url?.path, "/v1/badges/first_book_added/seen")
+            XCTAssertEqual(
+                request.value(forHTTPHeaderField: "Authorization"),
+                "Bearer session-token-for-contract-tests"
+            )
+            XCTAssertEqual(try Self.body(request)["clientMutationId"] as? String, self.mutationID)
+            return (
+                try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 200,
+                    httpVersion: nil,
+                    headerFields: nil
+                )),
+                Data(#"{"id":"first_book_added","seenAt":"2026-09-02T00:00:00Z"}"#.utf8)
+            )
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let receipt = try await BadgeService(client: client).markBadgeSeen(
+            id: "first_book_added",
+            clientMutationID: mutationID
+        )
+
+        XCTAssertEqual(receipt.id, "first_book_added")
+        XCTAssertEqual(receipt.seenAt, "2026-09-02T00:00:00Z")
     }
 
     private func makeService(

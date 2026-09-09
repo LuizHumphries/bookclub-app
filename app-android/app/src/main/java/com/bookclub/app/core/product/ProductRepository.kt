@@ -5,8 +5,13 @@ import com.bookclub.app.core.network.OperationId
 import com.bookclub.app.core.network.executeDecoded
 import com.bookclub.app.core.network.executeEmpty
 import java.util.UUID
+import java.util.LinkedHashMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -19,7 +24,26 @@ import kotlinx.serialization.json.put
 class ProductPaginationException(message: String) : IllegalStateException(message)
 
 class ProductRepository(private val client: ApiClient) {
+    /*
+     * Club image references contain the server's updatedAt revision. Keeping a small
+     * revision-keyed cache avoids downloading the same original for Home and Club detail,
+     * while the bound prevents a few large originals from becoming an unbounded heap cache.
+     */
+    private val clubImageCache = object : LinkedHashMap<String, String>(CLUB_IMAGE_CACHE_LIMIT, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean =
+            size > CLUB_IMAGE_CACHE_LIMIT
+    }
+    private val clubImageCacheLock = Any()
+    private val clubImageLoadSemaphore = Semaphore(CLUB_IMAGE_MAX_CONCURRENCY)
+
     suspend fun getBadges(): BadgesResponse = client.executeDecoded(OperationId.GET_BADGES)
+
+    suspend fun markBadgeSeen(badgeId: String, mutationId: String): BadgeSeenReceipt =
+        client.executeDecoded(
+            operation = OperationId.MARK_BADGE_SEEN,
+            pathParameters = mapOf("badgeId" to badgeId),
+            jsonBody = mutationBody(mutationId),
+        )
 
     suspend fun listUserBooks(pageLimit: Int = MAX_PAGES): List<UserBook> = allPages(
         operation = OperationId.LIST_USER_BOOKS,
@@ -185,17 +209,30 @@ class ProductRepository(private val client: ApiClient) {
             jsonBody = mutationBody(mutationId),
         )
 
-    suspend fun listClubSummaries(): List<ClubSummary> = client
-        .executeDecoded<List<ClubListItemResponse>>(OperationId.LIST_CLUBS)
-        .map(ClubListItemResponse::toSummary)
+    suspend fun listClubSummaries(): List<ClubSummary> {
+        val summaries = client
+            .executeDecoded<List<ClubListItemResponse>>(OperationId.LIST_CLUBS)
+            .map(ClubListItemResponse::toSummary)
+        // Home renders the summary's Club mark, so hydrate this response shape too.
+        return hydrateClubSummaries(summaries)
+    }
 
     /** Compatibility projection for callers that only need the Club identity. */
     suspend fun listClubs(): List<Club> = listClubSummaries().map(ClubSummary::club)
 
-    suspend fun getClub(id: String): Club = client.executeDecoded(
-        OperationId.GET_CLUB,
-        pathParameters = mapOf("clubId" to id),
+    suspend fun getClub(id: String): Club = hydrateClubImage(
+        client.executeDecoded(
+            OperationId.GET_CLUB,
+            pathParameters = mapOf("clubId" to id),
+        )
     )
+
+    suspend fun getClubImage(clubId: String, revision: String? = null): ClubImageResponse =
+        client.executeDecoded(
+            operation = OperationId.GET_CLUB_IMAGE,
+            pathParameters = mapOf("clubId" to clubId),
+            queryParameters = revision?.let { listOf("v" to it) }.orEmpty(),
+        )
 
     suspend fun getClubLeaderboard(
         clubId: String,
@@ -265,13 +302,14 @@ class ProductRepository(private val client: ApiClient) {
      * through [getClubSnapshot].
      */
     suspend fun getClubSummarySnapshot(club: Club): ClubSnapshot = coroutineScope {
+        val hydratedClub = hydrateClubImage(club)
         val memberships = async { runCatching { listClubMemberships(club.id) } }
         val books = async { runCatching { listClubBooks(club.id) } }
         val readings = async { runCatching { listClubReadings(club.id) } }
         val membershipResult = memberships.await().getOrNull()
         val bookResult = books.await().getOrNull()
         ClubSnapshot(
-            club = club,
+            club = hydratedClub,
             memberships = membershipResult?.memberships.orEmpty(),
             membershipPolicy = membershipResult?.policy,
             books = bookResult?.clubBooks.orEmpty(),
@@ -290,21 +328,23 @@ class ProductRepository(private val client: ApiClient) {
         importCountingPolicy: String = "after_import",
         importedReadingPointPolicy: String = "not_eligible",
         mutationId: String = mutationId(),
-    ): Club = client.executeDecoded(
-        OperationId.CREATE_CLUB,
-        jsonBody = buildJsonObject {
-            put("name", name)
-            description?.let { put("description", it) }
-            image?.let { put("image", it) }
-            put("clientMutationId", mutationId)
-            put("readingMode", readingMode)
-            if (readingMode == "shared_reading") {
-                put("sharedReadingDurationDays", sharedReadingDurationDays)
-                put("lateJoinPolicy", lateJoinPolicy)
-            }
-            put("importCountingPolicy", importCountingPolicy)
-            put("importedReadingPointPolicy", importedReadingPointPolicy)
-        }.toString(),
+    ): Club = hydrateClubImage(
+        client.executeDecoded(
+            OperationId.CREATE_CLUB,
+            jsonBody = buildJsonObject {
+                put("name", name)
+                description?.let { put("description", it) }
+                image?.let { put("image", it) }
+                put("clientMutationId", mutationId)
+                put("readingMode", readingMode)
+                if (readingMode == "shared_reading") {
+                    put("sharedReadingDurationDays", sharedReadingDurationDays)
+                    put("lateJoinPolicy", lateJoinPolicy)
+                }
+                put("importCountingPolicy", importCountingPolicy)
+                put("importedReadingPointPolicy", importedReadingPointPolicy)
+            }.toString(),
+        )
     )
 
     suspend fun updateClub(
@@ -320,20 +360,22 @@ class ProductRepository(private val client: ApiClient) {
         sharedReadingDurationDays: Int? = null,
         lateJoinPolicy: String? = null,
         mutationId: String = mutationId(),
-    ): Club = client.executeDecoded(
-        OperationId.UPDATE_CLUB,
-        pathParameters = mapOf("clubId" to id),
-        jsonBody = buildJsonObject {
-            name?.let { put("name", it) }
-            if (includeDescription) put("description", description?.let(::JsonPrimitive) ?: JsonNull)
-            if (includeImage) put("image", image?.let(::JsonPrimitive) ?: JsonNull)
-            importCountingPolicy?.let { put("importCountingPolicy", it) }
-            importedReadingPointPolicy?.let { put("importedReadingPointPolicy", it) }
-            readingMode?.let { put("readingMode", it) }
-            sharedReadingDurationDays?.let { put("sharedReadingDurationDays", it) }
-            lateJoinPolicy?.let { put("lateJoinPolicy", it) }
-            put("clientMutationId", mutationId)
-        }.toString(),
+    ): Club = hydrateClubImage(
+        client.executeDecoded(
+            OperationId.UPDATE_CLUB,
+            pathParameters = mapOf("clubId" to id),
+            jsonBody = buildJsonObject {
+                name?.let { put("name", it) }
+                if (includeDescription) put("description", description?.let(::JsonPrimitive) ?: JsonNull)
+                if (includeImage) put("image", image?.let(::JsonPrimitive) ?: JsonNull)
+                importCountingPolicy?.let { put("importCountingPolicy", it) }
+                importedReadingPointPolicy?.let { put("importedReadingPointPolicy", it) }
+                readingMode?.let { put("readingMode", it) }
+                sharedReadingDurationDays?.let { put("sharedReadingDurationDays", it) }
+                lateJoinPolicy?.let { put("lateJoinPolicy", it) }
+                put("clientMutationId", mutationId)
+            }.toString(),
+        )
     )
 
     suspend fun deleteClub(id: String, mutationId: String = mutationId()) = client.executeEmpty(
@@ -342,16 +384,20 @@ class ProductRepository(private val client: ApiClient) {
         jsonBody = mutationBody(mutationId),
     )
 
-    suspend fun closeClub(id: String, mutationId: String): Club = client.executeDecoded(
-        OperationId.CLOSE_CLUB,
-        pathParameters = mapOf("clubId" to id),
-        jsonBody = mutationBody(mutationId),
+    suspend fun closeClub(id: String, mutationId: String): Club = hydrateClubImage(
+        client.executeDecoded(
+            OperationId.CLOSE_CLUB,
+            pathParameters = mapOf("clubId" to id),
+            jsonBody = mutationBody(mutationId),
+        )
     )
 
-    suspend fun reopenClub(id: String, mutationId: String): Club = client.executeDecoded(
-        OperationId.REOPEN_CLUB,
-        pathParameters = mapOf("clubId" to id),
-        jsonBody = mutationBody(mutationId),
+    suspend fun reopenClub(id: String, mutationId: String): Club = hydrateClubImage(
+        client.executeDecoded(
+            OperationId.REOPEN_CLUB,
+            pathParameters = mapOf("clubId" to id),
+            jsonBody = mutationBody(mutationId),
+        )
     )
 
     suspend fun leaveClub(id: String, mutationId: String) = client.executeEmpty(
@@ -752,10 +798,12 @@ class ProductRepository(private val client: ApiClient) {
         jsonBody = mutationBody(mutationId),
     )
 
-    suspend fun acceptInvitation(token: String, mutationId: String): Club = client.executeDecoded(
-        OperationId.ACCEPT_CLUB_INVITATION,
-        pathParameters = mapOf("token" to token),
-        jsonBody = mutationBody(mutationId),
+    suspend fun acceptInvitation(token: String, mutationId: String): Club = hydrateClubImage(
+        client.executeDecoded(
+            OperationId.ACCEPT_CLUB_INVITATION,
+            pathParameters = mapOf("token" to token),
+            jsonBody = mutationBody(mutationId),
+        )
     )
 
     suspend fun previewOwnershipTransfer(clubId: String, candidateId: String): OwnershipTransferPreview =
@@ -769,17 +817,60 @@ class ProductRepository(private val client: ApiClient) {
         clubId: String,
         candidateId: String,
         mutationId: String,
-    ): OwnershipTransferResult = client.executeDecoded(
+    ): OwnershipTransferResult = client.executeDecoded<OwnershipTransferResult>(
         OperationId.TRANSFER_CLUB_OWNERSHIP,
         pathParameters = mapOf("clubId" to clubId),
         jsonBody = body(
             "candidateMembershipId" to JsonPrimitive(candidateId),
             "clientMutationId" to JsonPrimitive(mutationId),
         ),
-    )
+    ).let { result -> result.copy(club = hydrateClubImage(result.club)) }
+
+    /**
+     * Hydrates only the API's own versioned Club image route. External image URLs and
+     * data URLs remain untouched, so this boundary never sends a bearer token to an
+     * arbitrary host. A failed optional image request leaves the Club usable and stores
+     * the compact reference in the Club projection so the UI renders its normal placeholder
+     * while a later authoritative reload can try the current revision again.
+     */
+    private suspend fun hydrateClubImage(club: Club): Club {
+        if (club.isRestricted) return club.copy(image = null)
+        val reference = club.image?.takeIf { it.isManagedClubImageReference(club.id) } ?: return club
+        val cached = synchronized(clubImageCacheLock) { clubImageCache[reference] }
+        if (cached != null) return club.copy(image = cached)
+
+        val image = try {
+            clubImageLoadSemaphore.withPermit {
+                getClubImage(club.id).image
+            }
+        } catch (_: CancellationException) {
+            // Artwork is optional after the authoritative Club response has landed. A
+            // request invalidated during this second stage must leave the compact route
+            // available for the normal placeholder/reload path.
+            return club
+        } catch (_: Throwable) {
+            return club
+        }
+        synchronized(clubImageCacheLock) { clubImageCache[reference] = image }
+        return club.copy(image = image)
+    }
+
+    private suspend fun hydrateClubSummaries(summaries: List<ClubSummary>): List<ClubSummary> = coroutineScope {
+        summaries.map { summary ->
+            async { summary.copy(club = hydrateClubImage(summary.club)) }
+        }.awaitAll()
+    }
+
+    private fun String.isManagedClubImageReference(clubId: String): Boolean {
+        val prefix = "/v1/clubs/$clubId/image"
+        return this == prefix || (startsWith("$prefix?v=") && substringAfter("?v=").isNotEmpty() &&
+            !substringAfter("?v=").contains('&') && !substringAfter("?v=").contains('#'))
+    }
 
     companion object {
         const val MAX_PAGES = 1_000
+        private const val CLUB_IMAGE_CACHE_LIMIT = 4
+        private const val CLUB_IMAGE_MAX_CONCURRENCY = 4
         fun mutationId(): String = UUID.randomUUID().toString()
 
         private fun mutationBody(id: String): String = body("clientMutationId" to JsonPrimitive(id))

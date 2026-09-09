@@ -50,6 +50,9 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `home-badge-no-earned-pt-light.png` | Portuguese/light Home achievement preview with decorative no-earned artwork and invitation copy. |
 | `badges-detail-pt-light.png` | Portuguese/light native badge detail sheet with family context, criterion progress, and close affordance. |
 | `badges-detail-large-text-dark.png` | Dark badge detail sheet at Accessibility 2 Dynamic Type with readable criterion hierarchy and progress. |
+| `badges-award-en-light.png` | English/light badge award modal at its settled static end state for deterministic parity rendering. |
+| `badges-award-burst-en-light.png` | English/light three-page badge award carousel at its settled static end state for deterministic parity rendering. |
+| `badges-award-pt-large-text-dark.png` | Portuguese/dark badge award modal at Accessibility 2 Dynamic Type and its settled static end state for deterministic parity rendering. |
 | `club-create-pt-light.png` | Image/name/description plus the always-expanded Club rules card, visible Shared Reading selection, 8pt label gaps, and 24pt form-group rhythm. |
 | `club-create-rules-pt-light.png` | Tall production form frame showing the complete default rules state: 30 days, Join current, Count from import, and Does not count. |
 | `club-create-rules-pt-large-text-dark.png` | Tall Portuguese/dark Accessibility 2 form frame covering readable wrapping and every rules choice at large text. |
@@ -162,12 +165,18 @@ The badge parity references are:
 - iOS `docs/product/visual-baselines/ios/home-badge-no-earned-pt-light.png`
 - iOS `docs/product/visual-baselines/ios/badges-detail-pt-light.png`
 - iOS `docs/product/visual-baselines/ios/badges-detail-large-text-dark.png`
+- iOS `docs/product/visual-baselines/ios/badges-award-en-light.png`
+- iOS `docs/product/visual-baselines/ios/badges-award-burst-en-light.png`
+- iOS `docs/product/visual-baselines/ios/badges-award-pt-large-text-dark.png`
 - Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/BadgesZeroEarnedPortugueseLightPreview_badges-zero-earned-pt-light_9d6b2f99_0.png`
 - Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/BadgesPartialEarnedEnglishDarkPreview_badges-partial-earned-en-dark_2cdc9504_0.png`
 - Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/HomeBadgeFeaturedEnglishLightPreview_home-badge-featured-en-light_48f6f698_0.png`
 - Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/HomeBadgeNoEarnedPortugueseLightPreview_home-badge-no-earned-pt-light_71b24ee6_0.png`
 - Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/BadgesDetailPortugueseLightPreview_badges-detail-pt-light_fd734e52_0.png`
 - Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/BadgesDetailPortugueseLargeTextDarkPreview_badges-detail-large-text-dark_54c596d1_0.png`
+- Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/BadgesAwardEnglishLightPreview_badges-award-en-light_2239cba6_0.png`
+- Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/BadgesAwardPortugueseLargeTextDarkPreview_badges-award-pt-large-text-dark_6006296a_0.png`
+- Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/BadgesAwardCarouselPortugueseLargeTextDarkPreview_badges-award-carousel-pt-large-text-dark_0482a372_0.png`
 - `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/SafetyReportSentPreview_safety-report-sent-pt-large-text_94787da1_0.png`
 - `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/RestrictedClubDetailPreview_club-restricted-en-light_7465c5be_0.png`
 - `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/RestrictedClubDetailPreview_club-restricted-pt-dark_4fac3ebe_0.png`

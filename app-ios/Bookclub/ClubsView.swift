@@ -299,6 +299,12 @@ struct APIClubSuccessResponse: Decodable, Hashable, Sendable {
     }
 }
 
+/// Authenticated Club artwork transport. The response carries the original data URL
+/// so the caller can decode the exact bytes selected on another device.
+struct APIClubImageResponse: Decodable, Hashable, Sendable {
+    let image: String
+}
+
 /// The list endpoint has the same Club identity as a detail response plus a bounded,
 /// server-computed summary. Keeping this as a separate transport projection prevents a
 /// list summary from being mistaken for a complete ClubSnapshot.
@@ -597,29 +603,40 @@ struct APIClubReading: Decodable, Hashable, Sendable, Identifiable {
     }
 }
 
-/// The API reference is compact by design, but a selected club image should not
-/// immediately degrade into that compact thumbnail on the device that chose it.
-/// The full local image is the preferred detail artwork; the API value remains the
-/// fallback for another device or a cold launch.
+/// Keeps a selected Club image available through the current server revision while
+/// leaving the API projection compact. A revisioned key retires stale artwork after
+/// another device changes the image.
 @MainActor
 private final class ClubImageCache {
     static let shared = ClubImageCache()
 
     private let storage = NSCache<NSString, UIImage>()
+    private var keyByClubID: [String: NSString] = [:]
 
     private init() {
         storage.countLimit = 12
+        storage.totalCostLimit = 12_000_000
     }
 
-    func image(for clubID: String) -> UIImage? {
-        storage.object(forKey: clubID as NSString)
+    func image(for clubID: String, version: String? = nil) -> UIImage? {
+        let key = version.map { "\(clubID):\($0)" } ?? clubID
+        return storage.object(forKey: key as NSString)
     }
 
-    func insert(_ image: UIImage, for clubID: String) {
-        storage.setObject(image, forKey: clubID as NSString)
+    func insert(_ image: UIImage, for clubID: String, version: String? = nil) {
+        if let oldKey = keyByClubID[clubID] {
+            storage.removeObject(forKey: oldKey)
+        }
+        let key = version.map { "\(clubID):\($0)" } ?? clubID
+        let pixelCost = (image.cgImage.map { $0.width * $0.height * 4 }) ?? 0
+        storage.setObject(image, forKey: key as NSString, cost: pixelCost)
+        keyByClubID[clubID] = key as NSString
     }
 
     func remove(for clubID: String) {
+        if let key = keyByClubID.removeValue(forKey: clubID) {
+            storage.removeObject(forKey: key)
+        }
         storage.removeObject(forKey: clubID as NSString)
     }
 }
@@ -1155,6 +1172,7 @@ final class ClubService {
     /// what. See `command(_:_:)`.
     private var inFlight: Set<String> = []
     private var settled: [String: Date] = [:]
+    private let hydratedClubImages = NSCache<NSString, NSString>()
     /// Invitation acceptance is the one mutation whose view can be replaced by an
     /// incoming link while a request is unresolved. Keep a service-wide gate as a
     /// second line of defence so the manual token form and the received-link sheet
@@ -1168,6 +1186,63 @@ final class ClubService {
     init(client: APIClient) {
         self.client = client
         self.contractService = ClubContractService(client: client)
+        hydratedClubImages.countLimit = 12
+        hydratedClubImages.totalCostLimit = 12_000_000
+    }
+
+    /// Resolves only the API's compact Club image reference. External artwork remains
+    /// an unauthenticated URL and therefore never receives the app bearer token.
+    private func hydrateClubImage(_ club: APIClub) async throws -> APIClub {
+        guard !club.isRestricted,
+              let reference = club.image,
+              let components = URLComponents(string: reference),
+              components.path == "/v1/clubs/\(club.id)/image" else {
+            return club
+        }
+
+        let cacheKey = reference as NSString
+        if let cached = hydratedClubImages.object(forKey: cacheKey) {
+            return club.replacingImage(cached as String)
+        }
+
+        do {
+            let revision = URLComponents(string: reference)?.queryItems?.first {
+                $0.name == "v"
+            }?.value
+            let image = try await contractService.clubImage(
+                clubID: club.id,
+                revision: revision
+            ).image
+            hydratedClubImages.setObject(
+                image as NSString,
+                forKey: cacheKey,
+                cost: image.utf8.count
+            )
+            return club.replacingImage(image)
+        } catch {
+            // The Club projection remains authoritative if optional artwork is down.
+            // Its managed reference cannot become an unauthenticated URL, so the view
+            // falls back to initials and a later normal reload can try again.
+            return club
+        }
+    }
+
+    private func hydrateClubImages(_ clubs: [APIClub]) async throws -> [APIClub] {
+        var hydrated: [APIClub] = []
+        for start in stride(from: 0, to: clubs.count, by: 2) {
+            let end = min(start + 2, clubs.count)
+            let chunk = Array(clubs[start..<end].enumerated())
+            let values = try await withThrowingTaskGroup(of: (Int, APIClub).self) { group in
+                for (offset, club) in chunk {
+                    group.addTask { (offset, try await self.hydrateClubImage(club)) }
+                }
+                var results: [(Int, APIClub)] = []
+                for try await result in group { results.append(result) }
+                return results.sorted { $0.0 < $1.0 }.map(\.1)
+            }
+            hydrated.append(contentsOf: values)
+        }
+        return hydrated
     }
 
     /// Every mutation runs through here.
@@ -1212,7 +1287,7 @@ final class ClubService {
 
     func listClubs() async throws -> [APIClub] {
         let responses = try await listClubItems()
-        return responses.map { $0.club.asAPIClub() }
+        return try await hydrateClubImages(responses.map { $0.club.asAPIClub() })
     }
 
     private func listClubItems() async throws -> [APIClubListItemResponse] {
@@ -1574,18 +1649,22 @@ final class ClubService {
     /// close cannot suppress a later, explicit reopen intent.
     func closeClub(id: String, mutationID: String) async throws -> APIClub {
         try await command("closeClub:\(id)") {
-            try await self.contractService.closeClub(
-                clubID: id,
-                clientMutationId: mutationID
+            try await self.hydrateClubImage(
+                self.contractService.closeClub(
+                    clubID: id,
+                    clientMutationId: mutationID
+                )
             )
         }
     }
 
     func reopenClub(id: String, mutationID: String) async throws -> APIClub {
         try await command("reopenClub:\(id)") {
-            try await self.contractService.reopenClub(
-                clubID: id,
-                clientMutationId: mutationID
+            try await self.hydrateClubImage(
+                self.contractService.reopenClub(
+                    clubID: id,
+                    clientMutationId: mutationID
+                )
             )
         }
     }
@@ -1691,7 +1770,7 @@ final class ClubService {
                 response: APICreateClubResponse.self,
                 authenticated: true
             )
-            return response.value.asAPIClub()
+            return try await self.hydrateClubImage(response.value.asAPIClub())
         }
     }
 
@@ -1707,7 +1786,7 @@ final class ClubService {
         lateJoinPolicy: ClubLateJoinPolicy? = nil
     ) async throws -> APIClub {
         try await command("updateClub:\(id)") {
-            try await client.patch(
+            let updated = try await client.patch(
                 path: "v1/clubs/\(id)",
                 body: ClubUpdateRequest(
                     name: name,
@@ -1723,15 +1802,17 @@ final class ClubService {
                 response: APIClubSuccessResponse.self,
                 authenticated: true
             ).value.asAPIClub()
+            return try await self.hydrateClubImage(updated)
         }
     }
 
     func club(id: String) async throws -> APIClub {
-        try await client.get(
+        let response = try await client.get(
             path: "v1/clubs/\(id)",
             response: APIClubSuccessResponse.self,
             authenticated: true
-        ).value.asAPIClub()
+        )
+        return try await hydrateClubImage(response.value.asAPIClub())
     }
 
     func memberships(clubID: String) async throws -> ClubMembershipsResult {
@@ -1880,7 +1961,7 @@ final class ClubService {
                 guard response.response.statusCode == 200 || response.response.statusCode == 201 else {
                     throw APIClientError.invalidResponse
                 }
-                return response.value.asAPIClub()
+                return try await self.hydrateClubImage(response.value.asAPIClub())
             }
         }
     }
@@ -2774,9 +2855,6 @@ struct CreateClubView: View {
                 errorMessage = copy.clubCreateFailed
                 return
             }
-            if let clubImage {
-                ClubImageCache.shared.insert(clubImage, for: summary.id)
-            }
             if let onCreated {
                 // The shell owns the navigation path. Updating it directly avoids a
                 // dismiss-and-push race that can leave the detail screen empty.
@@ -2845,7 +2923,12 @@ private struct ClubImagePicker: View {
                         .foregroundStyle(BookclubColor.onSurfaceVariant)
 
                     HStack(spacing: BookclubSpace.stackSm) {
-                        PhotosPicker(selection: $selectedItem, matching: .images, photoLibrary: .shared()) {
+                        PhotosPicker(
+                            selection: $selectedItem,
+                            matching: .images,
+                            preferredItemEncoding: .current,
+                            photoLibrary: .shared()
+                        ) {
                             ClubPhotoPickerLabel(
                                 title: pickerTitle
                             )
@@ -4556,14 +4639,8 @@ struct ClubDetailView: View {
     }
 }
 
-/// A club's identity, typeset.
-///
-/// This replaced a 240pt photo hero. The photo could never be sharp: the API carries a
-/// club image as a string field capped near 2KB, so `AppSettings.imageReference` has to
-/// squeeze it to a 64×64 JPEG at quality 0.2 before it will fit. Blowing that up to
-/// 240pt is the pixelation — the source image was always fine. There is no image host,
-/// so nothing here can fix it; see `PROVENANCE.md`. The picked image is still kept, at
-/// the one size it is honestly capable of: the mark below.
+/// A club's identity, typeset. Original Club artwork is hydrated through the
+/// authenticated Club image endpoint before this header renders it.
 ///
 /// It is also **not a card**. The old version was a card that cancelled the page margin
 /// with negative padding while keeping `radius-card` and `level-1`, so its corners were
@@ -4624,7 +4701,8 @@ private struct ClubIdentityHeader: View {
 
     private var markImage: UIImage? {
         guard !club.isRestricted else { return nil }
-        return ClubImageCache.shared.image(for: club.id) ?? club.image?.bookclubImage
+        return ClubImageCache.shared.image(for: club.id, version: club.updatedAt)
+            ?? club.image?.bookclubImage
     }
 
     private var markImageURL: URL? { club.isRestricted ? nil : club.image?.bookclubImageURL }
@@ -6816,7 +6894,8 @@ private struct ClubSettingsView: View {
         _clubImage = State(
             initialValue: club.isRestricted
                 ? nil
-                : (ClubImageCache.shared.image(for: club.id) ?? club.image?.bookclubImage)
+                : (ClubImageCache.shared.image(for: club.id, version: club.updatedAt)
+                    ?? club.image?.bookclubImage)
         )
         _clubImageReference = State(initialValue: club.isRestricted ? nil : club.image)
         _name = State(initialValue: club.isRestricted ? "" : club.name)
@@ -7102,8 +7181,8 @@ private struct ClubSettingsView: View {
                 sharedReadingDurationDays: readingMode == .sharedReading ? sharedReadingDurationDays : nil,
                 lateJoinPolicy: readingMode == .sharedReading ? lateJoinPolicy : nil
             )
-            if let clubImage {
-                ClubImageCache.shared.insert(clubImage, for: club.id)
+            if clubImageChanged, let clubImage {
+                ClubImageCache.shared.insert(clubImage, for: club.id, version: updated.updatedAt)
             } else if clubImageChanged {
                 ClubImageCache.shared.remove(for: club.id)
             }

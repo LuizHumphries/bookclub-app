@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
         dependencies.apiClient.onSessionInvalidated = { requestToken ->
             sessionViewModel.invalidateSession(requestToken)
         }
+        dependencies.apiClient.onMutationSucceeded = sessionViewModel::onAuthenticatedMutationSucceeded
         sessionViewModel.handleIntent(intent)
 
         setContent {
@@ -73,6 +74,10 @@ class MainActivity : ComponentActivity() {
                         reconcileExpiredMutation = sessionViewModel::reconcileExpiredMutation,
                         dismissMutationReconciliation = sessionViewModel::dismissMutationReconciliation,
                         loadBadges = sessionViewModel::loadBadges,
+                        badgeAwardDidAppear = sessionViewModel::badgeAwardDidAppear,
+                        dismissBadgeAward = sessionViewModel::dismissBadgeAward,
+                        dismissBadgeAwardBatch = { ids -> sessionViewModel.dismissBadgeAward(ids) },
+                        advanceBadgeAward = sessionViewModel::advanceBadgeAward,
                         selectBadge = sessionViewModel::selectBadge,
                         closeBadgesDetail = sessionViewModel::closeBadgesDetail,
                         selectLibraryFilter = sessionViewModel::selectLibraryFilter,

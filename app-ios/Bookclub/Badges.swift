@@ -1,6 +1,15 @@
 import Foundation
 import Observation
 
+extension Notification.Name {
+    /// Posted after an authenticated mutation that can change the server-owned badge
+    /// projection. The payload is intentionally empty; badge state remains read-only
+    /// and is always confirmed by a subsequent GET /v1/badges.
+    static let bookclubBadgeAffectingMutationSucceeded = Notification.Name(
+        "bookclub.badgeAffectingMutationSucceeded"
+    )
+}
+
 /// The server's stable family names. Unknown values remain visible instead of making the
 /// entire response undecodable when the catalogue grows.
 enum BadgeFamily: Hashable, Sendable {
@@ -47,6 +56,51 @@ struct BadgeDefinition: Decodable, Hashable, Sendable, Identifiable {
     /// Keep the wire value so the durable first-award instant is not rounded or localized
     /// before the UI chooses how to present it.
     let earnedAt: String?
+    /// The server-owned presentation acknowledgement. A non-null value suppresses the
+    /// award across launches and sessions; clients never manufacture this timestamp.
+    let seenAt: String?
+
+    init(
+        id: String,
+        family: BadgeFamily,
+        title: String,
+        description: String,
+        threshold: Int?,
+        earnedAt: String?,
+        seenAt: String? = nil
+    ) {
+        self.id = id
+        self.family = family
+        self.title = title
+        self.description = description
+        self.threshold = threshold
+        self.earnedAt = earnedAt
+        self.seenAt = seenAt
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try container.decode(String.self, forKey: .id),
+            family: try container.decode(BadgeFamily.self, forKey: .family),
+            title: try container.decode(String.self, forKey: .title),
+            description: try container.decode(String.self, forKey: .description),
+            threshold: try container.decodeIfPresent(Int.self, forKey: .threshold),
+            earnedAt: try container.decodeIfPresent(String.self, forKey: .earnedAt),
+            // The contract requires this nullable key to be present, so `null` is
+            // accepted while an omitted field is rejected as a malformed response.
+            seenAt: try container.decode(String?.self, forKey: .seenAt)
+        )
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, family, title, description, threshold, earnedAt, seenAt
+    }
+}
+
+struct BadgeSeenReceipt: Decodable, Hashable, Sendable {
+    let id: String
+    let seenAt: String
 }
 
 struct BadgeFamilyProgress: Decodable, Hashable, Sendable {
@@ -68,6 +122,18 @@ enum BadgeDisplayState: Equatable, Sendable {
 }
 
 extension BadgeDefinition {
+    func withSeenAt(_ seenAt: String?) -> BadgeDefinition {
+        BadgeDefinition(
+            id: id,
+            family: family,
+            title: title,
+            description: description,
+            threshold: threshold,
+            earnedAt: earnedAt,
+            seenAt: seenAt
+        )
+    }
+
     /// Only the server's next milestone can be shown as in progress. First-event
     /// counts and duration records do not describe per-item progress.
     func displayState(familyProgress: BadgeFamilyProgress?) -> BadgeDisplayState {
@@ -91,9 +157,24 @@ extension BadgeDefinition {
 @MainActor
 protocol BadgesFetching: Sendable {
     func getBadges() async throws -> BadgesResponse
+    func markBadgeSeen(id: String, clientMutationID: String) async throws -> BadgeSeenReceipt
 }
 
-/// Read-only transport for the contract's authenticated `getBadges` operation.
+enum BadgesServiceError: Error, Equatable {
+    case seenAcknowledgementUnavailable
+    case invalidSeenReceipt
+}
+
+extension BadgesFetching {
+    /// Fixtures and read-only probes can opt into only GET behavior. Production's
+    /// `BadgeService` implements the contract operation below.
+    func markBadgeSeen(id: String, clientMutationID: String) async throws -> BadgeSeenReceipt {
+        throw BadgesServiceError.seenAcknowledgementUnavailable
+    }
+}
+
+/// Transport for the contract's authenticated badge projection and its
+/// server-backed presentation acknowledgement.
 @MainActor
 final class BadgeService: BadgesFetching {
     private let client: APIClient
@@ -110,6 +191,19 @@ final class BadgeService: BadgesFetching {
             authenticated: true
         ).value
     }
+
+    func markBadgeSeen(id: String, clientMutationID: String) async throws -> BadgeSeenReceipt {
+        try await client.post(
+            path: "v1/badges/\(id)/seen",
+            body: BadgeSeenRequest(clientMutationId: clientMutationID),
+            response: BadgeSeenReceipt.self,
+            authenticated: true
+        ).value
+    }
+}
+
+private struct BadgeSeenRequest: Encodable {
+    let clientMutationId: String
 }
 
 enum BadgesLoadState: Equatable, Sendable {
@@ -122,22 +216,60 @@ enum BadgesLoadState: Equatable, Sendable {
 }
 
 /// Session-owned source of truth shared by Home, Account, and the pushed collection.
-/// It never derives awards from LibraryStore and never writes badge state back to a server.
+/// It never derives awards from LibraryStore; badge presentation acknowledgements are
+/// sent only through the contract service.
 @MainActor
 @Observable
 final class BadgesStore {
     private let service: any BadgesFetching
+    @ObservationIgnored private let pendingMutationJournal: (any PendingMutationJournal)?
+    @ObservationIgnored private let pendingMutationAccountScope: PendingMutationAccountScope?
+    @ObservationIgnored private let initialAccountID: String?
     private var request: Task<Void, Never>?
+    private var requestOwnerID = 0
+    private var nextRequestOwnerID = 0
     private var generation = 0
+    private var refreshRequestedAfterCurrent = false
+    private var sessionGeneration = 0
+    private var seenAcknowledgementTasks: [String: Task<Void, Never>] = [:]
+    // This is a set-once acknowledgement rather than a user command. The journal is
+    // the durable source for an ambiguous request; the in-memory map only prevents
+    // duplicate starts while the authenticated process is running.
+    private var pendingSeenMutationIDs: [String: String] = [:]
+    /// IDs that have been shown during this authenticated session. This remains set
+    /// after dismissal so a failed acknowledgement cannot reopen the same celebration.
+    private var presentedAwardIDs = Set<String>()
+    /// A successful receipt is stronger than any in-flight GET. Keep it until the
+    /// session ends so a stale response cannot erase the server-confirmed state.
+    private var confirmedSeenAtByID: [String: String] = [:]
+    private var awardDismissalInFlight = false
+    private var dismissalBatchIDs = Set<String>()
 
     private(set) var items: [BadgeDefinition] = []
     private(set) var families: [BadgeFamilyProgress] = []
     private(set) var state: BadgesLoadState = .idle
     private(set) var error: Error?
     private(set) var selectedID: String?
+    /// Awards remain queued for this authenticated session until the reader dismisses
+    /// each native celebration. Keeping the active item in the queue prevents a second
+    /// response from replacing a modal that is already on screen.
+    private(set) var awardQueue: [BadgeDefinition] = []
+    private(set) var isAwardPresented = false
 
-    init(service: any BadgesFetching) {
+    init(
+        service: any BadgesFetching,
+        pendingMutationJournal: (any PendingMutationJournal)? = nil,
+        accountID: String? = nil,
+        pendingMutationAccountScope: PendingMutationAccountScope? = nil
+    ) {
         self.service = service
+        self.pendingMutationJournal = pendingMutationJournal
+        let normalizedAccountID = accountID?.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.initialAccountID = normalizedAccountID?.isEmpty == true ? nil : normalizedAccountID
+        self.pendingMutationAccountScope = pendingMutationAccountScope ??
+            ((pendingMutationJournal != nil || self.initialAccountID != nil)
+                ? PendingMutationAccountScope(accountID: self.initialAccountID, journal: pendingMutationJournal)
+                : nil)
     }
 
     var isInitialLoading: Bool {
@@ -177,48 +309,227 @@ final class BadgesStore {
         return items.first { $0.id == selectedID }
     }
 
+    var currentAward: BadgeDefinition? { awardQueue.first }
+
+    /// Ends the current native presentation. The whole visible batch is acknowledged
+    /// before the cover closes; `advanceAwardQueue()` is called by the presentation
+    /// lifecycle after the cover has actually dismissed, so a new response cannot be
+    /// mistaken for one of the awards that was already on screen.
+    func dismissAwardPresentation(ids: [String]? = nil) {
+        guard !awardQueue.isEmpty else {
+            isAwardPresented = false
+            awardDismissalInFlight = false
+            return
+        }
+        let requestedIDs = ids.map(Set.init) ?? Set(awardQueue.map(\.id))
+        dismissalBatchIDs = Set(awardQueue.map(\.id).filter(requestedIDs.contains))
+        for item in awardQueue where dismissalBatchIDs.contains(item.id) {
+            awardDidAppear(item.id)
+        }
+        guard !dismissalBatchIDs.isEmpty else {
+            isAwardPresented = true
+            return
+        }
+        isAwardPresented = false
+        awardDismissalInFlight = !dismissalBatchIDs.isEmpty
+    }
+
+    func advanceAwardQueue() {
+        guard !dismissalBatchIDs.isEmpty else {
+            isAwardPresented = false
+            awardDismissalInFlight = false
+            return
+        }
+        awardQueue.removeAll { dismissalBatchIDs.contains($0.id) }
+        dismissalBatchIDs.removeAll()
+        awardDismissalInFlight = false
+        isAwardPresented = !awardQueue.isEmpty
+    }
+
+    /// A page calls this when its award medallion is actually visible. The request is
+    /// idempotent and keeps its client mutation ID when a response is lost, while the
+    /// server remains the only source of the durable `seenAt` timestamp.
+    func awardDidAppear(_ id: String) {
+        guard let item = awardQueue.first(where: { $0.id == id }),
+              item.earnedAt != nil,
+              item.seenAt == nil,
+              !presentedAwardIDs.contains(id),
+              seenAcknowledgementTasks[id] == nil else {
+            return
+        }
+        presentedAwardIDs.insert(id)
+        startSeenAcknowledgement(for: item)
+    }
+
+    private func startSeenAcknowledgement(for item: BadgeDefinition) {
+        let id = item.id
+        guard item.earnedAt != nil,
+              item.seenAt == nil,
+              seenAcknowledgementTasks[id] == nil else {
+            return
+        }
+        let intent = seenIntent(for: id)
+        let accountID = activeAccountID
+        let mutationID: String
+        if let pendingMutationJournal, !accountID.isEmpty {
+            if pendingMutationJournal.isExpired(intent: intent, accountID: accountID) {
+                // A server-idempotency window has expired. The successful GET above
+                // is the explicit reconciliation point; begin a fresh window rather
+                // than silently replaying the old client mutation ID.
+                mutationID = UUID().uuidString
+                pendingMutationJournal.reconcileExpired(
+                    intent: intent,
+                    accountID: accountID,
+                    newMutationID: mutationID,
+                    createdAt: Date()
+                )
+            } else {
+                mutationID = pendingSeenMutationIDs[id]
+                    ?? pendingMutationJournal.mutationID(for: intent, accountID: accountID)
+                    ?? UUID().uuidString
+                pendingMutationJournal.save(
+                    mutationID: mutationID,
+                    intent: intent,
+                    accountID: accountID,
+                    createdAt: Date()
+                )
+            }
+        } else {
+            mutationID = pendingSeenMutationIDs[id] ?? UUID().uuidString
+        }
+        pendingSeenMutationIDs[id] = mutationID
+        let requestSessionGeneration = sessionGeneration
+        let requestAccountID = accountID
+        seenAcknowledgementTasks[id] = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let receipt = try await self.service.markBadgeSeen(
+                    id: id,
+                    clientMutationID: mutationID
+                )
+                guard receipt.id == id else {
+                    throw BadgesServiceError.invalidSeenReceipt
+                }
+                self.finishSeenAcknowledgement(
+                    id: id,
+                    seenAt: receipt.seenAt,
+                    sessionGeneration: requestSessionGeneration,
+                    accountID: requestAccountID
+                )
+            } catch is CancellationError {
+                // Session loss cancels this task and clears its mutation identity.
+            } catch {
+                self.failSeenAcknowledgement(
+                    id: id,
+                    error: error,
+                    sessionGeneration: requestSessionGeneration,
+                    accountID: requestAccountID
+                )
+            }
+        }
+    }
+
     func loadIfNeeded() async {
         guard state == .idle else { return await waitForRequest() }
         await refresh()
     }
 
     func refresh() async {
+        guard state != .sessionLost else { return }
         if let request {
+            // A mutation can complete while the baseline request is in flight. The
+            // current owner drains this flag before releasing `request`, so the
+            // follow-up cannot arrive in the small gap between a completed task and
+            // its owner clearing the handle.
+            refreshRequestedAfterCurrent = true
             await request.value
             return
         }
 
+        nextRequestOwnerID += 1
+        let ownerID = nextRequestOwnerID
+        let task = Task { [weak self] in
+            guard let self else { return }
+            await self.runRefreshLoop()
+            self.finishRequest(ownerID: ownerID)
+        }
+        requestOwnerID = ownerID
+        request = task
+        await task.value
+    }
+
+    private func finishRequest(ownerID: Int) {
+        guard requestOwnerID == ownerID else { return }
+        request = nil
+        requestOwnerID = 0
+    }
+
+    private func runRefreshLoop() async {
+        while true {
+            refreshRequestedAfterCurrent = false
+            await performRefreshRequest()
+            guard refreshRequestedAfterCurrent, state != .sessionLost else { return }
+        }
+    }
+
+    private func performRefreshRequest() async {
         generation += 1
         let requestGeneration = generation
         state = items.isEmpty ? .loading : .refreshing
         error = nil
-        let service = self.service
-        let task = Task { [weak self] in
-            do {
-                let response = try await service.getBadges()
-                guard !Task.isCancelled else { return }
-                self?.publish(response, generation: requestGeneration)
-            } catch is CancellationError {
-                return
-            } catch {
-                self?.publish(error: error, generation: requestGeneration)
-            }
+        do {
+            let response = try await service.getBadges()
+            guard !Task.isCancelled else { return }
+            publish(response, generation: requestGeneration)
+        } catch is CancellationError {
+            return
+        } catch {
+            publish(error: error, generation: requestGeneration)
         }
-        request = task
-        await task.value
-        if request?.isCancelled != false { request = nil }
-        if request != nil { request = nil }
     }
 
     func clearForSessionLoss() {
         generation += 1
+        sessionGeneration += 1
         request?.cancel()
         request = nil
+        requestOwnerID = 0
+        refreshRequestedAfterCurrent = false
+        seenAcknowledgementTasks.values.forEach { $0.cancel() }
+        seenAcknowledgementTasks.removeAll()
+        pendingMutationJournal?.clear(accountID: activeAccountID)
+        pendingSeenMutationIDs.removeAll()
+        presentedAwardIDs.removeAll()
+        confirmedSeenAtByID.removeAll()
+        awardDismissalInFlight = false
+        dismissalBatchIDs.removeAll()
         items = []
         families = []
         selectedID = nil
+        awardQueue.removeAll()
+        isAwardPresented = false
         error = nil
         state = .sessionLost
+    }
+
+    /// Keeps the badge acknowledgement projection in lockstep with the shared
+    /// account scope when authentication changes.
+    func bindPendingMutationAccount(_ accountID: String?) {
+        let normalizedAccountID = accountID?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let nextAccountID = normalizedAccountID?.isEmpty == true ? "" : normalizedAccountID ?? ""
+        guard nextAccountID != activeAccountID else { return }
+        sessionGeneration += 1
+        seenAcknowledgementTasks.values.forEach { $0.cancel() }
+        seenAcknowledgementTasks.removeAll()
+        pendingSeenMutationIDs.removeAll()
+        presentedAwardIDs.removeAll()
+        confirmedSeenAtByID.removeAll()
+        pendingMutationAccountScope?.bind(accountID)
+    }
+
+    func clearPendingMutationJournal() {
+        pendingSeenMutationIDs.removeAll()
+        pendingMutationJournal?.clear(accountID: activeAccountID)
     }
 
     func select(_ id: String?) {
@@ -239,16 +550,153 @@ final class BadgesStore {
         await request?.value
     }
 
+    private var activeAccountID: String {
+        pendingMutationAccountScope?.accountID ?? initialAccountID ?? ""
+    }
+
+    private func seenIntent(for id: String) -> PendingMutationIntentDescriptor {
+        PendingMutationIntentDescriptor(operation: "badge.markSeen", target: id)
+    }
+
+    private func hydratePendingSeenMutationID(for id: String) {
+        guard pendingSeenMutationIDs[id] == nil, !activeAccountID.isEmpty else { return }
+        let intent = seenIntent(for: id)
+        if let recovery = pendingMutationJournal?.latest(for: intent, accountID: activeAccountID),
+           recovery.phase == .pending || recovery.phase == .retryable {
+            // `mutationID(for:)` deliberately excludes expired entries. Keep the
+            // original identity long enough for startSeenAcknowledgement to notice
+            // expiry and reconcile it into a fresh idempotency window.
+            pendingSeenMutationIDs[id] = recovery.mutationID
+        }
+    }
+
+    private func markSeenIntent(
+        _ id: String,
+        phase: PendingMutationPhase,
+        mutationID: String? = nil,
+        accountID requestedAccountID: String? = nil
+    ) {
+        let accountID = requestedAccountID ?? activeAccountID
+        guard !accountID.isEmpty else { return }
+        let intent = seenIntent(for: id)
+        let idToMark = mutationID
+            ?? pendingSeenMutationIDs[id]
+            ?? pendingMutationJournal?.mutationID(for: intent, accountID: accountID)
+        guard let idToMark else { return }
+        pendingMutationJournal?.mark(
+            mutationID: idToMark,
+            intent: intent,
+            accountID: accountID,
+            phase: phase
+        )
+    }
+
     private func publish(_ response: BadgesResponse, generation: Int) {
         guard generation == self.generation else { return }
         var seenIDs = Set<String>()
-        items = response.items.filter { seenIDs.insert($0.id).inserted }
+        let normalizedItems = response.items.filter { seenIDs.insert($0.id).inserted }
+        let mergedItems = normalizedItems.map { item in
+            if let serverSeenAt = item.seenAt {
+                confirmedSeenAtByID[item.id] = serverSeenAt
+                markSeenIntent(item.id, phase: .completed)
+                pendingSeenMutationIDs[item.id] = nil
+                seenAcknowledgementTasks[item.id]?.cancel()
+                seenAcknowledgementTasks[item.id] = nil
+                return item
+            }
+            guard let confirmedSeenAt = confirmedSeenAtByID[item.id] else { return item }
+            return item.withSeenAt(confirmedSeenAt)
+        }
+        // `seenAt` is durable server state. Every earned item without it belongs in
+        // the pending queue, including an award that was earned before this launch.
+        enqueueAwards(mergedItems.filter { $0.earnedAt != nil && $0.seenAt == nil })
+        // Keep the latest server copy in a queued item while it waits for dismissal.
+        let latestByID = Dictionary(uniqueKeysWithValues: mergedItems.map { ($0.id, $0) })
+        awardQueue = awardQueue.compactMap { item in
+            let latest = latestByID[item.id] ?? item
+            return latest.seenAt != nil && !presentedAwardIDs.contains(item.id) ? nil : latest
+        }
+        // Only an ambiguous transport failure is retryable. Retry directly from the
+        // pending map even after dismissal, when the item has left awardQueue.
+        for item in mergedItems where item.earnedAt != nil && item.seenAt == nil {
+            hydratePendingSeenMutationID(for: item.id)
+            if pendingSeenMutationIDs[item.id] != nil, seenAcknowledgementTasks[item.id] == nil {
+                startSeenAcknowledgement(for: item)
+            }
+        }
+        items = mergedItems
         families = response.families
         error = nil
         state = .loaded
+        if awardQueue.isEmpty, !awardDismissalInFlight {
+            isAwardPresented = false
+        }
         if let selectedID, !items.contains(where: { $0.id == selectedID }) {
             self.selectedID = nil
         }
+    }
+
+    private func enqueueAwards(_ awards: [BadgeDefinition]) {
+        let queuedIDs = Set(awardQueue.map(\.id))
+        let newAwards = awards.filter {
+            !queuedIDs.contains($0.id) && !presentedAwardIDs.contains($0.id)
+        }
+        guard !newAwards.isEmpty else { return }
+        awardQueue.append(contentsOf: newAwards)
+        if !isAwardPresented, !awardDismissalInFlight {
+            isAwardPresented = true
+        }
+    }
+
+    private func finishSeenAcknowledgement(
+        id: String,
+        seenAt: String,
+        sessionGeneration: Int,
+        accountID: String
+    ) {
+        guard sessionGeneration == self.sessionGeneration, accountID == activeAccountID else { return }
+        seenAcknowledgementTasks[id] = nil
+        // A GET that already returned the durable server timestamp can race a
+        // response from the older POST. Never let that late receipt replace the
+        // authoritative value with an older timestamp.
+        guard items.first(where: { $0.id == id })?.seenAt == nil else {
+            pendingSeenMutationIDs[id] = nil
+            return
+        }
+        markSeenIntent(id, phase: .completed, mutationID: pendingSeenMutationIDs[id], accountID: accountID)
+        pendingSeenMutationIDs[id] = nil
+        confirmedSeenAtByID[id] = seenAt
+        let update = { (item: BadgeDefinition) in item.withSeenAt(seenAt) }
+        items = items.map { $0.id == id ? update($0) : $0 }
+        awardQueue = awardQueue.map { $0.id == id ? update($0) : $0 }
+    }
+
+    private func failSeenAcknowledgement(
+        id: String,
+        error: Error,
+        sessionGeneration: Int,
+        accountID: String
+    ) {
+        guard sessionGeneration == self.sessionGeneration, accountID == activeAccountID else { return }
+        seenAcknowledgementTasks[id] = nil
+        guard isAmbiguousSeenAcknowledgementError(error) else {
+            // A response was received for validation/authentication/conflict or the
+            // receipt was malformed. The intent is known to have failed, so do not
+            // replay it on every later collection refresh.
+            markSeenIntent(id, phase: .abandoned, mutationID: pendingSeenMutationIDs[id], accountID: accountID)
+            pendingSeenMutationIDs[id] = nil
+            return
+        }
+        // The request had no authoritative outcome. Keep the ID for a deliberate
+        // retry from the next successful GET; it is safe to retain in memory because
+        // a successful GET returns the durable seenAt and suppresses any replay.
+        markSeenIntent(id, phase: .retryable, mutationID: pendingSeenMutationIDs[id], accountID: accountID)
+    }
+
+    private func isAmbiguousSeenAcknowledgementError(_ error: Error) -> Bool {
+        if error is URLError { return true }
+        if case APIClientError.transport = error { return true }
+        return false
     }
 
     private func publish(error: Error, generation: Int) {

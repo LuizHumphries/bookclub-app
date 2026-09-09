@@ -20,7 +20,8 @@ class BadgesTest {
                 "title": "Future",
                 "description": "From the server",
                 "threshold": null,
-                "earnedAt": null
+                "earnedAt": null,
+                "seenAt": null
               }],
               "families": [{
                 "family": "future_family",
@@ -35,6 +36,7 @@ class BadgesTest {
         assertEquals("future_family", response.items.single().family.wireValue)
         assertNull(response.items.single().threshold)
         assertNull(response.items.single().earnedAt)
+        assertNull(response.items.single().seenAt)
         assertEquals("future_family", response.families.single().family.wireValue)
     }
 
@@ -48,6 +50,7 @@ class BadgesTest {
                 description = "API description",
                 threshold = 2,
                 earnedAt = earnedAt,
+                seenAt = null,
             )
         }
         val items = listOf(
@@ -70,5 +73,23 @@ class BadgesTest {
                 """{"items":[{"id":"badge","family":"duration","title":"Badge","description":"Description","threshold":null}],"families":[]}"""
             )
         }
+    }
+
+    @Test
+    fun rejectsMissingSeenAtEvenWhenEarnedAtIsPresent() {
+        assertThrows(SerializationException::class.java) {
+            Json.decodeFromString<BadgesResponse>(
+                """{"items":[{"id":"badge","family":"duration","title":"Badge","description":"Description","threshold":null,"earnedAt":null}],"families":[]}"""
+            )
+        }
+    }
+
+    @Test
+    fun decodesNonNullSeenAtFromTheServerProjection() {
+        val response = Json.decodeFromString<BadgesResponse>(
+            """{"items":[{"id":"badge","family":"duration","title":"Badge","description":"Description","threshold":null,"earnedAt":"2026-09-01T00:00:00Z","seenAt":"2026-09-02T00:00:00Z"}],"families":[]}"""
+        )
+
+        assertEquals("2026-09-02T00:00:00Z", response.items.single().seenAt)
     }
 }

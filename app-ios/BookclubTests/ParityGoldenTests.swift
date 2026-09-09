@@ -23,6 +23,79 @@ private struct FixtureBadgesService: BadgesFetching {
 }
 
 @MainActor
+private final class MutableBadgePresentationService: BadgesFetching {
+    var response: BadgesResponse
+
+    init(response: BadgesResponse) {
+        self.response = response
+    }
+
+    func getBadges() async throws -> BadgesResponse {
+        response
+    }
+}
+
+@MainActor
+private final class BadgeAwardPresentationObservation {
+    var visibleBatches: [[String]] = []
+    var appearedIDs: [String] = []
+    var dismissalBatches: [[String]] = []
+    var requestDone: (() -> Void)?
+}
+
+@MainActor
+private struct BadgeAwardPresentationRegressionHarness: View {
+    let store: BadgesStore
+    let copy: BookclubCopy
+    let observation: BadgeAwardPresentationObservation
+
+    @State private var awardPresentationReady = false
+    @State private var isExistingSheetPresented = true
+
+    var body: some View {
+        Color.clear
+            .background {
+                BadgeAwardPresentationProbe(
+                    isWaiting: store.isAwardPresented && !awardPresentationReady,
+                    onReady: { awardPresentationReady = true }
+                )
+                .frame(width: 0, height: 0)
+            }
+            .sheet(isPresented: $isExistingSheetPresented) {
+                Text("Existing native sheet")
+            }
+            .accessibilityHidden(store.isAwardPresented && awardPresentationReady)
+            .overlay { awardOverlay }
+    }
+
+    @ViewBuilder
+    private var awardOverlay: some View {
+        if store.isAwardPresented, awardPresentationReady, !store.awardQueue.isEmpty {
+            BadgeAwardModal(
+                items: store.awardQueue,
+                copy: copy,
+                onPageAppeared: { id in
+                    observation.appearedIDs.append(id)
+                    store.awardDidAppear(id)
+                },
+                onDone: dismissAwards
+            )
+            .onAppear {
+                observation.visibleBatches.append(store.awardQueue.map(\.id))
+                observation.requestDone = { dismissAwards(ids: store.awardQueue.map(\.id)) }
+            }
+        }
+    }
+
+    private func dismissAwards(ids: [String]) {
+        observation.dismissalBatches.append(ids)
+        awardPresentationReady = false
+        store.dismissAwardPresentation(ids: ids)
+        store.advanceAwardQueue()
+    }
+}
+
+@MainActor
 final class ParityGoldenTests: XCTestCase {
     private let canvas = CGSize(width: 393, height: 852)
 
@@ -397,11 +470,7 @@ final class ParityGoldenTests: XCTestCase {
         settings.setLanguage(.englishUS)
         settings.theme = .light
         let toastCenter = BookclubToastCenter(announcer: SilentAccessibilityAnnouncer())
-        let content = BadgesView(
-            store: store,
-            initialSelectedID: "library_books_5",
-            initiallyExpanded: true
-        )
+        let content = BadgesView(store: store)
         .environment(settings)
         .environment(toastCenter)
         .environment(\.locale, AppLanguage.englishUS.locale)
@@ -421,10 +490,32 @@ final class ParityGoldenTests: XCTestCase {
 
         host.view.setNeedsLayout()
         host.view.layoutIfNeeded()
+        XCTAssertNil(
+            presentedViewController(from: host),
+            "The collection route must begin unselected and compact"
+        )
+
+        store.select("library_books_5")
         let firstSheet = try await waitForPresentedViewController(from: host)
         let sheetPresentation = try XCTUnwrap(firstSheet.sheetPresentationController)
-        XCTAssertEqual(sheetPresentation.detents.map(\.identifier), [.large])
-        XCTAssertGreaterThanOrEqual(firstSheet.view.frame.height, canvas.height * 0.8)
+        XCTAssertFalse(
+            sheetPresentation.detents.map(\.identifier).contains(.large),
+            "Badge detail should use a fitted height rather than the large detent"
+        )
+        let minimumDetailHeight = BookclubMotion.badgeExpandedArt
+            + BookclubSpace.controlHeight
+            + BookclubSpace.stackLg
+            + BookclubSpace.pageSection
+        XCTAssertGreaterThanOrEqual(
+            firstSheet.view.frame.height,
+            minimumDetailHeight - 1,
+            "The fitted detail sheet must contain the artwork and close affordance"
+        )
+        XCTAssertLessThan(
+            firstSheet.view.frame.height,
+            canvas.height * 0.8,
+            "Normal text badge detail should remain visibly shorter than a large sheet"
+        )
 
         firstSheet.dismiss(animated: false)
         try await Task.sleep(for: .milliseconds(80))
@@ -433,7 +524,116 @@ final class ParityGoldenTests: XCTestCase {
 
         store.select("library_books_5")
         let reopenedSheet = try await waitForPresentedViewController(from: host)
-        XCTAssertGreaterThanOrEqual(reopenedSheet.view.frame.height, canvas.height * 0.8)
+        XCTAssertLessThan(reopenedSheet.view.frame.height, canvas.height * 0.8)
+    }
+
+    func testIOSBadgeAwardWaitsForExistingNativeSheetAndAdvancesQueue() async throws {
+        let first = BadgeDefinition(
+            id: "first_book_added",
+            family: .firstEvents,
+            title: "First book added",
+            description: "Add your first book to your library.",
+            threshold: nil,
+            earnedAt: nil
+        )
+        let second = BadgeDefinition(
+            id: "first_book_completed",
+            family: .firstEvents,
+            title: "First book completed",
+            description: "Complete your first personal reading.",
+            threshold: nil,
+            earnedAt: nil
+        )
+        let service = MutableBadgePresentationService(response: BadgesResponse(
+            items: [first, second],
+            families: []
+        ))
+        let store = BadgesStore(service: service)
+        await store.refresh()
+        let observation = BadgeAwardPresentationObservation()
+
+        let host = UIHostingController(
+            rootView: BadgeAwardPresentationRegressionHarness(
+                store: store,
+                copy: BookclubCopy(language: .englishUS),
+                observation: observation
+            )
+            .environment(\.scenePhase, .active)
+        )
+        host.view.frame = CGRect(origin: .zero, size: canvas)
+        let window = UIWindow(frame: CGRect(origin: .zero, size: canvas))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer {
+            host.dismiss(animated: false)
+            window.isHidden = true
+        }
+
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+        let existingSheet = try await waitForPresentedViewController(from: host)
+
+        let earnedFirst = BadgeDefinition(
+            id: first.id,
+            family: first.family,
+            title: first.title,
+            description: first.description,
+            threshold: first.threshold,
+            earnedAt: "2026-09-09T12:00:00Z"
+        )
+        let earnedSecond = BadgeDefinition(
+            id: second.id,
+            family: second.family,
+            title: second.title,
+            description: second.description,
+            threshold: second.threshold,
+            earnedAt: "2026-09-09T12:01:00Z"
+        )
+        service.response = BadgesResponse(items: [earnedFirst, earnedSecond], families: [])
+        await store.refresh()
+
+        XCTAssertTrue(store.isAwardPresented)
+        XCTAssertEqual(store.currentAward?.id, first.id)
+        XCTAssertIdentical(presentedViewController(from: host), existingSheet)
+
+        existingSheet.dismiss(animated: false)
+        try await waitForAwardOverlay(
+            store: store,
+            from: host,
+            observation: observation
+        )
+        XCTAssertEqual(store.currentAward?.id, first.id)
+        XCTAssertNil(
+            presentedViewController(from: host),
+            "The award celebration is a shell overlay, not a second native presentation"
+        )
+        XCTAssertEqual(observation.visibleBatches, [[first.id, second.id]])
+        XCTAssertEqual(observation.appearedIDs, [first.id])
+
+        observation.requestDone?()
+        try await waitForAwardDismissal(store: store, observation: observation)
+        XCTAssertEqual(observation.dismissalBatches, [[first.id, second.id]])
+        XCTAssertTrue(store.awardQueue.isEmpty)
+        XCTAssertFalse(store.isAwardPresented)
+
+        let third = BadgeDefinition(
+            id: "library_books_2",
+            family: .libraryMilestones,
+            title: "Two books in your library",
+            description: "Add two books to your library.",
+            threshold: 2,
+            earnedAt: "2026-09-09T12:02:00Z"
+        )
+        service.response = BadgesResponse(items: [earnedFirst, earnedSecond, third], families: [])
+        await store.refresh()
+        try await waitForAwardOverlay(
+            store: store,
+            from: host,
+            observation: observation,
+            visibleBatchCount: 2
+        )
+        XCTAssertEqual(observation.visibleBatches.last, [third.id])
+        XCTAssertTrue(store.isAwardPresented)
     }
 
     func testIOSNoEarnedHomeBadgePreviewCyclesDecorativeArtwork() async throws {
@@ -457,7 +657,7 @@ final class ParityGoldenTests: XCTestCase {
             BadgesHomePreview(
                 store: store,
                 copy: BookclubCopy(language: .portugueseBR),
-                onOpen: { _ in }
+                onOpen: {}
             )
         }
         .environment(settings)
@@ -470,7 +670,7 @@ final class ParityGoldenTests: XCTestCase {
         let host = UIHostingController(rootView: content)
         host.view.frame = CGRect(origin: .zero, size: canvas)
         host.view.backgroundColor = UIColor(BookclubColor.surface)
-        host.view.overrideUserInterfaceStyle = .light
+        host.view.overrideUserInterfaceStyle = UIUserInterfaceStyle.light
         let window = UIWindow(frame: CGRect(origin: .zero, size: canvas))
         window.rootViewController = host
         window.makeKeyAndVisible()
@@ -518,6 +718,39 @@ final class ParityGoldenTests: XCTestCase {
         return current === root ? nil : current
     }
 
+    private func waitForAwardOverlay(
+        store: BadgesStore,
+        from host: UIViewController,
+        observation: BadgeAwardPresentationObservation,
+        visibleBatchCount: Int = 1
+    ) async throws {
+        for _ in 0..<40 {
+            if store.isAwardPresented,
+               !observation.visibleBatches.isEmpty,
+               observation.visibleBatches.count >= visibleBatchCount,
+               presentedViewController(from: host) == nil {
+                return
+            }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTFail("The production badge award overlay did not appear in the test window.")
+        throw NSError(domain: "ParityGoldenTests", code: 2)
+    }
+
+    private func waitForAwardDismissal(
+        store: BadgesStore,
+        observation: BadgeAwardPresentationObservation
+    ) async throws {
+        for _ in 0..<40 {
+            if !store.isAwardPresented, !observation.dismissalBatches.isEmpty {
+                return
+            }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTFail("The production badge award overlay did not dismiss its batch.")
+        throw NSError(domain: "ParityGoldenTests", code: 3)
+    }
+
     private func makeBadgeCases(
         zeroEarned: BadgesStore,
         partialEarned: BadgesStore
@@ -526,6 +759,8 @@ final class ParityGoldenTests: XCTestCase {
         let partialDetailProgress = partialEarned.families.first(where: { $0.family == partialDetailItem.family })
         let zeroDetailItem = zeroEarned.items.first(where: { $0.id == "first_book_added" })!
         let zeroDetailProgress = zeroEarned.families.first(where: { $0.family == zeroDetailItem.family })
+        let burstItems = ["first_book_added", "first_club_created", "library_books_2"]
+            .compactMap { id in partialEarned.items.first(where: { $0.id == id }) }
 
         return [
             GoldenCase(
@@ -551,7 +786,7 @@ final class ParityGoldenTests: XCTestCase {
                 content: {
                     AnyView(
                         BookclubPage(flow: .page, backdrop: .home, topPadding: BookclubSpace.s2) {
-                            BadgesHomePreview(store: partialEarned, copy: BookclubCopy(language: .englishUS), onOpen: { _ in })
+                            BadgesHomePreview(store: partialEarned, copy: BookclubCopy(language: .englishUS), onOpen: {})
                         }
                     )
                 }
@@ -563,7 +798,7 @@ final class ParityGoldenTests: XCTestCase {
                 content: {
                     AnyView(
                         BookclubPage(flow: .page, backdrop: .home, topPadding: BookclubSpace.s2) {
-                            BadgesHomePreview(store: zeroEarned, copy: BookclubCopy(language: .portugueseBR), onOpen: { _ in })
+                            BadgesHomePreview(store: zeroEarned, copy: BookclubCopy(language: .portugueseBR), onOpen: {})
                         }
                     )
                 }
@@ -591,6 +826,49 @@ final class ParityGoldenTests: XCTestCase {
                         familyProgress: partialDetailProgress,
                         copy: BookclubCopy(language: .portugueseBR)
                     ))
+                }
+            ),
+            GoldenCase(
+                name: "badges-award-en-light",
+                language: .englishUS,
+                theme: .light,
+                content: {
+                    AnyView(
+                        BadgeAwardModal(
+                            item: partialEarned.items.first(where: { $0.id == "first_book_added" })!,
+                            copy: BookclubCopy(language: .englishUS),
+                            animatesEntrance: false
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "badges-award-burst-en-light",
+                language: .englishUS,
+                theme: .light,
+                content: {
+                    AnyView(
+                        BadgeAwardModal(
+                            items: burstItems,
+                            copy: BookclubCopy(language: .englishUS),
+                            animatesEntrance: false
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "badges-award-pt-large-text-dark",
+                language: .portugueseBR,
+                theme: .dark,
+                dynamicType: .accessibility2,
+                content: {
+                    AnyView(
+                        BadgeAwardModal(
+                            item: partialEarned.items.first(where: { $0.id == "library_books_2" })!,
+                            copy: BookclubCopy(language: .portugueseBR),
+                            animatesEntrance: false
+                        )
+                    )
                 }
             )
         ]

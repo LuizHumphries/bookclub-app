@@ -10,8 +10,8 @@ import java.io.File
 class ProfileImageException(message: String) : Exception(message)
 
 /** Android mirror of iOS ProfileImageStore and imageReference(_:). */
-class ProfileImageStore(context: Context) {
-    private val file = File(context.filesDir, "profile-image.jpg")
+class ProfileImageStore private constructor(private val file: File) {
+    constructor(context: Context) : this(File(context.filesDir, "profile-image.jpg"))
 
     fun currentPath(): String? = file.takeIf(File::isFile)?.absolutePath
 
@@ -36,6 +36,30 @@ class ProfileImageStore(context: Context) {
             image.recycle()
         }
         throw ProfileImageException("tooLarge")
+    }
+
+    /**
+     * Encodes a Club selection as its original bytes. Club artwork is allowed to be larger
+     * than an account avatar, but the API still bounds the complete uploaded file at 3 MB.
+     * MIME detection is performed by Android's image decoder so a picker filename or
+     * declared type cannot change the format sent to the server.
+     */
+    fun clubImageReference(data: ByteArray): String {
+        if (data.size > MAX_CLUB_IMAGE_BYTES) throw ProfileImageException("tooLarge")
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(data, 0, data.size, options)
+        val mimeType = options.outMimeType?.takeIf { it in CLUB_IMAGE_MIME_TYPES }
+        if (mimeType == null || options.outWidth <= 0 || options.outHeight <= 0) {
+            throw ProfileImageException("unreadable")
+        }
+        return "data:$mimeType;base64," + Base64.encodeToString(data, Base64.NO_WRAP)
+    }
+
+    private companion object {
+        const val MAX_CLUB_IMAGE_BYTES = 3_000_000
+        val CLUB_IMAGE_MIME_TYPES = setOf(
+            "image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif"
+        )
     }
 
     fun storeThumbnail(data: ByteArray): String {

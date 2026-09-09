@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 enum AppTab: Hashable {
     case home
@@ -19,7 +20,7 @@ enum AppRoute: Hashable {
     case clubBook(club: String, book: String)
     case clubInvitations(String)
     case sharedReading(String)
-    case badges(selectedID: String?, expanded: Bool)
+    case badges
 }
 
 /// Owns the tab/path transition rules used by the authenticated shell. Keeping this
@@ -109,6 +110,7 @@ struct AppShellView: View {
 
     @Environment(AppSettings.self) private var settings
     @Bindable private var appLinkCoordinator: AppLinkCoordinator
+    @Environment(\.scenePhase) private var scenePhase
     @State private var navigation = AppShellNavigationState()
     @State private var accountModel: AccountTabViewModel
     @State private var searchModel: SearchViewModel
@@ -127,6 +129,7 @@ struct AppShellView: View {
     /// One place for every "that worked" in the app. Screens ask for a line; the shell
     /// is the only thing wide enough to draw it over the tab bar.
     @State private var toasts = BookclubToastCenter()
+    @State private var awardPresentationReady = false
     @Namespace private var covers
 
     init(authService: AuthService, appLinkCoordinator: AppLinkCoordinator) {
@@ -153,7 +156,13 @@ struct AppShellView: View {
         let initialStore = library
         #endif
         _store = State(initialValue: initialStore)
-        _badges = State(initialValue: BadgesStore(service: BadgeService(client: authService.apiClient)))
+        _badges = State(
+            initialValue: BadgesStore(
+                service: BadgeService(client: authService.apiClient),
+                pendingMutationJournal: pendingMutationJournal,
+                pendingMutationAccountScope: pendingMutationAccountScope
+            )
+        )
         // Search and Library must observe the same session-owned projection. Otherwise a
         // book added by a reload can still look addable in the search results.
         _searchModel = State(
@@ -205,8 +214,24 @@ struct AppShellView: View {
             badges.clearForSessionLoss()
         }
         .onChange(of: authService.currentUser?.id) { _, accountID in
+            badges.bindPendingMutationAccount(accountID)
             store.bindPendingMutationAccount(accountID)
             searchModel.bindPendingMutationAccount(accountID)
+        }
+        .onReceive(NotificationCenter.default.publisher(
+            for: .bookclubBadgeAffectingMutationSucceeded
+        )) { _ in
+            Task { await badges.refresh() }
+        }
+        .task { await badges.loadIfNeeded() }
+        .background {
+            BadgeAwardPresentationProbe(
+                isWaiting: scenePhase == .active && badges.isAwardPresented && !awardPresentationReady,
+                onReady: {
+                    awardPresentationReady = true
+                }
+            )
+            .frame(width: 0, height: 0)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             BookclubTabBar(
@@ -238,6 +263,25 @@ struct AppShellView: View {
                 )
             )
             .onPreferenceChange(BookclubTabBarHeightKey.self) { tabBarHeight = $0 }
+        }
+        .accessibilityHidden(badges.isAwardPresented && awardPresentationReady)
+        .overlay {
+            if badges.isAwardPresented, awardPresentationReady, !badges.awardQueue.isEmpty {
+                BadgeAwardModal(
+                    items: badges.awardQueue,
+                    copy: BookclubCopy(language: settings.language),
+                    onPageAppeared: { id in
+                        badges.awardDidAppear(id)
+                    },
+                    onDone: { presentedIDs in
+                        dismissBadgeAward(presentedIDs: presentedIDs)
+                    },
+                    onViewAll: { presentedIDs in
+                        dismissBadgeAward(presentedIDs: presentedIDs, openCollection: true)
+                    }
+                )
+                .zIndex(100)
+            }
         }
         .environment(toasts)
         .bookclubToast(toasts, bottomInset: tabBarHeight)
@@ -330,8 +374,8 @@ struct AppShellView: View {
                 onOpenBook: open,
                 onReopenClub: reopenClubFromHome,
                 badges: badges,
-                onOpenBadges: { selectedID in
-                    navigation.path = [.badges(selectedID: selectedID, expanded: selectedID != nil)]
+                onOpenBadges: {
+                    navigation.path = [.badges]
                 }
             )
         case .library:
@@ -367,7 +411,7 @@ struct AppShellView: View {
                 model: accountModel,
                 badges: badges,
                 onOpenBadges: {
-                    navigation.path = [.badges(selectedID: nil, expanded: false)]
+                    navigation.path = [.badges]
                 }
             )
         }
@@ -429,13 +473,9 @@ struct AppShellView: View {
                 service: clubService
             )
             .bookclubTabBarInset(tabBarHeight)
-        case let .badges(selectedID, expanded):
-            BadgesView(
-                store: badges,
-                initialSelectedID: selectedID,
-                initiallyExpanded: expanded
-            )
-            .bookclubTabBarInset(tabBarHeight)
+        case .badges:
+            BadgesView(store: badges)
+                .bookclubTabBarInset(tabBarHeight)
         }
     }
 
@@ -448,6 +488,21 @@ struct AppShellView: View {
 
     private func open(bookID: String) {
         navigation.open(bookID: bookID)
+    }
+
+    /// BadgeAwardModal calls this only after its card and stationary scrim have finished
+    /// exiting. Advancing here lets the store retain any awards that arrived during the
+    /// celebration and prevents a new modal from racing the old frame.
+    private func dismissBadgeAward(
+        presentedIDs: [String],
+        openCollection: Bool = false
+    ) {
+        awardPresentationReady = false
+        badges.dismissAwardPresentation(ids: presentedIDs)
+        badges.advanceAwardQueue()
+        if openCollection {
+            navigation.path = [.badges]
+        }
     }
 
     private func reopenClubFromHome(
@@ -472,5 +527,125 @@ private extension View {
         safeAreaInset(edge: .bottom, spacing: 0) {
             Color.clear.frame(height: height)
         }
+    }
+}
+
+/// A UIKit lifecycle probe gates the shell's award overlay until every native sheet
+/// owned by a descendant has finished dismissing. It does not present or dismiss
+/// anything itself; the shell keeps ownership of the award surface.
+struct BadgeAwardPresentationProbe: UIViewControllerRepresentable {
+    let isWaiting: Bool
+    let onReady: () -> Void
+
+    @MainActor
+    func makeUIViewController(context: Context) -> BadgeAwardPresentationProbeController {
+        let controller = BadgeAwardPresentationProbeController()
+        controller.configure(isWaiting: isWaiting, onReady: onReady)
+        return controller
+    }
+
+    @MainActor
+    func updateUIViewController(
+        _ controller: BadgeAwardPresentationProbeController,
+        context: Context
+    ) {
+        controller.configure(isWaiting: isWaiting, onReady: onReady)
+    }
+
+    @MainActor
+    static func dismantleUIViewController(
+        _ controller: BadgeAwardPresentationProbeController,
+        coordinator: ()
+    ) {
+        controller.stop()
+    }
+}
+
+@MainActor
+final class BadgeAwardPresentationProbeController: UIViewController {
+    private var isWaiting = false
+    private var onReady: (() -> Void)?
+    private var hasSignalledReady = false
+    private var checkTask: Task<Void, Never>?
+    private var retryTask: Task<Void, Never>?
+
+    override func loadView() {
+        let view = UIView()
+        view.backgroundColor = .clear
+        view.isUserInteractionEnabled = false
+        self.view = view
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        checkPresentationAvailability()
+    }
+
+    func configure(isWaiting: Bool, onReady: @escaping () -> Void) {
+        self.onReady = onReady
+        if self.isWaiting != isWaiting {
+            self.isWaiting = isWaiting
+            hasSignalledReady = false
+        }
+        if isWaiting {
+            scheduleCheck()
+        } else {
+            checkTask?.cancel()
+            checkTask = nil
+            stopRetry()
+        }
+    }
+
+    func stop() {
+        checkTask?.cancel()
+        checkTask = nil
+        stopRetry()
+        onReady = nil
+    }
+
+    private func scheduleCheck() {
+        guard checkTask == nil else { return }
+        checkTask = Task { @MainActor [weak self] in
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            self?.checkPresentationAvailability()
+            self?.checkTask = nil
+        }
+    }
+
+    private func checkPresentationAvailability() {
+        guard isWaiting, !hasSignalledReady else { return }
+        guard let window = viewIfLoaded?.window,
+              let root = window.rootViewController,
+              root.viewIfLoaded?.window != nil else {
+            scheduleRetry()
+            return
+        }
+
+        if root.presentedViewController == nil {
+            hasSignalledReady = true
+            onReady?()
+        } else {
+            scheduleRetry()
+        }
+    }
+
+    private func scheduleRetry() {
+        guard retryTask == nil, isWaiting else { return }
+        retryTask = Task { @MainActor [weak self] in
+            while let self, self.isWaiting, !self.hasSignalledReady {
+                try? await Task.sleep(
+                    for: .milliseconds(Int64(BookclubMotion.durationFast * 1_000))
+                )
+                guard !Task.isCancelled else { return }
+                self.checkPresentationAvailability()
+            }
+            self?.retryTask = nil
+        }
+    }
+
+    private func stopRetry() {
+        retryTask?.cancel()
+        retryTask = nil
     }
 }

@@ -247,6 +247,27 @@ extension APIClub {
     var isReadOnly: Bool {
         state.isReadOnly
     }
+
+    func replacingImage(_ image: String?) -> APIClub {
+        APIClub(
+            id: id,
+            name: name,
+            description: description,
+            image: image,
+            state: state,
+            importCountingPolicy: importCountingPolicy,
+            importedReadingPointPolicy: importedReadingPointPolicy,
+            readingMode: readingMode,
+            sharedReadingDurationDays: sharedReadingDurationDays,
+            lateJoinPolicy: lateJoinPolicy,
+            closedAt: closedAt,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            viewerMembership: viewerMembership,
+            availableActions: availableActions,
+            isRestricted: isRestricted
+        )
+    }
 }
 
 extension APIClubMembership {
@@ -715,6 +736,19 @@ final class ClubContractService {
             path: "v1/clubs/\(safeClubID)/leaderboard",
             query: [URLQueryItem(name: "metric", value: metric)],
             response: APIClubLeaderboard.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else { throw APIClientError.invalidResponse }
+        return response.value
+    }
+
+    /// Loads the original Club image through the authenticated Membership boundary.
+    func clubImage(clubID: String, revision: String? = nil) async throws -> APIClubImageResponse {
+        let safeClubID = try Self.pathComponent(clubID)
+        let response = try await client.get(
+            path: "v1/clubs/\(safeClubID)/image",
+            query: revision.map { [URLQueryItem(name: "v", value: $0)] } ?? [],
+            response: APIClubImageResponse.self,
             authenticated: true
         )
         guard response.response.statusCode == 200 else { throw APIClientError.invalidResponse }

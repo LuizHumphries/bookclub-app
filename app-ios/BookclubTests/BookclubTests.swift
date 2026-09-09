@@ -4226,6 +4226,30 @@ final class BookclubTests: XCTestCase {
         XCTAssertNotNil(reference.bookclubImage)
     }
 
+    func testClubImageReferencePreservesOriginalPNGBytesAndDimensions() throws {
+        let settings = makeSettings(region: "US")
+        let original = try XCTUnwrap(makeImageData(width: 400, height: 200))
+        let reference = try settings.imageReference(original)
+
+        XCTAssertTrue(reference.hasPrefix("data:image/png;base64,"))
+        let encoded = String(reference.drop(while: { $0 != "," }).dropFirst())
+        XCTAssertEqual(Data(base64Encoded: encoded), original)
+        let decoded = try XCTUnwrap(reference.bookclubImage)
+        XCTAssertEqual(decoded.size.width, 400, accuracy: 1)
+        XCTAssertEqual(decoded.size.height, 200, accuracy: 1)
+    }
+
+    func testClubImageReferenceRejectsPayloadLargerThanThreeMegabytes() throws {
+        let settings = makeSettings(region: "US")
+        let oversized = Data(repeating: 0, count: 3_000_001)
+
+        XCTAssertThrowsError(try settings.imageReference(oversized)) { error in
+            guard case ProfileImageError.tooLarge = error else {
+                return XCTFail("Expected ProfileImageError.tooLarge, got \(error)")
+            }
+        }
+    }
+
     func testProfilePhotoRemovalCopyReflectsLoadingStateInBothLanguages() {
         let english = BookclubCopy(language: .englishUS)
         let portuguese = BookclubCopy(language: .portugueseBR)
@@ -10843,7 +10867,7 @@ final class BookclubTests: XCTestCase {
 
     func testBadgesDecodeUnknownFamilyAndPreserveNullableServerFields() throws {
         let data = Data(
-            #"{"items":[{"id":"server_future","family":"future_family","title":"Future","description":"From the server","threshold":null,"earnedAt":null}],"families":[{"family":"future_family","current":null,"nextThreshold":null,"nextBadgeId":null}]}"#.utf8
+            #"{"items":[{"id":"server_future","family":"future_family","title":"Future","description":"From the server","threshold":null,"earnedAt":null,"seenAt":null}],"families":[{"family":"future_family","current":null,"nextThreshold":null,"nextBadgeId":null}]}"#.utf8
         )
 
         let response = try JSONDecoder().decode(BadgesResponse.self, from: data)
@@ -10851,7 +10875,28 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(response.items.first?.family, .unknown("future_family"))
         XCTAssertNil(response.items.first?.threshold)
         XCTAssertNil(response.items.first?.earnedAt)
+        XCTAssertNil(response.items.first?.seenAt)
         XCTAssertEqual(response.families.first?.family, .unknown("future_family"))
+    }
+
+    func testBadgesDecodeSeenAtAndSeenReceipt() throws {
+        let data = Data(
+            #"{"items":[{"id":"earned","family":"first_events","title":"Earned","description":"Done","threshold":null,"earnedAt":"2026-09-01T00:00:00Z","seenAt":"2026-09-02T00:00:00Z"}],"families":[]}"#.utf8
+        )
+        let response = try JSONDecoder().decode(BadgesResponse.self, from: data)
+        XCTAssertEqual(response.items.first?.seenAt, "2026-09-02T00:00:00Z")
+
+        let receipt = try JSONDecoder().decode(
+            BadgeSeenReceipt.self,
+            from: Data(#"{"id":"earned","seenAt":"2026-09-02T00:00:00Z"}"#.utf8)
+        )
+        XCTAssertEqual(receipt.id, "earned")
+        XCTAssertEqual(receipt.seenAt, "2026-09-02T00:00:00Z")
+
+        let missingSeenAt = Data(
+            #"{"items":[{"id":"earned","family":"first_events","title":"Earned","description":"Done","threshold":null,"earnedAt":null}],"families":[]}"#.utf8
+        )
+        XCTAssertThrowsError(try JSONDecoder().decode(BadgesResponse.self, from: missingSeenAt))
     }
 
     func testBadgesEarnedOrderUsesAwardDateThenCatalogueOrderAndGroupsByServerOrder() async {
@@ -10910,6 +10955,250 @@ final class BookclubTests: XCTestCase {
         XCTAssertTrue(store.items.isEmpty)
         XCTAssertTrue(store.families.isEmpty)
         XCTAssertNil(store.selectedID)
+        XCTAssertTrue(store.awardQueue.isEmpty)
+        XCTAssertFalse(store.isAwardPresented)
+    }
+
+    func testBadgesStoreQueuesEveryUnseenEarnedBadgeAndSuppressesPresentedIDsForTheSession() async {
+        let historical = makeBadge(
+            id: "first_book_added",
+            family: .firstEvents,
+            earnedAt: "2026-08-01T00:00:00Z"
+        )
+        let newlyEarned = makeBadge(
+            id: "first_book_completed",
+            family: .firstEvents,
+            earnedAt: "2026-09-01T00:00:00Z"
+        )
+        let service = StubBadgesService(result: .success(BadgesResponse(
+            items: [historical],
+            families: []
+        )))
+        let store = BadgesStore(service: service)
+
+        await store.loadIfNeeded()
+        XCTAssertEqual(store.awardQueue.map(\.id), [historical.id])
+        XCTAssertTrue(store.isAwardPresented)
+
+        store.dismissAwardPresentation()
+        store.advanceAwardQueue()
+        XCTAssertTrue(store.awardQueue.isEmpty)
+
+        service.result = .success(BadgesResponse(items: [historical, newlyEarned, newlyEarned], families: []))
+        await store.refresh()
+        XCTAssertEqual(store.awardQueue.map(\.id), [newlyEarned.id])
+        XCTAssertTrue(store.isAwardPresented)
+
+        await store.refresh()
+        XCTAssertEqual(store.awardQueue.map(\.id), [newlyEarned.id], "Repeated responses must not duplicate an award")
+
+        store.dismissAwardPresentation()
+        let secondAward = makeBadge(
+            id: "first_club_created",
+            family: .firstEvents,
+            earnedAt: "2026-09-02T00:00:00Z"
+        )
+        service.result = .success(BadgesResponse(
+            items: [historical, newlyEarned, secondAward],
+            families: []
+        ))
+        await store.refresh()
+        XCTAssertEqual(store.awardQueue.map(\.id), [newlyEarned.id, secondAward.id])
+        XCTAssertFalse(store.isAwardPresented, "A response during dismissal must wait for the native cover to finish")
+
+        store.advanceAwardQueue()
+        XCTAssertEqual(store.awardQueue.map(\.id), [secondAward.id])
+        XCTAssertTrue(store.isAwardPresented)
+        store.dismissAwardPresentation()
+        store.advanceAwardQueue()
+        XCTAssertTrue(store.awardQueue.isEmpty)
+        XCTAssertFalse(store.isAwardPresented)
+
+        service.result = .success(BadgesResponse(items: [historical, newlyEarned], families: []))
+        await store.refresh()
+        XCTAssertTrue(store.awardQueue.isEmpty, "Presented IDs stay suppressed until the session ends")
+
+        store.clearForSessionLoss()
+        let nextSession = BadgesStore(service: service)
+        await nextSession.loadIfNeeded()
+        XCTAssertEqual(nextSession.awardQueue.map(\.id), [historical.id, newlyEarned.id])
+    }
+
+    func testBadgesStoreRetriesOnlyAmbiguousSeenAcknowledgementWithTheSameMutationIDAfterDismissal() async {
+        let earned = makeBadge(id: "earned", family: .firstEvents, earnedAt: "2026-09-01T00:00:00Z")
+        let service = StubBadgesService(result: .success(BadgesResponse(items: [earned], families: [])))
+        service.seenResults = [
+            .failure(URLError(.networkConnectionLost)),
+            .success(BadgeSeenReceipt(id: earned.id, seenAt: "2026-09-02T00:00:00Z"))
+        ]
+        let store = BadgesStore(service: service)
+
+        await store.loadIfNeeded()
+        store.awardDidAppear(earned.id)
+        for _ in 0..<4 { await Task.yield() }
+        store.dismissAwardPresentation()
+        store.advanceAwardQueue()
+        XCTAssertTrue(store.awardQueue.isEmpty)
+
+        await store.refresh()
+        for _ in 0..<4 { await Task.yield() }
+        XCTAssertEqual(service.seenCalls.count, 2)
+        XCTAssertEqual(service.seenCalls[0].mutationID, service.seenCalls[1].mutationID)
+        XCTAssertEqual(store.items.first?.seenAt, "2026-09-02T00:00:00Z")
+        XCTAssertTrue(store.awardQueue.isEmpty)
+        XCTAssertFalse(store.isAwardPresented)
+    }
+
+    func testBadgesStoreResumesJournaledSeenAcknowledgementWithSameIDAfterRelaunch() async throws {
+        let earned = makeBadge(id: "earned", family: .firstEvents, earnedAt: "2026-09-01T00:00:00Z")
+        let persistence = InMemoryPendingMutationJournalDataStore()
+        let firstJournal = KeychainPendingMutationJournal(dataStore: persistence)
+        let firstService = StubBadgesService(result: .success(BadgesResponse(items: [earned], families: [])))
+        firstService.seenResults = [.failure(URLError(.networkConnectionLost))]
+        let firstStore = BadgesStore(
+            service: firstService,
+            pendingMutationJournal: firstJournal,
+            accountID: "account-a"
+        )
+
+        await firstStore.loadIfNeeded()
+        firstStore.awardDidAppear(earned.id)
+        for _ in 0..<4 { await Task.yield() }
+        XCTAssertEqual(firstService.seenCalls.count, 1)
+        let originalMutationID = try XCTUnwrap(firstService.seenCalls.first?.mutationID)
+
+        let restartedJournal = KeychainPendingMutationJournal(dataStore: persistence)
+        let restartedService = StubBadgesService(result: .success(BadgesResponse(items: [earned], families: [])))
+        restartedService.seenResults = [.success(BadgeSeenReceipt(id: earned.id, seenAt: "2026-09-02T00:00:00Z"))]
+        let restartedStore = BadgesStore(
+            service: restartedService,
+            pendingMutationJournal: restartedJournal,
+            accountID: "account-a"
+        )
+
+        await restartedStore.loadIfNeeded()
+        for _ in 0..<4 { await Task.yield() }
+        XCTAssertEqual(restartedService.seenCalls.map(\.mutationID), [originalMutationID])
+        XCTAssertEqual(restartedStore.items.first?.seenAt, "2026-09-02T00:00:00Z")
+        let intent = PendingMutationIntentDescriptor(operation: "badge.markSeen", target: earned.id)
+        XCTAssertEqual(restartedJournal.latest(for: intent, accountID: "account-a")?.phase, .completed)
+    }
+
+    func testBadgesStoreNeverReusesSeenMutationIDAcrossAccounts() async throws {
+        let earned = makeBadge(id: "earned", family: .firstEvents, earnedAt: "2026-09-01T00:00:00Z")
+        let persistence = InMemoryPendingMutationJournalDataStore()
+        let journal = KeychainPendingMutationJournal(dataStore: persistence)
+        let firstService = StubBadgesService(result: .success(BadgesResponse(items: [earned], families: [])))
+        firstService.seenResults = [.failure(URLError(.networkConnectionLost))]
+        let firstStore = BadgesStore(service: firstService, pendingMutationJournal: journal, accountID: "account-a")
+
+        await firstStore.loadIfNeeded()
+        firstStore.awardDidAppear(earned.id)
+        for _ in 0..<4 { await Task.yield() }
+        let firstMutationID = try XCTUnwrap(firstService.seenCalls.first?.mutationID)
+
+        let secondService = StubBadgesService(result: .success(BadgesResponse(items: [earned], families: [])))
+        secondService.seenResults = [.success(BadgeSeenReceipt(id: earned.id, seenAt: "2026-09-03T00:00:00Z"))]
+        let secondStore = BadgesStore(service: secondService, pendingMutationJournal: journal, accountID: "account-b")
+        await secondStore.loadIfNeeded()
+        secondStore.awardDidAppear(earned.id)
+        for _ in 0..<4 { await Task.yield() }
+
+        XCTAssertEqual(secondService.seenCalls.count, 1)
+        XCTAssertNotEqual(secondService.seenCalls.first?.mutationID, firstMutationID)
+        let intent = PendingMutationIntentDescriptor(operation: "badge.markSeen", target: earned.id)
+        XCTAssertNotNil(journal.latest(for: intent, accountID: "account-a"))
+        XCTAssertEqual(journal.latest(for: intent, accountID: "account-b")?.phase, .completed)
+    }
+
+    func testBadgesStoreStartsFreshSeenMutationIDAfterJournalExpiry() async throws {
+        let earned = makeBadge(id: "earned", family: .firstEvents, earnedAt: "2026-09-01T00:00:00Z")
+        let persistence = InMemoryPendingMutationJournalDataStore()
+        var now = Date()
+        let journal = KeychainPendingMutationJournal(dataStore: persistence, now: { now })
+        let firstService = StubBadgesService(result: .success(BadgesResponse(items: [earned], families: [])))
+        firstService.seenResults = [.failure(URLError(.networkConnectionLost))]
+        let firstStore = BadgesStore(service: firstService, pendingMutationJournal: journal, accountID: "account-a")
+
+        await firstStore.loadIfNeeded()
+        firstStore.awardDidAppear(earned.id)
+        for _ in 0..<4 { await Task.yield() }
+        let oldMutationID = try XCTUnwrap(firstService.seenCalls.first?.mutationID)
+
+        now = now.addingTimeInterval(KeychainPendingMutationJournal.maxAge + 1)
+        let restartedService = StubBadgesService(result: .success(BadgesResponse(items: [earned], families: [])))
+        restartedService.seenResults = [.success(BadgeSeenReceipt(id: earned.id, seenAt: "2026-09-04T00:00:00Z"))]
+        let restartedStore = BadgesStore(service: restartedService, pendingMutationJournal: journal, accountID: "account-a")
+        await restartedStore.loadIfNeeded()
+        for _ in 0..<4 { await Task.yield() }
+
+        let newMutationID = try XCTUnwrap(restartedService.seenCalls.first?.mutationID)
+        XCTAssertNotEqual(newMutationID, oldMutationID)
+        let intent = PendingMutationIntentDescriptor(operation: "badge.markSeen", target: earned.id)
+        XCTAssertEqual(journal.latest(for: intent, accountID: "account-a")?.phase, .completed)
+        XCTAssertTrue(journal.allIntents(accountID: "account-a").contains {
+            $0.mutationID == oldMutationID && $0.phase == .expired
+        })
+    }
+
+    func testBadgesStoreDoesNotRetryKnownSeenAcknowledgementFailure() async {
+        let earned = makeBadge(id: "earned", family: .firstEvents, earnedAt: "2026-09-01T00:00:00Z")
+        let service = StubBadgesService(result: .success(BadgesResponse(items: [earned], families: [])))
+        service.seenResults = [.failure(APIClientError.http(status: 400, code: APIErrorCode(rawValue: "BAD_REQUEST"), message: "invalid"))]
+        let store = BadgesStore(service: service)
+
+        await store.loadIfNeeded()
+        store.awardDidAppear(earned.id)
+        for _ in 0..<4 { await Task.yield() }
+        store.dismissAwardPresentation()
+        store.advanceAwardQueue()
+        await store.refresh()
+        await store.refresh()
+        XCTAssertEqual(service.seenCalls.count, 1)
+    }
+
+    func testBadgesStoreMergesConfirmedSeenAtOverAStaleGET() async {
+        let unseen = makeBadge(id: "earned", family: .firstEvents, earnedAt: "2026-09-01T00:00:00Z")
+        let service = StubBadgesService(result: .success(BadgesResponse(items: [unseen], families: [])))
+        service.seenResults = [.success(BadgeSeenReceipt(id: unseen.id, seenAt: "2026-09-02T00:00:00Z"))]
+        let store = BadgesStore(service: service)
+
+        await store.loadIfNeeded()
+        store.awardDidAppear(unseen.id)
+        for _ in 0..<4 { await Task.yield() }
+        await store.refresh() // Deliberately returns the stale unseen projection.
+
+        XCTAssertEqual(store.items.first?.seenAt, "2026-09-02T00:00:00Z")
+        XCTAssertEqual(store.awardQueue.first?.seenAt, "2026-09-02T00:00:00Z")
+    }
+
+    func testBadgesStoreDrainsMutationRefreshRequestedWhileBaselineIsInFlight() async {
+        let initial = makeBadge(id: "first_book_added", family: .firstEvents)
+        let earned = makeBadge(
+            id: "first_book_added",
+            family: .firstEvents,
+            earnedAt: "2026-09-01T00:00:00Z"
+        )
+        let gate = BadgeResponseGate()
+        let service = SequencedBadgesService(
+            responses: [
+                BadgesResponse(items: [initial], families: []),
+                BadgesResponse(items: [earned], families: [])
+            ],
+            firstResponseGate: gate
+        )
+        let store = BadgesStore(service: service)
+
+        let initialLoad = Task { await store.loadIfNeeded() }
+        while service.callCount == 0 { await Task.yield() }
+        let mutationRefresh = Task { await store.refresh() }
+        await Task.yield()
+        await gate.open()
+
+        await initialLoad.value
+        await mutationRefresh.value
+        XCTAssertEqual(service.callCount, 2)
+        XCTAssertEqual(store.awardQueue.map(\.id), [earned.id])
     }
 
     func testBadgesUnknownDefinitionUsesAPICopyWithoutInventedCriterion() {
@@ -10927,7 +11216,8 @@ final class BookclubTests: XCTestCase {
         id: String,
         family: BadgeFamily,
         threshold: Int? = nil,
-        earnedAt: String? = nil
+        earnedAt: String? = nil,
+        seenAt: String? = nil
     ) -> BadgeDefinition {
         BadgeDefinition(
             id: id,
@@ -10935,7 +11225,8 @@ final class BookclubTests: XCTestCase {
             title: "API (id)",
             description: "API description for (id)",
             threshold: threshold,
-            earnedAt: earnedAt
+            earnedAt: earnedAt,
+            seenAt: seenAt
         )
     }
 }
@@ -10943,6 +11234,8 @@ final class BookclubTests: XCTestCase {
 @MainActor
 private final class StubBadgesService: BadgesFetching {
     var result: Result<BadgesResponse, Error>
+    var seenResults: [Result<BadgeSeenReceipt, Error>] = []
+    private(set) var seenCalls: [(id: String, mutationID: String)] = []
 
     init(result: Result<BadgesResponse, Error>) {
         self.result = result
@@ -10950,6 +11243,50 @@ private final class StubBadgesService: BadgesFetching {
 
     func getBadges() async throws -> BadgesResponse {
         try result.get()
+    }
+
+    func markBadgeSeen(id: String, clientMutationID: String) async throws -> BadgeSeenReceipt {
+        seenCalls.append((id, clientMutationID))
+        guard !seenResults.isEmpty else { throw BadgesServiceError.seenAcknowledgementUnavailable }
+        return try seenResults.removeFirst().get()
+    }
+}
+
+private actor BadgeResponseGate {
+    private var isOpen = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func wait() async {
+        if isOpen { return }
+        await withCheckedContinuation { continuation in
+            waiters.append(continuation)
+        }
+    }
+
+    func open() {
+        isOpen = true
+        let pending = waiters
+        waiters.removeAll()
+        pending.forEach { $0.resume() }
+    }
+}
+
+@MainActor
+private final class SequencedBadgesService: BadgesFetching {
+    let responses: [BadgesResponse]
+    let firstResponseGate: BadgeResponseGate
+    private(set) var callCount = 0
+
+    init(responses: [BadgesResponse], firstResponseGate: BadgeResponseGate) {
+        self.responses = responses
+        self.firstResponseGate = firstResponseGate
+    }
+
+    func getBadges() async throws -> BadgesResponse {
+        let index = callCount
+        callCount += 1
+        if index == 0 { await firstResponseGate.wait() }
+        return responses[min(index, responses.count - 1)]
     }
 }
 

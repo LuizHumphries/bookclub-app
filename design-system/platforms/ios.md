@@ -109,9 +109,19 @@ The compact grid uses four columns at standard width, three when content width i
 value such as `00/36`; coins are 72pt in the collection, 96pt for the single Home feature, and
 200pt in the native detail surface. The surface places localized copy around the selected coin and
 has a fixed close action; touch/drag and the accessibility Spin action turn the coin without a
-visible Spin button or hint. It runs a bounded vertical-axis turn only while the detail is visible
-and motion is allowed; drag settles to a front-facing whole turn. With zero earned or an empty
-catalogue, Home uses a full-color decorative asset cycle and invitation without implying an award.
+visible Spin button or hint. It is content-sized to the copy on iOS 18 and later, with an internal
+scroll boundary when accessibility text or long server copy reaches the available height. It runs
+a bounded vertical-axis turn only while the detail is visible and motion is allowed; drag settles
+to a front-facing whole turn. With zero earned or an empty catalogue, Home uses a full-color
+decorative asset cycle and invitation without implying an award. Every authenticated
+`GET /v1/badges` queues each item with `earnedAt` set and `seenAt` null once, including awards earned
+before the current launch; a visible page POSTs its `/seen` acknowledgement and the server's durable
+`seenAt` suppresses later launches. The modal is bounded to 420pt, uses the 200pt interactive coin,
+and honors the shared 144pt rise, 0.64 initial scale, 0.08 settle overshoot, 0.24 perspective, and
+120ms sparkle delay tokens. Pending awards appear as a swipeable carousel with arrows and a page
+count. The full-screen scrim remains stationary and fades independently from the card exit; Done or
+background dismissal acknowledges the batch after the exit, while View all acknowledges it and then
+opens the unselected collection. Reduce Motion and backgrounding leave the coin settled.
 
 The shell owns one shared `NavigationStack` path across the five roots. The shared pushed routes are personal book, create club,
 club detail, Shared Reading, club book vault, and club invitations. Opening a club selects the
