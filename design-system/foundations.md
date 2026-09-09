@@ -297,6 +297,7 @@ spacing roles.
 | `auth-hero-surface-alpha` | `.90` | Auth hero terminal surface opacity. |
 | `inactive-tab-icon-scale` | `.94` | Android inactive tab glyph scale. |
 | `sheet-scrim-alpha` | `.32` | Android modal sheet scrim. |
+| `sheet-max-height-fraction` | `.90` | Content-sized sheets cap their detent at 90% of the active window height. |
 | `disabled-alpha` | `.38` | Disabled control content. |
 | `badge-light-alpha` | `.16` | Primary medallion highlight foreground. |
 | `badge-secondary-light-alpha` | `.088` | Primary medallion highlight accent. |
@@ -317,6 +318,12 @@ spacing roles.
 | `selected-book-bottom-fade` | `1 → 0` opacity from `.72 → 1` | Artwork fades into the neutral card above its footer. |
 | `leaderboard-rank-alpha` | `.18` | Atmospheric rank numeral. |
 | `leaderboard-first-rank-alpha` | `.24` | First-place rank numeral. |
+| `badge-award-max-width` | `420` | Bounded native award-modal content width. |
+| `badge-award-rise-distance` | `144` | Award medallion entrance travel. |
+| `badge-perspective` | `.24` | Vertical-axis medallion perspective. |
+| `badge-award-initial-scale` | `.64` | Award medallion entrance scale. |
+| `badge-award-zoom-overshoot` | `.08` | Award medallion settle overshoot. |
+| `badge-award-sparkles-delay` | `120ms` | Delay before decorative award sparkles. |
 | `opacity-endpoints` | `0 / 1` | Shared transparent and fully opaque endpoints. |
 
 ---

@@ -148,6 +148,10 @@ class ApiClient(
     @Volatile
     var onSessionInvalidated: ((String) -> Unit)? = null
 
+    /** Called after an authenticated mutation is fully validated and accepted. */
+    @Volatile
+    var onMutationSucceeded: ((OperationId) -> Unit)? = null
+
     suspend fun execute(
         operation: OperationId,
         pathParameters: Map<String, String> = emptyMap(),
@@ -269,6 +273,10 @@ class ApiClient(
 
         if (operation.expectsEmptyBody && bytes.isNotEmpty()) {
             return ApiResult.Failure(ApiFailure.UnexpectedBody(operation.wireName, response.code))
+        }
+
+        if (request.authenticated && operation.method != HttpMethod.GET) {
+            onMutationSucceeded?.invoke(operation)
         }
 
         ApiResult.Success(

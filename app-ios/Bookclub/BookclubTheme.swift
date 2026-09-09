@@ -84,6 +84,8 @@ enum BookclubColor {
     static let leaderboardRank = onSurfaceVariant.opacity(0.18)
     /// First place is the same kind of atmospheric mark as the leaderboard artwork.
     static let leaderboardFirstRank = primary.opacity(0.24)
+    /// Modal scrim shared by native sheets and the badge award celebration.
+    static let sheetScrim = Color.black.opacity(0.32)
 
     /// Native material stays visible in the tab bar while the surface role keeps its
     /// light/dark tint. This is a chrome treatment, never a content-surface alpha.
@@ -486,9 +488,17 @@ enum BookclubMotion {
     static let badgeSecondaryLightOpacity: Double = 0.088
     static let badgeDragSensitivity: CGFloat = 2
     static let badgeHapticThreshold: CGFloat = 24
+    static let badgePerspective: CGFloat = 0.24
     static let badgeTurn = Animation.timingCurve(0.20, 0.80, 0.20, 1, duration: badgeTurnDuration)
     static let badgeContinuousTurn = Animation.linear(duration: badgeContinuousTurnDuration)
     static let badgeExpansion = Animation.timingCurve(0.20, 0, 0, 1, duration: durationBase)
+    /// The award modal rises, grows past its resting size, and completes one turn.
+    static let badgeAwardInitialScale: CGFloat = 0.64
+    static let badgeAwardZoomOvershoot: CGFloat = 0.08
+    static let badgeAwardRiseDistance: CGFloat = 144
+    static let badgeAwardEntrance = Animation.timingCurve(0.05, 0.7, 0.1, 1, duration: durationBurst)
+    static let badgeAwardSparkles = Animation.timingCurve(0.20, 0.80, 0.20, 1, duration: durationBurst)
+    static let badgeAwardSparklesDelay: Double = 0.120
 }
 
 /// Compact Badges geometry; artwork and hit targets are intentionally independent.
@@ -501,6 +511,13 @@ enum BookclubBadgeMetric {
     static let art = BookclubMotion.badgeArt
     static let expandedArt = BookclubMotion.badgeExpandedArt
     static let progressStroke: CGFloat = 2
+    static let awardMaxWidth: CGFloat = 420
+}
+
+/// `components.sheet.maxHeightFraction` — content-sized sheets leave a small amount
+/// of the active window visible so their scroll view remains the overflow boundary.
+enum BookclubSheetMetric {
+    static let maxHeightFraction: CGFloat = 0.9
 }
 
 enum BookclubSelection {
@@ -721,6 +738,27 @@ extension View {
     ) -> some View {
         self
             .presentationDetents(detents, selection: selection)
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(BookclubRadius.card)
+            .presentationBackground(BookclubColor.surface)
+    }
+
+    /// A short detail surface uses a measured height, capped below the window edge so
+    /// its own scroll view remains the overflow boundary for accessibility text and
+    /// unusually long server copy.
+    func bookclubContentSizedSheet(contentHeight: CGFloat) -> some View {
+        let minimumHeight = BookclubMotion.badgeExpandedArt
+            + BookclubSpace.controlHeight
+            + BookclubSpace.stackLg
+            + BookclubSpace.pageSection
+        let maximumHeight = max(
+            minimumHeight,
+            BookclubWindow.height * BookclubSheetMetric.maxHeightFraction
+        )
+        let measuredHeight = min(max(contentHeight, minimumHeight), maximumHeight)
+        return self
+            .presentationDetents([.height(measuredHeight)])
+            .presentationContentInteraction(.scrolls)
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(BookclubRadius.card)
             .presentationBackground(BookclubColor.surface)
@@ -2442,6 +2480,16 @@ struct BookclubAuthPatternBackground: View {
 /// the status bar has to ask the window instead.
 @MainActor
 enum BookclubWindow {
+    static var height: CGFloat {
+        guard let scene = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .first(where: { $0.activationState == .foregroundActive }) else {
+            return 800
+        }
+        return scene.windows.first(where: \.isKeyWindow)?.bounds.height
+            ?? scene.screen.bounds.height
+    }
+
     static var topInset: CGFloat {
         UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }

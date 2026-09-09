@@ -137,6 +137,14 @@ data class BadgeDefinition(
     val description: String,
     val threshold: Long?,
     val earnedAt: String?,
+    /** Required nullable key in the GET /v1/badges projection. */
+    val seenAt: String?,
+)
+
+@Serializable
+data class BadgeSeenReceipt(
+    val id: String,
+    val seenAt: String,
 )
 
 @Serializable
@@ -262,6 +270,9 @@ data class Club(
     val canManage: Boolean
         get() = viewerMembership?.state == "active" && viewerMembership.role in setOf("owner", "admin")
 }
+
+@Serializable
+data class ClubImageResponse(val image: String)
 
 /** A list-only projection. It is intentionally not a [ClubSnapshot]: collection details
  * are loaded authoritatively when the reader enters a Club. */

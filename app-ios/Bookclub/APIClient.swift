@@ -428,7 +428,26 @@ struct APIClient {
             )
         }
 
+        if authenticated, method.uppercased() != "GET", Self.isBadgeAffectingMutation(path: path) {
+            NotificationCenter.default.post(
+                name: .bookclubBadgeAffectingMutationSucceeded,
+                object: nil
+            )
+        }
+
         return (data, httpResponse)
+    }
+
+    private static func isBadgeAffectingMutation(path: String) -> Bool {
+        let normalized = path.hasPrefix("/") ? String(path.dropFirst()) : path
+        return normalized == "v1/clubs" ||
+            normalized.hasPrefix("v1/clubs/") ||
+            normalized == "v1/club-invitations" ||
+            normalized.hasPrefix("v1/club-invitations/") ||
+            normalized == "v1/user-books" ||
+            normalized.hasPrefix("v1/user-books/") ||
+            normalized == "v1/reading-records" ||
+            normalized.hasPrefix("v1/reading-records/")
     }
 
     private func isCurrentSession(_ requestToken: String?) -> Bool {

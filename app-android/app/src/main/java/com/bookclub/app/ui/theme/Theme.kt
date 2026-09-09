@@ -465,6 +465,14 @@ object BookclubMotion {
     val badgeArt = 72.dp
     val homeBadgeArt = 96.dp
     val badgeExpandedArt = 200.dp
+    const val badgeAwardInitialScale = 0.64f
+    const val badgeAwardZoomOvershoot = 0.08f
+    val badgeAwardRiseDistance = 144.dp
+    const val badgeAwardSparklesDelayMillis = 120
+    const val badgePerspective = 0.24f
+    // Compose expresses this native camera setting in pixels; keep its optical
+    // compensation in the theme alongside the shared perspective token.
+    const val badgeCameraDistance = 14f
     val pressEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     val drawEasing = CubicBezierEasing(0.76f, 0f, 0.18f, 1f)
     val burstEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
@@ -478,6 +486,7 @@ object BookclubBadgeMetric {
     val gridGap = BookclubSpace.s1
     val art = BookclubMotion.badgeArt
     val expandedArt = BookclubMotion.badgeExpandedArt
+    val awardMaxWidth = 420.dp
     val progressStroke = 2.dp
     val narrowWidthThreshold = 360.dp
 }
@@ -603,6 +612,7 @@ object BookclubLayout {
     const val authHeroSurfaceFadeAlpha = 0.9f
     const val inactiveTabIconScale = 0.94f
     const val sheetScrimAlpha = 0.32f
+    const val sheetMaxHeightFraction = 0.90f
     const val disabledAlpha = 0.38f
     const val accessibilityStackFontScale = 1.5f
     const val leaderboardRankAlpha = 0.18f

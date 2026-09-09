@@ -2,12 +2,16 @@ package com.bookclub.app
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Book
@@ -64,6 +68,8 @@ import com.bookclub.app.ui.HomeLoadingState
 import com.bookclub.app.ui.HomeScreen
 import com.bookclub.app.ui.HomeBadgesPreview
 import com.bookclub.app.ui.BadgeDetailSheet
+import com.bookclub.app.ui.BadgeAwardCard
+import com.bookclub.app.ui.BadgeAwardCarouselCard
 import com.bookclub.app.ui.BadgesScreen
 import com.bookclub.app.ui.LibraryLoadingState
 import com.bookclub.app.ui.ClubsLoadingState
@@ -116,6 +122,7 @@ import com.bookclub.app.ui.components.BookclubRating
 import com.bookclub.app.ui.components.BookclubRatingMark
 import com.bookclub.app.ui.components.BookclubSettingsGroup
 import com.bookclub.app.ui.theme.BookclubSpace
+import com.bookclub.app.ui.theme.BookclubBadgeMetric
 import com.bookclub.app.ui.theme.BookclubCompletion
 import com.bookclub.app.ui.theme.BookclubTheme
 import com.bookclub.app.ui.theme.BookclubThemeValues
@@ -248,6 +255,128 @@ fun BadgesDetailPortugueseLargeTextDarkPreview() {
     val item = fixture.items.first { it.id == "library_books_5" }
     PreviewScreen(state) { _, copy ->
         BadgeDetailSheet(item, fixture.families.first { it.family == item.family }, copy, state.language) {}
+    }
+}
+
+@PreviewTest
+@Preview(name = "badges-award-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun BadgesAwardEnglishLightPreview() {
+    val state = BookclubUiState(
+        session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+        product = parityProduct(),
+    )
+    val fixture = badgeFixture("partialEarned")
+    val item = fixture.items.first { it.id == "first_book_added" }
+    PreviewScreen(state) { _, copy ->
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(BookclubSpace.containerMargin),
+            contentAlignment = Alignment.Center,
+        ) {
+            BadgeAwardCard(
+                item = item,
+                familyProgress = fixture.families.firstOrNull { it.family == item.family },
+                copy = copy,
+                language = state.language,
+                onDismiss = {},
+                animateEntrance = false,
+                modifier = Modifier
+                    .widthIn(max = BookclubBadgeMetric.awardMaxWidth)
+                    .fillMaxWidth()
+                    .heightIn(max = maxHeight)
+                    .verticalScroll(rememberScrollState()),
+            )
+        }
+    }
+}
+
+@PreviewTest
+@Preview(
+    name = "badges-award-pt-large-text-dark",
+    widthDp = 393,
+    heightDp = 852,
+    locale = "pt-rBR",
+    fontScale = 1.5f,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+fun BadgesAwardPortugueseLargeTextDarkPreview() {
+    val state = BookclubUiState(
+        session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+        language = ProductLanguage.PortugueseBR,
+        appearance = BookclubAppearance.Dark,
+        product = parityProduct(),
+    )
+    val fixture = badgeFixture("partialEarned")
+    val item = fixture.items.first { it.id == "library_books_2" }
+    PreviewScreen(state) { _, copy ->
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(BookclubSpace.containerMargin),
+            contentAlignment = Alignment.Center,
+        ) {
+            BadgeAwardCard(
+                item = item,
+                familyProgress = fixture.families.firstOrNull { it.family == item.family },
+                copy = copy,
+                language = state.language,
+                onDismiss = {},
+                animateEntrance = false,
+                modifier = Modifier
+                    .widthIn(max = BookclubBadgeMetric.awardMaxWidth)
+                    .fillMaxWidth()
+                    .heightIn(max = maxHeight)
+                    .verticalScroll(rememberScrollState()),
+            )
+        }
+    }
+}
+
+@PreviewTest
+@Preview(
+    name = "badges-award-carousel-pt-large-text-dark",
+    widthDp = 393,
+    heightDp = 852,
+    locale = "pt-rBR",
+    fontScale = 1.5f,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+fun BadgesAwardCarouselPortugueseLargeTextDarkPreview() {
+    val state = BookclubUiState(
+        session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+        language = ProductLanguage.PortugueseBR,
+        appearance = BookclubAppearance.Dark,
+        product = parityProduct(),
+    )
+    val fixture = badgeFixture("partialEarned")
+    val items = fixture.items.filter { it.id in setOf("first_book_added", "library_books_2", "reading_books_2") }
+    PreviewScreen(state) { _, copy ->
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(BookclubSpace.containerMargin),
+            contentAlignment = Alignment.Center,
+        ) {
+            BadgeAwardCarouselCard(
+                items = items,
+                familyProgress = { item -> fixture.families.firstOrNull { it.family == item.family } },
+                copy = copy,
+                language = state.language,
+                onPageShown = {},
+                onDone = {},
+                onViewAll = {},
+                animateEntrance = false,
+                modifier = Modifier
+                    .widthIn(max = BookclubBadgeMetric.awardMaxWidth)
+                    .fillMaxWidth()
+                    .heightIn(max = maxHeight)
+                    .verticalScroll(rememberScrollState()),
+            )
+        }
     }
 }
 
@@ -1184,6 +1313,7 @@ private fun badgeFixture(responseName: String): BadgesUiState {
             description = "",
             threshold = spec.threshold,
             earnedAt = earned[spec.id],
+            seenAt = null,
         )
     }
     val families = if (responseName == "partialEarned") {

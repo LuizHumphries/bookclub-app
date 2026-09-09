@@ -1,27 +1,18 @@
 import SwiftUI
 
-/// The shared pushed Badges destination. Home passes a selected id for its preview;
-/// Account and View all pass nil and start collapsed.
+/// The shared pushed Badges destination. Every entry point opens the collection in the
+/// same unselected state so the route never steals focus from the reader's chosen source.
 struct BadgesView: View {
     let store: BadgesStore
-    let initialSelectedID: String?
-    let initiallyExpanded: Bool
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var hasAppliedInitialSelection = false
 
     private var copy: BookclubCopy { BookclubCopy(language: settings.language) }
 
-    init(
-        store: BadgesStore,
-        initialSelectedID: String? = nil,
-        initiallyExpanded: Bool = false
-    ) {
+    init(store: BadgesStore) {
         self.store = store
-        self.initialSelectedID = initialSelectedID
-        self.initiallyExpanded = initiallyExpanded
     }
 
     var body: some View {
@@ -49,9 +40,7 @@ struct BadgesView: View {
         .toolbar(.hidden, for: .navigationBar)
         .task {
             await store.loadIfNeeded()
-            applyInitialSelectionIfNeeded()
         }
-        .onAppear { applyInitialSelectionIfNeeded() }
         .onDisappear { store.clearSelection() }
         .refreshable { await store.refresh() }
         .sheet(
@@ -68,7 +57,6 @@ struct BadgesView: View {
                 familyProgress: store.families.first(where: { $0.family == item.family }),
                 copy: copy
             )
-            .bookclubSheet([.large])
         }
     }
 
@@ -95,11 +83,467 @@ struct BadgesView: View {
         }
     }
 
-    private func applyInitialSelectionIfNeeded() {
-        guard !hasAppliedInitialSelection, initiallyExpanded, let initialSelectedID else { return }
-        guard store.items.contains(where: { $0.id == initialSelectedID }) else { return }
-        store.selectInitial(initialSelectedID)
-        hasAppliedInitialSelection = true
+}
+
+/// A global, dismissible celebration shown after the server confirms one or more new
+/// badges. The card is a horizontal carousel so a burst of awards stays one calm
+/// interruption. Its scrim is a separate layer: it remains fixed to the window while
+/// the card exits, then the shell advances the store after the animation completes.
+struct BadgeAwardModal: View {
+    let items: [BadgeDefinition]
+    let copy: BookclubCopy
+    var animatesEntrance = true
+    var onPageAppeared: ((String) -> Void)?
+    var onDone: (([String]) -> Void)?
+    var onViewAll: (([String]) -> Void)?
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var selectedIndex = 0
+    @State private var presentedAwardIDs = Set<String>()
+    @State private var pagerHeight: CGFloat = 0
+    @State private var cardOpacity = 1.0
+    @State private var cardOffset: CGFloat = 0
+    @State private var scrimOpacity = 1.0
+    @State private var hasRequestedDismissal = false
+
+    init(
+        items: [BadgeDefinition],
+        copy: BookclubCopy,
+        animatesEntrance: Bool = true,
+        onPageAppeared: ((String) -> Void)? = nil,
+        onDone: (([String]) -> Void)? = nil,
+        onViewAll: (([String]) -> Void)? = nil
+    ) {
+        self.items = items
+        self.copy = copy
+        self.animatesEntrance = animatesEntrance
+        self.onPageAppeared = onPageAppeared
+        self.onDone = onDone
+        self.onViewAll = onViewAll
+    }
+
+    /// Compatibility initializer for one-page previews and existing golden fixtures.
+    init(item: BadgeDefinition, copy: BookclubCopy, animatesEntrance: Bool = true) {
+        self.init(items: [item], copy: copy, animatesEntrance: animatesEntrance)
+    }
+
+    private var boundedIndex: Int {
+        guard !displayedItems.isEmpty else { return 0 }
+        return min(max(selectedIndex, 0), displayedItems.count - 1)
+    }
+
+    private var displayedItems: [BadgeDefinition] {
+        guard !presentedAwardIDs.isEmpty else { return items }
+        return items.filter { presentedAwardIDs.contains($0.id) }
+    }
+
+    private var initialPagerHeight: CGFloat {
+        BookclubBadgeMetric.expandedArt
+            + BookclubSpace.pageSection * 2
+            + BookclubSpace.stackMd * 2
+            + BookclubSpace.stackLg
+    }
+
+    var body: some View {
+        ZStack {
+            Button(action: { requestDismissal(.done) }) {
+                BookclubColor.sheetScrim
+                    .ignoresSafeArea()
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(copy.badgeClose)
+            .opacity(scrimOpacity)
+            .accessibilityHidden(hasRequestedDismissal)
+
+            GeometryReader { proxy in
+                ScrollView {
+                    VStack(spacing: BookclubSpace.zero) {
+                        Spacer(minLength: BookclubSpace.pageSection)
+                        BookclubCard(fill: BookclubColor.surfaceContainerLowest) {
+                            VStack(spacing: BookclubSpace.stackMd) {
+                                TabView(selection: $selectedIndex) {
+                                    ForEach(Array(displayedItems.enumerated()), id: \.element.id) { index, item in
+                                        BadgeAwardPage(
+                                            item: item,
+                                            copy: copy,
+                                            animatesEntrance: animatesEntrance && index == boundedIndex
+                                        )
+                                        .tag(index)
+                                        .padding(.horizontal, BookclubSpace.pageHorizontalInset)
+                                        .background {
+                                            GeometryReader { pageProxy in
+                                                Color.clear.preference(
+                                                    key: BadgeAwardPageHeightKey.self,
+                                                    value: [item.id: pageProxy.size.height]
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                .tabViewStyle(.page(indexDisplayMode: .never))
+                                // TabView has no useful intrinsic height. Page preferences
+                                // measure the full coin-plus-copy stack, then the surrounding
+                                // scroll view handles any overflow at large Dynamic Type.
+                                .frame(height: max(pagerHeight, initialPagerHeight))
+                                .onPreferenceChange(BadgeAwardPageHeightKey.self) { heights in
+                                    pagerHeight = heights.values.max() ?? pagerHeight
+                                }
+
+                                if displayedItems.count > 1 {
+                                    HStack(spacing: BookclubSpace.stackSm) {
+                                        Button {
+                                            move(to: boundedIndex - 1)
+                                        } label: {
+                                            Image(systemName: "chevron.left")
+                                                .bookclubIcon(BookclubIcon.sm)
+                                                .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                                        }
+                                        .buttonStyle(BookclubPressStyle())
+                                        .accessibilityLabel(copy.badgeAwardPrevious)
+                                        .disabled(boundedIndex == 0)
+
+                                        Text(copy.badgeAwardPage(boundedIndex + 1, displayedItems.count))
+                                            .bookclubText(.labelBold)
+                                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                            .accessibilityLabel(copy.badgeAwardPage(boundedIndex + 1, displayedItems.count))
+
+                                        Button {
+                                            move(to: boundedIndex + 1)
+                                        } label: {
+                                            Image(systemName: "chevron.right")
+                                                .bookclubIcon(BookclubIcon.sm)
+                                                .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                                        }
+                                        .buttonStyle(BookclubPressStyle())
+                                        .accessibilityLabel(copy.badgeAwardNext)
+                                        .disabled(boundedIndex == displayedItems.count - 1)
+                                    }
+                                }
+
+                                VStack(spacing: BookclubSpace.stackSm) {
+                                    Button(copy.badgeAwardViewAll) {
+                                        requestDismissal(.viewAll)
+                                    }
+                                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md, fullWidth: true))
+
+                                    Button(copy.badgeAwardDone) {
+                                        requestDismissal(.done)
+                                    }
+                                    .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: true))
+                                }
+                            }
+                            .padding(.horizontal, BookclubSpace.pageHorizontalInset)
+                            .padding(.vertical, BookclubSpace.pageSection)
+                        }
+                        .padding(.horizontal, BookclubSpace.pageHorizontalInset)
+
+                        Spacer(minLength: BookclubSpace.pageSection)
+                    }
+                    .frame(minHeight: proxy.size.height)
+                }
+                .scrollIndicators(.hidden)
+            }
+            .frame(maxWidth: BookclubBadgeMetric.awardMaxWidth)
+            .opacity(cardOpacity)
+            .offset(y: cardOffset)
+        }
+        .ignoresSafeArea()
+        .presentationBackground(.clear)
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .onAppear {
+            if presentedAwardIDs.isEmpty {
+                presentedAwardIDs = Set(items.map(\.id))
+            }
+            announceCurrentPage()
+            present()
+        }
+        .onChange(of: selectedIndex) { _, _ in announceCurrentPage() }
+        .onChange(of: items.map(\.id)) { _, newIDs in
+            let newIDSet = Set(newIDs)
+            if presentedAwardIDs.isEmpty || presentedAwardIDs.isDisjoint(with: newIDSet) {
+                presentedAwardIDs = newIDSet
+                selectedIndex = 0
+                hasRequestedDismissal = false
+                present()
+            } else {
+                selectedIndex = boundedIndex
+            }
+            announceCurrentPage()
+        }
+        .onChange(of: reduceMotion) { _, reduced in
+            if reduced { settlePresentation() }
+        }
+    }
+
+    private enum Dismissal {
+        case done
+        case viewAll
+    }
+
+    private func announceCurrentPage() {
+        guard displayedItems.indices.contains(boundedIndex) else { return }
+        onPageAppeared?(displayedItems[boundedIndex].id)
+    }
+
+    private func move(to index: Int) {
+        guard displayedItems.indices.contains(index), index != boundedIndex else { return }
+        withAnimation(BookclubMotion.standard) {
+            selectedIndex = index
+        }
+    }
+
+    private func present() {
+        guard animatesEntrance, !reduceMotion else {
+            settlePresentation()
+            return
+        }
+
+        cardOpacity = 0
+        cardOffset = BookclubSpace.s2
+        scrimOpacity = 0
+        withAnimation(BookclubMotion.standard) {
+            scrimOpacity = 1
+        }
+        withAnimation(BookclubMotion.exit) {
+            cardOpacity = 1
+            cardOffset = 0
+        }
+    }
+
+    private func requestDismissal(_ dismissal: Dismissal) {
+        guard !hasRequestedDismissal else { return }
+        hasRequestedDismissal = true
+
+        guard !reduceMotion else {
+            settlePresentation()
+            finishDismissal(dismissal, ids: presentedAwardIDs.isEmpty ? items.map(\.id) : Array(presentedAwardIDs))
+            return
+        }
+
+        // The scrim is deliberately animated in its own transaction. It never inherits
+        // the card's offset, so an exit frame cannot drag the dimmed window with it.
+        withAnimation(BookclubMotion.exit) {
+            cardOpacity = 0
+            cardOffset = BookclubSpace.s2
+        }
+        withAnimation(BookclubMotion.standard) {
+            scrimOpacity = 0
+        }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(BookclubMotion.durationBase))
+            guard !Task.isCancelled else { return }
+            finishDismissal(dismissal, ids: presentedAwardIDs.isEmpty ? items.map(\.id) : Array(presentedAwardIDs))
+        }
+    }
+
+    private func finishDismissal(_ dismissal: Dismissal, ids: [String]) {
+        switch dismissal {
+        case .done:
+            if let onDone {
+                onDone(ids)
+            } else {
+                dismiss()
+            }
+        case .viewAll:
+            if let onViewAll {
+                onViewAll(ids)
+            } else {
+                dismiss()
+            }
+        }
+    }
+
+    private func settlePresentation() {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            cardOpacity = 1
+            cardOffset = 0
+            scrimOpacity = 1
+        }
+    }
+}
+
+private struct BadgeAwardPage: View {
+    let item: BadgeDefinition
+    let copy: BookclubCopy
+    let animatesEntrance: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var sparklesVisible = false
+
+    var body: some View {
+        VStack(spacing: BookclubSpace.stackMd) {
+            BadgeEntrance(itemID: item.id, animatesEntrance: animatesEntrance) { isVisible in
+                sparklesVisible = isVisible
+            } content: {
+                ZStack {
+                    if !reduceMotion {
+                        BadgeAwardSparkles(isVisible: sparklesVisible)
+                    }
+                    BookclubAchievementMedallion(
+                        item: item,
+                        copy: copy,
+                        size: BookclubBadgeMetric.expandedArt,
+                        animatesOnAppear: false,
+                        isInteractive: true
+                    )
+                }
+            }
+
+            VStack(spacing: BookclubSpace.relatedSiblings) {
+                Text(copy.badgeAwardTitle)
+                    .bookclubText(.headlineLg)
+                    .foregroundStyle(BookclubColor.primary)
+                    .multilineTextAlignment(.center)
+                Text(copy.badgeTitle(id: item.id, fallback: item.title))
+                    .bookclubText(.headlineMd)
+                    .foregroundStyle(BookclubColor.onSurface)
+                    .multilineTextAlignment(.center)
+                Text(copy.badgeAwardBody)
+                    .bookclubText(.bodyMd)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .multilineTextAlignment(.center)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private struct BadgeAwardPageHeightKey: PreferenceKey {
+    static let defaultValue: [String: CGFloat] = [:]
+
+    static func reduce(value: inout [String: CGFloat], nextValue: () -> [String: CGFloat]) {
+        value.merge(nextValue(), uniquingKeysWith: { _, next in next })
+    }
+}
+
+/// Reusable, cancellable entrance for the 200pt badge coin. It owns the outer
+/// rise/scale/turn so the medallion can keep its own touch-spin state without
+/// replaying a second entrance turn.
+private struct BadgeEntrance<Content: View>: View {
+    let itemID: String
+    let animatesEntrance: Bool
+    let onSparklesChanged: (Bool) -> Void
+    let content: () -> Content
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var entranceProgress = 1.0
+    @State private var badgeScale = 1.0
+
+    init(
+        itemID: String,
+        animatesEntrance: Bool = true,
+        onSparklesChanged: @escaping (Bool) -> Void = { _ in },
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.itemID = itemID
+        self.animatesEntrance = animatesEntrance
+        self.onSparklesChanged = onSparklesChanged
+        self.content = content
+    }
+
+    var body: some View {
+        content()
+            .offset(
+                y: reduceMotion
+                    ? 0
+                    : BookclubMotion.badgeAwardRiseDistance * (1 - entranceProgress)
+            )
+            .scaleEffect(reduceMotion ? 1 : badgeScale)
+            .rotation3DEffect(
+                .degrees(reduceMotion ? 0 : 360 * entranceProgress),
+                axis: (x: 0, y: 1, z: 0),
+                perspective: BookclubMotion.badgePerspective
+            )
+            .task(id: "\(itemID)-\(animatesEntrance)-\(reduceMotion)-\(scenePhase)") {
+                guard animatesEntrance else {
+                    settle()
+                    return
+                }
+                guard scenePhase == .active else {
+                    settle()
+                    return
+                }
+
+                entranceProgress = reduceMotion ? 1 : 0
+                badgeScale = reduceMotion ? 1 : BookclubMotion.badgeAwardInitialScale
+                onSparklesChanged(false)
+                guard !reduceMotion else { return }
+
+                withAnimation(BookclubMotion.badgeAwardEntrance) {
+                    entranceProgress = 1
+                    badgeScale = 1 + BookclubMotion.badgeAwardZoomOvershoot
+                }
+
+                try? await Task.sleep(
+                    for: .milliseconds(Int64(BookclubMotion.badgeAwardSparklesDelay * 1_000))
+                )
+                guard !Task.isCancelled, scenePhase == .active else {
+                    settle()
+                    return
+                }
+                withAnimation(BookclubMotion.badgeAwardSparkles) {
+                    onSparklesChanged(true)
+                }
+
+                let remainingEntrance = max(
+                    0,
+                    BookclubMotion.durationBurst - BookclubMotion.badgeAwardSparklesDelay
+                )
+                try? await Task.sleep(for: .seconds(remainingEntrance))
+                guard !Task.isCancelled, scenePhase == .active else {
+                    settle()
+                    return
+                }
+                withAnimation(BookclubMotion.standard) {
+                    badgeScale = 1
+                }
+            }
+            .onChange(of: reduceMotion) { _, reduced in
+                if reduced { settle() }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase != .active { settle() }
+            }
+    }
+
+    private func settle() {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            entranceProgress = 1
+            badgeScale = 1
+        }
+        onSparklesChanged(false)
+    }
+}
+
+private struct BadgeAwardSparkles: View {
+    let isVisible: Bool
+
+    var body: some View {
+        ForEach(0..<BookclubSelection.sparkCount, id: \.self) { index in
+            let angle = Double(index) * .pi * 2 / Double(BookclubSelection.sparkCount)
+            Image(systemName: index.isMultiple(of: 2) ? "sparkle" : "diamond.fill")
+                .font(.system(size: BookclubSelection.sparkSize, weight: .semibold))
+                .foregroundStyle([BookclubColor.primary, BookclubColor.secondary, BookclubColor.tertiary][index % 3])
+                .rotationEffect(.degrees(isVisible ? Double(index) * BookclubSelection.sparkRotation : 0))
+                .offset(
+                    x: isVisible ? cos(angle) * BookclubSelection.sparkRadius : 0,
+                    y: isVisible ? sin(angle) * BookclubSelection.sparkRadius : 0
+                )
+                .opacity(isVisible ? 1 : 0)
+                .scaleEffect(isVisible ? 1 : 0.2)
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
+        }
     }
 }
 
@@ -380,7 +824,7 @@ struct BookclubAchievementMedallion: View {
             }
         }
         .frame(width: size, height: size)
-        .rotation3DEffect(.degrees(turn + dragTurn), axis: (x: 0, y: 1, z: 0), perspective: 0.24)
+        .rotation3DEffect(.degrees(turn + dragTurn), axis: (x: 0, y: 1, z: 0), perspective: BookclubMotion.badgePerspective)
     }
 
     private var dragGesture: some Gesture {
@@ -444,6 +888,7 @@ struct BadgeDetailSheet: View {
     let copy: BookclubCopy
 
     @Environment(\.dismiss) private var dismiss
+    @State private var contentHeight: CGFloat = 0
     private var displayState: BadgeDisplayState {
         item.displayState(familyProgress: familyProgress)
     }
@@ -486,24 +931,39 @@ struct BadgeDetailSheet: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2, showsTopScrim: false) {
+            ScrollView {
                 VStack(alignment: .leading, spacing: BookclubSpace.relatedSiblings) {
-                HStack {
-                    Spacer(minLength: 0)
-                    BookclubAchievementMedallion(
-                        item: item,
-                        copy: copy,
-                        size: BookclubBadgeMetric.expandedArt,
-                        familyProgress: familyProgress,
-                        animatesOnAppear: true,
-                        isInteractive: true
-                    )
-                    Spacer(minLength: 0)
+                    HStack {
+                        Spacer(minLength: 0)
+                        BadgeEntrance(itemID: item.id) {
+                            BookclubAchievementMedallion(
+                                item: item,
+                                copy: copy,
+                                size: BookclubBadgeMetric.expandedArt,
+                                familyProgress: familyProgress,
+                                animatesOnAppear: false,
+                                isInteractive: true
+                            )
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    detailCopy
                 }
-                detailCopy
-                }
+                .padding(.horizontal, BookclubSpace.pageHorizontalInset)
                 .padding(.top, BookclubSpace.tapTarget + BookclubSpace.s1)
+                .padding(.bottom, BookclubSpace.pageSection)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear.preference(
+                            key: BadgeDetailContentHeightKey.self,
+                            value: proxy.size.height
+                        )
+                    }
+                }
             }
+            .scrollIndicators(.hidden)
+            .background(BookclubColor.surface.ignoresSafeArea())
 
             Button { dismiss() } label: {
                 Image(systemName: "xmark")
@@ -511,11 +971,23 @@ struct BadgeDetailSheet: View {
                     .foregroundStyle(BookclubColor.onSurface)
                     .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
                     .background(BookclubColor.primaryFixed, in: Circle())
-            }
+                }
             .accessibilityLabel(copy.badgeClose)
             .padding(.top, BookclubSpace.s2)
             .padding(.trailing, BookclubSpace.pageHorizontalInset)
         }
+        .onPreferenceChange(BadgeDetailContentHeightKey.self) { height in
+            contentHeight = height
+        }
+        .bookclubContentSizedSheet(contentHeight: contentHeight)
+    }
+}
+
+private struct BadgeDetailContentHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
     }
 }
 

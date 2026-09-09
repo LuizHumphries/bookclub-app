@@ -249,16 +249,33 @@ sheet after selection. The grid uses four columns at standard widths, three colu
 content width is below `360 - 2 × 20`pt/dp, and three columns at accessibility text sizes. Every
 coin remains inside a 44pt/48dp target. A detail surface includes the localized title, state,
 description, applicable duration criterion or progress, earned date when available, and a fixed
-close action. Spin is available through the selected coin's touch/drag gesture and accessibility
-action without a visible button or hint. The selected 200pt/dp coin supports a bounded vertical-axis turn, haptic feedback,
-and a directional drag that settles to a front-facing whole turn; Reduce Motion, disabled system
-animators, background, and dismissal stop decorative work.
+close action. It is content-sized up to the available height and keeps a scroll boundary for large
+text or long server copy. Spin is available through the selected coin's touch/drag gesture and
+accessibility action without a visible button or hint. The selected 200pt/dp coin supports a bounded
+vertical-axis turn, haptic feedback, and a directional drag that settles to a front-facing whole turn;
+Reduce Motion, disabled system animators, background, and dismissal stop decorative work.
 
 Home features the first earned item in catalogue order. With zero earned or an empty catalogue it
 cycles full-color bundled artwork decoratively at the edge-on turn boundary while announcing only
 the invitation. The collection is read-only and server-authoritative: it
 does not add a claim action, ranking effect, sixth tab, coins, loot, streak-loss threat, or confetti
 loop.
+
+## Badge award modal
+
+`BadgeAwardModal` is a native, session-scoped celebration for one or more newly earned server
+awards. Every authenticated `GET /v1/badges` queues each item with `earnedAt != nil` and
+`seenAt == nil` once, including awards earned before the current launch. The pending batch remains
+queued while another sheet or finish celebration is visible. Each visible page sends the server
+`POST /v1/badges/{badgeId}/seen` acknowledgement; the server's durable `seenAt` suppresses the
+award across later launches. The modal uses a horizontal swipeable carousel with previous/next
+arrows and a localized page count. Each page keeps its 200pt/dp interactive medallion, title, and
+award copy. The shared full-screen scrim is stationary and fades independently from the card's
+bounded entrance/exit; the app advances the store only after the card has finished leaving. Done or
+a background dismissal acknowledges the displayed batch. View all acknowledges the displayed batch
+and then routes to the unselected Badges collection. Reduce Motion, disabled animators,
+backgrounding, and cancellation leave the earned coin in its final readable state without
+decorative effects.
 
 ## Club reading tape
 

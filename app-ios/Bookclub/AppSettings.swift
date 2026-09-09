@@ -1,7 +1,9 @@
 import Foundation
+import ImageIO
 import Observation
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
     case englishUS = "en-US"
@@ -122,6 +124,9 @@ extension String {
 
     var bookclubImageURL: URL? {
         guard !hasPrefix("data:") else { return nil }
+        // Compact Club references are authenticated API resources. They are hydrated
+        // by ClubService; treating them as public URLs would omit the bearer boundary.
+        if hasPrefix("/v1/clubs/") && contains("/image") { return nil }
         if hasPrefix("http://") {
             return URL(string: "https://" + dropFirst("http://".count))
         }
@@ -256,12 +261,29 @@ final class AppSettings {
         profileImage = square
     }
 
-    /// The API stores a string reference. A compact data URL keeps a selected image
-    /// portable between devices while the media host remains outside the client.
-    /// The payload stays below the server's 2048-character limit.
+    /// Encodes the selected Club image without transforming its bytes, format, or
+    /// dimensions. The API owns the same three-megabyte limit, so reject an oversized
+    /// selection before constructing a request body that cannot succeed.
     func imageReference(_ data: Data) throws -> String {
-        guard let image = UIImage(data: data) else { throw ProfileImageError.unreadable }
+        guard data.count <= 3_000_000,
+              let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let typeIdentifier = CGImageSourceGetType(source),
+              let mimeType = UTType(typeIdentifier as String)?.preferredMIMEType,
+              Self.clubImageMIMETypes.contains(mimeType) else {
+            throw data.count > 3_000_000 ? ProfileImageError.tooLarge : ProfileImageError.unreadable
+        }
 
+        return "data:\(mimeType);base64,\(data.base64EncodedString())"
+    }
+
+    private static let clubImageMIMETypes: Set<String> = [
+        "image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif"
+    ]
+
+    /// Account images retain the historical compact thumbnail contract. Club image
+    /// selection uses `imageReference(_:)` above and never passes through this path.
+    func profileImageReference(_ data: Data) throws -> String {
+        guard let image = UIImage(data: data) else { throw ProfileImageError.unreadable }
         for side in [64.0, 48.0, 32.0] {
             let square = image.squareThumbnail(side: side)
             for quality in [0.55, 0.35, 0.2] {
@@ -274,10 +296,6 @@ final class AppSettings {
         }
 
         throw ProfileImageError.tooLarge
-    }
-
-    func profileImageReference(_ data: Data) throws -> String {
-        try imageReference(data)
     }
 
     func clearProfileImage() {
@@ -552,6 +570,16 @@ struct BookclubCopy {
     var badgeClose: String { localized("Close", "Fechar") }
     var badgeSpin: String { localized("Spin medal", "Girar medalha") }
     var badgeUnknownCriterion: String { localized("The server will provide the criterion.", "O servidor informará o critério.") }
+    var badgeAwardTitle: String { localized("Badge earned", "Medalha conquistada") }
+    var badgeAwardBody: String { localized("You reached a new reading milestone.", "Você alcançou um novo marco de leitura.") }
+    var badgeAwardViewAll: String { localized("View all badges", "Ver todas as medalhas") }
+    var badgeAwardDone: String { localized("Done", "Concluído") }
+    var badgeAwardPrevious: String { localized("Previous badge", "Medalha anterior") }
+    var badgeAwardNext: String { localized("Next badge", "Próxima medalha") }
+
+    func badgeAwardPage(_ page: Int, _ total: Int) -> String {
+        localized("Badge \(page) of \(total)", "Medalha \(page) de \(total)")
+    }
 
     func badgeCollectionHeader(_ earned: Int, _ total: Int) -> String {
         guard earned > 0 else {
@@ -818,14 +846,14 @@ struct BookclubCopy {
     }
     var clubRuleModeFreeInfo: String {
         localized(
-            "Free choice lets members start a Club book when they choose.",
-            "Escolha livre permite começar um livro do clube quando cada pessoa escolher."
+            "Free Choice: members can start a club book whenever they choose.",
+            "Escolha livre: cada pessoa pode começar um livro do clube quando quiser."
         )
     }
     var clubRuleModeSharedInfo: String {
         localized(
-            "Shared Reading gives the Club one selected book and one shared deadline at a time.",
-            "Leitura compartilhada define um livro escolhido e um prazo compartilhado por vez para o clube."
+            "Shared Reading: the club reads one selected book at a time, with a shared deadline.",
+            "Leitura compartilhada: o clube lê um livro escolhido por vez, com um prazo compartilhado."
         )
     }
     var clubRuleDurationInfoBody: String {
@@ -1622,7 +1650,7 @@ struct BookclubCopy {
         localized("That image could not be used. Try another one.", "Não foi possível usar essa imagem. Tente outra.")
     }
     var clubImageTooLarge: String {
-        localized("That image is too large. Choose a simpler image.", "Essa imagem é grande demais. Escolha uma imagem mais simples.")
+        localized("That image is too large. Choose an image up to 3 MB.", "Essa imagem é grande demais. Escolha uma imagem de até 3 MB.")
     }
     var clubCompetitionTitle: String { localized("Reading leaderboard", "Ranking de leitura") }
     var clubMoreActions: String { localized("Club actions", "Ações do clube") }

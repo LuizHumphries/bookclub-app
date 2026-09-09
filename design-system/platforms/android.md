@@ -53,9 +53,19 @@ perceived-opacity cap, and TalkBack-hidden semantics. Home uses `Home`, Club det
 `ClubDetail`, and Account plus the pushed Shared Reading detail use `Literary`, inherited from iOS.
 Badges uses the `Achievements` backdrop and maps its 72dp collection coin, 96dp Home feature coin,
 200dp detail coin, four/three/three column rule, and the `360 - 2 × 20`dp content-width breakpoint
-through `BookclubBadgeMetric`. Its
+through `BookclubBadgeMetric`. Every Home, Account, and View-all entry opens the unselected
+collection; the reader selects a tile before the detail sheet appears. Its
 `drawable-nodpi` resources are byte-identical copies of the 36 supplied masters; unknown IDs use a
-native placeholder.
+native placeholder. Every authenticated `GET /v1/badges` queues each item with `earnedAt` set and
+`seenAt` null once, including awards earned before the current launch; a visible page POSTs its
+`/seen` acknowledgement and the server's durable `seenAt` suppresses later launches. The modal is
+bounded to 420dp, uses the 200dp interactive coin, and mirrors the shared rise, scale, overshoot,
+perspective, sparkle-delay, queue, dismissal, and reduced-motion behavior. Multiple pending awards
+share one carousel with horizontal swipe, 48dp previous/next controls, and a localized page count.
+Done and View all acknowledge the visible batch; View all navigates to the collection after
+dismissal.
+The award scrim fades independently while the card exits, and badge detail uses a content-height
+native sheet rather than forcing the large detent.
 
 - Fraunces Variable maps to iOS Fraunces display/headline roles.
 - Plus Jakarta Sans Variable maps to every body/label/input role.

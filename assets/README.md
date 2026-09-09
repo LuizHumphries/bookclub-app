@@ -45,7 +45,7 @@ plate. The picker previews continue to use the same square masters.
 | `brand/app-icon-nookling-a4.png` | 1254² | Selectable Nookling app icon A4. |
 | `brand/app-icon-nookling-a5.png` | 1254² | Selectable Nookling app icon A5. |
 | `brand/app-icon-nookling-a6.png` | 1254² | Selectable Nookling app icon A6. |
-| `illustration/reading-room.png` | 1320 × 1056 | The isometric reading room. The auth artwork. |
+| [`illustration/reading-room.png`](illustration/reading-room-generation-report.md) | 1402 × 1122 | The corrected two-hand gouache-and-colored-pencil isometric reading room. The auth artwork. |
 | `illustration/club-reading-book.png` | 1698 × 926 | A text-free cosmic open book used as a quiet Club book-card treatment. |
 | `illustration/page-backdrop-home-light.png` | 853 × 1844 | Approved Home shelf, plant, and open-book scene for light appearance; emits as `PageBackdropHomeLight` / `page_backdrop_home_light`. |
 | `illustration/page-backdrop-home-dark.png` | 853 × 1844 | Approved Home scene for dark appearance; emits as `PageBackdropHomeDark` / `page_backdrop_home_dark`. |
@@ -76,9 +76,6 @@ appearance instead of synthesizing larger density variants.
 
 ## Known gaps
 
-- `illustration/reading-room.png` is a **1320px re-export, not the original.** It was recovered
-  from the iOS `@3x` slice. Replace it with the original at 2048px or wider and re-run the
-  generator — the auth screen shows this artwork nearly full-bleed, where the softness shows.
 - There is **no interface-symbol icon set.** The design system specifies Lucide, nothing was supplied, and iOS
   currently substitutes SF Symbols. A real set belongs in `assets/icons/` as SVG, with the
   generator producing platform families from it.

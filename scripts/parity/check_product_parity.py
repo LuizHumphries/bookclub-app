@@ -869,7 +869,7 @@ def check_badges() -> None:
     catalogue = fixture.get("catalogue")
     if not isinstance(catalogue, list) or len(catalogue) != len(BADGE_IDS):
         fail("badge fixture must contain exactly 36 canonical definitions")
-    item_fields = {"id", "family", "title", "description", "threshold", "earnedAt"}
+    item_fields = {"id", "family", "title", "description", "threshold", "earnedAt", "seenAt"}
     expected_families = (
         ("first_events", 0, 5),
         ("library_milestones", 5, 17),
@@ -894,7 +894,11 @@ def check_badges() -> None:
         expected_threshold = None
         if family in {"library_milestones", "reading_milestones"}:
             expected_threshold = int(str(badge_id).rsplit("_", 1)[1])
-        if item.get("threshold") != expected_threshold or item.get("earnedAt") is not None:
+        if (
+            item.get("threshold") != expected_threshold
+            or item.get("earnedAt") is not None
+            or item.get("seenAt") is not None
+        ):
             fail(f"badge catalogue item {badge_id} has invalid canonical threshold/date")
 
     def validate_families(
@@ -925,6 +929,7 @@ def check_badges() -> None:
         response_name: str,
         response: object,
         expected_earned: set[str],
+        expected_seen: set[str],
         expected_families_progress: list[tuple[str, object, object, object]],
     ) -> None:
         if not isinstance(response, dict) or set(response) - {"items", "families", "expectedEarnedOrder"}:
@@ -949,6 +954,13 @@ def check_badges() -> None:
                 fail(f"{response_name} has a non-RFC3339 UTC earnedAt for {badge_id}")
             if (earned_at is not None) != (badge_id in expected_earned):
                 fail(f"{response_name} earned set drifted for {badge_id}")
+            seen_at = item["seenAt"]
+            if seen_at is not None and not re.fullmatch(
+                r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z", str(seen_at)
+            ):
+                fail(f"{response_name} has a non-RFC3339 UTC seenAt for {badge_id}")
+            if (seen_at is not None) != (badge_id in expected_seen):
+                fail(f"{response_name} seen set drifted for {badge_id}")
         validate_families(response_name, response.get("families"), expected_families_progress)
 
     responses = fixture.get("responses")
@@ -957,6 +969,7 @@ def check_badges() -> None:
     validate_response(
         "zeroEarned",
         responses.get("zeroEarned"),
+        set(),
         set(),
         [
             ("first_events", 0, None, None),
@@ -970,6 +983,7 @@ def check_badges() -> None:
         "partialEarned",
         responses.get("partialEarned"),
         partial_earned,
+        set(),
         [
             ("first_events", 2, None, None),
             ("library_milestones", 2, 5, "library_books_5"),
@@ -981,6 +995,7 @@ def check_badges() -> None:
         "allEarned",
         responses.get("allEarned"),
         set(BADGE_IDS),
+        set(),
         [
             ("first_events", 5, None, None),
             ("library_milestones", 1000, None, None),
@@ -1092,7 +1107,7 @@ def check_badges() -> None:
     evidence = {
         "app-ios/Bookclub/Badges.swift": ("BadgeService", "BadgesStore", "getBadges"),
         "app-ios/Bookclub/BadgesView.swift": ("struct BadgesView", "narrowWidthThreshold", "AccessibilityFocusState", "badgeTurn"),
-        "app-ios/Bookclub/AppShellView.swift": (".badges(selectedID",),
+        "app-ios/Bookclub/AppShellView.swift": ("case .badges:", "BadgesView(store: badges)"),
         "app-android/app/src/main/java/com/bookclub/app/ui/BadgesScreen.kt": ("fun BadgesScreen", "BadgesLoadState", "contentDescription", "badgeTurnMillis"),
         "app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt": ("loadBadges", "distinctBy { it.id }", "sessionGeneration"),
     }
@@ -1204,6 +1219,9 @@ def check_visuals() -> None:
         "home-badge-no-earned-pt-light.png",
         "badges-detail-pt-light.png",
         "badges-detail-large-text-dark.png",
+        "badges-award-en-light.png",
+        "badges-award-burst-en-light.png",
+        "badges-award-pt-large-text-dark.png",
         "club-create-pt-light.png",
         "club-create-rules-pt-light.png",
         "club-create-rules-pt-large-text-dark.png",
@@ -1254,7 +1272,7 @@ def check_visuals() -> None:
     previews = (
         ROOT / "app-android/app/src/screenshotTest/kotlin/com/bookclub/app/ParityScreenshotPreviews.kt"
     ).read_text(encoding="utf-8")
-    if previews.count("@PreviewTest") != 56:
+    if previews.count("@PreviewTest") != 59:
         fail("Android screenshot coverage must retain the parity preview groups and the safety/restriction state groups")
 
     expected_android = {
@@ -1267,6 +1285,9 @@ def check_visuals() -> None:
         "AuthSignInPortugueseDarkPreview_auth-sign-in-pt-dark_28d41f32_0.png",
         "BadgesDetailPortugueseLargeTextDarkPreview_badges-detail-large-text-dark_54c596d1_0.png",
         "BadgesDetailPortugueseLightPreview_badges-detail-pt-light_fd734e52_0.png",
+        "BadgesAwardEnglishLightPreview_badges-award-en-light_2239cba6_0.png",
+        "BadgesAwardPortugueseLargeTextDarkPreview_badges-award-pt-large-text-dark_6006296a_0.png",
+        "BadgesAwardCarouselPortugueseLargeTextDarkPreview_badges-award-carousel-pt-large-text-dark_0482a372_0.png",
         "BadgesPartialEarnedEnglishDarkPreview_badges-partial-earned-en-dark_2cdc9504_0.png",
         "BadgesZeroEarnedPortugueseLightPreview_badges-zero-earned-pt-light_9d6b2f99_0.png",
         "SafetyReportPreview_safety-report-en-light_c013e903_0.png",

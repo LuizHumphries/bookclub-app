@@ -1075,6 +1075,7 @@ private suspend fun loadBitmap(reference: String): Bitmap? = withContext(Dispatc
             }
             reference.startsWith("http://") || reference.startsWith("https://") ->
                 URL(reference.replaceFirst("http://", "https://")).openStream().use(BitmapFactory::decodeStream)
+            reference.startsWith("/v1/clubs/") -> null
             else -> BitmapFactory.decodeFile(File(reference).absolutePath)
         }
     }.getOrNull()

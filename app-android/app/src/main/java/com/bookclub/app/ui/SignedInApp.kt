@@ -24,7 +24,10 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.AppTab
@@ -168,5 +171,62 @@ fun SignedInApp(
                 }
             }
         }
+    }
+
+    val awards = state.product.badges.awardQueue
+    val canPresentAward = state.product.sheet == null &&
+        state.product.finishCelebrationBookId == null &&
+        state.product.badges.selectedId == null
+
+    // Dismissal is a two-phase state transition: the award worker acknowledges the
+    // complete visible batch, then the UI advances it only after the native Dialog has
+    // finished its independent card/scrim exit. Keeping this gate local prevents a
+    // blocked sheet or finish celebration from consuming queued awards.
+    var dismissalRequested by remember { mutableStateOf(false) }
+    var viewAllAfterDismiss by remember { mutableStateOf(false) }
+    var dismissalBatchIDs by remember { mutableStateOf<List<String>>(emptyList()) }
+    LaunchedEffect(
+        state.product.badges.isAwardPresented,
+        canPresentAward,
+        dismissalRequested,
+        dismissalBatchIDs,
+    ) {
+        if (
+            dismissalRequested &&
+            dismissalBatchIDs.isNotEmpty() &&
+            !state.product.badges.isAwardPresented &&
+            canPresentAward
+        ) {
+            actions.advanceBadgeAward()
+            dismissalRequested = false
+            dismissalBatchIDs = emptyList()
+            if (viewAllAfterDismiss) {
+                viewAllAfterDismiss = false
+                actions.openDetail(AppRoute.Badges())
+            }
+        }
+    }
+
+    if (canPresentAward && awards.isNotEmpty() && state.product.badges.isAwardPresented) {
+        BadgeAwardDialog(
+            items = awards,
+            familyProgress = { item ->
+                state.product.badges.families.firstOrNull { it.family == item.family }
+            },
+            copy = copy,
+            language = language,
+            onPageShown = actions.badgeAwardDidAppear,
+            onDone = { batchIDs ->
+                dismissalBatchIDs = batchIDs
+                dismissalRequested = true
+                actions.dismissBadgeAwardBatch(batchIDs)
+            },
+            onViewAll = { batchIDs ->
+                dismissalBatchIDs = batchIDs
+                viewAllAfterDismiss = true
+                dismissalRequested = true
+                actions.dismissBadgeAwardBatch(batchIDs)
+            },
+        )
     }
 }

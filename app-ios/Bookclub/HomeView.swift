@@ -18,7 +18,7 @@ struct HomeView: View {
     let onOpenBook: (String) -> Void
     let onReopenClub: (String, String) async throws -> Void
     let badges: BadgesStore?
-    let onOpenBadges: (String?) -> Void
+    let onOpenBadges: () -> Void
 
     init(
         userName: String,
@@ -28,7 +28,7 @@ struct HomeView: View {
         onOpenBook: @escaping (String) -> Void,
         onReopenClub: @escaping (String, String) async throws -> Void,
         badges: BadgesStore? = nil,
-        onOpenBadges: @escaping (String?) -> Void = { _ in }
+        onOpenBadges: @escaping () -> Void = {}
     ) {
         self.userName = userName
         self.store = store
@@ -180,7 +180,7 @@ struct HomeView: View {
 struct BadgesHomePreview: View {
     let store: BadgesStore
     let copy: BookclubCopy
-    let onOpen: (String?) -> Void
+    let onOpen: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var usesStackedFeature: Bool {
@@ -193,7 +193,7 @@ struct BadgesHomePreview: View {
                 BookclubSectionHeader(title: copy.badgesTitle)
                 Spacer(minLength: BookclubSpace.s1)
                 if store.hasLoaded && !store.items.isEmpty {
-                    Button(copy.badgeViewAll) { onOpen(nil) }
+                    Button(copy.badgeViewAll) { onOpen() }
                         .bookclubText(.labelBold)
                         .foregroundStyle(BookclubColor.primary)
                         .frame(minHeight: BookclubSpace.tapTarget)
@@ -223,7 +223,7 @@ struct BadgesHomePreview: View {
                 if case .failed = store.state {
                     BookclubNotice(text: copy.badgesFailedBody, isError: true)
                 }
-                Button { onOpen(store.featuredItem?.id) } label: {
+                Button(action: onOpen) {
                     featureContent
                     .padding(.horizontal, BookclubSpace.s2)
                     .padding(.vertical, BookclubSpace.stackSm)
