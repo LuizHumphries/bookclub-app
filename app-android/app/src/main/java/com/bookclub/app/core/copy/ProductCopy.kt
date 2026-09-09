@@ -64,6 +64,97 @@ class ProductCopy private constructor(
         return replaceParameters(template, parameters)
     }
 
+    /**
+     * Converts the stable API code to reader-facing copy. Server messages are retained
+     * on the transport failure for diagnostics, but they are not language-safe UI text.
+     * A missing code is an operation/transport failure and may use its caller's already
+     * localized fallback; an unknown code gets a safe localized message of its own.
+     */
+    fun apiErrorMessage(
+        code: String?,
+        language: ProductLanguage,
+        fallback: String,
+    ): String {
+        val key = when (code) {
+            "BAD_GATEWAY" -> "apiErrorBadGateway"
+            "BAD_REQUEST" -> "apiErrorBadRequest"
+            "BOOK_EDITION_UNAVAILABLE" -> "searchEditionUnavailable"
+            "BOOK_METADATA_INVALID" -> "searchMetadataInvalid"
+            "BOOK_PROVIDER_UNAVAILABLE" -> "searchProviderDown"
+            "CLUB_BOOK_IN_USE" -> "clubBookInUseBody"
+            "CLUB_BOOK_LIMIT_REACHED" -> "clubBookFull"
+            "CLUB_BOOK_NOT_AVAILABLE" -> "clubBookNotAddable"
+            "CLUB_BOOK_NOT_FOUND" -> "apiErrorClubBookNotFound"
+            "CLUB_CAPACITY_REACHED" -> "apiErrorClubCapacity"
+            "CLUB_CLOSED" -> "clubClosedNotice"
+            "CLUB_NOT_CLOSED" -> "apiErrorClubAlreadyOpen"
+            "CLUB_OWNERSHIP_TRANSFER_REQUIRED" -> "deleteOwnsClub"
+            "CLUB_READING_ALREADY_EXISTS" -> "apiErrorClubReadingAlreadyExists"
+            "CLUB_READING_NOT_ACTIVE" -> "clubRemoveReadingNotActive"
+            "CLUB_READING_NOT_FOUND" -> "clubRemoveReadingNotFound"
+            "CLUB_READING_NOT_PENDING" -> "apiErrorReadingNotPending"
+            "DATABASE_BAD_CONNECTION" -> "apiErrorDatabaseUnavailable"
+            "EMAIL_ALREADY_VERIFIED" -> "apiErrorEmailAlreadyVerified"
+            "FORBIDDEN" -> "apiErrorForbidden"
+            "IDEMPOTENCY_KEY_REUSED" -> "apiErrorRequestAlreadyUsed"
+            "INTERNAL_SERVER_ERROR" -> "apiErrorInternal"
+            "INVALID_BODY", "INVALID_PARAMS", "INVALID_QUERY", "UNPROCESSABLE_ENTITY" ->
+                "apiErrorInvalidInput"
+            "INVALID_EMAIL_OR_PASSWORD" -> "invalidCredentials"
+            "INVALID_PASSWORD" -> "invalidCredentials"
+            "INVALID_READING_RECORD_TRANSITION" -> "apiErrorReadingTransition"
+            "INVALID_TOKEN" -> "apiErrorInvalidToken"
+            "INVITATION_ALREADY_ACCEPTED" -> "clubInvitationAlreadyAcceptedNotice"
+            "INVITATION_EXPIRED" -> "clubInvitationExpiredNotice"
+            "INVITATION_NOT_FOUND" -> "apiErrorInvalidInvite"
+            "INVITATION_REVOKED" -> "apiErrorInviteRevoked"
+            "MEMBERSHIP_ALREADY_EXISTS" -> "apiErrorAlreadyMember"
+            "MEMBERSHIP_NOT_ACTIVE" -> "clubRemoveReadingMembershipInactive"
+            "MEMBERSHIP_NOT_BLOCKED" -> "apiErrorMembershipNotBlocked"
+            "MEMBERSHIP_NOT_FOUND" -> "apiErrorMembershipNotFound"
+            "MEMBERSHIP_ROLE_CONFLICT" -> "apiErrorRoleChanged"
+            "NOT_FOUND" -> "apiErrorNotFound"
+            "OWNERSHIP_TRANSFER_REQUIRED" -> "deleteOwnsClub"
+            "PAGE_COUNT_EXCEEDED" -> "apiErrorPageCountExceeded"
+            "PASSWORD_TOO_LONG" -> "apiErrorPasswordTooLong"
+            "PASSWORD_TOO_SHORT" -> "passwordTooShort"
+            "PAYLOAD_TOO_LARGE" -> "apiErrorPayloadTooLarge"
+            "READING_RECORD_CONNECTED" -> "apiErrorReadingConnected"
+            "SHARED_READING_DEADLINE" -> "apiErrorRoundDeadline"
+            "SHARED_READING_DEADLINE_PASSED" -> "sharedReadingDeadlinePassed"
+            "SHARED_READING_POLL_ALREADY_OPEN" -> "apiErrorPollAlreadyOpen"
+            "SHARED_READING_POLL_BOOK_CONFLICT" -> "apiErrorPollBookConflict"
+            "SHARED_READING_POLL_CLOSED" -> "apiErrorPollClosed"
+            "SHARED_READING_POLL_NOT_FOUND" -> "apiErrorPollNotFound"
+            "SHARED_READING_POLL_OPTION_NOT_FOUND" -> "apiErrorPollOptionNotFound"
+            "SHARED_READING_ROUND_ACTIVE" -> "apiErrorRoundActive"
+            "SHARED_READING_ROUND_BOOK_CONFLICT" -> "apiErrorRoundBookConflict"
+            "SHARED_READING_ROUND_FINALIZED" -> "apiErrorRoundFinalized"
+            "SHARED_READING_ROUND_GATE_OPEN" -> "apiErrorRoundGateOpen"
+            "SHARED_READING_ROUND_MODE_CONFLICT" -> "apiErrorRoundModeConflict"
+            "SHARED_READING_ROUND_NOT_FINALIZED" -> "apiErrorRoundNotFinalized"
+            "SHARED_READING_ROUND_NOT_FOUND" -> "apiErrorRoundNotFound"
+            "SHARED_READING_ROUND_REQUIRED" -> "apiErrorRoundRequired"
+            "SHARED_READING_ROUND_SCHEDULED" -> "apiErrorRoundScheduled"
+            "TOKEN_EXPIRED" -> "verificationLinkExpired"
+            "TOO_MANY_REQUESTS" -> "apiErrorTooManyRequests"
+            "UNAUTHORIZED" -> "apiErrorUnauthorized"
+            "UNSUPPORTED_MEDIA_TYPE" -> "apiErrorUnsupportedMedia"
+            "USER_BOOK_CONNECTED" -> "apiErrorUserBookConnected"
+            "USER_BOOK_LIMIT_REACHED" -> "apiErrorUserBookLimit"
+            "USER_CLUB_LIMIT_REACHED" -> "clubLimitReachedNotice"
+            "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL", "EMAIL_ALREADY_EXISTS", "EMAIL_TAKEN", "USER_ALREADY_EXISTS" ->
+                "emailAlreadyRegistered"
+            "EMAIL_NOT_VERIFIED" -> "emailNotVerified"
+            else -> null
+        }
+        return when {
+            key != null -> text(key, language)
+            code == null -> fallback
+            else -> text("apiErrorUnknown", language)
+        }
+    }
+
     fun has(member: String, variant: Int = 1): Boolean =
         byKey.containsKey(member) || byKey.containsKey("$member.$variant")
 

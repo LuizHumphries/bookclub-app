@@ -538,7 +538,7 @@ final class SearchViewModel {
                 addedBook = added
             } catch {
                 guard accountID == activeAccountID else { return }
-                addErrorMessage = message(for: error, copy: copy)
+                addErrorMessage = message(for: error, copy: copy, fallback: copy.searchAddFailed)
             }
         }
     }
@@ -598,11 +598,15 @@ final class SearchViewModel {
         }
     }
 
-    /// Only two failures are worth their own sentence: the provider being down, and a
-    /// book Google lists without a page count — which the reader can neither add nor fix.
-    private func message(for error: any Error, copy: BookclubCopy) -> String {
+    /// Resolve stable API codes through the shared bilingual catalog while retaining the
+    /// operation-specific fallback for missing codes and transport failures.
+    private func message(
+        for error: any Error,
+        copy: BookclubCopy,
+        fallback: String? = nil
+    ) -> String {
         guard let code = (error as? APIClientError)?.errorCode?.rawValue else {
-            return copy.searchFailed
+            return fallback ?? copy.searchFailed
         }
 
         switch code {
@@ -612,12 +616,17 @@ final class SearchViewModel {
             return copy.searchProviderDown
         case "BOOK_EDITION_UNAVAILABLE":
             return copy.searchEditionUnavailable
-        case "PAGE_COUNT_EXCEEDED", "UNPROCESSABLE_ENTITY":
+        case "PAGE_COUNT_EXCEEDED":
+            return copy.apiErrorPageCountExceeded
+        case "UNPROCESSABLE_ENTITY":
             return copy.searchNoPageCount
         case "BOOK_METADATA_INVALID":
             return copy.searchMetadataInvalid
         default:
-            return copy.searchFailed
+            return copy.apiErrorMessage(
+                code: code,
+                fallback: fallback ?? copy.searchFailed
+            )
         }
     }
 

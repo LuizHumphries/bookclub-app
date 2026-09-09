@@ -43,15 +43,9 @@ class SharedReadingSelectionTest {
     }
 
     @Test
-    fun scheduledRoundStartIsOnlyAvailableWhenDue() {
-        val now = Instant.parse("2026-09-08T12:00:00Z")
-
-        assertFalse(
-            isSharedReadingRoundDue(round("2026-09-08T12:00:01Z"), now),
-        )
-        assertTrue(
-            isSharedReadingRoundDue(round("2026-09-08T12:00:00Z"), now),
-        )
+    fun scheduledRoundStartIsAvailableBeforeItsScheduledTime() {
+        assertTrue(canStartSharedReadingRound(round("2099-09-08T12:00:01Z")))
+        assertFalse(canStartSharedReadingRound(round("2099-09-08T12:00:00Z").copy(state = "active")))
     }
 
     private fun book(id: String) = ClubBook(

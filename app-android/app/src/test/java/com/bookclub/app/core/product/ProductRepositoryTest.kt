@@ -90,6 +90,37 @@ class ProductRepositoryTest {
     }
 
     @Test
+    fun startsExistingScheduledRoundWithOnlyItsMutationIdAndPreservesServerRejection() = runBlocking {
+        server.enqueue(
+            MockResponse.Builder()
+                .code(409)
+                .body("{\"code\":\"SHARED_READING_ROUND_SCHEDULED\",\"message\":\"The Shared Reading Round is scheduled to start later.\"}")
+                .build()
+        )
+
+        val error = assertThrows(ApiCallException::class.java) {
+            runBlocking {
+                repository.startSharedReadingRound(
+                    clubId = "club-1",
+                    roundId = "round-1",
+                    mutationId = "shared-round-start-1",
+                )
+            }
+        }
+
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals(
+            "/v1/clubs/club-1/shared-reading-rounds/round-1/start",
+            request.url.encodedPath,
+        )
+        assertEquals("{\"clientMutationId\":\"shared-round-start-1\"}", request.body?.utf8())
+        val failure = error.failure as ApiFailure.UnexpectedStatus
+        assertEquals("SHARED_READING_ROUND_SCHEDULED", failure.code?.rawValue)
+        assertEquals("The Shared Reading Round is scheduled to start later.", failure.serverMessage)
+    }
+
+    @Test
     fun pageTwoFailureDoesNotReturnPartialBooks(): Unit = runBlocking {
         server.enqueue(MockResponse.Builder().code(200).body(
             """{"page":1,"limit":1,"hasNextPage":true,"clubBooks":[],"policy":null}"""

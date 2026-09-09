@@ -1,20 +1,18 @@
 import Foundation
 import SwiftUI
 
-/// The API error envelope carries a safe, operation-specific explanation for a
-/// failed round transition. Keep transport and unknown errors on product copy.
-func sharedReadingUpdateErrorMessage(_ error: Error, fallback: String) -> String {
-    guard let message = (error as? APIClientError)?.serverMessage?
-        .trimmingCharacters(in: .whitespacesAndNewlines),
-          !message.isEmpty else {
-        return fallback
-    }
-    return message
+/// The API code is stable behavior input, while its server message has no language
+/// guarantee. Keep that diagnostic on the transport error and render localized copy.
+func sharedReadingUpdateErrorMessage(
+    _ error: Error,
+    copy: BookclubCopy,
+    fallback: String
+) -> String {
+    localizedAPIErrorMessage(for: error, copy: copy, fallback: fallback)
 }
 
-func sharedReadingRoundIsDue(_ round: APISharedReadingRound, now: Date = Date()) -> Bool {
-    guard let startsAt = APITimestamp.parse(round.startsAt) else { return false }
-    return startsAt <= now
+func sharedReadingRoundCanStart(_ round: APISharedReadingRound) -> Bool {
+    round.state == .scheduled
 }
 
 private extension LibraryBook {
@@ -248,6 +246,7 @@ struct SharedReadingView: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .center)
     }
 
     @ViewBuilder
@@ -292,7 +291,7 @@ struct SharedReadingView: View {
         .buttonStyle(.bordered)
         .disabled(isSubmitting)
 
-        if sharedReadingRoundIsDue(round) {
+        if sharedReadingRoundCanStart(round) {
             Button(copy.sharedReadingStartNow) {
                 Task { await perform(.start, on: round) }
             }
@@ -436,7 +435,7 @@ struct SharedReadingView: View {
         } catch is CancellationError {
             return
         } catch {
-            errorMessage = copy.sharedReadingLoadFailed
+            errorMessage = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.sharedReadingLoadFailed)
         }
     }
 
@@ -461,7 +460,7 @@ struct SharedReadingView: View {
             _ = await store.reload()
             return true
         } catch {
-            errorMessage = copy.sharedReadingSelectFailed
+            errorMessage = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.sharedReadingSelectFailed)
             return false
         }
     }
@@ -493,7 +492,11 @@ struct SharedReadingView: View {
             _ = await store.reload()
             return true
         } catch {
-            errorMessage = sharedReadingUpdateErrorMessage(error, fallback: copy.sharedReadingUpdateFailed)
+            errorMessage = sharedReadingUpdateErrorMessage(
+                error,
+                copy: copy,
+                fallback: copy.sharedReadingUpdateFailed
+            )
             return false
         }
     }
@@ -548,7 +551,11 @@ struct SharedReadingView: View {
             errorMessage = nil
             _ = await store.reload()
         } catch {
-            errorMessage = sharedReadingUpdateErrorMessage(error, fallback: copy.sharedReadingUpdateFailed)
+            errorMessage = sharedReadingUpdateErrorMessage(
+                error,
+                copy: copy,
+                fallback: copy.sharedReadingUpdateFailed
+            )
         }
     }
 
@@ -572,7 +579,11 @@ struct SharedReadingView: View {
             replaceRound(updated)
             errorMessage = nil
         } catch {
-            errorMessage = sharedReadingUpdateErrorMessage(error, fallback: copy.sharedReadingUpdateFailed)
+            errorMessage = sharedReadingUpdateErrorMessage(
+                error,
+                copy: copy,
+                fallback: copy.sharedReadingUpdateFailed
+            )
         }
     }
 
@@ -594,7 +605,11 @@ struct SharedReadingView: View {
             errorMessage = nil
             _ = await store.reload()
         } catch {
-            errorMessage = sharedReadingUpdateErrorMessage(error, fallback: copy.sharedReadingUpdateFailed)
+            errorMessage = sharedReadingUpdateErrorMessage(
+                error,
+                copy: copy,
+                fallback: copy.sharedReadingUpdateFailed
+            )
         }
     }
 
@@ -624,7 +639,11 @@ struct SharedReadingView: View {
             errorMessage = nil
             _ = await store.reload()
         } catch {
-            errorMessage = sharedReadingUpdateErrorMessage(error, fallback: copy.sharedReadingUpdateFailed)
+            errorMessage = sharedReadingUpdateErrorMessage(
+                error,
+                copy: copy,
+                fallback: copy.sharedReadingUpdateFailed
+            )
         }
     }
 

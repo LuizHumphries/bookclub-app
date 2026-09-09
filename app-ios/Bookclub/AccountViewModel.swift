@@ -434,8 +434,8 @@ final class AccountViewModel {
 
     private func message(for error: Error, fallback copy: BookclubCopy) -> String {
         // The API answers in English. Codes we know get the reader's own language;
-        // anything else falls through to the server's wording, which beats a generic
-        // failure.
+        // unknown codes use a safe localized fallback. The raw server message stays
+        // available for diagnostics and is never rendered here.
         switch (error as? APIClientError)?.errorCode?.rawValue {
         case "INVALID_EMAIL_OR_PASSWORD", "INVALID_PASSWORD":
             return copy.invalidCredentials
@@ -447,12 +447,6 @@ final class AccountViewModel {
             break
         }
 
-        if let apiError = error as? APIClientError,
-           let serverMessage = apiError.serverMessage,
-           !serverMessage.isEmpty {
-            return serverMessage
-        }
-
         if error is AuthServiceError {
             return copy.sessionTokenMissing
         }
@@ -461,7 +455,7 @@ final class AccountViewModel {
             return copy.authStorageUnavailable
         }
 
-        return copy.authRequestFailed
+        return localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.authRequestFailed)
     }
 
     private func fail(_ message: String, on field: AccountField) {

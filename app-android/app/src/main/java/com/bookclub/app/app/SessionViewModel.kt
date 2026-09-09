@@ -1311,7 +1311,7 @@ class SessionViewModel(
                         ?.failure
                         .let { failure -> (failure as? ApiFailure.UnexpectedStatus)?.code?.rawValue }
                     val messageKey = when (code) {
-                        "INVALID_PASSWORD" -> "deleteWrongPassword"
+                        "INVALID_PASSWORD", "INVALID_EMAIL_OR_PASSWORD" -> "deleteWrongPassword"
                         "CLUB_OWNERSHIP_TRANSFER_REQUIRED", "OWNERSHIP_TRANSFER_REQUIRED" -> "deleteOwnsClub"
                         else -> null
                     }
@@ -1390,7 +1390,7 @@ class SessionViewModel(
                 mutationIntents.fail(createIntent, error)
                 progressIntent?.let { mutationIntents.fail(it, error) }
                 transitionIntent?.let { mutationIntents.fail(it, error) }
-                setLibraryError(userBookId, copy.text("bookUpdateFailed", mutableState.value.language))
+                setLibraryError(userBookId, error, "bookUpdateFailed")
                 // iOS closes BookPageSheet after the save task completes, then shows
                 // the recoverable error on the presenting book/home/vault surface.
                 mutableState.update { current ->
@@ -1457,7 +1457,7 @@ class SessionViewModel(
             }.onFailure { error ->
                 mutationIntents.fail(createIntent, error)
                 transitionIntent?.let { mutationIntents.fail(it, error) }
-                setLibraryError(userBookId, copy.text("bookUpdateFailed", mutableState.value.language))
+                setLibraryError(userBookId, error, "bookUpdateFailed")
             }
         }
     }
@@ -1494,7 +1494,7 @@ class SessionViewModel(
                 }
                 .onFailure { error ->
                     mutationIntents.fail(intent, error)
-                    setLibraryError(userBookId, copy.text("bookUpdateFailed", mutableState.value.language))
+                    setLibraryError(userBookId, error, "bookUpdateFailed")
                 }
         }
     }
@@ -1622,7 +1622,8 @@ class SessionViewModel(
                 }
                 setLibraryError(
                     pending.userBookId,
-                    copy.text("bookCompletionCorrectionFailed", mutableState.value.language),
+                    error,
+                    "bookCompletionCorrectionFailed",
                 )
                 syncPendingCompletionCorrectionState()
             }
@@ -1648,7 +1649,7 @@ class SessionViewModel(
                 finishLibraryMutation(userBookId, copy.text("savedToast", mutableState.value.language))
             }.onFailure { error ->
                 mutationIntents.fail(intent, error)
-                setLibraryError(userBookId, copy.text("bookUpdateFailed", mutableState.value.language))
+                setLibraryError(userBookId, error, "bookUpdateFailed")
             }
         }
     }
@@ -1689,7 +1690,7 @@ class SessionViewModel(
                 }
                 .onFailure { error ->
                     mutationIntents.fail(intent, error)
-                    setLibraryError(userBookId, copy.text(failureKey, mutableState.value.language))
+                    setLibraryError(userBookId, error, failureKey)
                     showToast(failureKey)
                 }
         }
@@ -1719,7 +1720,7 @@ class SessionViewModel(
                 }
                 .onFailure { error ->
                     mutationIntents.fail(intent, error)
-                    setLibraryError(userBookId, copy.text("bookUpdateFailed", mutableState.value.language))
+                    setLibraryError(userBookId, error, "bookUpdateFailed")
                 }
         }
     }
@@ -1739,7 +1740,7 @@ class SessionViewModel(
                 }
                 .onFailure { error ->
                     mutationIntents.fail(intent, error)
-                    setLibraryError(userBookId, copy.text("bookReadingDeleteFailed", mutableState.value.language))
+                    setLibraryError(userBookId, error, "bookReadingDeleteFailed")
                 }
         }
     }
@@ -2072,7 +2073,7 @@ class SessionViewModel(
                         )
                     }
                 }
-                .onFailure {
+                .onFailure { error ->
                     updateClubsState { state ->
                         if (capturedSessionGeneration != sessionGeneration ||
                             sharedReadingLoadGenerations[clubId] != generation ||
@@ -2080,7 +2081,12 @@ class SessionViewModel(
                         ) state else state.copy(
                             sharedReadingLoadingClubIds = state.sharedReadingLoadingClubIds - clubId,
                             sharedReadingErrors = state.sharedReadingErrors +
-                                (clubId to copy.text("sharedReadingLoadFailed", mutableState.value.language)),
+                                (clubId to sharedReadingUpdateErrorMessage(
+                                    error,
+                                    mutableState.value.language,
+                                    copy,
+                                    copy.text("sharedReadingLoadFailed", mutableState.value.language),
+                                )),
                         )
                     }
                 }
@@ -2130,7 +2136,12 @@ class SessionViewModel(
                         it.copy(
                             isMutating = false,
                             sharedReadingErrors = it.sharedReadingErrors +
-                                (clubId to copy.text("sharedReadingSelectFailed", mutableState.value.language)),
+                                (clubId to sharedReadingUpdateErrorMessage(
+                                error,
+                                mutableState.value.language,
+                                copy,
+                                copy.text("sharedReadingSelectFailed", mutableState.value.language),
+                            )),
                         )
                     }
                 }
@@ -2170,7 +2181,12 @@ class SessionViewModel(
                         state.copy(
                             isMutating = false,
                             sharedReadingErrors = state.sharedReadingErrors +
-                                (clubId to copy.text("sharedReadingPollCreateFailed", mutableState.value.language)),
+                                (clubId to sharedReadingUpdateErrorMessage(
+                                error,
+                                mutableState.value.language,
+                                copy,
+                                copy.text("sharedReadingPollCreateFailed", mutableState.value.language),
+                            )),
                         )
                     }
                 }
@@ -2209,7 +2225,12 @@ class SessionViewModel(
                     state.copy(
                         isMutating = false,
                         sharedReadingErrors = state.sharedReadingErrors +
-                            (clubId to copy.text("sharedReadingPollVoteFailed", mutableState.value.language)),
+                            (clubId to sharedReadingUpdateErrorMessage(
+                            error,
+                            mutableState.value.language,
+                            copy,
+                            copy.text("sharedReadingPollVoteFailed", mutableState.value.language),
+                        )),
                     )
                 }
             }
@@ -2247,7 +2268,12 @@ class SessionViewModel(
                         state.copy(
                             isMutating = false,
                             sharedReadingErrors = state.sharedReadingErrors +
-                                (clubId to copy.text("sharedReadingPollCancelFailed", mutableState.value.language)),
+                                (clubId to sharedReadingUpdateErrorMessage(
+                                error,
+                                mutableState.value.language,
+                                copy,
+                                copy.text("sharedReadingPollCancelFailed", mutableState.value.language),
+                            )),
                         )
                     }
                 }
@@ -2289,6 +2315,8 @@ class SessionViewModel(
                         sharedReadingErrors = it.sharedReadingErrors +
                             (clubId to sharedReadingUpdateErrorMessage(
                                 error,
+                                mutableState.value.language,
+                                copy,
                                 copy.text("sharedReadingUpdateFailed", mutableState.value.language),
                             )),
                     )
@@ -2337,6 +2365,8 @@ class SessionViewModel(
                         sharedReadingErrors = it.sharedReadingErrors +
                             (clubId to sharedReadingUpdateErrorMessage(
                                 error,
+                                mutableState.value.language,
+                                copy,
                                 copy.text("sharedReadingUpdateFailed", mutableState.value.language),
                             )),
                     )
@@ -2374,6 +2404,8 @@ class SessionViewModel(
                         sharedReadingErrors = it.sharedReadingErrors +
                             (clubId to sharedReadingUpdateErrorMessage(
                                 error,
+                                mutableState.value.language,
+                                copy,
                                 copy.text("sharedReadingUpdateFailed", mutableState.value.language),
                             )),
                     )
@@ -2407,7 +2439,13 @@ class SessionViewModel(
                         current.copy(
                             product = current.product.copy(
                                 clubs = current.product.clubs.copy(isMutating = false),
-                                toast = copy.text("clubReadingResumeFailed", current.language),
+                                toast = copy.apiErrorMessage(
+                                    code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)
+                                        ?.code
+                                        ?.rawValue,
+                                    language = current.language,
+                                    fallback = copy.text("clubReadingResumeFailed", current.language),
+                                ),
                             )
                         )
                     }
@@ -2677,9 +2715,15 @@ class SessionViewModel(
                         it.copy(
                             invitationLoadingClubIds = it.invitationLoadingClubIds - clubId,
                             invitationNotices = it.invitationNotices + (
-                                clubId to copy.text(
-                                    if (hasRows) "clubInvitationsRefreshFailed" else "clubInvitationsInitialFailed",
-                                    mutableState.value.language,
+                                clubId to copy.apiErrorMessage(
+                                    code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)
+                                        ?.code
+                                        ?.rawValue,
+                                    language = mutableState.value.language,
+                                    fallback = copy.text(
+                                        if (hasRows) "clubInvitationsRefreshFailed" else "clubInvitationsInitialFailed",
+                                        mutableState.value.language,
+                                    ),
                                 )
                             )
                         )
@@ -3099,14 +3143,21 @@ class SessionViewModel(
                     ) return@onFailure
                     mutationIntents.fail(intent, error)
                     bookPickerMutationIntent = null
-                    val errorKey = clubBookAddErrorKey(error)
+                    val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)
+                        ?.code
+                        ?.rawValue
+                    val message = copy.apiErrorMessage(
+                        code = code,
+                        language = mutableState.value.language,
+                        fallback = copy.text("clubBookAddFailed", mutableState.value.language),
+                    )
                     updateClubsState { clubs ->
                         clubs.copy(
                             bookPickerAddingId = null,
-                            bookPickerError = copy.text(errorKey, mutableState.value.language),
+                            bookPickerError = message,
                         )
                     }
-                    if (errorKey == "clubBookFull") loadClub(clubId, force = true)
+                    if (code == "CLUB_BOOK_LIMIT_REACHED") loadClub(clubId, force = true)
                 }
         }
     }
@@ -3542,7 +3593,7 @@ class SessionViewModel(
                         message = if (result is ApiResult.Success) {
                             copy.text("verificationConfirmedBody", current.language)
                         } else {
-                            apiMessage((result as ApiResult.Failure).failure, current.language)
+                            verificationApiMessage((result as ApiResult.Failure).failure, current.language)
                         },
                         messageIsError = result is ApiResult.Failure,
                     )
@@ -3770,6 +3821,21 @@ class SessionViewModel(
                 )
             )
         }
+    }
+
+    private fun setLibraryError(id: String, error: Throwable, fallbackKey: String) {
+        val language = mutableState.value.language
+        val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)
+            ?.code
+            ?.rawValue
+        setLibraryError(
+            id = id,
+            message = copy.apiErrorMessage(
+                code = code,
+                language = language,
+                fallback = copy.text(fallbackKey, language),
+            ),
+        )
     }
 
     private fun setLibraryError(id: String, message: String) {
@@ -4030,8 +4096,13 @@ class SessionViewModel(
         val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)?.code?.rawValue
         return when (code) {
             "BAD_GATEWAY" -> copy.text("searchProviderDown", language)
-            "PAGE_COUNT_EXCEEDED", "UNPROCESSABLE_ENTITY" -> copy.text("searchNoPageCount", language)
-            else -> copy.text(if (add) "searchAddFailed" else "searchFailed", language)
+            "PAGE_COUNT_EXCEEDED" -> copy.text("apiErrorPageCountExceeded", language)
+            "UNPROCESSABLE_ENTITY" -> copy.text("searchNoPageCount", language)
+            else -> copy.apiErrorMessage(
+                code = code,
+                language = language,
+                fallback = copy.text(if (add) "searchAddFailed" else "searchFailed", language),
+            )
         }
     }
 
@@ -4106,7 +4177,14 @@ class SessionViewModel(
         language: ProductLanguage,
         fallbackKey: String,
     ): String {
-        return copy.text(clubErrorKey(error, fallbackKey), language)
+        val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)
+            ?.code
+            ?.rawValue
+        return copy.apiErrorMessage(
+            code = code,
+            language = language,
+            fallback = copy.text(fallbackKey, language),
+        )
     }
 
     private fun showToast(key: String) {
@@ -4242,17 +4320,22 @@ class SessionViewModel(
 
     private fun apiMessage(failure: ApiFailure, language: ProductLanguage): String {
         if (failure is ApiFailure.UnexpectedStatus) {
-            return when (failure.code?.rawValue) {
-                "INVALID_EMAIL_OR_PASSWORD", "INVALID_PASSWORD" -> copy.text("invalidCredentials", language)
-                "EMAIL_ALREADY_EXISTS", "EMAIL_TAKEN", "USER_ALREADY_EXISTS" ->
-                    copy.text("emailAlreadyRegistered", language)
-                "EMAIL_NOT_VERIFIED" -> copy.text("emailNotVerified", language)
-                "INVALID_TOKEN", "TOKEN_EXPIRED" -> copy.text("verificationLinkExpired", language)
-                else -> failure.serverMessage?.takeIf(String::isNotBlank)
-                    ?: copy.text("authRequestFailed", language)
-            }
+            return copy.apiErrorMessage(
+                code = failure.code?.rawValue,
+                language = language,
+                fallback = copy.text("authRequestFailed", language),
+            )
         }
         return copy.text("authRequestFailed", language)
+    }
+
+    private fun verificationApiMessage(failure: ApiFailure, language: ProductLanguage): String {
+        if (failure is ApiFailure.UnexpectedStatus &&
+            failure.code?.rawValue in setOf("INVALID_TOKEN", "TOKEN_EXPIRED")
+        ) {
+            return copy.text("verificationLinkExpired", language)
+        }
+        return apiMessage(failure, language)
     }
 
     private fun fail(field: AccountField, message: String) {
@@ -4439,10 +4522,15 @@ internal fun clubBookAddErrorKey(error: Throwable): String {
     return if (code == "CLUB_BOOK_LIMIT_REACHED") "clubBookFull" else "clubBookAddFailed"
 }
 
-/** Displays the contract error reason only when the server supplied safe text. */
-internal fun sharedReadingUpdateErrorMessage(error: Throwable, fallback: String): String =
-    ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)
-        ?.serverMessage
-        ?.trim()
-        ?.takeIf(String::isNotBlank)
-        ?: fallback
+/** Uses localized code copy for a round transition; server text stays diagnostic. */
+internal fun sharedReadingUpdateErrorMessage(
+    error: Throwable,
+    language: ProductLanguage,
+    copy: ProductCopy,
+    fallback: String,
+): String {
+    val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)
+        ?.code
+        ?.rawValue
+    return copy.apiErrorMessage(code, language, fallback)
+}

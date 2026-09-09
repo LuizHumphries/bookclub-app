@@ -3558,7 +3558,7 @@ struct ClubDetailView: View {
                 return
             }
             hasLoadedSharedReading = true
-            sharedReadingErrorMessage = copy.sharedReadingLoadFailed
+            sharedReadingErrorMessage = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.sharedReadingLoadFailed)
         }
     }
 
@@ -3606,7 +3606,7 @@ struct ClubDetailView: View {
         } catch is CancellationError {
             return false
         } catch {
-            sharedReadingErrorMessage = copy.sharedReadingSelectFailed
+            sharedReadingErrorMessage = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.sharedReadingSelectFailed)
             return false
         }
     }
@@ -3645,7 +3645,7 @@ struct ClubDetailView: View {
         } catch is CancellationError {
             return false
         } catch {
-            sharedReadingErrorMessage = copy.sharedReadingPollCreateFailed
+            sharedReadingErrorMessage = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.sharedReadingPollCreateFailed)
             return false
         }
     }
@@ -3685,7 +3685,7 @@ struct ClubDetailView: View {
         } catch is CancellationError {
             return
         } catch {
-            sharedReadingErrorMessage = copy.sharedReadingPollVoteFailed
+            sharedReadingErrorMessage = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.sharedReadingPollVoteFailed)
         }
     }
 
@@ -3714,7 +3714,7 @@ struct ClubDetailView: View {
         } catch is CancellationError {
             return
         } catch {
-            sharedReadingErrorMessage = copy.sharedReadingPollCancelFailed
+            sharedReadingErrorMessage = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.sharedReadingPollCancelFailed)
         }
     }
 
@@ -4139,7 +4139,7 @@ struct ClubDetailView: View {
         } catch is CancellationError {
             return
         } catch {
-            toasts.show(copy.clubReadingResumeFailed)
+            toasts.show(localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.clubReadingResumeFailed), isError: true)
         }
     }
 
@@ -6708,17 +6708,11 @@ private struct ClubReadingSetupSheet: View {
         } catch is CancellationError {
             return
         } catch {
-            errorMessage = copy.clubReadingSetupFailed
-            #if DEBUG
-            // One sentence for the reader, the server's own verdict for whoever is
-            // debugging. Every failure on this path looked identical before, so
-            // "start reading is broken" could not be told apart from "this reader
-            // already has an open reading of this book".
-            if let apiError = error as? APIClientError, let code = apiError.errorCode {
-                let detail = apiError.serverMessage ?? ""
-                errorMessage = "\(copy.clubReadingSetupFailed) [\(code.rawValue)] \(detail)"
-            }
-            #endif
+            errorMessage = localizedAPIErrorMessage(
+                for: error,
+                copy: copy,
+                fallback: copy.clubReadingSetupFailed
+            )
         }
     }
 }
@@ -7088,7 +7082,7 @@ private struct ClubSettingsView: View {
         } catch is CancellationError {
             return
         } catch {
-            errorMessage = copy.clubSettingsFailed
+            errorMessage = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.clubSettingsFailed)
         }
     }
 
@@ -7184,7 +7178,7 @@ private struct ClubDeleteSheet: View {
         } catch is CancellationError {
             return
         } catch {
-            errorMessage = copy.clubDeleteFailed
+            errorMessage = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.clubDeleteFailed)
         }
     }
 }
@@ -7358,7 +7352,7 @@ private struct ClubBookPickerView: View {
                     guard searchGate.fail(query: query, generation: generation) else { return }
                     results = []
                     isSearching = false
-                    errorMessage = copy.clubBookSearchFailed
+                    errorMessage = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.clubBookSearchFailed)
                     searchTask = nil
                 }
             }
@@ -7446,20 +7440,24 @@ struct ClubBookSearchRequestGate {
     }
 }
 
-/// The stable server code is the behavior input. Status alone is deliberately
-/// insufficient because other add-book conflicts should retain the generic retry
-/// message until the product defines a recovery for them.
 func clubBookAddErrorMessage(for error: Error, copy: BookclubCopy) -> String {
-    isClubBookCapacityError(error) ? copy.clubBookFull : copy.clubBookAddFailed
+    guard let clientError = error as? APIClientError else {
+        return copy.clubBookAddFailed
+    }
+    return copy.apiErrorMessage(
+        code: clientError.errorCode?.rawValue,
+        fallback: copy.clubBookAddFailed
+    )
 }
 
 func clubCreateErrorMessage(for error: Error, copy: BookclubCopy) -> String {
-    guard let clientError = error as? APIClientError,
-          clientError.errorCode?.rawValue == "USER_CLUB_LIMIT_REACHED" else {
+    guard let clientError = error as? APIClientError else {
         return copy.clubCreateFailed
     }
-
-    return copy.clubLimitReachedNotice
+    return copy.apiErrorMessage(
+        code: clientError.errorCode?.rawValue,
+        fallback: copy.clubCreateFailed
+    )
 }
 
 private func isClubBookCapacityError(_ error: Error) -> Bool {
@@ -7698,10 +7696,9 @@ private struct ClubInviteSheet: View {
             // state while retaining its mutation ID for an explicit replay.
             return
         } catch let error as APIClientError {
-            _ = error
-            errorMessage = copy.clubInviteFailed
+            errorMessage = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.clubInviteFailed)
         } catch {
-            errorMessage = copy.clubInviteFailed
+            errorMessage = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.clubInviteFailed)
         }
     }
 }
@@ -8083,7 +8080,7 @@ private struct ClubMemberActionsSheet: View {
         } catch is CancellationError {
             return
         } catch {
-            errorMessage = copy.clubMemberActionFailed
+            errorMessage = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.clubMemberActionFailed)
         }
     }
 }
@@ -8234,7 +8231,7 @@ private struct ClubMemberConfirmSheet: View {
         } catch is CancellationError {
             return
         } catch {
-            errorMessage = copy.clubMemberActionFailed
+            errorMessage = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.clubMemberActionFailed)
         }
     }
 }

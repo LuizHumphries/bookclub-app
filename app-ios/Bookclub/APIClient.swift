@@ -29,7 +29,7 @@ enum APIErrorCode: Equatable {
         }
     }
 
-    private static let knownValues: Set<String> = [
+    static let knownValues: Set<String> = [
         "BAD_GATEWAY",
         "BOOK_EDITION_UNAVAILABLE",
         "BOOK_METADATA_INVALID",
@@ -73,6 +73,7 @@ enum APIErrorCode: Equatable {
         "PAGE_COUNT_EXCEEDED",
         "PASSWORD_TOO_LONG",
         "PASSWORD_TOO_SHORT",
+        "PAYLOAD_TOO_LARGE",
         "READING_RECORD_CONNECTED",
         "SHARED_READING_DEADLINE",
         "SHARED_READING_DEADLINE_PASSED",
@@ -91,10 +92,13 @@ enum APIErrorCode: Equatable {
         "SHARED_READING_ROUND_REQUIRED",
         "SHARED_READING_ROUND_SCHEDULED",
         "TOKEN_EXPIRED",
+        "TOO_MANY_REQUESTS",
         "UNAUTHORIZED",
         "UNPROCESSABLE_ENTITY",
+        "UNSUPPORTED_MEDIA_TYPE",
         "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL",
         "USER_BOOK_CONNECTED",
+        "USER_BOOK_LIMIT_REACHED",
         "USER_CLUB_LIMIT_REACHED"
     ]
 }
@@ -136,6 +140,17 @@ extension APIClientError {
         // operation-specific validation path and must not sign out a live session.
         return status == 401
     }
+}
+
+/// Converts an API code to the selected product language. The server message remains
+/// available through `serverMessage` for diagnostics, but never becomes UI copy.
+func localizedAPIErrorMessage(
+    for error: Error,
+    copy: BookclubCopy,
+    fallback: String
+) -> String {
+    guard let apiError = error as? APIClientError else { return fallback }
+    return copy.apiErrorMessage(code: apiError.errorCode?.rawValue, fallback: fallback)
 }
 
 @MainActor

@@ -40,29 +40,73 @@ private func makeInvitationFixture(
 
 @MainActor
 final class BookclubTests: XCTestCase {
-    func testSharedReadingUpdateErrorMessagePreservesServerReason() {
+    func testEveryContractAPIErrorCodeHasBilingualLocalizedCopy() {
+        let fallback = "fallback"
+        let english = BookclubCopy(language: .englishUS)
+        let portuguese = BookclubCopy(language: .portugueseBR)
+
+        for code in APIErrorCode.knownValues {
+            let englishMessage = english.apiErrorMessage(code: code, fallback: fallback)
+            let portugueseMessage = portuguese.apiErrorMessage(code: code, fallback: fallback)
+
+            XCTAssertNotEqual(englishMessage, fallback, code)
+            XCTAssertNotEqual(portugueseMessage, fallback, code)
+            XCTAssertNotEqual(englishMessage, english.apiErrorUnknown, code)
+            XCTAssertNotEqual(portugueseMessage, portuguese.apiErrorUnknown, code)
+            XCTAssertFalse(englishMessage.contains(code), code)
+            XCTAssertFalse(portugueseMessage.contains(code), code)
+            XCTAssertNotEqual(englishMessage, portugueseMessage, code)
+        }
+    }
+
+    func testUnknownAndMissingAPIErrorCodesUseSafeLocalizedFallbacks() {
+        let fallback = "fallback"
+        let english = BookclubCopy(language: .englishUS)
+        let portuguese = BookclubCopy(language: .portugueseBR)
+
+        XCTAssertEqual(english.apiErrorMessage(code: nil, fallback: fallback), fallback)
+        XCTAssertEqual(portuguese.apiErrorMessage(code: nil, fallback: fallback), fallback)
+        let unknownEnglish = english.apiErrorMessage(code: "FUTURE_CODE", fallback: fallback)
+        let unknownPortuguese = portuguese.apiErrorMessage(code: "FUTURE_CODE", fallback: fallback)
+        XCTAssertNotEqual(unknownEnglish, fallback)
+        XCTAssertNotEqual(unknownPortuguese, fallback)
+        XCTAssertEqual(unknownEnglish, english.apiErrorUnknown)
+        XCTAssertEqual(unknownPortuguese, portuguese.apiErrorUnknown)
+    }
+
+    func testSharedReadingUpdateErrorMessageUsesLocalizedCodeCopy() {
         let error = APIClientError.http(
             status: 409,
             code: APIErrorCode(rawValue: "SHARED_READING_ROUND_GATE_OPEN"),
             message: "Every remaining Club Reading must be Read or Abandoned before early finalization."
         )
+        let copy = BookclubCopy(language: .englishUS)
 
         XCTAssertEqual(
-            sharedReadingUpdateErrorMessage(error, fallback: "The round could not be updated."),
-            "Every remaining Club Reading must be Read or Abandoned before early finalization."
+            sharedReadingUpdateErrorMessage(
+                error,
+                copy: copy,
+                fallback: copy.sharedReadingUpdateFailed
+            ),
+            copy.apiErrorRoundGateOpen
         )
     }
 
-    func testSharedReadingUpdateErrorMessageFallsBackForBlankServerReason() {
+    func testSharedReadingUpdateErrorMessageUsesLocalizedCodeCopyWhenServerReasonIsBlank() {
         let error = APIClientError.http(
             status: 409,
             code: APIErrorCode(rawValue: "SHARED_READING_ROUND_GATE_OPEN"),
             message: "  \n"
         )
+        let copy = BookclubCopy(language: .portugueseBR)
 
         XCTAssertEqual(
-            sharedReadingUpdateErrorMessage(error, fallback: "The round could not be updated."),
-            "The round could not be updated."
+            sharedReadingUpdateErrorMessage(
+                error,
+                copy: copy,
+                fallback: copy.sharedReadingUpdateFailed
+            ),
+            copy.apiErrorRoundGateOpen
         )
     }
     func testLegalAccessUsesConfiguredPublicDestinations() throws {
@@ -368,19 +412,14 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(try encoder.encode(state), Data(#""future_state""#.utf8))
     }
 
-    func testSharedReadingStartActionIsOnlyAvailableWhenRoundIsDue() throws {
-        let now = try XCTUnwrap(APITimestamp.parse("2026-09-08T12:00:00Z"))
+    func testSharedReadingStartActionIsAvailableForFutureScheduledRound() {
         let future = makeSharedReadingRound(
             state: .scheduled,
-            startsAt: "2026-09-08T12:00:01Z"
-        )
-        let due = makeSharedReadingRound(
-            state: .scheduled,
-            startsAt: "2026-09-08T12:00:00Z"
+            startsAt: "2099-09-08T12:00:01Z"
         )
 
-        XCTAssertFalse(sharedReadingRoundIsDue(future, now: now))
-        XCTAssertTrue(sharedReadingRoundIsDue(due, now: now))
+        XCTAssertTrue(sharedReadingRoundCanStart(future))
+        XCTAssertFalse(sharedReadingRoundCanStart(makeSharedReadingRound(state: .active)))
     }
 
     func testSharedReadingClubBooksPrioritizesAnActiveSelectionOverAPoll() {
@@ -1363,10 +1402,10 @@ final class BookclubTests: XCTestCase {
         )
 
         XCTAssertEqual(clubBookAddErrorMessage(for: full, copy: copy), copy.clubBookFull)
-        XCTAssertEqual(clubBookAddErrorMessage(for: otherConflict, copy: copy), copy.clubBookAddFailed)
+        XCTAssertEqual(clubBookAddErrorMessage(for: otherConflict, copy: copy), copy.apiErrorRequestAlreadyUsed)
     }
 
-    func testClubCreateLimitUsesAccountLimitCopyAndOtherFailuresStayGeneric() {
+    func testClubCreateLimitAndOtherFailuresUseLocalizedCodeCopy() {
         let english = BookclubCopy(language: .englishUS)
         let portuguese = BookclubCopy(language: .portugueseBR)
         let limit = APIClientError.http(
@@ -1388,7 +1427,7 @@ final class BookclubTests: XCTestCase {
             clubCreateErrorMessage(for: limit, copy: portuguese),
             "Você atingiu o limite de clubes."
         )
-        XCTAssertEqual(clubCreateErrorMessage(for: otherFailure, copy: english), english.clubCreateFailed)
+        XCTAssertEqual(clubCreateErrorMessage(for: otherFailure, copy: english), english.apiErrorInternal)
     }
 
     func testClubBookServiceEpochFenceKeepsPreMutationLoadsAndLetsPostMutationDetailWin() throws {
@@ -6285,6 +6324,45 @@ final class BookclubTests: XCTestCase {
             XCTFail("A Shared Reading create response must use the documented 201 status.")
         } catch APIClientError.invalidResponse {
             // Expected: a valid body with the wrong success status still violates the contract.
+        }
+    }
+
+    func testStartSharedReadingRoundSendsExistingIDAndPreservesScheduledError() async throws {
+        let service = try makeAuthService()
+        let contractService = ClubContractService(client: service.apiClient)
+        try service.apiClient.tokenStore.save("session-token-1")
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let clubID = contractFixtureUUID(1)
+        let roundID = contractFixtureUUID(2)
+        let mutationID = "shared-round-start-1"
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(
+                request.url?.path,
+                "/v1/clubs/\(clubID)/shared-reading-rounds/\(roundID)/start"
+            )
+            let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+            XCTAssertEqual(
+                try JSONSerialization.jsonObject(with: body) as? [String: String],
+                ["clientMutationId": mutationID]
+            )
+            return (
+                try Self.emptyResponse(for: request, status: 409),
+                Data(#"{"code":"SHARED_READING_ROUND_SCHEDULED","message":"The Shared Reading Round is scheduled to start later."}"#.utf8)
+            )
+        }
+
+        do {
+            _ = try await contractService.startSharedReadingRound(
+                clubID: clubID,
+                roundID: roundID,
+                clientMutationID: mutationID
+            )
+            XCTFail("A scheduled-round rejection must be surfaced to the caller.")
+        } catch let error as APIClientError {
+            XCTAssertEqual(error.errorCode?.rawValue, "SHARED_READING_ROUND_SCHEDULED")
+            XCTAssertEqual(error.serverMessage, "The Shared Reading Round is scheduled to start later.")
         }
     }
 

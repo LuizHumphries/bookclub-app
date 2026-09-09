@@ -34,6 +34,14 @@ Android. Those use native equivalents recorded in the Android platform mirror.
 - `fixtures/product/push-events.json` — the mobile-safe FCM data envelope and the server-side
   Inngest boundary.
 
+## API error copy
+
+Each stable error code in the versioned OpenAPI contract is mapped to bilingual reader-facing copy
+in `BookclubCopy` and consumed by both clients through the generated copy catalog. The server's
+reason string remains available to transport diagnostics and is not rendered because it has no
+language guarantee. A missing code keeps the operation's localized fallback; an unknown code uses
+the shared localized unknown-error message.
+
 The copy catalog is generated. Do not edit it by hand:
 
 ```sh

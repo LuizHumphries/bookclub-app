@@ -272,17 +272,11 @@ final class AccountTabViewModel {
     }
 
     private func message(for error: Error, fallback copy: BookclubCopy) -> String {
-        if let apiError = error as? APIClientError,
-           let serverMessage = apiError.serverMessage,
-           !serverMessage.isEmpty {
-            return serverMessage
-        }
-
         if error is AuthTokenStoreError {
             return copy.authStorageUnavailable
         }
 
-        return copy.authRequestFailed
+        return localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.authRequestFailed)
     }
 
     private func verificationMessage(for error: Error, fallback copy: BookclubCopy) -> String {
@@ -295,14 +289,9 @@ final class AccountTabViewModel {
     }
 
     private func profileMessage(for error: Error, fallback copy: BookclubCopy) -> String {
-        if let apiError = error as? APIClientError,
-           let serverMessage = apiError.serverMessage,
-           !serverMessage.isEmpty {
-            return serverMessage
-        }
         if error is AuthTokenStoreError {
             return copy.authStorageUnavailable
         }
-        return copy.profileUpdateFailed
+        return localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.profileUpdateFailed)
     }
 }
