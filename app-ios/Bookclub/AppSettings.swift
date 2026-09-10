@@ -799,6 +799,9 @@ struct BookclubCopy {
     var clubNoBookYet: String {
         localized("Open the club to see its books", "Abra o clube para ver os livros")
     }
+    var clubNoBooksYet: String {
+        localized("Open the club to plan your next read", "Abra o clube para combinar a próxima leitura")
+    }
     var homeClubClosed: String {
         localized("This club is closed.", "Este clube está fechado.")
     }

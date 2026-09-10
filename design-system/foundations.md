@@ -124,6 +124,7 @@ Two families, both variable, both bundled from `/assets/fonts`:
 | `headline-sm` | 20 / 28 | Fraunces 700 | — |
 | `body-lg` | 18 / 28 | Plus Jakarta Sans 400 | — |
 | `body-md` | 16 / 24 | Plus Jakarta Sans 400 | — |
+| `body-md-strong` | 16 / 24 | Plus Jakarta Sans 700 | — |
 | `label-bold` | 14 / 20 | Plus Jakarta Sans 700 | — |
 | `label-sm` | 12 / 16 | Plus Jakarta Sans 500 | — |
 
@@ -133,6 +134,8 @@ Two families, both variable, both bundled from `/assets/fonts`:
 - Body copy and input/control values never go below 16 on a control — smaller text zooms the
   viewport on iOS Safari and reads as dense on a phone. `label-bold` (14) is the minimum interactive
   label; `label-sm` (12) is allowed only for noninteractive metadata and status badges.
+- `body-md-strong` is the same 16 / 24 body role at weight 700. Use it for an inline topic label
+  when emphasis must survive a surrounding body style; it does not introduce a smaller label size.
 - Headlines balance; body text wraps pretty. Never centre a paragraph longer than one line.
 - **Emphasis inside a headline uses weight or italic of the same family.** Never a second family.
 - Leaderboard rank numerals are the one structural display exception: `headline-md` may render at

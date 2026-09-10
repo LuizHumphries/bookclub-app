@@ -48,7 +48,7 @@ schemes. No feature view may add a competing visual literal.
 | Reading milestone fill using existing semantic/accent colors | `BookclubReadingProgress` |
 | In-progress achievement art | `BookclubMotion.badgeInProgressSaturation` = `0.30`, `badgeInProgressOpacity` = `0.80`; no earned sheen |
 | Spacing, sizes, radii, and icon sizes | `BookclubSpace`, `BookclubRadius`, `BookclubIcon` |
-| Typography | `BookclubTextStyle`; Fraunces for display/headlines and Plus Jakarta Sans elsewhere |
+| Typography | `BookclubTextStyle`; Fraunces for display/headlines and Plus Jakarta Sans elsewhere, including `bodyMdStrong` for same-size inline emphasis |
 | Motion | `BookclubMotion` |
 | Shadows | `BookclubShadow` |
 
@@ -76,8 +76,9 @@ two-column/12pt rhythm, 2:3 cover slot, shared 18pt base footer, and 8pt progres
 round to different heights.
 `BookclubCoverMetric` fixes the slot before `BookclubCachedRemoteImage` resolves; remote artwork
 aspect-fills and clips without contributing intrinsic geometry. List covers retain their size.
-Club list cards have no trailing chevron and their
-empty-reading copy names the viewer's missing selection.
+Club list cards have no trailing chevron. An empty collection uses the localized plan-next-read
+prompt; a nonempty collection with no viewer reading uses a localized prompt that invites the viewer
+to open the Club collection.
 Library list progress keeps its compact 48pt metric independently from the status label, so
 Finished/Concluído remains complete at Dynamic Type sizes. Genre/date query-empty states offer a
 localized Clear filters action while preserving the selected status and sort.
@@ -127,9 +128,10 @@ count. The full-screen scrim remains stationary and fades independently from the
 background dismissal acknowledges the batch after the exit, while View all acknowledges it and then
 opens the unselected collection. Reduce Motion and backgrounding leave the coin settled.
 
-Badge detail uses the existing `headline-sm` title, `label-bold` state, and `body-md` description
-roles. The award modal uses `label-bold` for its earned heading, `headline-sm` for the badge title,
-and `body-md` for its supporting copy; no new type sizes are introduced.
+Badge detail uses the existing `headline-sm` title in `on-surface`, `label-bold` state, and `body-md`
+description roles. In-progress state text stays in `on-surface-variant`, while earned state keeps
+the earned semantic color. The award modal uses `label-bold` for its earned heading, `headline-sm`
+for the badge title, and `body-md` for its supporting copy; no new type sizes are introduced.
 
 The shell owns one shared `NavigationStack` path across the five roots. The shared pushed routes are personal book, create club,
 club detail, Shared Reading, club book vault, and club invitations. Opening a club selects the

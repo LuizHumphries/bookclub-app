@@ -61,10 +61,12 @@ many, and a tinted card never carries body copy longer than a couple of lines.
 ### Home Club card
 
 The Home Club card has three mutually exclusive content states. An open Club with a current
-reading shows its real cover and progress. An open Club without one shows only “Open the club to
-see its books”; the message refers to the viewer opening the Club collection, not to a missing Club
-book. It does not synthesize a cover or broken-image placeholder. A closed Club always replaces
-either state with a primary lock and “This club is closed.”
+reading shows its real cover and progress. An open Club without one shows “Open the club to plan
+your next read” / “Abra o clube para combinar a próxima leitura” when its collection is empty, and
+“Open the club to see its books” / “Abra o clube para ver os livros” when books exist but the viewer
+has no current reading. Both messages refer to the viewer opening the Club collection, not to a
+missing selected book, and neither state synthesizes a cover or broken-image placeholder. A closed
+Club always replaces either state with a primary lock and “This club is closed.”
 
 The Club identity/header still opens Club detail. A closed card adds a solid “Reopen club” action
 only for an active owner whose server projection includes `reopen_club`; every other viewer sees
@@ -144,8 +146,10 @@ available text width so localized Finished/Concluído remains readable at large 
 or date filter that removes all matches uses the shared query-empty message and Clear filters action;
 the status-empty state remains when that status has no underlying books.
 
-The entire Club list card remains tappable without a trailing chevron. An empty viewer reading says
-“Open the club to see its books” / “Abra o clube para ver os livros” and can wrap naturally.
+The entire Club list card remains tappable without a trailing chevron. An empty collection says
+“Open the club to plan your next read” / “Abra o clube para combinar a próxima leitura”; a
+nonempty collection with no viewer reading says “Open the club to see its books” / “Abra o clube
+para ver os livros”. Both messages can wrap naturally.
 
 ---
 
@@ -176,11 +180,14 @@ label. Selection never changes font weight, so the row does not reflow.
 Chips are for **filtering and single-choice selection**. Not decoration, not tags on a card, not
 hashtag genres.
 
-Dense form choice groups may use an equal-height two-column choice grid with `s1` (8pt/dp) internal
-padding and multiline labels. Each row measures to its tallest option, selected choices use a
-neutral `surface-container-high` treatment with a neutral check icon, and accessibility text stacks
-to one column. This keeps every option visible at large text without changing the default one-line
-chip geometry elsewhere.
+Dense form choice groups may use an equal-height two-column choice grid with `stack-sm` (12pt/dp)
+internal padding, `s1` (8pt/dp) gaps, and multiline labels. Each row measures to its tallest option,
+selected choices use a neutral `surface-container-high` treatment with a neutral check icon, and
+accessibility text stacks to one column. This keeps every option visible at large text without
+changing the default one-line chip geometry elsewhere.
+
+Club rule explanatory copy uses `body-md-strong` for inline topic labels at the same size and line
+height as `body-md`, so emphasis survives without changing the surrounding text rhythm.
 
 ---
 

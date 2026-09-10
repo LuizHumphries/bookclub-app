@@ -856,7 +856,7 @@ private struct ClubPaceCard: View {
 
     private var noBookContent: some View {
         Button(action: onOpen) {
-            Text(copy.clubNoBookYet)
+            Text(club.bookCount == 0 ? copy.clubNoBooksYet : copy.clubNoBookYet)
                 .bookclubText(.bodyMd)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
                 .multilineTextAlignment(.leading)

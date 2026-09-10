@@ -5,7 +5,7 @@ values come from the canonical [`design-system/design-tokens.json`](../../design
 contract; platform themes are runtime mirrors. The approved concept screens are review evidence,
 not screenshot-test goldens. The
 goldens render current SwiftUI views with synthetic books, reading records, Clubs, and account data
-on a 393×852 canvas at 1×. Typography resolves the fixture’s Dynamic Type environment through `UIFontMetrics`. The off-window
+on a 393×852 canvas at 1× unless a tall or accessibility case is named below. Typography resolves the fixture’s Dynamic Type environment through `UIFontMetrics`. The off-window
 renderer captures a stable frame without advancing appearance-driven loops; Reduce Motion outcomes remain covered by state tests because SwiftUI's
 system accessibility value is read-only in this renderer.
 
@@ -37,9 +37,10 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `clubs-populated-en-dark.png` | Club cards and the stacked Enter/Create floating actions in dark mode. |
 | `club-book-deck-en-light.png` | Four/five-cover drawer buttons, the four-cover `82° / 86° / 94° / 98°` fan with its equally raised inner pair, even/odd emphasis progression, bottom anchoring, and launch-style lower blend. |
 | `home-closed-owner-en-light.png` | Closed Home Club state with lock and owner-only reopen action, even when stale reading data exists. |
-| `home-open-no-book-en-light.png` | Open Home Club state with the text-only no-book message and no cover placeholder. |
+| `home-open-no-book-en-light.png` | Open Home Club state with the text-only no-book message and no cover placeholder; the reviewed fixture uses a 393×1200 canvas so the wrapped empty state remains visible. |
 | `home-long-name-accessibility-en-light.png` | Long reader identity at Accessibility 2, including the required two-by-two metric reflow and untruncated name. |
 | `personal-book-club-tape-en-light.png` | Connected-book tape, cover, progress, rating, notes, and history. |
+| `personal-book-club-tape-pt-large-text.png` | Portuguese connected-book tape at Accessibility 2 on a 393×1200 canvas, including the multiline note and top-aligned dismiss target. |
 | `account-pt-dark.png` | Identity and grouped Account settings in Portuguese/dark mode. |
 | `account-long-name-accessibility-en-light.png` | Long reader identity and settings values at Accessibility 2, with stacked identity and non-ellipsized rows. |
 | `app-icon-picker-en-light.png` | Six Nookling choices in the shared single-choice picker, with Garden selected by tonal mat, checkmark, and selected semantics. |

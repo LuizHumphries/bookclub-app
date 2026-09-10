@@ -2570,7 +2570,7 @@ private struct ClubRow: View {
                             .lineLimit(1)
                             .padding(.top, BookclubSpace.s1)
                     } else {
-                        Text(copy.clubNoBookYet)
+                        Text(club.bookCount == 0 ? copy.clubNoBooksYet : copy.clubNoBookYet)
                             .bookclubText(.bodyMd)
                             .foregroundStyle(BookclubColor.onSurfaceVariant)
                             .padding(.top, BookclubSpace.s1)
@@ -3220,6 +3220,8 @@ private struct ClubRulesInfoBlock: View {
     let description: String
     let details: [ClubRuleInfoDetail]
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var bodyView: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
             HStack(spacing: BookclubSpace.stackSm) {
@@ -3242,8 +3244,9 @@ private struct ClubRulesInfoBlock: View {
 
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                 ForEach(details) { detail in
+                    let strongStyle = BookclubTextStyle.bodyMdStrong
                     let detailText = Text(detail.label)
-                        .fontWeight(.bold)
+                        .font(Font(strongStyle.resolved(for: dynamicTypeSize)))
                         .foregroundColor(BookclubColor.onSurface)
                         + Text(": ")
                         .foregroundColor(BookclubColor.onSurface)
