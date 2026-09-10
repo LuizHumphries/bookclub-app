@@ -1,8 +1,11 @@
 package com.bookclub.app.core.product
 
+import android.icu.lang.UCharacter
 import android.text.Html
 import java.text.Normalizer
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Locale
 import java.util.UUID
 import kotlinx.serialization.SerialName
@@ -633,6 +636,21 @@ data class LibraryEntry(
     val isWantToRead: Boolean get() = currentRecord == null
     val isFinished: Boolean get() = status == ReadingStatus.Completed
     val isOpen: Boolean get() = status == null || status in setOf(ReadingStatus.Reading, ReadingStatus.Paused, ReadingStatus.Unknown)
+    val categoryKeys: Set<String>
+        get() = book.categories.mapNotNull { it.trim().takeIf(String::isNotEmpty)?.let(::normalizeLibraryKey) }.toSet()
+    val categoryOptions: List<LibraryCategoryOption>
+        get() = book.categories
+            .map(String::trim)
+            .filter(String::isNotEmpty)
+            .groupBy(::normalizeLibraryKey)
+            .mapNotNull { (key, values) -> values.minOrNull()?.let { LibraryCategoryOption(key, it) } }
+            .sortedWith(compareBy<LibraryCategoryOption> { it.label }.thenBy { it.key })
+    val selectedLibraryDate: Instant?
+        get() = if (status == ReadingStatus.Completed) {
+            currentRecord?.completedAt?.let(::parseLibraryInstant)
+        } else {
+            parseLibraryInstant(userBook.createdAt)
+        }
     val previousReadings: List<ReadingRecord>
         get() = history
             .filterNot { it.id == currentRecord?.id }
@@ -640,7 +658,9 @@ data class LibraryEntry(
                 runCatching { Instant.parse(record.updatedAt) }.getOrNull() ?: Instant.MIN
             }
     val lastActivity: Instant?
-        get() = runCatching { Instant.parse(currentRecord?.updatedAt ?: userBook.updatedAt) }.getOrNull()
+        get() = (listOf(userBook.updatedAt) + history.map { it.updatedAt } + listOfNotNull(currentRecord?.updatedAt))
+            .mapNotNull(::parseLibraryInstant)
+            .maxOrNull()
 }
 
 enum class LibraryFilter {
@@ -649,6 +669,115 @@ enum class LibraryFilter {
     WantToRead,
     Finished,
     All,
+}
+
+enum class LibrarySortOption {
+    LatestActivity,
+    DateAdded,
+    TitleAz,
+    TitleZa,
+}
+
+data class LibraryCategoryOption(val key: String, val label: String)
+
+sealed interface LibraryGenreFilter {
+    data object All : LibraryGenreFilter
+    data object Unknown : LibraryGenreFilter
+    data class Category(val key: String) : LibraryGenreFilter
+}
+
+sealed interface LibraryDateFilter {
+    data object All : LibraryDateFilter
+    data class Year(val year: Int) : LibraryDateFilter
+    data class Custom(val start: LocalDate, val end: LocalDate) : LibraryDateFilter
+}
+
+data class LibraryQuery(
+    val sort: LibrarySortOption = LibrarySortOption.LatestActivity,
+    val genre: LibraryGenreFilter = LibraryGenreFilter.All,
+    val date: LibraryDateFilter = LibraryDateFilter.All,
+) {
+    fun applyTo(
+        entries: List<LibraryEntry>,
+        filter: LibraryFilter,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+    ): List<LibraryEntry> = entries
+        .asSequence()
+        .filter { entry ->
+            when (filter) {
+                LibraryFilter.Reading -> entry.status == ReadingStatus.Reading || entry.status == ReadingStatus.Unknown
+                LibraryFilter.Paused -> entry.status == ReadingStatus.Paused
+                LibraryFilter.WantToRead -> entry.isWantToRead
+                LibraryFilter.Finished -> entry.isFinished
+                LibraryFilter.All -> true
+            }
+        }
+        .filter { entry ->
+            when (val selected = genre) {
+                LibraryGenreFilter.All -> true
+                LibraryGenreFilter.Unknown -> entry.categoryKeys.isEmpty()
+                is LibraryGenreFilter.Category -> selected.key in entry.categoryKeys
+            }
+        }
+        .filter { date.matches(it.selectedLibraryDate, zoneId) }
+        .sortedWith(Comparator { left, right -> compareEntries(left, right) })
+        .toList()
+
+    private fun compareEntries(left: LibraryEntry, right: LibraryEntry): Int {
+        val result = when (sort) {
+            LibrarySortOption.LatestActivity -> compareInstants(left.lastActivity, right.lastActivity, descending = true)
+            LibrarySortOption.DateAdded -> compareInstants(
+                parseLibraryInstant(left.userBook.createdAt),
+                parseLibraryInstant(right.userBook.createdAt),
+                descending = true,
+            )
+            LibrarySortOption.TitleAz -> compareValues(normalizeLibraryKey(left.book.title), normalizeLibraryKey(right.book.title))
+            LibrarySortOption.TitleZa -> compareValues(normalizeLibraryKey(right.book.title), normalizeLibraryKey(left.book.title))
+        }
+        return if (result != 0) result else left.id.compareTo(right.id)
+    }
+
+    private fun compareInstants(left: Instant?, right: Instant?, descending: Boolean): Int {
+        if (left == null && right == null) return 0
+        if (left == null) return 1
+        if (right == null) return -1
+        return if (descending) right.compareTo(left) else left.compareTo(right)
+    }
+}
+
+private fun LibraryDateFilter.matches(instant: Instant?, zoneId: ZoneId): Boolean {
+    if (this is LibraryDateFilter.All) return true
+    val localDate = instant?.atZone(zoneId)?.toLocalDate() ?: return false
+    return when (this) {
+        LibraryDateFilter.All -> true
+        is LibraryDateFilter.Year -> localDate.year == year
+        is LibraryDateFilter.Custom -> !localDate.isBefore(start) && !localDate.isAfter(end)
+    }
+}
+
+private fun parseLibraryInstant(value: String?): Instant? = value?.let { runCatching { Instant.parse(it) }.getOrNull() }
+
+private fun normalizeLibraryKey(value: String): String {
+    val decomposed = Normalizer
+        .normalize(value.trim(), Normalizer.Form.NFKD)
+        .replace(Regex("\\p{M}+"), "")
+    val folded = runCatching { UCharacter.foldCase(decomposed, true) }
+        .getOrNull()
+        // Android unit tests run against framework stubs. Keep their fallback
+        // deterministic while real devices use ICU's full Unicode mapping.
+        ?: decomposed.uppercase(Locale.ROOT).lowercase(Locale.ROOT)
+    val result = StringBuilder()
+    var pendingWhitespace = false
+    for (character in folded) {
+        if (character.isWhitespace()) {
+            pendingWhitespace = result.isNotEmpty()
+        } else {
+            if (pendingWhitespace) result.append(' ')
+            result.append(character)
+            pendingWhitespace = false
+        }
+    }
+    return result.toString()
 }
 
 data class ClubSnapshot(

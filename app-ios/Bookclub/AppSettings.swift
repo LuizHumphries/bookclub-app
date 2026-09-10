@@ -1559,8 +1559,8 @@ struct BookclubCopy {
 
     var clubBookInUseBody: String {
         localized(
-            "This ClubBook has ClubReading history, so it cannot be deleted. The book and its history stay in the vault. Archive it to keep the history without allowing new ClubReadings.",
-            "Este ClubBook tem histórico de ClubReading, então não pode ser excluído. O livro e seu histórico permanecem no cofre. Arquive-o para manter o histórico sem permitir novas ClubReadings."
+            "This book has reading history in the club. Archive it to keep the history and prevent new club readings.",
+            "Este livro tem histórico de leitura no clube. Arquive-o para preservar o histórico e impedir novas leituras no clube."
         )
     }
 
@@ -2332,14 +2332,14 @@ struct BookclubCopy {
     /// The club's side of one book: every *other* member's stars and notes for it, from
     /// `GET /v1/clubs/{clubId}/club-books/{clubBookId}/shared`. The reader's own verdict
     /// is not on that wire, so the screen draws it from the library and calls it "you".
-    var clubVaultTitle: String { localized("The vault", "O cofre") }
+    var clubVaultTitle: String { localized("Notes", "Anotações") }
     var clubVaultOpenHint: String {
         localized(
             "Opens what the club said about this book",
             "Abre o que o clube disse sobre este livro"
         )
     }
-    var clubVaultLoading: String { localized("Opening the vault", "Abrindo o cofre") }
+    var clubVaultLoading: String { localized("Loading notes", "Carregando anotações") }
     var clubVaultVerdictTitle: String { localized("What the club said", "O que o clube disse") }
     var clubVaultOutOfFive: String { localized("out of 5", "de 5") }
     var clubVaultUnrated: String { localized("No stars yet", "Sem estrelas ainda") }
@@ -2358,11 +2358,11 @@ struct BookclubCopy {
     var clubVaultNotesRestrictedNotice: String {
         localized("Shared notes are unavailable.", "As anotações compartilhadas estão indisponíveis.")
     }
-    var clubVaultEmptyTitle: String { localized("Nothing in the vault yet", "Nada no cofre ainda") }
+    var clubVaultEmptyTitle: String { localized("No shared notes yet", "Ainda não há anotações compartilhadas") }
     var clubVaultEmptyBody: String {
         localized(
-            "Nobody else in the club has read this one. Whatever you write about it lands here first.",
-            "Ninguém mais do clube leu este livro. O que você escrever sobre ele chega aqui primeiro."
+            "Notes from this club appear here.",
+            "As anotações deste clube aparecem aqui."
         )
     }
     /// The spread rail says how many readers landed on each rung. The bars carry that
@@ -2445,6 +2445,23 @@ struct BookclubCopy {
     var libraryFilterWantToRead: String { localized("Want to read", "Quero ler") }
     var libraryFilterFinished: String { localized("Finished", "Concluídos") }
     var libraryFilterAll: String { localized("All", "Todos") }
+    var librarySortLabel: String { localized("Sort", "Ordenar") }
+    var librarySortLatestActivity: String { localized("Latest activity", "Atividade recente") }
+    var librarySortDateAdded: String { localized("Date added", "Adicionado em") }
+    var librarySortTitleAZ: String { localized("Title A–Z", "Título A–Z") }
+    var librarySortTitleZA: String { localized("Title Z–A", "Título Z–A") }
+    var libraryGenreLabel: String { localized("Genre", "Gênero") }
+    var libraryGenreAll: String { localized("All genres", "Todos os gêneros") }
+    var libraryGenreUnknown: String { localized("Unknown", "Sem categoria") }
+    var libraryDateLabel: String { localized("Date", "Data") }
+    var libraryDateAll: String { localized("All dates", "Todas as datas") }
+    var libraryDateYear: String { localized("Year", "Ano") }
+    var libraryDateCustom: String { localized("Custom range", "Período personalizado") }
+    var libraryDateStart: String { localized("Start", "Início") }
+    var libraryDateEnd: String { localized("End", "Fim") }
+    var libraryDateApply: String { localized("Apply", "Aplicar") }
+    var libraryDateInvalid: String { localized("Choose an end date on or after the start date.", "Escolha um fim igual ou posterior ao início.") }
+    var libraryCancel: String { localized("Cancel", "Cancelar") }
     var libraryEmptyTitle: String {
         localized("Your library is empty", "Sua biblioteca está vazia")
     }

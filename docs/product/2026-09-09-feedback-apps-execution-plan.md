@@ -1,708 +1,746 @@
 # Plano de execução de feedback — apps iOS e Android
 
-Data do evento: `2026-09-09`  
-Escopo deste arquivo: execução de produto nos dois apps nativos; documentação de
-trabalho, sem implementação nesta rodada.  
-Arquivo companheiro: [plano de API](2026-09-09-feedback-api-execution-plan.md).
+Data do evento: 2026-09-09
+Escopo: plano de execução para os dois apps nativos; esta rodada altera somente
+documentação. O plano de API é
+[2026-09-09-feedback-api-execution-plan.md](2026-09-09-feedback-api-execution-plan.md).
 
-## 1. Missão e autoridade
+## 1. Missão, raízes e autoridade
 
-Este plano converte F01–F13 em mudanças verificáveis para Swift/SwiftUI e
-Kotlin/Compose. O iOS é a autoridade de comportamento, copy, estado, navegação,
-layout e persistência. Android implementa a mesma experiência observável usando
-primitivos nativos.
+O iOS define comportamento visível, copy, layout, navegação, estado e persistência.
+Android reproduz a mesma experiência com primitivos nativos. Um worker deve ler,
+antes de mudar comportamento:
 
-Fontes obrigatórias antes de comportamento, navegação, API ou persistência:
+- /Users/lgfrota/Projects/Personal/bookclub-app/AGENTS.md;
+- as seções acionadas de /Users/lgfrota/Projects/Personal/bookclub-app/CONTEXT.md;
+- /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/AGENTS.md e /Users/lgfrota/Projects/Personal/bookclub-app/app-android/AGENTS.md;
+- /Users/lgfrota/Projects/Personal/bookclub-app/docs/product/README.md e docs/product/screen-matrix.md;
+- /Users/lgfrota/Projects/Personal/bookclub-app/design-system/design-tokens.json;
+- implementação/testes atuais em app-ios/Bookclub/, app-ios/BookclubTests/ e app-android/;
+- /Users/lgfrota/Projects/Personal/bookclub-app/contracts/bookclub-api-v1.openapi.json.
 
-1. `AGENTS.md` e `CONTEXT.md` nas seções necessárias;
-2. `app-ios/AGENTS.md` e `app-android/AGENTS.md`;
-3. `docs/product/README.md` e linhas relevantes de `docs/product/screen-matrix.md`;
-4. `design-system/design-tokens.json` e `design-system/platforms/android.md`;
-5. implementação e testes atuais em `app-ios/Bookclub/` e `BookclubTests/`;
-6. contrato `contracts/bookclub-api-v1.openapi.json`.
+A raiz do app é /Users/lgfrota/Projects/Personal/bookclub-app. A raiz backend
+irmã é /Users/lgfrota/Projects/Personal/bookclub-api; ela é somente fonte de
+investigação para este plano. Um worker backend precisa também ler
+/Users/lgfrota/Projects/Personal/bookclub-api/AGENTS.md e
+/Users/lgfrota/Projects/Personal/bookclub-api/.agents/rules/code-construction.md;
+regras backend não são presumidas iguais às dos apps.
 
-O plano não autoriza deploy, assinatura, credenciais, tokens, dados reais, push,
-WebSocket, nova image service ou mudança destrutiva de legacy notes. Nenhuma
-conclusão de build instalado é válida sem proveniência de build/deploy.
+Não há deploy, assinatura, credencial, token real, push, WebSocket, serviço novo
+de imagem ou migração destrutiva nesta execução. Um snapshot ou arquivo local não
+prova o runtime instalado.
 
-## 2. Proveniência e classificação do trabalho
+O baseline observado é o código, os fixtures e os quatro anexos listados na
+seção 11. Runtime instalado, conta, build e estado remoto permanecem desconhecidos
+até uma reprodução verificável. Somente dark mode e paused foram elogiados pelo
+usuário; acessibilidade, navegação e estados vazios são requisitos de engenharia
+e regressão, sem atribuí-los ao relato.
 
-| Dado | Valor confirmado | Como o worker usa |
-| --- | --- | --- |
-| Backend revision do contrato | `1bfc4be5435ee9ffc248fdccaa9eb94452805060` | Transport boundary atual |
-| Snapshot SHA-256 | `dd31099f88f754c8e6d1864d66f090f8c8779653fd4aaffc91748f0e984fc875` | Verificação pré/pós |
-| Context pin antigo | `6b2581332435a197453d509623d9636bad0f7c19` | Stale; não substituir snapshot atual |
-| Deploy/build instalado | Não confirmado | Incidente live permanece `inconclusive` |
-| Worktree | Alterações não relacionadas em badges/copy/theme/baselines/fixtures | Preservar e separar diff |
+### 1.1 Regra para mudanças futuras
 
-Use quatro rótulos no relatório: `EVIDÊNCIA` para fatos observados, `HIPÓTESE`
-para causa ainda não testada, `ALVO` para comportamento aceito e
-`SEM-ESPECIFICAÇÃO` para relato sem reprodução. A queixa inicial vaga sobre
-Google é `SEM-ESPECIFICAÇÃO`; não criar um erro ou fluxo inventado.
+Uma mudança de produto futura atualiza, no mesmo change, as seções relevantes de
+`/Users/lgfrota/Projects/Personal/bookclub-app/CONTEXT.md`,
+`/Users/lgfrota/Projects/Personal/bookclub-app/docs/product/screen-matrix.md`,
+`/Users/lgfrota/Projects/Personal/bookclub-app/fixtures/product/behavior-scenarios.json`,
+os arquivos afetados em
+`/Users/lgfrota/Projects/Personal/bookclub-app/fixtures/product/`, e os docs
+afetados de `/Users/lgfrota/Projects/Personal/bookclub-app/design-system/README.md`,
+`/Users/lgfrota/Projects/Personal/bookclub-app/design-system/foundations.md`,
+`/Users/lgfrota/Projects/Personal/bookclub-app/design-system/components.md`,
+`/Users/lgfrota/Projects/Personal/bookclub-app/design-system/platforms/ios.md` e
+`/Users/lgfrota/Projects/Personal/bookclub-app/design-system/platforms/android.md`.
+Cada tarefa mantém Done, dependências e pointers de fonte, sem abrir um novo
+workflow completo. Copy nova entra em BookclubCopy pt/en em
+`/Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/AppSettings.swift`;
+regenere `/Users/lgfrota/Projects/Personal/bookclub-app/fixtures/product/copy-catalog.json`
+com `/Users/lgfrota/Projects/Personal/bookclub-app/scripts/parity/export-ios-copy.swift`.
+Android consome o catálogo gerado em
+`/Users/lgfrota/Projects/Personal/bookclub-app/app-android/app/src/main/java/com/bookclub/app/core/copy/ProductCopy.kt`.
+Tokens visuais só mudam em
+`/Users/lgfrota/Projects/Personal/bookclub-app/design-system/design-tokens.json`
+e nos espelhos
+`/Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/BookclubTheme.swift`
+e
+`/Users/lgfrota/Projects/Personal/bookclub-app/app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt`; layout puro
+não altera tokens. Novo Swift em
+`/Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/` também entra no arquivo
+hand-authored `/Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub.xcodeproj/project.pbxproj`.
 
-Elogios são contratos de regressão. Toda correção deve preservar o que já foi
-positivo sobre leitura, pausa, dark mode, navegação, conteúdo, fallback,
-acessibilidade e estado carregando.
+## 2. Contrato e sequência sem ciclo
 
-## 3. Rastreabilidade F01–F13
+O commit 1bfc4be5435ee9ffc248fdccaa9eb94452805060 é BASELINE somente. O pin
+6b2581332435a197453d509623d9636bad0f7c19 é stale. O worker de API implementa
+backend, migração e OpenAPI gerado. O worker de integração/apps sincroniza a nova
+referência e adapta os clients. Só use uma nova referência aprovada de 40
+caracteres hexadecimais contendo o artefato gerado. Não invente ref, sync dirty,
+deploy ou conclusão remota.
 
-| ID | Alvo de produto | iOS — dono | Android — paridade | Dependência API |
+A sequência é:
+
+1. Baseline e diagnósticos existentes podem começar imediatamente: add-from-Club, hidratação, F03, imagem, badges, filtros, labels, dark mode, paused e editor.
+2. Worker API implementa schema/CRUD, progresso atômico, compatibilidade e safety, com testes.
+3. Worker API gera OpenAPI e entrega artefato local.
+4. Após commit/ref novo, aprovado e full 40 hex, worker apps sincroniza o contrato e adapta models/transport.
+5. iOS valida primeiro; Android porta a decisão e valida paridade.
+6. G5 é revisão final do projeto; nunca é pré-requisito para backend handoff.
+
+Glossário de gates (igual ao plano API): B0 = baseline e diagnósticos
+independentes; B1 = backend schema/CRUD, progresso atômico, compatibilidade,
+safety e testes; B2 = OpenAPI gerado e artefato local validado; B3 = referência
+nova aprovada de 40 hex e sincronização; B4 = iOS transport/UI e testes; B5 =
+paridade Android e testes finais. G5 é revisão do projeto e não substitui
+B1–B5.
+
+APP-06 (diagnóstico de imagem) não depende do novo API-05. A hidratação cold de
+APP-01 não depende de annotations novas. API-06 de ranking/history também não é
+gate de progress. Sem ref aprovada, complete as correções locais e reporte o
+gate de integração como blocked.
+
+No gate B3, use somente uma referência backend aprovada full 40 hex, com
+checkout limpo e `openapi/v1/openapi.json` gerado no commit:
+
+~~~sh
+cd /Users/lgfrota/Projects/Personal/bookclub-app
+BOOKCLUB_FEEDBACK_APPROVED_SHA="<SHA_FULL_40_HEX_FORNECIDO>"
+test "$BOOKCLUB_FEEDBACK_APPROVED_SHA" != "<SHA_FULL_40_HEX_FORNECIDO>"
+test "$(printf '%s' "$BOOKCLUB_FEEDBACK_APPROVED_SHA" | grep -E '^[0-9a-f]{40}$')" = "$BOOKCLUB_FEEDBACK_APPROVED_SHA"
+test -z "$(git -C ../bookclub-api status --porcelain)"
+scripts/contracts/sync-bookclub-api.sh --backend-checkout ../bookclub-api --source-revision "$BOOKCLUB_FEEDBACK_APPROVED_SHA"
+scripts/contracts/check-bookclub-api.sh
+~~~
+
+Substitua o placeholder somente pelo SHA fornecido; não use baseline/pin stale e
+não faça deploy/push automático. Se o SHA aprovado faltar, o backend local pode
+ser entregue com código, testes e artefato gerado prontos; apenas a sincronização
+dos apps fica blocked.
+
+## 3. Rastreabilidade F01–F14
+
+| ID | Resultado | iOS | Android | Dependência |
 | --- | --- | --- | --- | --- |
-| F01 | Adicionar UserBook a partir de Club title/cover | `ClubsView`, `UserBookView`, `LibraryStore` | `ClubScreens`, `ProductRepository`, `SessionViewModel` | Existing `createUserBook`; sem endpoint novo |
-| F02 | Notas próprias faltantes na visão compartilhada | `UserBookView`, `ClubVaultView`, services | `PersonalBookScreen`, `ClubScreens`, repository | G2: annotations/legacy boundary |
-| F03 | 39/336 pessoal versus Club baseline/ranking/history 0 | `LibraryModels`, `ClubDetailView` | `SessionViewModel.loadClub/appReadingRecord` | Server baseline; sem cálculo cliente |
-| F04 | private versus um Club escolhido, vários Clubs same book | editor de annotation/audience | editor de annotation/audience | G2 e autorização |
-| F05 | page + reaction + comment reading log | `BookPageSheet`, `UserBookView` | page sheet/personal screen | API atomic progress+annotation |
-| F06 | Avatar sideways auto rotate | `AppSettings.swift`, `AccountTabView` | `ProfileImageStore.kt`, `AccountScreen.kt` | Sem mudança API |
-| F07 | Crop/zoom/rotate editor | PhotosPicker/editor SwiftUI/UIKit | picker/editor Compose/Android | Sem serviço novo |
-| F08 | Club image failed/missing member | `ClubsView`/image cache | `ProductRepository`/`ClubScreens` | Condicional: testar `getClubImage` |
-| F09 | Award badge só círculo azul | `BadgesView.coinArt`, catalog | `BadgesScreen` map/drawable | Sem URL; 36 IDs |
-| F10 | sort/filter date/year/A-Z/genre | `UserBookService`, `LibraryView` | `ProductRepository`, `ReadingScreens` | Local após all pages |
-| F11 | `Con` vira `Concluído` | `LibraryStatusSlot` | `LibraryStatusSlot` | Sem mudança API |
-| F12 | positivo em dark mode | `BookclubTheme.swift` e telas | `Theme.kt` e telas | Sem mudança API |
-| F13 | positivo em paused | `LibraryStore`, `UserBookView` | `SessionViewModel`, `PersonalBookScreen` | Preservar status |
-
-## 4. Evidência técnica atual
-
-### 4.1 Stale Club detail após salvar página pessoal
-
-No iOS, `UserBookView.save(page:finishing:)` em
-`app-ios/Bookclub/UserBookView.swift:788` chama
-`LibraryStore.setPage` em `app-ios/Bookclub/LibraryModels.swift:710`; o resultado
-passa por `apply(record:)` perto de `:1430` e atualiza apenas livros pessoais.
-`ClubDetailView` constrói snapshot em `app-ios/Bookclub/ClubsView.swift:3232`.
-O `.task(id: clubID)` em `ClubsView.swift:3868` também retorna quando já há
-snapshot; o primeiro `onAppear` em `:3923` sai sem refresh, e entradas seguintes
-podem refrescar. O trabalho é invalidar/refetch do Club afetado depois de
-mutação pessoal e fazer refresh autoritativo para mudanças remotas de membro em
-entrada, resume e pull.
-
-No Android, `SessionViewModel.updateBookPage` em
-`app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt:1552`
-chama `applyReadingRecord` perto de `:4189`, mas `loadClub` perto de `:2200`
-retorna cache quando `force=false`. As telas `ClubScreens.kt:612,2554,3220`
-fazem `loadClub` na entrada; incluir gate de refresh sem corrida.
-
-Não usar `currentPage` para calcular `trackedPages`. O backend já define baseline
-e lifecycle. Entrada/resume/pull deve cancelar ou ignorar request velho por
-geração/session, coalescer requests e instalar somente resposta ainda válida.
-
-### 4.2 Notas, audience e hidratação
-
-`UserBook.notes` é array legacy global por owner/book. O summary de
-`listUserBooks` omite notes; `getUserBook` é a fonte do detalhe. O vault pode
-mostrar `notes.orEmpty` sem hidratar, portanto corrigir essa lacuna como achado
-lateral quando a nota própria não está visível. Não chamar isso de causa do F02
-quando a nota já aparece no detalhe.
-
-O endpoint legacy shared pode projetar as mesmas notas para Club(s) da mesma
-edição e filtra alguns contexts por status. O alvo aprovado é: notas legacy
-preservadas, privadas no rollout coordenado, e nova anotação estruturada com
-audience explícita. Ver [plano de API](2026-09-09-feedback-api-execution-plan.md)
-para schema/rotas `PROPOSTA`.
-
-### 4.3 Fotos, badges e biblioteca
-
-Android `ProfileImageStore.kt:18` e `:65` usam `BitmapFactory`, crop quadrado e
-JPEG sem normalizar todos os oito EXIF. iOS `UIImage.squareThumbnail` em
-`AppSettings.swift:138` desenha orientação e `profileImageReference` perto de
-`:285` produz referência pequena. Normalizar uma vez no cliente antes do crop;
-verificar iOS para não girar duas vezes.
-
-Club original aceita JPEG/PNG/GIF/WebP/HEIC/HEIF até 3.000.000 bytes e é entregue
-via referência autenticada; falha conserva iniciais. Não comprimir ou re-encodar
-sem edição explícita do usuário.
-
-Badge catálogo tem 36 IDs em backend/iOS/Android. `BadgesView.coinArt` perto de
-`app-ios/Bookclub/BadgesView.swift:796` e resourceID perto de
-`app-android/.../BadgesScreen.kt:985` usam assets bundled; unknown cai em círculo
-azul. Verificar ID/build, sem inventar URL, award ou artwork.
-
-Biblioteca já carrega páginas completas: iOS `UserBookService.listUserBooks` e
-`listReadingRecords` em `UserBookService.swift:210–217`, Android
-`ProductRepository.listUserBooks/listReadingRecords` em `:48–60`. Novos filtros
-e sort são client-only. `LibraryStatusSlot` iOS `LibraryView.swift:491` e
-Android `ReadingScreens.kt:1103` não devem sacrificar labels para caber em 48.
-
-## 5. Decisões de produto que o worker deve aplicar
-
-1. Anotação nova nasce `private`.
-2. Publicar exige escolha deliberada de um único Club por publicação.
-3. Mesmo livro em Clubs diferentes exige ações separadas; nunca broadcast.
-4. Rating fica fora desta mudança.
-5. Legacy notes continuam legíveis/escrevíveis e intactas; sem inferir metadata.
-6. Nova anotação tem UUID, texto ≤2.000, reactions estáveis, UTC server, page
-   imutável e snapshot do total; private IDs nunca aparecem em DTO público.
-7. Page-only continua operação existente; page+annotation é atômico quando o
-   contrato estiver gerado/pinado.
-8. Club publication exige Membership ativa, Club aberto e ClubBook disponível da
-   mesma edição; não exige ClubReading ativo.
-9. Closed/archived é read-only conforme projeção; saída despublica e retém cópia
-   private do owner.
-10. Sem replies, likes, feed, push, WebSocket ou novo sync offline.
-11. Biblioteca usa sort default `latestActivity`; filtros combinam status AND date
-    AND genre; datas usam histórico completo e calendário local.
-12. Perfil e Club image usam editor nativo apenas quando o usuário editar; cancel
-    não faz network/cache mutation; falha mantém draft e avatar anterior.
-
-## 6. Matriz de dependências e branch table
-
-| Branch | Pode iniciar | Gate obrigatório | Resultado |
-| --- | --- | --- | --- |
-| B1 — F01 | imediatamente | snapshot/operation map | add-from-Club via `createUserBook` |
-| B2 — F06/F07 | imediatamente | limite/avatar contract | EXIF e editor nativos |
-| B3 — F08 | imediatamente | fixture de dois membros | fixar causa ou `inconclusive` |
-| B4 — F09 | imediatamente | catálogo/build mapping | known asset + unknown fallback |
-| B5 — F10/F11 | imediatamente | all-pages já existente | filtros locais e labels completos |
-| B6 — F12/F13 | imediatamente | baseline visual e lifecycle | regressão preservada |
-| B7 — F02/F04/F05 | depois de B1 API G1/G2 | contrato + testes privacy | UI estruturada iOS→Android |
-
-| Estado de API | iOS | Android | Ação |
-| --- | --- | --- | --- |
-| Snapshot atual, sem annotations | manter legacy private; esconder publish | mesma leitura | não inventar route |
-| Contract generated+pinned | models e service typed | operation map/Repository | iniciar UI estruturada |
-| API accepted, refresh falha | mostra resultado local seguro e retry GET | mesma regra | nunca repostar automaticamente |
-| API 401 atual bearer | limpar sessão e projections | igual | não confundir com 403 local |
-| API 403/404/409 | manter draft, copy local, retry adequado | igual | não usar `message` para branch |
-| live build não provado | status `inconclusive` | igual | pedir prova de build, não declarar resolvido |
-
-## 7. Fases e tarefas por app
-
-### Fase A — baseline e infraestrutura de estado
-
-#### APP-00 — inventário e guardas
-
-**Arquivos:** os dois `AGENTS.md`, `CONTEXT.md`, docs product, design tokens,
-`contracts/...openapi.json`, worktree atual.  
-**Passos:**
-
-1. Registrar `git status --short` e não tocar nas mudanças existentes.
-2. Rodar `scripts/contracts/check-bookclub-api.sh` na raiz.
-3. Verificar `scripts/parity/check-product-parity.sh` como baseline; se falhar
-   por alteração preexistente, separar a causa por arquivo.
-4. Inspecionar símbolos de cada tarefa antes de editar.
-5. Registrar screenshot names sem usar screenshot como contrato.
-
-**Done:** baseline tem hash/status, diff preexistente listado e cada F-ID aponta
-para path/símbolo do worker.
-
-#### APP-01 — sessão, geração e invalidation de Club
-
-**iOS:** `LibraryModels.swift:710`, `ClubDetailView` init `ClubsView.swift:3232`,
-`refreshClubDetail`, `ClubsView.swift:3923`.  
-**Android:** `SessionViewModel.kt:1552,2200,4189`, `ClubScreens.kt:612,2554,3220`.
-
-1. Após set page/transition aceito, localizar todos Club readings do mesmo Book.
-2. Invalidar apenas Club snapshots afetados e coalescer fetches por Club ID.
-3. Revalidar em entrada, resume e pull-to-refresh; preservar last-valid durante
-   loading e erro recuperável.
-4. Cancelar ou ignorar respostas de geração anterior e de sessão anterior.
-5. Em refresh falho, não apagar personal result nem inventar tracked pages.
-6. Ao resolver 401 do bearer corrente, limpar sessão/projections; request velho
-   não pode instalar sucesso depois de novo login.
-
-**Done:** caso pessoal 39→40 atualiza Club detail depois do save e ao reentrar;
-duas respostas invertidas não regridem estado; uma única request por geração é
-observável nos testes.
-
-### Fase B — independent fixes
-
-#### APP-02 — F01 add-from-Club
-
-**iOS:** `ClubsView.swift` selected book actions, `BookSearchService`,
-`LibraryStore.insert`; `UserBookView` handoff.  
-**Android:** `ClubScreens.kt`, `ProductRepository.createUserBook`,
-`SessionViewModel` insertion.
-
-1. Ação usa Book já exibido com title/cover e identidade da edição.
-2. Enviar somente `POST /v1/user-books` com `source=google_books`,
-   `externalId`, UUID `clientMutationId`.
-3. Aceitar 200 reuse e 201 create; instalar retorno no store antes de abrir
-   pessoal.
-4. Não iniciar ReadingRecord, ClubReading, rating ou participação
-   automaticamente.
-5. Bloquear duplo tap, preservar retry ambíguo e não alterar busca.
-
-**Done:** membro adiciona o livro do Club ao acervo pessoal em cold e warm state,
-sem endpoint inventado; replay não duplica UserBook.
-
-#### APP-03 — F06 normalização de avatar
-
-**iOS:** `AppSettings.swift:138` `UIImage.squareThumbnail`,
-`ProfileImageStore`, `AccountTabView.swift:344`.  
-**Android:** `core/settings/ProfileImageStore.kt:18,65,89`,
-`AccountScreen.kt` image picker/save.
-
-1. Decodificar e normalizar orientation 1–8 antes de crop/re-encode.
-2. Usar imagem assimétrica sintética com letras/canto colorido para detectar giro.
-3. Testar front camera espelhada de acordo com orientação declarada; não aplicar
-   mirror duas vezes.
-4. Só instalar thumbnail local após PATCH `updateAccount` aceito.
-5. Em falha, manter avatar anterior e draft/seleção disponível para retry.
-6. Preservar limite de referência iOS ≤1900 chars e account API ≤2048 string.
-
-**Done:** oito EXIF produzem a mesma orientação visual esperada em ambas as
-plataformas, sem giro duplo; cancel e falha não mutam cache/server.
-
-#### APP-04 — F07 editor nativo de imagem
-
-**iOS:** `AccountTabView`, `AppSettings.ProfileImageStore`; Club edit/create em
-`ClubsView.swift` (`loadClubImage`, save).  
-**Android:** `AccountScreen.kt`, `ClubScreens.kt`, `ProfileImageStore.kt`.
-
-1. Picker abre editor com crop quadrado, zoom e rotate 90°; preview é o resultado
-   real a salvar.
-2. Perfil mostra preview circular e salva output quadrado.
-3. Club usa preview quadrado consistente com identidade exibida.
-4. Cancelar não faz request e não altera cache.
-5. Save envia somente output explicitamente editado; original Club permanece bytes,
-   MIME e dimensões quando não houve edição.
-6. Se compressão até 3 MB for necessária, mostrar preview resultante antes de
-   confirmar; não reescrever silenciosamente.
-7. Sem novas permissões; usar picker nativo existente.
-
-**Done:** teste de cancel, save, failure/retry, crop/zoom/rotate e sem edição
-passa em iOS e Android; output aceito pelo limite é o mostrado no preview.
-
-#### APP-05 — F08 Club image cold/failure
-
-**iOS:** `ClubsView.swift` image hydration/cache, `ClubService.getClubImage`;
-`BookclubImageCache`.  
-**Android:** `ProductRepository.getClubImage` por volta de `:839`,
-`ClubScreens`, `BookclubBitmapCache`.
-
-1. Membro B entra em cold load com referência compacta do membro A.
-2. Requisitar via transporte autenticado e cachear por revision/reference.
-3. Failure de decode/network/404 mantém Club title, initials e conteúdo.
-4. Retry após corrigir recurso substitui só imagem aceita; não apaga Club.
-5. Replace/remove invalida chave antiga; response velho não restaura arte.
-6. Exercitar JPEG/PNG/GIF/WebP/HEIC/HEIF onde plataforma suporta; medir 3 MB.
-
-**Done:** causa está localizada por etapa ou fica `inconclusive`; nunca trocar
-para loader não autenticado ou declarar API bug apenas pela ausência visual.
-
-#### APP-06 — F09 badges known/unknown
-
-**iOS:** `Badges.swift` catalog, `BadgesView.swift:796` `coinArt`; `BookclubTests`.  
-**Android:** `BadgesScreen.kt:985` resource map e `:1046` fallback,
-`BadgeArtworkResourceTest`.
-
-1. Comparar 36 IDs e hashes/names de assets entre backend/iOS/Android.
-2. Testar known earned, known locked, unknown ID, zero-earned e 36/36 earned.
-3. Unknown mostra círculo azul simples com label acessível de placeholder; não
-   parecer award conhecido nem pedir URL.
-4. Known usa asset bundled; não renderizar círculo se o asset existe mas map está
-   quebrado — registrar ID/build e corrigir map.
-5. Preservar mudanças paralelas de badges já presentes no worktree; não impor o
-   plano antigo de badges.
-
-**Done:** known/unknown têm render observável, catálogo/build mapping e testes
-passam; nenhum award é inferido ou renomeado.
-
-#### APP-07 — F10 filtros e sort locais
-
-**iOS:** `UserBookService.swift:210–260`, `LibraryModels`, `LibraryView`;  
-**Android:** `ProductRepository.kt:48–117`, `SessionViewModel` load, `ReadingScreens`.
-
-1. Carregar `listUserBooks` e `listReadingRecords` até `hasNextPage=false` antes
-   de publicar Library completa; erro de paginação não vira lista parcial.
-2. Adicionar sort default `latestActivity`, depois `dateAdded` desc, `titleAZ`,
-   `titleZA`.
-3. Filtros mantêm statuses atuais/grid/list e adicionam gênero e um modo de data:
-   `All`, `Unknown`, gênero único ou explicitamente multi se a UI o especificar;
-   usar ano de conclusão ou range inclusivo de data, não ambos simultaneamente.
-4. Rotular `Ano de conclusão` versus `Ano de publicação`; publicação usa
-   `publishedDate` metadata separado.
-5. Completion procura qualquer ReadingRecord concluído no histórico, inclusive
-   reread pausado; livro casa uma vez mesmo com duas passagens qualificadas.
-6. Range local é `[startOfDay, startOfNextDay)`; cobrir timezone, leap day e
-   `publishedDate` ausente.
-7. Gênero usa `mainCategory` fallback, trim/case/diacritic normalization e
-   `Sem gênero informado`; não inventar taxonomia ou tradução de Google.
-8. Mostrar counts, empty/filter-empty, reset, load error/retry e preservar sort
-   durante refresh.
-
-**Done:** 49+ livros sintéticos atravessam paginação; resultados e counts são
-determinísticos em grid/list, pt/en e narrow/large font; filtro não usa server
-query inexistente nem remove status future unknown.
-
-#### APP-08 — F11 status label sem truncar
-
-**iOS:** `LibraryView.swift:491` `LibraryStatusSlot`; status text em cards.  
-**Android:** `ReadingScreens.kt:1037–1103` `LibraryStatus`/`LibraryStatusSlot`,
-`Theme.kt` compact metrics.
-
-1. Separar largura do label da métrica de 48 usada por progress/slot se necessário.
-2. Renderizar `Concluído`/`Finished` completo em pt/en.
-3. Preservar 48pt/48dp hit area e geometry do progressbar; não mudar globalmente
-   `primitives.space.s6`.
-4. Testar grid/list, título de uma e duas linhas, pt/en, narrow width e Dynamic
-   Type/accessibility font.
-
-**Done:** nenhuma tela mostra `Con`, texto completo cabe/reflui com semantics e
-os cards mantêm alinhamento/geometry.
-
-#### APP-09 — F12 dark mode positivo
-
-**iOS:** `BookclubTheme.swift`, `HomeView`, `LibraryView`, `ClubsView`,
-`UserBookView`, `AccountTabView`.  
-**Android:** `ui/theme/Theme.kt` e telas correspondentes.
-
-1. Comparar tokens com `design-system/design-tokens.json` antes de editar.
-2. Verificar backdrop semântico, contraste, cards, progress, icons e primary
-   action em dark.
-3. Preservar texto, estado, ordering, hit targets e motion semantics.
-4. Validar pt/en e large text; no hardcoded color em view.
-
-**Done:** estados positivos (reading, finished, paused, added, saved) permanecem
-claros e legíveis em dark iOS/Android; parity check não detecta token drift.
-
-#### APP-10 — F13 paused reading
-
-**iOS:** `LibraryModels` status mapping, `UserBookView` transitions/history,
-`ClubDetailView` tape.  
-**Android:** `SessionViewModel`, `PersonalBookScreen`, `ReadingScreens`.
-
-1. Renderizar paused como live-but-inactive conforme copy/status existente.
-2. Permitir resume somente quando server action autoriza.
-3. Preservar página, notas, rating e history ao pausar/resumir.
-4. Club projection suspensa congela tracked pages; notas públicas autorizadas
-   continuam possíveis.
-5. Testar refresh, cold launch, offline cached state e conflito server.
-
-**Done:** pausa permanece visível, não vira completed/abandoned, progress não
-anda sem ação aceita e reentrada não perde histórico.
-
-### Fase C — novo recurso de anotações (iOS-first)
-
-#### APP-11 — models/transport owner annotations
-
-**Gate:** API G1/G2, OpenAPI gerado e snapshot pinado.  
-**iOS:** service boundary e models em `UserBookService.swift`/arquivo typed
-existente; `UserBookView`.  
-**Android:** `OperationId.kt`, `ApiClient.kt`, `ProductRepository.kt`.
-
-1. Adicionar models exatamente ao schema pinado, preservando enums case-sensitive.
-2. Implementar owner list/create/patch/delete com mutation ID.
-3. Renderizar legacy notes como private e structured entries em uma lista única,
-   com audiência/ações claras.
-4. Desabilitar editor até detail hydration completar; loading/retry não apaga
-   draft.
-5. Cancel não requesta; sucesso instala retorno; falha preserva draft.
-6. Ambiguous retry repete mesmo ID/body; accepted+refresh failure faz GET.
-
-**Done:** iOS compila/testa contra contract e nenhum DTO public contém private ID.
-
-#### APP-12 — editor de audiência e cross-Club
-
-**iOS:** `UserBookView`, Club selection sheet/route, `ClubVaultView`;  
-**Android:** `PersonalBookScreen`, `ClubScreens`, native bottom sheet.
-
-1. Default Private visível e selecionado.
-2. CTA “Publicar no Club” abre seleção somente de Clubs elegíveis da mesma edição.
-3. Exigir exatamente um Club; não oferecer “todos”.
-4. Publicar em segundo Club é ação nova e explícita, sem alterar a primeira.
-5. Private→Club exige confirmação/submit; Club→Private é ação explícita e
-   mantém author/page histórico.
-6. Restriction/blocking mascara dados e fecha ação; não mostrar placeholder como
-   conteúdo editável.
-7. Report de publicação usa target Club-scoped e nunca copia private note.
-
-**Done:** usuário A/B e dois Clubs demonstram que cada publicação aparece só na
- audiência escolhida; editar/apagar é autor-only; cold load e reentrada mantêm
- a separação.
-
-#### APP-13 — page + reaction + comment
-
-**iOS:** `BookPageSheet`, `UserBookView.save(page:finishing:)`, `LibraryStore`;  
-**Android:** page editor em `PersonalBookScreen`, `SessionViewModel.updateBookPage`.
-
-1. Exibir página absoluta e annotation fields no mesmo save.
-2. Reação enum: excited/moved/surprised/confused/sad.
-3. Texto vazio sem reaction é inválido; texto ≤2.000.
-4. Visibility começa private; Club selection é separado e explícito.
-5. Sucesso instala ReadingRecord e annotation; progress card atualiza uma vez.
-6. Falha parcial do transporte não mostra metade persistida; refresh posterior
-   reconcilia.
-7. Page-only existente continua sem annotation.
-8. Não incluir replies/likes/feed/push.
-
-**Done:** caso 39/336 com reaction+comment salva atomicamente; retry idempotente
-não duplica; page-only, cancel, validation, 401/403/409 e offline têm estados
-observáveis.
-
-#### APP-14 — Club list/refresh de annotations
-
-**iOS:** `ClubVaultView`, `ClubDetailView`, `ClubsView` service cache.  
-**Android:** `ClubScreens`, `ProductRepository`, `SessionViewModel` shared keys.
-
-1. Carregar somente `listClubBookAnnotations` para o Club/Book atual.
-2. Paginar até fim; last-valid fica durante refresh.
-3. Excluir viewer próprio da lista pública quando contrato o exigir; own copy
-   continua na owner view.
-4. Honor `notesRestricted`/profile restrictions e limpar cache mascarado.
-5. Reportar publicações visíveis com IDs Club-scoped.
-6. Invalidate após create/edit/delete e ao sair/entrar/resume.
-
-**Done:** Club A não mostra publicação Club B; erro preserva rows válidas e oferece
-retry; saída remove publicação pública sem apagar a private owner copy.
-
-### Fase D — parity Android
-
-#### APP-15 — portar resultado iOS
-
-**Dono:** Luna, uma fase acoplada por feature; iOS já validado.  
-**Arquivos:** somente Android sources/tests/baselines autorizados, mais fixtures
-parity quando o diff exigir.
-
-1. Copiar decisão/ordem/semantics observáveis, não layout literal iOS.
-2. Usar Material sheets, menus, dialogs, picker e 48dp target.
-3. Mapear copy pelo catálogo gerado de `fixtures/product/copy-catalog.json`;
-   strings não ficam em Composable.
-4. Reproduzir loading, refresh, stale cache, error, retry, offline e race guards.
-5. Atualizar `design-system/platforms/android.md` só para substituição nativa
-   observável.
-6. Gerar screenshot reference apenas após revisão visual; não usar snapshot
-   efêmero como requisito essencial.
-
-**Done:** Android passa os mesmos casos de estado, copy, action, ordering,
-accessibility e transport que iOS; divergências são somente primitivos nativos
-documentados.
-
-## 8. Casos numéricos obrigatórios
-
-| Caso | Setup | Observação esperada |
+| F01 | Adicionar título do Club ao acervo | /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/ClubsView.swift, /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/UserBookView.swift, /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/LibraryModels.swift | app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt, app-android/app/src/main/java/com/bookclub/app/core/product/ProductRepository.kt, app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt | existing createUserBook; método Android addUserBook |
+| F02 | Notas de outros membros ausentes na visão compartilhada | /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/UserBookView.swift, /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/ClubVaultView.swift, /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/UserBookService.swift | /Users/lgfrota/Projects/Personal/bookclub-app/app-android/app/src/main/java/com/bookclub/app/ui/PersonalBookScreen.kt, /Users/lgfrota/Projects/Personal/bookclub-app/app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt | hidratação legacy de notas próprias é side finding; nova API após sync |
+| F03 | Pessoal 39/336 versus Club baseline | /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/LibraryModels.swift, /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/ClubsView.swift | app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt, app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt | servidor e lifecycle |
+| F04 | private ou Clubes escolhidos | editor de audience em /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/UserBookView.swift e /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/ClubVaultView.swift | /Users/lgfrota/Projects/Personal/bookclub-app/app-android/app/src/main/java/com/bookclub/app/ui/PersonalBookScreen.kt e /Users/lgfrota/Projects/Personal/bookclub-app/app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt | contrato aprovado; uma annotation com vários ClubBooks |
+| F05 | page + reaction + comment | app-ios/Bookclub/UserBookView.swift, app-ios/Bookclub/UserBookService.swift | app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt, app-android/app/src/main/java/com/bookclub/app/ui/PersonalBookScreen.kt | progress atomic |
+| F06 | avatar EXIF e payload | app-ios/Bookclub/AppSettings.swift, app-ios/Bookclub/AccountTabView.swift | app-android/app/src/main/java/com/bookclub/app/core/settings/ProfileImageStore.kt, app-android/app/src/main/java/com/bookclub/app/ui/AccountScreen.kt | sem API nova |
+| F07 | crop/zoom/rotate | picker/editor nativo iOS | picker/editor nativo Android | sem serviço novo |
+| F08 | imagem do Club | ClubContractService.clubImage em app-ios/Bookclub/ClubContractTransport.swift perto de 746; hidratação em app-ios/Bookclub/ClubsView.swift | ProductRepository.getClubImage em app-android/app/src/main/java/com/bookclub/app/core/product/ProductRepository.kt perto de 230; app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt | diagnóstico independente |
+| F09 | catálogo de badges | app-ios/Bookclub/BadgesView.swift, catálogo existente | app-android/app/src/test/java/com/bookclub/app/ui/BadgeArtworkResourceTest.kt, app-android/app/src/main/java/com/bookclub/app/ui/BadgesScreen.kt | IDs server-authoritative |
+| F10 | sort/filter local | /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/UserBookService.swift, /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/LibraryModels.swift, /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/LibraryView.swift | app-android/app/src/main/java/com/bookclub/app/core/product/ProductRepository.kt, app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt, app-android/app/src/main/java/com/bookclub/app/ui/ReadingScreens.kt | all pages |
+| F11 | label Concluído | /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/LibraryView.swift | app-android/app/src/main/java/com/bookclub/app/ui/ReadingScreens.kt | sem API |
+| F12 | dark mode | /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/BookclubTheme.swift e telas | app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt e telas | sem API |
+| F13 | paused reading | /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/LibraryModels.swift, /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/UserBookView.swift | /Users/lgfrota/Projects/Personal/bookclub-app/app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt, /Users/lgfrota/Projects/Personal/bookclub-app/app-android/app/src/main/java/com/bookclub/app/ui/PersonalBookScreen.kt | preserve lifecycle |
+| F14 | Seção de anotações do Club sem “Vault/cofre” para leitores | /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/AppSettings.swift:clubVaultTitle, /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/ClubVaultView.swift | /Users/lgfrota/Projects/Personal/bookclub-app/app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt | APP-17 é copy-only e independente da API; verified-nochange no contrato |
+
+## 4. Estado de privacidade
+
+Diferencie no código, copy e relatório:
+
+| Momento | Regra para apps |
+| --- | --- |
+| Snapshot atual | /shared pode ainda expor notes legacy para mais de um Club. Mostre a audiência real e preserve legacy; esconder CTA não promete privacidade. |
+| Alvo local | UI nova pode preparar o modelo private/club com conjunto de ClubBooks somente como proposta até haver testes backend + contrato compatível. Preserve copy da audiência atual e não mostre “Só você” só porque a nota não aparece nesta tela. |
+| Cutover verificado | Somente após runtime alvo comprovado: /shared tem notes: [] para todo caller, owner GET/PATCH legacy continuam e a UI nova pode afirmar private. |
+
+Não use snapshot de contrato, cache local ou preview para afirmar deploy. Restrição
+de perfil deve mascarar perfil; restrição de UserBook deve mascarar texto e
+reação; flags vindas do DTO governam o estado.
+
+## 5. APP-00 — baseline e guardas
+
+Antes de editar:
+
+1. Registrar git status --short e preservar badges, theme, copy, fixtures e baselines paralelos.
+2. Conferir scripts/contracts/check-bookclub-api.sh e o parity check existente como baseline; não repetir checks amplos em documentation-only sem novo motivo.
+3. Mapear símbolo real antes de citar path; escrever sempre o caminho completo.
+4. Registrar os anexos originais e observações textuais da seção 11.
+5. Manter o diff do worker separado de alterações preexistentes.
+
+Done: cada F-ID aponta para path completo e símbolo; baseline e qualquer falha têm
+exit code e causa; nenhum preview de ReadingFeedback é tratado como foto
+relatada.
+
+## 6. Correções independentes
+
+### APP-01 — F02 side finding: hidratação legacy cold e Club refresh
+
+Dono: worker apps. Arquivos iOS
+/Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/UserBookService.swift,
+/Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/UserBookView.swift e
+/Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/ClubVaultView.swift;
+`/Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/ClubsView.swift`
+permanece somente routing/service. Android
+/Users/lgfrota/Projects/Personal/bookclub-app/app-android/app/src/main/java/com/bookclub/app/core/product/ProductRepository.kt,
+/Users/lgfrota/Projects/Personal/bookclub-app/app-android/app/src/main/java/com/bookclub/app/ui/PersonalBookScreen.kt,
+/Users/lgfrota/Projects/Personal/bookclub-app/app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt.
+
+O relato primário F02 é Notas de outros membros ausentes na visão compartilhada. A
+hidratação de notas próprias abaixo é side finding independente. A lista/resumo
+pode omitir notes; quando notes estiverem omitidas, a tela de anotações do livro
+deve carregar getUserBook antes de renderizar. Loading e erro têm estado
+observável, não viram lista vazia; edição fica desabilitada até hidratação
+autorizada. Use updatedAt/generation guard para que uma resposta velha não
+substitua detalhe atual. Preserve draft em retry.
+
+A projeção legacy compartilhada inclui somente Membership active e leitura
+unresolved active ou suspended; pending é zero e suspended congela
+tracked pages. Não substitua interval tracking por currentPage - baseline
+ingênuo através de pause/resume. Se a nota já aparece no detalhe, registre a
+hidratação como side finding separado, não como causa de F02.
+
+Done: cold/warm/error/retry mostram notas próprias com a mesma audiência real e
+respostas fora de ordem não regressam estado.
+
+### APP-02 — F01: Add from Club
+
+A tela cobre título/capa já carregados:
+
+- Livro owned abre o UserBook pessoal existente; não faz POST.
+- Livro unowned abre preview nativo com CTA Adicionar à biblioteca.
+- Somente esse CTA explícito envia POST /v1/user-books, usando source=google_books e externalId reais do item.
+- ProductRepository.addUserBook é o método Android correto; não crie ou cite createUserBook como método de repository.
+- Aceite respostas 200 replay e 201 create; bloquear clique duplicado e repetir retry ambíguo com o mesmo mutation ID/body.
+- Preserve tab Club de origem e back route após preview/add.
+- Manual ou item sem external ID fica indisponível com copy honesta. Não faça Google/search por título, não inicie reread, reading record, ClubReading ou rating.
+
+Done: testes cold/warm, owned/unowned, 200/201, duplicate click e failed retry
+abrem o mesmo UserBook sem mutação extra.
+
+### APP-03 — F03: geração e invalidação de Club detail
+
+iOS: `/Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/UserBookView.swift`
+save, `/Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/LibraryModels.swift`
+LibraryStore.setPage/apply, e
+`/Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/ClubsView.swift`
+Club detail.
+Android: app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt
+updateBookPage/applyReadingRecord/loadClub e
+app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt.
+
+Depois de mutação pessoal aceita, invalide apenas Clubs afetados do mesmo Book;
+revalide em entrada, resume e pull-to-refresh. Preserve last-valid durante
+loading/erro e use generation/session guard; response velha de logout/login não
+instala sucesso. O backend permanece a fonte de trackedPages.
+
+Use copy compartilhada em BookclubCopy pt/en que distinga “página pessoal” de
+“páginas contadas no Club” e rotule o valor importado como pt “Ponto de partida
+no clube” / en “Starting page in this club”.
+Depois de aceitar o import, atualize todas as views afetadas (Library, Home,
+UserBook e Club detail) por uma invalidação única; nunca corrija o Club 0 usando
+o valor pessoal 39.
+
+Fixtures de comportamento: `after_import` pessoal 39/336 => Club 0; `advance`
+pessoal 40 => Club 1; `whole_record` baseline Club 0 => Club 39 (verificar a
+regra existente antes de codificar); pending sem record => 0; pause congela o
+valor; resume conta somente o novo intervalo e não credita tempo retroativo.
+Corrida invertida não regride e response velha de logout/login não instala
+sucesso. Done: os estados mostram essas labels e números em todas as views
+afetadas, com refresh/re-entry/resume e sem derivar a página Club no cliente.
+
+### APP-04 — F06: perfil e EXIF
+
+Em iOS, o símbolo ProfileImageStore é struct em
+app-ios/Bookclub/AppSettings.swift; não cite AppSettings.ProfileImageStore.
+Em Android use
+app-android/app/src/main/java/com/bookclub/app/core/settings/ProfileImageStore.kt
+e app-android/app/src/main/java/com/bookclub/app/ui/AccountScreen.kt.
+
+1. Normalize EXIF orientation 1–8 uma vez antes de crop/re-encode; cubra front camera sem mirror duplo.
+2. Use fixture assimétrica com letras/canto colorido.
+3. updateAccount não tem clientMutationId; não aplique generic domain mutation body a PATCH de auth/profile.
+4. Respeite payload server <=2048 caracteres e limite client iOS <=1900 quando aplicável; instale cache só depois de response aceita.
+5. Se imagem foi aceita mas refetch falhou, mantenha avatar aceito e marque refresh pendente. Se save falhou, mantenha avatar anterior e draft. Resposta velha não substitui avatar/session atual.
+
+Done: oito orientações, front camera, accepted+refetch-failure, failed save,
+cancel e retry são observáveis; nenhum giro duplo.
+
+### APP-05 — F07: editor nativo
+
+Editor opcional oferece Usar original ou Editar.
+
+- Sem edição, Club conserva bytes, MIME e dimensões originais.
+- Com edição, preview aprovado é o output enviado.
+- Cancel não faz network nem mutação de cache.
+- Perfil usa crop/zoom/90° rotation, preview circular e output quadrado.
+- Crop usa orientação já normalizada; não normalize novamente.
+- Formato não suportado pode manter upload original e mostrar que edição não está disponível; não reescreva formato silenciosamente.
+- Não crie serviço de imagem ou permissão nova.
+
+Done: cancel, original, edited preview, save, failed save/retry e formato não
+suportado passam nas duas plataformas.
+
+### APP-06 — F08: Club image
+
+Símbolos obrigatórios e reais:
+
+- iOS: ClubContractService.clubImage em app-ios/Bookclub/ClubContractTransport.swift perto de 746; hidratação em app-ios/Bookclub/ClubsView.swift; cache BookclubImageCache em app-ios/Bookclub/BookclubTheme.swift perto de 1686 e ClubImageCache em app-ios/Bookclub/ClubsView.swift perto de 610, conforme o símbolo presente.
+- Android: ProductRepository.getClubImage em app-android/app/src/main/java/com/bookclub/app/core/product/ProductRepository.kt perto de 230 e telas em app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt; use apenas símbolos confirmados no cache atual.
+
+Teste membro B em cold load autenticado, referências/revision, JPEG/PNG/GIF/WebP/HEIC/HEIF quando suportado, 3.000.000 bytes decodificados e falhas de decode/network/404. Failure mantém title, initials e conteúdo; retry substitui apenas imagem aceita. Replace/remove invalida chave antiga e resposta velha não restaura arte. Se não houver causa reproduzida, reporte inconclusive.
+
+Done: causa localizada em seleção/upload/request/response/auth/decode/cache/render
+ou o caso é explicitamente inconclusive.
+
+### APP-07 — F09: badges
+
+Os 36 IDs observados são baseline inspecionado, não hardcode permanente. Compare
+catalogue IDs atuais com mapeamento de assets source/generated dinamicamente,
+preserve IDs imutáveis e estado server-earned desconhecido. Não compare hash de
+assets redimensionados entre plataformas.
+
+iOS: app-ios/Bookclub/BadgesView.swift e catálogo existente. Android:
+app-android/app/src/main/java/com/bookclub/app/ui/BadgesScreen.kt e
+app-android/app/src/test/java/com/bookclub/app/ui/BadgeArtworkResourceTest.kt.
+
+Fixtures: known earned, known locked, unknown com título legível, zero-earned
+(separado de unknown) e 36/36 earned. Unknown usa placeholder circular
+acessível sem esconder award real ou pedir URL. Incidente sem ID real/build
+permanece inconclusive mesmo se testes de regressão passarem.
+
+Done: known asset, unknown placeholder, catálogo dinâmico e estados earned/locked
+têm evidência observável.
+
+### APP-08 — F10: paginação, sort, filtros e datas
+
+Carregue listUserBooks e listReadingRecords até hasNextPage=false, com
+limit=100, e teste 201 items em 100/100/1. Erro não vira lista parcial.
+
+Não crie selector de publication-year neste feedback. O sort deve ser explícito:
+`latestActivity DESC` é o máximo de `UserBook.updatedAt` e de todos os
+`ReadingRecord.updatedAt`; `dateAdded DESC` é `UserBook.createdAt`; `titleAZ` e
+`titleZA` usam título normalizado asc/desc.
+Todo empate termina em `UserBook.id ASC`, datas ausentes ficam por último, a
+comparação de texto é codepoint, locale-independent, com chave
+`trim → NFKD → remover combining marks → Unicode casefold → colapsar
+whitespace`; display permanece original. Timestamps são comparados como
+instantes UTC antes da conversão de calendário local para filtros.
+
+Categorias vêm de `Book.categories`: trim, normalização da mesma chave,
+deduplication e uma opção All, um gênero canônico ou Unknown. O label exibido é
+o primeiro original trimado na ordem lexicográfica; as opções vêm da biblioteca
+completa não filtrada. Status AND gênero AND data devem ser aplicados juntos.
+
+O backend cria registros históricos com `completedAt` igual ao instante de
+importação. Esta feature usa o campo existente `UserBook.createdAt` para adição;
+não crie `addedAt`, não decodifique `entryMode`/`declaredCompletionDate` e não
+alegue que uma data real histórica foi recuperada. Use o status atual do cartão e
+o ReadingRecord atualmente selecionado, sem varrer passagens antigas: status
+current `completed` usa `selectedRecord.completedAt`; qualquer outro status,
+inclusive reread `paused`, usa `UserBook.createdAt`, mesmo que exista completed
+anterior.
+
+O seletor de data possui somente modos exclusivos All, Year e Custom range;
+selecionar um limpa os demais. Timestamps são instantes RFC3339 convertidos ao
+calendário local. Timestamp escolhido ausente permanece em All e fica fora de
+Year/range. Year é [Jan 1 local, Jan 1 do próximo ano); range exige start/end e
+start<=end, é inclusivo em datas locais e representa `[startDay, endDay+1)`.
+Status AND gênero AND data são combinados depois da escolha por livro. `Unknown`
+continua disponível somente como gênero sem categoria.
+
+Fixture mínimo com ordens esperadas (a comparação e filtros usam exatamente estes
+IDs):
+
+~~~json
+{
+  "books": [
+    {"id": "b1", "title": "Élan", "categories": [" Fantasy ", "fantasy"], "createdAt": "2026-01-01T00:00:00Z", "updatedAt": "2026-09-01T00:00:00Z", "records": [{"id": "r1", "status": "completed", "completedAt": "2024-02-29T12:00:00.000Z", "updatedAt": "2026-09-03T00:00:00Z"}]},
+    {"id": "b2", "title": "A book", "categories": ["Fantasy"], "createdAt": "2024-02-29T23:00:00Z", "updatedAt": "2026-09-05T00:00:00Z", "records": [{"id": "r2-old", "status": "completed", "completedAt": "2020-01-01T00:00:00Z", "updatedAt": "2026-01-01T00:00:00Z"}, {"id": "r2", "status": "paused", "completedAt": null, "updatedAt": "2026-09-02T00:00:00Z"}]},
+    {"id": "b3", "title": "The book", "categories": [], "createdAt": "2026-03-01T00:00:00Z", "updatedAt": "2026-08-01T00:00:00Z", "records": [{"id": "r3", "status": "completed", "completedAt": null, "updatedAt": "2026-09-04T00:00:00Z"}]}
+  ],
+  "expected": {
+    "latestActivityDesc": ["b2", "b3", "b1"],
+    "dateAddedDesc": ["b3", "b1", "b2"],
+    "titleAZ": ["b2", "b1", "b3"],
+    "titleZA": ["b3", "b1", "b2"],
+    "year2024": ["b1", "b2"],
+    "range2024-02-29..2024-02-29": ["b1", "b2"],
+    "genreUnknown": ["b3"],
+    "statusCompletedGenreFantasyYear2024": ["b1"]
+  }
+}
+~~~
+
+A fixture de limite usa timezone `America/Sao_Paulo`: o timestamp escolhido
+`2024-03-01T01:00:00Z` corresponde ao calendário local 2024-02-29, então o range
+2024-02-29 inclui o livro. Timestamp escolhido ausente fica em All e não entra
+em Year/range; `genreUnknown` continua sendo gênero sem categoria. A fixture
+prova que completed usa `completedAt`, paused reread usa `UserBook.createdAt` e
+completed antigo não é varrido.
+
+Done: 201 items e todos os casos de data/gênero/status têm resultado
+determinístico em pt/en, grid/list, narrow/large font, loading/error/retry.
+
+### APP-09 — F11: status
+
+iOS `/Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/LibraryView.swift`;
+Android
+app-android/app/src/main/java/com/bookclub/app/ui/ReadingScreens.kt.
+
+Renderize Concluído/Finished completo sem sacrificar hit target 44pt iOS ou
+48dp Android. Separe largura da label da métrica progress, preserve geometry,
+Dynamic Type/font scale e semantics.
+
+Done: nenhum card mostra Con, e pt/en narrow/large mantém alinhamento.
+
+### APP-10 — F12: dark mode
+
+iOS `/Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/BookclubTheme.swift`
+e telas Home/Library/Clubs/UserBook/Account; Android
+app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt e telas
+correspondentes. Compare tokens com
+`/Users/lgfrota/Projects/Personal/bookclub-app/design-system/design-tokens.json`, revise positive reading/finished/paused/
+added/saved, contraste, icon e progress. Não hardcode cor ou mudar ordering,
+state, hit target ou motion.
+
+Done: parity tokens e estados positivos ficam legíveis em dark iOS/Android.
+
+### APP-11 — F13: paused
+
+iOS `/Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/LibraryModels.swift` e `/Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/UserBookView.swift`;
+Android app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt,
+app-android/app/src/main/java/com/bookclub/app/ui/PersonalBookScreen.kt e
+app-android/app/src/main/java/com/bookclub/app/ui/ReadingScreens.kt.
+
+Preserve page, notes, rating e history ao pause/resume; resume somente por ação
+aceita. Club projection suspensa congela tracked pages. Não substitua interval
+tracking por baseline atual. Teste refresh, cold launch, cached offline e
+conflito server.
+
+Done: paused não vira completed/abandoned, não progride sem ação aceita e não
+perde histórico.
+
+## 7. Novo recurso após contrato aprovado
+
+### APP-12 — models e transport owner
+
+Gate: B3 com OpenAPI gerado, referência aprovada e sincronizada.
+iOS: boundary existente em app-ios/Bookclub/UserBookService.swift e views
+owner. Android:
+app-android/app/src/main/java/com/bookclub/app/core/network/OperationId.kt,
+app-android/app/src/main/java/com/bookclub/app/core/network/ApiClient.kt e
+app-android/app/src/main/java/com/bookclub/app/core/product/ProductRepository.kt.
+
+Adicione models exatamente ao schema: text nullable <=2000, reaction enum,
+visibility, `clubBookIds: UUID[]` (sempre presente no owner DTO e nunca null),
+pair page/readingRecordId apenas standalone, timestamps e flags públicos. O
+owner recebe todos os alvos; o PublicDTO recebe somente o contexto do Club
+solicitado, com visibility=club, e nunca audience array, outro ClubBookId ou
+outra Membership. Valide o body de saída contra o contrato; preserve a
+compatibilidade do decoder com campos adicionais de resposta.
+POST/PATCH/DELETE de nova annotation exigem body JSON com `clientMutationId`.
+Hidrate getUserBook antes de editar. Loading/error mantém draft.
+
+Retry:
+- a resposta aceita instala o ReadingRecord retornado, depois faz GET annotations, porque a resposta de progress deliberadamente não contém annotation;
+- accepted mutation + refresh failure faz GET-only;
+- response perdida repete o mesmo POST com mesmo ID e body semântico completo; `clubBookIds` é ordenado canonicamente;
+- falha de finish depois de progress/note aceitos repete somente finish;
+- não reposte progress/note automaticamente;
+- página-only continua com composer opcional vazio e salva a página; validação de textarea não pode bloquear página comum.
+
+Done: iOS compila/testa com o contrato pinado, sem private IDs no DTO público e
+com estados de retry distintos.
+
+### APP-13 — audience e cross-Club
+
+Private é default visível. O editor mostra label pt “Quem pode ver?” / en “Who
+can see this?” e opções pt “Só você” / “Clubes selecionados”, en “Only you” /
+“Selected clubs”. A opção de Clubs abre um checklist nativo multiseleção dos
+ClubBooks elegíveis do mesmo Book/edição. Resumos visíveis são “Só você”, o nome
+do Club selecionado ou “{n} clubes”, com os equivalentes “Only you”, selected
+Club name e “{n} clubs”. Salvar em modo club fica desabilitado até haver ao menos
+um alvo; abrir pelo Club não muda o default private.
+
+“Selecionar todos” / “Select all” apenas expande o conjunto elegível atual e não
+inclui automaticamente Clubs futuros. Na criação ou ao adicionar/substituir
+alvos, a seleção deve usar Membership ativa, o mesmo Book/edição, Club aberto,
+Book disponível e no máximo um ClubBook por Club; o backend é a autoridade e
+valida a mutação atomicamente. Alvos antes selecionados que ficaram
+indisponíveis continuam visíveis e removíveis; uma remoção pura é sempre
+permitida ao owner, mesmo com alvos retidos readonly/blocked, e não deve falhar
+só por essa indisponibilidade. Omitir a audiência mantém os alvos atuais;
+escolher private com `clubBookIds=[]` retrai todos. Se o backend rejeitar um alvo
+novo, preserve draft/seleção e refaça a busca de elegibilidade. Remover A de A+B
+revoga somente A. A mesma annotationId/text/reaction/page/snapshot aparece uma
+vez em cada Club selecionado, nunca como cópias independentes. Ao editar
+text/reaction, todos os alvos finais retidos precisam estar writable; permitir
+remover alvo readonly/blocked e editar os restantes writable atomicamente. A
+copy informa ao owner que a alteração afeta todos os Clubs restantes.
+
+Club→private é explícito e preserva author/page/history. Club fechado/archived
+bloqueia criação e edição public no alvo, mas owner private CRUD e
+retract/delete permanecem disponíveis. Membership restriction mascara somente
+profile no Club solicitado; UserBook restriction mascara text+reaction em todos
+os alvos; usuário banido mascara profile+notes em todos os alvos. Viewer active lê a linha
+mascarada e page/snapshot; blocked ou departed recebe 403 somente no alvo
+afetado. Report é scoped ao Club solicitado e à Membership existente nesse
+alvo, somente para conteúdo público não mascarado realmente visível. Public list
+inclui todos os authorized publications, inclusive VIEWER, uma vez por Club;
+legacy /shared mantém sua regra de excluir viewer.
+
+Done: dois usuários e dois Clubs demonstram isolamento cold/warm/re-entry,
+owner-only edit/delete, a mesma annotation em A+B, private CRUD e a distinção
+entre public readonly e private CRUD.
+
+Fixtures obrigatórios: A+B usa uma annotation e duas projeções; selecionar todos
+é snapshot da lista elegível atual; entrar em C depois não inscreve a annotation;
+remover A mantém B; remover o último alvo vira private; Club fechado/Book
+archived permite leitura readonly ao member active e bloqueia create/edit public
+nesse alvo; owner ainda faz private edit, retract e delete; blocked A dá 403 só
+em A e unblock restaura A somente se ClubBook/Membership ainda forem válidos;
+departed/remove e delete de Club/ClubBook removem somente o join afetado;
+account/UserBook delete remove referências; ReadingRecord delete mantém
+page/snapshot com record null; membership restriction mascara profile,
+UserBook restriction mascara text/reaction e banned mascara ambos; report usa
+somente a linha estruturada public não mascarada que o viewer viu no Club
+solicitado. Um B inválido rejeita A+B atomicamente, sem seleção parcial.
+
+### APP-14 — progress page/reaction/comment
+
+Use página absoluta e campos reaction/text na mesma ação somente quando
+recordReadingProgress existir e o contract B3 autorizar. Não aninhe page ou
+readingRecordId dentro de annotation. O servidor escolhe
+totalPagesSnapshot. Quando não houver ReadingRecord, o fluxo é explícito:
+
+1. `createReadingRecord`;
+2. instale o ID aceito na store;
+3. `POST progress + annotation` com um novo `clientMutationId` próprio, distinto
+   do usado em `createReadingRecord`;
+4. instale a APIReadingRecord retornada;
+5. `GET annotations` owner para hidratar a anotação.
+
+Falha em createReadingRecord encerra o fluxo sem POST progress/annotation.
+Falha em progress preserva o ID aceito e permite retry somente de progress com
+o mesmo ID/body; somente o retry desse progress mantém esse ID/body. Progress
+aceito seguido de refresh perdido faz GET-only.
+Resposta do mesmo POST perdida repete somente esse progress com o mesmo ID/body;
+não cria outro record. Concluir após o progresso é uma ação opcional e separada.
+Neste plano, finish significa a operação existente `completeReadingRecord`,
+`POST /v1/reading-records/{readingRecordId}/complete`; não existe rota `/finish`.
+Se executada, finish exige seu próprio `clientMutationId`; retry de
+finish mantém esse ID/body e não repete progress/annotation. A resposta de
+progress não contém annotation.
+
+Reação é `excited`, `moved`, `surprised`, `confused` ou `sad`. Normalize text
+com trim: vazio sem reação falha; com reaction vira null. Visibility começa
+private com `clubBookIds=[]`; modo Club envia o conjunto selecionado em
+`clubBookIds`, em ordem canônica. Page-only continua válido com composer vazio e
+não mostra erro por textarea sem texto.
+
+Done: 39/336 com reação/comentário é atômico, retry não duplica, regressão 39 é
+permitida, page-only/cancel/offline/401/403/422 têm estados observáveis.
+
+### APP-15 — Club list e refresh
+
+iOS app-ios/Bookclub/ClubsView.swift; Android
+app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt,
+app-android/app/src/main/java/com/bookclub/app/core/product/ProductRepository.kt e
+app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt.
+
+Use somente endpoint Club-scoped, pagine page=1/limit=20 até fim, ordene
+createdAt DESC/id tie e mantenha last-valid durante refresh. Mostre publicações
+do viewer uma vez por Club, flags notesRestricted/profileRestricted, page e
+snapshot para viewer active autorizado; nunca coloque private IDs/text em report
+ou log. Invalidate toda projeção antiga e nova depois de create/edit/delete,
+remoção de alvo, saída, entrada e resume, usando session/generation guards para
+que resposta velha não reinstale uma projeção de outra sessão. Uma escrita aceita
+seguida de GET com erro mantém rows válidas; response perdida repete o próprio
+ID/body semântico, nunca cria uma publicação duplicada.
+
+Done: Club A nunca mostra Club B, A+B é a mesma annotation contextual,
+invalidação cobre todos os alvos antigos/novos, erros preservam rows válidas e
+saída remove apenas a projeção afetada sem apagar cópia private owner.
+
+### APP-16 — paridade Android
+
+Portar ordem, decisão, copy, semantics, loading, cache, errors, retry e race
+guards validados no iOS, usando Material sheets/menus/dialogs, 48dp e catálogo de
+copy. Não copiar layout literal. Strings não ficam em Composable. Atualize docs
+de token somente se mudança nativa observável exigir.
+
+Done: Android cobre os mesmos estados, transporte, acessibilidade e casos
+numéricos; diferenças são primitivos nativos documentados.
+
+### APP-17 — F14: nome da seção de anotações
+
+Não há mudança de endpoint, screen ID ou type: `ClubVaultView`,
+`ClubVaultScreen` e `club.vault` são identificadores técnicos preservados.
+
+Esta tarefa é independente da nova API e altera somente conteúdo leitor-facing.
+`/Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/AppSettings.swift:clubVaultTitle`
+(linha 2335) é a seção de anotações renderizada por
+`/Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/ClubVaultView.swift`
+(por volta da linha 311) e por
+`/Users/lgfrota/Projects/Personal/bookclub-app/app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt`
+(por volta da linha 2722).
+Use “Anotações” em pt e “Notes” em en. Onde for necessária uma referência
+genérica à tela, use “Livro do clube” / “Club book” e preserve o header com o
+título do livro. `ClubVaultView`, `ClubVaultScreen`, `club.vault` e chaves
+técnicas equivalentes podem permanecer como identificadores internos; não os
+mostre como Vault/cofre ao leitor.
+
+Preserve estes nomes de chave e valores futuros no catálogo:
+
+| Chave | pt | en |
 | --- | --- | --- |
-| C01 | 49 UserBooks em 3 páginas, 49 records | all-pages termina sem duplicata/omissão |
-| C02 | Book A pessoal página 39/336, Club import baseline 39 | pessoal 39; Club tracked 0; rank/history não usa 39 |
-| C03 | C02 avança para 40 | Club tracked 1; detail refetch vê 40/1 conforme projection |
-| C04 | pending ClubReading sem record ID | sem progresso pessoal inventado; history não conta active |
-| C05 | suspended record em 120 | página Club congela; notes autorizadas preservadas |
-| C06 | reread: completed 2024 + paused 2026 | completion filter casa uma vez; status atual paused |
-| C07 | completion 2024-02-29 e range local | inclui leap day com `[start,nextDay)` |
-| C08 | missing `publishedDate`, missing category | `Unknown` e `Sem gênero informado`; sem data inventada |
-| C09 | title “Água”/“agua”, accents/case | sort/filter normaliza matching, display preserva copy |
-| C10 | 36 known badges + 1 unknown | known asset; unknown placeholder circular e acessível |
-| C11 | JPEG/PNG/GIF/WebP/HEIC/HEIF <=3MB | Club member B cold-loada original se platform suporta |
-| C12 | Club image >3.000.000 decoded bytes | rejeita com estado local recuperável, sem upload |
-| C13 | avatar EXIF orientations 1–8 + front camera | mesma orientação visual sem double-rotate |
-| C14 | `Concluído` em pt, `Finished` em en, narrow/large font | palavra inteira, slot alinhado, 44pt/48dp target |
-| C15 | private annotation, Club A, Club B same Book | cada audience isolada; nenhuma publicação automática |
-| C16 | page 39 + reaction + comment, retry same ID | uma progress entry e uma annotation |
-| C17 | offline after accepted response / before response | GET confirmation quando aceito; retry same ID quando ambíguo |
+| `clubVaultTitle` | `Anotações` | `Notes` |
+| `clubVaultLoading` | `Carregando anotações` | `Loading notes` |
+| `clubVaultEmptyTitle` | `Ainda não há anotações compartilhadas` | `No shared notes yet` |
 
-## 9. Loading, erro, offline, corrida e acessibilidade
+Antes do cutover backend verificado, o body vazio permanece neutro:
+“As anotações deste clube aparecem aqui.” / “Notes from this club appear here.”
+Depois do cutover, use: “As anotações compartilhadas com este clube aparecem
+aqui. Escolha quem pode ver cada nota.” / “Notes shared with this club appear
+here. Choose who can see each note.” Não declare no copy atual que notas legacy
+privadas já foram garantidas. Em `clubBookInUseBody`, use no futuro: “Este livro
+tem histórico de leitura no clube. Arquive-o para preservar o histórico e
+impedir novas leituras no clube.” / “This book has reading history in the club.
+Archive it to keep the history and prevent new club readings.” Remova termos
+técnicos ClubBook/ClubReading dessa copy. `clubVaultOpenHint` pode permanecer se
+já estiver claro.
 
-| Concern | iOS | Android |
-| --- | --- | --- |
-| loading inicial | skeleton conforme `screen-matrix`; disable edit até detail | Compose skeleton/state equivalente |
-| refresh | last-valid fica visível; indicador sem apagar dados | mesma regra em `ProductUiState` |
-| erro recuperável | copy local via `BookclubCopy`, retry inline/toast existente | `ProductCopy`/catalog, retry Material |
-| 401 bearer atual | limpar session/projections | mesma invalidação e cancelar requests |
-| 403/404/409 | manter draft; sem repostar aceito | manter draft; status sem branch em message |
-| offline cache | marcar cached; commands não enfileirados indefinidamente | mesma fronteira; retry deliberado |
-| race | generation/session token; response stale ignorada | Job cancel + generation keys |
-| hit target | ≥44pt; VoiceOver value/action | ≥48dp; TalkBack role/action |
-| Dynamic Type/font scale | labels completos, reflow, sem truncar crítica | font scale ≥1.5, semantics completas |
-| Reduce Motion | sem burst/rotate não necessário | respeitar animator duration/system settings |
-| privacy | private IDs/text never in public/report request | mesma regra e logs redacted |
+Quando essa copy futura entrar em `BookclubCopy` pt/en, exporte o catálogo com
+`/Users/lgfrota/Projects/Personal/bookclub-app/scripts/parity/export-ios-copy.swift`
+a partir de `/Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/AppSettings.swift`,
+atualize
+`/Users/lgfrota/Projects/Personal/bookclub-app/fixtures/product/copy-catalog.json`
+e deixe o Android consumir o gerado. Rode os testes, cenários e baselines
+afetados pelo workflow de paridade existente.
 
-## 10. Testes e comandos reais
+Done: F14 cobre title, loading, empty, archive e accessibility em pt/en sem
+nenhuma variante visível de Vault/cofre; a linha de API permanece
+verified-nochange.
 
-Os comandos abaixo já existem nas instruções do repositório. Executar dentro do
-diretório indicado; não criar aliases ou scripts falsos.
+## 8. Segurança e editor de imagens
 
-### Raiz
+Política de client:
 
-```sh
+| Situação | Comportamento |
+| --- | --- |
+| owner, Club aberto/Book available | pode criar/adicionar em um ou mais Clubs elegíveis do mesmo Book, um por Club; remoção pura é sempre permitida; text/reaction exige alvos finais retidos writable |
+| pending/no reading | publicação pode existir; não exigir join de reading |
+| completed/suspended/withdrawn com Membership ativa | publicação existente é reportável para Membership active enquanto public authorized |
+| blocked | somente a projeção desse Club oculta/403; join retido; owner private mantém e pode retract/delete; unblock restaura o Club se ainda válido |
+| departed/remove membership | remove somente o join afetado; os demais permanecem; último alvo vira private com `clubBookIds=[]` |
+| Club/ClubBook delete | remove somente o join afetado; os demais permanecem; último alvo vira private com `clubBookIds=[]` |
+| Club fechado/Book archived | active members leem public readonly; sem nova/edit public; private CRUD owner e retract/delete seguem disponíveis |
+| account/UserBook delete | server cascade de annotations; UI remove referências após resposta autorizada |
+
+Para perfil, o endpoint updateAccount não recebe client mutation ID; use o
+payload publicado e os limites. Para Club mutations existentes, preserve os IDs
+de mutação atuais. Diferencie accepted image + refetch failure de failed save.
+Older responses nunca substituem avatar/session corrente.
+
+## 9. Testes e comandos
+
+Documente comandos na raiz correta. Para implementação, git diff --check deve
+cobrir o diff completo do worker (código, testes, generated contract e fixtures),
+não somente estes planos. Nesta rodada documentation-only, não repita checks
+amplos sem novo motivo.
+
+Raiz app:
+
+~~~sh
+cd /Users/lgfrota/Projects/Personal/bookclub-app
 scripts/contracts/check-bookclub-api.sh
 scripts/parity/check-product-parity.sh
-git diff --check -- docs/product/2026-09-09-feedback-api-execution-plan.md docs/product/2026-09-09-feedback-apps-execution-plan.md
-```
+~~~
 
-Se `copy-catalog` mudar por copy iOS, regenerar pelo comando existente:
+iOS, dentro de /Users/lgfrota/Projects/Personal/bookclub-app/app-ios:
 
-```sh
-swift scripts/parity/export-ios-copy.swift \
-  app-ios/Bookclub/AppSettings.swift \
-  fixtures/product/copy-catalog.json
-```
+~~~sh
+xcodebuild -project Bookclub.xcodeproj -scheme Bookclub -configuration Staging -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project Bookclub.xcodeproj -scheme Bookclub -configuration Staging -sdk iphonesimulator -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
+~~~
 
-### iOS, de `app-ios/`
+Inclua BookclubContractTests.swift, paridade e testes de comportamento afetados,
+incluindo a escolha de `completedAt` do record selecionado e `UserBook.createdAt`
+para status não completed.
 
-```sh
-xcodebuild -project Bookclub.xcodeproj -scheme Bookclub \
-  -configuration Staging -sdk iphonesimulator \
-  -destination 'generic/platform=iOS Simulator' \
-  CODE_SIGNING_ALLOWED=NO build
-```
+Android, dentro de /Users/lgfrota/Projects/Personal/bookclub-app/app-android:
 
-```sh
-xcodebuild -project Bookclub.xcodeproj -scheme Bookclub \
-  -configuration Staging -sdk iphonesimulator \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
-```
-
-Para mudanças de transporte/modelo, incluir `BookclubContractTests.swift`; para
-paridade visual, `ParityGoldenTests.swift`; para behavior, `BookclubTests.swift`.
-
-### Android, de `app-android/`
-
-```sh
+~~~sh
 ./gradlew lintDebug testDebugUnitTest assembleDebug
-```
-
-```sh
 ./gradlew validateDebugScreenshotTest
-```
+~~~
 
-Com emulator/device disponível:
+EXIF e editor exigem evidência de teste conectado com
+./gradlew connectedDebugAndroidTest. Se não houver device/emulator, o resultado
+é blocked com a saída exata; indisponibilidade não é aprovação opcional.
+updateDebugScreenshotTest só após revisão visual intencional. Não use comandos
+de signing/staging fora do escopo.
 
-```sh
-./gradlew connectedDebugAndroidTest
-```
+Para mudança backend, o worker API roda em
+/Users/lgfrota/Projects/Personal/bookclub-api:
 
-`./gradlew updateDebugScreenshotTest` só é permitido após revisão visual
-intencional. Não usar `assembleStaging`/`bundleStaging`: exigem signing/env e
-estão fora do escopo.
-
-### Testes de backend para o contrato
-
-Somente quando API mudar, em `../bookclub-api/`, os scripts existentes são:
-
-```sh
+~~~sh
 pnpm check
-```
+~~~
 
-O script executa lint, typecheck, openapi check e Vitest. Testes focados existentes
-podem ser chamados com `pnpm test -- tests/modules/safety/safety.endpoint.test.ts`
-ou o caminho equivalente já presente; novos nomes só entram no comando depois de
-o arquivo existir. Não usar produção nem dados pessoais.
+Não invente nome de teste que ainda não exista; liste o caminho quando o arquivo
+for criado e o exit code observado.
 
-## 11. Inventário de screenshots e fixtures
+## 10. Casos numéricos e visuais obrigatórios
 
-Esses nomes documentam estados revisáveis; contrato e testes continuam essenciais.
-
-| Estado | Caminho |
+| Caso | Evidência |
 | --- | --- |
-| Feedback EN/light | `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/ReadingFeedbackEnglishLightPreview_reading-feedback-en-light_f1ce652f_0.png` |
-| Feedback PT/large | `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/ReadingFeedbackPortugueseLargeTextPreview_reading-feedback-pt-large-text_6ae504ff_0.png` |
-| Library EN/light | `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/LibraryAllEnglishLightPreview_library-all-en-light_66ed6c3f_0.png` |
-| Library PT/large | `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/LibraryAllPortugueseLargeTextPreview_library-all-pt-large-text_9841cd82_0.png` |
-| Account PT/dark | `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/AccountPortugueseDarkPreview_account-pt-dark_882eb063_0.png` |
-| Badges known detail | `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/BadgesDetailPortugueseLightPreview_badges-detail-pt-light_fd734e52_0.png` |
-| Badges unknown/zero | `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/BadgesZeroEarnedPortugueseLightPreview_badges-zero-earned-pt-light_9d6b2f99_0.png` |
-| Badge large/dark | `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/BadgesDetailPortugueseLargeTextDarkPreview_badges-detail-large-text-dark_54c596d1_0.png` |
-| Club restriction | `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/RestrictedClubDetailPreview_club-restricted-pt-dark_4fac3ebe_0.png` |
-| Club spacing large | `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/ClubDetailSpacingPreview_club-detail-spacing-pt-large_9c7e0700_0.png` |
+| 201 records em 100/100/1 | no duplicate/omission |
+| current completed + imported record | usa `completedAt` do record selecionado, sem alegar data real |
+| selected completed sem completedAt | permanece em All; fica fora de Year/range |
+| completed + reread paused | completed usa `completedAt`; paused usa `UserBook.createdAt` e ignora completed antigo |
+| leap day e timezone | range local correto |
+| 39/336, baseline 39, avanço 40 | tracked 0 depois 1 |
+| pending/no reading e suspended | não inventar progresso; suspended congela |
+| private, Club A+B, Club B | uma annotation; projeção contextual uma vez por Club |
+| A only / A+B / none→private | seleção, multiseleção e revogação total corretas |
+| remove A de A+B / remove último alvo | B permanece; último alvo vira private |
+| blocked A / B unaffected | A fica oculto; B continua visível; unblock restaura A se válido |
+| invalid B em A+B | draft e seleção preservados; nenhuma publicação parcial |
+| join C depois | C não recebe annotation automaticamente |
+| reorder replay / changed set | mesma ordem canônica é replay; conjunto alterado com mesmo ID é 409 |
+| readonly content editing | remove alvo fechado e edita restantes; sem remoção, edição bloqueada |
+| report isolation | report somente Club solicitado e Membership existente; sem private/outra audiência |
+| VIEWER public | aparece uma vez por Club |
+| progress response sem annotation | GET owner posterior |
+| response lost e refresh failure | retry POST vs GET-only |
+| finish failure | retry finish somente |
+| oito EXIF + front camera | mesma orientação visual |
+| accepted image/refetch fail | avatar aceito não é revertido |
+| failed image save | avatar anterior/draft |
+| 36 IDs + unknown + zero-earned | catálogo dinâmico e placeholder distinto |
+| Concluído/Finished | inteiro em narrow/large |
+| cancel/Usar original/Editar | network e bytes corretos |
 
-Antes de uma revisão visual, confirmar o arquivo com:
+## 11. Inventário de screenshots e anexos
 
-```sh
-rg --files app-android/app/src/screenshotTestDebug/reference | rg 'ClubDetailSpacing'
-```
+As quatro imagens originais anexadas pelo usuário devem permanecer no inventário
+textual; previews auxiliares do repositório ReadingFeedback não são as fotos
+relatadas:
 
-Screenshots continuam evidência visual auxiliar; não substituem contrato, teste ou prova de build.
-
-## 12. Worker protocol obrigatório
-
-Este protocolo é autocontido para qualquer worker que receba este plano.
-
-1. Astra coordena, decide escopo/arquitetura e faz revisão/avaliação final.
-2. Luna implementa, edita e testa com `gpt-5.6-luna`; `xhigh` é padrão e `max`
-   vale para a fase mais difícil; nunca escolher `low` ou `medium`.
-3. Worker começa em fork fresco com `fork_turns="none"`, recebendo fase,
-   arquivos próprios, dependências/gates, fontes obrigatórias e critérios.
-4. Um worker assume uma fase acoplada. Paralelizar só branches independentes com
-   benefício claro; não delegar recursivamente.
-5. Worker lê o documento inteiro, regras atuais e símbolos afetados antes de editar.
-6. Worker testa o lote inteiro, entrega uma vez e não entra em ciclo de perguntas,
-   status ou revisão.
-7. Astra inspeciona diff/evidência reais no encerramento; claim não é aceite sem
-   comando, exit code e observável.
-8. Se incompleto, preservar arquivos/evidência e parar/encerrar o worker quando a
-   ferramenta permitir; não alegar hard delete de contexto sem suporte.
-9. Correções vão para worker novo, fresco, com bounded fixlist; não mandar revisão
-   a worker encerrado nem reutilizar contexto velho completo. Com este toolset,
-   usar interrupt/stop quando disponível e nunca afirmar hard deletion de contexto
-   quando a ferramenta não suportar isso.
-10. Segredo, produção, assinatura e ação destrutiva continuam boundaries de
-    autoridade; concluir somente trabalho independente.
-
-### Handoff pronto para copiar
-
-```md
-Worker: Luna / gpt-5.6-luna / xhigh ou max
-Fork: fresco; fork_turns=none
-Fase: APP-__ até APP-__
-Arquivos de escrita: ...
-Arquivos de leitura: ...
-Gate API: snapshot/hash/operation IDs ...
-Gate visual: tokens/baseline ...
-Implementação observável: ...
-Comando — exit code — saída: ...
-Casos C01–C17 cobertos: ...
-F01–F13: status individual
-Diff e símbolos: ...
-Pendência exata: ...
-Próximo worker/handoff: ...
-```
-
-## 13. Critérios de aceite por ID
-
-| ID | `Done` checkável |
+| Anexo original | Observação |
 | --- | --- |
-| F01 | criação/reuso 200/201, mesma edição, abertura pessoal e sem início implícito |
-| F02 | nota própria hidrata; legacy private; structured public only when explicit |
-| F03 | 39/336 pessoal, baseline Club e tracked 0→1 comprovados; sem cálculo cliente |
-| F04 | default private, um Club por publicação, cross-Club isolado, author-only edit |
-| F05 | page/reaction/comment atômicos, page-only preservado, retry sem duplicata |
-| F06 | EXIF 1–8/front-camera correto, server-first install, falha preserva avatar |
-| F07 | crop/zoom/rotate preview/cancel/save; Club original intacto sem edição |
-| F08 | membro B cold load, replace/remove/retry e tipos suportados; causa localizada |
-| F09 | 36 known mapeados, unknown acessível, award não inferido pelo cliente |
-| F10 | 49+ records, all-pages, sort/filter/date/genre/count/reset e reread correto |
-| F11 | `Concluído`/`Finished` inteiro em narrow/large/grid/list |
-| F12 | estados positivos legíveis e tokens alinhados em dark iOS/Android |
-| F13 | paused preserva página/history/notes/rating e resume autorizado |
+| /var/folders/vr/b3nmtv4n4630fqm258c5g8th0000gn/T/codex-clipboard-bc3f2bba-a5e5-46e8-93d8-f8ed26bebf6e.png | notas próprias e outros estados vazios |
+| /var/folders/vr/b3nmtv4n4630fqm258c5g8th0000gn/T/codex-clipboard-5f03821f-7bf8-45a2-b262-16b758c655b3.png | biblioteca pessoal 39/336 |
+| /var/folders/vr/b3nmtv4n4630fqm258c5g8th0000gn/T/codex-clipboard-72181e2a-a2ba-45fb-9c1f-102227f1691d.png | ranking/history 0 |
+| /var/folders/vr/b3nmtv4n4630fqm258c5g8th0000gn/T/codex-clipboard-1409e348-9be7-4608-975a-6f837b69e398.png | Biblioteca em visualização de lista: Concluído truncado para Con |
 
-Cada linha só é `Done` com evidência de comportamento; screenshot sozinho não
-fecha uma linha.
+Os arquivos são efêmeros; as observações são o inventário autocontido. As
+referências de screenshot do Android continuam auxiliares baseline e devem ser
+validadas por rg --files, sem substituírem os anexos.
 
-## 14. Auditoria final e status
+## 12. Protocolo de worker e relatório
 
-Antes do handoff, marcar:
+Abra worker fresco com fork_turns=none, objetivo delimitado, arquivos próprios,
+gates e critérios. Um worker cuida de uma fase acoplada; paralelize somente
+branches independentes. Leia documento, AGENTS, CONTEXT, contrato e fontes antes
+de editar. Entregue uma vez com diff, comandos, exit codes e observáveis.
 
-- [ ] Apenas arquivos autorizados foram alterados.
-- [ ] iOS behavior foi validado antes do Android parity.
-- [ ] OpenAPI atual foi usado; rota proposta não foi chamada antes de pinagem.
-- [ ] Store/cache/sessão têm geração e race fence.
-- [ ] Refresh ocorre em entrada, resume, pull e após mutação relacionada.
-- [ ] Legacy notes não foram inferidas, duplicadas ou apagadas.
-- [ ] Private/public Club audience não vaza entre Clubs.
-- [ ] Page é absoluta e baseline não é calculado pelo cliente.
-- [ ] Loading, last-valid, retry, 401, 403, 404, 409, offline e cancellation têm estado.
-- [ ] EXIF 1–8, crop/zoom/rotate, 3 MB, bytes/MIME e cache foram testados.
-- [ ] 36 badges, unknown, build map e fallback foram verificados.
-- [ ] `Concluído`, pt/en, narrow/large, grid/list e hit targets foram verificados.
-- [ ] Dark mode e paused reading continuam positivos.
-- [ ] Praise virou regressão e não foi apagado por baseline stale.
-- [ ] iOS build/test, Android lint/unit/screenshot e parity têm exit codes.
-- [ ] Sem deploy, signing, credenciais, tokens ou usuário real.
+Depois de uma revisão, abra worker novo somente para gaps acionáveis. Não devolva
+a worker encerrado, não faça ciclo de clarificação e não respawn pela mesma
+entrada externa ausente. Conclua o trabalho independente e reporte bloqueio
+externo de forma compacta.
 
-Para cada F-ID, usar um status único: `fixed`, `added`, `verified-nochange`,
-`inconclusive` ou `blocked`.
-
-```md
-F10 — fixed
-Arquivos/símbolos: ...
-Comando — exit code: ...
-Evidência observável: ...
-Screenshot/reference (se houver): ...
-Risco/pêndencia: ...
-Handoff: ...
-```
-
-`inconclusive` exige explicar qual caso live/build não foi provado. `blocked`
-exige causa exata e dependência externa. Não marcar tarefa ou plano completo se
-qualquer item obrigatório ainda estiver aberto.
+Para cada F-ID use exatamente fixed, added, verified-nochange,
+inconclusive ou blocked, com arquivos, comando, evidência, gate e próximo
+handoff. Astra faz revisão final; uma alegação sem teste não encerra a fase.
