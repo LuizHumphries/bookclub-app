@@ -1,4 +1,5 @@
 import java.io.File
+import org.gradle.kotlin.dsl.configure
 
 fun publicBuildConfigValue(propertyName: String, environmentName: String, defaultValue: String = ""): String {
     val value = providers.gradleProperty(propertyName)
@@ -16,9 +17,17 @@ plugins {
 }
 
 // A clean checkout intentionally has no Firebase project credentials. The SDK still compiles;
-// local/CI environments apply Google Services only when they provide their untracked config.
-if (file("google-services.json").isFile) {
+// local/CI environments apply Google Services only when they provide an untracked config.
+// Staging uses its own client because Debug and Release have different application IDs.
+val hasFirebaseConfiguration =
+    file("google-services.json").isFile || file("src/staging/google-services.json").isFile
+if (hasFirebaseConfiguration) {
     apply(plugin = "com.google.gms.google-services")
+    extensions.configure<com.google.gms.googleservices.GoogleServicesPlugin.GoogleServicesPluginConfig> {
+        // A staging-only config must not make unrelated variants fail configuration.
+        missingGoogleServicesStrategy =
+            com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy.WARN
+    }
 }
 
 abstract class VerifyStagingSigningTask : org.gradle.api.DefaultTask() {

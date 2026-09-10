@@ -5,6 +5,7 @@ import com.bookclub.app.core.product.ClubInvitation
 import com.bookclub.app.core.product.ClubSnapshot
 import com.bookclub.app.core.product.ClubSummary
 import com.bookclub.app.core.product.BadgeDefinition
+import com.bookclub.app.core.product.EngagementSettings
 import com.bookclub.app.core.product.IssuedClubInvitation
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.LibraryFilter
@@ -73,6 +74,13 @@ data class AccountUiState(
     val deleteError: String? = null,
     val localImagePath: String? = null,
     val sessionIsMemoryOnly: Boolean = false,
+    val engagementSettings: EngagementSettings? = null,
+    val isLoadingEngagementSettings: Boolean = false,
+    val isUpdatingEngagementSettings: Boolean = false,
+    val notificationsEnabled: Boolean = false,
+    val notificationsPermissionGranted: Boolean = true,
+    val notificationsAvailable: Boolean = true,
+    val notificationError: String? = null,
 )
 
 data class LibraryUiState(

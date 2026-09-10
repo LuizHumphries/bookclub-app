@@ -38,6 +38,26 @@ class ProductRepository(private val client: ApiClient) {
 
     suspend fun getBadges(): BadgesResponse = client.executeDecoded(OperationId.GET_BADGES)
 
+    suspend fun getEngagementSettings(): EngagementSettings =
+        client.executeDecoded(OperationId.GET_ENGAGEMENT_SETTINGS)
+
+    suspend fun updateEngagementSettings(
+        timeZone: String? = null,
+        streakReminderEnabled: Boolean? = null,
+        streakReminderLocalHour: Int? = null,
+        newClubBookNotificationsEnabled: Boolean? = null,
+        mutationId: String = mutationId(),
+    ): EngagementSettings = client.executeDecoded(
+        operation = OperationId.UPDATE_ENGAGEMENT_SETTINGS,
+        jsonBody = buildJsonObject {
+            timeZone?.let { put("timeZone", it) }
+            streakReminderEnabled?.let { put("streakReminderEnabled", it) }
+            streakReminderLocalHour?.let { put("streakReminderLocalHour", it) }
+            newClubBookNotificationsEnabled?.let { put("newClubBookNotificationsEnabled", it) }
+            put("clientMutationId", mutationId)
+        }.toString(),
+    )
+
     suspend fun markBadgeSeen(badgeId: String, mutationId: String): BadgeSeenReceipt =
         client.executeDecoded(
             operation = OperationId.MARK_BADGE_SEEN,

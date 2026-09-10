@@ -78,6 +78,8 @@ app-android/captures/
 
 # Firebase and signing material (never commit)
 app-android/app/google-services.json
+app-android/app/src/staging/google-services.json
+app-ios/Config/Firebase/Staging/GoogleService-Info.plist
 **/service-account*.json
 **/*.jks
 **/*.keystore

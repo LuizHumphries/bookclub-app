@@ -3100,6 +3100,7 @@ struct BookclubCopy {
     var accountSectionProfile: String { localized("Profile", "Perfil") }
     var accountSectionSecurity: String { localized("Security", "Segurança") }
     var accountSectionPreferences: String { localized("Preferences", "Preferências") }
+    var accountSectionNotifications: String { localized("Notifications", "Notificações") }
     var accountSectionLegal: String { localized("Legal and support", "Legal e suporte") }
     var accountSectionDanger: String { localized("Account", "Conta") }
 
@@ -3107,6 +3108,30 @@ struct BookclubCopy {
     var accountEmailRow: String { localized("Email", "E-mail") }
     var accountEmailVerified: String { localized("Verified", "Verificado") }
     var accountEmailUnverified: String { localized("Not verified", "Não verificado") }
+    var notificationsRow: String { localized("Push notifications", "Notificações push") }
+    var notificationsEnabled: String { localized("Notifications are on", "Notificações ativadas") }
+    var notificationsDisabled: String { localized("Notifications are off", "Notificações desativadas") }
+    var notificationsPermissionRequired: String {
+        localized("Allow notifications in Settings to turn this on.", "Permita notificações nos Ajustes para ativar.")
+    }
+    var notificationsUnavailable: String {
+        localized("Push notifications are unavailable in this build.", "Notificações push indisponíveis nesta versão.")
+    }
+    var notificationsRetry: String {
+        localized("We couldn't update notifications. We'll try again when you return.", "Não foi possível atualizar as notificações. Tentaremos novamente quando você voltar.")
+    }
+    var notificationsLoadFailed: String {
+        localized("Notification settings couldn't load. Try again later.", "As configurações de notificação não carregaram. Tente novamente mais tarde.")
+    }
+    var notificationsUpdateFailed: String {
+        localized("Notification settings couldn't be saved. Try again.", "Não foi possível salvar as configurações de notificação. Tente novamente.")
+    }
+    var notificationsOnValue: String { localized("On", "Ativada") }
+    var notificationsOffValue: String { localized("Off", "Desativada") }
+    var newClubBookNotificationsRow: String {
+        localized("New Club book alerts", "Alertas de novos livros do clube")
+    }
+    var streakReminderRow: String { localized("Streak reminders", "Lembretes de sequência") }
 
     var verifyEmailRow: String { localized("Confirm your email", "Confirmar seu e-mail") }
     var verifyEmailSent: String {

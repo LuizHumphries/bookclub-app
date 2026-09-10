@@ -1,12 +1,16 @@
 package com.bookclub.app
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModelProvider
+import androidx.core.app.NotificationManagerCompat
 import com.bookclub.app.app.SessionViewModel
 import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.core.settings.BookclubAppearance
@@ -31,6 +35,7 @@ class MainActivity : ComponentActivity() {
                 appIconManager = dependencies.appIconManager,
                 profileImages = dependencies.profileImages,
                 mutationIntents = dependencies.mutationIntentStore,
+                pushTokenSynchronizer = dependencies.pushTokenSynchronizer,
             ),
         )[SessionViewModel::class.java]
         dependencies.apiClient.onSessionInvalidated = { requestToken ->
@@ -105,6 +110,11 @@ class MainActivity : ComponentActivity() {
                         updateDeletePassword = sessionViewModel::updateDeletePassword,
                         toggleDeletePasswordVisibility = sessionViewModel::toggleDeletePasswordVisibility,
                         confirmDeleteAccount = sessionViewModel::confirmDeleteAccount,
+                        enableNotifications = sessionViewModel::enableNotifications,
+                        disableNotifications = sessionViewModel::disableNotifications,
+                        setStreakReminder = sessionViewModel::setStreakReminder,
+                        setNewClubBookNotifications = sessionViewModel::setNewClubBookNotifications,
+                        setStreakReminderHour = sessionViewModel::setStreakReminderHour,
                         updateSearchTerm = sessionViewModel::updateSearchTerm,
                         submitSearch = sessionViewModel::submitSearch,
                         loadMoreSearch = sessionViewModel::loadMoreSearch,
@@ -176,4 +186,16 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         sessionViewModel.handleIntent(intent)
     }
+
+    override fun onResume() {
+        super.onResume()
+        if (::sessionViewModel.isInitialized) {
+            sessionViewModel.onAppResume(notificationsPermissionGranted())
+        }
+    }
+
+    private fun notificationsPermissionGranted(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED &&
+            NotificationManagerCompat.from(this).areNotificationsEnabled()
 }
