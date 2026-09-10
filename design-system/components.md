@@ -153,7 +153,9 @@ skeleton uses the same cover, text, and footer slots. List covers remain 56pt/dp
 same footer-height resolver, with compact progress capped at 48pt/dp; status labels use the row's
 available text width so localized Finished/Concluído remains readable at large text sizes. A genre
 or date filter that removes all matches uses the shared query-empty message and Clear filters action;
-the status-empty state remains when that status has no underlying books.
+the status-empty state remains when that status has no underlying books. The same Clear filters
+action is reachable from the filter control itself whenever a genre or date filter is set, so a
+reader does not have to reach an empty result to undo one.
 
 The entire Club list card remains tappable without a trailing chevron. An empty collection says
 “Open the club to plan your next read” / “Abra o clube para combinar a próxima leitura”; a

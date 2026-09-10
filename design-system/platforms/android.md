@@ -125,7 +125,10 @@ earned medallions retain the shared highlight and locked medallions remain grays
   resting shadow. Accessibility font scales stack the pair above the squircle.
 - Library filters stay three peer chips (status, sort, genre/date) rather than iOS's nested
   filter submenus: Compose `DropdownMenu` has no native cascading submenu, and the peer chips
-  already put Date one tap away, which is the reachability the submenus buy on iOS.
+  already put Date one tap away, which is the reachability the submenus buy on iOS. Because there
+  is no shared first level to hold it, the Clear filters reset that iOS shows once appears below a
+  divider in both the genre and the date menu, on the same condition — a genre or date filter is
+  set — and resets both filters and closes the menu it was used from.
 - The custom date range uses the Material `DatePickerDialog` with a `DateRangePicker` under a
   forced reader locale, not iOS's measured bottom sheet of two compact date fields. It is already
   an opaque, content-sized modal; the sheet is the iOS route to the same thing.

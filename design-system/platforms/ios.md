@@ -81,7 +81,8 @@ prompt; a nonempty collection with no viewer reading uses a localized prompt tha
 to open the Club collection.
 Library list progress keeps its compact 48pt metric independently from the status label, so
 Finished/Concluído remains complete at Dynamic Type sizes. Genre/date query-empty states offer a
-localized Clear filters action while preserving the selected status and sort.
+localized Clear filters action while preserving the selected status and sort. The filter menu carries the
+same action in a trailing section of its first level, shown only while a genre or date filter is set.
 
 Personal-book completion uses `BookclubFinishCard` inside the centered native overlay, with the
 bounded `BookclubCompletionBurst` fully fading away. Reduce Motion shows the completed card
