@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.core.app.NotificationManagerCompat
 import com.bookclub.app.R
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
@@ -93,7 +94,7 @@ fun AccountScreen(
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        actions.enableNotifications(granted)
+        actions.enableNotifications(granted && NotificationManagerCompat.from(context).areNotificationsEnabled())
     }
 
     BookclubPage(flow = BookclubPageFlow.Page, backdrop = PageBackdrop.Literary) {
@@ -193,19 +194,6 @@ fun AccountScreen(
             )
         }
 
-        NotificationsSettings(
-            state = state,
-            copy = copy,
-            actions = actions,
-            requestPermission = {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } else {
-                    actions.enableNotifications(true)
-                }
-            },
-        )
-
         BookclubSettingsGroup(copy.text("accountSectionSecurity", language)) {
             BookclubSettingsRow(
                 title = copy.text("changePasswordRow", language),
@@ -215,6 +203,19 @@ fun AccountScreen(
                 showsChevron = user.emailVerified == true,
             )
         }
+
+        NotificationsSettings(
+            state = state,
+            copy = copy,
+            actions = actions,
+            requestPermission = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    actions.enableNotifications(NotificationManagerCompat.from(context).areNotificationsEnabled())
+                }
+            },
+        )
 
         BookclubSettingsGroup(copy.text("accountSectionPreferences", language)) {
             Column(
@@ -353,7 +354,10 @@ private fun NotificationsSettings(
             title = copy.text("notificationsRow", language),
             note = account.notificationError ?: status,
             actionTone = !account.notificationsEnabled && account.notificationsAvailable,
-            enabled = account.notificationsAvailable && !account.isUpdatingEngagementSettings,
+            enabled = account.notificationsAvailable &&
+                account.engagementSettings != null &&
+                !account.isLoadingEngagementSettings &&
+                !account.isUpdatingEngagementSettings,
             onClick = {
                 if (account.notificationsEnabled) actions.disableNotifications() else requestPermission()
             },
@@ -363,12 +367,28 @@ private fun NotificationsSettings(
                     onCheckedChange = { enabled ->
                         if (enabled) requestPermission() else actions.disableNotifications()
                     },
-                    enabled = account.notificationsAvailable && !account.isUpdatingEngagementSettings,
+                    enabled = account.notificationsAvailable &&
+                        account.engagementSettings != null &&
+                        !account.isLoadingEngagementSettings &&
+                        !account.isUpdatingEngagementSettings,
                 )
             },
         )
 
-        if (account.notificationsEnabled && account.engagementSettings != null) {
+        if (account.engagementSettings != null) {
+            BookclubDivider()
+            BookclubSettingsRow(
+                title = copy.text("streakReminderRow", language),
+                value = if (account.engagementSettings.streakReminderEnabled) {
+                    copy.text("notificationsOnValue", language)
+                } else {
+                    copy.text("notificationsOffValue", language)
+                },
+                enabled = !account.isUpdatingEngagementSettings,
+                onClick = {
+                    actions.setStreakReminder(!account.engagementSettings.streakReminderEnabled)
+                },
+            )
             BookclubDivider()
             BookclubSettingsRow(
                 title = copy.text("newClubBookNotificationsRow", language),
@@ -382,19 +402,6 @@ private fun NotificationsSettings(
                     actions.setNewClubBookNotifications(
                         !account.engagementSettings.newClubBookNotificationsEnabled,
                     )
-                },
-            )
-            BookclubDivider()
-            BookclubSettingsRow(
-                title = copy.text("streakReminderRow", language),
-                value = if (account.engagementSettings.streakReminderEnabled) {
-                    copy.text("notificationsOnValue", language)
-                } else {
-                    copy.text("notificationsOffValue", language)
-                },
-                enabled = !account.isUpdatingEngagementSettings,
-                onClick = {
-                    actions.setStreakReminder(!account.engagementSettings.streakReminderEnabled)
                 },
             )
         }

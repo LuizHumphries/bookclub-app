@@ -237,23 +237,24 @@ documented originating-tab behavior.
 ## Firebase and Inngest
 
 Firebase Cloud Messaging is the Android receive SDK. `BookclubMessagingService` stores token
-rotation through protected credentials, parses only the versioned allowlist in
+rotation through protected credentials, parses the versioned allowlist and the exact backend
+envelopes in
 `fixtures/product/push-events.json`, and builds a native notification only when FCM supplies both
 title and body. Foreground notifications route through namespaced intent extras; a system-tray tap
 after background delivery revalidates the original raw FCM data envelope while ignoring only
 Firebase-reserved metadata. It never treats an arbitrary URL from notification data as navigation.
 
-The OpenAPI snapshot now versions `upsertPushInstallation` and `deletePushInstallation`, and the
-Android transport registry mirrors them. `PushTokenSynchronizer` still marks tokens pending and
-returns a product-activation-deferred result: this change does not upload a token or activate the
-engagement-settings experience. Inngest runs on trusted backend infrastructure only; a durable
-function may react to a domain event and call FCM HTTP v1 with server credentials. The Android
-binary has no Inngest SDK/event key or Firebase service-account material.
+The OpenAPI snapshot versions `upsertPushInstallation` and `deletePushInstallation`, and the
+Android transport registry mirrors them. `PushTokenSynchronizer` uploads only the Firebase
+installation ID after consent, scopes cached state to the account and current session generation,
+serializes mutations, refreshes daily, and keeps a bounded retry journal. Inngest runs on trusted
+backend infrastructure only; a durable function may react to a domain event and call FCM HTTP v1
+with server credentials. The Android binary has no Inngest SDK/event key or Firebase service-account
+material.
 
-`POST_NOTIFICATIONS` is declared, but the Android 13+ runtime prompt is intentionally inactive
-while client registration remains deliberately deferred. Its user-visible timing must be reviewed
-as an iOS-led product decision alongside the engagement-settings surface; registering an operation
-ID alone must never trigger the prompt.
+`POST_NOTIFICATIONS` is declared and checked on Android 13+; foreground refresh also checks
+`NotificationManagerCompat.areNotificationsEnabled()` so a channel-disabled state removes the
+registration eligibility until the user enables delivery again.
 
 ## Safety and restricted content
 

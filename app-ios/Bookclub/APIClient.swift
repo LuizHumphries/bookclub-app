@@ -211,6 +211,22 @@ struct APIClient {
         )
     }
 
+    /// A bearer-only mutation such as push-installation registration answers with an
+    /// empty 204 body, so callers need only the validated response status.
+    @discardableResult
+    func put<Body: Encodable>(
+        path: String,
+        body: Body,
+        authenticated: Bool = false
+    ) async throws -> HTTPURLResponse {
+        try await perform(
+            method: "PUT",
+            path: path,
+            body: try Self.encoder.encode(body),
+            authenticated: authenticated
+        ).response
+    }
+
     func get<Response: Decodable>(
         path: String,
         query: [URLQueryItem] = [],

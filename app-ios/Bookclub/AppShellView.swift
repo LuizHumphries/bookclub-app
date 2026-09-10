@@ -113,6 +113,7 @@ struct AppShellView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var navigation = AppShellNavigationState()
     @State private var accountModel: AccountTabViewModel
+    @State private var pushSettingsModel: PushSettingsModel
     @State private var searchModel: SearchViewModel
     @State private var store: LibraryStore
     @State private var badges: BadgesStore
@@ -139,6 +140,27 @@ struct AppShellView: View {
         self.clubService = clubService
         self.bookSearchService = BookSearchService(client: authService.apiClient)
         _accountModel = State(initialValue: AccountTabViewModel(authService: authService))
+        let pushRuntime = PushNotificationCoordinator.shared
+        let pushSynchronizer = PushInstallationSynchronizer(
+            client: authService.apiClient,
+            installationIDProvider: {
+                #if STAGING
+                FirebasePushInstallationIDProvider()
+                #else
+                UnavailablePushInstallationIDProvider()
+                #endif
+            }(),
+            currentAccountID: { [weak authService] in authService?.currentUser?.id },
+            currentSessionGeneration: { [weak authService] in authService?.sessionGeneration }
+        )
+        _pushSettingsModel = State(
+            initialValue: PushSettingsModel(
+                authService: authService,
+                pushSynchronizer: pushSynchronizer,
+                engagementService: EngagementSettingsService(client: authService.apiClient),
+                runtime: pushRuntime
+            )
+        )
         let pendingMutationJournal = KeychainPendingMutationJournal()
         let pendingMutationAccountScope = PendingMutationAccountScope(journal: pendingMutationJournal)
         pendingMutationAccountScope.bind(authService.currentUser?.id)
@@ -218,12 +240,23 @@ struct AppShellView: View {
             store.bindPendingMutationAccount(accountID)
             searchModel.bindPendingMutationAccount(accountID)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .bookclubPushDestinationTapped)) { _ in
+            handlePendingPushDestination()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await pushSettingsModel.load(language: settings.language) }
+        }
         .onReceive(NotificationCenter.default.publisher(
             for: .bookclubBadgeAffectingMutationSucceeded
         )) { _ in
             Task { await badges.refresh() }
         }
-        .task { await badges.loadIfNeeded() }
+        .task {
+            await badges.loadIfNeeded()
+            await pushSettingsModel.load(language: settings.language)
+            handlePendingPushDestination()
+        }
         .background {
             BadgeAwardPresentationProbe(
                 isWaiting: scenePhase == .active && badges.isAwardPresented && !awardPresentationReady,
@@ -406,9 +439,18 @@ struct AppShellView: View {
                 user: authService.currentUser,
                 sessionIsMemoryOnly: authService.sessionIsMemoryOnly,
                 onSignOut: {
-                    appLinkCoordinator.explicitSignOut()
+                    defer { pushSettingsModel.finishSignOutAttempt() }
+                    await accountModel.signOut(language: settings.language) { accountID, generation in
+                        guard await pushSettingsModel.disableBeforeSignOut(
+                            accountID: accountID,
+                            expectedGeneration: generation
+                        ) else { return false }
+                        appLinkCoordinator.explicitSignOut()
+                        return true
+                    }
                 },
                 model: accountModel,
+                pushSettingsModel: pushSettingsModel,
                 badges: badges,
                 onOpenBadges: {
                     navigation.path = [.badges]
@@ -489,6 +531,26 @@ struct AppShellView: View {
 
     private func open(bookID: String) {
         navigation.open(bookID: bookID)
+    }
+
+    private func handlePendingPushDestination() {
+        guard let destination = PushNotificationCoordinator.shared.consumePendingDestination() else { return }
+        switch destination {
+        case .home:
+            navigation.selectTab(.home)
+        case let .club(clubID):
+            navigation.navigate(.club(clubID))
+        case let .clubBook(clubID, clubBookID):
+            guard !navigation.departedClubIDs.contains(clubID) else { return }
+            navigation.selectedTab = .clubs
+            navigation.path = [
+                .club(clubID),
+                .clubBook(club: clubID, book: clubBookID)
+            ]
+        case let .userBook(userBookID):
+            navigation.selectedTab = .library
+            navigation.open(bookID: userBookID)
+        }
     }
 
     /// BadgeAwardModal calls this only after its card and stationary scrim have finished

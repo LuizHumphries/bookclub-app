@@ -79,9 +79,8 @@ information hierarchy, or action order.
 ## Known engagement boundary
 
 The current OpenAPI snapshot versions engagement settings and push-installation registration.
-Those operations are registered by the clients for transport completeness, but this change does
-not activate notification preferences, token upload, or a permission prompt. Android retains its
-protected token storage and notification routing seam in the deferred state until the prompt
-timing and settings experience are implemented as a deliberate product change. Inngest remains
+Android activates those operations only after explicit notification consent and a currently
+enabled system notification channel. Its protected registration state is account-scoped, retries
+with a bounded mutation journal, and refreshes the Firebase installation ID daily. Inngest remains
 trusted backend infrastructure only. No mobile binary may contain an Inngest event key or Firebase
 service-account credential.

@@ -1175,10 +1175,10 @@ def check_behavior_and_screens() -> None:
 
 def check_push(spec: dict[str, object]) -> None:
     push = load_json("fixtures/product/push-events.json")
-    if push["registration"]["active"] is not False:
-        fail("push registration activation is outside this product change")
-    if push["notificationPermission"]["runtimePromptActive"] is not False:
-        fail("notification permission cannot be requested while client registration is deferred")
+    if push["registration"]["active"] is not True:
+        fail("push registration must be active for the approved opt-in flow")
+    if push["notificationPermission"]["runtimePromptActive"] is not True:
+        fail("notification permission must be active for the approved opt-in flow")
     operation_names = {operation[0].lower() for operation in contract_operations(spec)}
     expected_registration = {
         operation.lower() for operation in push["registration"]["availableOperationIds"]
@@ -1191,6 +1191,9 @@ def check_push(spec: dict[str, object]) -> None:
     for route in push["routes"]:
         if f'"{route["type"]}"' not in kotlin:
             fail(f"Android push parser is missing route type {route['type']}")
+    for event in push["inngest"]["serverEvents"]:
+        if f'"{event["name"]}"' not in kotlin:
+            fail(f"Android push parser is missing backend envelope {event['name']}")
     if push["inngest"]["mobileSDK"] or push["inngest"]["eventKeyInMobile"]:
         fail("Inngest must remain server-only")
 

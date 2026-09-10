@@ -19,6 +19,12 @@ object CredentialKey {
     const val PushRegistrationPending = "push_registration_pending"
     const val PushRegistrationMutation = "push_registration_mutation"
     const val PushRegistrationAccount = "push_registration_account"
+    /** Account for which the cached FID registration was last accepted by the API. */
+    const val PushRegistrationSyncedAccount = "push_registration_synced_account"
+    /** FID used by the pending upsert attempt, so its idempotency key is FID-scoped. */
+    const val PushRegistrationInstallationId = "push_registration_installation_id"
+    /** Creation time for the pending mutation, used to bound idempotency-key reuse. */
+    const val PushRegistrationMutationTimestamp = "push_registration_mutation_timestamp"
     const val PushRegistrationTimestamp = "push_registration_timestamp"
     const val PushConsent = "push_consent"
     const val PushConsentAccount = "push_consent_account"
