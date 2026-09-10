@@ -54,18 +54,34 @@ data class CatalogBook(
 }
 
 @Serializable
+data class UserBookAnnotation(
+    val annotationId: String,
+    val ownerUserBookId: String,
+    val readingRecordId: String? = null,
+    val text: String? = null,
+    val reaction: String? = null,
+    val visibility: String = "private",
+    val clubBookIds: List<String> = emptyList(),
+    val page: Int? = null,
+    val totalPagesSnapshot: Int? = null,
+    val createdAt: String = "",
+    val updatedAt: String = "",
+)
+
+@Serializable
 data class UserBook(
     val id: String,
     val origin: String = "personal",
     val rating: Double? = null,
     val notes: List<String>? = null,
+    val annotations: List<UserBookAnnotation>? = null,
     val createdAt: String = "",
     val updatedAt: String = "",
     val book: CatalogBook,
 )
 
-/** Notes have no server IDs, so confirmation retains the exact array it was opened for. */
-data class BookNoteDeletion(val index: Int, val notes: List<String>) {
+/** Confirmation retains the exact text snapshot and annotation ID it was opened for. */
+data class BookNoteDeletion(val index: Int, val notes: List<String>, val annotationId: String? = null) {
     fun remainingNotes(currentNotes: List<String>): List<String>? {
         if (currentNotes != notes || index !in currentNotes.indices) return null
         return currentNotes.filterIndexed { noteIndex, _ -> noteIndex != index }
@@ -434,15 +450,74 @@ data class ClubReading(
 data class ClubReadingsResponse(val readings: List<ClubReading> = emptyList())
 
 @Serializable
+data class SharedClubBookAnnotationProfile(
+    val userId: String,
+    val displayName: String,
+    val image: String? = null,
+)
+
+@Serializable
+data class SharedClubBookAnnotationAuthor(
+    val membershipId: String,
+    val profile: SharedClubBookAnnotationProfile? = null,
+)
+
+@Serializable
+data class SharedClubBookAnnotation(
+    val annotationId: String,
+    val author: SharedClubBookAnnotationAuthor,
+    val text: String? = null,
+    val reaction: String? = null,
+    val page: Int? = null,
+    val totalPagesSnapshot: Int? = null,
+    val createdAt: String = "",
+    val updatedAt: String = "",
+    val visibility: String = "club",
+    val notesRestricted: Boolean = false,
+    val profileRestricted: Boolean = false,
+) {
+    val membershipId: String get() = author.membershipId
+
+    val user: ClubUser
+        get() {
+            val profile = author.profile
+            if (profileRestricted || profile == null) {
+                return ClubUser(
+                    id = profile?.userId ?: "restricted-$membershipId",
+                    name = null,
+                    image = null,
+                    isRestricted = true,
+                )
+            }
+            return ClubUser(
+                id = profile.userId,
+                name = profile.displayName,
+                image = profile.image,
+            )
+        }
+}
+
+@Serializable
 data class SharedClubBookEntry(
     val membershipId: String,
     val user: ClubUser,
     val rating: Double? = null,
     val notes: List<String> = emptyList(),
-    val trackedPages: Int = 0,
+    val trackedPages: Int? = null,
     val notesRestricted: Boolean = false,
+    val annotations: List<SharedClubBookAnnotation> = emptyList(),
 ) {
-    val visibleNotes: List<String> get() = if (notesRestricted) emptyList() else notes
+    val visibleAnnotations: List<SharedClubBookAnnotation>
+        get() = annotations.filter { !it.notesRestricted && it.text != null }
+
+    val visibleNotes: List<String>
+        get() = if (annotations.isNotEmpty()) {
+            visibleAnnotations.mapNotNull { it.text }
+        } else if (notesRestricted) {
+            emptyList()
+        } else {
+            notes
+        }
 }
 
 @Serializable
@@ -481,6 +556,7 @@ sealed interface SafetyReportTarget {
         override val clubId: String,
         val clubBookId: String,
         val membershipId: String,
+        val annotationId: String,
     ) : SafetyReportTarget {
         override val type: String = "shared_note"
     }
@@ -633,7 +709,9 @@ data class LibraryEntry(
     val history: List<ReadingRecord>,
     val notesLoadFailed: Boolean = false,
 ) {
-    val notesLoaded: Boolean get() = userBook.notes != null
+    val noteAnnotations: List<UserBookAnnotation> get() = userBook.annotations.orEmpty()
+    val notes: List<String> get() = userBook.annotations?.mapNotNull { it.text } ?: userBook.notes.orEmpty()
+    val notesLoaded: Boolean get() = userBook.annotations != null || userBook.notes != null
     val id: String get() = userBook.id
     val book: CatalogBook get() = userBook.book
     val status: ReadingStatus? get() = currentRecord?.readingStatus

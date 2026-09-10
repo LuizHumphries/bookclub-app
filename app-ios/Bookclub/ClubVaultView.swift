@@ -38,7 +38,7 @@ struct ClubVaultView: View {
     @State private var vaultError: String?
     @State private var pageError: String?
     @State private var isShowingSafetyReport = false
-    @State private var safetyReportMembershipID: String?
+    @State private var safetyReportAnnotation: APIClubBookAnnotation?
     @State private var isEditingPage = false
     @State private var withdrawalCoordinator: ClubReadingWithdrawalCoordinator?
     @State private var isShowingWithdrawal = false
@@ -152,16 +152,8 @@ struct ClubVaultView: View {
                     content(book)
                         .transition(.opacity)
                 } else if let loadError {
-                    BookclubEmptyState(
-                        title: copy.clubLoadFailedTitle,
-                        message: loadError,
-                        glyph: "book.closed",
-                        accent: .lagoon
-                    ) {
-                        Button(copy.clubRetry) { Task { await load() } }
-                            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
-                    }
-                    .transition(.opacity)
+                    loadFailureState(message: loadError)
+                        .transition(.opacity)
                 } else {
                     ClubVaultLoadingState(label: copy.clubVaultLoading)
                         .transition(.opacity)
@@ -215,12 +207,13 @@ struct ClubVaultView: View {
             }
         }
         .sheet(isPresented: $isShowingSafetyReport) {
-            if let membershipID = safetyReportMembershipID {
+            if let annotation = safetyReportAnnotation {
                 SafetyReportSheet(
                     target: .sharedNote(
                         clubID: clubID,
                         clubBookID: clubBookID,
-                        membershipID: membershipID
+                        membershipID: annotation.membershipId,
+                        annotationID: annotation.annotationId
                     ),
                     service: service.contractService
                 )
@@ -628,14 +621,29 @@ struct ClubVaultView: View {
                     }
                 } else {
                     ForEach(entries) { entry in
-                        ClubVaultEntry(entry: entry, copy: copy) {
-                            safetyReportMembershipID = entry.membershipId
-                            isShowingSafetyReport = true
-                        }
+                        ClubVaultEntry(entry: entry, copy: copy, onReport: reportAnnotation)
                     }
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func loadFailureState(message: String) -> some View {
+        BookclubEmptyState(
+            title: copy.clubLoadFailedTitle,
+            message: message,
+            glyph: "book.closed",
+            accent: .lagoon
+        ) {
+            Button(copy.clubRetry) { Task { await load() } }
+                .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
+        }
+    }
+
+    private func reportAnnotation(_ annotation: APIClubBookAnnotation) {
+        safetyReportAnnotation = annotation
+        isShowingSafetyReport = true
     }
 
     private func beginLoadGeneration() -> UInt64 {
@@ -1123,7 +1131,7 @@ private struct ClubVaultProgress: View {
 private struct ClubVaultEntry: View {
     let entry: APIClubBookShared
     let copy: BookclubCopy
-    let onReport: () -> Void
+    let onReport: (APIClubBookAnnotation) -> Void
 
     private var name: String {
         entry.user.isRestricted
@@ -1154,9 +1162,11 @@ private struct ClubVaultEntry: View {
                             .foregroundStyle(BookclubColor.onSurface)
                             .lineLimit(1)
 
-                        Text(copy.clubPages(entry.trackedPages))
-                            .bookclubText(.labelSm)
-                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        if let trackedPages = entry.trackedPages {
+                            Text(copy.clubPages(trackedPages))
+                                .bookclubText(.labelSm)
+                                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -1174,28 +1184,27 @@ private struct ClubVaultEntry: View {
                         BookclubStatusBadge(label: copy.clubVaultNotesOnly, tone: .neutral)
                     }
 
-                    // A restricted profile can still expose notes that are safe to
-                    // display. Reporting remains available for that visible content;
-                    // only an entry with no visible notes has nothing to target.
-                    if !entry.notesRestricted && !entry.notes.isEmpty {
-                        Menu {
-                            Button(copy.safetyReportNotesAction, systemImage: "flag") { onReport() }
-                        } label: {
-                            Image(systemName: "ellipsis")
-                                .bookclubIcon(BookclubIcon.sm)
-                                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                                .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
-                        }
-                        .accessibilityLabel(copy.safetyReportNotesAction)
-                    }
                 }
 
                 if entry.notesRestricted {
                     BookclubNotice(text: copy.clubVaultNotesRestrictedNotice, tone: .info)
                 }
 
-                ForEach(Array(entry.notes.enumerated()), id: \.offset) { _, note in
-                    ClubVaultNote(text: note, accent: accent)
+                if entry.annotations.isEmpty {
+                    // Compatibility previews may still provide only presentation text.
+                    // The live annotation projection always carries IDs for reporting.
+                    ForEach(Array(entry.notes.enumerated()), id: \.offset) { _, note in
+                        ClubVaultNote(text: note, accent: accent)
+                    }
+                } else {
+                    ForEach(entry.annotations.filter { !$0.notesRestricted && $0.text != nil }) { annotation in
+                        ClubVaultNote(
+                            text: annotation.text ?? "",
+                            accent: accent,
+                            reportLabel: copy.safetyReportNotesAction,
+                            onReport: { onReport(annotation) }
+                        )
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1212,16 +1221,44 @@ private struct ClubVaultEntry: View {
 private struct ClubVaultNote: View {
     let text: String
     let accent: BookclubAccent?
+    let reportLabel: String?
+    let onReport: (() -> Void)?
+
+    init(
+        text: String,
+        accent: BookclubAccent?,
+        reportLabel: String? = nil,
+        onReport: (() -> Void)? = nil
+    ) {
+        self.text = text
+        self.accent = accent
+        self.reportLabel = reportLabel
+        self.onReport = onReport
+    }
 
     var body: some View {
-        Text(text)
-            .bookclubText(.bodyLg)
-            .foregroundStyle(accent?.ink ?? BookclubColor.onSurface)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(BookclubSpace.stackSm)
-            .background(accent?.fill ?? BookclubColor.surfaceContainerHigh)
-            .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+        HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
+            Text(text)
+                .bookclubText(.bodyLg)
+                .foregroundStyle(accent?.ink ?? BookclubColor.onSurface)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            if let onReport, let reportLabel {
+                Menu {
+                    Button(reportLabel, systemImage: "flag", action: onReport)
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .bookclubIcon(BookclubIcon.sm)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                }
+                .accessibilityLabel(reportLabel)
+            }
+        }
+        .padding(BookclubSpace.stackSm)
+        .background(accent?.fill ?? BookclubColor.surfaceContainerHigh)
+        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
     }
 }
 

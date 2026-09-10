@@ -402,6 +402,7 @@ fun SafetyReportPreview() {
             clubId = AFTER_HOURS_ID,
             clubBookId = "00000000-0000-4000-8000-000000000711",
             membershipId = VIEWER_MEMBERSHIP_ID,
+            annotationId = "00000000-0000-4000-8000-000000000712",
         ),
         presentationId = 1L,
     )
@@ -498,6 +499,7 @@ private fun safetyReportSheet(
             clubId = AFTER_HOURS_ID,
             clubBookId = "00000000-0000-4000-8000-000000000711",
             membershipId = VIEWER_MEMBERSHIP_ID,
+            annotationId = "00000000-0000-4000-8000-000000000712",
         ),
         presentationId = 1L,
         initialReason = reason,

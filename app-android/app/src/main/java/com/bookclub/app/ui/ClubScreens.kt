@@ -3223,7 +3223,6 @@ private fun SharedVaultCard(
 ) {
     val name = entry.user.displayName(copy, language)
     val accent = BookclubThemeValues.accents.forKey(name)
-    var menuOpen by remember(entry.membershipId) { mutableStateOf(false) }
     BookclubCard(contentPadding = BookclubSpace.cardPadding) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
             BookclubAvatar(name, null, entry.user.visibleImage, size = BookclubSpace.avatarDefault)
@@ -3234,11 +3233,13 @@ private fun SharedVaultCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    copy.text("clubPages", language, parameters = mapOf("pages" to entry.trackedPages.toString())),
-                    style = BookclubThemeValues.type.labelSmall,
-                    color = BookclubThemeValues.colors.onSurfaceVariant,
-                )
+                entry.trackedPages?.let { trackedPages ->
+                    Text(
+                        copy.text("clubPages", language, parameters = mapOf("pages" to trackedPages.toString())),
+                        style = BookclubThemeValues.type.labelSmall,
+                        color = BookclubThemeValues.colors.onSurfaceVariant,
+                    )
+                }
             }
             when {
                 entry.rating != null -> RatingMark(
@@ -3255,49 +3256,77 @@ private fun SharedVaultCard(
                 )
                 else -> BookclubStatusBadge(copy.text("clubVaultNotesOnly", language))
             }
-            if (!entry.notesRestricted && entry.visibleNotes.isNotEmpty()) {
-                Box {
-                    BookclubIconButton(
-                        icon = Icons.Outlined.MoreHoriz,
-                        contentDescription = copy.text("safetyReportNotesAction", language),
-                        onClick = { menuOpen = true },
-                    )
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        BookclubDropdownMenuItem(
-                            label = copy.text("safetyReportNotesAction", language),
-                            onClick = {
-                                menuOpen = false
-                                actions.reportSafetyConcern(
-                                    SafetyReportTarget.SharedNote(
-                                        clubId = clubId,
-                                        clubBookId = clubBookId,
-                                        membershipId = entry.membershipId,
-                                    )
-                                )
-                            },
-                        )
-                    }
-                }
-            }
         }
         if (entry.notesRestricted) {
             BookclubNotice(copy.text("clubVaultNotesRestrictedNotice", language), false)
         }
-        entry.visibleNotes.forEach { VaultNote(it, accent.fill to accent.ink) }
+        if (entry.annotations.isEmpty()) {
+            entry.visibleNotes.forEach { VaultNote(it, accent.fill to accent.ink) }
+        } else {
+            entry.visibleAnnotations.forEach { annotation ->
+                VaultNote(
+                    text = requireNotNull(annotation.text),
+                    colors = accent.fill to accent.ink,
+                    reportKey = annotation.annotationId,
+                    reportLabel = copy.text("safetyReportNotesAction", language),
+                    onReport = {
+                        actions.reportSafetyConcern(
+                            SafetyReportTarget.SharedNote(
+                                clubId = clubId,
+                                clubBookId = clubBookId,
+                                membershipId = entry.membershipId,
+                                annotationId = annotation.annotationId,
+                            )
+                        )
+                    },
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun VaultNote(text: String, colors: Pair<Color, Color>?) {
-    Text(
-        text,
+private fun VaultNote(
+    text: String,
+    colors: Pair<Color, Color>?,
+    reportKey: String? = null,
+    reportLabel: String? = null,
+    onReport: (() -> Unit)? = null,
+) {
+    var menuOpen by remember(reportKey) { mutableStateOf(false) }
+    Row(
         modifier = Modifier.fillMaxWidth().background(
             colors?.first ?: BookclubThemeValues.colors.surfaceContainerHigh,
             RoundedCornerShape(BookclubRadius.small),
         ).padding(BookclubSpace.stackSm),
-        style = BookclubThemeValues.type.bodyLarge,
-        color = colors?.second ?: BookclubThemeValues.colors.onSurface,
-    )
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+    ) {
+        Text(
+            text,
+            modifier = Modifier.weight(1f),
+            style = BookclubThemeValues.type.bodyLarge,
+            color = colors?.second ?: BookclubThemeValues.colors.onSurface,
+        )
+        if (onReport != null && reportLabel != null) {
+            Box {
+                BookclubIconButton(
+                    icon = Icons.Outlined.MoreHoriz,
+                    contentDescription = reportLabel,
+                    onClick = { menuOpen = true },
+                )
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    BookclubDropdownMenuItem(
+                        label = reportLabel,
+                        onClick = {
+                            menuOpen = false
+                            onReport()
+                        },
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

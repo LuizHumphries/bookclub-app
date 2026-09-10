@@ -13,9 +13,9 @@
     {
       "id": "library.notes.detail-before-edit",
       "area": "library",
-      "given": ["a library summary omits notes"],
+      "given": ["a library summary omits annotations"],
       "action": "open the personal book",
-      "expect": ["load notes with getUserBook", "disable note editing until detail succeeds", "show retry after failure", "preserve hydrated notes on unchanged summary refresh", "never submit a replacement note array from an unloaded summary"],
+      "expect": ["load annotations with listUserBookAnnotations", "disable annotation editing until the complete page chain succeeds", "show retry after failure", "preserve the last successful annotation projection during refresh", "never submit a replacement note array from an unloaded summary"],
       "iosEvidence": ["UserBookView", "LibraryStore.loadBookDetails", "BookclubTests.testSummaryNotesRequireDetailAndSurviveLibraryReload"]
     },
     {
@@ -333,18 +333,18 @@
     {
       "id": "reading.note-deletion-confirmation",
       "area": "personal-reading",
-      "given": ["the book has one or more private notes, possibly with duplicate text"],
+      "given": ["the book has one or more private text annotations, possibly with duplicate text"],
       "action": "tap a note's delete action",
-      "expect": ["show one native destructive confirmation naming permanent deletion", "send nothing on cancel", "on confirmation remove only the selected occurrence after a successful notes PATCH", "announce Note deleted exactly once through the shared toast", "keep the dismiss target top-aligned with the first line of a multiline note"],
+      "expect": ["show one native destructive confirmation naming permanent deletion", "send nothing on cancel", "on confirmation delete only the selected annotation by its stable ID after a successful annotation DELETE", "announce Note deleted exactly once through the shared toast", "keep the dismiss target top-aligned with the first line of a multiline annotation"],
       "iosEvidence": ["UserBookView.notesSection", "BookNoteDeletion", "LibraryStore.deleteNote", "BookclubTests.testNoteDeletionRemovesOnlyTheConfirmedOccurrence", "BookclubTests.testNoteDeletionToastAnnouncesFailureAndResetsItsErrorToneAfterSuccess"],
       "androidEvidence": ["PersonalBookScreen.notesSection", "BookNoteDeletion", "BookclubIconButton"]
     },
     {
       "id": "reading.note-deletion-failure",
       "area": "personal-reading",
-      "given": ["a note deletion is confirmed", "the request fails or the notes changed while confirmation was open"],
+      "given": ["an annotation deletion is confirmed", "the request fails or the annotation snapshot changed while confirmation was open"],
       "action": "finish the deletion attempt",
-      "expect": ["preserve existing notes", "reject a changed confirmation snapshot before sending a replacement", "show an explicit failure toast and recoverable inline error", "allow a new attempt without losing the note composer draft"],
+      "expect": ["preserve existing annotations", "reject a changed annotation ID/text snapshot before sending a delete", "show an explicit failure toast and recoverable inline error", "allow a new attempt without losing the note composer draft"],
       "iosEvidence": ["BookclubTests.testNoteDeletionRejectsStaleConfirmationBeforeRequesting", "BookclubTests.testNoteDeletionKeepsNotesOnFailureAndAppliesConfirmedSuccess", "UserBookView"]
     },
     {

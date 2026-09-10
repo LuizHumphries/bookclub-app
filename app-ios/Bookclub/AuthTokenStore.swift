@@ -279,6 +279,20 @@ struct PendingMutationIntentDescriptor: Equatable, Sendable {
         case "user-book-notes":
             guard parts.count == 3 else { return nil }
             return Self.sensitive(operation: "user-book.notes", target: String(parts[1]), payload: String(parts[2]))
+        case "user-book-annotation-create":
+            guard parts.count == 3 else { return nil }
+            return Self.sensitive(
+                operation: "user-book.annotation.create",
+                target: String(parts[1]),
+                payload: String(parts[2])
+            )
+        case "user-book-annotation-delete":
+            guard parts.count == 3 else { return nil }
+            return Self(
+                operation: "user-book.annotation.delete",
+                target: String(parts[1]),
+                payload: String(parts[2])
+            )
         case "user-book-delete":
             return Self(operation: "user-book.delete", target: String(parts[1]))
         default:

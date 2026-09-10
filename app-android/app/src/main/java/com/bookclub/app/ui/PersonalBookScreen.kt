@@ -126,8 +126,11 @@ fun PersonalBookScreen(
     var notesAfterAdding by remember(userBookId) { mutableStateOf<List<String>?>(null) }
     val connectedClub = connectedClub(entry, state)
 
-    LaunchedEffect(entry.userBook.notes) {
-        if (entry.userBook.notes == notesAfterAdding) {
+    LaunchedEffect(entry.notes) {
+        val expected = notesAfterAdding
+        if (expected != null && entry.notes.size == expected.size &&
+            entry.notes.groupingBy { it }.eachCount() == expected.groupingBy { it }.eachCount()
+        ) {
             draftNote = ""
             notesAfterAdding = null
         }
@@ -323,7 +326,7 @@ fun PersonalBookScreen(
                         onClick = { actions.openDetail(com.bookclub.app.app.AppRoute.PersonalBook(userBookId)) },
                         variant = BookclubButtonVariant.Text,
                     )
-                } else if (entry.userBook.notes.orEmpty().isEmpty()) {
+                } else if (entry.notes.isEmpty()) {
                     Text(
                         copy.text("bookNotesEmpty", language),
                         style = BookclubThemeValues.type.bodyMedium,
@@ -334,7 +337,7 @@ fun PersonalBookScreen(
                         BookclubThemeValues.type.bodyMedium.lineHeight.toDp()
                     }
                     val noteDeleteOffset = -(BookclubSpace.minimumTouchTarget - noteFirstLineHeight) / 2
-                    entry.userBook.notes.orEmpty().forEachIndexed { index, note ->
+                    entry.notes.forEachIndexed { index, note ->
                         Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm), verticalAlignment = Alignment.Top) {
                             Text(note, modifier = Modifier.weight(1f), style = BookclubThemeValues.type.bodyMedium)
                             BookclubIconButton(
@@ -342,13 +345,18 @@ fun PersonalBookScreen(
                                 contentDescription = copy.text("bookDeleteNote", language),
                                 modifier = Modifier.offset(y = noteDeleteOffset),
                                 onClick = {
-                                    noteToDelete = BookNoteDeletion(index, entry.userBook.notes.orEmpty())
+                                    val textAnnotations = entry.noteAnnotations.filter { it.text != null }
+                                    noteToDelete = BookNoteDeletion(
+                                        index = index,
+                                        notes = entry.notes,
+                                        annotationId = textAnnotations.getOrNull(index)?.annotationId,
+                                    )
                                 },
                                 enabled = !isWorking,
                                 iconSize = BookclubIconSize.small,
                             )
                         }
-                        if (index != entry.userBook.notes.orEmpty().lastIndex) HorizontalDivider(color = BookclubThemeValues.colors.outlineVariant)
+                        if (index != entry.notes.lastIndex) HorizontalDivider(color = BookclubThemeValues.colors.outlineVariant)
                     }
                 }
                 val note = draftNote.trim()
@@ -362,7 +370,7 @@ fun PersonalBookScreen(
                     maxLines = 4,
                     onTrailingAction = {
                         if (note.isNotEmpty()) {
-                            val updatedNotes = entry.userBook.notes.orEmpty() + note
+                            val updatedNotes = entry.notes + note
                             notesAfterAdding = updatedNotes
                             actions.setBookNotes(entry.id, updatedNotes)
                         }

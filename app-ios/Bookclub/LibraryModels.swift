@@ -3,7 +3,7 @@ import Observation
 
 // MARK: - Presentation models
 //
-// What the screens draw. The API keeps a reader's copy of a book (rating, notes) apart
+// What the screens draw. The API keeps a reader's copy of a book (rating, annotations) apart
 // from their progress through it (status, page); every screen here wants one thing. The
 // join happens once, in the store, and `LibraryBook` is the result.
 
@@ -35,11 +35,18 @@ struct BookSummary: Identifiable, Hashable, Sendable {
     }
 }
 
-/// Notes have no server IDs. Keep the confirmed array so a refresh cannot make an
-/// index point at another note, including when two notes have identical text.
+/// Keep the confirmed text snapshot and server ID so a refresh cannot make an index
+/// point at another annotation, including when two annotations have identical text.
 struct BookNoteDeletion: Equatable {
     let index: Int
     let notes: [String]
+    let annotationID: String?
+
+    init(index: Int, notes: [String], annotationID: String? = nil) {
+        self.index = index
+        self.notes = notes
+        self.annotationID = annotationID
+    }
 
     func remainingNotes(in currentNotes: [String]) -> [String]? {
         guard currentNotes == notes, currentNotes.indices.contains(index) else { return nil }
@@ -71,8 +78,14 @@ struct LibraryBook: Identifiable, Hashable, Sendable {
     var author: String { book.authorLine }
     var coverURL: URL? { book.coverURL }
     var rating: Double? { userBook.rating }
-    var notes: [String] { userBook.notes ?? [] }
-    var notesLoaded: Bool { userBook.notes != nil }
+    var noteAnnotations: [APIUserBookAnnotation] { userBook.annotations ?? [] }
+    var notes: [String] {
+        if let annotations = userBook.annotations {
+            return annotations.compactMap(\.text)
+        }
+        return userBook.notes ?? []
+    }
+    var notesLoaded: Bool { userBook.annotations != nil || userBook.notes != nil }
 
     /// The record's snapshot wins: a catalogue correction must not move the finish line
     /// out from under a reader who has been counting towards it.
@@ -801,10 +814,10 @@ final class LibraryStore {
         if let loadedUserBooks, let loadedRecords {
             let summaries = loadedUserBooks.map { summary in
                 var merged = summary
-                if merged.notes == nil,
-                   let current = book(id: summary.id)?.userBook,
-                   current.updatedAt == summary.updatedAt {
+                if merged.annotations == nil,
+                   let current = book(id: summary.id)?.userBook {
                     merged.notes = current.notes
+                    merged.annotations = current.annotations
                 }
                 return merged
             }
@@ -1604,42 +1617,71 @@ final class LibraryStore {
     }
 
     @discardableResult
-    func setNotes(_ notes: [String], for id: String) async throws -> LibraryBook? {
-        guard book(id: id)?.notesLoaded == true else { throw BookNoteDeletionError.unavailable }
-        guard let service else { return nil }
-        let key = "user-book-notes:\(id):\(notes.joined(separator: "\u{001F}"))"
-        let updated = try await service.updateNotes(
+    func addNote(_ text: String, for id: String) async throws -> LibraryBook? {
+        guard let current = book(id: id), current.userBook.annotations != nil, let service else {
+            throw BookNoteDeletionError.unavailable
+        }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw BookNoteDeletionError.unavailable }
+        let key = "user-book-annotation-create:\(id):\(trimmed)"
+        let annotation = try await service.createPrivateAnnotation(
             userBookId: id,
-            notes: notes,
+            text: trimmed,
             mutationID: try mutationID(for: key)
         )
         completeMutation(key)
         let acceptedGeneration = acceptPersonalMutationBoundary()
-        let applied = apply(userBook: updated)
-        await refreshClubProjectionsAfterLibraryMutation(
-            for: updated.book,
-            generation: acceptedGeneration
-        )
+        let applied = apply(annotation: annotation, for: id)
+        if let applied {
+            await refreshClubProjectionsAfterLibraryMutation(for: applied.book, generation: acceptedGeneration)
+        }
         return applied
     }
 
+    /// Compatibility entry point for callers that still provide the visible note array.
+    /// New writes only create one private annotation; a whole-array replacement is never
+    /// sent because the annotation API requires stable IDs.
+    @discardableResult
+    func setNotes(_ notes: [String], for id: String) async throws -> LibraryBook? {
+        guard let current = book(id: id), current.notesLoaded else {
+            throw BookNoteDeletionError.unavailable
+        }
+        if notes == current.notes { return current }
+        guard notes.count == current.notes.count + 1,
+              notes.dropLast() == current.notes else {
+            throw BookNoteDeletionError.unavailable
+        }
+        return try await addNote(notes.last ?? "", for: id)
+    }
+
     func loadBookDetails(id: String) async throws {
-        guard let snapshot = book(id: id)?.userBook, snapshot.notes == nil,
+        guard let snapshot = book(id: id)?.userBook,
               let service else { return }
-        let detail = try await service.userBook(id: id)
-        guard detail.notes != nil else { throw BookNoteDeletionError.unavailable }
+        let annotations = try await service.listAnnotations(userBookId: id)
         // A concurrent edit or refreshed summary owns the newer projection.
-        guard book(id: id)?.userBook == snapshot else { return }
-        apply(userBook: detail)
+        guard book(id: id)?.userBook.annotations == snapshot.annotations else { return }
+        apply(annotations: annotations, for: id)
     }
 
     func deleteNote(_ deletion: BookNoteDeletion, for id: String) async throws {
         guard let current = book(id: id),
-              let remaining = deletion.remainingNotes(in: current.notes) else {
+              let annotationID = deletion.annotationID,
+              deletion.remainingNotes(in: current.notes) != nil,
+              let service else {
             throw BookNoteDeletionError.notesChanged
         }
-        guard try await setNotes(remaining, for: id) != nil else {
-            throw BookNoteDeletionError.unavailable
+        let key = "user-book-annotation-delete:\(id):\(annotationID)"
+        try await service.deleteAnnotation(
+            userBookId: id,
+            annotationID: annotationID,
+            mutationID: try mutationID(for: key)
+        )
+        completeMutation(key)
+        let acceptedGeneration = acceptPersonalMutationBoundary()
+        let annotations = book(id: id)?.noteAnnotations.filter { $0.annotationId != annotationID } ?? []
+        let applied = apply(annotations: annotations, for: id)
+        if let applied {
+            await refreshClubProjectionsAfterLibraryMutation(for: applied.book, generation: acceptedGeneration)
         }
     }
 
@@ -1888,10 +1930,10 @@ final class LibraryStore {
         if let loadedUserBooks, let loadedRecords {
             let summaries = loadedUserBooks.map { summary in
                 var merged = summary
-                if merged.notes == nil,
-                   let current = book(id: summary.id)?.userBook,
-                   current.updatedAt == summary.updatedAt {
+                if merged.annotations == nil,
+                   let current = book(id: summary.id)?.userBook {
                     merged.notes = current.notes
+                    merged.annotations = current.annotations
                 }
                 return merged
             }
@@ -2127,8 +2169,33 @@ final class LibraryStore {
     @discardableResult
     private func apply(userBook: APIUserBook) -> LibraryBook? {
         guard let index = books.firstIndex(where: { $0.id == userBook.id }) else { return nil }
-        books[index].userBook = userBook
+        var accepted = userBook
+        if accepted.annotations == nil {
+            accepted.annotations = books[index].userBook.annotations
+        }
+        if accepted.notes == nil {
+            accepted.notes = books[index].userBook.notes
+        }
+        books[index].userBook = accepted
         return books[index]
+    }
+
+    @discardableResult
+    private func apply(annotations: [APIUserBookAnnotation], for id: String) -> LibraryBook? {
+        guard let index = books.firstIndex(where: { $0.id == id }) else { return nil }
+        books[index].userBook.annotations = annotations
+        books[index].userBook.notes = annotations.compactMap(\.text)
+        return books[index]
+    }
+
+    @discardableResult
+    private func apply(annotation: APIUserBookAnnotation, for id: String) -> LibraryBook? {
+        guard let current = book(id: id) else { return nil }
+        var annotations = current.noteAnnotations
+        annotations.removeAll { $0.annotationId == annotation.annotationId }
+        annotations.append(annotation)
+        annotations.sort { $0.createdAt > $1.createdAt }
+        return apply(annotations: annotations, for: id)
     }
 
     /// Touching a book makes it the most recent one. Re-sorting the whole shelf would

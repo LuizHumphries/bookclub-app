@@ -382,9 +382,10 @@ progress. Google Books is the only client-selectable provider in the current
 contract; the API may internally expose `manual` on existing Book responses.
 
 A `UserBook` is one user's ownership root for one Book. It owns private rating,
-private ordered notes, and every ReadingRecord for that user and Book. Rating is
-nullable, ranges from `0` through `5`, and moves in `0.5` steps. Notes are an
-array of nonblank strings, not one text blob.
+private annotations, and every ReadingRecord for that user and Book. Rating is
+nullable, ranges from `0` through `5`, and moves in `0.5` steps. Each private text
+annotation has a stable `annotationId`; the personal-book UI presents its text
+annotations in server order while mutations address one annotation by ID.
 
 Creating a UserBook may reuse the existing ownership root and return `200`, or
 create it and return `201`. Deleting it is a hard delete of the UserBook and all
@@ -490,9 +491,12 @@ progress eligible for that Club context after its import baseline. Outcomes are
 the Club context and leaves the personal ReadingRecord unchanged.
 
 `GET /v1/clubs/{clubId}/club-books/{clubBookId}/shared` returns the other active
-participating Members' public User profile, UserBook rating, ordered notes, and
-Club-scoped `trackedPages`. The viewer is excluded; blocked Members and Members
-without a ClubReading for the ClubBook are not included.
+participating Members' public User profile, UserBook rating, and Club-scoped
+`trackedPages`. Public note text is loaded separately from the paginated
+`GET /v1/clubs/{clubId}/club-books/{clubBookId}/annotations` projection. Clients
+join annotations by Membership, preserve annotation order and IDs, exclude the
+viewer, and retain an annotation author even when shared metadata has no matching
+rating or progress row.
 
 Club, roster, leaderboard, and shared-vault projections may carry an optional
 `isRestricted` flag on a Club or public profile, and shared-vault entries may
@@ -508,7 +512,7 @@ the reader explicitly edits the masked field.
 ### Safety reports
 
 `createSafetyReport` accepts one of the typed targets `shared_note` (Club ID,
-ClubBook ID, and Membership ID), `member_profile` (Club ID and Membership ID),
+ClubBook ID, Membership ID, and annotation ID), `member_profile` (Club ID and Membership ID),
 or `club_details` (Club ID). It accepts one of the contract reasons
 `harassment`, `hate`, `sexual_content`, `threats`, `privacy`, `spam`, or
 `other`, plus an optional explanation of at most 1,000 characters and a
@@ -560,10 +564,14 @@ formats, responses, and errors come from OpenAPI.
 |---|---|---|
 | `searchBooks` | `GET /v1/books/search?query=...&page=1&limit=10` | Page result; search limit max `40` |
 | `getBook` | `GET /v1/books/{id}` | Persisted Book snapshot |
-| `listUserBooks` | `GET /v1/user-books?page=1&limit=20` | Page result; limit max `100`; summaries omit notes, detail supplies them |
+| `listUserBooks` | `GET /v1/user-books?page=1&limit=20` | Page result; limit max `100`; summaries omit annotations |
 | `createUserBook` | `POST /v1/user-books` with Google source, external ID, mutation ID | `201` created or `200` reused |
-| `getUserBook` | `GET /v1/user-books/{userBookId}` | UserBook with nested Book |
-| `updateUserBook` | `PATCH /v1/user-books/{userBookId}` with rating and/or notes plus mutation ID | Updated UserBook |
+| `getUserBook` | `GET /v1/user-books/{userBookId}` | UserBook with nested Book; annotations load separately |
+| `createUserBookAnnotation` | `POST /v1/user-books/{userBookId}/annotations` with private text and mutation ID | Created or replayed annotation; `201` or `200` |
+| `listUserBookAnnotations` | `GET /v1/user-books/{userBookId}/annotations?page=1&limit=100` | Complete owner annotation page chain |
+| `updateUserBookAnnotation` | `PATCH /v1/user-books/{userBookId}/annotations/{annotationId}` with fields and mutation ID | Updated annotation |
+| `deleteUserBookAnnotation` | `DELETE /v1/user-books/{userBookId}/annotations/{annotationId}` with mutation ID body | `204`, hard delete of that annotation |
+| `updateUserBook` | `PATCH /v1/user-books/{userBookId}` with rating and mutation ID | Updated UserBook |
 | `deleteUserBook` | `DELETE /v1/user-books/{userBookId}` with mutation ID body | `204`, hard delete |
 
 Page responses use `items`, one-based `page`, requested `limit`, and
@@ -604,7 +612,8 @@ or both be absent. Current client source is `google_books`.
 | `archiveClubBook` | `POST .../club-books/{clubBookId}/archive` with mutation ID | Archived entry |
 | `unarchiveClubBook` | `POST .../club-books/{clubBookId}/unarchive` with mutation ID | Available entry |
 | `deleteClubBook` | `DELETE .../club-books/{clubBookId}` with mutation ID body | `204` |
-| `listClubBookShared` | `GET .../club-books/{clubBookId}/shared` | Other active participating Members' rating, notes, and tracked pages |
+| `listClubBookShared` | `GET .../club-books/{clubBookId}/shared` | Other active participating Members' rating and tracked pages; notes load separately |
+| `listClubBookAnnotations` | `GET .../club-books/{clubBookId}/annotations?page=1&limit=100` | Complete public annotation page chain with stable IDs and restriction metadata |
 
 ### Invitations and memberships
 

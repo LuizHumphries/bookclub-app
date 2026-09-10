@@ -79,6 +79,7 @@ class ProductRepository(private val client: ApiClient) {
 
     private suspend inline fun <reified T> allPages(
         operation: OperationId,
+        pathParameters: Map<String, String> = emptyMap(),
         pageLimit: Int,
         noinline itemIdentity: (T) -> String,
     ): List<T> {
@@ -90,6 +91,7 @@ class ProductRepository(private val client: ApiClient) {
         while (page <= maximumPages) {
             val response: PagedResponse<T> = client.executeDecoded(
                 operation = operation,
+                pathParameters = pathParameters,
                 queryParameters = listOf("page" to page.toString(), "limit" to "100"),
             )
             if (response.page != page) {
@@ -144,6 +146,54 @@ class ProductRepository(private val client: ApiClient) {
         pathParameters = mapOf("userBookId" to id),
     )
 
+    suspend fun listUserBookAnnotations(
+        userBookId: String,
+        pageLimit: Int = MAX_PAGES,
+    ): List<UserBookAnnotation> = allPages(
+        operation = OperationId.LIST_USER_BOOK_ANNOTATIONS,
+        pathParameters = mapOf("userBookId" to userBookId),
+        pageLimit = pageLimit,
+        itemIdentity = UserBookAnnotation::annotationId,
+    )
+
+    suspend fun createPrivateUserBookAnnotation(
+        userBookId: String,
+        text: String,
+        mutationId: String = mutationId(),
+    ): UserBookAnnotation = client.executeDecoded(
+        operation = OperationId.CREATE_USER_BOOK_ANNOTATION,
+        pathParameters = mapOf("userBookId" to userBookId),
+        jsonBody = buildJsonObject {
+            put("text", text)
+            put("visibility", "private")
+            put("clientMutationId", mutationId)
+        }.toString(),
+    )
+
+    suspend fun updateUserBookAnnotation(
+        userBookId: String,
+        annotationId: String,
+        text: String,
+        mutationId: String = mutationId(),
+    ): UserBookAnnotation = client.executeDecoded(
+        operation = OperationId.UPDATE_USER_BOOK_ANNOTATION,
+        pathParameters = mapOf("userBookId" to userBookId, "annotationId" to annotationId),
+        jsonBody = buildJsonObject {
+            put("text", text)
+            put("clientMutationId", mutationId)
+        }.toString(),
+    )
+
+    suspend fun deleteUserBookAnnotation(
+        userBookId: String,
+        annotationId: String,
+        mutationId: String = mutationId(),
+    ) = client.executeEmpty(
+        operation = OperationId.DELETE_USER_BOOK_ANNOTATION,
+        pathParameters = mapOf("userBookId" to userBookId, "annotationId" to annotationId),
+        jsonBody = mutationBody(mutationId),
+    )
+
     suspend fun searchBooks(query: String, page: Int, limit: Int = 20): PagedResponse<SearchBook> =
         client.executeDecoded(
             OperationId.SEARCH_BOOKS,
@@ -168,13 +218,11 @@ class ProductRepository(private val client: ApiClient) {
         id: String,
         rating: Double? = null,
         includeRating: Boolean = false,
-        notes: List<String>? = null,
         mutationId: String = mutationId(),
     ): UserBook {
         val request = buildJsonObject {
             put("clientMutationId", mutationId)
             if (includeRating) put("rating", rating?.let(::JsonPrimitive) ?: JsonNull)
-            notes?.let { values -> put("notes", JsonArray(values.map(::JsonPrimitive))) }
         }
         return client.executeDecoded(
             OperationId.UPDATE_USER_BOOK,
@@ -280,6 +328,7 @@ class ProductRepository(private val client: ApiClient) {
                         is SafetyReportTarget.SharedNote -> {
                             put("clubBookId", target.clubBookId)
                             put("membershipId", target.membershipId)
+                            put("annotationId", target.annotationId)
                         }
                         is SafetyReportTarget.MemberProfile -> put("membershipId", target.membershipId)
                         is SafetyReportTarget.ClubDetails -> Unit
@@ -513,11 +562,68 @@ class ProductRepository(private val client: ApiClient) {
             jsonBody = mutationBody(mutationId),
         )
 
-    suspend fun sharedClubBook(clubId: String, clubBookId: String): List<SharedClubBookEntry> =
-        client.executeDecoded(
+    suspend fun sharedClubBook(
+        clubId: String,
+        clubBookId: String,
+        viewerMembershipId: String? = null,
+    ): List<SharedClubBookEntry> {
+        val shared = client.executeDecoded<List<SharedClubBookEntry>>(
             OperationId.LIST_CLUB_BOOK_SHARED,
             pathParameters = mapOf("clubId" to clubId, "clubBookId" to clubBookId),
         )
+        val annotations = listClubBookAnnotations(clubId, clubBookId)
+            .filter { it.membershipId != viewerMembershipId }
+        val annotationsByMembership = annotations.groupBy(SharedClubBookAnnotation::membershipId)
+        val sharedMemberships = shared.mapTo(mutableSetOf(), SharedClubBookEntry::membershipId)
+
+        val merged = shared.map { member ->
+            val memberAnnotations = annotationsByMembership[member.membershipId].orEmpty()
+            val profile = memberAnnotations.firstOrNull { it.profileRestricted }?.user
+                ?: memberAnnotations.firstOrNull()?.user
+            val notesRestricted = member.notesRestricted || memberAnnotations.any { it.notesRestricted }
+            member.copy(
+                user = profile ?: member.user,
+                notes = memberAnnotations.filter { !it.notesRestricted }.mapNotNull { it.text },
+                notesRestricted = notesRestricted,
+                annotations = memberAnnotations,
+            )
+        }.toMutableList()
+
+        // An annotation author can be absent from shared metadata (for example, a
+        // restricted member with no active ClubReading). Preserve the note and identity
+        // while leaving rating and progress unknown instead of inventing values.
+        val unknownMemberships = annotations
+            .asSequence()
+            .map(SharedClubBookAnnotation::membershipId)
+            .filterNot(sharedMemberships::contains)
+            .distinct()
+        unknownMemberships.forEach { membershipId ->
+            val memberAnnotations = annotationsByMembership[membershipId].orEmpty()
+            val first = memberAnnotations.firstOrNull() ?: return@forEach
+            merged += SharedClubBookEntry(
+                membershipId = membershipId,
+                user = memberAnnotations.firstOrNull { it.profileRestricted }?.user ?: first.user,
+                rating = null,
+                notes = memberAnnotations.filter { !it.notesRestricted }.mapNotNull { it.text },
+                trackedPages = null,
+                notesRestricted = memberAnnotations.any { it.notesRestricted },
+                annotations = memberAnnotations,
+            )
+        }
+
+        return merged
+    }
+
+    suspend fun listClubBookAnnotations(
+        clubId: String,
+        clubBookId: String,
+        pageLimit: Int = MAX_PAGES,
+    ): List<SharedClubBookAnnotation> = allPages(
+        operation = OperationId.LIST_CLUB_BOOK_ANNOTATIONS,
+        pathParameters = mapOf("clubId" to clubId, "clubBookId" to clubBookId),
+        pageLimit = pageLimit,
+        itemIdentity = SharedClubBookAnnotation::annotationId,
+    )
 
     suspend fun listClubReadings(id: String): List<ClubReading> =
         client.executeDecoded<ClubReadingsResponse>(
