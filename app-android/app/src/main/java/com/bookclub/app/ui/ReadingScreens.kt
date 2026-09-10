@@ -42,6 +42,7 @@ import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePickerDialog
@@ -49,6 +50,7 @@ import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.DateRangePickerState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -1082,6 +1084,37 @@ private enum class LibraryQueryMenu {
     Date,
 }
 
+/**
+ * iOS keeps one reset on the first level of its nested filter menu. Android's filters are peer
+ * chips, so the same reset closes each filter menu it is offered from, and it appears only while
+ * a genre or date filter is actually set.
+ */
+@Composable
+private fun LibraryClearFiltersItem(
+    query: LibraryQuery,
+    onQueryChange: (LibraryQuery) -> Unit,
+    copy: ProductCopy,
+    language: ProductLanguage,
+    onDismissMenu: () -> Unit,
+) {
+    if (!query.hasContentFilters) return
+    HorizontalDivider(color = BookclubThemeValues.colors.outlineVariant)
+    DropdownMenuItem(
+        text = { Text(copy.text("libraryQueryClearFilters", language)) },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Outlined.Replay,
+                contentDescription = null,
+                modifier = Modifier.size(BookclubIconSize.medium),
+            )
+        },
+        onClick = {
+            onQueryChange(query.withoutContentFilters)
+            onDismissMenu()
+        },
+    )
+}
+
 @Composable
 private fun LibraryQueryControls(
     query: LibraryQuery,
@@ -1172,6 +1205,7 @@ private fun LibraryQueryControls(
                         },
                     )
                 }
+                LibraryClearFiltersItem(query, onQueryChange, copy, language) { openMenu = null }
             }
         }
 
@@ -1208,6 +1242,7 @@ private fun LibraryQueryControls(
                         onDateRangePickerPresentedChange(true)
                     },
                 )
+                LibraryClearFiltersItem(query, onQueryChange, copy, language) { openMenu = null }
             }
         }
     }

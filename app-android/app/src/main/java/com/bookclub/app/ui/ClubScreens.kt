@@ -2841,109 +2841,119 @@ fun ClubVaultScreen(
                 }
             }
 
-            if (needsSharedReadingSelection) {
-                BookclubButton(
-                    copy.text("sharedReadingStart", language),
-                    onClick = { actions.openDetail(AppRoute.SharedReading(clubId)) },
-                    variant = BookclubButtonVariant.Solid,
-                    size = BookclubButtonSize.Large,
-                )
-            }
-
-            if (needsLibraryHydration) {
-                // A confirmed Club reading already has a server-owned personal
-                // record. If the library refresh missed that row, never offer Add
-                // or a page action that could create a second unlinked record.
-                BookclubNotice(copy.text("libraryLoadFailed", language), true)
-                BookclubButton(
-                    copy.text("libraryRetry", language),
-                    onClick = { actions.loadProduct(true) },
-                    variant = BookclubButtonVariant.Tonal,
-                    size = BookclubButtonSize.Medium,
-                    enabled = !state.product.library.isLoading,
-                )
-            } else if (local == null) {
-                state.product.library.externalBookAddError?.let { BookclubNotice(it, true) }
-                BookclubButton(
-                    copy.text(
-                        if (isAddingToLibrary) "clubVaultAddingToLibrary" else "clubVaultAddToLibrary",
-                        language,
-                    ),
-                    onClick = {
-                        libraryAddKey?.let { externalId ->
-                            actions.addClubBookToLibrary(book.book.source, externalId)
-                        }
-                    },
-                    variant = if (needsSharedReadingSelection) {
-                        BookclubButtonVariant.Tonal
-                    } else {
-                        BookclubButtonVariant.Solid
-                    },
-                    size = if (needsSharedReadingSelection) {
-                        BookclubButtonSize.Medium
-                    } else {
-                        BookclubButtonSize.Large
-                    },
-                    isLoading = isAddingToLibrary,
-                    enabled = !isAddingToLibrary && !libraryAddKey.isNullOrBlank(),
-                )
-            } else {
-                BookclubButton(
-                    copy.text("clubVaultOpenLibrary", language),
-                    onClick = { actions.openDetail(AppRoute.PersonalBook(local.id)) },
-                    variant = BookclubButtonVariant.Ghost,
-                    size = BookclubButtonSize.Medium,
-                )
-            }
-
-            if (!needsSharedReadingSelection && !needsLibraryHydration) {
-                local?.let { entry ->
-                    val isTerminal = entry.currentRecord?.readingStatus in setOf(
-                        ReadingStatus.Completed,
-                        ReadingStatus.Abandoned,
+            // Everything the reader can do with this book is one group, so it stacks on
+            // the component rhythm rather than the page-section rhythm that separates the
+            // header, the verdict, and the vault. Hierarchy stays in the variants: at most
+            // one solid action leads and its alternative sits directly beneath it.
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                if (needsSharedReadingSelection) {
+                    BookclubButton(
+                        copy.text("sharedReadingStart", language),
+                        onClick = { actions.openDetail(AppRoute.SharedReading(clubId)) },
+                        variant = BookclubButtonVariant.Solid,
+                        size = BookclubButtonSize.Large,
                     )
-                    BookclubCard(
+                }
+
+                if (needsLibraryHydration) {
+                    // A confirmed Club reading already has a server-owned personal
+                    // record. If the library refresh missed that row, never offer Add
+                    // or a page action that could create a second unlinked record.
+                    BookclubNotice(copy.text("libraryLoadFailed", language), true)
+                    BookclubButton(
+                        copy.text("libraryRetry", language),
+                        onClick = { actions.loadProduct(true) },
+                        variant = BookclubButtonVariant.Tonal,
+                        size = BookclubButtonSize.Medium,
+                        enabled = !state.product.library.isLoading,
+                    )
+                } else if (local == null) {
+                    state.product.library.externalBookAddError?.let { BookclubNotice(it, true) }
+                    BookclubButton(
+                        copy.text(
+                            if (isAddingToLibrary) "clubVaultAddingToLibrary" else "clubVaultAddToLibrary",
+                            language,
+                        ),
                         onClick = {
-                            if (isTerminal) {
-                                actions.openDetail(AppRoute.PersonalBook(entry.id))
-                            } else {
-                                actions.showSheet(ProductSheet.Page(entry.id))
+                            libraryAddKey?.let { externalId ->
+                                actions.addClubBookToLibrary(book.book.source, externalId)
                             }
                         },
-                        containerColor = BookclubThemeValues.colors.tertiaryTint10,
-                        contentPadding = BookclubSpace.cardPadding,
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
-                            BookclubProgressDial(
-                                entry.fraction,
-                                entry.currentRecord?.let { "${(entry.fraction * 100).roundToInt()}%" },
-                            )
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.tightGap)) {
-                                Text(
-                                    copy.text(if (entry.currentRecord == null) "bookStartPrompt" else "bookUpdatePrompt", language),
-                                    style = BookclubThemeValues.type.headlineSmall,
-                                )
-                                if (entry.currentRecord != null) {
-                                    Text(
-                                        copy.text(
-                                            "homePageOf",
-                                            language,
-                                            parameters = mapOf("page" to entry.currentPage.toString(), "total" to entry.pageCount.toString()),
-                                        ),
-                                        style = BookclubThemeValues.type.bodyMedium,
-                                        color = BookclubThemeValues.colors.onSurfaceVariant,
-                                    )
+                        variant = if (needsSharedReadingSelection) {
+                            BookclubButtonVariant.Tonal
+                        } else {
+                            BookclubButtonVariant.Solid
+                        },
+                        size = if (needsSharedReadingSelection) {
+                            BookclubButtonSize.Medium
+                        } else {
+                            BookclubButtonSize.Large
+                        },
+                        isLoading = isAddingToLibrary,
+                        enabled = !isAddingToLibrary && !libraryAddKey.isNullOrBlank(),
+                    )
+                } else {
+                    BookclubButton(
+                        copy.text("clubVaultOpenLibrary", language),
+                        onClick = { actions.openDetail(AppRoute.PersonalBook(local.id)) },
+                        variant = BookclubButtonVariant.Ghost,
+                        size = BookclubButtonSize.Medium,
+                    )
+                }
+
+                if (!needsSharedReadingSelection && !needsLibraryHydration) {
+                    local?.let { entry ->
+                        val isTerminal = entry.currentRecord?.readingStatus in setOf(
+                            ReadingStatus.Completed,
+                            ReadingStatus.Abandoned,
+                        )
+                        BookclubCard(
+                            onClick = {
+                                if (isTerminal) {
+                                    actions.openDetail(AppRoute.PersonalBook(entry.id))
+                                } else {
+                                    actions.showSheet(ProductSheet.Page(entry.id))
                                 }
+                            },
+                            containerColor = BookclubThemeValues.colors.tertiaryTint10,
+                            contentPadding = BookclubSpace.cardPadding,
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
+                                BookclubProgressDial(
+                                    entry.fraction,
+                                    entry.currentRecord?.let { "${(entry.fraction * 100).roundToInt()}%" },
+                                )
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.tightGap)) {
+                                    Text(
+                                        copy.text(if (entry.currentRecord == null) "bookStartPrompt" else "bookUpdatePrompt", language),
+                                        style = BookclubThemeValues.type.headlineSmall,
+                                    )
+                                    if (entry.currentRecord != null) {
+                                        Text(
+                                            copy.text(
+                                                "homePageOf",
+                                                language,
+                                                parameters = mapOf("page" to entry.currentPage.toString(), "total" to entry.pageCount.toString()),
+                                            ),
+                                            style = BookclubThemeValues.type.bodyMedium,
+                                            color = BookclubThemeValues.colors.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                                Icon(
+                                    Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(BookclubIconSize.small),
+                                    tint = BookclubThemeValues.colors.tertiary,
+                                )
                             }
-                            Icon(
-                                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                                contentDescription = null,
-                                modifier = Modifier.size(BookclubIconSize.small),
-                                tint = BookclubThemeValues.colors.tertiary,
-                            )
                         }
                     }
                 }
+
+                // The page sheet opens from the progress card above, so its failure belongs
+                // inside the same group instead of a page-section away from what failed.
+                state.product.library.operationErrors[local?.id]?.let { BookclubNotice(it, true) }
             }
 
             if (viewerReading != null) {
@@ -2956,7 +2966,6 @@ fun ClubVaultScreen(
                     enabled = !state.product.clubs.isMutating,
                 )
             }
-            state.product.library.operationErrors[local?.id]?.let { BookclubNotice(it, true) }
 
             if (shared != null || state.product.clubs.sharedErrors[key] == null) {
                 Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {

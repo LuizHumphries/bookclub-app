@@ -321,6 +321,19 @@ private struct LibraryQueryControls: View {
             } label: {
                 filterGroupLabel(copy.libraryDateLabel, value: dateValue)
             }
+
+            // Reaching a filter's own All row costs two taps and has to be repeated per
+            // filter, so the reset that undoes every content filter stays on the first
+            // level, and only while there is something to undo.
+            if filterCount > 0 {
+                Section {
+                    Button {
+                        query = query.withoutContentFilters
+                    } label: {
+                        Label(copy.libraryQueryClearFilters, systemImage: "arrow.counterclockwise")
+                    }
+                }
+            }
         } label: {
             utilityLabel(
                 title: filterCount == 0

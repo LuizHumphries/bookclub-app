@@ -364,62 +364,7 @@ struct ClubVaultView: View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackLg) {
             header(book)
 
-            if needsSharedReadingSelection {
-                NavigationLink(value: AppRoute.sharedReading(clubID)) {
-                    Label(copy.sharedReadingStart, systemImage: "book.fill")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
-                .accessibilityHint(copy.sharedReadingPending)
-            }
-
-            if let localBook {
-                NavigationLink(value: AppRoute.book(localBook.id)) {
-                    Label(copy.clubVaultOpenLibrary, systemImage: "books.vertical")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
-                .accessibilityHint(copy.clubOpenBookHint)
-
-                if needsLibraryHydration {
-                    VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                        BookclubNotice(text: copy.libraryLoadFailed, isError: true)
-                        Button(copy.libraryRetry) {
-                            Task { _ = await store.reload() }
-                        }
-                        .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md))
-                        .disabled(store.isLoading)
-                    }
-                } else if !needsSharedReadingSelection {
-                    if localBook.status == .completed || localBook.status == .abandoned {
-                        NavigationLink(value: AppRoute.book(localBook.id)) {
-                            Label(copy.bookStartAgain, systemImage: "book.closed")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md))
-                    } else {
-                        ClubVaultProgress(entry: localBook, copy: copy) {
-                            pageError = nil
-                            isEditingPage = true
-                        }
-                        .accessibilityFocused($accessibilityFocus, equals: .personalProgress)
-                    }
-                }
-            } else if needsLibraryHydration {
-                // A confirmed Club reading means the server already owns the
-                // corresponding personal record. If the library refresh missed it,
-                // never offer Add or a page editor that could create a second record.
-                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                    BookclubNotice(text: copy.libraryLoadFailed, isError: true)
-                    Button(copy.libraryRetry) {
-                        Task { _ = await store.reload() }
-                    }
-                    .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md))
-                    .disabled(store.isLoading)
-                }
-            } else {
-                addToLibraryAction(for: book)
-            }
+            actions(book)
 
             if viewerActiveReading != nil {
                 ClubReadingWithdrawalAction(
@@ -428,10 +373,6 @@ struct ClubVaultView: View {
                     action: beginWithdrawal
                 )
                 .disabled(managementIsWorking)
-            }
-
-            if let pageError {
-                BookclubNotice(text: pageError, isError: true)
             }
 
             if isInitialLoad || vaultError == nil || !entries.isEmpty {
@@ -451,6 +392,77 @@ struct ClubVaultView: View {
 
                 vault
             }
+        }
+    }
+
+    /// Everything the reader can do with this book is one group, so it stacks on the
+    /// component rhythm rather than the page-section rhythm that separates the header,
+    /// the verdict, and the vault. Hierarchy stays in the variants: at most one solid
+    /// action leads and its alternative sits directly beneath it, close enough to read
+    /// as the same decision.
+    @ViewBuilder
+    private func actions(_ book: APIClubBook) -> some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            if needsSharedReadingSelection {
+                NavigationLink(value: AppRoute.sharedReading(clubID)) {
+                    Label(copy.sharedReadingStart, systemImage: "book.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
+                .accessibilityHint(copy.sharedReadingPending)
+            }
+
+            if let localBook {
+                NavigationLink(value: AppRoute.book(localBook.id)) {
+                    Label(copy.clubVaultOpenLibrary, systemImage: "books.vertical")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
+                .accessibilityHint(copy.clubOpenBookHint)
+
+                if needsLibraryHydration {
+                    libraryHydrationRecovery
+                } else if !needsSharedReadingSelection {
+                    if localBook.status == .completed || localBook.status == .abandoned {
+                        NavigationLink(value: AppRoute.book(localBook.id)) {
+                            Label(copy.bookStartAgain, systemImage: "book.closed")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md))
+                    } else {
+                        ClubVaultProgress(entry: localBook, copy: copy) {
+                            pageError = nil
+                            isEditingPage = true
+                        }
+                        .accessibilityFocused($accessibilityFocus, equals: .personalProgress)
+                    }
+                }
+            } else if needsLibraryHydration {
+                // A confirmed Club reading means the server already owns the
+                // corresponding personal record. If the library refresh missed it,
+                // never offer Add or a page editor that could create a second record.
+                libraryHydrationRecovery
+            } else {
+                addToLibraryAction(for: book)
+            }
+
+            // The page editor lives in the progress card above, so its failure belongs
+            // inside the same group instead of a page-section away from what failed.
+            if let pageError {
+                BookclubNotice(text: pageError, isError: true)
+            }
+        }
+    }
+
+    /// Stale-projection recovery, shared by the two branches that can reach it.
+    private var libraryHydrationRecovery: some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            BookclubNotice(text: copy.libraryLoadFailed, isError: true)
+            Button(copy.libraryRetry) {
+                Task { _ = await store.reload() }
+            }
+            .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md))
+            .disabled(store.isLoading)
         }
     }
 
