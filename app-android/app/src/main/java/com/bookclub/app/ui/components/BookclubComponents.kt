@@ -455,11 +455,12 @@ fun BookclubButton(
     enabled: Boolean = true,
     isLoading: Boolean = false,
     leadingIcon: ImageVector? = null,
+    isElevated: Boolean = variant == BookclubButtonVariant.Solid,
 ) {
     val colors = BookclubThemeValues.colors
     val shape = RoundedCornerShape(BookclubRadius.pill)
     val isInteractive = enabled && !isLoading
-    val restingShadow = if (variant == BookclubButtonVariant.Solid && isInteractive) {
+    val restingShadow = if (isElevated && isInteractive) {
         BookclubShadows.level1()
     } else {
         null

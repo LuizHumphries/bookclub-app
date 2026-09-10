@@ -8,6 +8,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -253,31 +254,74 @@ fun ClubsScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubActi
             }
             Spacer(Modifier.height(BookclubSpace.bottomContentInset))
         }
-        Column(
+        ClubsFloatingActions(
             modifier = Modifier.align(Alignment.BottomEnd).padding(BookclubSpace.containerMargin),
+            copy = copy,
+            language = language,
+            onEnterClub = { actions.showSheet(ProductSheet.EnterClub) },
+            onCreateClub = { actions.openDetail(AppRoute.CreateClub) },
+        )
+    }
+}
+
+/**
+ * The two ways into a club, read as one lockup on a single baseline: the tonal pill for a link
+ * someone sent you, then the prominent create action. The pill carries the resting floating
+ * elevation so it separates from the scrolling list the way the squircle does instead of looking
+ * pasted on. Accessibility font scales stack them, because by then the label needs more width
+ * than the row can spare.
+ */
+@Composable
+private fun ClubsFloatingActions(
+    modifier: Modifier,
+    copy: ProductCopy,
+    language: ProductLanguage,
+    onEnterClub: () -> Unit,
+    onCreateClub: () -> Unit,
+) {
+    val stacked = LocalDensity.current.fontScale >= BookclubLayout.accessibilityStackFontScale
+    val enterClub = @Composable {
+        BookclubButton(
+            label = copy.text("clubEnterAction", language),
+            onClick = onEnterClub,
+            variant = BookclubButtonVariant.Tonal,
+            size = BookclubButtonSize.Medium,
+            fullWidth = false,
+            leadingIcon = Icons.Outlined.Link,
+            isElevated = true,
+        )
+    }
+    val createClub = @Composable {
+        BookclubFloatingActionButton(
+            onClick = onCreateClub,
+            size = BookclubSpace.floatingActionProminent,
+            containerColor = BookclubThemeValues.colors.primary,
+            contentColor = BookclubThemeValues.colors.onPrimary,
+        ) {
+            Icon(
+                Icons.Outlined.Add,
+                contentDescription = copy.text("clubsCreateAccessibility", language),
+                modifier = Modifier.size(BookclubIconSize.floatingAction),
+            )
+        }
+    }
+    if (stacked) {
+        Column(
+            modifier = modifier,
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
         ) {
-            BookclubButton(
-                label = copy.text("clubEnterAction", language),
-                onClick = { actions.showSheet(ProductSheet.EnterClub) },
-                variant = BookclubButtonVariant.Tonal,
-                size = BookclubButtonSize.Small,
-                fullWidth = false,
-                leadingIcon = Icons.Outlined.Link,
-            )
-            BookclubFloatingActionButton(
-                onClick = { actions.openDetail(AppRoute.CreateClub) },
-                size = BookclubSpace.floatingActionProminent,
-                containerColor = BookclubThemeValues.colors.primary,
-                contentColor = BookclubThemeValues.colors.onPrimary,
-            ) {
-                Icon(
-                    Icons.Outlined.Add,
-                    contentDescription = copy.text("clubsCreateAccessibility", language),
-                    modifier = Modifier.size(BookclubIconSize.floatingAction),
-                )
-            }
+            enterClub()
+            createClub()
+        }
+    } else {
+        Row(
+            modifier = modifier,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+        ) {
+            enterClub()
+            createClub()
         }
     }
 }
@@ -397,17 +441,14 @@ fun CreateClubScreen(state: BookclubUiState, copy: ProductCopy, actions: Bookclu
                 maxLines = 6,
             )
         }
-        BookclubCard(
-            contentPadding = BookclubSpace.cardPadding,
-            contentSpacing = BookclubSpace.stackMd,
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.sectionContent)) {
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.tightGap)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         copy.text("clubRulesTitle", language),
                         modifier = Modifier.weight(1f),
-                        style = BookclubThemeValues.type.labelBold,
-                        color = BookclubThemeValues.colors.onSurfaceVariant,
+                        style = BookclubThemeValues.type.headlineSmall,
+                        color = BookclubThemeValues.colors.onSurface,
                     )
                     BookclubIconButton(
                         icon = Icons.Outlined.Info,
@@ -418,11 +459,11 @@ fun CreateClubScreen(state: BookclubUiState, copy: ProductCopy, actions: Bookclu
                 }
                 Text(
                     copy.text("clubRulesSubtitle", language),
-                    style = BookclubThemeValues.type.labelSmall,
+                    style = BookclubThemeValues.type.bodyMedium,
                     color = BookclubThemeValues.colors.onSurfaceVariant,
                 )
             }
-            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.relatedSiblings)) {
                 ClubPolicyPicker(
                     copy.text("sharedReadingModeLabel", language),
                     listOf(
@@ -432,7 +473,7 @@ fun CreateClubScreen(state: BookclubUiState, copy: ProductCopy, actions: Bookclu
                     clubs.createReadingMode,
                 ) { actions.setCreateClubReadingRules(it, clubs.createSharedReadingDurationDays, clubs.createLateJoinPolicy) }
                 ClubRuleVisibility(visible = clubs.createReadingMode == "shared_reading") {
-                    Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.relatedSiblings)) {
                         SharedReadingDurationControl(
                             value = clubs.createSharedReadingDurationDays,
                             copy = copy,
@@ -546,8 +587,8 @@ internal fun ClubPolicyPicker(
 
 /**
  * Rule choices use a measured row so two options always share the taller option's height.
- * The selected treatment stays in the neutral surface family; cobalt remains reserved for
- * the primary create/save actions.
+ * The selected choice reads in cobalt — `primary-fixed` behind `on-primary-fixed-variant`,
+ * the same pair the view-mode toggle uses — because cobalt carries every active state.
  */
 @Composable
 internal fun ClubRuleChoiceGrid(
@@ -600,14 +641,19 @@ private fun ClubRuleChoice(
     val colors = BookclubThemeValues.colors
     val animate = shouldAnimateClubRuleChanges()
     val background by animateColorAsState(
-        targetValue = if (selected) colors.surfaceContainerHigh else colors.surfaceContainerLowest,
+        targetValue = if (selected) colors.primaryFixed else colors.surfaceContainerLowest,
         animationSpec = if (animate) tween(BookclubMotion.baseMillis) else snap(),
         label = "club-rule-background",
     )
     val borderColor by animateColorAsState(
-        targetValue = if (selected) colors.onSurfaceVariant else colors.outlineVariant,
+        targetValue = if (selected) colors.primary else colors.outlineVariant,
         animationSpec = if (animate) tween(BookclubMotion.baseMillis) else snap(),
         label = "club-rule-border",
+    )
+    val borderWidth by animateDpAsState(
+        targetValue = if (selected) BookclubRadius.avatarRing else BookclubRadius.hairline,
+        animationSpec = if (animate) tween(BookclubMotion.baseMillis) else snap(),
+        label = "club-rule-border-width",
     )
     Surface(
         modifier = modifier
@@ -620,7 +666,7 @@ private fun ClubRuleChoice(
             ),
         shape = shape,
         color = background,
-        border = BorderStroke(BookclubRadius.hairline, borderColor),
+        border = BorderStroke(borderWidth, borderColor),
     ) {
         Row(
             modifier = Modifier.fillMaxSize().padding(BookclubSpace.stackSm),
@@ -631,13 +677,13 @@ private fun ClubRuleChoice(
                 imageVector = if (selected) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
                 contentDescription = null,
                 modifier = Modifier.size(BookclubIconSize.medium).padding(top = BookclubSpace.micro),
-                tint = if (selected) colors.onSurface else colors.onSurfaceVariant,
+                tint = if (selected) colors.onPrimaryFixedVariant else colors.onSurfaceVariant,
             )
             Text(
                 label,
                 modifier = Modifier.weight(1f),
                 style = BookclubThemeValues.type.labelBold,
-                color = colors.onSurface,
+                color = if (selected) colors.onPrimaryFixedVariant else colors.onSurface,
             )
         }
     }

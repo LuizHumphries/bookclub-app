@@ -232,7 +232,7 @@ fun PersonalBookScreen(
                                     BookclubStatusBadgeTone.Neutral
                                 },
                             )
-                            bookCategory(entry)?.let { category -> BookclubStatusBadge(category) }
+                            bookCategory(entry, copy, language)?.let { BookclubStatusBadge(it) }
                         }
                     }
                 }
@@ -736,9 +736,10 @@ private fun statusLabel(entry: LibraryEntry, copy: ProductCopy, language: Produc
     language,
 )
 
-private fun bookCategory(entry: LibraryEntry): String? {
+private fun bookCategory(entry: LibraryEntry, copy: ProductCopy, language: ProductLanguage): String? {
     val category = entry.book.mainCategory ?: entry.book.categories.firstOrNull() ?: return null
-    return category.substringAfterLast('/').trim().ifBlank { null }
+    val subject = category.substringAfterLast('/').trim().ifBlank { null } ?: return null
+    return copy.libraryCategoryLabel(subject, language)
 }
 
 private fun connectedClub(entry: LibraryEntry, state: BookclubUiState): Club? {

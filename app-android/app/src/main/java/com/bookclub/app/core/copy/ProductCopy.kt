@@ -155,6 +155,34 @@ class ProductCopy private constructor(
         }
     }
 
+    /**
+     * One localized subject path. Google Books returns English BISAC subject paths and no
+     * request parameter localizes them, so the catalog carries one entry per subject *term*
+     * and the key is derived from the raw API string: `libraryCategory` plus that term in
+     * Pascal case with punctuation dropped. iOS authors the terms in `BookclubCopy`;
+     * renaming one there silently unlocalizes it here. A term the catalog does not carry
+     * passes through as the API sent it rather than disappearing, and terms keep the API's
+     * `/` separator so a reader still sees where a genre sits inside its subject.
+     */
+    fun libraryCategoryLabel(category: String, language: ProductLanguage): String {
+        val terms = category
+            .split('/')
+            .map(String::trim)
+            .filter(String::isNotEmpty)
+            .map { term ->
+                val key = libraryCategoryKey(term)
+                if (has(key)) text(key, language) else term
+            }
+        return if (terms.isEmpty()) category else terms.joinToString(" / ")
+    }
+
+    private fun libraryCategoryKey(term: String): String = term
+        .split(Regex("[^A-Za-z0-9]+"))
+        .filter(String::isNotEmpty)
+        .joinToString("", prefix = "libraryCategory") { token ->
+            token.substring(0, 1).uppercase(Locale.ROOT) + token.substring(1).lowercase(Locale.ROOT)
+        }
+
     fun has(member: String, variant: Int = 1): Boolean =
         byKey.containsKey(member) || byKey.containsKey("$member.$variant")
 

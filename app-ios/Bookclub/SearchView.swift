@@ -322,14 +322,14 @@ struct BookSearchDetailView: View {
                 detailLine(title: copy.searchLanguageLabel, value: language.uppercased())
             }
             if let category = item.mainCategory?.nilIfEmpty ?? item.categories.first?.nilIfEmpty {
-                detailLine(title: copy.searchCategoryLabel, value: category)
+                detailLine(title: copy.searchCategoryLabel, value: copy.libraryCategoryLabel(for: category))
             }
 
             if !item.categories.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: BookclubSpace.s1) {
                         ForEach(item.categories, id: \.self) { category in
-                            BookclubStatusBadge(label: category)
+                            BookclubStatusBadge(label: copy.libraryCategoryLabel(for: category))
                         }
                     }
                 }

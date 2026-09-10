@@ -105,6 +105,7 @@ import com.bookclub.app.ui.components.BookclubRatingBadge
 import com.bookclub.app.ui.components.BookclubSectionTitle
 import com.bookclub.app.ui.components.BookclubSearchField
 import com.bookclub.app.ui.components.BookclubStatusBadge
+import com.bookclub.app.ui.components.BookclubStatusBadgeTone
 import com.bookclub.app.ui.components.bookclubPress
 import com.bookclub.app.ui.theme.BookclubCoverMetric
 import com.bookclub.app.ui.theme.BookclubIconSize
@@ -733,7 +734,9 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
     val language = state.language
     var query by remember { mutableStateOf(LibraryQuery()) }
     var isDateRangePickerPresented by remember { mutableStateOf(false) }
-    val categoryOptions = remember(library.entries) { libraryCategoryOptions(library.entries) }
+    val categoryOptions = remember(library.entries, language) {
+        libraryCategoryOptions(library.entries, copy, language)
+    }
     val years = remember(library.entries) {
         (library.entries.mapNotNull { it.selectedLibraryDate?.atZone(ZoneId.systemDefault())?.year } + LocalDate.now().year)
             .distinct()
@@ -1027,13 +1030,24 @@ private fun LibraryQueryControls(
     }
 }
 
+/** Genres sort in the reader's language, since that is the order the list is read in. */
 private fun libraryCategoryOptions(
     entries: List<com.bookclub.app.core.product.LibraryEntry>,
-): List<com.bookclub.app.core.product.LibraryCategoryOption> = entries
-    .flatMap(com.bookclub.app.core.product.LibraryEntry::categoryOptions)
-    .groupBy(com.bookclub.app.core.product.LibraryCategoryOption::key)
-    .mapNotNull { (key, values) -> values.minByOrNull(com.bookclub.app.core.product.LibraryCategoryOption::label)?.copy(key = key) }
-    .sortedWith(compareBy<com.bookclub.app.core.product.LibraryCategoryOption> { it.label }.thenBy { it.key })
+    copy: ProductCopy,
+    language: ProductLanguage,
+): List<com.bookclub.app.core.product.LibraryCategoryOption> {
+    val localizedLabel = { raw: String -> copy.libraryCategoryLabel(raw, language) }
+    return entries
+        .flatMap { it.categoryOptions(localizedLabel) }
+        .groupBy(com.bookclub.app.core.product.LibraryCategoryOption::key)
+        .mapNotNull { (key, values) -> values.minByOrNull(com.bookclub.app.core.product.LibraryCategoryOption::label)?.copy(key = key) }
+        .sortedWith(
+            compareBy<com.bookclub.app.core.product.LibraryCategoryOption>(
+                { it.label.lowercase() },
+                { it.key },
+            ),
+        )
+}
 
 private fun librarySortLabel(query: LibraryQuery, copy: ProductCopy, language: ProductLanguage): String = when (query.sort) {
     com.bookclub.app.core.product.LibrarySortOption.LatestActivity -> copy.text("librarySortLabel", language)
@@ -1358,20 +1372,33 @@ private fun LibraryStatus(
 ) {
     LibraryStatusSlot(compact = compact) {
         when {
-            entry.isFinished -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Outlined.CheckCircle,
-                    contentDescription = null,
-                    tint = BookclubThemeValues.colors.tertiary,
-                    modifier = Modifier.size(BookclubIconSize.small),
+            // A list row is read left to right, so its status has to hold its own line beside
+            // a small cover. The two word states take the Badge — the one status mark this
+            // system has — and a reading book keeps the measurable mint track, because a
+            // fraction is a value and a badge cannot carry one. Tiles keep the inline mark
+            // instead: their footer is a fixed single line so a grid of covers stays aligned.
+            entry.isFinished -> if (compact) {
+                BookclubStatusBadge(
+                    label = copy.text("libraryFinishedBadge", language),
+                    tone = BookclubStatusBadgeTone.Progress,
+                    leadingIcon = Icons.Outlined.CheckCircle,
                 )
-                Spacer(Modifier.width(BookclubSpace.micro))
-                Text(
-                    copy.text("libraryFinishedBadge", language),
-                    style = BookclubThemeValues.type.labelSmall,
-                    color = BookclubThemeValues.colors.tertiary,
-                    maxLines = if (compact) Int.MAX_VALUE else 1,
-                )
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Outlined.CheckCircle,
+                        contentDescription = null,
+                        tint = BookclubThemeValues.colors.tertiary,
+                        modifier = Modifier.size(BookclubIconSize.small),
+                    )
+                    Spacer(Modifier.width(BookclubSpace.micro))
+                    Text(
+                        copy.text("libraryFinishedBadge", language),
+                        style = BookclubThemeValues.type.labelSmall,
+                        color = BookclubThemeValues.colors.tertiary,
+                        maxLines = 1,
+                    )
+                }
             }
             entry.currentRecord != null -> BookclubProgressBar(
                 entry.fraction,
@@ -1381,11 +1408,12 @@ private fun LibraryStatus(
                     Modifier.fillMaxWidth()
                 },
             )
+            compact -> BookclubStatusBadge(label = copy.text("bookStatusWantToRead", language))
             else -> Text(
                 copy.text("bookStatusWantToRead", language),
                 style = BookclubThemeValues.type.labelSmall,
                 color = BookclubThemeValues.colors.onSurfaceVariant,
-                maxLines = if (compact) Int.MAX_VALUE else 1,
+                maxLines = 1,
             )
         }
     }
@@ -1776,7 +1804,7 @@ fun SearchBookDetailScreen(
         item.isbnLine?.let { DetailLine(copy.text("searchIsbnLabel", language), it) }
         item.language?.takeIf(String::isNotBlank)?.let { DetailLine(copy.text("searchLanguageLabel", language), it.uppercase()) }
         (item.mainCategory?.takeIf(String::isNotBlank) ?: item.categories.firstOrNull())?.let {
-            DetailLine(copy.text("searchCategoryLabel", language), it)
+            DetailLine(copy.text("searchCategoryLabel", language), copy.libraryCategoryLabel(it, language))
         }
         if (item.categories.isNotEmpty()) {
             Row(
@@ -1784,7 +1812,7 @@ fun SearchBookDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
             ) {
                 item.categories.forEach { category ->
-                    BookclubStatusBadge(category)
+                    BookclubStatusBadge(copy.libraryCategoryLabel(category, language))
                 }
             }
         }

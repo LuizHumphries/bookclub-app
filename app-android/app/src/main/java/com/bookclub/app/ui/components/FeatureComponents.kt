@@ -610,14 +610,14 @@ fun BookclubStatusBadge(
     val containerColor = when (tone) {
         BookclubStatusBadgeTone.Neutral -> BookclubThemeValues.colors.surfaceContainerHigh
         BookclubStatusBadgeTone.Primary -> BookclubThemeValues.colors.primaryFixed
-        BookclubStatusBadgeTone.Progress -> BookclubThemeValues.colors.tertiaryContainer
+        BookclubStatusBadgeTone.Progress -> BookclubThemeValues.colors.tertiaryTint10
         BookclubStatusBadgeTone.Error -> BookclubThemeValues.colors.errorContainer
         BookclubStatusBadgeTone.Rating -> BookclubThemeValues.accents.amber.fill
     }
     val contentColor = when (tone) {
         BookclubStatusBadgeTone.Neutral -> BookclubThemeValues.colors.onSurfaceVariant
         BookclubStatusBadgeTone.Primary -> BookclubThemeValues.colors.onPrimaryFixedVariant
-        BookclubStatusBadgeTone.Progress -> BookclubThemeValues.colors.onTertiary
+        BookclubStatusBadgeTone.Progress -> BookclubThemeValues.colors.tertiary
         BookclubStatusBadgeTone.Error -> BookclubThemeValues.colors.onErrorContainer
         BookclubStatusBadgeTone.Rating -> BookclubThemeValues.accents.amber.ink
     }
