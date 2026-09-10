@@ -66,6 +66,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
@@ -407,23 +411,40 @@ fun ClubRulesInfoSheet(language: ProductLanguage, copy: ProductCopy, actions: Bo
             copy.text("sharedReadingModeLabel", language),
             copy.text("clubRuleModeInfoBody", language),
             listOf(
-                copy.text("clubRuleModeFreeInfo", language),
-                copy.text("clubRuleModeSharedInfo", language),
+                RuleFact(
+                    copy.text("clubRuleModeFreeInfoLabel", language),
+                    copy.text("clubRuleModeFreeInfoExplanation", language),
+                ),
+                RuleFact(
+                    copy.text("clubRuleModeSharedInfoLabel", language),
+                    copy.text("clubRuleModeSharedInfoExplanation", language),
+                ),
             ),
         )
         RulesBlock(
             Icons.Outlined.CalendarMonth,
             copy.text("sharedReadingDurationLabel", language),
             copy.text("clubRuleDurationInfoBody", language),
-            listOf(copy.text("clubRuleDurationInfoDetail", language)),
+            listOf(
+                RuleFact(
+                    copy.text("sharedReadingDurationLabel", language),
+                    copy.text("clubRuleDurationInfoDetail", language),
+                ),
+            ),
         )
         RulesBlock(
             Icons.Outlined.Groups,
             copy.text("sharedReadingLateJoinLabel", language),
             copy.text("clubRuleLateJoinInfoBody", language),
             listOf(
-                copy.text("clubRuleLateJoinCurrentInfo", language),
-                copy.text("clubRuleLateJoinNextInfo", language),
+                RuleFact(
+                    copy.text("clubRuleLateJoinCurrentInfoLabel", language),
+                    copy.text("clubRuleLateJoinCurrentInfoExplanation", language),
+                ),
+                RuleFact(
+                    copy.text("clubRuleLateJoinNextInfoLabel", language),
+                    copy.text("clubRuleLateJoinNextInfoExplanation", language),
+                ),
             ),
         )
         RulesBlock(
@@ -431,8 +452,14 @@ fun ClubRulesInfoSheet(language: ProductLanguage, copy: ProductCopy, actions: Bo
             copy.text("clubRuleImportInfoTitle", language),
             copy.text("clubRuleImportInfoBody", language),
             listOf(
-                copy.text("clubRuleImportAfterImportInfo", language),
-                copy.text("clubRuleImportFullRecordInfo", language),
+                RuleFact(
+                    copy.text("clubRuleImportAfterImportInfoLabel", language),
+                    copy.text("clubRuleImportAfterImportInfoExplanation", language),
+                ),
+                RuleFact(
+                    copy.text("clubRuleImportFullRecordInfoLabel", language),
+                    copy.text("clubRuleImportFullRecordInfoExplanation", language),
+                ),
             ),
         )
         RulesBlock(
@@ -440,8 +467,14 @@ fun ClubRulesInfoSheet(language: ProductLanguage, copy: ProductCopy, actions: Bo
             copy.text("clubRulePointsInfoTitle", language),
             copy.text("clubRulePointsInfoBody", language),
             listOf(
-                copy.text("clubRulePointsEligibleInfo", language),
-                copy.text("clubRulePointsNotEligibleInfo", language),
+                RuleFact(
+                    copy.text("clubRulePointsEligibleInfoLabel", language),
+                    copy.text("clubRulePointsEligibleInfoExplanation", language),
+                ),
+                RuleFact(
+                    copy.text("clubRulePointsNotEligibleInfoLabel", language),
+                    copy.text("clubRulePointsNotEligibleInfoExplanation", language),
+                ),
             ),
         )
         BookclubButton(
@@ -458,7 +491,7 @@ private fun RulesBlock(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
     body: String,
-    facts: List<String>,
+    facts: List<RuleFact>,
 ) {
     BookclubCard(
         contentPadding = BookclubSpace.cardPaddingLg,
@@ -471,31 +504,45 @@ private fun RulesBlock(
             Box(
                 modifier = Modifier.size(BookclubSpace.minimumTouchTarget)
                     .background(
-                        BookclubThemeValues.colors.primaryTint10,
+                        BookclubThemeValues.colors.surfaceContainerHigh,
                         RoundedCornerShape(BookclubRadius.small),
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(icon, contentDescription = null, tint = BookclubThemeValues.colors.primary)
+                Icon(icon, contentDescription = null, tint = BookclubThemeValues.colors.onSurfaceVariant)
             }
             Text(title, style = BookclubThemeValues.type.headlineSmall)
         }
         Text(body, style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant)
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
             facts.forEach { fact ->
-                Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm), verticalAlignment = Alignment.Top) {
-                    Icon(
-                        Icons.Outlined.Check,
-                        contentDescription = null,
-                        modifier = Modifier.size(BookclubIconSize.small).padding(top = BookclubSpace.micro),
-                        tint = BookclubThemeValues.colors.primary,
-                    )
-                    Text(fact, modifier = Modifier.weight(1f), style = BookclubThemeValues.type.bodyMedium)
-                }
+                Text(
+                    buildAnnotatedString {
+                        withStyle(
+                            SpanStyle(
+                                fontWeight = FontWeight.Bold,
+                                color = BookclubThemeValues.colors.onSurface,
+                            ),
+                        ) {
+                            append(fact.label)
+                        }
+                        append(": ")
+                        withStyle(SpanStyle(color = BookclubThemeValues.colors.onSurfaceVariant)) {
+                            append(fact.explanation)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    style = BookclubThemeValues.type.bodyMedium,
+                )
             }
         }
     }
 }
+
+private data class RuleFact(
+    val label: String,
+    val explanation: String,
+)
 
 @Composable
 private fun ClubReadingSetupSheet(
@@ -678,21 +725,23 @@ private fun ClubSettingsSheet(
                     ),
                     readingMode,
                 ) { readingMode = it }
-                if (readingMode == "shared_reading") {
-                    SharedReadingDurationControl(
-                        value = durationDays,
-                        copy = copy,
-                        language = language,
-                        onValueChange = { durationDays = it },
-                    )
-                    ClubPolicyPicker(
-                        copy.text("sharedReadingLateJoinLabel", language),
-                        listOf(
-                            "wait_for_next" to copy.text("sharedReadingLateJoinNext", language),
-                            "join_current" to copy.text("sharedReadingLateJoinCurrent", language),
-                        ),
-                        lateJoinPolicy,
-                    ) { lateJoinPolicy = it }
+                ClubRuleVisibility(visible = readingMode == "shared_reading") {
+                    Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
+                        SharedReadingDurationControl(
+                            value = durationDays,
+                            copy = copy,
+                            language = language,
+                            onValueChange = { durationDays = it },
+                        )
+                        ClubPolicyPicker(
+                            copy.text("sharedReadingLateJoinLabel", language),
+                            listOf(
+                                "wait_for_next" to copy.text("sharedReadingLateJoinNext", language),
+                                "join_current" to copy.text("sharedReadingLateJoinCurrent", language),
+                            ),
+                            lateJoinPolicy,
+                        ) { lateJoinPolicy = it }
+                    }
                 }
                 ClubPolicyPicker(
                     copy.text("clubRuleImportLabel", language),

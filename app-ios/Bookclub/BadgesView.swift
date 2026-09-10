@@ -677,6 +677,7 @@ private struct BookclubAchievementTile: View {
     private var displayState: BadgeDisplayState {
         item.displayState(familyProgress: familyProgress)
     }
+
     private var label: String {
         copy.badgeAccessibilityLabel(
             id: item.id,
@@ -727,6 +728,22 @@ struct BookclubAchievementMedallion: View {
 
     private var displayState: BadgeDisplayState {
         item.displayState(familyProgress: familyProgress)
+    }
+
+    private var artSaturation: Double {
+        switch displayState {
+        case .earned: 1
+        case .inProgress: BookclubMotion.badgeInProgressSaturation
+        case .locked: 0
+        }
+    }
+
+    private var artOpacity: Double {
+        switch displayState {
+        case .earned: 1
+        case .inProgress: BookclubMotion.badgeInProgressOpacity
+        case .locked: 0.64
+        }
     }
 
     var body: some View {
@@ -799,14 +816,15 @@ struct BookclubAchievementMedallion: View {
                 Image(item.id)
                     .resizable()
                     .scaledToFit()
-                    .saturation(displayState == .locked ? 0 : 1)
-                    .opacity(displayState == .locked ? 0.64 : 1)
+                    .saturation(artSaturation)
+                    .opacity(artOpacity)
             } else {
                 Circle()
                     .fill(BookclubColor.primaryFixed)
+                    .opacity(artOpacity)
             }
 
-            if displayState != .locked {
+            if displayState == .earned {
                 Circle()
                     .fill(
                         LinearGradient(
@@ -820,6 +838,7 @@ struct BookclubAchievementMedallion: View {
                         )
                     )
                     .blendMode(.screen)
+                    .opacity(artOpacity)
                     .allowsHitTesting(false)
             }
         }

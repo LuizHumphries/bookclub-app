@@ -983,7 +983,9 @@ internal fun BadgeMedallion(
     var dragTurn by remember(item.id) { mutableFloatStateOf(0f) }
     val haptic = LocalHapticFeedback.current
     val resourceID = remember(item.id) { badgeArtworkResourceId(item.id) }
-    val locked = item.displayState(familyProgress) == BadgeDisplayState.Locked
+    val displayState = item.displayState(familyProgress)
+    val locked = displayState == BadgeDisplayState.Locked
+    val inProgress = displayState == BadgeDisplayState.InProgress
 
     fun spinOnce() {
         if (enabled) {
@@ -1048,20 +1050,35 @@ internal fun BadgeMedallion(
                 painter = painterResource(resourceID),
                 contentDescription = null,
                 modifier = Modifier.size(size),
-                colorFilter = if (locked) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null,
-                alpha = if (locked) 0.64f else 1f,
+                colorFilter = if (locked || inProgress) {
+                    ColorFilter.colorMatrix(
+                        ColorMatrix().apply {
+                            setToSaturation(if (locked) 0f else BookclubMotion.badgeInProgressSaturation)
+                        },
+                    )
+                } else null,
+                alpha = when {
+                    locked -> 0.64f
+                    inProgress -> BookclubMotion.badgeInProgressOpacity
+                    else -> 1f
+                },
             )
         } else {
             Box(
                 Modifier
                     .size(size)
-                    .background(BookclubThemeValues.colors.primaryFixed, CircleShape),
+                    .background(
+                        BookclubThemeValues.colors.primaryFixed.copy(
+                            alpha = if (inProgress) BookclubMotion.badgeInProgressOpacity else 1f,
+                        ),
+                        CircleShape,
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 // Unknown definitions stay as a quiet coin until the asset catalog catches up.
             }
         }
-        if (!locked) {
+        if (displayState == BadgeDisplayState.Earned) {
             Box(
                 Modifier
                     .size(size)

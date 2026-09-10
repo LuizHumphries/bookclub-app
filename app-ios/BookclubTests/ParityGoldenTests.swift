@@ -1217,6 +1217,16 @@ final class ParityGoldenTests: XCTestCase {
                 }
             ),
             GoldenCase(
+                name: "personal-book-club-tape-pt-large-text",
+                language: .portugueseBR,
+                theme: .light,
+                dynamicType: .accessibility2,
+                canvasSize: CGSize(width: 393, height: 1200),
+                content: {
+                    AnyView(UserBookView(bookID: Self.readingUserBookID, store: store))
+                }
+            ),
+            GoldenCase(
                 name: "account-pt-dark",
                 language: .portugueseBR,
                 theme: .dark,
@@ -1631,6 +1641,7 @@ final class ParityGoldenTests: XCTestCase {
                 name: "home-open-no-book-en-light",
                 language: .englishUS,
                 theme: .light,
+                canvasSize: CGSize(width: 393, height: 1200),
                 content: {
                     AnyView(
                         HomeView(

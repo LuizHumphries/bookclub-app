@@ -1,7 +1,5 @@
 package com.bookclub.app.ui
 
-import android.app.DatePickerDialog
-import android.content.Context
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.components.BookclubDivider
 import com.bookclub.app.ui.components.BookclubSearchLoadingRows
@@ -28,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
@@ -42,11 +41,16 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
+import androidx.compose.material3.DateRangePickerState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,8 +59,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -113,7 +118,12 @@ import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import java.time.LocalTime
 import java.time.LocalDate
+import java.time.Instant
 import java.time.ZoneId
+import java.time.ZoneOffset
+import java.util.Locale
+import android.content.res.Configuration
+import android.os.LocaleList
 
 @Composable
 fun HomeScreen(
@@ -719,6 +729,7 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
     val library = state.product.library
     val language = state.language
     var query by remember { mutableStateOf(LibraryQuery()) }
+    var isDateRangePickerPresented by remember { mutableStateOf(false) }
     val categoryOptions = remember(library.entries) { libraryCategoryOptions(library.entries) }
     val years = remember(library.entries) {
         (library.entries.mapNotNull { it.selectedLibraryDate?.atZone(ZoneId.systemDefault())?.year } + LocalDate.now().year)
@@ -811,9 +822,19 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
                     years = years,
                     copy = copy,
                     language = language,
+                    isDateRangePickerPresented = isDateRangePickerPresented,
+                    onDateRangePickerPresentedChange = { isDateRangePickerPresented = it },
                 )
                 if (entries.isEmpty()) {
-                    LibraryFilteredEmpty(library.filter, copy, language) { actions.selectTab(AppTab.Search) }
+                    if (query.hasContentFilters &&
+                        libraryEntries(library.entries, library.filter, query.withoutContentFilters).isNotEmpty()
+                    ) {
+                        LibraryQueryEmpty(copy, language) {
+                            query = query.withoutContentFilters
+                        }
+                    } else {
+                        LibraryFilteredEmpty(library.filter, copy, language) { actions.selectTab(AppTab.Search) }
+                    }
                 } else if (library.showsGrid) {
                     Column(verticalArrangement = Arrangement.spacedBy(BookclubLibraryCardMetric.gridGap)) {
                         entries.chunked(BookclubLibraryCardMetric.gridColumnCount).forEach { rowEntries ->
@@ -867,9 +888,10 @@ private fun LibraryQueryControls(
     years: List<Int>,
     copy: ProductCopy,
     language: ProductLanguage,
+    isDateRangePickerPresented: Boolean,
+    onDateRangePickerPresentedChange: (Boolean) -> Unit,
 ) {
     var openMenu by remember { mutableStateOf<LibraryQueryMenu?>(null) }
-    val context = LocalContext.current
     Row(
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
@@ -981,19 +1003,24 @@ private fun LibraryQueryControls(
                     text = { Text(copy.text("libraryDateCustom", language)) },
                     onClick = {
                         openMenu = null
-                        showLibraryDatePicker(context, LocalDate.now()) { start ->
-                            showLibraryDatePicker(context, start, minimum = start) { end ->
-                                onQueryChange(
-                                    query.copy(
-                                        date = com.bookclub.app.core.product.LibraryDateFilter.Custom(start, end),
-                                    ),
-                                )
-                            }
-                        }
+                        onDateRangePickerPresentedChange(true)
                     },
                 )
             }
         }
+    }
+
+    if (isDateRangePickerPresented) {
+        LibraryDateRangeDialog(
+            query = query,
+            copy = copy,
+            language = language,
+            onDismiss = { onDateRangePickerPresentedChange(false) },
+            onApply = {
+                onQueryChange(query.copy(date = it))
+                onDateRangePickerPresentedChange(false)
+            },
+        )
     }
 }
 
@@ -1030,24 +1057,75 @@ private fun libraryDateLabel(query: LibraryQuery, copy: ProductCopy, language: P
     is com.bookclub.app.core.product.LibraryDateFilter.Custom -> copy.text("libraryDateCustom", language)
 }
 
-private fun showLibraryDatePicker(
-    context: Context,
-    initial: LocalDate,
-    minimum: LocalDate? = null,
-    onSelected: (LocalDate) -> Unit,
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LibraryDateRangeDialog(
+    query: LibraryQuery,
+    copy: ProductCopy,
+    language: ProductLanguage,
+    onDismiss: () -> Unit,
+    onApply: (com.bookclub.app.core.product.LibraryDateFilter.Custom) -> Unit,
 ) {
-    DatePickerDialog(
-        context,
-        { _, year, month, day -> onSelected(LocalDate.of(year, month + 1, day)) },
-        initial.year,
-        initial.monthValue - 1,
-        initial.dayOfMonth,
-    ).apply {
-        minimum?.let {
-            datePicker.minDate = it.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    val existingRange = query.date as? com.bookclub.app.core.product.LibraryDateFilter.Custom
+    val locale = if (language == ProductLanguage.PortugueseBR) Locale.forLanguageTag("pt-BR") else Locale.US
+    val initialStart = existingRange?.start?.toUtcDayMillis()
+    val initialEnd = existingRange?.end?.toUtcDayMillis()
+    val pickerState = remember(locale, initialStart, initialEnd) {
+        DateRangePickerState(
+            locale = locale,
+            initialSelectedStartDateMillis = initialStart,
+            initialSelectedEndDateMillis = initialEnd,
+        )
+    }
+    val start = pickerState.selectedStartDateMillis?.toLocalUtcDate()
+    val end = pickerState.selectedEndDateMillis?.toLocalUtcDate()
+
+    val baseConfiguration = LocalConfiguration.current
+    val baseContext = LocalContext.current
+    val localizedConfiguration = remember(language, baseConfiguration) {
+        Configuration(baseConfiguration).apply {
+            setLocales(LocaleList(locale))
         }
-    }.show()
+    }
+    val localizedContext = baseContext.createConfigurationContext(localizedConfiguration)
+
+    CompositionLocalProvider(
+        LocalContext provides localizedContext,
+        LocalConfiguration provides localizedConfiguration,
+    ) {
+        DatePickerDialog(
+            onDismissRequest = onDismiss,
+            confirmButton = {
+                TextButton(
+                    enabled = start != null && end != null,
+                    onClick = {
+                        val selectedStart = start ?: return@TextButton
+                        val selectedEnd = end ?: return@TextButton
+                        onApply(
+                            com.bookclub.app.core.product.LibraryDateFilter.Custom(selectedStart, selectedEnd),
+                        )
+                    },
+                ) {
+                    Text(copy.text("libraryDateApply", language))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) {
+                    Text(copy.text("libraryCancel", language))
+                }
+            },
+        ) {
+            DateRangePicker(
+                state = pickerState,
+                title = { Text(copy.text("libraryDateCustom", language)) },
+            )
+        }
+    }
 }
+
+private fun LocalDate.toUtcDayMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+private fun Long.toLocalUtcDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
 
 @Composable
 internal fun LibraryLoadingState(label: String, showsGrid: Boolean = true) {
@@ -1154,6 +1232,21 @@ private fun LibraryFilteredEmpty(
         icon = Icons.AutoMirrored.Outlined.LibraryBooks,
         action = copy.text("libraryFilterSearchAction", language),
         onAction = onSearch,
+    )
+}
+
+@Composable
+private fun LibraryQueryEmpty(
+    copy: ProductCopy,
+    language: ProductLanguage,
+    onClearFilters: () -> Unit,
+) {
+    BookclubEmptyState(
+        title = copy.text("libraryQueryEmptyTitle", language),
+        body = copy.text("libraryQueryEmptyBody", language),
+        icon = Icons.Outlined.Clear,
+        action = copy.text("libraryQueryClearFilters", language),
+        onAction = onClearFilters,
     )
 }
 
@@ -1274,15 +1367,22 @@ private fun LibraryStatus(
                     copy.text("libraryFinishedBadge", language),
                     style = BookclubThemeValues.type.labelSmall,
                     color = BookclubThemeValues.colors.tertiary,
-                    maxLines = 1,
+                    maxLines = if (compact) Int.MAX_VALUE else 1,
                 )
             }
-            entry.currentRecord != null -> BookclubProgressBar(entry.fraction, Modifier.fillMaxWidth())
+            entry.currentRecord != null -> BookclubProgressBar(
+                entry.fraction,
+                if (compact) {
+                    Modifier.widthIn(max = BookclubLibraryCardMetric.compactStatusMaxWidth).fillMaxWidth()
+                } else {
+                    Modifier.fillMaxWidth()
+                },
+            )
             else -> Text(
                 copy.text("bookStatusWantToRead", language),
                 style = BookclubThemeValues.type.labelSmall,
                 color = BookclubThemeValues.colors.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = if (compact) Int.MAX_VALUE else 1,
             )
         }
     }
@@ -1329,14 +1429,14 @@ private fun LibraryStatusSlot(
     }
     Box(
         modifier = Modifier
-            .height(maxOf(BookclubLibraryCardMetric.footerBaseHeight, labelLineHeight))
             .then(
                 if (compact) {
-                    Modifier.widthIn(max = BookclubLibraryCardMetric.compactStatusMaxWidth)
+                    Modifier.heightIn(min = maxOf(BookclubLibraryCardMetric.footerBaseHeight, labelLineHeight))
                 } else {
-                    Modifier.fillMaxWidth()
-                }
-            ),
+                    Modifier.height(maxOf(BookclubLibraryCardMetric.footerBaseHeight, labelLineHeight))
+                },
+            )
+            .fillMaxWidth(),
         contentAlignment = Alignment.CenterStart,
     ) {
         content()

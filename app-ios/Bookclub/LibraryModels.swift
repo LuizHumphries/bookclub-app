@@ -324,6 +324,11 @@ enum LibraryDateFilter: Hashable, Sendable {
     case year(Int)
     case custom(start: Date, end: Date)
 
+    var isCustom: Bool {
+        if case .custom = self { return true }
+        return false
+    }
+
     func matches(_ date: Date?, calendar: Calendar = .current) -> Bool {
         guard case .all = self else {
             guard let date else { return false }
@@ -349,6 +354,19 @@ struct LibraryQuery: Hashable, Sendable {
     var sort: LibrarySortOption = .latestActivity
     var genre: LibraryGenreFilter = .all
     var date: LibraryDateFilter = .all
+
+    /// Sorting changes order only. Genre and date are the filters that can make
+    /// an otherwise populated status view have no results.
+    var hasContentFilters: Bool {
+        genre != .all || date != .all
+    }
+
+    var withoutContentFilters: LibraryQuery {
+        var query = self
+        query.genre = .all
+        query.date = .all
+        return query
+    }
 
     static func categoryOptions(from books: [LibraryBook]) -> [LibraryCategoryOption] {
         let categories = books.flatMap { $0.book.categories.compactMap { value -> String? in

@@ -370,6 +370,9 @@ completed antigo não é varrido.
 
 Done: 201 items e todos os casos de data/gênero/status têm resultado
 determinístico em pt/en, grid/list, narrow/large font, loading/error/retry.
+Quando gênero ou data deixa a consulta vazia, a tela usa uma mensagem comum de
+nenhum resultado e limpa somente esses filtros; sort e status permanecem. Se o
+status já não tiver livros, permanece o empty state específico do status.
 
 ### APP-09 — F11: status
 
@@ -380,6 +383,9 @@ app-android/app/src/main/java/com/bookclub/app/ui/ReadingScreens.kt.
 Renderize Concluído/Finished completo sem sacrificar hit target 44pt iOS ou
 48dp Android. Separe largura da label da métrica progress, preserve geometry,
 Dynamic Type/font scale e semantics.
+
+Na lista, a métrica de progress continua limitada ao compactStatusMaxWidth de
+48pt/dp; a label usa a largura real da linha e pode reflow em acessibilidade.
 
 Done: nenhum card mostra Con, e pt/en narrow/large mantém alinhamento.
 
@@ -558,6 +564,10 @@ Portar ordem, decisão, copy, semantics, loading, cache, errors, retry e race
 guards validados no iOS, usando Material sheets/menus/dialogs, 48dp e catálogo de
 copy. Não copiar layout literal. Strings não ficam em Composable. Atualize docs
 de token somente se mudança nativa observável exigir.
+
+O período personalizado usa o DateRangePicker/Dialog do Material 3 com locale do
+idioma escolhido, tema corrente e ações explícitas Cancelar/Aplicar; não usa
+DatePickerDialog do framework para a interação da biblioteca.
 
 Done: Android cobre os mesmos estados, transporte, acessibilidade e casos
 numéricos; diferenças são primitivos nativos documentados.

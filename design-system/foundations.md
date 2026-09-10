@@ -301,6 +301,8 @@ spacing roles.
 | `disabled-alpha` | `.38` | Disabled control content. |
 | `badge-light-alpha` | `.16` | Primary medallion highlight foreground. |
 | `badge-secondary-light-alpha` | `.088` | Primary medallion highlight accent. |
+| `badge-in-progress-saturation` | `.30` | Restrained chroma for the next unearned milestone. |
+| `badge-in-progress-opacity` | `.80` | Reduced emphasis for the next unearned milestone. |
 | `accessibility-stack-font-scale` | `1.5` | Switch from side-by-side to stacked layouts. |
 | `book-deck-visible-covers` | Club book count | One visible fan slot for every real Club book. |
 | `book-deck-card-height` | `214` | Full-width cover-led drawer button. |

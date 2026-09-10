@@ -797,7 +797,7 @@ struct BookclubCopy {
         localized("This week: page \(page)", "Nesta semana: página \(page)")
     }
     var clubNoBookYet: String {
-        localized("You haven't chosen your book yet", "Você ainda não escolheu seu livro")
+        localized("Open the club to see its books", "Abra o clube para ver os livros")
     }
     var homeClubClosed: String {
         localized("This club is closed.", "Este clube está fechado.")
@@ -850,10 +850,24 @@ struct BookclubCopy {
             "Escolha livre: cada pessoa pode começar um livro do clube quando quiser."
         )
     }
+    var clubRuleModeFreeInfoLabel: String { localized("Free Choice", "Escolha livre") }
+    var clubRuleModeFreeInfoExplanation: String {
+        localized(
+            "Members can start a club book whenever they choose.",
+            "Cada pessoa pode começar um livro do clube quando quiser."
+        )
+    }
     var clubRuleModeSharedInfo: String {
         localized(
             "Shared Reading: the club reads one selected book at a time, with a shared deadline.",
             "Leitura compartilhada: o clube lê um livro escolhido por vez, com um prazo compartilhado."
+        )
+    }
+    var clubRuleModeSharedInfoLabel: String { localized("Shared Reading", "Leitura compartilhada") }
+    var clubRuleModeSharedInfoExplanation: String {
+        localized(
+            "The club reads one selected book at a time, with a shared deadline.",
+            "O clube lê um livro escolhido por vez, com um prazo compartilhado."
         )
     }
     var clubRuleDurationInfoBody: String {
@@ -880,10 +894,24 @@ struct BookclubCopy {
             "Entrar na atual permite participar da rodada ativa antes do prazo compartilhado e manter esse mesmo prazo."
         )
     }
+    var clubRuleLateJoinCurrentInfoLabel: String { localized("Join current", "Entrar na atual") }
+    var clubRuleLateJoinCurrentInfoExplanation: String {
+        localized(
+            "A member can join the active round before its shared deadline and keep that same deadline.",
+            "A pessoa pode entrar na rodada ativa antes do prazo compartilhado e manter esse mesmo prazo."
+        )
+    }
     var clubRuleLateJoinNextInfo: String {
         localized(
             "Wait for next keeps a late member for the following round.",
             "Aguardar próxima deixa a entrada para a rodada seguinte."
+        )
+    }
+    var clubRuleLateJoinNextInfoLabel: String { localized("Wait for next", "Aguardar próxima") }
+    var clubRuleLateJoinNextInfoExplanation: String {
+        localized(
+            "A late member waits for the following round.",
+            "A entrada tardia fica para a rodada seguinte."
         )
     }
     var clubRuleImportLabel: String { localized("Past reading", "Leitura anterior") }
@@ -905,10 +933,24 @@ struct BookclubCopy {
             "Contar da importação significa que só o progresso depois da página trazida conta para o clube."
         )
     }
+    var clubRuleImportAfterImportInfoLabel: String { localized("Count from import", "Contar da importação") }
+    var clubRuleImportAfterImportInfoExplanation: String {
+        localized(
+            "Only progress after the page you bring in counts for the club.",
+            "Só o progresso depois da página trazida conta para o clube."
+        )
+    }
     var clubRuleImportFullRecordInfo: String {
         localized(
             "Count the full record means the club includes the reading history you already have and later progress.",
             "Contar o registro completo significa que o clube inclui o histórico de leitura que você já tem e o progresso posterior."
+        )
+    }
+    var clubRuleImportFullRecordInfoLabel: String { localized("Count the full record", "Contar o registro completo") }
+    var clubRuleImportFullRecordInfoExplanation: String {
+        localized(
+            "The club includes the reading history you already have and later progress.",
+            "O clube inclui o histórico de leitura que você já tem e o progresso posterior."
         )
     }
     var clubRulePointsInfoTitle: String { localized("Past reading points", "Pontos de leitura anterior") }
@@ -924,7 +966,21 @@ struct BookclubCopy {
             "Leituras importadas podem ganhar pontos para o clube."
         )
     }
+    var clubRulePointsEligibleInfoLabel: String { localized("Counts for the club", "Conta para o clube") }
+    var clubRulePointsEligibleInfoExplanation: String {
+        localized(
+            "Imported readings can earn Club points.",
+            "Leituras importadas podem ganhar pontos para o clube."
+        )
+    }
     var clubRulePointsNotEligibleInfo: String {
+        localized(
+            "Imported readings do not earn Club points. New readings can still earn them.",
+            "Leituras importadas não ganham pontos para o clube. Leituras novas continuam podendo ganhar."
+        )
+    }
+    var clubRulePointsNotEligibleInfoLabel: String { localized("Does not count", "Não conta") }
+    var clubRulePointsNotEligibleInfoExplanation: String {
         localized(
             "Imported readings do not earn Club points. New readings can still earn them.",
             "Leituras importadas não ganham pontos para o clube. Leituras novas continuam podendo ganhar."
@@ -2446,6 +2502,12 @@ struct BookclubCopy {
     var libraryFilterFinished: String { localized("Finished", "Concluídos") }
     var libraryFilterAll: String { localized("All", "Todos") }
     var librarySortLabel: String { localized("Sort", "Ordenar") }
+    var libraryQueryFilterLabel: String { localized("Filter", "Filtrar") }
+    func libraryQueryFilterActive(_ count: Int) -> String {
+        localized("Filters (\(count))", "Filtros (\(count))")
+    }
+    var selectedOption: String { localized("Selected", "Selecionado") }
+    var unselectedOption: String { localized("Not selected", "Não selecionado") }
     var librarySortLatestActivity: String { localized("Latest activity", "Atividade recente") }
     var librarySortDateAdded: String { localized("Date added", "Adicionado em") }
     var librarySortTitleAZ: String { localized("Title A–Z", "Título A–Z") }
@@ -2491,6 +2553,18 @@ struct BookclubCopy {
     }
     var libraryFilterSearchAction: String {
         localized("Search for a book", "Buscar um livro")
+    }
+    var libraryQueryEmptyTitle: String {
+        localized("No books match these filters", "Nenhum livro combina com estes filtros")
+    }
+    var libraryQueryEmptyBody: String {
+        localized(
+            "Try clearing the genre or date filters to see more of your library.",
+            "Limpe os filtros de gênero ou data para ver mais da sua biblioteca."
+        )
+    }
+    var libraryQueryClearFilters: String {
+        localized("Clear filters", "Limpar filtros")
     }
     var libraryFinishedBadge: String { localized("Finished", "Concluído") }
     var libraryLoadFailed: String {

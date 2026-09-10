@@ -125,8 +125,18 @@ struct LibraryView: View {
                         let entries = store.entries(for: filter, query: query)
 
                         if entries.isEmpty {
-                            LibraryFilterEmptyState(copy: copy, filter: filter) {
-                                onNavigate(.search)
+                            Group {
+                                if query.hasContentFilters,
+                                   !store.entries(for: filter, query: query.withoutContentFilters).isEmpty {
+                                    LibraryQueryEmptyState(copy: copy) {
+                                        query.genre = .all
+                                        query.date = .all
+                                    }
+                                } else {
+                                    LibraryFilterEmptyState(copy: copy, filter: filter) {
+                                        onNavigate(.search)
+                                    }
+                                }
                             }
                             .transition(.opacity)
                         } else if viewMode == .grid {
@@ -191,39 +201,25 @@ private struct LibraryQueryControls: View {
     @Binding var customRangeEnd: Date
     @Binding var isDateRangePresented: Bool
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var filterCount: Int {
+        [query.genre != .all, query.date != .all].filter { $0 }.count
+    }
+
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: BookclubSpace.s1) {
-                Menu {
-                    Button(copy.librarySortLatestActivity) { query.sort = .latestActivity }
-                    Button(copy.librarySortDateAdded) { query.sort = .dateAdded }
-                    Button(copy.librarySortTitleAZ) { query.sort = .titleAZ }
-                    Button(copy.librarySortTitleZA) { query.sort = .titleZA }
-                } label: {
-                    menuLabel(sortLabel, isSelected: query.sort != .latestActivity)
+        Group {
+            if dynamicTypeSize.isBookclubAccessibilitySize {
+                VStack(spacing: BookclubSpace.s1) {
+                    sortMenu
+                    filterMenu
                 }
-
-                Menu {
-                    Button(copy.libraryGenreAll) { query.genre = .all }
-                    Button(copy.libraryGenreUnknown) { query.genre = .unknown }
-                    ForEach(categories) { category in
-                        Button(category.label) { query.genre = .category(category.key) }
-                    }
-                } label: {
-                    menuLabel(genreLabel, isSelected: query.genre != .all)
-                }
-
-                Menu {
-                    Button(copy.libraryDateAll) { query.date = .all }
-                    ForEach(years, id: \.self) { year in
-                        Button("\(copy.libraryDateYear) \(year)") { query.date = .year(year) }
-                    }
-                    Button(copy.libraryDateCustom) { isDateRangePresented = true }
-                } label: {
-                    menuLabel(dateLabel, isSelected: query.date != .all)
+            } else {
+                HStack(spacing: BookclubSpace.s1) {
+                    sortMenu
+                    filterMenu
                 }
             }
-            .padding(.vertical, BookclubRadius.hairline)
         }
         .sheet(isPresented: $isDateRangePresented) {
             NavigationStack {
@@ -253,49 +249,141 @@ private struct LibraryQueryControls: View {
         }
     }
 
-    private var sortLabel: String {
+    private var sortValue: String {
         switch query.sort {
-        case .latestActivity: return copy.librarySortLabel
+        case .latestActivity: return copy.librarySortLatestActivity
         case .dateAdded: return copy.librarySortDateAdded
         case .titleAZ: return copy.librarySortTitleAZ
         case .titleZA: return copy.librarySortTitleZA
         }
     }
 
-    private var genreLabel: String {
+    private var genreValue: String {
         switch query.genre {
-        case .all: return copy.libraryGenreLabel
+        case .all: return copy.libraryGenreAll
         case .unknown: return copy.libraryGenreUnknown
-        case let .category(key): return categories.first { $0.key == key }?.label ?? copy.libraryGenreLabel
+        case let .category(key): return categories.first { $0.key == key }?.label ?? copy.libraryGenreAll
         }
     }
 
-    private var dateLabel: String {
+    private var dateValue: String {
         switch query.date {
-        case .all: return copy.libraryDateLabel
+        case .all: return copy.libraryDateAll
         case let .year(year): return "\(copy.libraryDateYear) \(year)"
         case .custom: return copy.libraryDateCustom
         }
     }
 
-    private func menuLabel(_ title: String, isSelected: Bool) -> some View {
-        HStack(spacing: BookclubSpace.s1) {
-            Text(title)
-                .bookclubText(.labelBold)
-                .foregroundStyle(isSelected ? BookclubColor.onPrimary : BookclubColor.onSurfaceVariant)
-            Image(systemName: "chevron.down")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(isSelected ? BookclubColor.onPrimary : BookclubColor.onSurfaceVariant)
+    private var sortMenu: some View {
+        Menu {
+            queryOption(copy.librarySortLatestActivity, isSelected: query.sort == .latestActivity) {
+                query.sort = .latestActivity
+            }
+            queryOption(copy.librarySortDateAdded, isSelected: query.sort == .dateAdded) {
+                query.sort = .dateAdded
+            }
+            queryOption(copy.librarySortTitleAZ, isSelected: query.sort == .titleAZ) {
+                query.sort = .titleAZ
+            }
+            queryOption(copy.librarySortTitleZA, isSelected: query.sort == .titleZA) {
+                query.sort = .titleZA
+            }
+        } label: {
+            utilityLabel(
+                title: copy.librarySortLabel,
+                systemImage: "arrow.up.arrow.down",
+                isActive: query.sort != .latestActivity
+            )
         }
-        .padding(.horizontal, BookclubSpace.s2)
-        .frame(minHeight: BookclubSpace.tapTarget)
-        .background(isSelected ? BookclubColor.primary : BookclubColor.surfaceContainerLowest)
-        .overlay {
-            if !isSelected {
-                Capsule().stroke(BookclubColor.outlineVariant, lineWidth: BookclubRadius.hairline)
+        .accessibilityLabel(copy.librarySortLabel)
+        .accessibilityValue(sortValue)
+    }
+
+    private var filterMenu: some View {
+        Menu {
+            Section(copy.libraryGenreLabel) {
+                queryOption(copy.libraryGenreAll, isSelected: query.genre == .all) {
+                    query.genre = .all
+                }
+                queryOption(copy.libraryGenreUnknown, isSelected: query.genre == .unknown) {
+                    query.genre = .unknown
+                }
+                ForEach(categories) { category in
+                    queryOption(category.label, isSelected: query.genre == .category(category.key)) {
+                        query.genre = .category(category.key)
+                    }
+                }
+            }
+
+            Section(copy.libraryDateLabel) {
+                queryOption(copy.libraryDateAll, isSelected: query.date == .all) {
+                    query.date = .all
+                }
+                ForEach(years, id: \.self) { year in
+                    queryOption("\(copy.libraryDateYear) \(year)", isSelected: query.date == .year(year)) {
+                        query.date = .year(year)
+                    }
+                }
+                queryOption(copy.libraryDateCustom, isSelected: query.date.isCustom) {
+                    isDateRangePresented = true
+                }
+            }
+        } label: {
+            utilityLabel(
+                title: filterCount == 0
+                    ? copy.libraryQueryFilterLabel
+                    : copy.libraryQueryFilterActive(filterCount),
+                systemImage: "line.3.horizontal.decrease.circle",
+                isActive: filterCount > 0
+            )
+        }
+        .accessibilityLabel(copy.libraryQueryFilterLabel)
+        .accessibilityValue("\(genreValue), \(dateValue)")
+    }
+
+    private func queryOption(
+        _ title: String,
+        isSelected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            if isSelected {
+                Label(title, systemImage: "checkmark")
+            } else {
+                Text(title)
             }
         }
-        .clipShape(Capsule())
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func utilityLabel(
+        title: String,
+        systemImage: String,
+        isActive: Bool
+    ) -> some View {
+        HStack(alignment: .center, spacing: BookclubSpace.s1) {
+            Image(systemName: systemImage)
+                .bookclubIcon(BookclubIcon.md)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+
+            Text(title)
+                .bookclubText(.labelBold)
+                .foregroundStyle(BookclubColor.onSurface)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Image(systemName: "chevron.down")
+                .bookclubIcon(BookclubIcon.xs)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+        }
+        .padding(.horizontal, BookclubSpace.s2)
+        .padding(.vertical, BookclubSpace.s1)
+        .frame(maxWidth: .infinity, minHeight: BookclubSpace.tapTarget, alignment: .leading)
+        .background(isActive ? BookclubColor.surfaceContainerHigh : BookclubColor.surfaceContainerLow)
+        .overlay {
+            RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
+                .stroke(BookclubColor.outlineVariant, lineWidth: BookclubRadius.hairline)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
     }
 }
 
@@ -303,15 +391,37 @@ struct LibraryLoadingState: View {
     let label: String
     var viewMode: BookclubViewMode = .grid
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
-            HStack(spacing: BookclubSpace.s1) {
-                ForEach(0..<3, id: \.self) { _ in
-                    Capsule().fill(BookclubColor.surfaceContainerHigh)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: BookclubSpace.controlHeightSm)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: BookclubSpace.s1) {
+                    ForEach(0..<5, id: \.self) { index in
+                        Capsule()
+                            .fill(BookclubColor.surfaceContainerHigh)
+                            .frame(
+                                width: BookclubSpace.s6 + BookclubSpace.s1 * CGFloat(index + 1),
+                                height: BookclubSpace.badgeHeight
+                            )
+                    }
                 }
             }
+
+            Group {
+                if dynamicTypeSize.isBookclubAccessibilitySize {
+                    VStack(spacing: BookclubSpace.s1) {
+                        queryPlaceholder
+                        queryPlaceholder
+                    }
+                } else {
+                    HStack(spacing: BookclubSpace.s1) {
+                        queryPlaceholder
+                        queryPlaceholder
+                    }
+                }
+            }
+
             if viewMode == .grid {
                 LazyVGrid(
                     columns: libraryGridColumns,
@@ -364,6 +474,12 @@ struct LibraryLoadingState: View {
         }
         .bookclubSkeleton(label: label)
     }
+
+    private var queryPlaceholder: some View {
+        RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
+            .fill(BookclubColor.surfaceContainerHigh)
+            .frame(maxWidth: .infinity, minHeight: BookclubSpace.controlHeightSm)
+    }
 }
 
 private struct LibraryFilterEmptyState: View {
@@ -410,6 +526,47 @@ private struct LibraryFilterEmptyState: View {
 
                 Button(action: onSearch) {
                     Label(copy.libraryFilterSearchAction, systemImage: "magnifyingglass")
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md, fullWidth: false))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+private struct LibraryQueryEmptyState: View {
+    let copy: BookclubCopy
+    let onClearFilters: () -> Void
+
+    var body: some View {
+        BookclubCard(padding: BookclubSpace.cardPaddingLg) {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+                HStack(alignment: .top, spacing: BookclubSpace.gutter) {
+                    Image(systemName: "line.3.horizontal.decrease.circle")
+                        .bookclubIcon(BookclubIcon.lg)
+                        .foregroundStyle(BookclubAccent.cobalt.ink)
+                        .frame(
+                            width: BookclubSpace.controlHeightSm,
+                            height: BookclubSpace.controlHeightSm + BookclubSpace.s1
+                        )
+                        .background(BookclubAccent.cobalt.fill)
+                        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+
+                    VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                        Text(copy.libraryQueryEmptyTitle)
+                            .bookclubText(.headlineSm)
+                            .foregroundStyle(BookclubColor.onSurface)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        Text(copy.libraryQueryEmptyBody)
+                            .bookclubText(.bodyMd)
+                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
+                Button(action: onClearFilters) {
+                    Label(copy.libraryQueryClearFilters, systemImage: "line.3.horizontal.decrease.circle")
                 }
                 .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md, fullWidth: false))
             }
@@ -500,19 +657,18 @@ private struct LibraryListRow: View {
 
     @ViewBuilder
     private var listStatus: some View {
-        LibraryStatusSlot(compact: true) {
+        LibraryStatusSlot {
             if entry.isFinished {
                 Label(copy.libraryFinishedBadge, systemImage: "checkmark.circle.fill")
                     .bookclubText(.labelSm)
                     .foregroundStyle(BookclubColor.tertiary)
-                    .lineLimit(1)
             } else if entry.hasStarted {
                 BookclubProgressBar(fraction: entry.fraction, showsPercent: false)
+                    .frame(maxWidth: BookclubLibraryCardMetric.compactStatusMaxWidth)
             } else {
                 Text(copy.bookStatusWantToRead)
                     .bookclubText(.labelSm)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    .lineLimit(1)
             }
         }
     }
@@ -628,7 +784,6 @@ private struct LibraryMetadataSlot<Title: View, Author: View>: View {
 /// Library status changes content, never geometry. The base height scales once for the
 /// current content-size category and is then shared by every status and skeleton state.
 private struct LibraryStatusSlot<Content: View>: View {
-    var compact = false
     @ViewBuilder let content: () -> Content
 
     var body: some View {
@@ -642,10 +797,6 @@ private struct LibraryStatusSlot<Content: View>: View {
 
             content()
         }
-            .frame(
-                maxWidth: compact ? BookclubLibraryCardMetric.compactStatusMaxWidth : .infinity,
-                alignment: .leading
-            )
             .frame(minHeight: BookclubLibraryCardMetric.footerBaseHeight, alignment: .leading)
     }
 }
