@@ -905,12 +905,16 @@ fun BadgeDetailSheet(
             Text(
                 badgeTitle(copy, language, item),
                 style = BookclubThemeValues.type.headlineSmall,
-                color = BookclubThemeValues.colors.primary,
+                color = BookclubThemeValues.colors.onSurface,
             )
             Text(
                 displayState.label(copy, language),
                 style = BookclubThemeValues.type.labelBold,
-                color = displayState.color(),
+                color = if (displayState == BadgeDisplayState.Earned) {
+                    displayState.color()
+                } else {
+                    BookclubThemeValues.colors.onSurfaceVariant
+                },
             )
             Text(
                 badgeDescription(copy, language, item),

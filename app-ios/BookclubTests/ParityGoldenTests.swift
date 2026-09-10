@@ -456,6 +456,15 @@ final class ParityGoldenTests: XCTestCase {
         try assertGoldens(makeBadgeCases(zeroEarned: zeroEarned, partialEarned: partialEarned))
     }
 
+    func testIOSBadgeDetailGoldensMatchCurrentViews() async throws {
+        let zeroEarned = try await makeBadgeStore(responseName: "zeroEarned")
+        let partialEarned = try await makeBadgeStore(responseName: "partialEarned")
+        try assertGoldens(
+            makeBadgeCases(zeroEarned: zeroEarned, partialEarned: partialEarned)
+                .filter { $0.name.hasPrefix("badges-detail-") }
+        )
+    }
+
     func testIOSBadgeSheetPresentsExpandedAndCanReopen() async throws {
         let store = try await makeBadgeStore(responseName: "partialEarned")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "ParityGoldenTests.badges-sheet-presentation"))

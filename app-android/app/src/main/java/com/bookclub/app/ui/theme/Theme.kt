@@ -649,6 +649,15 @@ private val PlusJakartaSans = FontFamily(
     Font(R.font.plus_jakarta_sans_variable, FontWeight.Medium),
     Font(R.font.plus_jakarta_sans_variable, FontWeight.Bold),
 )
+private val PlusJakartaSansStrong = FontFamily(
+    Font(
+        resId = R.font.plus_jakarta_sans_variable,
+        weight = FontWeight.Bold,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(FontWeight.Bold.weight),
+        ),
+    ),
+)
 
 @Immutable
 data class BookclubType(
@@ -658,6 +667,7 @@ data class BookclubType(
     val headlineSmall: TextStyle,
     val bodyLarge: TextStyle,
     val bodyMedium: TextStyle,
+    val bodyMediumStrong: TextStyle,
     val labelBold: TextStyle,
     val labelSmall: TextStyle,
 )
@@ -698,6 +708,12 @@ private val Type = BookclubType(
     bodyMedium = TextStyle(
         fontFamily = PlusJakartaSans,
         fontWeight = FontWeight.Normal,
+        fontSize = 16.sp,
+        lineHeight = 24.sp,
+    ),
+    bodyMediumStrong = TextStyle(
+        fontFamily = PlusJakartaSansStrong,
+        fontWeight = FontWeight.Bold,
         fontSize = 16.sp,
         lineHeight = 24.sp,
     ),

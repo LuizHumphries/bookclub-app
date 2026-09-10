@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -51,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
@@ -328,12 +330,17 @@ fun PersonalBookScreen(
                         color = BookclubThemeValues.colors.onSurfaceVariant,
                     )
                 } else {
+                    val noteFirstLineHeight = with(LocalDensity.current) {
+                        BookclubThemeValues.type.bodyMedium.lineHeight.toDp()
+                    }
+                    val noteDeleteOffset = -(BookclubSpace.minimumTouchTarget - noteFirstLineHeight) / 2
                     entry.userBook.notes.orEmpty().forEachIndexed { index, note ->
                         Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm), verticalAlignment = Alignment.Top) {
                             Text(note, modifier = Modifier.weight(1f), style = BookclubThemeValues.type.bodyMedium)
                             BookclubIconButton(
                                 icon = Icons.Outlined.Close,
                                 contentDescription = copy.text("bookDeleteNote", language),
+                                modifier = Modifier.offset(y = noteDeleteOffset),
                                 onClick = {
                                     noteToDelete = BookNoteDeletion(index, entry.userBook.notes.orEmpty())
                                 },

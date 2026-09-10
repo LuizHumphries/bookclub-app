@@ -1209,6 +1209,7 @@ def check_visuals() -> None:
         "home-open-no-book-en-light.png",
         "home-long-name-accessibility-en-light.png",
         "personal-book-club-tape-en-light.png",
+        "personal-book-club-tape-pt-large-text.png",
         "account-pt-dark.png",
         "account-long-name-accessibility-en-light.png",
         "app-icon-picker-en-light.png",

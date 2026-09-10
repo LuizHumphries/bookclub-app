@@ -67,10 +67,12 @@ dismissal.
 The award scrim fades independently while the card exits, and badge detail uses a content-height
 native sheet rather than forcing the large detent.
 
-Badge detail maps its title to `headlineSmall`, state to `labelBold`, and description/criterion to
-`bodyMedium`. The award modal maps its earned heading to `labelBold`, badge title to
-`headlineSmall`, and supporting copy to `bodyMedium`, preserving the existing Material typography
-roles and font scaling.
+Badge detail maps its title to `headlineSmall` in `onSurface`, state to `labelBold`, and
+description/criterion to `bodyMedium`. In-progress state text uses `onSurfaceVariant`, while earned
+state retains its earned semantic color. The `bodyMediumStrong` mirror preserves same-size bold
+inline topic labels in annotated body text. The award modal maps its earned heading to `labelBold`,
+badge title to `headlineSmall`, and supporting copy to `bodyMedium`, preserving the existing
+Material typography roles and font scaling.
 In-progress medallions use `0.30` saturation and `0.80` opacity without the earned highlight sheen;
 earned medallions retain the shared highlight and locked medallions remain grayscale at reduced opacity.
 
@@ -93,8 +95,9 @@ earned medallions retain the shared highlight and locked medallions remain grays
   measurement. Library list progress is capped at the compact 48dp metric independently from the
   status label, allowing localized Finished/Concluído text to use the available row width at large
   font scales. Genre/date query-empty states offer Clear filters while preserving status and sort.
-  Club list cards
-  omit the trailing chevron and name the viewer in the no-selection message.
+  Club list cards omit the trailing chevron. An empty collection uses the localized plan-next-read
+  prompt; a nonempty collection with no viewer reading uses a localized prompt that invites the
+  viewer to open the Club collection.
   Compose cards composite translucent fills over the page surface before elevation, so shadows
   cannot show through their interiors.
 - Form labels use `labelBold`, 8dp to their control, and 24dp between groups. Empty validation rows

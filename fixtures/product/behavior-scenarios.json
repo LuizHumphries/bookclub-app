@@ -301,8 +301,8 @@
       "area": "clubs",
       "given": ["a Club has no current reading for the viewer"],
       "action": "render the Club in Home or the Clubs list",
-      "expect": ["invite the viewer to open the Club to see its books", "do not imply the Club collection has no selected book", "allow the message to wrap", "omit the Clubs-list trailing chevron while preserving the whole-card detail action", "make the Clubs enter action a compact labeled Link action"],
-      "iosEvidence": ["ClubRow", "HomeView", "BookclubCopy.clubNoBookYet", "ParityGoldenTests"],
+      "expect": ["when the Club collection is empty, invite the viewer to open the Club to plan their next read", "when books exist but the viewer has no current reading, invite the viewer to open the Club to see its books", "do not imply the Club collection has no selected book", "allow either message to wrap", "omit the Clubs-list trailing chevron while preserving the whole-card detail action", "make the Clubs enter action a compact labeled Link action"],
+      "iosEvidence": ["ClubRow", "HomeView", "BookclubCopy.clubNoBooksYet", "BookclubCopy.clubNoBookYet", "ParityGoldenTests"],
       "androidEvidence": ["ClubListRow", "ClubsScreen", "ProductCopy.text", "ParityScreenshotPreviews"]
     },
     {

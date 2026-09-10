@@ -658,7 +658,10 @@ private fun HomeClubCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    copy.text("clubNoBookYet", language),
+                    copy.text(
+                        clubNoBookCopyKey(bookCount),
+                        language,
+                    ),
                     modifier = Modifier.weight(1f),
                     style = BookclubThemeValues.type.bodyMedium,
                     color = BookclubThemeValues.colors.onSurfaceVariant,

@@ -205,6 +205,9 @@ import kotlin.math.roundToInt
 internal fun Club.displayName(copy: ProductCopy, language: ProductLanguage): String =
     visibleName ?: copy.text("clubRestrictedFallback", language)
 
+internal fun clubNoBookCopyKey(bookCount: Int): String =
+    if (bookCount == 0) "clubNoBooksYet" else "clubNoBookYet"
+
 internal fun ClubUser.displayName(copy: ProductCopy, language: ProductLanguage): String =
     visibleName ?: copy.text(
         if (isRestricted) "clubMemberRestrictedFallback" else "clubMemberFallback",
@@ -305,6 +308,7 @@ private fun ClubListRow(
     val members = summary?.memberCount
         ?: snapshot?.memberships?.count { it.state == "active" }
         ?: 0
+    val bookCount = summary?.bookCount ?: snapshot?.books?.size ?: 0
     val displayName = club.displayName(copy, language)
     BookclubCard(onClick = onOpen, contentPadding = BookclubSpace.cardPadding) {
         Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter), verticalAlignment = Alignment.Top) {
@@ -324,7 +328,10 @@ private fun ClubListRow(
                     color = BookclubThemeValues.colors.onSurfaceVariant,
                 )
                 Text(
-                    viewerBook?.book?.title ?: copy.text("clubNoBookYet", language),
+                    viewerBook?.book?.title ?: copy.text(
+                        clubNoBookCopyKey(bookCount),
+                        language,
+                    ),
                     modifier = Modifier.padding(top = BookclubSpace.s1),
                     style = BookclubThemeValues.type.bodyMedium,
                     color = BookclubThemeValues.colors.onSurfaceVariant,

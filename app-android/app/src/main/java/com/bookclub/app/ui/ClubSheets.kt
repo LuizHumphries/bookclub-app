@@ -520,7 +520,8 @@ private fun RulesBlock(
                     buildAnnotatedString {
                         withStyle(
                             SpanStyle(
-                                fontWeight = FontWeight.Bold,
+                                fontFamily = BookclubThemeValues.type.bodyMediumStrong.fontFamily,
+                                fontWeight = BookclubThemeValues.type.bodyMediumStrong.fontWeight,
                                 color = BookclubThemeValues.colors.onSurface,
                             ),
                         ) {

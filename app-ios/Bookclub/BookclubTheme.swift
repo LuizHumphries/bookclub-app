@@ -1000,6 +1000,11 @@ struct BookclubTextStyle {
         family: BookclubFontFamily.body, size: 16, weight: 400,
         lineHeight: 24, tracking: 0, relativeTo: .body
     )
+    /// body-md-strong 16/24, Plus Jakarta Sans 700 — inline topic labels in body copy.
+    static let bodyMdStrong = BookclubTextStyle(
+        family: BookclubFontFamily.body, size: 16, weight: 700,
+        lineHeight: 24, tracking: 0, relativeTo: .body
+    )
     /// label-bold 14/20, Plus Jakarta Sans 700 — labels are always 700.
     static let labelBold = BookclubTextStyle(
         family: BookclubFontFamily.body, size: 14, weight: 700,
@@ -1012,7 +1017,7 @@ struct BookclubTextStyle {
     )
 
     /// The face at this style's axes, already scaled for the reader's text size.
-    fileprivate func resolved(for dynamicTypeSize: DynamicTypeSize) -> UIFont {
+    func resolved(for dynamicTypeSize: DynamicTypeSize) -> UIFont {
         var coordinates = axes
         coordinates[BookclubFontAxis.weight] = weight
 

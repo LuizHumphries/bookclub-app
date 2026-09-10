@@ -917,11 +917,11 @@ struct BadgeDetailSheet: View {
         VStack(alignment: .leading, spacing: BookclubSpace.relatedSiblings) {
             Text(copy.badgeTitle(id: item.id, fallback: item.title))
                 .bookclubText(.headlineSm)
-                .foregroundStyle(BookclubColor.primary)
+                .foregroundStyle(BookclubColor.onSurface)
                 .fixedSize(horizontal: false, vertical: true)
             Text(copy.badgeState(displayState))
                 .bookclubText(.labelBold)
-                .foregroundStyle(displayState.color)
+                .foregroundStyle(displayState == .earned ? displayState.color : BookclubColor.onSurfaceVariant)
             Text(copy.badgeDescription(id: item.id, fallback: item.description))
                 .bookclubText(.bodyMd)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
