@@ -215,7 +215,7 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLU
       and (($report_body.properties.target.oneOf | map({type: .properties.type.enum[0], required: (.required | sort), properties: (.properties | keys | sort)}) | sort_by(.type)) == [
         {type:"club_details", required:["clubId","type"], properties:["clubId","type"]},
         {type:"member_profile", required:["clubId","membershipId","type"], properties:["clubId","membershipId","type"]},
-        {type:"shared_note", required:["clubBookId","clubId","membershipId","type"], properties:["clubBookId","clubId","membershipId","type"]}
+        {type:"shared_note", required:["annotationId","clubBookId","clubId","membershipId","type"], properties:["annotationId","clubBookId","clubId","membershipId","type"]}
       ])
       and (($report_body.properties.target.oneOf | map(.additionalProperties) | unique) == [false])
     ) then . else error("safety report request schema drift") end
@@ -235,10 +235,9 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLU
       schema("listClubs";"get";"/v1/clubs";"200").items,
       schema("createClub";"post";"/v1/clubs";"201"),
       schema("updateClub";"patch";"/v1/clubs/{clubId}";"200"),
-      schema("listClubBookShared";"get";"/v1/clubs/{clubId}/club-books/{clubBookId}/shared";"200").items.properties.user,
-      schema("listClubBookShared";"get";"/v1/clubs/{clubId}/club-books/{clubBookId}/shared";"200").items,
+      schema("listClubBookAnnotations";"get";"/v1/clubs/{clubId}/club-books/{clubBookId}/annotations";"200").properties.items.items,
       schema("getClubLeaderboard";"get";"/v1/clubs/{clubId}/leaderboard";"200").properties.entries.items.properties.user
-    ][]; . as $s | if ($s.properties | has("notesRestricted")) then optional_property($s;"notesRestricted") else optional_property($s;"isRestricted") end) then .
+    ][]; . as $s | if ($s.properties | has("notesRestricted")) then ($s.properties.notesRestricted.type == "boolean") else optional_property($s;"isRestricted") end) then .
     else error("restriction flag schema drift") end
   | true
 ' "${CONTRACT_FILE}" >/dev/null

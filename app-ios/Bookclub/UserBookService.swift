@@ -6,7 +6,7 @@ import Foundation
 // three separate places:
 //
 //   Book           the catalogue entry — title, cover, page count. Shared by everyone.
-//   UserBook       the reader's copy. Holds the rating and the notes, and nothing else.
+//   UserBook       the reader's copy. Holds the rating and annotation projection, and nothing else.
 //   ReadingRecord  one pass through the book. Holds the status and the current page.
 //
 // Nothing here flattens them; that is the store's job. What matters is which one a given
@@ -62,9 +62,31 @@ struct APIUserBook: Decodable, Hashable, Sendable, Identifiable {
     /// List summaries omit notes. Only detail and mutation responses can establish
     /// an empty list; missing notes must never authorize replacing the saved array.
     var notes: [String]?
+    /// Compatibility projection for older local fixtures. The wire API no longer
+    /// includes this field; annotations are loaded through their dedicated endpoint.
+    var annotations: [APIUserBookAnnotation]? = nil
     let createdAt: String
     let updatedAt: String
     let book: APIBook
+}
+
+/// A private annotation attached to a UserBook. The API deliberately keeps these
+/// separate from the UserBook response so each note has a stable identity and can be
+/// changed or deleted without replacing a whole array.
+struct APIUserBookAnnotation: Decodable, Hashable, Sendable, Identifiable {
+    let annotationId: String
+    let ownerUserBookId: String
+    let readingRecordId: String?
+    let text: String?
+    let reaction: String?
+    let visibility: String
+    let clubBookIds: [String]
+    let page: Int?
+    let totalPagesSnapshot: Int?
+    let createdAt: String
+    let updatedAt: String
+
+    var id: String { annotationId }
 }
 
 /// Where the reader is in one pass through a book.
@@ -150,6 +172,18 @@ enum APITimestamp {
 // MARK: - Requests
 
 private struct MutationRequest: Encodable {
+    let clientMutationId: String
+}
+
+private struct CreateAnnotationRequest: Encodable {
+    let text: String
+    let visibility: String
+    let clientMutationId: String
+}
+
+private struct UpdateAnnotationRequest: Encodable {
+    let text: String?
+    let visibility: String?
     let clientMutationId: String
 }
 
@@ -279,19 +313,47 @@ final class UserBookService {
         ).value
     }
 
-    /// Notes are stored as a whole array, so adding or deleting one means sending all of
-    /// them. The caller owns the list; this only puts it on the wire.
-    func updateNotes(userBookId: String, notes: [String], mutationID: String) async throws -> APIUserBook {
-        try await client.patch(
-            path: "v1/user-books/\(userBookId)",
-            body: UpdateUserBookRequest(
-                rating: nil,
-                notes: notes,
-                clientMutationId: mutationID
-            ),
-            response: APIUserBook.self,
+    func listAnnotations(userBookId: String, pageLimit: Int = 1_000) async throws -> [APIUserBookAnnotation] {
+        try await allPages(
+            path: "v1/user-books/\(userBookId)/annotations",
+            pageLimit: pageLimit
+        )
+    }
+
+    /// Creates a private text annotation. The server assigns the stable annotation ID.
+    func createPrivateAnnotation(
+        userBookId: String,
+        text: String,
+        mutationID: String
+    ) async throws -> APIUserBookAnnotation {
+        try await client.post(
+            path: "v1/user-books/\(userBookId)/annotations",
+            body: CreateAnnotationRequest(text: text, visibility: "private", clientMutationId: mutationID),
+            response: APIUserBookAnnotation.self,
             authenticated: true
         ).value
+    }
+
+    func updateAnnotation(
+        userBookId: String,
+        annotationID: String,
+        text: String,
+        mutationID: String
+    ) async throws -> APIUserBookAnnotation {
+        try await client.patch(
+            path: "v1/user-books/\(userBookId)/annotations/\(annotationID)",
+            body: UpdateAnnotationRequest(text: text, visibility: nil, clientMutationId: mutationID),
+            response: APIUserBookAnnotation.self,
+            authenticated: true
+        ).value
+    }
+
+    func deleteAnnotation(userBookId: String, annotationID: String, mutationID: String) async throws {
+        try await client.delete(
+            path: "v1/user-books/\(userBookId)/annotations/\(annotationID)",
+            body: MutationRequest(clientMutationId: mutationID),
+            authenticated: true
+        )
     }
 
     func removeFromLibrary(userBookId: String, mutationID: String) async throws {
@@ -348,10 +410,6 @@ final class UserBookService {
     // fixtures). Production stores use the overloads above and retain their IDs.
     func updateRating(userBookId: String, rating: Double?) async throws -> APIUserBook {
         try await updateRating(userBookId: userBookId, rating: rating, mutationID: UUID().uuidString)
-    }
-
-    func updateNotes(userBookId: String, notes: [String]) async throws -> APIUserBook {
-        try await updateNotes(userBookId: userBookId, notes: notes, mutationID: UUID().uuidString)
     }
 
     func removeFromLibrary(userBookId: String) async throws {

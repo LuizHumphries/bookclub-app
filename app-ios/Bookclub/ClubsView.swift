@@ -66,6 +66,9 @@ enum ClubServiceError: Error {
     case withdrawalTargetUnavailable
     case withdrawalResponseMismatch
     case clubBookResponseMismatch
+    case malformedAnnotationsPage(expected: Int, received: Int)
+    case nonProgressingAnnotationsPage
+    case annotationPaginationLimitExceeded
 }
 
 extension ClubState: Decodable {
@@ -504,7 +507,8 @@ struct ClubBooksResult: Sendable {
 }
 
 /// One member's public verdict on a club book: their stars, their notes, how far they
-/// have got. `GET /v1/clubs/{clubId}/club-books/{clubBookId}/shared`.
+/// have got. Ratings and progress come from `listClubBookShared`; notes are merged from
+/// the paginated `listClubBookAnnotations` projection below.
 ///
 /// Three things the shape does not say and the screen depends on:
 ///
@@ -514,7 +518,7 @@ struct ClubBooksResult: Sendable {
 ///   so the reader's own rating and notes have to come from the library.
 /// - Only members with a club reading of this book appear. A member who never opened it
 ///   is absent rather than present with nothing, and `[]` means "nobody else has read
-///   this" rather than "no data".
+///   this" rather than "no data". Notes no longer arrive on this endpoint.
 ///
 /// It is ordered by the member's join date, which is stable across refreshes — a vault
 /// that re-sorted itself by rating on every load would move a member's card out from
@@ -524,7 +528,10 @@ struct APIClubBookShared: Decodable, Hashable, Sendable, Identifiable {
     let user: APIClubUser
     let rating: Double?
     let notes: [String]
-    let trackedPages: Int
+    /// The source annotations are retained alongside the presentation strings so a
+    /// report can carry the exact server annotation ID.
+    let annotations: [APIClubBookAnnotation]
+    let trackedPages: Int?
     let notesRestricted: Bool
 
     var id: String { membershipId }
@@ -538,13 +545,15 @@ struct APIClubBookShared: Decodable, Hashable, Sendable, Identifiable {
         user: APIClubUser,
         rating: Double?,
         notes: [String],
-        trackedPages: Int,
-        notesRestricted: Bool = false
+        trackedPages: Int?,
+        notesRestricted: Bool = false,
+        annotations: [APIClubBookAnnotation] = []
     ) {
         self.membershipId = membershipId
         self.user = user
         self.rating = rating
-        self.notes = notesRestricted ? [] : notes
+        self.notes = notes
+        self.annotations = annotations
         self.trackedPages = trackedPages
         self.notesRestricted = notesRestricted
     }
@@ -554,12 +563,67 @@ struct APIClubBookShared: Decodable, Hashable, Sendable, Identifiable {
         membershipId = try container.decode(String.self, forKey: .membershipId)
         user = try container.decode(APIClubUser.self, forKey: .user)
         rating = try container.decode(Double?.self, forKey: .rating)
-        let decodedNotes = try container.decode([String].self, forKey: .notes)
+        let decodedNotes = try container.decodeIfPresent([String].self, forKey: .notes) ?? []
         let restricted = try container.decodeIfPresent(Bool.self, forKey: .notesRestricted) ?? false
         notes = restricted ? [] : decodedNotes
+        annotations = []
         notesRestricted = restricted
-        trackedPages = try container.decode(Int.self, forKey: .trackedPages)
+        trackedPages = try container.decodeIfPresent(Int.self, forKey: .trackedPages)
     }
+}
+
+/// One public annotation returned by `listClubBookAnnotations`. The endpoint carries
+/// author/profile and restriction metadata, but deliberately does not repeat the
+/// member's rating or club progress; ClubService joins it to `APIClubBookShared`.
+struct APIClubBookAnnotation: Decodable, Hashable, Sendable, Identifiable {
+    struct Author: Decodable, Hashable, Sendable {
+        struct Profile: Decodable, Hashable, Sendable {
+            let userId: String
+            let displayName: String
+            let image: String?
+        }
+
+        let membershipId: String
+        let profile: Profile?
+    }
+
+    let annotationId: String
+    let author: Author
+    let text: String?
+    let reaction: String?
+    let page: Int?
+    let totalPagesSnapshot: Int?
+    let createdAt: String
+    let updatedAt: String
+    let visibility: String
+    let notesRestricted: Bool
+    let profileRestricted: Bool
+
+    var id: String { annotationId }
+
+    var membershipId: String { author.membershipId }
+
+    var user: APIClubUser {
+        guard !profileRestricted, let profile = author.profile else {
+            return APIClubUser(
+                id: author.profile?.userId ?? "restricted-\(author.membershipId)",
+                name: nil,
+                image: nil,
+                isRestricted: true
+            )
+        }
+        return APIClubUser(
+            id: profile.userId,
+            name: profile.displayName,
+            image: profile.image
+        )
+    }
+}
+
+private struct APIClubBookAnnotationsPage: Decodable, Sendable {
+    let items: [APIClubBookAnnotation]
+    let page: Int
+    let hasNextPage: Bool
 }
 
 struct APIClubReading: Decodable, Hashable, Sendable, Identifiable {
@@ -1983,15 +2047,124 @@ final class ClubService {
 
     /// What the rest of the club said about one of its books.
     ///
-    /// A read, so it goes straight through: `command(_:_:)` gates mutations only, and a
-    /// reader who pulls to refresh twice is asking for the newest answer, not repeating
-    /// a decision.
+    /// Ratings and progress come from `listClubBookShared`; the current contract keeps
+    /// public note text on its own paginated `listClubBookAnnotations` operation. Join
+    /// the two projections here so the view remains independent of transport details.
     func shared(clubID: String, clubBookID: String) async throws -> [APIClubBookShared] {
-        try await client.get(
+        let shared = try await client.get(
             path: "v1/clubs/\(clubID)/club-books/\(clubBookID)/shared",
             response: [APIClubBookShared].self,
             authenticated: true
         ).value
+
+        let viewerMembershipID = snapshots[clubID]?.club.viewerMembership?.id
+        let annotations = try await listClubBookAnnotations(
+            clubID: clubID,
+            clubBookID: clubBookID
+        ).filter { $0.membershipId != viewerMembershipID }
+        let sharedMemberships = Set(shared.map(\.membershipId))
+        let annotationsByMembership = Dictionary(grouping: annotations) { $0.membershipId }
+
+        var merged = shared.map { member in
+            // The annotations endpoint may carry a fresher restriction projection than
+            // the shared metadata response. Once the server masks a profile, discard
+            // the identity that may still be present in the other response.
+            let memberAnnotations = annotationsByMembership[member.membershipId] ?? []
+            let profile = memberAnnotations.first(where: { $0.profileRestricted })?.user
+                ?? memberAnnotations.first?.user
+            let notesRestricted = member.notesRestricted
+                || memberAnnotations.contains(where: { $0.notesRestricted })
+            let notes = memberAnnotations
+                .filter { !$0.notesRestricted }
+                .compactMap(\.text)
+
+            return APIClubBookShared(
+                membershipId: member.membershipId,
+                user: profile ?? member.user,
+                rating: member.rating,
+                notes: notes,
+                trackedPages: member.trackedPages,
+                notesRestricted: notesRestricted,
+                annotations: memberAnnotations
+            )
+        }
+
+        // An annotation author can be absent from the shared metadata projection
+        // (for example, a restricted member with no active reading). Keep that public
+        // note visible with the identity carried by the annotation, while leaving
+        // rating/progress unknown instead of manufacturing values.
+        var unknownMembershipOrder: [String] = []
+        for annotation in annotations where !sharedMemberships.contains(annotation.membershipId)
+            && !unknownMembershipOrder.contains(annotation.membershipId) {
+            unknownMembershipOrder.append(annotation.membershipId)
+        }
+        for membershipID in unknownMembershipOrder {
+            guard let memberAnnotations = annotationsByMembership[membershipID] else { continue }
+            guard let first = memberAnnotations.first else { continue }
+            let notes = memberAnnotations
+                .filter { !$0.notesRestricted }
+                .compactMap(\.text)
+            merged.append(APIClubBookShared(
+                membershipId: membershipID,
+                user: memberAnnotations.first(where: { $0.profileRestricted })?.user ?? first.user,
+                rating: nil,
+                notes: notes,
+                trackedPages: nil,
+                notesRestricted: memberAnnotations.contains(where: { $0.notesRestricted }),
+                annotations: memberAnnotations
+            ))
+        }
+
+        return merged
+    }
+
+    /// Public note annotations for one ClubBook. Follow every page because the vault
+    /// renders the complete server order and the endpoint defaults to only twenty rows.
+    func listClubBookAnnotations(
+        clubID: String,
+        clubBookID: String,
+        pageLimit: Int = 1_000
+    ) async throws -> [APIClubBookAnnotation] {
+        guard pageLimit > 0 else { throw APIPaginationError.invalidPageLimit }
+        let maximumPages = min(pageLimit, 1_000)
+        var page = 1
+        var collected: [APIClubBookAnnotation] = []
+
+        while page <= maximumPages {
+            let response = try await client.get(
+                path: "v1/clubs/\(clubID)/club-books/\(clubBookID)/annotations",
+                query: [
+                    URLQueryItem(name: "page", value: String(page)),
+                    URLQueryItem(name: "limit", value: "100")
+                ],
+                response: APIClubBookAnnotationsPage.self,
+                authenticated: true
+            ).value
+
+            guard response.page == page else {
+                throw ClubServiceError.malformedAnnotationsPage(
+                    expected: page,
+                    received: response.page
+                )
+            }
+            let identities = response.items.map(\.annotationId)
+            guard identities.allSatisfy({ !$0.isEmpty }),
+                  Set(identities).count == identities.count,
+                  collected.allSatisfy({ !identities.contains($0.annotationId) }) else {
+                throw APIPaginationError.nonProgressingPage
+            }
+            collected.append(contentsOf: response.items)
+            guard response.hasNextPage else { break }
+            guard !response.items.isEmpty else {
+                throw ClubServiceError.nonProgressingAnnotationsPage
+            }
+            guard page < maximumPages else {
+                throw ClubServiceError.annotationPaginationLimitExceeded
+            }
+            page += 1
+        }
+
+        return collected
     }
 
     func createClubBook(clubID: String, externalID: String) async throws -> APIClubBook {

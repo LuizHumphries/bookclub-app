@@ -14,6 +14,7 @@ import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -34,6 +35,94 @@ class ProductRepositoryTest {
         repository = ProductRepository(
             ApiClient(server.url("/"), OkHttpClient(), credentials),
         )
+    }
+
+    @Test
+    fun userBookAnnotationsFollowEveryPageAndAcceptAnEmptyPage() = runBlocking {
+        server.enqueue(MockResponse.Builder().code(200).body(
+            """{"items":[{"annotationId":"annotation-1","ownerUserBookId":"book-1","readingRecordId":null,"text":"First","reaction":null,"visibility":"private","clubBookIds":[],"page":null,"totalPagesSnapshot":null,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z"}],"page":1,"limit":100,"hasNextPage":true}"""
+        ).build())
+        server.enqueue(MockResponse.Builder().code(200).body(
+            """{"items":[{"annotationId":"annotation-2","ownerUserBookId":"book-1","readingRecordId":null,"text":"Second","reaction":null,"visibility":"private","clubBookIds":[],"page":null,"totalPagesSnapshot":null,"createdAt":"2026-09-02T00:00:00Z","updatedAt":"2026-09-02T00:00:00Z"}],"page":2,"limit":100,"hasNextPage":false}"""
+        ).build())
+
+        val annotations = repository.listUserBookAnnotations("book-1")
+
+        assertEquals(listOf("annotation-1", "annotation-2"), annotations.map { it.annotationId })
+        val firstPage = server.takeRequest().url
+        assertEquals("/v1/user-books/book-1/annotations", firstPage.encodedPath)
+        assertEquals("page=1&limit=100", firstPage.query)
+        val secondPage = server.takeRequest().url
+        assertEquals("/v1/user-books/book-1/annotations", secondPage.encodedPath)
+        assertEquals("page=2&limit=100", secondPage.query)
+    }
+
+    @Test
+    fun userBookAnnotationCreateIsPrivateAndDeleteUsesTheExactId() = runBlocking {
+        server.enqueue(MockResponse.Builder().code(201).body(
+            """{"annotationId":"annotation-1","ownerUserBookId":"book-1","readingRecordId":null,"text":"A note","reaction":null,"visibility":"private","clubBookIds":[],"page":null,"totalPagesSnapshot":null,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z"}"""
+        ).build())
+        server.enqueue(MockResponse.Builder().code(204).build())
+
+        val created = repository.createPrivateUserBookAnnotation("book-1", "A note", "mutation-create")
+        repository.deleteUserBookAnnotation("book-1", created.annotationId, "mutation-delete")
+
+        val create = server.takeRequest()
+        val createBody = Json.parseToJsonElement(create.body!!.utf8()).jsonObject
+        assertEquals("POST", create.method)
+        assertEquals("/v1/user-books/book-1/annotations", create.url.encodedPath)
+        assertEquals("A note", createBody["text"]?.toString()?.trim('"'))
+        assertEquals("private", createBody["visibility"]?.toString()?.trim('"'))
+        val delete = server.takeRequest()
+        assertEquals("DELETE", delete.method)
+        assertEquals("/v1/user-books/book-1/annotations/annotation-1", delete.url.encodedPath)
+        val deleteBody = Json.parseToJsonElement(delete.body!!.utf8()).jsonObject
+        assertEquals("mutation-delete", deleteBody["clientMutationId"]?.toString()?.trim('"'))
+    }
+
+    @Test
+    fun clubAnnotationsFollowEveryPage() = runBlocking {
+        server.enqueue(MockResponse.Builder().code(200).body(
+            """{"items":[{"annotationId":"annotation-1","author":{"membershipId":"membership-1","profile":{"userId":"user-1","displayName":"Reader","image":null}},"text":"First","reaction":null,"page":1,"totalPagesSnapshot":100,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","visibility":"club","notesRestricted":false,"profileRestricted":false}],"page":1,"limit":100,"hasNextPage":true}"""
+        ).build())
+        server.enqueue(MockResponse.Builder().code(200).body(
+            """{"items":[{"annotationId":"annotation-2","author":{"membershipId":"membership-1","profile":{"userId":"user-1","displayName":"Reader","image":null}},"text":"Second","reaction":null,"page":2,"totalPagesSnapshot":100,"createdAt":"2026-09-02T00:00:00Z","updatedAt":"2026-09-02T00:00:00Z","visibility":"club","notesRestricted":false,"profileRestricted":false}],"page":2,"limit":100,"hasNextPage":false}"""
+        ).build())
+
+        val annotations = repository.listClubBookAnnotations("club-1", "book-1")
+
+        assertEquals(listOf("annotation-1", "annotation-2"), annotations.map { it.annotationId })
+        assertEquals("page=1&limit=100", server.takeRequest().url.query)
+        assertEquals("page=2&limit=100", server.takeRequest().url.query)
+    }
+
+    @Test
+    fun sharedClubBookMergesAnnotationOrderRestrictionsAndMetadataOnlyAuthors() = runBlocking {
+        server.enqueue(MockResponse.Builder().code(200).body(
+            """[{"membershipId":"membership-1","user":{"id":"user-1","name":"Reader","image":null},"rating":4.0,"trackedPages":12},{"membershipId":"membership-metadata","user":{"id":"user-metadata","name":"Metadata only","image":null},"rating":null,"trackedPages":0}]"""
+        ).build())
+        server.enqueue(MockResponse.Builder().code(200).body(
+            """{"items":[{"annotationId":"annotation-visible","author":{"membershipId":"membership-1","profile":{"userId":"user-1","displayName":"Reader","image":null}},"text":"Visible","reaction":null,"page":1,"totalPagesSnapshot":100,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","visibility":"club","notesRestricted":false,"profileRestricted":false},{"annotationId":"annotation-hidden","author":{"membershipId":"membership-1","profile":{"userId":"user-1","displayName":"Reader","image":null}},"text":null,"reaction":null,"page":2,"totalPagesSnapshot":100,"createdAt":"2026-09-02T00:00:00Z","updatedAt":"2026-09-02T00:00:00Z","visibility":"club","notesRestricted":true,"profileRestricted":false},{"annotationId":"annotation-extra","author":{"membershipId":"membership-extra","profile":{"userId":"user-extra","displayName":"Extra reader","image":null}},"text":"Extra note","reaction":null,"page":3,"totalPagesSnapshot":100,"createdAt":"2026-09-03T00:00:00Z","updatedAt":"2026-09-03T00:00:00Z","visibility":"club","notesRestricted":false,"profileRestricted":false},{"annotationId":"annotation-viewer","author":{"membershipId":"membership-viewer","profile":{"userId":"user-viewer","displayName":"Viewer","image":null}},"text":"Private to viewer","reaction":null,"page":4,"totalPagesSnapshot":100,"createdAt":"2026-09-04T00:00:00Z","updatedAt":"2026-09-04T00:00:00Z","visibility":"club","notesRestricted":false,"profileRestricted":false}],"page":1,"limit":100,"hasNextPage":false}"""
+        ).build())
+
+        val entries = repository.sharedClubBook("club-1", "book-1", "membership-viewer")
+
+        assertEquals(listOf("membership-1", "membership-metadata", "membership-extra"), entries.map { it.membershipId })
+        val first = entries[0]
+        assertEquals(listOf("annotation-visible", "annotation-hidden"), first.annotations.map { it.annotationId })
+        assertEquals(listOf("Visible"), first.visibleNotes)
+        assertTrue(first.notesRestricted)
+        assertEquals(12, first.trackedPages)
+        val metadataOnly = entries[1]
+        assertEquals(emptyList<SharedClubBookAnnotation>(), metadataOnly.annotations)
+        assertNull(metadataOnly.rating)
+        assertEquals(0, metadataOnly.trackedPages)
+        val extra = entries[2]
+        assertEquals(listOf("Extra note"), extra.visibleNotes)
+        assertNull(extra.rating)
+        assertNull(extra.trackedPages)
+        assertEquals("/v1/clubs/club-1/club-books/book-1/shared", server.takeRequest().url.encodedPath)
+        assertEquals("/v1/clubs/club-1/club-books/book-1/annotations", server.takeRequest().url.encodedPath)
     }
 
     @Test
@@ -496,8 +585,8 @@ class ProductRepositoryTest {
     @Test
     fun createSafetyReportSendsEachTypedTargetPayload(): Unit = runBlocking {
         val targets = listOf(
-            SafetyReportTarget.SharedNote("club-1", "book-1", "membership-1") to
-                setOf("type", "clubId", "clubBookId", "membershipId"),
+            SafetyReportTarget.SharedNote("club-1", "book-1", "membership-1", "annotation-1") to
+                setOf("type", "clubId", "clubBookId", "membershipId", "annotationId"),
             SafetyReportTarget.MemberProfile("club-2", "membership-2") to
                 setOf("type", "clubId", "membershipId"),
             SafetyReportTarget.ClubDetails("club-3") to
@@ -526,6 +615,7 @@ class ProductRepositoryTest {
                 is SafetyReportTarget.SharedNote -> {
                     assertEquals("book-${index + 1}", targetBody["clubBookId"]?.toString()?.trim('"'))
                     assertEquals("membership-${index + 1}", targetBody["membershipId"]?.toString()?.trim('"'))
+                    assertEquals("annotation-${index + 1}", targetBody["annotationId"]?.toString()?.trim('"'))
                 }
                 is SafetyReportTarget.MemberProfile ->
                     assertEquals("membership-${index + 1}", targetBody["membershipId"]?.toString()?.trim('"'))

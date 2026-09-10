@@ -16,7 +16,8 @@ fileprivate enum LibraryMutationScenario: CaseIterable {
         switch self {
         case .page: "/v1/reading-records/reading-record-1/progress"
         case .status: "/v1/reading-records/reading-record-1/pause"
-        case .rating, .notes: "/v1/user-books/user-book-1"
+        case .rating: "/v1/user-books/user-book-1"
+        case .notes: "/v1/user-books/user-book-1/annotations"
         }
     }
 }
@@ -107,7 +108,7 @@ final class LibraryClubRefreshTests: XCTestCase {
         case .rating:
             _ = try await fixture.store.setRating(4.5, for: fixture.userBookID)
         case .notes:
-            _ = try await fixture.store.setNotes(["A changed note"], for: fixture.userBookID)
+            _ = try await fixture.store.addNote("A changed note", for: fixture.userBookID)
         }
 
         let expectedPaths = Set([
@@ -136,7 +137,7 @@ final class LibraryClubRefreshTests: XCTestCase {
         case .rating:
             XCTAssertEqual(fixture.store.books.first?.rating, 4.5)
         case .notes:
-            XCTAssertEqual(fixture.store.books.first?.notes, ["A changed note"])
+            XCTAssertEqual(fixture.store.books.first?.notes, ["A changed note", "An existing note"])
         }
     }
 
@@ -169,7 +170,7 @@ final class LibraryClubRefreshTests: XCTestCase {
 
     private func makeFixture(scenario: LibraryMutationScenario) -> Fixture {
         let book = makeBook()
-        let initialUserBook = APIUserBook(
+        var initialUserBook = APIUserBook(
             id: "user-book-1",
             origin: "search",
             rating: 3.0,
@@ -178,6 +179,21 @@ final class LibraryClubRefreshTests: XCTestCase {
             updatedAt: "2026-09-09T00:00:00Z",
             book: book
         )
+        initialUserBook.annotations = [
+            APIUserBookAnnotation(
+                annotationId: "annotation-1",
+                ownerUserBookId: "user-book-1",
+                readingRecordId: "reading-record-1",
+                text: "An existing note",
+                reaction: nil,
+                visibility: "private",
+                clubBookIds: [],
+                page: nil,
+                totalPagesSnapshot: nil,
+                createdAt: "2026-09-01T00:00:00Z",
+                updatedAt: "2026-09-09T00:00:00Z"
+            )
+        ]
         let initialRecord = APIReadingRecord(
             id: "reading-record-1",
             userBookId: initialUserBook.id,
@@ -339,7 +355,7 @@ final class LibraryClubRefreshTests: XCTestCase {
             id: initial.id,
             origin: initial.origin,
             rating: scenario == .rating ? 4.5 : initial.rating,
-            notes: scenario == .notes ? ["A changed note"] : initial.notes,
+            notes: scenario == .notes ? ["An existing note", "A changed note"] : initial.notes,
             createdAt: initial.createdAt,
             updatedAt: "2026-09-10T00:00:00Z",
             book: initial.book
@@ -402,6 +418,13 @@ private final class RefreshScript: @unchecked Sendable {
         let data: Data
         let status: Int
         switch (method, path) {
+        case ("POST", fixture.scenario.mutationPath) where fixture.scenario == .notes:
+            markMutationAccepted()
+            data = annotationJSON(
+                id: "annotation-2",
+                text: "A changed note"
+            )
+            status = 201
         case ("POST", fixture.scenario.mutationPath):
             markMutationAccepted()
             data = fixture.scenario == .page || fixture.scenario == .status
@@ -660,6 +683,22 @@ private final class RefreshScript: @unchecked Sendable {
 
     private func userBookJSON(_ userBook: APIUserBook) -> Data {
         jsonData(userBookObject(userBook))
+    }
+
+    private func annotationJSON(id: String, text: String) -> Data {
+        jsonData([
+            "annotationId": id,
+            "ownerUserBookId": fixture.userBookID,
+            "readingRecordId": fixture.record.id,
+            "text": text,
+            "reaction": NSNull(),
+            "visibility": "private",
+            "clubBookIds": [],
+            "page": NSNull(),
+            "totalPagesSnapshot": NSNull(),
+            "createdAt": "2026-09-10T00:00:00Z",
+            "updatedAt": "2026-09-10T00:00:00Z"
+        ])
     }
 
     private func recordJSON(_ record: APIReadingRecord) -> Data {

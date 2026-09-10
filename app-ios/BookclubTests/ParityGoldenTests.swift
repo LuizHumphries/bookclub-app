@@ -1065,7 +1065,8 @@ final class ParityGoldenTests: XCTestCase {
         let safetyReportTarget = SafetyReportTarget.sharedNote(
             clubID: "00000000-0000-4000-8000-000000000211",
             clubBookID: "00000000-0000-4000-8000-000000000711",
-            membershipID: "00000000-0000-4000-8000-000000000811"
+            membershipID: "00000000-0000-4000-8000-000000000811",
+            annotationID: "00000000-0000-4000-8000-000000000911"
         )
         let safetyReportService = ClubContractService(
             client: APIClient(baseURL: URL(string: "https://bookclub.invalid")!)

@@ -185,10 +185,11 @@ final class BookclubTests: XCTestCase {
                 .sharedNote(
                     clubID: contractFixtureUUID(10),
                     clubBookID: contractFixtureUUID(11),
-                    membershipID: contractFixtureUUID(12)
+                    membershipID: contractFixtureUUID(12),
+                    annotationID: contractFixtureUUID(16)
                 ),
                 "shared_note",
-                ["type", "clubId", "clubBookId", "membershipId"]
+                ["type", "clubId", "clubBookId", "membershipId", "annotationId"]
             ),
             (
                 .memberProfile(
@@ -307,6 +308,13 @@ final class BookclubTests: XCTestCase {
         XCTAssertFalse(unrestrictedShared.notesRestricted)
         XCTAssertEqual(unrestrictedShared.notes, ["visible note"])
 
+        let metadataOnlyShared = try JSONDecoder().decode(
+            APIClubBookShared.self,
+            from: Data(#"{"membershipId":"membership-metadata","user":{"id":"member-metadata","name":"Metadata only","image":null},"rating":null,"trackedPages":0}"#.utf8)
+        )
+        XCTAssertEqual(metadataOnlyShared.notes, [])
+        XCTAssertFalse(metadataOnlyShared.notesRestricted)
+
         let user = try JSONDecoder().decode(
             APIClubUser.self,
             from: Data(#"{"id":"member-1","name":"Hidden name","image":"https://example.com/member.png","isRestricted":true}"#.utf8)
@@ -325,6 +333,14 @@ final class BookclubTests: XCTestCase {
         XCTAssertTrue(shared.notesRestricted)
         XCTAssertEqual(try XCTUnwrap(shared.rating), 4.0)
         XCTAssertEqual(shared.trackedPages, 120)
+
+        let annotation = try JSONDecoder().decode(
+            APIClubBookAnnotation.self,
+            from: Data(#"{"annotationId":"annotation-1","author":{"membershipId":"membership-1","profile":{"userId":"member-1","displayName":"Hidden name","image":"https://example.com/member.png"}},"text":null,"reaction":null,"page":null,"totalPagesSnapshot":null,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","visibility":"club","notesRestricted":true,"profileRestricted":true}"#.utf8)
+        )
+        XCTAssertEqual(annotation.membershipId, "membership-1")
+        XCTAssertTrue(annotation.user.isRestricted)
+        XCTAssertNil(annotation.user.name)
 
         let unrestrictedClub = try JSONDecoder().decode(
             APIClubSuccessResponse.self,
@@ -2016,6 +2032,24 @@ final class BookclubTests: XCTestCase {
         XCTAssertNotEqual(firstPass, replacementPass)
     }
 
+    func testAnnotationMutationDescriptorsClassifyTextAndIDsSeparately() {
+        let create = PendingMutationIntentDescriptor.library(
+            key: "user-book-annotation-create:book-1:private:thought"
+        )
+        XCTAssertEqual(create?.operation, "user-book.annotation.create")
+        XCTAssertEqual(create?.target, "book-1")
+        XCTAssertEqual(create?.payload, "private:thought")
+        XCTAssertEqual(create?.classification, .sensitive)
+
+        let deletion = PendingMutationIntentDescriptor.library(
+            key: "user-book-annotation-delete:book-1:annotation-7"
+        )
+        XCTAssertEqual(deletion?.operation, "user-book.annotation.delete")
+        XCTAssertEqual(deletion?.target, "book-1")
+        XCTAssertEqual(deletion?.payload, "annotation-7")
+        XCTAssertEqual(deletion?.classification, .safe)
+    }
+
     func testSensitiveMutationDescriptorNeverReachesProtectedJournal() throws {
         let persistence = InMemoryPendingMutationJournalDataStore()
         let sensitive = PendingMutationIntentDescriptor.sensitive(
@@ -2978,9 +3012,24 @@ final class BookclubTests: XCTestCase {
     func testNoteDeletionKeepsNotesOnFailureAndAppliesConfirmedSuccess() async throws {
         let authService = try makeAuthService(tokenStore: InMemoryTokenStore())
         let notes = ["First note", "Remove this note", "Last note"]
-        let entry = makeLibraryEntry(id: "note-book", status: .reading, notes: notes)
+        var entry = makeLibraryEntry(id: "note-book", status: .reading)
+        entry.userBook.annotations = notes.enumerated().map { offset, text in
+            APIUserBookAnnotation(
+                annotationId: "annotation-\(offset + 1)",
+                ownerUserBookId: entry.id,
+                readingRecordId: entry.record?.id,
+                text: text,
+                reaction: nil,
+                visibility: "private",
+                clubBookIds: [],
+                page: nil,
+                totalPagesSnapshot: nil,
+                createdAt: "2026-08-0\(offset + 1)T00:00:00Z",
+                updatedAt: "2026-08-0\(offset + 1)T00:00:00Z"
+            )
+        }
         let store = LibraryStore(service: UserBookService(client: authService.apiClient), books: [entry])
-        let deletion = BookNoteDeletion(index: 1, notes: notes)
+        let deletion = BookNoteDeletion(index: 1, notes: notes, annotationID: "annotation-2")
         defer { MockURLProtocol.requestHandler = nil }
 
         MockURLProtocol.requestHandler = { _ in throw URLError(.notConnectedToInternet) }
@@ -2992,19 +3041,125 @@ final class BookclubTests: XCTestCase {
         }
 
         MockURLProtocol.requestHandler = { request in
-            XCTAssertEqual(request.httpMethod, "PATCH")
-            XCTAssertEqual(request.url?.path, "/v1/user-books/note-book")
+            XCTAssertEqual(request.httpMethod, "DELETE")
+            XCTAssertEqual(request.url?.path, "/v1/user-books/note-book/annotations/annotation-2")
             let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
             let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
-            XCTAssertEqual(payload["notes"] as? [String], ["First note", "Last note"])
             XCTAssertNotNil(payload["clientMutationId"] as? String)
-            let response = Data(#"{"id":"note-book","origin":"personal","notes":["First note","Last note"],"createdAt":"2026-08-01T00:00:00Z","updatedAt":"2026-08-02T00:00:00Z","book":{"id":"book-note-book","source":"google_books","title":"A book","authors":["An author"],"pageCount":100,"publisher":"Publisher","categories":[]}}"#.utf8)
-            return (try Self.emptyResponse(for: request, status: 200), response)
+            return (try Self.emptyResponse(for: request, status: 204), Data())
         }
 
         try await store.deleteNote(deletion, for: entry.id)
         XCTAssertEqual(store.book(id: entry.id)?.notes, ["First note", "Last note"])
         XCTAssertEqual(store.book(id: entry.id)?.record, entry.record)
+    }
+
+    func testUserBookAnnotationsLoadAllPagesAndKeepEmptyListsSuccessful() async throws {
+        let service = try makeAuthService()
+        let annotationJSON = { (id: String, text: String) in
+            "{\"annotationId\":\"\(id)\",\"ownerUserBookId\":\"book-1\",\"readingRecordId\":null,\"text\":\"\(text)\",\"reaction\":null,\"visibility\":\"private\",\"clubBookIds\":[],\"page\":null,\"totalPagesSnapshot\":null,\"createdAt\":\"2026-09-0\(id.suffix(1))T00:00:00Z\",\"updatedAt\":\"2026-09-01T00:00:00Z\"}"
+        }
+        let firstBody = "{\"items\":[\(annotationJSON("1", "First"))],\"page\":1,\"limit\":100,\"hasNextPage\":true}"
+        let secondBody = "{\"items\":[\(annotationJSON("2", "Second"))],\"page\":2,\"limit\":100,\"hasNextPage\":false}"
+        var requests = 0
+        MockURLProtocol.requestHandler = { request in
+            requests += 1
+            guard let url = request.url,
+                  let query = url.query,
+                  let page = query.components(separatedBy: "&").first?
+                    .split(separator: "=").last.map(String.init) else {
+                throw URLError(.badURL)
+            }
+            let body: String
+            switch page {
+            case "1": body = firstBody
+            case "2": body = secondBody
+            default: throw URLError(.badURL)
+            }
+            return (try Self.emptyResponse(for: request, status: 200), Data(body.utf8))
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let userBookService = UserBookService(client: service.apiClient)
+        let annotations = try await userBookService.listAnnotations(userBookId: "book-1")
+        XCTAssertEqual(requests, 2)
+        XCTAssertEqual(annotations.map(\.annotationId), ["1", "2"])
+        XCTAssertEqual(annotations.map(\.text), ["First", "Second"])
+    }
+
+    func testUserBookAnnotationsEmptyPageMarksLibraryNotesLoaded() async throws {
+        let service = try makeAuthService()
+        let entry = makeLibraryEntry(id: "empty-notes-book", status: .reading)
+        let store = LibraryStore(
+            service: UserBookService(client: service.apiClient),
+            books: [entry]
+        )
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.httpMethod, "GET")
+            XCTAssertEqual(request.url?.path, "/v1/user-books/empty-notes-book/annotations")
+            return (
+                try Self.emptyResponse(for: request, status: 200),
+                Data(#"{"items":[],"page":1,"limit":100,"hasNextPage":false}"#.utf8)
+            )
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        try await store.loadBookDetails(id: entry.id)
+
+        let loaded = try XCTUnwrap(store.book(id: entry.id))
+        XCTAssertTrue(loaded.notesLoaded)
+        XCTAssertEqual(loaded.notes, [])
+    }
+
+    func testUserBookAnnotationCreateIsPrivateAndDeleteUsesExactID() async throws {
+        let service = try makeAuthService()
+        var requests: [URLRequest] = []
+        MockURLProtocol.requestHandler = { request in
+            requests.append(request)
+            if request.httpMethod == "POST" {
+                return (try Self.emptyResponse(for: request, status: 201), Data(#"{"annotationId":"annotation-1","ownerUserBookId":"book-1","readingRecordId":null,"text":"A note","reaction":null,"visibility":"private","clubBookIds":[],"page":null,"totalPagesSnapshot":null,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z"}"#.utf8))
+            }
+            return (try Self.emptyResponse(for: request, status: 204), Data())
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let userBookService = UserBookService(client: service.apiClient)
+        let created = try await userBookService.createPrivateAnnotation(
+            userBookId: "book-1", text: "A note", mutationID: "mutation-create"
+        )
+        try await userBookService.deleteAnnotation(
+            userBookId: "book-1", annotationID: created.annotationId, mutationID: "mutation-delete"
+        )
+
+        XCTAssertEqual(requests.map(\.httpMethod), ["POST", "DELETE"])
+        XCTAssertEqual(requests[0].url?.path, "/v1/user-books/book-1/annotations")
+        let createBody = try XCTUnwrap(MockURLProtocol.bodyData(for: requests[0]))
+        let createPayload = try XCTUnwrap(JSONSerialization.jsonObject(with: createBody) as? [String: Any])
+        XCTAssertEqual(createPayload["text"] as? String, "A note")
+        XCTAssertEqual(createPayload["visibility"] as? String, "private")
+        XCTAssertEqual(requests[1].url?.path, "/v1/user-books/book-1/annotations/annotation-1")
+        let deleteBody = try XCTUnwrap(MockURLProtocol.bodyData(for: requests[1]))
+        let deletePayload = try XCTUnwrap(JSONSerialization.jsonObject(with: deleteBody) as? [String: Any])
+        XCTAssertEqual(deletePayload["clientMutationId"] as? String, "mutation-delete")
+    }
+
+    func testAnnotationLoadAndSaveFailurePreserveLastGoodProjection() async throws {
+        let service = try makeAuthService()
+        let annotation = try JSONDecoder().decode(
+            APIUserBookAnnotation.self,
+            from: Data(#"{"annotationId":"annotation-1","ownerUserBookId":"book-1","readingRecordId":null,"text":"Saved","reaction":null,"visibility":"private","clubBookIds":[],"page":null,"totalPagesSnapshot":null,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z"}"#.utf8)
+        )
+        let entry = makeLibraryEntry(id: "book-1", status: .reading, notes: [])
+        var hydrated = entry
+        hydrated.userBook.annotations = [annotation]
+        let store = LibraryStore(service: UserBookService(client: service.apiClient), books: [hydrated])
+        MockURLProtocol.requestHandler = { _ in throw URLError(.notConnectedToInternet) }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        do { try await store.loadBookDetails(id: hydrated.id); XCTFail("Expected annotation load failure") } catch { }
+        XCTAssertEqual(store.book(id: hydrated.id)?.notes, ["Saved"])
+        do { _ = try await store.addNote("Draft", for: hydrated.id); XCTFail("Expected annotation save failure") } catch { }
+        XCTAssertEqual(store.book(id: hydrated.id)?.notes, ["Saved"])
     }
 
     func testReadAgainCreatesNewPassAndKeepsCompletedRecord() async throws {
@@ -5558,12 +5713,11 @@ final class BookclubTests: XCTestCase {
         let summaryData = try JSONSerialization.data(withJSONObject: payload)
         let summary = try JSONDecoder().decode(APIUserBook.self, from: summaryData)
         XCTAssertNil(summary.notes)
-        payload["notes"] = ["Saved before this device opened the book"]
-        let detailData = try JSONSerialization.data(withJSONObject: payload)
         let pageData = try JSONSerialization.data(withJSONObject: [
             "items": [try JSONSerialization.jsonObject(with: summaryData)],
             "page": 1, "hasNextPage": false
         ])
+        let annotationPageData = Data(#"{"items":[{"annotationId":"annotation-summary","ownerUserBookId":"user-book-summary","readingRecordId":null,"text":"Saved before this device opened the book","reaction":null,"visibility":"private","clubBookIds":[],"page":null,"totalPagesSnapshot":null,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z"}],"page":1,"hasNextPage":false}"#.utf8)
         let store = LibraryStore(service: UserBookService(client: service.apiClient), books: [
             LibraryBook(userBook: summary, record: nil)
         ])
@@ -5571,7 +5725,7 @@ final class BookclubTests: XCTestCase {
             XCTAssertEqual(request.httpMethod, "GET", "Unknown notes must never be submitted")
             let data: Data
             switch request.url?.path {
-            case "/v1/user-books/user-book-summary": data = detailData
+            case "/v1/user-books/user-book-summary/annotations": data = annotationPageData
             case "/v1/user-books": data = pageData
             case "/v1/reading-records": data = Data(#"{"items":[],"page":1,"hasNextPage":false}"#.utf8)
             default: throw URLError(.badURL)
@@ -6462,9 +6616,10 @@ final class BookclubTests: XCTestCase {
                 .sharedNote(
                     clubID: contractFixtureUUID(20),
                     clubBookID: contractFixtureUUID(21),
-                    membershipID: contractFixtureUUID(22)
+                    membershipID: contractFixtureUUID(22),
+                    annotationID: contractFixtureUUID(26)
                 ),
-                ["type", "clubId", "clubBookId", "membershipId"]
+                ["type", "clubId", "clubBookId", "membershipId", "annotationId"]
             ),
             (
                 .memberProfile(
@@ -6500,11 +6655,12 @@ final class BookclubTests: XCTestCase {
                 XCTAssertEqual(json["clientMutationId"] as? String, mutationID)
 
                 switch target {
-                case let .sharedNote(clubID, clubBookID, membershipID):
+                case let .sharedNote(clubID, clubBookID, membershipID, annotationID):
                     XCTAssertEqual(targetJSON["type"] as? String, "shared_note")
                     XCTAssertEqual(targetJSON["clubId"] as? String, clubID)
                     XCTAssertEqual(targetJSON["clubBookId"] as? String, clubBookID)
                     XCTAssertEqual(targetJSON["membershipId"] as? String, membershipID)
+                    XCTAssertEqual(targetJSON["annotationId"] as? String, annotationID)
                 case let .memberProfile(clubID, membershipID):
                     XCTAssertEqual(targetJSON["type"] as? String, "member_profile")
                     XCTAssertEqual(targetJSON["clubId"] as? String, clubID)

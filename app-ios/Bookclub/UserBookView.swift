@@ -756,7 +756,12 @@ struct UserBookView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             Button {
-                noteToDelete = BookNoteDeletion(index: index, notes: entry.notes)
+                let textAnnotations = entry.noteAnnotations.filter { $0.text != nil }
+                noteToDelete = BookNoteDeletion(
+                    index: index,
+                    notes: entry.notes,
+                    annotationID: textAnnotations.indices.contains(index) ? textAnnotations[index].annotationId : nil
+                )
                 isConfirmingNoteDelete = true
             } label: {
                 Image(systemName: "xmark")
@@ -787,7 +792,7 @@ struct UserBookView: View {
         let note = trimmedDraft
         guard !note.isEmpty else { return }
         run {
-            try await store.setNotes(entry.notes + [note], for: bookID)
+            try await store.addNote(note, for: bookID)
             draftNote = ""
         }
     }

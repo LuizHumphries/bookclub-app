@@ -77,6 +77,10 @@ class ReadingMutationRefreshAndroidRuntimeTest {
                 "GET",
                 "/v1/clubs/$CLUB_ID/club-books/$CLUB_BOOK_ID/shared",
             )
+            val annotationRequestsBefore = fixture.requestCount(
+                "GET",
+                "/v1/clubs/$CLUB_ID/club-books/$CLUB_BOOK_ID/annotations",
+            )
             val roundRequestsBefore = fixture.requestCount(
                 "GET",
                 "/v1/clubs/$CLUB_ID/shared-reading-rounds",
@@ -123,6 +127,12 @@ class ReadingMutationRefreshAndroidRuntimeTest {
                     "GET",
                     "/v1/clubs/$CLUB_ID/club-books/$CLUB_BOOK_ID/shared",
                 ) > sharedRequestsBefore,
+            )
+            assertTrue(
+                fixture.requestCount(
+                    "GET",
+                    "/v1/clubs/$CLUB_ID/club-books/$CLUB_BOOK_ID/annotations",
+                ) > annotationRequestsBefore,
             )
             assertTrue(
                 fixture.requestCount("GET", "/v1/clubs/$CLUB_ID/shared-reading-rounds") > roundRequestsBefore,
@@ -315,6 +325,7 @@ private class ReadingFixture(
         method == "GET" && path == "/v1/clubs/$CLUB_ID/club-books" -> json(clubBooksJson())
         method == "GET" && path == "/v1/clubs/$CLUB_ID/readings" -> json(readingsJson())
         method == "GET" && path == "/v1/clubs/$CLUB_ID/club-books/$CLUB_BOOK_ID/shared" -> json(sharedBookJson())
+        method == "GET" && path == "/v1/clubs/$CLUB_ID/club-books/$CLUB_BOOK_ID/annotations" -> json(sharedAnnotationsJson())
         method == "GET" && path == "/v1/clubs/$CLUB_ID/shared-reading-rounds" -> json(roundsJson())
         method == "GET" && path == "/v1/clubs/$CLUB_ID/shared-reading-polls" -> json(
             """{"polls":[],"page":1,"limit":100,"hasNextPage":false}""",
@@ -372,7 +383,10 @@ private class ReadingFixture(
         """{"readings":[{"id":"club-reading-1","clubMembershipId":"membership-1","clubBookId":"$CLUB_BOOK_ID","lifecycle":"active","trackedPages":${currentPage.get()}}]}"""
 
     private fun sharedBookJson(): String =
-        """[{"membershipId":"other-membership","user":{"id":"other-reader","name":"Other Reader"},"rating":4.0,"notes":["A shared note"],"trackedPages":${currentPage.get()},"notesRestricted":false}]"""
+        """[{"membershipId":"other-membership","user":{"id":"other-reader","name":"Other Reader"},"rating":4.0,"trackedPages":${currentPage.get()},"notesRestricted":false}]"""
+
+    private fun sharedAnnotationsJson(): String =
+        """{"items":[{"annotationId":"annotation-1","author":{"membershipId":"other-membership","profile":{"userId":"other-reader","displayName":"Other Reader","image":null}},"text":"A shared note","reaction":null,"page":12,"totalPagesSnapshot":300,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","visibility":"club","notesRestricted":false,"profileRestricted":false}],"page":1,"limit":100,"hasNextPage":false}"""
 
     private fun roundsJson(): String =
         """{"rounds":[{"id":"round-1","clubId":"$CLUB_ID","clubBookId":"$CLUB_BOOK_ID","state":"active","startsAt":"2026-09-01T00:00:00Z","deadlineAt":"2026-10-01T00:00:00Z","durationDays":30,"readings":[{"id":"club-reading-1","clubMembershipId":"membership-1","clubBookId":"$CLUB_BOOK_ID","lifecycle":"active","trackedPages":${currentPage.get()}}]}],"page":1,"limit":100,"hasNextPage":false}"""
