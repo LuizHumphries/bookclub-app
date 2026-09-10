@@ -51,12 +51,14 @@ Internal testing, and Android App Links steps are in `../docs/release/staging-di
 ## Firebase
 
 The Firebase Messaging SDK is compiled through the Firebase BoM. To activate a local Firebase app,
-place the appropriate untracked `google-services.json` in `app/`; the Google Services plugin is
-applied only when that file exists. Never commit it.
+place the appropriate untracked `google-services.json` in `app/src/staging/` for the staging
+application ID (or in `app/` for a config that covers every configured variant); the Google
+Services plugin is applied only when one of those files exists. Never commit it.
 
 FCM registration tokens are encrypted with an Android Keystore key and marked pending. No token is
-sent to the API because the committed OpenAPI snapshot has no registration operation. Inngest stays
-on the backend and calls FCM HTTP v1; there is deliberately no Inngest mobile dependency.
+sent to the API because device registration and notification UX remain deliberately disabled.
+The OpenAPI contract already contains the push-installation operation. Inngest stays on the backend
+and calls FCM HTTP v1; there is deliberately no Inngest mobile dependency.
 
 ## Product parity
 

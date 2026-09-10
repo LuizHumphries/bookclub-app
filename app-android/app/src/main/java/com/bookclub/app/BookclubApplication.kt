@@ -45,7 +45,11 @@ class BookclubApplication : Application() {
             authRepository = AuthRepository(apiClient, credentials),
             productRepository = ProductRepository(apiClient),
             copy = ProductCopy.load(this),
-            pushTokenSynchronizer = PushTokenSynchronizer(credentials),
+            pushTokenSynchronizer = PushTokenSynchronizer(
+                credentials = credentials,
+                client = apiClient,
+                installationIdProvider = com.bookclub.app.core.push.FirebaseInstallationIdProvider(this),
+            ),
             preferences = AppPreferences(this),
             appIconManager = AppIconManager(this),
             profileImages = ProfileImageStore(this),

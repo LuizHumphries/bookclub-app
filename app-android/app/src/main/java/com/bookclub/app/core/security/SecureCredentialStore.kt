@@ -14,8 +14,14 @@ import javax.crypto.spec.GCMParameterSpec
 
 object CredentialKey {
     const val SessionToken = "session_token"
-    const val FcmRegistrationToken = "fcm_registration_token"
-    const val FcmRegistrationPending = "fcm_registration_pending"
+    /** Firebase installation identifiers are credentials: keep them encrypted at rest. */
+    const val FirebaseInstallationId = "firebase_installation_id"
+    const val PushRegistrationPending = "push_registration_pending"
+    const val PushRegistrationMutation = "push_registration_mutation"
+    const val PushRegistrationAccount = "push_registration_account"
+    const val PushRegistrationTimestamp = "push_registration_timestamp"
+    const val PushConsent = "push_consent"
+    const val PushConsentAccount = "push_consent_account"
     const val PendingMutationJournal = "pending_mutation_journal"
 }
 

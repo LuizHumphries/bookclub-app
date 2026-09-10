@@ -16,6 +16,8 @@ import com.bookclub.app.core.network.OperationId
 import com.bookclub.app.core.network.ApiResult
 import com.bookclub.app.core.push.PushDestination
 import com.bookclub.app.core.push.PushPayload
+import com.bookclub.app.core.push.PushTokenSyncResult
+import com.bookclub.app.core.push.PushTokenSynchronizer
 import com.bookclub.app.core.product.ProductRepository
 import com.bookclub.app.core.product.BookNoteDeletion
 import com.bookclub.app.core.product.BadgeDefinition
@@ -58,6 +60,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlin.coroutines.coroutineContext
 import java.time.Instant
+import java.util.TimeZone
 
 enum class AccountField {
     Name,
@@ -148,6 +151,7 @@ class SessionViewModel(
     private val appIconManager: AppIconManager,
     private val profileImages: ProfileImageStore,
     private val mutationIntents: MutationIntentStore = MutationIntentStore(),
+    private val pushTokenSynchronizer: PushTokenSynchronizer? = null,
 ) : ViewModel() {
     private val initialPreferences = preferences.load()
     private val mutableState = MutableStateFlow(
@@ -3904,8 +3908,150 @@ class SessionViewModel(
         pendingCompletionCorrections.clear()
         mutationIntents.clear()
         setSubmitting(true)
-        viewModelScope.launch { applyAuthResult(repository.signOut()) }
+        val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id
+        viewModelScope.launch {
+            accountID?.let { pushTokenSynchronizer?.disable(it) }
+            applyAuthResult(repository.signOut())
+        }
     }
+
+    /** Refreshes notification permission and the 30-day FID registration on foreground. */
+    fun onAppResume(notificationPermissionGranted: Boolean) {
+        mutableState.update { current ->
+            current.copy(product = current.product.copy(account = current.product.account.copy(
+                notificationsPermissionGranted = notificationPermissionGranted,
+                notificationsAvailable = pushTokenSynchronizer?.isConfigured == true,
+            )))
+        }
+        synchronizePush(notificationPermissionGranted)
+    }
+
+    fun enableNotifications(notificationPermissionGranted: Boolean) {
+        val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
+        updateAccountState {
+            it.copy(
+                notificationError = null,
+                notificationsPermissionGranted = notificationPermissionGranted,
+            )
+        }
+        viewModelScope.launch {
+            val result = pushTokenSynchronizer?.enable(accountID, notificationPermissionGranted)
+                ?: PushTokenSyncResult.ConfigurationUnavailable
+            when (result) {
+                PushTokenSyncResult.Registered -> updateAccountState {
+                    it.copy(notificationsEnabled = true, notificationError = null)
+                }
+                PushTokenSyncResult.PermissionRequired -> updateAccountState {
+                    it.copy(notificationsEnabled = false, notificationError = copy.text("notificationsPermissionRequired", itLanguage()))
+                }
+                PushTokenSyncResult.ConfigurationUnavailable -> updateAccountState {
+                    it.copy(notificationsEnabled = false, notificationError = copy.text("notificationsUnavailable", itLanguage()))
+                }
+                PushTokenSyncResult.RetryableFailure -> updateAccountState {
+                    it.copy(notificationsEnabled = true, notificationError = copy.text("notificationsRetry", itLanguage()))
+                }
+                PushTokenSyncResult.NothingToDo, PushTokenSyncResult.Removed -> updateAccountState {
+                    it.copy(notificationsEnabled = true, notificationError = null)
+                }
+            }
+            loadEngagementSettings(force = true)
+        }
+    }
+
+    fun disableNotifications() {
+        val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
+        updateAccountState { it.copy(notificationsEnabled = false, notificationError = null) }
+        viewModelScope.launch {
+            when (pushTokenSynchronizer?.disable(accountID)) {
+                PushTokenSyncResult.RetryableFailure -> updateAccountState {
+                    it.copy(notificationError = copy.text("notificationsRetry", itLanguage()))
+                }
+                PushTokenSyncResult.ConfigurationUnavailable,
+                PushTokenSyncResult.NothingToDo,
+                PushTokenSyncResult.Registered,
+                PushTokenSyncResult.Removed,
+                PushTokenSyncResult.PermissionRequired,
+                null -> Unit
+            }
+        }
+    }
+
+    fun setStreakReminder(enabled: Boolean) {
+        val settings = mutableState.value.product.account.engagementSettings ?: return
+        updateEngagementSettings(
+            settings.copy(streakReminderEnabled = enabled),
+        )
+    }
+
+    fun setNewClubBookNotifications(enabled: Boolean) {
+        val settings = mutableState.value.product.account.engagementSettings ?: return
+        updateEngagementSettings(
+            settings.copy(newClubBookNotificationsEnabled = enabled),
+        )
+    }
+
+    fun setStreakReminderHour(hour: Int) {
+        val settings = mutableState.value.product.account.engagementSettings ?: return
+        updateEngagementSettings(settings.copy(streakReminderLocalHour = hour.coerceIn(0, 23)))
+    }
+
+    private fun synchronizePush(permissionGranted: Boolean) {
+        val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
+        updateAccountState { current ->
+            current.copy(
+                notificationsEnabled = pushTokenSynchronizer?.hasConsent(accountID) == true,
+                notificationsPermissionGranted = permissionGranted,
+                notificationsAvailable = pushTokenSynchronizer?.isConfigured == true,
+            )
+        }
+        viewModelScope.launch {
+            val result = pushTokenSynchronizer?.synchronize(accountID, permissionGranted)
+                ?: PushTokenSyncResult.ConfigurationUnavailable
+            if (result == PushTokenSyncResult.PermissionRequired) {
+                updateAccountState { it.copy(notificationsEnabled = false) }
+            } else if (result == PushTokenSyncResult.RetryableFailure) {
+                updateAccountState { it.copy(notificationError = copy.text("notificationsRetry", itLanguage())) }
+            }
+        }
+    }
+
+    private fun loadEngagementSettings(force: Boolean = false) {
+        if (!force && mutableState.value.product.account.engagementSettings != null) return
+        val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
+        updateAccountState { it.copy(isLoadingEngagementSettings = true, notificationError = null) }
+        viewModelScope.launch {
+            runCatching { productRepository.getEngagementSettings() }
+                .onSuccess { settings ->
+                    if ((mutableState.value.session as? SessionState.Authenticated)?.user?.id == accountID) {
+                        updateAccountState { it.copy(engagementSettings = settings, isLoadingEngagementSettings = false) }
+                    }
+                }
+                .onFailure {
+                    updateAccountState { it.copy(isLoadingEngagementSettings = false, notificationError = copy.text("notificationsLoadFailed", itLanguage())) }
+                }
+        }
+    }
+
+    private fun updateEngagementSettings(settings: com.bookclub.app.core.product.EngagementSettings) {
+        updateAccountState { it.copy(isUpdatingEngagementSettings = true, notificationError = null) }
+        val timezone = TimeZone.getDefault().id
+        viewModelScope.launch {
+            runCatching {
+                productRepository.updateEngagementSettings(
+                    timeZone = timezone,
+                    streakReminderEnabled = settings.streakReminderEnabled,
+                    streakReminderLocalHour = settings.streakReminderLocalHour,
+                    newClubBookNotificationsEnabled = settings.newClubBookNotificationsEnabled,
+                )
+            }.onSuccess { updated ->
+                updateAccountState { it.copy(engagementSettings = updated, isUpdatingEngagementSettings = false) }
+            }.onFailure {
+                updateAccountState { it.copy(isUpdatingEngagementSettings = false, notificationError = copy.text("notificationsUpdateFailed", itLanguage())) }
+            }
+        }
+    }
+
+    private fun itLanguage(): ProductLanguage = mutableState.value.language
 
     /**
      * Called by the shared API client when a protected request receives 401. Keep an
@@ -4068,6 +4214,8 @@ class SessionViewModel(
         if (result is AuthResult.Authenticated) {
             loadProduct()
             loadBadges()
+            loadEngagementSettings()
+            synchronizePush(mutableState.value.product.account.notificationsPermissionGranted)
             pendingInvitationToken?.let(::openInvitation)
             pendingInvitationToken = null
             pendingPush?.let(::openPush)
@@ -4867,6 +5015,7 @@ class SessionViewModel(
         private val appIconManager: AppIconManager,
         private val profileImages: ProfileImageStore,
         private val mutationIntents: MutationIntentStore,
+        private val pushTokenSynchronizer: PushTokenSynchronizer? = null,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -4879,6 +5028,7 @@ class SessionViewModel(
                 appIconManager,
                 profileImages,
                 mutationIntents,
+                pushTokenSynchronizer,
             ) as T
         }
     }

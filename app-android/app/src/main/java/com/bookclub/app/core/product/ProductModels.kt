@@ -114,6 +114,14 @@ data class PagedResponse<T>(
     val hasNextPage: Boolean = false,
 )
 
+@Serializable
+data class EngagementSettings(
+    val timeZone: String = "UTC",
+    val streakReminderEnabled: Boolean = false,
+    val streakReminderLocalHour: Int = 20,
+    val newClubBookNotificationsEnabled: Boolean = false,
+)
+
 /** Stable server family values with an additive unknown fallback. */
 @Serializable(with = BadgeFamilySerializer::class)
 data class BadgeFamily(val wireValue: String) {
