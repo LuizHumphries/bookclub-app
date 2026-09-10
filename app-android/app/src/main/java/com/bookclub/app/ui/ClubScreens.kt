@@ -8,11 +8,21 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -33,6 +43,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
@@ -54,6 +65,7 @@ import androidx.compose.material.icons.outlined.FormatQuote
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.HourglassBottom
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
@@ -100,6 +112,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.Role
@@ -183,6 +196,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import android.provider.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -241,18 +255,14 @@ fun ClubsScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubActi
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
         ) {
-            BookclubFloatingActionButton(
+            BookclubButton(
+                label = copy.text("clubEnterAction", language),
                 onClick = { actions.showSheet(ProductSheet.EnterClub) },
-                size = BookclubSpace.floatingActionCompact,
-                containerColor = BookclubThemeValues.colors.primaryFixed,
-                contentColor = BookclubThemeValues.colors.onPrimaryFixedVariant,
-            ) {
-                Icon(
-                    Icons.Outlined.PersonAdd,
-                    contentDescription = copy.text("clubsEnterAccessibility", language),
-                    modifier = Modifier.size(BookclubIconSize.large),
-                )
-            }
+                variant = BookclubButtonVariant.Tonal,
+                size = BookclubButtonSize.Small,
+                fullWidth = false,
+                leadingIcon = Icons.Outlined.Link,
+            )
             BookclubFloatingActionButton(
                 onClick = { actions.openDetail(AppRoute.CreateClub) },
                 size = BookclubSpace.floatingActionProminent,
@@ -414,27 +424,29 @@ fun CreateClubScreen(state: BookclubUiState, copy: ProductCopy, actions: Bookclu
                     ),
                     clubs.createReadingMode,
                 ) { actions.setCreateClubReadingRules(it, clubs.createSharedReadingDurationDays, clubs.createLateJoinPolicy) }
-                if (clubs.createReadingMode == "shared_reading") {
-                    SharedReadingDurationControl(
-                        value = clubs.createSharedReadingDurationDays,
-                        copy = copy,
-                        language = language,
-                        onValueChange = {
-                            actions.setCreateClubReadingRules(
-                                clubs.createReadingMode,
-                                it,
-                                clubs.createLateJoinPolicy,
-                            )
-                        },
-                    )
-                    ClubPolicyPicker(
-                        copy.text("sharedReadingLateJoinLabel", language),
-                        listOf(
-                            "wait_for_next" to copy.text("sharedReadingLateJoinNext", language),
-                            "join_current" to copy.text("sharedReadingLateJoinCurrent", language),
-                        ),
-                        clubs.createLateJoinPolicy,
-                    ) { actions.setCreateClubReadingRules(clubs.createReadingMode, clubs.createSharedReadingDurationDays, it) }
+                ClubRuleVisibility(visible = clubs.createReadingMode == "shared_reading") {
+                    Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
+                        SharedReadingDurationControl(
+                            value = clubs.createSharedReadingDurationDays,
+                            copy = copy,
+                            language = language,
+                            onValueChange = {
+                                actions.setCreateClubReadingRules(
+                                    clubs.createReadingMode,
+                                    it,
+                                    clubs.createLateJoinPolicy,
+                                )
+                            },
+                        )
+                        ClubPolicyPicker(
+                            copy.text("sharedReadingLateJoinLabel", language),
+                            listOf(
+                                "wait_for_next" to copy.text("sharedReadingLateJoinNext", language),
+                                "join_current" to copy.text("sharedReadingLateJoinCurrent", language),
+                            ),
+                            clubs.createLateJoinPolicy,
+                        ) { actions.setCreateClubReadingRules(clubs.createReadingMode, clubs.createSharedReadingDurationDays, it) }
+                    }
                 }
                 ClubPolicyPicker(
                     copy.text("clubRuleImportLabel", language),
@@ -517,6 +529,26 @@ internal fun ClubPolicyPicker(
     selection: String?,
     onSelect: (String) -> Unit,
 ) {
+    ClubRuleChoiceGrid(
+        title = title,
+        options = options,
+        selection = selection,
+        onSelect = onSelect,
+    )
+}
+
+/**
+ * Rule choices use a measured row so two options always share the taller option's height.
+ * The selected treatment stays in the neutral surface family; cobalt remains reserved for
+ * the primary create/save actions.
+ */
+@Composable
+internal fun ClubRuleChoiceGrid(
+    title: String,
+    options: List<Pair<String, String>>,
+    selection: String?,
+    onSelect: (String) -> Unit,
+) {
     val columns = if (LocalDensity.current.fontScale >= BookclubLayout.accessibilityStackFontScale) 1 else 2
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
         Text(
@@ -524,26 +556,112 @@ internal fun ClubPolicyPicker(
             style = BookclubThemeValues.type.labelBold,
             color = BookclubThemeValues.colors.onSurfaceVariant,
         )
-        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+        Column(
+            modifier = Modifier.selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+        ) {
             options.chunked(columns).forEach { rowOptions ->
                 Row(
-                    Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
                 ) {
                     rowOptions.forEach { (id, label) ->
-                        BookclubChip(
-                            label,
-                            selection == id,
+                        ClubRuleChoice(
+                            label = label,
+                            selected = selection == id,
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
                             onClick = { onSelect(id) },
-                            modifier = Modifier.weight(1f),
-                            allowsMultiline = true,
-                            fillsWidth = true,
                         )
                     }
-                    if (columns == 2 && rowOptions.size == 1) Spacer(Modifier.weight(1f))
+                    if (columns == 2 && rowOptions.size == 1) {
+                        Spacer(Modifier.weight(1f).fillMaxHeight())
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ClubRuleChoice(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(BookclubRadius.small)
+    val colors = BookclubThemeValues.colors
+    val animate = shouldAnimateClubRuleChanges()
+    val background by animateColorAsState(
+        targetValue = if (selected) colors.surfaceContainerHigh else colors.surfaceContainerLowest,
+        animationSpec = if (animate) tween(BookclubMotion.baseMillis) else snap(),
+        label = "club-rule-background",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) colors.onSurfaceVariant else colors.outlineVariant,
+        animationSpec = if (animate) tween(BookclubMotion.baseMillis) else snap(),
+        label = "club-rule-border",
+    )
+    Surface(
+        modifier = modifier
+            .heightIn(min = BookclubSpace.controlHeight)
+            .bookclubSelectable(
+                selected = selected,
+                role = Role.RadioButton,
+                shape = shape,
+                onClick = onClick,
+            ),
+        shape = shape,
+        color = background,
+        border = BorderStroke(BookclubRadius.hairline, borderColor),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize().padding(BookclubSpace.stackSm),
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Icon(
+                imageVector = if (selected) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                contentDescription = null,
+                modifier = Modifier.size(BookclubIconSize.medium).padding(top = BookclubSpace.micro),
+                tint = if (selected) colors.onSurface else colors.onSurfaceVariant,
+            )
+            Text(
+                label,
+                modifier = Modifier.weight(1f),
+                style = BookclubThemeValues.type.labelBold,
+                color = colors.onSurface,
+            )
+        }
+    }
+}
+
+@Composable
+private fun shouldAnimateClubRuleChanges(): Boolean {
+    val view = LocalView.current
+    return remember(view) {
+        Settings.Global.getFloat(
+            view.context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        ) != 0f
+    }
+}
+
+@Composable
+internal fun ClubRuleVisibility(
+    visible: Boolean,
+    content: @Composable () -> Unit,
+) {
+    if (shouldAnimateClubRuleChanges()) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(tween(BookclubMotion.baseMillis)) + expandVertically(tween(BookclubMotion.baseMillis)),
+            exit = fadeOut(tween(BookclubMotion.baseMillis)) + shrinkVertically(tween(BookclubMotion.baseMillis)),
+            content = { content() },
+        )
+    } else if (visible) {
+        content()
     }
 }
 

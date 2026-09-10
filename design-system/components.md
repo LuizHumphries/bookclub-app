@@ -61,9 +61,9 @@ many, and a tinted card never carries body copy longer than a couple of lines.
 ### Home Club card
 
 The Home Club card has three mutually exclusive content states. An open Club with a current
-reading shows its real cover and progress. An open Club without one shows only “You haven't chosen
-your book yet”; the message refers to the viewer's selection, not the Club's collection. It does not
-synthesize a cover or broken-image placeholder. A closed Club always replaces
+reading shows its real cover and progress. An open Club without one shows only “Open the club to
+see its books”; the message refers to the viewer opening the Club collection, not to a missing Club
+book. It does not synthesize a cover or broken-image placeholder. A closed Club always replaces
 either state with a primary lock and “This club is closed.”
 
 The Club identity/header still opens Club detail. A closed card adds a solid “Reopen club” action
@@ -139,10 +139,13 @@ bottom on identical horizontal guides. Reading progress, Finished, and Want to r
 same footer slot: 18pt/dp at the base content size and one uniformly scaled height at accessibility
 sizes. A progress track is exactly 8pt/dp tall and fills the available footer width. The loading
 skeleton uses the same cover, text, and footer slots. List covers remain 56pt/dp wide and use the
-same footer-height resolver, with compact progress capped at 48pt/dp.
+same footer-height resolver, with compact progress capped at 48pt/dp; status labels use the row's
+available text width so localized Finished/Concluído remains readable at large text sizes. A genre
+or date filter that removes all matches uses the shared query-empty message and Clear filters action;
+the status-empty state remains when that status has no underlying books.
 
 The entire Club list card remains tappable without a trailing chevron. An empty viewer reading says
-“You haven't chosen your book yet” / “Você ainda não escolheu seu livro” and can wrap naturally.
+“Open the club to see its books” / “Abra o clube para ver os livros” and can wrap naturally.
 
 ---
 
@@ -173,9 +176,11 @@ label. Selection never changes font weight, so the row does not reflow.
 Chips are for **filtering and single-choice selection**. Not decoration, not tags on a card, not
 hashtag genres.
 
-Dense form choice groups may opt into a two-column chip grid with `s1` (8pt/dp) vertical padding
-inside the chip and multiline labels. This keeps every option visible at large text; the wrapping
-variant is local to the form group and does not change the default one-line chip geometry.
+Dense form choice groups may use an equal-height two-column choice grid with `s1` (8pt/dp) internal
+padding and multiline labels. Each row measures to its tallest option, selected choices use a
+neutral `surface-container-high` treatment with a neutral check icon, and accessibility text stacks
+to one column. This keeps every option visible at large text without changing the default one-line
+chip geometry elsewhere.
 
 ---
 
@@ -240,9 +245,11 @@ the Home feature uses one 96pt/dp coin, and the native detail sheet uses a 200pt
 art is grayscale and subdued; the lock state is announced in the tile's single VoiceOver/TalkBack
 label instead of being repeated as a visible overlay.
 
-Earned and in-progress coins use the shared medallion highlight: the gradient foreground at
-`badge-light` opacity, fading to `primary` at `badge-secondary-light` opacity. The decorative Home
-artwork uses the same highlight treatment so the preview and detail coin remain visually related.
+Earned coins use the shared medallion highlight: the gradient foreground at `badge-light` opacity,
+fading to `primary` at `badge-secondary-light` opacity. In-progress art keeps the next milestone
+recognizable with `badge-in-progress-saturation` and `badge-in-progress-opacity`, and has no added
+sheen. The decorative Home artwork uses the earned highlight treatment so the preview and detail
+coin remain visually related.
 
 The compact collection is coin-only: titles, state, and progress are revealed in the native detail
 sheet after selection. The grid uses four columns at standard widths, three columns when the

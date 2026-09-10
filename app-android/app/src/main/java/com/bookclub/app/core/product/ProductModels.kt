@@ -697,6 +697,13 @@ data class LibraryQuery(
     val genre: LibraryGenreFilter = LibraryGenreFilter.All,
     val date: LibraryDateFilter = LibraryDateFilter.All,
 ) {
+    /** Sorting changes order only; genre and date determine whether results exist. */
+    val hasContentFilters: Boolean
+        get() = genre != LibraryGenreFilter.All || date != LibraryDateFilter.All
+
+    val withoutContentFilters: LibraryQuery
+        get() = copy(genre = LibraryGenreFilter.All, date = LibraryDateFilter.All)
+
     fun applyTo(
         entries: List<LibraryEntry>,
         filter: LibraryFilter,

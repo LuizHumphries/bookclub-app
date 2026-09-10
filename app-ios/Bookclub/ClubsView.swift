@@ -2241,13 +2241,9 @@ struct ClubsView: View {
                     Button {
                         isShowingEnterClub = true
                     } label: {
-                        BookclubFloatingActionLabel(
-                            systemImage: "person.2.badge.plus",
-                            size: .compact,
-                            tone: .tonal
-                        )
+                        Label(copy.clubEnterAction, systemImage: "link")
                     }
-                    .buttonStyle(BookclubFloatingActionStyle(size: .compact))
+                    .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .sm, fullWidth: false))
                     .accessibilityLabel(copy.clubsEnterAccessibility)
 
                     NavigationLink(value: AppRoute.createClub) {
@@ -2597,6 +2593,7 @@ struct CreateClubView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focusedField: Field?
     @State private var name = ""
     @State private var description = ""
@@ -2614,10 +2611,7 @@ struct CreateClubView: View {
     @State private var errorMessage: String?
 
     private enum Field { case name, description }
-    private struct PolicyOption: Identifiable {
-        let id: String
-        let label: String
-    }
+    private typealias PolicyOption = ClubRuleChoiceOption
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
@@ -2747,19 +2741,22 @@ struct CreateClubView: View {
                     }
 
                     if readingMode == .sharedReading {
-                        ClubDurationField(days: $sharedReadingDurationDays, copy: copy)
-                        policyPicker(
-                            title: copy.sharedReadingLateJoinLabel,
-                            options: ClubLateJoinPolicy.allCases.map {
-                                PolicyOption(
-                                    id: $0.rawValue,
-                                    label: $0 == .joinCurrent ? copy.sharedReadingLateJoinCurrent : copy.sharedReadingLateJoinNext
-                                )
-                            },
-                            selectedID: lateJoinPolicy.rawValue
-                        ) { id in
-                            if let value = ClubLateJoinPolicy(rawValue: id) { lateJoinPolicy = value }
+                        VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+                            ClubDurationField(days: $sharedReadingDurationDays, copy: copy)
+                            policyPicker(
+                                title: copy.sharedReadingLateJoinLabel,
+                                options: ClubLateJoinPolicy.allCases.map {
+                                    PolicyOption(
+                                        id: $0.rawValue,
+                                        label: $0 == .joinCurrent ? copy.sharedReadingLateJoinCurrent : copy.sharedReadingLateJoinNext
+                                    )
+                                },
+                                selectedID: lateJoinPolicy.rawValue
+                            ) { id in
+                                if let value = ClubLateJoinPolicy(rawValue: id) { lateJoinPolicy = value }
+                            }
                         }
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                     }
 
                     policyPicker(
@@ -2783,6 +2780,10 @@ struct CreateClubView: View {
                         if let policy = ClubImportedReadingPointPolicy(rawValue: id) { importedReadingPointPolicy = policy }
                     }
                 }
+                .animation(
+                    reduceMotion ? nil : BookclubMotion.standard,
+                    value: readingMode
+                )
             }
         }
     }
@@ -2807,24 +2808,12 @@ struct CreateClubView: View {
                 .bookclubText(.labelBold)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
 
-            LazyVGrid(
-                columns: Array(
-                    repeating: GridItem(.flexible(), spacing: BookclubSpace.s1),
-                    count: dynamicTypeSize.isBookclubAccessibilitySize ? 1 : min(options.count, 2)
-                ),
-                alignment: .leading,
-                spacing: BookclubSpace.s1
-            ) {
-                ForEach(options) { option in
-                    BookclubChip(
-                        label: option.label,
-                        isSelected: selectedID == option.id,
-                        action: { onSelect(option.id) },
-                        allowsMultiline: true,
-                        fillsWidth: true
-                    )
-                }
-            }
+            ClubRuleChoiceGrid(
+                options: options,
+                selectedID: selectedID,
+                copy: copy,
+                onSelect: onSelect
+            )
         }
     }
 
@@ -3021,6 +3010,112 @@ private struct ClubPhotoPickerLabel: View {
     }
 }
 
+private struct ClubRuleChoiceOption: Identifiable, Hashable {
+    let id: String
+    let label: String
+}
+
+private struct ClubRuleInfoDetail: Identifiable {
+    let id: String
+    let label: String
+    let explanation: String
+}
+
+/// Shared rule controls for Create and Settings. Grid rows measure against their tallest
+/// option, so a wrapped label never leaves its partner with a shorter painted surface.
+private struct ClubRuleChoiceGrid: View {
+    let options: [ClubRuleChoiceOption]
+    let selectedID: String?
+    let copy: BookclubCopy
+    let onSelect: (String) -> Void
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var columnCount: Int {
+        dynamicTypeSize.isBookclubAccessibilitySize ? 1 : max(1, min(options.count, 2))
+    }
+
+    var body: some View {
+        Group {
+            if dynamicTypeSize.isBookclubAccessibilitySize {
+                VStack(spacing: BookclubSpace.s1) {
+                    ForEach(options) { option in
+                        optionCell(option)
+                    }
+                }
+            } else {
+                Grid(horizontalSpacing: BookclubSpace.s1, verticalSpacing: BookclubSpace.s1) {
+                    ForEach(Array(stride(from: 0, to: options.count, by: columnCount)), id: \.self) { rowStart in
+                        let rowOptions = Array(options[rowStart..<min(rowStart + columnCount, options.count)])
+                        GridRow {
+                            ForEach(rowOptions) { option in
+                                optionCell(option)
+                            }
+                            if rowOptions.count < columnCount {
+                                Color.clear
+                                    .frame(minWidth: 0, minHeight: BookclubSpace.controlHeight)
+                                    .gridCellUnsizedAxes(.horizontal)
+                            }
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private func optionCell(_ option: ClubRuleChoiceOption) -> some View {
+        let isSelected = selectedID == option.id
+
+        return Button {
+            guard !isSelected else { return }
+            withAnimation(reduceMotion ? nil : BookclubMotion.standard) {
+                onSelect(option.id)
+            }
+        } label: {
+            HStack(alignment: .top, spacing: BookclubSpace.s1) {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .bookclubIcon(BookclubIcon.md)
+                    .foregroundStyle(
+                        isSelected
+                            ? BookclubColor.onSurface
+                            : BookclubColor.onSurfaceVariant
+                    )
+
+                Text(option.label)
+                    .bookclubText(.labelBold)
+                    .foregroundStyle(BookclubColor.onSurface)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, BookclubSpace.stackSm)
+            .padding(.vertical, BookclubSpace.stackSm)
+            .frame(maxWidth: .infinity, minHeight: BookclubSpace.controlHeight, alignment: .topLeading)
+            .frame(maxHeight: .infinity, alignment: .topLeading)
+            .background(
+                isSelected
+                    ? BookclubColor.surfaceContainerHigh
+                    : BookclubColor.surfaceContainerLowest
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
+                    .stroke(
+                        isSelected ? BookclubColor.onSurfaceVariant : BookclubColor.outlineVariant,
+                        lineWidth: BookclubRadius.hairline
+                    )
+            }
+            .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+        }
+        .buttonStyle(BookclubPressStyle())
+        .accessibilityLabel(option.label)
+        .accessibilityValue(isSelected ? copy.selectedOption : copy.unselectedOption)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
 struct ClubRulesInfoSheet: View {
     let copy: BookclubCopy
 
@@ -3050,8 +3145,16 @@ struct ClubRulesInfoSheet: View {
                     title: copy.sharedReadingModeLabel,
                     description: copy.clubRuleModeInfoBody,
                     details: [
-                        copy.clubRuleModeFreeInfo,
-                        copy.clubRuleModeSharedInfo
+                        ClubRuleInfoDetail(
+                            id: "free-choice",
+                            label: copy.clubRuleModeFreeInfoLabel,
+                            explanation: copy.clubRuleModeFreeInfoExplanation
+                        ),
+                        ClubRuleInfoDetail(
+                            id: "shared-reading",
+                            label: copy.clubRuleModeSharedInfoLabel,
+                            explanation: copy.clubRuleModeSharedInfoExplanation
+                        )
                     ]
                 )
 
@@ -3059,7 +3162,7 @@ struct ClubRulesInfoSheet: View {
                     icon: "calendar",
                     title: copy.sharedReadingDurationLabel,
                     description: copy.clubRuleDurationInfoBody,
-                    details: [copy.clubRuleDurationInfoDetail]
+                    details: [ClubRuleInfoDetail(id: "duration", label: copy.sharedReadingDurationLabel, explanation: copy.clubRuleDurationInfoDetail)]
                 )
 
                 ClubRulesInfoBlock(
@@ -3067,8 +3170,8 @@ struct ClubRulesInfoSheet: View {
                     title: copy.sharedReadingLateJoinLabel,
                     description: copy.clubRuleLateJoinInfoBody,
                     details: [
-                        copy.clubRuleLateJoinCurrentInfo,
-                        copy.clubRuleLateJoinNextInfo
+                        ClubRuleInfoDetail(id: "join-current", label: copy.clubRuleLateJoinCurrentInfoLabel, explanation: copy.clubRuleLateJoinCurrentInfoExplanation),
+                        ClubRuleInfoDetail(id: "wait-next", label: copy.clubRuleLateJoinNextInfoLabel, explanation: copy.clubRuleLateJoinNextInfoExplanation)
                     ]
                 )
 
@@ -3077,8 +3180,8 @@ struct ClubRulesInfoSheet: View {
                     title: copy.clubRuleImportInfoTitle,
                     description: copy.clubRuleImportInfoBody,
                     details: [
-                        copy.clubRuleImportAfterImportInfo,
-                        copy.clubRuleImportFullRecordInfo
+                        ClubRuleInfoDetail(id: "count-from-import", label: copy.clubRuleImportAfterImportInfoLabel, explanation: copy.clubRuleImportAfterImportInfoExplanation),
+                        ClubRuleInfoDetail(id: "count-full-record", label: copy.clubRuleImportFullRecordInfoLabel, explanation: copy.clubRuleImportFullRecordInfoExplanation)
                     ]
                 )
 
@@ -3087,8 +3190,8 @@ struct ClubRulesInfoSheet: View {
                     title: copy.clubRulePointsInfoTitle,
                     description: copy.clubRulePointsInfoBody,
                     details: [
-                        copy.clubRulePointsEligibleInfo,
-                        copy.clubRulePointsNotEligibleInfo
+                        ClubRuleInfoDetail(id: "points-eligible", label: copy.clubRulePointsEligibleInfoLabel, explanation: copy.clubRulePointsEligibleInfoExplanation),
+                        ClubRuleInfoDetail(id: "points-not-eligible", label: copy.clubRulePointsNotEligibleInfoLabel, explanation: copy.clubRulePointsNotEligibleInfoExplanation)
                     ]
                 )
             }
@@ -3115,16 +3218,16 @@ private struct ClubRulesInfoBlock: View {
     let icon: String
     let title: String
     let description: String
-    let details: [String]
+    let details: [ClubRuleInfoDetail]
 
     var bodyView: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
             HStack(spacing: BookclubSpace.stackSm) {
                 Image(systemName: icon)
                     .bookclubIcon(BookclubIcon.md)
-                    .foregroundStyle(BookclubColor.primary)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
                     .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
-                    .background(BookclubColor.primaryTint10)
+                    .background(BookclubColor.surfaceContainerHigh)
                     .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
 
                 Text(title)
@@ -3138,18 +3241,18 @@ private struct ClubRulesInfoBlock: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                ForEach(details, id: \.self) { detail in
-                    HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
-                        Image(systemName: "checkmark")
-                            .bookclubIcon(BookclubIcon.xs)
-                            .foregroundStyle(BookclubColor.primary)
-                            .padding(.top, BookclubSpace.micro)
+                ForEach(details) { detail in
+                    let detailText = Text(detail.label)
+                        .fontWeight(.bold)
+                        .foregroundColor(BookclubColor.onSurface)
+                        + Text(": ")
+                        .foregroundColor(BookclubColor.onSurface)
+                        + Text(detail.explanation)
+                        .foregroundColor(BookclubColor.onSurfaceVariant)
 
-                        Text(detail)
-                            .bookclubText(.bodyMd)
-                            .foregroundStyle(BookclubColor.onSurface)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                    detailText
+                        .bookclubText(.bodyMd)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -6827,6 +6930,7 @@ private struct ClubSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppSettings.self) private var settings
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var clubImage: UIImage?
     @State private var clubImageReference: String?
@@ -7079,8 +7183,11 @@ private struct ClubSettingsView: View {
 
                 policyPicker(title: copy.sharedReadingModeLabel, options: ClubReadingMode.allCases.map { PolicyOption(id: $0.rawValue, label: $0 == .sharedReading ? copy.sharedReadingModeShared : copy.sharedReadingModeFree) }, selectedID: readingMode.rawValue, onSelect: { id in if let value = ClubReadingMode(rawValue: id) { readingMode = value } })
                 if readingMode == .sharedReading {
-                    ClubDurationField(days: $sharedReadingDurationDays, copy: copy)
-                    policyPicker(title: copy.sharedReadingLateJoinLabel, options: ClubLateJoinPolicy.allCases.map { PolicyOption(id: $0.rawValue, label: $0 == .joinCurrent ? copy.sharedReadingLateJoinCurrent : copy.sharedReadingLateJoinNext) }, selectedID: lateJoinPolicy.rawValue, onSelect: { id in if let value = ClubLateJoinPolicy(rawValue: id) { lateJoinPolicy = value } })
+                    VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+                        ClubDurationField(days: $sharedReadingDurationDays, copy: copy)
+                        policyPicker(title: copy.sharedReadingLateJoinLabel, options: ClubLateJoinPolicy.allCases.map { PolicyOption(id: $0.rawValue, label: $0 == .joinCurrent ? copy.sharedReadingLateJoinCurrent : copy.sharedReadingLateJoinNext) }, selectedID: lateJoinPolicy.rawValue, onSelect: { id in if let value = ClubLateJoinPolicy(rawValue: id) { lateJoinPolicy = value } })
+                    }
+                    .transition(.opacity.combined(with: .move(edge: .top)))
                 }
 
                 policyPicker(
@@ -7102,6 +7209,7 @@ private struct ClubSettingsView: View {
                     onSelect: { importedReadingPointPolicy = ClubImportedReadingPointPolicy(rawValue: $0) }
                 )
             }
+            .animation(reduceMotion ? nil : BookclubMotion.standard, value: readingMode)
         }
     }
 
@@ -7116,24 +7224,12 @@ private struct ClubSettingsView: View {
                 .bookclubText(.labelBold)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
 
-            LazyVGrid(
-                columns: Array(
-                    repeating: GridItem(.flexible(), spacing: BookclubSpace.s1),
-                    count: dynamicTypeSize.isBookclubAccessibilitySize ? 1 : min(options.count, 2)
-                ),
-                alignment: .leading,
-                spacing: BookclubSpace.s1
-            ) {
-                ForEach(options) { option in
-                    BookclubChip(
-                        label: option.label,
-                        isSelected: selectedID == option.id,
-                        action: { onSelect(option.id) },
-                        allowsMultiline: true,
-                        fillsWidth: true
-                    )
-                }
-            }
+            ClubRuleChoiceGrid(
+                options: options,
+                selectedID: selectedID,
+                copy: copy,
+                onSelect: onSelect
+            )
         }
     }
 
@@ -7221,10 +7317,7 @@ private struct ClubSettingsView: View {
         }
     }
 
-    private struct PolicyOption: Identifiable {
-        let id: String
-        let label: String
-    }
+    private typealias PolicyOption = ClubRuleChoiceOption
 }
 
 private struct ClubDeleteSheet: View {

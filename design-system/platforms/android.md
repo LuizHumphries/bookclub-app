@@ -71,6 +71,8 @@ Badge detail maps its title to `headlineSmall`, state to `labelBold`, and descri
 `bodyMedium`. The award modal maps its earned heading to `labelBold`, badge title to
 `headlineSmall`, and supporting copy to `bodyMedium`, preserving the existing Material typography
 roles and font scaling.
+In-progress medallions use `0.30` saturation and `0.80` opacity without the earned highlight sheen;
+earned medallions retain the shared highlight and locked medallions remain grayscale at reduced opacity.
 
 - Fraunces Variable maps to iOS Fraunces display/headline roles.
 - Plus Jakarta Sans Variable maps to every body/label/input role.
@@ -88,13 +90,18 @@ roles and font scaling.
   line-height-based two-line title and one-line author rows, shared 18dp base footer, and 8dp
   progress track. `LibraryMetadataSlot` owns those row heights instead of `Text.minLines`. Remote art,
   fallback art, and loading placeholders share the slot; intrinsic bitmap dimensions never affect
-  measurement. Club list cards
+  measurement. Library list progress is capped at the compact 48dp metric independently from the
+  status label, allowing localized Finished/Concluído text to use the available row width at large
+  font scales. Genre/date query-empty states offer Clear filters while preserving status and sort.
+  Club list cards
   omit the trailing chevron and name the viewer in the no-selection message.
   Compose cards composite translucent fills over the page surface before elevation, so shadows
   cannot show through their interiors.
 - Form labels use `labelBold`, 8dp to their control, and 24dp between groups. Empty validation rows
   occupy no space; single-line fields may grow with font scaling. Club create/settings share the
-  same image, description, rules, policy, and duration label hierarchy.
+  same image, description, rules, policy, and duration label hierarchy. Rule choices use measured
+  equal-height rows with neutral selected surfaces and a neutral check icon, stack at accessibility
+  font scales, and animate Shared Reading fields only when the system animator scale allows it.
 - Personal-book rating/note saves preserve the progress card’s opacity, colors, and shadow.
   Its existing click modifier becomes disabled without swapping the card’s rendering path.
 - Personal-book completion uses a centered Compose `Dialog`, the same result card, and a 1.2s

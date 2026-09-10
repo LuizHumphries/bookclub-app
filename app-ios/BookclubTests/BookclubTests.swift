@@ -2652,6 +2652,15 @@ final class BookclubTests: XCTestCase {
         XCTAssertNil(entries[2].selectedLibraryDate)
     }
 
+    func testLibraryQueryEmptyResetClearsOnlyGenreAndDateFilters() {
+        let query = LibraryQuery(sort: .titleZA, genre: .unknown, date: .year(2024))
+
+        XCTAssertTrue(query.hasContentFilters)
+        let cleared = query.withoutContentFilters
+        XCTAssertEqual(cleared.sort, .titleZA)
+        XCTAssertFalse(cleared.hasContentFilters)
+    }
+
     func testDeleteReadingRecordUsesAuthenticatedDeleteAndMutationID() async throws {
         let tokenStore = InMemoryTokenStore()
         try tokenStore.save("session-token-1")

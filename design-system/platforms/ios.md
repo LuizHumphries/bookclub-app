@@ -46,6 +46,7 @@ schemes. No feature view may add a competing visual literal.
 | Inactive Club-tape saturation | `BookclubEmphasis.clubTapeInactiveSaturation` = `0.45` |
 | Five-rung rating colors | `BookclubGrade` |
 | Reading milestone fill using existing semantic/accent colors | `BookclubReadingProgress` |
+| In-progress achievement art | `BookclubMotion.badgeInProgressSaturation` = `0.30`, `badgeInProgressOpacity` = `0.80`; no earned sheen |
 | Spacing, sizes, radii, and icon sizes | `BookclubSpace`, `BookclubRadius`, `BookclubIcon` |
 | Typography | `BookclubTextStyle`; Fraunces for display/headlines and Plus Jakarta Sans elsewhere |
 | Motion | `BookclubMotion` |
@@ -77,6 +78,9 @@ round to different heights.
 aspect-fills and clips without contributing intrinsic geometry. List covers retain their size.
 Club list cards have no trailing chevron and their
 empty-reading copy names the viewer's missing selection.
+Library list progress keeps its compact 48pt metric independently from the status label, so
+Finished/Concluído remains complete at Dynamic Type sizes. Genre/date query-empty states offer a
+localized Clear filters action while preserving the selected status and sort.
 
 Personal-book completion uses `BookclubFinishCard` inside the centered native overlay, with the
 bounded `BookclubCompletionBurst` fully fading away. Reduce Motion shows the completed card

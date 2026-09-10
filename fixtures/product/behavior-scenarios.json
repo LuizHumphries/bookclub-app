@@ -279,12 +279,31 @@
       "androidEvidence": ["LibraryTile", "LibraryLoadingState", "BookclubLibraryCardMetric"]
     },
     {
+      "id": "library.query-empty-and-date-range",
+      "area": "library",
+      "given": ["the selected status has books before genre/date filtering", "a genre or date query produces no matches"],
+      "action": "render the Library query-empty state or choose a custom date range",
+      "expect": ["show the shared localized no-match message and Clear filters action", "clear genre/date filters while preserving the selected status and sort", "keep the normal status-empty state when the selected status has no books before query filtering", "use native date-range presentation with the selected app language and appearance", "keep Start and End explicit, cancel without changing the query, apply only a complete start<=end range, and filter inclusively by local calendar date"],
+      "iosEvidence": ["LibraryQueryEmptyState", "LibraryQueryControls", "LibraryQuery.hasContentFilters", "LibraryQuery.withoutContentFilters"],
+      "androidEvidence": ["LibraryQueryEmpty", "LibraryDateRangeDialog", "LibraryQuery.hasContentFilters", "LibraryQuery.withoutContentFilters", "LibraryDateFilter.Custom"]
+    },
+    {
+      "id": "library.status-label-and-progress-width",
+      "area": "library",
+      "given": ["a compact Library list row is Finished or has an active reading progress"],
+      "action": "render the row in English or Portuguese at narrow or large text size",
+      "expect": ["keep Finished/Concluído complete and readable within the row's available label width", "keep compact progress geometry capped at 48pt/dp", "preserve the 44pt iOS and 48dp Android row hit target and shared footer alignment"],
+      "iosEvidence": ["LibraryListRow", "LibraryStatusSlot", "BookclubLibraryCardMetric.compactStatusMaxWidth"],
+      "androidEvidence": ["LibraryListRow", "LibraryStatusSlot", "BookclubLibraryCardMetric.compactStatusMaxWidth"]
+    },
+    {
       "id": "clubs.viewer-selection-copy",
       "area": "clubs",
       "given": ["a Club has no current reading for the viewer"],
       "action": "render the Club in Home or the Clubs list",
-      "expect": ["state that the viewer has not chosen their book", "do not imply the Club collection has no selected book", "allow the message to wrap", "omit the Clubs-list trailing chevron while preserving the whole-card detail action"],
-      "iosEvidence": ["ClubRow", "HomeView", "BookclubCopy.clubNoBookYet", "ParityGoldenTests"]
+      "expect": ["invite the viewer to open the Club to see its books", "do not imply the Club collection has no selected book", "allow the message to wrap", "omit the Clubs-list trailing chevron while preserving the whole-card detail action", "make the Clubs enter action a compact labeled Link action"],
+      "iosEvidence": ["ClubRow", "HomeView", "BookclubCopy.clubNoBookYet", "ParityGoldenTests"],
+      "androidEvidence": ["ClubListRow", "ClubsScreen", "ProductCopy.text", "ParityScreenshotPreviews"]
     },
     {
       "id": "reading.progress-milestone-colors",
@@ -307,8 +326,9 @@
       "area": "personal-reading",
       "given": ["the book has one or more private notes, possibly with duplicate text"],
       "action": "tap a note's delete action",
-      "expect": ["show one native destructive confirmation naming permanent deletion", "send nothing on cancel", "on confirmation remove only the selected occurrence after a successful notes PATCH", "announce Note deleted exactly once through the shared toast"],
-      "iosEvidence": ["UserBookView.notesSection", "BookNoteDeletion", "LibraryStore.deleteNote", "BookclubTests.testNoteDeletionRemovesOnlyTheConfirmedOccurrence", "BookclubTests.testNoteDeletionToastAnnouncesFailureAndResetsItsErrorToneAfterSuccess"]
+      "expect": ["show one native destructive confirmation naming permanent deletion", "send nothing on cancel", "on confirmation remove only the selected occurrence after a successful notes PATCH", "announce Note deleted exactly once through the shared toast", "keep the dismiss target top-aligned with the first line of a multiline note"],
+      "iosEvidence": ["UserBookView.notesSection", "BookNoteDeletion", "LibraryStore.deleteNote", "BookclubTests.testNoteDeletionRemovesOnlyTheConfirmedOccurrence", "BookclubTests.testNoteDeletionToastAnnouncesFailureAndResetsItsErrorToneAfterSuccess"],
+      "androidEvidence": ["PersonalBookScreen.notesSection", "BookNoteDeletion", "BookclubIconButton"]
     },
     {
       "id": "reading.note-deletion-failure",
@@ -757,7 +777,7 @@
       "area": "badges",
       "given": ["a known or unknown badge is shown in English or Portuguese", "normal motion, Reduce Motion, Android animator scale zero, and offscreen/background transitions are possible"],
       "action": "inspect or expand a tile",
-      "expect": ["localize all 36 stable known IDs while keeping unknown API title/description as a safe fallback", "use factual reading milestone titles, library titles that say books are in the library, and achievement-style duration titles", "describe library and reading milestones with the exact edition-counting semantics and give duration badges direct reading-action criteria in simple ranges", "announce title, state, localized description, duration criterion when applicable, progress or earned date once", "keep locked art grayscale/lowered-chroma and announce the unearned state in the single accessibility label without a visible lock glyph or repeated state text", "omit the generic threshold criterion for library and reading milestones when the localized description already states the goal", "run one bounded vertical-axis 360-degree turn only on the selected medallion", "settle front-facing and readable immediately under reduced motion, disabled system animation, backgrounding, cancellation, or dismissal", "stop decorative work when the detail leaves the screen or app", "keep the zero-earned Home preview full-color and decorative, cycling a different bundled asset only at the edge-on turn boundary"],
+      "expect": ["localize all 36 stable known IDs while keeping unknown API title/description as a safe fallback", "use factual reading milestone titles, library titles that say books are in the library, and achievement-style duration titles", "describe library and reading milestones with the exact edition-counting semantics and give duration badges direct reading-action criteria in simple ranges", "announce title, state, localized description, duration criterion when applicable, progress or earned date once", "keep in-progress art recognizable but restrained at the shared in-progress saturation and opacity, without an earned highlight sheen", "keep locked art grayscale/lowered-chroma and announce the unearned state in the single accessibility label without a visible lock glyph or repeated state text", "omit the generic threshold criterion for library and reading milestones when the localized description already states the goal", "run one bounded vertical-axis 360-degree turn only on the selected medallion", "settle front-facing and readable immediately under reduced motion, disabled system animation, backgrounding, cancellation, or dismissal", "stop decorative work when the detail leaves the screen or app", "keep the zero-earned Home preview full-color and decorative, cycling a different bundled asset only at the edge-on turn boundary"],
       "iosEvidence": ["app-ios/Bookclub/AppSettings.swift", "app-ios/Bookclub/BadgesView.swift", "app-ios/Bookclub/BookclubTheme.swift"],
       "androidEvidence": ["app-android/app/src/main/java/com/bookclub/app/ui/BadgesScreen.kt", "app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt"]
     },

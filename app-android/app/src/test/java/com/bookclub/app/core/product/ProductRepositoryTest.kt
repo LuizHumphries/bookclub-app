@@ -114,6 +114,20 @@ class ProductRepositoryTest {
     }
 
     @Test
+    fun libraryQueryEmptyResetClearsOnlyGenreAndDateFilters() {
+        val query = LibraryQuery(
+            sort = LibrarySortOption.TitleZa,
+            genre = LibraryGenreFilter.Unknown,
+            date = LibraryDateFilter.Year(2024),
+        )
+
+        assertTrue(query.hasContentFilters)
+        val cleared = query.withoutContentFilters
+        assertEquals(LibrarySortOption.TitleZa, cleared.sort)
+        assertFalse(cleared.hasContentFilters)
+    }
+
+    @Test
     fun createClubOmitsAbsentOptionalIdentityFieldsAndIncludesSharedReadingRules(): Unit = runBlocking {
         server.enqueue(
             MockResponse.Builder()

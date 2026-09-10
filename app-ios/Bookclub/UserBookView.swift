@@ -15,6 +15,7 @@ struct UserBookView: View {
     @Environment(BookclubToastCenter.self) private var toasts
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .body) private var noteFirstLineHeight = BookclubTextStyle.bodyMd.lineHeight
 
     @State private var isEditingPage = false
     @State private var isConfirmingRemove = false
@@ -744,6 +745,8 @@ struct UserBookView: View {
 
     @ViewBuilder
     private func noteRow(_ note: String, index: Int, in entry: LibraryBook) -> some View {
+        let firstLineHeight = noteFirstLineHeight
+
         HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
             Text(note)
                 .bookclubText(.bodyMd)
@@ -763,6 +766,11 @@ struct UserBookView: View {
                         height: BookclubSpace.tapTarget
                     )
                     .contentShape(Rectangle())
+            }
+            // Keep the 44pt target, but optically center the X on the first line of a
+            // multiline note instead of centering it against the note's full height.
+            .alignmentGuide(.top) { _ in
+                (BookclubSpace.tapTarget - firstLineHeight) / 2
             }
             .buttonStyle(BookclubPressStyle(scale: 0.9))
             .disabled(isWorking)
