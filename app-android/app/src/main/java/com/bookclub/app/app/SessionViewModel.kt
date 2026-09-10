@@ -26,7 +26,9 @@ import com.bookclub.app.core.product.ClubBook
 import com.bookclub.app.core.product.ClubBookMutation
 import com.bookclub.app.core.product.ClubInvitation
 import com.bookclub.app.core.product.ClubMembership
+import com.bookclub.app.core.product.ClubReading
 import com.bookclub.app.core.product.ClubSummary
+import com.bookclub.app.core.product.CatalogBook
 import com.bookclub.app.core.product.MembershipMutation
 import com.bookclub.app.core.product.ReadingRecord
 import com.bookclub.app.core.product.ReadingStatus
@@ -183,7 +185,7 @@ class SessionViewModel(
     private var authorSearchJob: Job? = null
     private var authorSearchGeneration = 0L
     private var clubBookSearchJob: Job? = null
-    private var sharedReadingJob: Job? = null
+    private val sharedReadingJobs = mutableMapOf<String, Job>()
     private val sharedClubBookJobs = mutableMapOf<String, Job>()
     private var clubBookSearchGeneration = 0L
     private var bookPickerMutationGeneration = 0L
@@ -299,6 +301,8 @@ class SessionViewModel(
         return runCatching {
             val snapshot = try {
                 productRepository.getClubSnapshot(clubId)
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Throwable) {
                 if ((operation == "club.leave" || operation == "club.delete") &&
                     isMissingClubSnapshot(error)
@@ -1558,38 +1562,53 @@ class SessionViewModel(
         var transitionIntent: MutationIntent? = null
         setLibraryMutation(userBookId, true)
         viewModelScope.launch {
-            sessionRunCatching {
+            var createAccepted = false
+            var progressAccepted: ReadingRecord? = null
+            var transitionStarted = false
+            try {
                 val startingRecord = entry.currentRecord?.takeIf {
                     it.readingStatus in setOf(ReadingStatus.Reading, ReadingStatus.Paused, ReadingStatus.Unknown)
                 } ?: productRepository.createReadingRecord(
                     userBookId,
                     mutationIntents.idFor(createIntent),
                 ).also {
+                    createAccepted = true
                     mutationIntents.complete(createIntent)
                     // Keep the first phase locally visible before the progress phase. A
                     // response-less progress request can now be retried against the same
                     // server record instead of creating another reading history row.
                     applyReadingRecord(it)
+                    refreshClubProjectionsAfterLibraryMutation(userBookId)
                 }
                 progressIntent = readingProgressIntent(startingRecord.id, bounded)
-                var updated = productRepository.recordProgress(
+                val progressed = productRepository.recordProgress(
                     startingRecord.id,
                     bounded,
                     mutationIntents.idFor(progressIntent),
                 )
+                // Retire the progress intent as soon as its response is accepted. If the
+                // optional Complete phase fails, a retry must continue from this confirmed
+                // page rather than replaying a command that already landed.
+                progressAccepted = progressed
+                mutationIntents.complete(progressIntent)
+                applyReadingRecord(progressed)
+                refreshClubProjectionsAfterLibraryMutation(userBookId)
+
+                var updated = progressed
                 if (finish && updated.readingStatus != ReadingStatus.Completed) {
                     transitionIntent = readingTransitionIntent(updated.id, ReadingTransition.Complete.name)
+                    val transitionMutationId = mutationIntents.idFor(transitionIntent)
+                    transitionStarted = true
                     updated = productRepository.transitionReading(
                         updated.id,
                         ReadingTransition.Complete,
-                        mutationIntents.idFor(transitionIntent),
+                        transitionMutationId,
                     )
+                    mutationIntents.complete(transitionIntent)
+                    applyReadingRecord(updated)
+                    refreshClubProjectionsAfterLibraryMutation(userBookId)
                 }
-                updated
-            }.onSuccess { updated ->
-                progressIntent?.let(mutationIntents::complete)
-                transitionIntent?.let(mutationIntents::complete)
-                applyReadingRecord(updated)
+
                 mutableState.update { current ->
                     current.copy(
                         product = current.product.copy(
@@ -1608,10 +1627,21 @@ class SessionViewModel(
                         )
                     )
                 }
-            }.onFailure { error ->
-                mutationIntents.fail(createIntent, error)
-                progressIntent?.let { mutationIntents.fail(it, error) }
-                transitionIntent?.let { mutationIntents.fail(it, error) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                // A confirmed phase must remain complete in the journal. In particular,
+                // Complete can fail after page progress succeeded; the saved page and its
+                // Club refresh are still durable and must not be retried as one transaction.
+                if (!createAccepted && progressAccepted == null) {
+                    mutationIntents.fail(createIntent, error)
+                }
+                if (progressAccepted == null) {
+                    progressIntent?.let { mutationIntents.fail(it, error) }
+                }
+                if (transitionStarted) {
+                    transitionIntent?.let { mutationIntents.fail(it, error) }
+                }
                 setLibraryError(userBookId, error, "bookUpdateFailed")
                 // iOS closes BookPageSheet after the save task completes, then shows
                 // the recoverable error on the presenting book/home/vault surface.
@@ -1698,6 +1728,7 @@ class SessionViewModel(
                     mutationIntents.complete(intent)
                     applyReadingRecord(it, removeRecordId = if (transition == ReadingTransition.Reset) record.id else null)
                     if (transition == ReadingTransition.Complete) {
+                        refreshClubProjectionsAfterLibraryMutation(userBookId)
                         mutableState.update { current ->
                             val library = current.product.library
                             current.copy(
@@ -1810,6 +1841,10 @@ class SessionViewModel(
                     deletionCompleted = true
                     pendingCompletionCorrections[pending.userBookId] = pending.copy(deletionCompleted = true)
                     removeReadingRecordLocally(pending.userBookId, pending.oldRecordId)
+                    // DELETE is its own accepted personal mutation. If replacement
+                    // creation later fails, the Club projection still needs the same
+                    // post-accept refresh and the deletion must remain durable.
+                    refreshClubProjectionsAfterLibraryMutation(pending.userBookId)
                 }
                 productRepository.createReadingRecord(
                     pending.userBookId,
@@ -1927,6 +1962,7 @@ class SessionViewModel(
             sessionRunCatching { productRepository.deleteUserBook(userBookId, mutationId) }
                 .onSuccess {
                     mutationIntents.complete(intent)
+                    refreshClubProjectionsAfterLibraryMutation(userBookId)
                     mutableState.update { current ->
                         popDetail(current).copy(
                             product = current.product.copy(
@@ -2143,6 +2179,7 @@ class SessionViewModel(
             }.onSuccess { userBook ->
                 mutationIntents.complete(intent)
                 insertUserBook(userBook)
+                refreshClubProjectionsAfterLibraryMutation(userBook.id)
                 mutableState.update { current ->
                     val closesAuthorSheet = current.product.sheet is ProductSheet.AuthorBooks
                     current.copy(
@@ -2170,6 +2207,73 @@ class SessionViewModel(
                             search = current.product.search.copy(
                                 addingId = null,
                                 addErrorMessage = searchError(error, current.language, add = true),
+                            )
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    /** Adds the selected ClubBook to the personal shelf without starting a ClubReading.
+     * Shared-reading membership is a separate server decision exposed by the round screen.
+     */
+    fun addClubBookToLibrary(source: String, externalId: String) {
+        if (source != "google_books") return
+        val normalizedExternalId = externalId.trim()
+        if (normalizedExternalId.isEmpty()) return
+        val library = mutableState.value.product.library
+        if (library.addingExternalBookId != null) return
+        if (library.entries.any {
+                it.book.source == source && it.book.externalId == normalizedExternalId
+            }) return
+
+        val intent = userBookAddIntent(normalizedExternalId)
+        val mutationId = mutationIdOrNull(intent) ?: return
+        mutableState.update { current ->
+            current.copy(
+                product = current.product.copy(
+                    library = current.product.library.copy(
+                        addingExternalBookId = normalizedExternalId,
+                        externalBookAddError = null,
+                    )
+                )
+            )
+        }
+        viewModelScope.launch {
+            sessionRunCatching {
+                productRepository.addUserBook(
+                    externalId = normalizedExternalId,
+                    mutationId = mutationId,
+                )
+            }.onSuccess { userBook ->
+                mutationIntents.complete(intent)
+                insertUserBook(userBook)
+                refreshClubProjectionsAfterLibraryMutation(userBook.id)
+                mutableState.update { current ->
+                    current.copy(
+                        product = current.product.copy(
+                            library = current.product.library.copy(
+                                addingExternalBookId = null,
+                                externalBookAddError = null,
+                            )
+                        )
+                    )
+                }
+            }.onFailure { error ->
+                mutationIntents.fail(intent, error)
+                mutableState.update { current ->
+                    current.copy(
+                        product = current.product.copy(
+                            library = current.product.library.copy(
+                                addingExternalBookId = null,
+                                externalBookAddError = copy.apiErrorMessage(
+                                    code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)
+                                        ?.code
+                                        ?.rawValue,
+                                    language = current.language,
+                                    fallback = copy.text("searchAddFailed", current.language),
+                                ),
                             )
                         )
                     )
@@ -2262,20 +2366,21 @@ class SessionViewModel(
         }
     }
 
-    fun loadSharedReadingRounds(clubId: String) {
+    fun loadSharedReadingRounds(clubId: String, force: Boolean = false) {
         val clubs = mutableState.value.product.clubs
-        if (clubId in clubs.departedClubIds || clubId in clubs.sharedReadingLoadingClubIds) return
+        if (clubId in clubs.departedClubIds) return
+        if (!force && clubId in clubs.sharedReadingLoadingClubIds) return
         val generation = (sharedReadingLoadGenerations[clubId] ?: 0L) + 1L
         sharedReadingLoadGenerations[clubId] = generation
         val capturedSessionGeneration = sessionGeneration
-        sharedReadingJob?.cancel()
+        if (force) sharedReadingJobs[clubId]?.cancel()
         updateClubsState {
             it.copy(
                 sharedReadingLoadingClubIds = it.sharedReadingLoadingClubIds + clubId,
                 sharedReadingErrors = it.sharedReadingErrors - clubId,
             )
         }
-        sharedReadingJob = viewModelScope.launch {
+        val job = viewModelScope.launch {
             sessionRunCatching {
                 supervisorScope {
                     val rounds = async { productRepository.listSharedReadingRounds(clubId) }
@@ -2312,6 +2417,10 @@ class SessionViewModel(
                         )
                     }
                 }
+        }
+        sharedReadingJobs[clubId] = job
+        job.invokeOnCompletion {
+            if (sharedReadingJobs[clubId] === job) sharedReadingJobs.remove(clubId)
         }
     }
 
@@ -2613,10 +2722,15 @@ class SessionViewModel(
                     readingRecordId,
                     mutationId,
                 )
-            }.onSuccess {
+            }.onSuccess { updated ->
                 mutationIntents.complete(intent)
                 updateClubsState { state -> state.copy(isMutating = false) }
-                loadSharedReadingRounds(clubId)
+                // The selection response is authoritative immediately. Install it in
+                // every cached projection before starting the forced refresh so the
+                // selected reader can continue while those requests run.
+                installReturnedClubReading(clubId, readingId, updated)
+                loadSharedReadingRounds(clubId, force = true)
+                loadClub(clubId, force = true)
                 loadProduct(force = true)
             }.onFailure { error ->
                 mutationIntents.fail(intent, error)
@@ -2633,6 +2747,59 @@ class SessionViewModel(
                     )
                 }
             }
+        }
+    }
+
+    /**
+     * Applies the complete response from `selectPendingClubReading` to cached Club
+     * projections before the detail, round, and library refreshes begin.
+     */
+    private fun installReturnedClubReading(
+        clubId: String,
+        expectedReadingId: String,
+        updated: ClubReading,
+    ) {
+        if (updated.id != expectedReadingId) return
+        mutableState.update { current ->
+            val snapshot = current.product.clubs.snapshots[clubId]
+            if (snapshot == null) return@update current
+
+            val existing = snapshot.readings.firstOrNull { it.id == expectedReadingId }
+            if (existing != null &&
+                (existing.clubMembershipId != updated.clubMembershipId ||
+                    existing.clubBookId != updated.clubBookId)
+            ) {
+                // A response for a different identity must never overwrite the cached
+                // row that owns this ClubReading id.
+                return@update current
+            }
+
+            val readings = snapshot.readings.toMutableList()
+            val index = readings.indexOfFirst { it.id == expectedReadingId }
+            if (index >= 0) readings[index] = updated else readings += updated
+
+            val rounds = current.product.clubs.sharedReadingRounds.mapValues { (_, values) ->
+                values.map { round ->
+                    if (round.readings.any { it.id == expectedReadingId }) {
+                        round.copy(readings = round.readings.map { reading ->
+                            if (reading.id == expectedReadingId) updated else reading
+                        })
+                    } else {
+                        round
+                    }
+                }
+            }
+
+            current.copy(
+                product = current.product.copy(
+                    clubs = current.product.clubs.copy(
+                        snapshots = current.product.clubs.snapshots + (
+                            clubId to snapshot.copy(readings = readings)
+                        ),
+                        sharedReadingRounds = rounds,
+                    )
+                )
+            )
         }
     }
 
@@ -2988,13 +3155,13 @@ class SessionViewModel(
         }
     }
 
-    fun loadSharedClubBook(clubId: String, clubBookId: String) {
+    fun loadSharedClubBook(clubId: String, clubBookId: String, force: Boolean = false) {
         val key = "$clubId:$clubBookId"
-        if (key in mutableState.value.product.clubs.sharedLoadingKeys) return
+        if (!force && key in mutableState.value.product.clubs.sharedLoadingKeys) return
         val generation = (sharedClubBookLoadGenerations[key] ?: 0L) + 1L
         sharedClubBookLoadGenerations[key] = generation
         val capturedSessionGeneration = sessionGeneration
-        sharedClubBookJobs[key]?.cancel()
+        if (force) sharedClubBookJobs[key]?.cancel()
         updateClubsState {
             it.copy(
                 sharedLoadingKeys = it.sharedLoadingKeys + key,
@@ -3026,6 +3193,9 @@ class SessionViewModel(
                 }
         }
         sharedClubBookJobs[key] = job
+        job.invokeOnCompletion {
+            if (sharedClubBookJobs[key] === job) sharedClubBookJobs.remove(key)
+        }
     }
 
     fun createClubReading(
@@ -3045,8 +3215,10 @@ class SessionViewModel(
                         ?.books?.firstOrNull { it.id == clubBookId }
                     val alreadyOwned = clubBook?.let { target ->
                         mutableState.value.product.library.entries.any { entry ->
-                            entry.book.id == target.book.id ||
-                                (!target.book.externalId.isNullOrBlank() && target.book.externalId == entry.book.externalId)
+                            entry.book.source == target.book.source &&
+                                (entry.book.id == target.book.id ||
+                                    (!target.book.externalId.isNullOrBlank() &&
+                                        target.book.externalId == entry.book.externalId))
                         }
                     } == true
                     val externalId = clubBook?.book?.externalId
@@ -3062,6 +3234,7 @@ class SessionViewModel(
                         personalResult.onSuccess {
                             mutationIntents.complete(personalIntent)
                             insertUserBook(it)
+                            refreshClubProjectionsAfterLibraryMutation(it.id)
                         }.onFailure { error -> mutationIntents.fail(personalIntent, error) }
                     }
                 }
@@ -3930,8 +4103,9 @@ class SessionViewModel(
             searchJob?.cancel()
             authorSearchJob?.cancel()
             clubBookSearchJob?.cancel()
-            sharedReadingJob?.cancel()
-            sharedClubBookJobs.values.forEach(Job::cancel)
+            sharedReadingJobs.values.toList().forEach(Job::cancel)
+            sharedReadingJobs.clear()
+            sharedClubBookJobs.values.toList().forEach(Job::cancel)
             sharedClubBookJobs.clear()
             clubBookSearchGate.cancel()
         }
@@ -4097,6 +4271,61 @@ class SessionViewModel(
                 )
             )
         }
+        refreshClubProjectionsAfterLibraryMutation(id)
+    }
+
+    /**
+     * Personal book responses update the shelf immediately. The same accepted response must
+     * then converge any Club surface that is already carrying this book, including the
+     * shared-reading round projection. Each loader keeps its own generation fence, so a
+     * failed follow-up GET cannot undo the confirmed local mutation.
+     */
+    private fun refreshClubProjectionsAfterLibraryMutation(userBookId: String) {
+        val current = mutableState.value
+        val entry = current.product.library.entries.firstOrNull { it.id == userBookId } ?: return
+        val matches: (CatalogBook) -> Boolean = { book ->
+            (book.source == entry.book.source && book.id == entry.book.id) ||
+                (book.source == entry.book.source &&
+                    !book.externalId.isNullOrBlank() &&
+                    book.externalId == entry.book.externalId)
+        }
+        val snapshotClubIds = current.product.clubs.snapshots
+            .filterValues { snapshot -> snapshot.books.any { matches(it.book) } }
+            .keys
+        val summaryClubIds = current.product.clubs.summaries
+            .filterValues { summary ->
+                summary.bookConnections.any { connection ->
+                    connection.bookId == entry.book.id ||
+                        (!connection.externalId.isNullOrBlank() &&
+                            connection.externalId == entry.book.externalId)
+                }
+            }
+            .keys
+        val clubIds = snapshotClubIds + summaryClubIds
+        val sharedBookKeys = current.product.clubs.sharedEntries.keys.filter { key ->
+            val separator = key.indexOf(':')
+            separator > 0 && key.substring(0, separator) in clubIds
+        }
+        clubIds.forEach { clubId ->
+            loadClub(clubId, force = true)
+            if (current.product.clubs.snapshots[clubId]?.club?.readingMode == "shared_reading") {
+                loadSharedReadingRounds(clubId, force = true)
+            }
+        }
+        sharedBookKeys.forEach { key ->
+            val separator = key.indexOf(':')
+            if (separator > 0 && separator < key.lastIndex) {
+                loadSharedClubBook(
+                    clubId = key.substring(0, separator),
+                    clubBookId = key.substring(separator + 1),
+                    force = true,
+                )
+            }
+        }
+        // Supersede every in-flight product load after an accepted response. A stale
+        // load may not replace the confirmed personal projection just because it did not
+        // happen to include a Club connection in its pre-mutation snapshot.
+        loadProduct(force = true)
     }
 
     private fun syncPendingCompletionCorrectionState() {
@@ -4337,8 +4566,9 @@ class SessionViewModel(
     }
 
     private fun isSearchBookOwned(item: SearchBook): Boolean = mutableState.value.product.library.entries.any { entry ->
-        item.bookId?.let { it == entry.book.id } == true ||
-            (!item.externalId.isNullOrBlank() && item.externalId == entry.book.externalId)
+        item.source == entry.book.source &&
+            (item.bookId?.let { it == entry.book.id } == true ||
+                (!item.externalId.isNullOrBlank() && item.externalId == entry.book.externalId))
     }
 
     private fun updateClubsState(transform: (ClubsUiState) -> ClubsUiState) {

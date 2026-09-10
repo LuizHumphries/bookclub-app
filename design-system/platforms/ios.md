@@ -229,6 +229,11 @@ present them.
   their personal ReadingRecord links, pages, notes, and outcomes; reopening exposes those same rows.
 - Home statistics remain computed locally from the loaded library. The versioned reading-stats
   operation is registered for transport completeness but is not integrated by this product change.
+- Home Reading now and Club sections use native horizontal paging when they have multiple items.
+  The page is the complete card, including the personal update strip or Club progress row; the
+  right-aligned `current/total` marker is hidden for zero or one item and has a localized
+  accessibility value plus increment/decrement action. Selection is retained by stable book/Club
+  ID through refreshes, with the first remaining item as the removal fallback.
 - There are no product-screen entrance animations. Skeleton shimmer, the active Club tape, the
   explicit finish celebration, native Club books sheet transition, and deliberate random-book
   carousel/winner reveal are the bounded motion exceptions, all honoring Reduce Motion. The cover-led drawer button appears only for two or more

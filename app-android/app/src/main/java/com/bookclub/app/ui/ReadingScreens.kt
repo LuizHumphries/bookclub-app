@@ -22,11 +22,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
@@ -56,6 +59,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -65,6 +69,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -125,6 +130,7 @@ import java.time.ZoneOffset
 import java.util.Locale
 import android.content.res.Configuration
 import android.os.LocaleList
+import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun HomeScreen(
@@ -136,20 +142,13 @@ fun HomeScreen(
 ) {
     val language = state.language
     val library = state.product.library
-    val active = library.entries.firstOrNull { it.status == ReadingStatus.Reading }
-        ?: library.entries.firstOrNull { it.status == ReadingStatus.Paused }
-        ?: library.entries.firstOrNull(LibraryEntry::isWantToRead)
+    val homeReadings = homeReadingEntries(library.entries)
     val clubProjections = homeClubProjections(
         library.clubs,
         state.product.clubs.summaries,
         state.product.clubs.snapshots,
     )
-    val focusClub = clubProjections
-        .firstOrNull { projection ->
-            projection.viewerReading != null &&
-                projection.viewerBook?.let { book -> projection.viewerPage < book.book.pageCount } == true
-        }
-        ?: clubProjections.firstOrNull()
+    val homeClubs = homeClubProjectionOrder(clubProjections)
 
     BookclubPage(flow = BookclubPageFlow.Page, backdrop = PageBackdrop.Home) {
         Column {
@@ -174,50 +173,22 @@ fun HomeScreen(
             HomeStats(library.entries, copy, language)
 
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                BookclubSectionTitle(copy.text("homeReadingSection", language))
-                if (active == null) {
-                    BookclubEmptyState(
-                        title = copy.text("homeNoReadingTitle", language),
-                        body = copy.text("homeNoReadingBody", language),
-                        icon = Icons.Outlined.AutoStories,
-                        action = copy.text("addFirstBook", language),
-                        onAction = { actions.selectTab(AppTab.Search) },
-                    )
-                } else {
-                    HomeReadingCard(
-                        entry = active,
-                        copy = copy,
-                        language = language,
-                        errorMessage = library.operationErrors[active.id],
-                        actions = actions,
-                    )
-                }
+                HomeReadingCarousel(
+                    entries = homeReadings,
+                    copy = copy,
+                    language = language,
+                    operationErrors = library.operationErrors,
+                    actions = actions,
+                )
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                BookclubSectionTitle(copy.text("homeClubSection", language))
-                if (focusClub == null) {
-                    BookclubEmptyState(
-                        title = copy.text("noClubsTitle", language),
-                        body = copy.text("noClubsBody", language),
-                        icon = Icons.Outlined.Groups,
-                        accent = BookclubThemeValues.accents.lagoon,
-                        action = copy.text("clubsCreateAction", language),
-                        onAction = { actions.openDetail(AppRoute.CreateClub) },
-                    )
-                } else {
-                    HomeClubCard(
-                        projection = focusClub,
-                        copy = copy,
-                        language = language,
-                        onOpen = { actions.openDetail(AppRoute.Club(focusClub.club.id)) },
-                        onReopen = {
-                            actions.showSheet(
-                                ProductSheet.ClubLifecycle(focusClub.club.id, "reopen")
-                            )
-                        },
-                    )
-                }
+                HomeClubCarousel(
+                    projections = homeClubs,
+                    copy = copy,
+                    language = language,
+                    actions = actions,
+                )
             }
 
             HomeBadgesPreview(state, copy, actions)
@@ -229,6 +200,219 @@ internal fun homeGreetingVariant(hour: Int): Int = when (hour) {
     in 5..11 -> 1
     in 12..17 -> 2
     else -> 3
+}
+
+/** Home keeps one live status group together, then falls back to one next book. */
+internal fun homeReadingEntries(entries: List<LibraryEntry>): List<LibraryEntry> {
+    val reading = entries.filter { it.status == ReadingStatus.Reading }
+    if (reading.isNotEmpty()) return reading
+
+    val paused = entries.filter { it.status == ReadingStatus.Paused }
+    if (paused.isNotEmpty()) return paused
+
+    return entries.firstOrNull(LibraryEntry::isWantToRead)?.let(::listOf).orEmpty()
+}
+
+internal fun reconcileHomeSelection(ids: List<String>, selectedID: String?): String? =
+    selectedID?.takeIf(ids::contains) ?: ids.firstOrNull()
+
+private fun homeSectionCounter(copy: ProductCopy, language: ProductLanguage, index: Int, total: Int): String =
+    copy.text(
+        "homeCarouselPage",
+        language,
+        parameters = mapOf("page" to (index + 1).toString(), "total" to total.toString()),
+    )
+
+private fun homeSectionCounterAccessibility(
+    copy: ProductCopy,
+    language: ProductLanguage,
+    index: Int,
+    total: Int,
+): String = copy.text(
+    "homeCarouselPageAccessibility",
+    language,
+    parameters = mapOf("page" to (index + 1).toString(), "total" to total.toString()),
+)
+
+@Composable
+private fun HomeSectionTitle(
+    title: String,
+    counter: String?,
+    counterAccessibility: String?,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().semantics { heading() },
+        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+    ) {
+        Text(
+            title,
+            modifier = Modifier.weight(1f).alignByBaseline(),
+            style = BookclubThemeValues.type.headlineLarge,
+            color = BookclubThemeValues.colors.onSurface,
+        )
+        counter?.let {
+            Text(
+                it,
+                modifier = Modifier.alignByBaseline().semantics {
+                    contentDescription = counterAccessibility ?: it
+                },
+                style = BookclubThemeValues.type.labelBold,
+                color = BookclubThemeValues.colors.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeReadingCarousel(
+    entries: List<LibraryEntry>,
+    copy: ProductCopy,
+    language: ProductLanguage,
+    operationErrors: Map<String, String>,
+    actions: BookclubActions,
+) {
+    val pagerState = rememberPagerState(pageCount = { entries.size })
+    var selectedID by remember { mutableStateOf<String?>(null) }
+    val ids = entries.map(LibraryEntry::id)
+    val selectedIndex = ids.indexOf(selectedID).takeIf { it >= 0 } ?: 0
+
+    LaunchedEffect(ids) {
+        val validID = reconcileHomeSelection(ids, selectedID)
+        selectedID = validID
+        val target = validID?.let(ids::indexOf) ?: 0
+        if (entries.isNotEmpty() && pagerState.currentPage != target) {
+            pagerState.scrollToPage(target)
+        }
+    }
+    LaunchedEffect(pagerState, ids) {
+        snapshotFlow { pagerState.currentPage }.collectLatest { page ->
+            entries.getOrNull(page)?.let { selectedID = it.id }
+        }
+    }
+
+    HomeSectionTitle(
+        title = copy.text("homeReadingSection", language),
+        counter = entries.size.takeIf { it > 1 }?.let {
+            homeSectionCounter(copy, language, selectedIndex, it)
+        },
+        counterAccessibility = entries.size.takeIf { it > 1 }?.let {
+            homeSectionCounterAccessibility(copy, language, selectedIndex, it)
+        },
+    )
+
+    if (entries.isEmpty()) {
+        BookclubEmptyState(
+            title = copy.text("homeNoReadingTitle", language),
+            body = copy.text("homeNoReadingBody", language),
+            icon = Icons.Outlined.AutoStories,
+            action = copy.text("addFirstBook", language),
+            onAction = { actions.selectTab(AppTab.Search) },
+        )
+    } else if (entries.size == 1) {
+        val entry = entries.single()
+        HomeReadingCard(
+            entry = entry,
+            copy = copy,
+            language = language,
+            errorMessage = operationErrors[entry.id],
+            actions = actions,
+        )
+    } else {
+        HorizontalPager(
+            state = pagerState,
+            beyondViewportPageCount = 0,
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top,
+            key = { page -> entries[page].id },
+        ) { page ->
+            val entry = entries[page]
+            HomeReadingCard(
+                entry = entry,
+                copy = copy,
+                language = language,
+                errorMessage = operationErrors[entry.id],
+                actions = actions,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeClubCarousel(
+    projections: List<HomeClubProjection>,
+    copy: ProductCopy,
+    language: ProductLanguage,
+    actions: BookclubActions,
+) {
+    val pagerState = rememberPagerState(pageCount = { projections.size })
+    var selectedID by remember { mutableStateOf<String?>(null) }
+    val ids = projections.map { it.club.id }
+    val selectedIndex = ids.indexOf(selectedID).takeIf { it >= 0 } ?: 0
+
+    LaunchedEffect(ids) {
+        val validID = reconcileHomeSelection(ids, selectedID)
+        selectedID = validID
+        val target = validID?.let(ids::indexOf) ?: 0
+        if (projections.isNotEmpty() && pagerState.currentPage != target) {
+            pagerState.scrollToPage(target)
+        }
+    }
+    LaunchedEffect(pagerState, ids) {
+        snapshotFlow { pagerState.currentPage }.collectLatest { page ->
+            projections.getOrNull(page)?.let { selectedID = it.club.id }
+        }
+    }
+
+    HomeSectionTitle(
+        title = copy.text("homeClubSection", language),
+        counter = projections.size.takeIf { it > 1 }?.let {
+            homeSectionCounter(copy, language, selectedIndex, it)
+        },
+        counterAccessibility = projections.size.takeIf { it > 1 }?.let {
+            homeSectionCounterAccessibility(copy, language, selectedIndex, it)
+        },
+    )
+
+    if (projections.isEmpty()) {
+        BookclubEmptyState(
+            title = copy.text("noClubsTitle", language),
+            body = copy.text("noClubsBody", language),
+            icon = Icons.Outlined.Groups,
+            accent = BookclubThemeValues.accents.lagoon,
+            action = copy.text("clubsCreateAction", language),
+            onAction = { actions.openDetail(AppRoute.CreateClub) },
+        )
+    } else if (projections.size == 1) {
+        val projection = projections.single()
+        HomeClubCard(
+            projection = projection,
+            copy = copy,
+            language = language,
+            onOpen = { actions.openDetail(AppRoute.Club(projection.club.id)) },
+            onReopen = {
+                actions.showSheet(ProductSheet.ClubLifecycle(projection.club.id, "reopen"))
+            },
+        )
+    } else {
+        HorizontalPager(
+            state = pagerState,
+            beyondViewportPageCount = 0,
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top,
+            key = { page -> projections[page].club.id },
+        ) { page ->
+            val projection = projections[page]
+            HomeClubCard(
+                projection = projection,
+                copy = copy,
+                language = language,
+                onOpen = { actions.openDetail(AppRoute.Club(projection.club.id)) },
+                onReopen = {
+                    actions.showSheet(ProductSheet.ClubLifecycle(projection.club.id, "reopen"))
+                },
+            )
+        }
+    }
 }
 
 @Composable
@@ -457,7 +641,7 @@ private fun HomeReadingCard(
     }
 }
 
-private data class HomeClubProjection(
+internal data class HomeClubProjection(
     val club: Club,
     val summary: ClubSummary?,
     val snapshot: ClubSnapshot?,
@@ -539,6 +723,18 @@ private fun homeClubProjections(
             ?: viewerBook?.let { book -> latestByMember.values.count { it.clubBookId == book.id }.coerceAtLeast(1) }
             ?: 1,
     )
+}
+
+/** Keep the Club that is behind first, then preserve the loaded Club order. */
+internal fun homeClubProjectionOrder(
+    projections: List<HomeClubProjection>,
+): List<HomeClubProjection> {
+    val focus = projections.firstOrNull { projection ->
+        projection.viewerReading != null &&
+            projection.viewerBook?.let { book -> projection.viewerPage < book.book.pageCount } == true
+    } ?: projections.firstOrNull()
+    return focus?.let { selected -> listOf(selected) + projections.filter { it.club.id != selected.club.id } }
+        .orEmpty()
 }
 
 @Composable
@@ -1863,8 +2059,9 @@ private fun DetailLine(title: String, value: String) {
 }
 
 private fun isOwned(item: SearchBook, entries: List<LibraryEntry>): Boolean = entries.any { entry ->
-    item.bookId?.let { it == entry.book.id } == true ||
-        (!item.externalId.isNullOrBlank() && item.externalId == entry.book.externalId)
+    item.source == entry.book.source &&
+        (item.bookId?.let { it == entry.book.id } == true ||
+            (!item.externalId.isNullOrBlank() && item.externalId == entry.book.externalId))
 }
 
 private fun pageLine(copy: ProductCopy, language: ProductLanguage, page: Int, total: Int): String = copy.text(

@@ -86,6 +86,9 @@ data class LibraryUiState(
     val showsGrid: Boolean = true,
     val mutatingIds: Set<String> = emptySet(),
     val operationErrors: Map<String, String> = emptyMap(),
+    /** A ClubBook can be added directly from its vault before shared-reading setup. */
+    val addingExternalBookId: String? = null,
+    val externalBookAddError: String? = null,
     /** Books whose completion correction is still recoverable after DELETE or restart. */
     val pendingCompletionCorrectionIds: Set<String> = emptySet(),
 )

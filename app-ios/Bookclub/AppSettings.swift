@@ -519,6 +519,17 @@ struct BookclubCopy {
     func homePageOf(_ page: Int, _ total: Int) -> String {
         localized("Page \(page) of \(total)", "Página \(page) de \(total)")
     }
+
+    /// The compact page marker sits beside a Home section title. Its visual form is
+    /// language-neutral, while the spoken value below carries the localized relation.
+    func homeCarouselPage(_ page: Int, _ total: Int) -> String {
+        localized("\(page)/\(total)", "\(page)/\(total)")
+    }
+
+    func homeCarouselPageAccessibility(_ page: Int, _ total: Int) -> String {
+        localized("Item \(page) of \(total)", "Item \(page) de \(total)")
+    }
+
     var homeNoReadingTitle: String {
         localized("Nothing on the go", "Nada em andamento")
     }
@@ -2412,6 +2423,9 @@ struct BookclubCopy {
         localized("You haven't left anything here yet.", "Você ainda não deixou nada aqui.")
     }
     var clubVaultYourNotes: String { localized("Your notes", "Suas notas") }
+    var clubVaultOpenLibrary: String { localized("Open in library", "Abrir na biblioteca") }
+    var clubVaultAddToLibrary: String { localized("Add to library", "Adicionar à biblioteca") }
+    var clubVaultAddingToLibrary: String { localized("Adding to library", "Adicionando à biblioteca") }
     var clubVaultNotesOnly: String { localized("Notes, no stars", "Anotações, sem estrelas") }
     var clubVaultStillReading: String { localized("Still reading", "Ainda lendo") }
     var clubVaultNotesRestrictedNotice: String {

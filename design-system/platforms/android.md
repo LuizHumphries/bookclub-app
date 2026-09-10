@@ -37,6 +37,13 @@ Compose screens use the iOS projections, server capability gates, copy catalog, 
 accepted-mutation overlays, and deep-link replacement fences named in
 `docs/product/screen-matrix.md` and `fixtures/product/behavior-scenarios.json`.
 
+Home uses `HorizontalPager` for multi-item Reading now and Club sections. Each page owns the full
+card and its action strip, and the heading shows a right-aligned localized `current/total` marker
+only when there are at least two items. Pager keys are stable book/Club IDs, so refreshes and
+reorders keep the selected item and removals fall back to the first valid page. Foundation pager
+semantics provide the native swipe/page alternative while composing only the visible page's card
+actions; single cards retain their ordinary intrinsic layout.
+
 ## Theme mirror
 
 `Theme.kt` is Android's only literal source for visible token values. Its light/dark semantic
@@ -104,10 +111,14 @@ earned medallions retain the shared highlight and locked medallions remain grays
   occupy no space; single-line fields may grow with font scaling. Club create/settings share the
   same image, description, rules, policy, and duration label hierarchy. The rules block is not
   carded on either screen: its `headline-sm` title sits in the page stack beside its info action,
-  the same as its uncarded image, field, and submit siblings. Rule choices use measured
-  equal-height rows whose selected state is cobalt — `primary-fixed` behind
-  `on-primary-fixed-variant` with a `primary` 2dp border — stack at accessibility font scales, and
-  animate Shared Reading fields only when the system animator scale allows it.
+  the same as its uncarded image, field, and submit siblings. Rule choices stack one full-width
+  row per option inside a `selectableGroup`, label leading and the mark trailing on the row's
+  centre line: the Surface's `heightIn(min = controlHeight)` propagates its minimum through
+  `propagateMinConstraints`, so `Alignment.CenterVertically` centres the mark without a measured
+  equal-height Row. The selected state is cobalt — `primary-fixed` behind
+  `on-primary-fixed-variant` with a `primary` 2dp border and a filled `CheckCircle` — and Shared
+  Reading fields animate only when the system animator scale allows it. There is no accessibility
+  column reflow left to do, because the group is already one column.
 - The two ways into a club sit on one baseline in the bottom-end corner: a medium tonal
   `clubEnterAction` pill carrying the level-1 resting elevation, then the prominent create
   squircle. `BookclubButton(isElevated = …)` is the override that gives a non-solid variant that

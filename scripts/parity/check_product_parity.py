@@ -1208,6 +1208,8 @@ def check_visuals() -> None:
         "home-closed-owner-en-light.png",
         "home-open-no-book-en-light.png",
         "home-long-name-accessibility-en-light.png",
+        "home-multi-card-en-light.png",
+        "home-multi-card-pt-large-text-dark.png",
         "personal-book-club-tape-en-light.png",
         "personal-book-club-tape-pt-large-text.png",
         "account-pt-dark.png",
@@ -1250,6 +1252,9 @@ def check_visuals() -> None:
         "search-loading-pt-large-text.png",
         "club-book-picker-loading-en-light.png",
         "club-vault-loading-en-light.png",
+        "club-vault-pending-en-light.png",
+        "club-vault-unowned-en-light.png",
+        "club-vault-owned-pt-large-text.png",
         "club-invitations-loading-en-light.png",
         "shared-reading-loading-en-light.png",
         "personal-book-loading-en-light.png",
@@ -1273,7 +1278,7 @@ def check_visuals() -> None:
     previews = (
         ROOT / "app-android/app/src/screenshotTest/kotlin/com/bookclub/app/ParityScreenshotPreviews.kt"
     ).read_text(encoding="utf-8")
-    if previews.count("@PreviewTest") != 59:
+    if previews.count("@PreviewTest") != 64:
         fail("Android screenshot coverage must retain the parity preview groups and the safety/restriction state groups")
 
     expected_android = {
@@ -1315,6 +1320,8 @@ def check_visuals() -> None:
         "HomeBadgeNoEarnedPortugueseLightPreview_home-badge-no-earned-pt-light_71b24ee6_0.png",
         "HomeLongNameAccessibilityEnglishLightPreview_home-long-name-accessibility-en-light_0b152f5e_0.png",
         "HomeOpenNoBookEnglishLightPreview_home-open-no-book-en-light_eea22871_0.png",
+        "HomeMultiCardEnglishLightPreview_home-multi-card-en-light_4c9bcf4d_0.png",
+        "HomeMultiCardPortugueseLargeTextDarkPreview_home-multi-card-pt-large-text-dark_61e69d53_0.png",
         "LibraryAllEnglishLightPreview_library-all-en-light_66ed6c3f_0.png",
         "LibraryAllPortugueseLargeTextPreview_library-all-pt-large-text_9841cd82_0.png",
         "PersonalBookClubTapeEnglishLightPreview_personal-book-club-tape-en-light_b203a021_0.png",
@@ -1334,6 +1341,9 @@ def check_visuals() -> None:
         "ClubInvitationsLoadingPreview_club-invitations-loading-en-light_c37160c3_0.png",
         "ClubSharedLoadingPreview_club-shared-loading-en-light_85d1f171_0.png",
         "ClubVaultLoadingPreview_club-vault-loading-en-light_ed27b6d7_0.png",
+        "ClubVaultPendingEnglishLightPreview_club-vault-pending-en-light_1c4b1021_0.png",
+        "ClubVaultUnownedEnglishLightPreview_club-vault-unowned-en-light_cacb92f9_0.png",
+        "ClubVaultOwnedPortugueseLargeTextPreview_club-vault-owned-pt-large-text_8d80994a_0.png",
         "ClubsLoadingPreview_clubs-loading-en-light_860a3c9f_0.png",
         "HomeLoadingPreview_home-loading-en-light_f074e542_0.png",
         "LibraryLoadingGridPreview_library-loading-grid-en-light_db52fce8_0.png",

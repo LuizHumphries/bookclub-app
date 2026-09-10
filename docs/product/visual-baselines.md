@@ -39,6 +39,8 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `home-closed-owner-en-light.png` | Closed Home Club state with lock and owner-only reopen action, even when stale reading data exists. |
 | `home-open-no-book-en-light.png` | Open Home Club state with the text-only no-book message and no cover placeholder; the reviewed fixture uses a 393×1200 canvas so the wrapped empty state remains visible. |
 | `home-long-name-accessibility-en-light.png` | Long reader identity at Accessibility 2, including the required two-by-two metric reflow and untruncated name. |
+| `home-multi-card-en-light.png` | Deterministic Home fixture with two current readings and two Clubs, showing the initial complete cards and both section counters. |
+| `home-multi-card-pt-large-text-dark.png` | Portuguese/dark Accessibility 2 Home fixture with two current readings and two Clubs, checking counter wrapping, full-card height, and readable section actions. |
 | `personal-book-club-tape-en-light.png` | Connected-book tape, cover, progress, rating, notes, and history. |
 | `personal-book-club-tape-pt-large-text.png` | Portuguese connected-book tape at Accessibility 2 on a 393×1200 canvas, including the multiline note and top-aligned dismiss target. |
 | `account-pt-dark.png` | Identity and grouped Account settings in Portuguese/dark mode. |
@@ -81,6 +83,9 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `search-loading-pt-large-text.png` | Search-result covers, scaled text, detail target and add control. |
 | `club-book-picker-loading-en-light.png` | Picker rows with their own title/author and leading add-control geometry. |
 | `club-vault-loading-en-light.png` | Book header, verdict, member avatars, reading metadata and notes. |
+| `club-vault-pending-en-light.png` | Unowned Shared Reading book with primary Start shared reading, secondary Add to library, verdict, and member notes. |
+| `club-vault-unowned-en-light.png` | Unowned ClubBook with Add to library action, verdict, and member notes. |
+| `club-vault-owned-pt-large-text.png` | Portuguese Accessibility 2 owned ClubBook with Open in library continuation, personal progress, verdict, and member notes. |
 | `club-invitations-loading-en-light.png` | One divided list with badge, dates and invitation-action slots. |
 | `shared-reading-loading-en-light.png` | Literary top backdrop, route heading, round status, large title, deadline and manager-control slots. |
 | `personal-book-loading-en-light.png` | Cover/metadata, progress, rating targets and notes/input skeleton. |
@@ -135,14 +140,20 @@ rendering, and icons may differ. Compare these invariant layers:
 5. Empty/loading/error placement.
 6. Accessibility labels, values, target sizes, and Reduce Motion outcome.
 
-Android preview definitions live under `app-android/app/src/screenshotTest/`; their forty-three reviewed
+Android preview definitions live under `app-android/app/src/screenshotTest/`; their reviewed
 references live under `app-android/app/src/screenshotTestDebug/reference/`. They mirror the full
 iOS set above with the same populated synthetic Library, Clubs, connected personal-book, and
-Account states, plus the two auth states, shared component contracts, Club creation, reading feedback,
+Account states, plus the two auth states, shared component contracts, Home multi-card paging, Club creation, reading feedback,
 completed personal book, the isolated app-icon picker, all eleven shared-reading book-selection variants, and twelve loading
 layouts documented in `loading-states.md`. CI runs
 `validateDebugScreenshotTest` and fails on pixel drift. Any intentional native substitution is recorded in
 `design-system/platforms/android.md`; an undocumented mismatch is a parity defect.
+
+The Club vault action catalog is defined by `ClubVaultPendingEnglishLightPreview`,
+`ClubVaultUnownedEnglishLightPreview`, and `ClubVaultOwnedPortugueseLargeTextPreview` in
+`app-android/app/src/screenshotTest/kotlin/com/bookclub/app/ParityScreenshotPreviews.kt`. Their
+reviewed references use the generated `ClubVault*Preview_<case>_<hash>_0.png` paths in
+`app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/`.
 
 The Android references currently present for the new safety and restriction states are:
 

@@ -202,6 +202,15 @@
       "androidEvidence": ["homeClubCardPresentation", "HomeClubCardPresentationTest"]
     },
     {
+      "id": "home.current-card-paging",
+      "area": "home",
+      "given": ["Home has multiple personal records or Clubs", "some records may be completed or abandoned", "a previously selected book or Club may be refreshed or removed"],
+      "action": "render Home and swipe, drag, or use the accessible page adjustment on Reading now or Club",
+      "expect": ["Reading now includes all reading records when any exist, otherwise all paused records, otherwise one want-to-read fallback", "completed and abandoned records stay out of the personal carousel", "the Club that is behind appears first and remaining Clubs retain loaded order", "the complete card moves as one unit, including cover/title/author and its update or progress strip", "show a localized current/total counter only when the section has more than one item", "keep the selected item by stable ID through refresh/reorder and choose the first valid item after removal", "off-page card actions are not exposed to screen readers"],
+      "iosEvidence": ["LibraryStore.homeReadings", "LibraryStore.homeClubs", "HomeReadingCarousel", "HomeClubCarousel", "BookclubTests.testHomeReadingProjectionPagesAllReadingThenPausedThenOneWantToRead"],
+      "androidEvidence": ["homeReadingEntries", "reconcileHomeSelection", "HomeReadingCarousel", "HomeClubCarousel", "HomeClubCardPresentationTest.homeReadingProjectionKeepsReadingGroupThenPausedThenOneWantToRead"]
+    },
+    {
       "id": "library.filter.reading-is-exact",
       "area": "library",
       "given": ["records include reading, paused, completed, abandoned, and an unknown future state"],
@@ -579,6 +588,42 @@
       "action": "join the round or inspect a suspended reading",
       "expect": ["never show another member's action controls", "offer start fresh and matching eligible Reading/Paused/Completed imports for pending", "after the deadline offer only an eligible Completed import", "show suspended guidance without an invalid Shared Reading activation action", "offer Resume through activateClubReading only after the Club returns to Free Choice", "exclude both lifecycle states from Home, counts, most-active, and leaderboard until active"],
       "iosEvidence": ["SharedReadingView", "APIClubReading.isLifecycleActive", "latestOpenClubReadingsByMembership"]
+    },
+    {
+      "id": "club.shared-reading-selection-converges",
+      "area": "club-shared-reading",
+      "given": ["the viewer has a pending ClubReading in an active Shared Reading round", "selectPendingClubReading returns the accepted ClubReading"],
+      "action": "select start fresh or import an eligible personal record",
+      "expect": ["reject Club/detail and round GETs that started before the selection", "install the returned reading in the cached Club detail before refreshing", "replace the pending row in the Shared Reading round immediately", "refresh the current Club/detail, round, and library projections after acceptance", "keep the accepted selection when a follow-up request fails", "open the personal book from the Club or round after selection"],
+      "iosEvidence": ["SharedReadingView.select", "ClubService.adoptReturnedClubReading", "BookclubTests"],
+      "androidEvidence": ["SessionViewModel.selectPendingClubReading", "SessionViewModel.installReturnedClubReading", "SharedReadingScreen", "ClubVaultScreen"]
+    },
+    {
+      "id": "club.vault-reading-actions",
+      "area": "club-vault",
+      "given": ["the viewer opens a selected ClubBook"],
+      "action": "start shared reading or manage the personal book",
+      "expect": ["show a primary Start shared reading action for pending participation", "route to the existing start-new or eligible-import selection", "offer Add to library for an unowned book and Open in library after acceptance", "make Add secondary when Start shared reading is present", "hide direct page editing while participation is pending", "open personal detail for completed or abandoned readings instead of editing a terminal record"],
+      "iosEvidence": ["ClubVaultView", "SharedReadingView", "ParityGoldenTests.testIOSHomeClubStateGoldensMatchCurrentViews"],
+      "androidEvidence": ["ClubVaultScreen", "SharedReadingScreen", "ClubVaultPendingEnglishLightPreview", "ClubVaultOwnedPortugueseLargeTextPreview"]
+    },
+    {
+      "id": "library.mutation-refreshes-clubs",
+      "area": "library",
+      "given": ["a personal book belongs to a loaded Club projection"],
+      "action": "save pages, reading status, rating, or notes",
+      "expect": ["install the accepted personal response immediately", "automatically refresh Club summaries and matching loaded details", "refresh open shared-vault and Shared Reading round projections", "preserve accepted personal values when a follow-up GET fails", "reject library responses that started before the accepted mutation", "preserve saved pages if a subsequent Complete request fails", "finish the initial library load when a mutation interrupts it"],
+      "iosEvidence": ["LibraryStore.refreshClubProjectionsAfterLibraryMutation", "LibraryClubRefreshTests"],
+      "androidEvidence": ["SessionViewModel.refreshClubProjectionsAfterLibraryMutation", "ReadingMutationRefreshAndroidRuntimeTest"]
+    },
+    {
+      "id": "club.vault-missing-library-record-fails-closed",
+      "area": "club-vault",
+      "given": ["the viewer has an active ClubReading", "the personal library refresh has not returned its linked UserBook"],
+      "action": "render the ClubBook vault",
+      "expect": ["show a recoverable library refresh message", "offer retry for the library projection", "hide Add to library and page editing until the linked personal record is present", "never create a second unlinked personal reading from the Club vault", "keep the active Club participation and withdrawal action visible"],
+      "iosEvidence": ["ClubVaultView.viewerActiveReading", "ClubVaultView.content"],
+      "androidEvidence": ["ClubVaultScreen.viewerReading", "ClubVaultScreen"]
     },
     {
       "id": "club.withdraw-preserves-personal-reading",

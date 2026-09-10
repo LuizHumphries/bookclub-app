@@ -451,7 +451,8 @@ struct AppShellView: View {
                 clubID: clubID,
                 clubBookID: bookID,
                 store: store,
-                service: clubService
+                service: clubService,
+                bookSearchService: bookSearchService
             )
             .bookclubTabBarInset(tabBarHeight)
         case let .clubInvitations(id):

@@ -117,6 +117,7 @@ data class BookclubActions(
     val setBookNotes: (String, List<String>) -> Unit = { _, _ -> },
     val deleteBookNote: (String, BookNoteDeletion) -> Unit = { _, _ -> },
     val removeBook: (String) -> Unit = {},
+    val addClubBookToLibrary: (String, String) -> Unit = { _, _ -> },
     val deleteReading: (String, String) -> Unit = { _, _ -> },
     val startNameEdit: () -> Unit = {},
     val updateDraftName: (String) -> Unit = {},

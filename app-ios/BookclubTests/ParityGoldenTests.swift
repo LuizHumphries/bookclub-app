@@ -13,6 +13,22 @@ private struct BadgeFixtureDocument: Decodable {
     let responses: [String: BadgesResponse]
 }
 
+private enum ClubVaultGoldenAction: Equatable {
+    case pending
+    case unowned
+    case owned
+}
+
+@MainActor
+private struct ClubVaultGoldenPresentation {
+    let clubID: String
+    let clubBookID: String
+    let store: LibraryStore
+    let service: ClubService
+    let bookSearchService: BookSearchService
+    let sharedEntries: [APIClubBookShared]
+}
+
 @MainActor
 private struct FixtureBadgesService: BadgesFetching {
     let response: BadgesResponse
@@ -1055,7 +1071,6 @@ final class ParityGoldenTests: XCTestCase {
             client: APIClient(baseURL: URL(string: "https://bookclub.invalid")!)
         )
         let safetyReportReceipt = makeSafetyReportReceipt()
-
         return [
             GoldenCase(
                 name: "auth-landing-en-light",
@@ -1627,6 +1642,7 @@ final class ParityGoldenTests: XCTestCase {
                 state: .open
             )
         )
+        let multiCardStore = makeHomeCarouselStore()
 
         return [
             GoldenCase(
@@ -1641,7 +1657,8 @@ final class ParityGoldenTests: XCTestCase {
                             namespace: nil,
                             onNavigate: { _ in },
                             onOpenBook: { _ in },
-                            onReopenClub: { _, _ in }
+                            onReopenClub: { _, _ in },
+                            greetingHour: 18
                         )
                     )
                 }
@@ -1659,7 +1676,8 @@ final class ParityGoldenTests: XCTestCase {
                             namespace: nil,
                             onNavigate: { _ in },
                             onOpenBook: { _ in },
-                            onReopenClub: { _, _ in }
+                            onReopenClub: { _, _ in },
+                            greetingHour: 18
                         )
                     )
                 }
@@ -1677,7 +1695,102 @@ final class ParityGoldenTests: XCTestCase {
                             namespace: nil,
                             onNavigate: { _ in },
                             onOpenBook: { _ in },
-                            onReopenClub: { _, _ in }
+                            onReopenClub: { _, _ in },
+                            greetingHour: 18
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "home-multi-card-en-light",
+                language: .englishUS,
+                theme: .light,
+                canvasSize: CGSize(width: 393, height: 1500),
+                content: {
+                    AnyView(
+                        HomeView(
+                            userName: "Avery",
+                            store: multiCardStore,
+                            namespace: nil,
+                            onNavigate: { _ in },
+                            onOpenBook: { _ in },
+                            onReopenClub: { _, _ in },
+                            greetingHour: 18
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "home-multi-card-pt-large-text-dark",
+                language: .portugueseBR,
+                theme: .dark,
+                dynamicType: .accessibility2,
+                canvasSize: CGSize(width: 393, height: 1800),
+                content: {
+                    AnyView(
+                        HomeView(
+                            userName: "Avery",
+                            store: multiCardStore,
+                            namespace: nil,
+                            onNavigate: { _ in },
+                            onOpenBook: { _ in },
+                            onReopenClub: { _, _ in },
+                            greetingHour: 18
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "club-vault-pending-en-light",
+                language: .englishUS,
+                theme: .light,
+                content: {
+                    let pendingVault = self.makeClubVaultPresentation(action: .pending)
+                    return AnyView(
+                        ClubVaultView(
+                            clubID: pendingVault.clubID,
+                            clubBookID: pendingVault.clubBookID,
+                            store: pendingVault.store,
+                            service: pendingVault.service,
+                            bookSearchService: pendingVault.bookSearchService,
+                            initialSharedEntries: pendingVault.sharedEntries
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "club-vault-unowned-en-light",
+                language: .englishUS,
+                theme: .light,
+                content: {
+                    let unownedVault = self.makeClubVaultPresentation(action: .unowned)
+                    return AnyView(
+                        ClubVaultView(
+                            clubID: unownedVault.clubID,
+                            clubBookID: unownedVault.clubBookID,
+                            store: unownedVault.store,
+                            service: unownedVault.service,
+                            bookSearchService: unownedVault.bookSearchService,
+                            initialSharedEntries: unownedVault.sharedEntries
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "club-vault-owned-pt-large-text",
+                language: .portugueseBR,
+                theme: .light,
+                dynamicType: .accessibility2,
+                content: {
+                    let ownedVault = self.makeClubVaultPresentation(action: .owned)
+                    return AnyView(
+                        ClubVaultView(
+                            clubID: ownedVault.clubID,
+                            clubBookID: ownedVault.clubBookID,
+                            store: ownedVault.store,
+                            service: ownedVault.service,
+                            bookSearchService: ownedVault.bookSearchService,
+                            initialSharedEntries: ownedVault.sharedEntries
                         )
                     )
                 }
@@ -1891,6 +2004,84 @@ final class ParityGoldenTests: XCTestCase {
         return LibraryStore(books: [reading], clubs: [club])
     }
 
+    private func makeHomeCarouselStore() -> LibraryStore {
+        let firstBook = makeBook(
+            id: "00000000-0000-4000-8000-000000000031",
+            externalID: "fixture-home-reading-one",
+            title: "The Left Hand of Darkness",
+            author: "Ursula K. Le Guin",
+            pages: 304
+        )
+        let secondBook = makeBook(
+            id: "00000000-0000-4000-8000-000000000032",
+            externalID: "fixture-home-reading-two",
+            title: "Tomorrow, and Tomorrow, and Tomorrow",
+            author: "Gabrielle Zevin",
+            pages: 416
+        )
+        let firstClub = ClubSummary(
+            id: "00000000-0000-4000-8000-000000000221",
+            name: "After Hours",
+            memberCount: 8,
+            isOwner: true,
+            reading: ClubReading(
+                book: BookSummary(
+                    id: "00000000-0000-4000-8000-000000000041",
+                    title: "Sea of Tranquility",
+                    author: "Emily St. John Mandel",
+                    coverURL: nil,
+                    pageCount: 272
+                ),
+                targetPage: 272,
+                readerPage: 72,
+                readerCount: 4
+            ),
+            description: "Books worth staying up for.",
+            bookCount: 3
+        )
+        let secondClub = ClubSummary(
+            id: "00000000-0000-4000-8000-000000000222",
+            name: "Sunday Margins",
+            memberCount: 5,
+            isOwner: false,
+            reading: ClubReading(
+                book: BookSummary(
+                    id: "00000000-0000-4000-8000-000000000042",
+                    title: "A Psalm for the Wild-Built",
+                    author: "Becky Chambers",
+                    coverURL: nil,
+                    pageCount: 160
+                ),
+                targetPage: 160,
+                readerPage: 80,
+                readerCount: 2
+            ),
+            description: "Slow reads and loud notes.",
+            bookCount: 2
+        )
+        return LibraryStore(
+            books: [
+                makeLibraryBook(
+                    userBookID: "00000000-0000-4000-8000-000000000131",
+                    book: firstBook,
+                    status: .reading,
+                    page: 74,
+                    rating: nil,
+                    notes: []
+                ),
+                makeLibraryBook(
+                    userBookID: "00000000-0000-4000-8000-000000000132",
+                    book: secondBook,
+                    status: .reading,
+                    page: 218,
+                    rating: nil,
+                    notes: []
+                )
+            ],
+            clubs: [firstClub, secondClub]
+        )
+    }
+
     private func makeStore() -> LibraryStore {
         let readingBook = makeBook(
             id: "00000000-0000-4000-8000-000000000001",
@@ -1995,6 +2186,110 @@ final class ParityGoldenTests: XCTestCase {
         ]
 
         return LibraryStore(books: [reading, paused, wantToRead, finished], clubs: clubs)
+    }
+
+    private func makeClubVaultPresentation(
+        action: ClubVaultGoldenAction
+    ) -> ClubVaultGoldenPresentation {
+        let clubID = "00000000-0000-4000-8000-000000000201"
+        let clubBookID = "00000000-0000-4000-8000-000000000501"
+        let book = makeBook(
+            id: "00000000-0000-4000-8000-000000000001",
+            externalID: "google-reading-room",
+            title: "The Invisible Life of Addie LaRue",
+            author: "V. E. Schwab",
+            pages: 448
+        )
+        let viewer = APIClubMembership(
+            id: "00000000-0000-4000-8000-000000000401",
+            role: "owner",
+            state: "active",
+            joinedAt: "2026-07-01T12:00:00Z",
+            blockedAt: nil,
+            createdAt: "2026-07-01T12:00:00Z",
+            updatedAt: "2026-08-20T12:00:00Z",
+            user: APIClubUser(id: "reader-1", name: "Avery", image: nil),
+            availableActions: nil
+        )
+        let club = APIClub(
+            id: clubID,
+            name: "After Hours",
+            description: "Books worth staying up for.",
+            image: nil,
+            state: .open,
+            importCountingPolicy: "after_import",
+            importedReadingPointPolicy: "not_eligible",
+            readingMode: "shared_reading",
+            sharedReadingDurationDays: 30,
+            lateJoinPolicy: "join_current",
+            closedAt: nil,
+            createdAt: "2026-07-01T12:00:00Z",
+            updatedAt: "2026-08-20T12:00:00Z",
+            viewerMembership: viewer,
+            availableActions: []
+        )
+        let clubBook = APIClubBook(
+            id: clubBookID,
+            clubId: clubID,
+            state: "available",
+            registeredAt: "2026-07-01T12:00:00Z",
+            archivedAt: nil,
+            createdAt: "2026-07-01T12:00:00Z",
+            updatedAt: "2026-08-20T12:00:00Z",
+            book: book
+        )
+        let reading = APIClubReading(
+            id: "00000000-0000-4000-8000-000000000601",
+            clubMembershipId: viewer.id,
+            clubBookId: clubBookID,
+            recordSelection: action == .pending ? nil : "start_new",
+            importCountingPolicySnapshot: "after_import",
+            pointEligible: false,
+            trackedPages: 143,
+            outcome: nil,
+            startedAt: action == .pending ? nil : "2026-08-10T12:00:00Z",
+            resolvedAt: nil,
+            sharedReadingRoundId: "00000000-0000-4000-8000-000000000701",
+            lifecycle: action == .pending ? "pending" : "active"
+        )
+        let snapshot = ClubSnapshot(
+            club: club,
+            memberships: [viewer],
+            membershipPolicy: ClubMembershipPolicy(maxMembershipsPerClub: 12, totalMemberships: 1),
+            clubBookPolicy: ClubBookPolicy(maxAvailableClubBooks: 8, availableClubBooks: 1),
+            books: [clubBook],
+            readings: action == .unowned ? [] : [reading]
+        )
+        let service = ClubService(client: APIClient(baseURL: URL(string: "https://bookclub.invalid")!))
+        service.store(snapshot)
+
+        let baseStore = makeStore()
+        let store: LibraryStore
+        if action == .pending || action == .unowned {
+            store = LibraryStore(
+                books: baseStore.books.filter { $0.book.externalId != book.externalId },
+                clubs: baseStore.clubs
+            )
+        } else {
+            store = baseStore
+        }
+        let sharedEntries = [
+            APIClubBookShared(
+                membershipId: "00000000-0000-4000-8000-000000000402",
+                user: APIClubUser(id: "reader-2", name: "Jo Rivera", image: nil),
+                rating: 4,
+                notes: ["The quiet parts stayed with me."],
+                trackedPages: 118
+            )
+        ]
+        return ClubVaultGoldenPresentation(
+            clubID: clubID,
+            clubBookID: clubBookID,
+            store: store,
+            service: service,
+            bookSearchService: BookSearchService(client: APIClient(baseURL: URL(string: "https://bookclub.invalid")!)),
+            sharedEntries: sharedEntries
+        )
     }
 
     private func makeLibraryAlignmentStore() -> LibraryStore {

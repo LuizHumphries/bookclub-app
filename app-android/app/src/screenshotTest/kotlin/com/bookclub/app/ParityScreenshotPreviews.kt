@@ -51,7 +51,9 @@ import com.bookclub.app.core.product.ClubMembership
 import com.bookclub.app.core.product.ClubMembershipPolicy
 import com.bookclub.app.core.product.ClubReading
 import com.bookclub.app.core.product.ClubSnapshot
+import com.bookclub.app.core.product.ClubSummary
 import com.bookclub.app.core.product.ClubUser
+import com.bookclub.app.core.product.ClubViewerReadingSummary
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.LibraryFilter
 import com.bookclub.app.core.product.ReadingRecord
@@ -61,6 +63,7 @@ import com.bookclub.app.core.product.SafetyReportTarget
 import com.bookclub.app.core.product.SharedReadingPoll
 import com.bookclub.app.core.product.SharedReadingPollOption
 import com.bookclub.app.core.product.SharedReadingRound
+import com.bookclub.app.core.product.SharedClubBookEntry
 import com.bookclub.app.core.product.UserBook
 import com.bookclub.app.core.settings.BookclubAppearance
 import com.bookclub.app.core.settings.BookclubAppIcon
@@ -84,6 +87,7 @@ import com.bookclub.app.ui.BookclubActions
 import com.bookclub.app.ui.BookclubApp
 import com.bookclub.app.ui.AccountScreen
 import com.bookclub.app.ui.ClubBookDeckCard
+import com.bookclub.app.ui.ClubVaultScreen
 import com.bookclub.app.ui.ClubSheet
 import com.bookclub.app.ui.ClubRulesInfoSheet
 import com.bookclub.app.ui.ClubsScreen
@@ -831,6 +835,61 @@ fun ClubSharedWaitingEnglishLightPreview() {
 }
 
 @PreviewTest
+@Preview(name = "club-vault-pending-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun ClubVaultPendingEnglishLightPreview() {
+    PreviewScreen(
+        BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            selectedTab = AppTab.Clubs,
+            detailRoute = AppRoute.ClubBook(AFTER_HOURS_ID, "00000000-0000-4000-8000-000000000501"),
+            product = clubVaultActionProduct(ClubVaultAction.Pending),
+        ),
+    ) { state, copy ->
+        ClubVaultScreen(AFTER_HOURS_ID, "00000000-0000-4000-8000-000000000501", state, copy, BookclubActions())
+    }
+}
+
+@PreviewTest
+@Preview(name = "club-vault-unowned-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Composable
+fun ClubVaultUnownedEnglishLightPreview() {
+    PreviewScreen(
+        BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            selectedTab = AppTab.Clubs,
+            detailRoute = AppRoute.ClubBook(AFTER_HOURS_ID, "00000000-0000-4000-8000-000000000501"),
+            product = clubVaultActionProduct(ClubVaultAction.Unowned),
+        ),
+    ) { state, copy ->
+        ClubVaultScreen(AFTER_HOURS_ID, "00000000-0000-4000-8000-000000000501", state, copy, BookclubActions())
+    }
+}
+
+@PreviewTest
+@Preview(
+    name = "club-vault-owned-pt-large-text",
+    widthDp = 393,
+    heightDp = 852,
+    locale = "pt-rBR",
+    fontScale = 1.5f,
+)
+@Composable
+fun ClubVaultOwnedPortugueseLargeTextPreview() {
+    PreviewScreen(
+        BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Marina Costa", email = "marina@exemplo.com")),
+            language = ProductLanguage.PortugueseBR,
+            selectedTab = AppTab.Clubs,
+            detailRoute = AppRoute.ClubBook(AFTER_HOURS_ID, "00000000-0000-4000-8000-000000000501"),
+            product = clubVaultActionProduct(ClubVaultAction.Owned),
+        ),
+    ) { state, copy ->
+        ClubVaultScreen(AFTER_HOURS_ID, "00000000-0000-4000-8000-000000000501", state, copy, BookclubActions())
+    }
+}
+
+@PreviewTest
 @Preview(name = "home-closed-owner-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
 @Composable
 fun HomeClosedOwnerEnglishLightPreview() {
@@ -892,6 +951,57 @@ fun HomeLongNameAccessibilityEnglishLightPreview() {
             ),
             selectedTab = AppTab.Home,
             product = homeClubProduct(closed = false),
+        ),
+    ) { state, copy ->
+        HomeScreen(
+            state,
+            (state.session as SessionState.Authenticated).user,
+            copy,
+            BookclubActions(),
+            greetingHour = 18,
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "home-multi-card-en-light", widthDp = 393, heightDp = 1500, locale = "en-rUS")
+@Composable
+fun HomeMultiCardEnglishLightPreview() {
+    PreviewScreen(
+        state = BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            selectedTab = AppTab.Home,
+            product = homeCarouselProduct(),
+        ),
+    ) { state, copy ->
+        HomeScreen(
+            state,
+            (state.session as SessionState.Authenticated).user,
+            copy,
+            BookclubActions(),
+            greetingHour = 18,
+        )
+    }
+}
+
+@PreviewTest
+@Preview(
+    name = "home-multi-card-pt-large-text-dark",
+    widthDp = 393,
+    heightDp = 1800,
+    locale = "pt-rBR",
+    fontScale = 1.5f,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+fun HomeMultiCardPortugueseLargeTextDarkPreview() {
+    PreviewScreen(
+        state = BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            language = ProductLanguage.PortugueseBR,
+            appearance = BookclubAppearance.Dark,
+            selectedTab = AppTab.Home,
+            product = homeCarouselProduct(),
         ),
     ) { state, copy ->
         HomeScreen(
@@ -1340,6 +1450,71 @@ private data class SharedReadingFixture(
     val poll: SharedReadingPoll,
 )
 
+private enum class ClubVaultAction {
+    Pending,
+    Unowned,
+    Owned,
+}
+
+private fun clubVaultActionProduct(action: ClubVaultAction): ProductUiState {
+    val product = parityProduct()
+    val snapshot = product.clubs.snapshots.getValue(AFTER_HOURS_ID)
+    val clubBookId = "00000000-0000-4000-8000-000000000501"
+    val clubBook = snapshot.books.first { it.id == clubBookId }
+    val sharedReadingClub = snapshot.club.copy(readingMode = "shared_reading")
+    val viewerMembershipId = snapshot.club.viewerMembership?.id
+    val viewerReading = snapshot.readings.first {
+        it.clubBookId == clubBookId && it.clubMembershipId == viewerMembershipId
+    }
+    val pendingReading = viewerReading.copy(
+        lifecycle = "pending",
+        recordSelection = null,
+        trackedPages = 0,
+        outcome = null,
+        startedAt = null,
+        resolvedAt = null,
+    )
+    val updatedSnapshot = snapshot.copy(
+        club = sharedReadingClub,
+        readings = when (action) {
+            ClubVaultAction.Pending -> snapshot.readings.map { reading ->
+                if (reading.id == viewerReading.id) pendingReading else reading
+            }
+            ClubVaultAction.Unowned -> snapshot.readings.filterNot { reading ->
+                reading.clubMembershipId == viewerMembershipId && reading.clubBookId == clubBookId
+            }
+            ClubVaultAction.Owned -> snapshot.readings
+        }
+    )
+    val library = if (action in setOf(ClubVaultAction.Pending, ClubVaultAction.Unowned)) {
+        product.library.copy(
+            entries = product.library.entries.filterNot { entry ->
+                entry.book.source == clubBook.book.source &&
+                    (entry.book.id == clubBook.book.id || entry.book.externalId == clubBook.book.externalId)
+            },
+        )
+    } else {
+        product.library
+    }
+    return product.copy(
+        library = library,
+        clubs = product.clubs.copy(
+            snapshots = product.clubs.snapshots + (AFTER_HOURS_ID to updatedSnapshot),
+            sharedEntries = product.clubs.sharedEntries + (
+                "$AFTER_HOURS_ID:$clubBookId" to listOf(
+                    SharedClubBookEntry(
+                        membershipId = "00000000-0000-4000-8000-000000000402",
+                        user = ClubUser(id = "reader-2", name = "Jo Rivera"),
+                        rating = 4.0,
+                        notes = listOf("The quiet parts stayed with me."),
+                        trackedPages = 118,
+                    ),
+                )
+            ),
+        ),
+    )
+}
+
 private fun sharedReadingFixture(): SharedReadingFixture {
     val firstBook = ClubBook(
         id = "00000000-0000-4000-8000-000000000711",
@@ -1462,6 +1637,115 @@ private fun deckBooks(): List<ClubBook> = listOf(
         clubId = AFTER_HOURS_ID,
         state = "available",
         book = book,
+    )
+}
+
+private fun homeCarouselProduct(): ProductUiState {
+    val firstBook = fixtureBook(
+        id = "00000000-0000-4000-8000-000000000031",
+        externalId = "fixture-home-reading-one",
+        title = "The Left Hand of Darkness",
+        author = "Ursula K. Le Guin",
+        pages = 304,
+    )
+    val secondBook = fixtureBook(
+        id = "00000000-0000-4000-8000-000000000032",
+        externalId = "fixture-home-reading-two",
+        title = "Tomorrow, and Tomorrow, and Tomorrow",
+        author = "Gabrielle Zevin",
+        pages = 416,
+    )
+    val firstClubBook = fixtureBook(
+        id = "00000000-0000-4000-8000-000000000041",
+        externalId = "fixture-home-club-one",
+        title = "Sea of Tranquility",
+        author = "Emily St. John Mandel",
+        pages = 272,
+    )
+    val secondClubBook = fixtureBook(
+        id = "00000000-0000-4000-8000-000000000042",
+        externalId = "fixture-home-club-two",
+        title = "A Psalm for the Wild-Built",
+        author = "Becky Chambers",
+        pages = 160,
+    )
+    val firstViewer = ClubMembership(
+        id = "00000000-0000-4000-8000-000000000421",
+        role = "owner",
+        state = "active",
+        user = ClubUser(id = "reader-1", name = "Avery"),
+    )
+    val secondViewer = ClubMembership(
+        id = "00000000-0000-4000-8000-000000000422",
+        role = "member",
+        state = "active",
+        user = ClubUser(id = "reader-1", name = "Avery"),
+    )
+    val firstClub = Club(
+        id = "00000000-0000-4000-8000-000000000221",
+        name = "After Hours",
+        description = "Books worth staying up for.",
+        state = "open",
+        viewerMembership = firstViewer,
+    )
+    val secondClub = Club(
+        id = "00000000-0000-4000-8000-000000000222",
+        name = "Sunday Margins",
+        description = "Slow reads and loud notes.",
+        state = "open",
+        viewerMembership = secondViewer,
+    )
+    val firstSummary = ClubSummary(
+        club = firstClub,
+        memberCount = 8,
+        bookCount = 3,
+        viewerReading = ClubViewerReadingSummary(
+            clubBookId = firstClubBook.id,
+            book = firstClubBook,
+            trackedPages = 72,
+            readerCount = 4,
+        ),
+    )
+    val secondSummary = ClubSummary(
+        club = secondClub,
+        memberCount = 5,
+        bookCount = 2,
+        viewerReading = ClubViewerReadingSummary(
+            clubBookId = secondClubBook.id,
+            book = secondClubBook,
+            trackedPages = 80,
+            readerCount = 2,
+        ),
+    )
+    val base = parityProduct()
+    return base.copy(
+        library = base.library.copy(
+            entries = listOf(
+                fixtureEntry(
+                    userBookId = "00000000-0000-4000-8000-000000000131",
+                    book = firstBook,
+                    status = "reading",
+                    page = 74,
+                    rating = null,
+                    notes = emptyList(),
+                ),
+                fixtureEntry(
+                    userBookId = "00000000-0000-4000-8000-000000000132",
+                    book = secondBook,
+                    status = "reading",
+                    page = 218,
+                    rating = null,
+                    notes = emptyList(),
+                ),
+            ),
+            clubs = listOf(firstClub, secondClub),
+            filter = LibraryFilter.All,
+        ),
+        clubs = base.clubs.copy(
+            isLoadingList = false,
+            summaries = mapOf(firstClub.id to firstSummary, secondClub.id to secondSummary),
+            snapshots = emptyMap(),
+        ),
     )
 }
 

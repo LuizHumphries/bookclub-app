@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
+import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
@@ -236,6 +237,15 @@ private fun SharedRoundCard(
     val viewerReading = round.readings.firstOrNull {
         it.clubMembershipId == viewerMembershipId && it.outcome == null
     }
+    val roundBook = books.firstOrNull { it.id == round.clubBookId }
+    val localBook = roundBook?.let { target ->
+        library.firstOrNull {
+            it.book.source == target.book.source &&
+                (it.book.id == target.book.id ||
+                    (!target.book.externalId.isNullOrBlank() &&
+                        target.book.externalId == it.book.externalId))
+        }
+    }
     val deadlinePassed = parseInstant(round.deadlineAt)?.isBefore(Instant.now()) == true
 
     BookclubCard {
@@ -299,6 +309,18 @@ private fun SharedRoundCard(
                     false,
                 )
                 else -> Unit
+            }
+        }
+
+        if (viewerReading?.lifecycle != "pending" && viewerReading?.lifecycle != "suspended") {
+            localBook?.let { entry ->
+                OutlinedButton(
+                    onClick = { actions.openDetail(AppRoute.PersonalBook(entry.id)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !isMutating,
+                ) {
+                    Text(copy.text("clubVaultOpenLibrary", language))
+                }
             }
         }
     }

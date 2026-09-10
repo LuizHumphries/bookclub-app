@@ -74,6 +74,15 @@ the lock state without a lifecycle action. Reopen presents a native confirmation
 the request. Because this card can contain that second action, its identity and content regions
 own the detail tap instead of making the enclosing card one nested interactive target.
 
+Home may contain more than one current personal reading or Club. In that case the section heading
+keeps a right-aligned localized `current/total` marker (for example, `1/2`) and the complete card
+pages horizontally as one unit. Reading pages use all `reading` entries when present, otherwise all
+`paused` entries, otherwise one want-to-read fallback; Home Clubs put the currently behind Club
+first and preserve the remaining loaded order. The marker is hidden for zero or one item. Native
+page semantics expose a localized item value and an increment/decrement alternative, while
+off-page card actions stay out of the accessibility tree. A single card keeps its ordinary
+intrinsic layout and actions.
+
 ## Page and PageBackdrop
 
 `Page` is the scroll/inset scaffold. It does not choose a single gap for every direct child:
@@ -180,13 +189,17 @@ label. Selection never changes font weight, so the row does not reflow.
 Chips are for **filtering and single-choice selection**. Not decoration, not tags on a card, not
 hashtag genres.
 
-Dense form choice groups may use an equal-height two-column choice grid with `stack-sm` (12pt/dp)
-internal padding, `s1` (8pt/dp) gaps, and multiline labels. Each row measures to its tallest option
-and accessibility text stacks to one column. A selected choice reads in cobalt: `primary-fixed`
-behind `on-primary-fixed-variant` for both the filled check and the label, over a 2pt/dp `primary`
-border in place of the unselected hairline — the same pair the view mode toggle uses, because
-cobalt carries every active state. This keeps every option visible at large text without changing
-the default one-line chip geometry elsewhere.
+Form choice groups stack one full-width choice per row with `stack-sm` (12pt/dp) internal padding
+and `s1` (8pt/dp) gaps. A full-width row gives a label the measure to read on one line at every
+type size, so the group needs no equal-height measuring and no accessibility reflow: it is already
+one column, and the options of a rule are compared down a column the way a list is read. The mark
+sits at the **trailing** edge on the row's centre line — where a list confirms its chosen row —
+never beside the first line of a label, which is where a wrapping label leaves it stranded. A
+selected choice reads in cobalt: `primary-fixed` behind `on-primary-fixed-variant` for both the
+filled check and the label, over a 2pt/dp `primary` border in place of the unselected hairline —
+the same pair the view mode toggle uses, because cobalt carries every active state. Unselected rows
+keep an empty `outline` circle in the same slot, so choosing shifts no geometry and the group still
+reads as pick-one.
 
 The group is never carded. Its `headline-sm` title and any info action sit directly in the page
 stack, `section-content` above the choices and `related-siblings` between choice groups, so the

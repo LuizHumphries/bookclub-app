@@ -753,6 +753,43 @@ struct ClubSnapshot: Sendable {
         )
     }
 
+    /// Installs a confirmed pending-selection response in the cached Club detail.
+    /// The selection endpoint returns the complete ClubReading, while the following
+    /// Club GET can still be eventually consistent. Keep the returned row visible
+    /// immediately and allow a missing row in an older cache to be appended.
+    func installingClubReading(
+        _ returned: APIClubReading,
+        matching expected: APIClubReading
+    ) -> ClubSnapshot? {
+        guard returned.id == expected.id,
+              returned.clubMembershipId == expected.clubMembershipId,
+              returned.clubBookId == expected.clubBookId else {
+            return nil
+        }
+
+        var updatedReadings = readings
+        if let index = updatedReadings.firstIndex(where: {
+            $0.id == expected.id &&
+                $0.clubMembershipId == expected.clubMembershipId &&
+                $0.clubBookId == expected.clubBookId
+        }) {
+            updatedReadings[index] = returned
+        } else {
+            updatedReadings.append(returned)
+        }
+
+        return ClubSnapshot(
+            club: club,
+            memberships: memberships,
+            membershipPolicy: membershipPolicy,
+            clubBookPolicy: clubBookPolicy,
+            clubBookLoadEpoch: clubBookLoadEpoch,
+            clubBookLoadGeneration: clubBookLoadGeneration,
+            books: books,
+            readings: updatedReadings
+        )
+    }
+
     /// Applies a confirmed ClubBook response without touching ClubReadings. The
     /// identities are checked before replacing so a response for another book or
     /// Club cannot overwrite a visible vault.
@@ -1179,6 +1216,11 @@ final class ClubService {
     /// cannot create two accept POSTs on the same session.
     private(set) var activeAccepts = 0
     private(set) var maxConcurrentAccepts = 0
+    /// A force refresh cancels the coalesced request that was already in flight, then
+    /// installs a replacement. The generation check keeps the canceled request from
+    /// removing the replacement when its outer await resumes later.
+    private var snapshotTaskGenerations: [String: UInt64] = [:]
+    private var nextSnapshotTaskGeneration: UInt64 = 0
     /// Long enough to cover a double tap and a refresh landing under the thumb, short
     /// enough that a reader who genuinely meant it twice is not told no.
     private static let commandCooldown: TimeInterval = 1.2
@@ -1348,32 +1390,68 @@ final class ClubService {
     /// behind it, rather than opening on a skeleton over data the app is holding already.
     func snapshot(for clubID: String) -> ClubSnapshot? { snapshots[clubID] }
 
+    /// Returns detail projections that already contain this catalogue book. Personal
+    /// library mutations use this small index to reconcile only the Club screens that can
+    /// be affected, while the list projection is refreshed separately.
+    func loadedSnapshotIDs(matching book: APIBook) -> [String] {
+        snapshots.compactMap { clubID, snapshot in
+            guard !invalidatedSnapshotIDs.contains(clubID) else { return nil }
+            return snapshot.books.contains(where: { clubBook in
+                clubBook.book.id == book.id ||
+                    (clubBook.book.source == book.source &&
+                        clubBook.book.externalId?.isEmpty == false &&
+                        clubBook.book.externalId == book.externalId)
+            }) ? clubID : nil
+        }
+        .sorted()
+    }
+
     /// Fetches one coherent Club projection for a detail surface or a mutation
     /// reconciliation. Unlike the list fan-out, any failed request is surfaced so a
     /// caller cannot mistake a partial snapshot for authoritative state.
-    func fetchSnapshot(for clubID: String) async throws -> ClubSnapshot {
-        if let task = snapshotTasks[clubID] {
+    func fetchSnapshot(for clubID: String, force: Bool = false) async throws -> ClubSnapshot {
+        if force {
+            snapshotTasks[clubID]?.cancel()
+            snapshotTasks.removeValue(forKey: clubID)
+            snapshotTaskGenerations.removeValue(forKey: clubID)
+        } else if let task = snapshotTasks[clubID] {
             return try await task.value
         }
 
+        nextSnapshotTaskGeneration &+= 1
+        let taskGeneration = nextSnapshotTaskGeneration
+        let loadGeneration = beginClubBookCollectionLoad(for: clubID)
         let task = Task { @MainActor [weak self] in
             guard let self else { throw ClubServiceError.unavailable }
-            return try await self.fetchSnapshotUncoalesced(for: clubID)
+            return try await self.fetchSnapshotUncoalesced(
+                for: clubID,
+                requestedLoadGeneration: loadGeneration
+            )
         }
         snapshotTasks[clubID] = task
+        snapshotTaskGenerations[clubID] = taskGeneration
         do {
             let snapshot = try await task.value
-            snapshotTasks.removeValue(forKey: clubID)
+            if snapshotTaskGenerations[clubID] == taskGeneration {
+                snapshotTasks.removeValue(forKey: clubID)
+                snapshotTaskGenerations.removeValue(forKey: clubID)
+            }
             return snapshot
         } catch {
-            snapshotTasks.removeValue(forKey: clubID)
+            if snapshotTaskGenerations[clubID] == taskGeneration {
+                snapshotTasks.removeValue(forKey: clubID)
+                snapshotTaskGenerations.removeValue(forKey: clubID)
+            }
             throw error
         }
     }
 
-    private func fetchSnapshotUncoalesced(for clubID: String) async throws -> ClubSnapshot {
+    private func fetchSnapshotUncoalesced(
+        for clubID: String,
+        requestedLoadGeneration: UInt64? = nil
+    ) async throws -> ClubSnapshot {
         let loadEpoch = clubBookMutationEpochs[clubID] ?? 0
-        let loadGeneration = beginClubBookCollectionLoad(for: clubID)
+        let loadGeneration = requestedLoadGeneration ?? beginClubBookCollectionLoad(for: clubID)
         async let clubRequest = club(id: clubID)
         async let membershipRequest = memberships(clubID: clubID)
         async let booksRequest = clubBooksResult(
@@ -1394,6 +1472,16 @@ final class ClubService {
             books: booksResult.clubBooks,
             readings: try await readingsRequest
         )
+    }
+
+    /// Refreshes one cached detail projection. `force` is used after a personal mutation
+    /// so a request that began before the mutation cannot be returned from the coalescing
+    /// dictionary as if it were the post-mutation state.
+    func refreshSnapshot(for clubID: String, force: Bool = false) async throws -> ClubSnapshot? {
+        guard !invalidatedSnapshotIDs.contains(clubID) else { return nil }
+        let fetched = try await fetchSnapshot(for: clubID, force: force)
+        guard !invalidatedSnapshotIDs.contains(clubID) else { return nil }
+        return store(fetched)
     }
 
     func clubBookLoadEpoch(for clubID: String) -> UInt64 {
@@ -1514,6 +1602,25 @@ final class ClubService {
         return inserted
     }
 
+    /// Installs the exact response from pending Shared Reading selection before the
+    /// eventual-consistency refresh begins. A later successful GET may replace it;
+    /// callers re-apply this response after that GET so the accepted selection cannot
+    /// regress to the old pending state.
+    @discardableResult
+    func adoptReturnedClubReading(
+        _ returned: APIClubReading,
+        matching expected: APIClubReading,
+        clubID: String
+    ) -> ClubSnapshot? {
+        guard let current = snapshots[clubID],
+              let installed = current.installingClubReading(returned, matching: expected) else {
+            return nil
+        }
+
+        snapshots[clubID] = installed
+        return installed
+    }
+
     /// Marks a ClubBook deleted only after the transport has accepted its 204.
     /// The tombstone remains until a newer collection response confirms absence.
     @discardableResult
@@ -1627,6 +1734,7 @@ final class ClubService {
     func forgetSnapshot(for clubID: String) {
         snapshotTasks[clubID]?.cancel()
         snapshotTasks.removeValue(forKey: clubID)
+        snapshotTaskGenerations.removeValue(forKey: clubID)
         snapshots[clubID] = nil
         invalidatedSnapshotIDs.insert(clubID)
         let prefix = "\(clubID):"
@@ -3042,48 +3150,25 @@ private struct ClubRuleInfoDetail: Identifiable {
     let explanation: String
 }
 
-/// Shared rule controls for Create and Settings. Grid rows measure against their tallest
-/// option, so a wrapped label never leaves its partner with a shorter painted surface.
-/// The selected choice reads in cobalt — `primary-fixed` behind `on-primary-fixed-variant`,
-/// the same pair the view-mode toggle uses — because cobalt carries every active state.
+/// Shared rule controls for Create and Settings. Choices stack one per row at full width, so a
+/// label reads on a single line at any type size instead of wrapping inside a half-width cell,
+/// and the two options of a rule are compared down a column the way a list is read. The mark
+/// sits at the trailing edge on the row's centre line — where a list confirms the chosen row —
+/// rather than beside the first line of a label that may wrap. The selected choice reads in
+/// cobalt: `primary-fixed` behind `on-primary-fixed-variant`, the same pair the view-mode
+/// toggle uses, because cobalt carries every active state.
 private struct ClubRuleChoiceGrid: View {
     let options: [ClubRuleChoiceOption]
     let selectedID: String?
     let copy: BookclubCopy
     let onSelect: (String) -> Void
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var columnCount: Int {
-        dynamicTypeSize.isBookclubAccessibilitySize ? 1 : max(1, min(options.count, 2))
-    }
-
     var body: some View {
-        Group {
-            if dynamicTypeSize.isBookclubAccessibilitySize {
-                VStack(spacing: BookclubSpace.s1) {
-                    ForEach(options) { option in
-                        optionCell(option)
-                    }
-                }
-            } else {
-                Grid(horizontalSpacing: BookclubSpace.s1, verticalSpacing: BookclubSpace.s1) {
-                    ForEach(Array(stride(from: 0, to: options.count, by: columnCount)), id: \.self) { rowStart in
-                        let rowOptions = Array(options[rowStart..<min(rowStart + columnCount, options.count)])
-                        GridRow {
-                            ForEach(rowOptions) { option in
-                                optionCell(option)
-                            }
-                            if rowOptions.count < columnCount {
-                                Color.clear
-                                    .frame(minWidth: 0, minHeight: BookclubSpace.controlHeight)
-                                    .gridCellUnsizedAxes(.horizontal)
-                            }
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+        VStack(spacing: BookclubSpace.s1) {
+            ForEach(options) { option in
+                optionCell(option)
             }
         }
     }
@@ -3097,15 +3182,7 @@ private struct ClubRuleChoiceGrid: View {
                 onSelect(option.id)
             }
         } label: {
-            HStack(alignment: .top, spacing: BookclubSpace.s1) {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .bookclubIcon(BookclubIcon.md)
-                    .foregroundStyle(
-                        isSelected
-                            ? BookclubColor.onPrimaryFixedVariant
-                            : BookclubColor.onSurfaceVariant
-                    )
-
+            HStack(spacing: BookclubSpace.stackSm) {
                 Text(option.label)
                     .bookclubText(.labelBold)
                     .foregroundStyle(
@@ -3116,11 +3193,18 @@ private struct ClubRuleChoiceGrid: View {
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
+
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .bookclubIcon(BookclubIcon.md)
+                    .foregroundStyle(
+                        isSelected
+                            ? BookclubColor.onPrimaryFixedVariant
+                            : BookclubColor.outline
+                    )
             }
             .padding(.horizontal, BookclubSpace.stackSm)
             .padding(.vertical, BookclubSpace.stackSm)
-            .frame(maxWidth: .infinity, minHeight: BookclubSpace.controlHeight, alignment: .topLeading)
-            .frame(maxHeight: .infinity, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: BookclubSpace.controlHeight)
             .background(
                 isSelected
                     ? BookclubColor.primaryFixed
@@ -3346,6 +3430,7 @@ struct ClubDetailView: View {
     /// A member report is queued while the member actions sheet dismisses. SwiftUI
     /// cannot present a second sheet from the first sheet's action callback reliably.
     @State private var pendingSafetyReportTarget: SafetyReportTarget?
+    @State private var lastClubDataRefreshRevision: UInt64 = 0
 
     init(
         clubID: String,
@@ -4088,6 +4173,27 @@ struct ClubDetailView: View {
                 isShowingClose = false
             }
         }
+        .onChange(of: store.clubDataRevision) { _, _ in
+            let revision = store.clubDataRefreshRevision(for: clubID)
+            guard revision != lastClubDataRefreshRevision else { return }
+            lastClubDataRefreshRevision = revision
+            let refreshFailed = store.clubDataRefreshFailed(for: clubID)
+
+            // LibraryStore has already applied the personal response and stored any
+            // successful post-mutation snapshot. Reconcile this local projection from
+            // that cache without starting a second detail fan-out. A detail GET failure
+            // leaves the previous valid snapshot in place, which is still safe to draw.
+            if let snapshot = service.snapshot(for: clubID) {
+                projection.apply(snapshot)
+            }
+            projection.loadError = refreshFailed ? copy.clubLifecycleRefreshFailed : nil
+
+            // Shared Reading rounds have their own projection and are not part of
+            // ClubSnapshot, so the same targeted signal must refresh them as well.
+            if isSharedReadingMode {
+                Task { await loadSharedReadingOverview() }
+            }
+        }
         .onChange(of: isShowingClose) { _, isPresented in
             guard !isPresented else { return }
 
@@ -4721,6 +4827,17 @@ struct ClubDetailView: View {
 
     @ViewBuilder
     private var lifecycleStatus: some View {
+        if let loadError = projection.loadError, club != nil {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                BookclubNotice(text: loadError, tone: .error)
+                    .accessibilityLabel(loadError)
+                Button(copy.clubLifecycleRefresh) {
+                    Task { await refreshClubDetail() }
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+            }
+        }
+
         switch lifecycle.phase {
         case .reopening:
             BookclubNotice(

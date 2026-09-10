@@ -556,8 +556,9 @@ private fun ClubReadingSetupSheet(
     val snapshot = state.product.clubs.snapshots[sheet.clubId]
     val book = snapshot?.books?.firstOrNull { it.id == sheet.clubBookId }
     val local = book?.let { target -> state.product.library.entries.firstOrNull {
-        it.book.id == target.book.id ||
-            (!target.book.externalId.isNullOrBlank() && target.book.externalId == it.book.externalId)
+        it.book.source == target.book.source &&
+            (it.book.id == target.book.id ||
+                (!target.book.externalId.isNullOrBlank() && target.book.externalId == it.book.externalId))
     } }
     val openRecord = local?.currentRecord?.takeIf {
         it.readingStatus == ReadingStatus.Reading || it.readingStatus == ReadingStatus.Paused
@@ -943,8 +944,9 @@ private fun ClubBookSearchRow(
     clubId: String,
 ) {
     val existing = snapshot?.books?.any {
-        it.book.id == item.bookId ||
-            (!item.externalId.isNullOrBlank() && item.externalId == it.book.externalId)
+        it.book.source == item.source &&
+            (it.book.id == item.bookId ||
+                (!item.externalId.isNullOrBlank() && item.externalId == it.book.externalId))
     } == true
     val adding = state.product.clubs.bookPickerAddingId == item.id
     BookclubCard(contentPadding = BookclubSpace.cardPadding) {
