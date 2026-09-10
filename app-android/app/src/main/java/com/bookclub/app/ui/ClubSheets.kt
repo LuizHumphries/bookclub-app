@@ -700,16 +700,13 @@ private fun ClubSettingsSheet(
                 minLines = 4,
                 maxLines = 6,
             )
-            BookclubCard(
-                contentPadding = BookclubSpace.cardPadding,
-                contentSpacing = BookclubSpace.stackMd,
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.sectionContent)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         copy.text("clubRulesTitle", language),
                         modifier = Modifier.weight(1f),
-                        style = BookclubThemeValues.type.labelBold,
-                        color = BookclubThemeValues.colors.onSurfaceVariant,
+                        style = BookclubThemeValues.type.headlineSmall,
+                        color = BookclubThemeValues.colors.onSurface,
                     )
                     BookclubIconButton(
                         icon = Icons.Outlined.Info,
@@ -718,48 +715,50 @@ private fun ClubSettingsSheet(
                         tint = BookclubThemeValues.colors.primary,
                     )
                 }
-                ClubPolicyPicker(
-                    copy.text("sharedReadingModeLabel", language),
-                    listOf(
-                        "free_choice" to copy.text("sharedReadingModeFree", language),
-                        "shared_reading" to copy.text("sharedReadingModeShared", language),
-                    ),
-                    readingMode,
-                ) { readingMode = it }
-                ClubRuleVisibility(visible = readingMode == "shared_reading") {
-                    Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
-                        SharedReadingDurationControl(
-                            value = durationDays,
-                            copy = copy,
-                            language = language,
-                            onValueChange = { durationDays = it },
-                        )
-                        ClubPolicyPicker(
-                            copy.text("sharedReadingLateJoinLabel", language),
-                            listOf(
-                                "wait_for_next" to copy.text("sharedReadingLateJoinNext", language),
-                                "join_current" to copy.text("sharedReadingLateJoinCurrent", language),
-                            ),
-                            lateJoinPolicy,
-                        ) { lateJoinPolicy = it }
+                Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.relatedSiblings)) {
+                    ClubPolicyPicker(
+                        copy.text("sharedReadingModeLabel", language),
+                        listOf(
+                            "free_choice" to copy.text("sharedReadingModeFree", language),
+                            "shared_reading" to copy.text("sharedReadingModeShared", language),
+                        ),
+                        readingMode,
+                    ) { readingMode = it }
+                    ClubRuleVisibility(visible = readingMode == "shared_reading") {
+                        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.relatedSiblings)) {
+                            SharedReadingDurationControl(
+                                value = durationDays,
+                                copy = copy,
+                                language = language,
+                                onValueChange = { durationDays = it },
+                            )
+                            ClubPolicyPicker(
+                                copy.text("sharedReadingLateJoinLabel", language),
+                                listOf(
+                                    "wait_for_next" to copy.text("sharedReadingLateJoinNext", language),
+                                    "join_current" to copy.text("sharedReadingLateJoinCurrent", language),
+                                ),
+                                lateJoinPolicy,
+                            ) { lateJoinPolicy = it }
+                        }
                     }
+                    ClubPolicyPicker(
+                        copy.text("clubRuleImportLabel", language),
+                        listOf(
+                            "after_import" to copy.text("clubRuleImportAfterImport", language),
+                            "full_record" to copy.text("clubRuleImportFullRecord", language),
+                        ),
+                        importPolicy,
+                    ) { importPolicy = it }
+                    ClubPolicyPicker(
+                        copy.text("clubRulePointsLabel", language),
+                        listOf(
+                            "eligible" to copy.text("clubRulePointsEligible", language),
+                            "not_eligible" to copy.text("clubRulePointsNotEligible", language),
+                        ),
+                        pointPolicy,
+                    ) { pointPolicy = it }
                 }
-                ClubPolicyPicker(
-                    copy.text("clubRuleImportLabel", language),
-                    listOf(
-                        "after_import" to copy.text("clubRuleImportAfterImport", language),
-                        "full_record" to copy.text("clubRuleImportFullRecord", language),
-                    ),
-                    importPolicy,
-                ) { importPolicy = it }
-                ClubPolicyPicker(
-                    copy.text("clubRulePointsLabel", language),
-                    listOf(
-                        "eligible" to copy.text("clubRulePointsEligible", language),
-                        "not_eligible" to copy.text("clubRulePointsNotEligible", language),
-                    ),
-                    pointPolicy,
-                ) { pointPolicy = it }
             }
             ClubMutationNotice(state, copy)
             BookclubButton(

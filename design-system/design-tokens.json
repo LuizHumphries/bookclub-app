@@ -509,7 +509,7 @@
       "horizontalPadding": 16,
       "selected": { "fill": { "ref": "semantic.color.primary" }, "foreground": { "ref": "semantic.color.onPrimary" } },
       "unselected": { "fill": { "ref": "semantic.color.surfaceContainerLowest" }, "border": { "ref": "semantic.color.outlineVariant" } },
-      "multilineFormVariant": { "verticalPadding": { "ref": "primitives.space.s1" }, "rule": "Opt-in only for dense form choices; use a wrapping two-column layout and keep the default one-line chip geometry elsewhere." },
+      "multilineFormVariant": { "verticalPadding": { "ref": "primitives.space.s1" }, "selected": { "fill": { "ref": "semantic.color.primaryFixed" }, "foreground": { "ref": "semantic.color.onPrimaryFixedVariant" }, "border": { "ref": "semantic.color.primary" }, "borderWidth": { "ref": "primitives.shape.avatarRing" } }, "unselected": { "fill": { "ref": "semantic.color.surfaceContainerLowest" }, "foreground": { "ref": "semantic.color.onSurface" }, "border": { "ref": "semantic.color.outlineVariant" }, "borderWidth": { "ref": "semantic.shape.hairline" } }, "rule": "Opt-in only for dense form choices; use a wrapping two-column layout and keep the default one-line chip geometry elsewhere. The selected choice reads in cobalt, and the group is never wrapped in a Card." },
       "use": "Filtering and single-choice selection only."
     },
     "viewModeToggle": {

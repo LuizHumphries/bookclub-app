@@ -93,19 +93,12 @@ struct LibraryBook: Identifiable, Hashable, Sendable {
         })
     }
 
-    var categoryOptions: [LibraryCategoryOption] {
+    func categoryOptions(copy: BookclubCopy) -> [LibraryCategoryOption] {
         let trimmed = book.categories.compactMap { value -> String? in
             let value = value.trimmingCharacters(in: .whitespacesAndNewlines)
             return value.isEmpty ? nil : value
         }
-        let options = Dictionary(grouping: trimmed, by: libraryNormalizedKey)
-            .compactMap { key, values -> LibraryCategoryOption? in
-                guard let label = values.sorted().first else { return nil }
-                return LibraryCategoryOption(key: key, label: label)
-            }
-        return options.sorted { left, right in
-            left.label == right.label ? left.key < right.key : left.label < right.label
-        }
+        return LibraryCategoryOption.options(fromRawCategories: trimmed, copy: copy)
     }
 
     /// The date used by the library date filter. A completed current record uses its
@@ -317,6 +310,25 @@ struct LibraryCategoryOption: Identifiable, Hashable, Sendable {
     let key: String
     let label: String
     var id: String { key }
+
+    /// The filter's genre list. The key stays the normalized English subject the API
+    /// sent, because it is what a saved filter and a book's own categories are matched
+    /// on; only the label is localized, and it sorts in the reader's language.
+    static func options(
+        fromRawCategories categories: [String],
+        copy: BookclubCopy
+    ) -> [LibraryCategoryOption] {
+        let options = Dictionary(grouping: categories, by: libraryNormalizedKey)
+            .compactMap { key, values -> LibraryCategoryOption? in
+                guard let raw = values.sorted().first else { return nil }
+                return LibraryCategoryOption(key: key, label: copy.libraryCategoryLabel(for: raw))
+            }
+        return options.sorted { left, right in
+            left.label == right.label
+                ? left.key < right.key
+                : left.label.localizedCaseInsensitiveCompare(right.label) == .orderedAscending
+        }
+    }
 }
 
 enum LibraryDateFilter: Hashable, Sendable {
@@ -368,19 +380,15 @@ struct LibraryQuery: Hashable, Sendable {
         return query
     }
 
-    static func categoryOptions(from books: [LibraryBook]) -> [LibraryCategoryOption] {
+    static func categoryOptions(
+        from books: [LibraryBook],
+        copy: BookclubCopy
+    ) -> [LibraryCategoryOption] {
         let categories = books.flatMap { $0.book.categories.compactMap { value -> String? in
             let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
             return trimmed.isEmpty ? nil : trimmed
         } }
-        let options = Dictionary(grouping: categories, by: libraryNormalizedKey)
-            .compactMap { key, values -> LibraryCategoryOption? in
-                guard let label = values.sorted().first else { return nil }
-                return LibraryCategoryOption(key: key, label: label)
-            }
-        return options.sorted { left, right in
-            left.label == right.label ? left.key < right.key : left.label < right.label
-        }
+        return LibraryCategoryOption.options(fromRawCategories: categories, copy: copy)
     }
 
     func applying(to books: [LibraryBook], filter: LibraryFilter, calendar: Calendar = .current) -> [LibraryBook] {

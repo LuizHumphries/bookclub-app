@@ -302,7 +302,8 @@ struct UserBookView: View {
         // Google hands these over as a path — "Fiction / Fantasy / Epic". The leaf is the
         // part that says something, and it is the only part that fits on one badge.
         let leaf = name.split(separator: "/").last.map { $0.trimmingCharacters(in: .whitespaces) }
-        return (leaf?.isEmpty == false ? leaf : name)
+        let subject = (leaf?.isEmpty == false ? leaf : name) ?? name
+        return copy.libraryCategoryLabel(for: subject)
     }
 
     /// The shared neutral badge keeps the category fact on the same geometry as

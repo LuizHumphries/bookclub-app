@@ -638,12 +638,19 @@ data class LibraryEntry(
     val isOpen: Boolean get() = status == null || status in setOf(ReadingStatus.Reading, ReadingStatus.Paused, ReadingStatus.Unknown)
     val categoryKeys: Set<String>
         get() = book.categories.mapNotNull { it.trim().takeIf(String::isNotEmpty)?.let(::normalizeLibraryKey) }.toSet()
-    val categoryOptions: List<LibraryCategoryOption>
-        get() = book.categories
+    /**
+     * The filter's genre list for this book. The key stays the normalized English subject
+     * the API sent, because it is what a saved filter and a book's own categories are
+     * matched on; only the label is localized.
+     */
+    fun categoryOptions(localizedLabel: (String) -> String): List<LibraryCategoryOption> =
+        book.categories
             .map(String::trim)
             .filter(String::isNotEmpty)
             .groupBy(::normalizeLibraryKey)
-            .mapNotNull { (key, values) -> values.minOrNull()?.let { LibraryCategoryOption(key, it) } }
+            .mapNotNull { (key, values) ->
+                values.minOrNull()?.let { LibraryCategoryOption(key, localizedLabel(it)) }
+            }
             .sortedWith(compareBy<LibraryCategoryOption> { it.label }.thenBy { it.key })
     val selectedLibraryDate: Instant?
         get() = if (status == ReadingStatus.Completed) {

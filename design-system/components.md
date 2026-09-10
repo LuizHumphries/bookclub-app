@@ -181,10 +181,16 @@ Chips are for **filtering and single-choice selection**. Not decoration, not tag
 hashtag genres.
 
 Dense form choice groups may use an equal-height two-column choice grid with `stack-sm` (12pt/dp)
-internal padding, `s1` (8pt/dp) gaps, and multiline labels. Each row measures to its tallest option,
-selected choices use a neutral `surface-container-high` treatment with a neutral check icon, and
-accessibility text stacks to one column. This keeps every option visible at large text without
-changing the default one-line chip geometry elsewhere.
+internal padding, `s1` (8pt/dp) gaps, and multiline labels. Each row measures to its tallest option
+and accessibility text stacks to one column. A selected choice reads in cobalt: `primary-fixed`
+behind `on-primary-fixed-variant` for both the filled check and the label, over a 2pt/dp `primary`
+border in place of the unselected hairline — the same pair the view mode toggle uses, because
+cobalt carries every active state. This keeps every option visible at large text without changing
+the default one-line chip geometry elsewhere.
+
+The group is never carded. Its `headline-sm` title and any info action sit directly in the page
+stack, `section-content` above the choices and `related-siblings` between choice groups, so the
+block reads as a section of the form rather than a grey panel dropped inside it.
 
 Club rule explanatory copy uses `body-md-strong` for inline topic labels at the same size and line
 height as `body-md`, so emphasis survives without changing the surrounding text rhythm.

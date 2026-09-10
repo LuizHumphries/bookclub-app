@@ -114,7 +114,7 @@ struct LibraryView: View {
 
                         LibraryQueryControls(
                             query: $query,
-                            categories: LibraryQuery.categoryOptions(from: store.books),
+                            categories: LibraryQuery.categoryOptions(from: store.books, copy: copy),
                             copy: copy,
                             years: availableYears,
                             customRangeStart: $customRangeStart,
@@ -222,30 +222,16 @@ private struct LibraryQueryControls: View {
             }
         }
         .sheet(isPresented: $isDateRangePresented) {
-            NavigationStack {
-                Form {
-                    DatePicker(copy.libraryDateStart, selection: $customRangeStart, displayedComponents: .date)
-                    DatePicker(copy.libraryDateEnd, selection: $customRangeEnd, displayedComponents: .date)
-                    if customRangeStart > customRangeEnd {
-                        Text(copy.libraryDateInvalid)
-                            .foregroundStyle(BookclubColor.error)
-                            .bookclubText(.labelSm)
-                    }
-                    Button(copy.libraryDateApply) {
-                        guard customRangeStart <= customRangeEnd else { return }
-                        query.date = .custom(start: customRangeStart, end: customRangeEnd)
-                        isDateRangePresented = false
-                    }
-                    .disabled(customRangeStart > customRangeEnd)
-                }
-                .navigationTitle(copy.libraryDateCustom)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button(copy.libraryCancel) { isDateRangePresented = false }
-                    }
-                }
-            }
-            .presentationDetents([.medium])
+            LibraryDateRangeSheet(
+                copy: copy,
+                start: $customRangeStart,
+                end: $customRangeEnd,
+                onApply: { start, end in
+                    query.date = .custom(start: start, end: end)
+                    isDateRangePresented = false
+                },
+                onCancel: { isDateRangePresented = false }
+            )
         }
     }
 
@@ -299,9 +285,12 @@ private struct LibraryQueryControls: View {
         .accessibilityValue(sortValue)
     }
 
+    /// Genre and date are submenus, not sections. A library of any size pushes the date
+    /// rows off the bottom of a flat menu — one category per book read — so the two
+    /// filters are peers here and each opens onto its own short list.
     private var filterMenu: some View {
         Menu {
-            Section(copy.libraryGenreLabel) {
+            Menu {
                 queryOption(copy.libraryGenreAll, isSelected: query.genre == .all) {
                     query.genre = .all
                 }
@@ -313,9 +302,11 @@ private struct LibraryQueryControls: View {
                         query.genre = .category(category.key)
                     }
                 }
+            } label: {
+                filterGroupLabel(copy.libraryGenreLabel, value: genreValue)
             }
 
-            Section(copy.libraryDateLabel) {
+            Menu {
                 queryOption(copy.libraryDateAll, isSelected: query.date == .all) {
                     query.date = .all
                 }
@@ -327,6 +318,8 @@ private struct LibraryQueryControls: View {
                 queryOption(copy.libraryDateCustom, isSelected: query.date.isCustom) {
                     isDateRangePresented = true
                 }
+            } label: {
+                filterGroupLabel(copy.libraryDateLabel, value: dateValue)
             }
         } label: {
             utilityLabel(
@@ -339,6 +332,16 @@ private struct LibraryQueryControls: View {
         }
         .accessibilityLabel(copy.libraryQueryFilterLabel)
         .accessibilityValue("\(genreValue), \(dateValue)")
+    }
+
+    /// A submenu row states the filter and what it is currently set to, so the reader
+    /// does not have to open both to see where they are. Two `Text` views in a menu row
+    /// are the platform's title-and-subtitle pair.
+    private func filterGroupLabel(_ title: String, value: String) -> some View {
+        VStack(alignment: .leading) {
+            Text(title)
+            Text(value)
+        }
     }
 
     private func queryOption(
@@ -384,6 +387,105 @@ private struct LibraryQueryControls: View {
                 .stroke(BookclubColor.outlineVariant, lineWidth: BookclubRadius.hairline)
         }
         .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+    }
+}
+
+/// The custom date range. It is two dates and one action, so it is sized to two dates
+/// and one action: a measured detent instead of the half-screen `Form` this used to be,
+/// the opaque sheet ground every other Bookclub sheet stands on, and the page rhythm
+/// rather than the inset grey grouping iOS gives a `Form`.
+private struct LibraryDateRangeSheet: View {
+    let copy: BookclubCopy
+    @Binding var start: Date
+    @Binding var end: Date
+    let onApply: (Date, Date) -> Void
+    let onCancel: () -> Void
+
+    @State private var contentHeight: CGFloat = BookclubSheetMetric.formMinimumHeight
+
+    private var isValid: Bool { start <= end }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+            Text(copy.libraryDateCustom)
+                .bookclubText(.headlineSm)
+                .foregroundStyle(BookclubColor.onSurface)
+
+            VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                dateRow(copy.libraryDateStart, selection: $start)
+                dateRow(copy.libraryDateEnd, selection: $end)
+
+                if !isValid {
+                    Text(copy.libraryDateInvalid)
+                        .bookclubText(.labelSm)
+                        .foregroundStyle(BookclubColor.error)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            HStack(spacing: BookclubSpace.s1) {
+                Button(copy.libraryCancel, action: onCancel)
+                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md, fullWidth: false))
+
+                Button(copy.libraryDateApply) {
+                    guard isValid else { return }
+                    onApply(start, end)
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
+                .disabled(!isValid)
+            }
+        }
+        .padding(.horizontal, BookclubSpace.pageHorizontalInset)
+        .padding(.top, BookclubSpace.stackLg)
+        .padding(.bottom, BookclubSpace.stackMd)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            GeometryReader { proxy in
+                Color.clear.preference(
+                    key: LibraryDateSheetHeightKey.self,
+                    value: proxy.size.height
+                )
+            }
+        }
+        .onPreferenceChange(LibraryDateSheetHeightKey.self) { height in
+            guard height > 0 else { return }
+            contentHeight = height
+        }
+        .bookclubContentSizedSheet(
+            contentHeight: contentHeight,
+            minimumHeight: BookclubSheetMetric.formMinimumHeight
+        )
+    }
+
+    private func dateRow(_ label: String, selection: Binding<Date>) -> some View {
+        HStack(alignment: .center, spacing: BookclubSpace.s1) {
+            Text(label)
+                .bookclubText(.labelBold)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+
+            Spacer(minLength: 0)
+
+            DatePicker(label, selection: selection, displayedComponents: .date)
+                .datePickerStyle(.compact)
+                .labelsHidden()
+                .tint(BookclubColor.primary)
+        }
+        .padding(.horizontal, BookclubSpace.stackSm)
+        .frame(minHeight: BookclubSpace.tapTarget)
+        .background(BookclubColor.surfaceContainerLowest)
+        .overlay {
+            RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
+                .stroke(BookclubColor.outlineVariant, lineWidth: BookclubRadius.hairline)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+    }
+}
+
+private struct LibraryDateSheetHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
     }
 }
 
@@ -655,20 +757,25 @@ private struct LibraryListRow: View {
         }
     }
 
+    /// A list row is read left to right, so its status has to hold its own line beside a
+    /// 56pt cover. The two word states take the Badge — the one status mark this system
+    /// has — and a reading book keeps the measurable mint track, because a fraction is a
+    /// value and a badge cannot carry one. Tiles keep the inline mark instead: their
+    /// footer is a fixed single line so a grid of covers stays aligned.
     @ViewBuilder
     private var listStatus: some View {
         LibraryStatusSlot {
             if entry.isFinished {
-                Label(copy.libraryFinishedBadge, systemImage: "checkmark.circle.fill")
-                    .bookclubText(.labelSm)
-                    .foregroundStyle(BookclubColor.tertiary)
+                BookclubStatusBadge(
+                    label: copy.libraryFinishedBadge,
+                    tone: .progress,
+                    systemImage: "checkmark.circle.fill"
+                )
             } else if entry.hasStarted {
                 BookclubProgressBar(fraction: entry.fraction, showsPercent: false)
                     .frame(maxWidth: BookclubLibraryCardMetric.compactStatusMaxWidth)
             } else {
-                Text(copy.bookStatusWantToRead)
-                    .bookclubText(.labelSm)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                BookclubStatusBadge(label: copy.bookStatusWantToRead)
             }
         }
     }

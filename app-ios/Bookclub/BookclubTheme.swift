@@ -520,6 +520,14 @@ enum BookclubBadgeMetric {
 /// of the active window visible so their scroll view remains the overflow boundary.
 enum BookclubSheetMetric {
     static let maxHeightFraction: CGFloat = 0.9
+    /// The floor for a sheet whose subject is a piece of artwork: the art itself, one
+    /// control, and the page rhythm around them.
+    static let artMinimumHeight = BookclubMotion.badgeExpandedArt
+        + BookclubSpace.controlHeight
+        + BookclubSpace.stackLg
+        + BookclubSpace.pageSection
+    /// The floor for a short form sheet: a title, two rows of controls, and one action.
+    static let formMinimumHeight = BookclubSpace.controlHeight * 4
 }
 
 enum BookclubSelection {
@@ -747,12 +755,13 @@ extension View {
 
     /// A short detail surface uses a measured height, capped below the window edge so
     /// its own scroll view remains the overflow boundary for accessibility text and
-    /// unusually long server copy.
-    func bookclubContentSizedSheet(contentHeight: CGFloat) -> some View {
-        let minimumHeight = BookclubMotion.badgeExpandedArt
-            + BookclubSpace.controlHeight
-            + BookclubSpace.stackLg
-            + BookclubSpace.pageSection
+    /// unusually long server copy. `minimumHeight` is the floor a surface needs before
+    /// it has anything to show: an artwork sheet needs the art, a short form needs its
+    /// fields, and neither should be forced to the other's size.
+    func bookclubContentSizedSheet(
+        contentHeight: CGFloat,
+        minimumHeight: CGFloat = BookclubSheetMetric.artMinimumHeight
+    ) -> some View {
         let maximumHeight = max(
             minimumHeight,
             BookclubWindow.height * BookclubSheetMetric.maxHeightFraction

@@ -102,9 +102,32 @@ earned medallions retain the shared highlight and locked medallions remain grays
   cannot show through their interiors.
 - Form labels use `labelBold`, 8dp to their control, and 24dp between groups. Empty validation rows
   occupy no space; single-line fields may grow with font scaling. Club create/settings share the
-  same image, description, rules, policy, and duration label hierarchy. Rule choices use measured
-  equal-height rows with neutral selected surfaces and a neutral check icon, stack at accessibility
-  font scales, and animate Shared Reading fields only when the system animator scale allows it.
+  same image, description, rules, policy, and duration label hierarchy. The rules block is not
+  carded on either screen: its `headline-sm` title sits in the page stack beside its info action,
+  the same as its uncarded image, field, and submit siblings. Rule choices use measured
+  equal-height rows whose selected state is cobalt — `primary-fixed` behind
+  `on-primary-fixed-variant` with a `primary` 2dp border — stack at accessibility font scales, and
+  animate Shared Reading fields only when the system animator scale allows it.
+- The two ways into a club sit on one baseline in the bottom-end corner: a medium tonal
+  `clubEnterAction` pill carrying the level-1 resting elevation, then the prominent create
+  squircle. `BookclubButton(isElevated = …)` is the override that gives a non-solid variant that
+  resting shadow. Accessibility font scales stack the pair above the squircle.
+- Library filters stay three peer chips (status, sort, genre/date) rather than iOS's nested
+  filter submenus: Compose `DropdownMenu` has no native cascading submenu, and the peer chips
+  already put Date one tap away, which is the reachability the submenus buy on iOS.
+- The custom date range uses the Material `DatePickerDialog` with a `DateRangePicker` under a
+  forced reader locale, not iOS's measured bottom sheet of two compact date fields. It is already
+  an opaque, content-sized modal; the sheet is the iOS route to the same thing.
+- Library **list** rows carry the two word statuses as `BookclubStatusBadge` — Finished on the
+  Progress tone with its check, want-to-read on Neutral — while a reading book keeps the mint
+  progress track, because a fraction is a value a badge cannot hold. Tile footers keep the inline
+  icon-and-label mark so a grid of covers stays aligned on one fixed line.
+- Google Books returns English BISAC subject paths and no request parameter localizes them, so
+  `ProductCopy.libraryCategoryLabel` localizes one path segment at a time, deriving each catalog
+  key from the raw API term (`libraryCategory` + Pascal case, punctuation dropped) and passing an
+  unmapped term through verbatim. `LibraryCategoryOption.key` stays the normalized English
+  subject, because that is what a saved filter and a book's own categories match on; only the
+  label is localized, and the genre list sorts by that label.
 - Personal-book rating/note saves preserve the progress card’s opacity, colors, and shadow.
   Its existing click modifier becomes disabled without swapping the card’s rendering path.
 - Personal-book completion uses a centered Compose `Dialog`, the same result card, and a 1.2s
