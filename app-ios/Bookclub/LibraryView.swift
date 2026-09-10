@@ -11,8 +11,8 @@ private let libraryGridColumns = Array(
 
 /// Every book the reader has added, filtered by its reading state or want-to-read state.
 ///
-/// A grid of covers, because the cover is how a teenager finds a book again — the
-/// filter chips are the only chrome.
+/// A grid of covers, because the cover is how a teenager finds a book again —
+/// status and query chips keep the remaining chrome light.
 struct LibraryView: View {
     let store: LibraryStore
     var namespace: Namespace.ID?
@@ -24,9 +24,21 @@ struct LibraryView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hasResolvedInitialFilter = false
     @State private var viewMode: BookclubViewMode = .grid
+    @State private var query = LibraryQuery()
+    @State private var isDateRangePresented = false
+    @State private var customRangeStart = Calendar.current.date(byAdding: .month, value: -1, to: .now) ?? .now
+    @State private var customRangeEnd = Date.now
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
+    }
+
+    private var availableYears: [Int] {
+        let currentYear = Calendar.current.component(.year, from: .now)
+        let years = store.books.compactMap { entry in
+            entry.selectedLibraryDate.map { Calendar.current.component(.year, from: $0) }
+        }
+        return Set(years + [currentYear]).sorted(by: >)
     }
 
     private func label(for filter: LibraryFilter) -> String {
@@ -100,7 +112,17 @@ struct LibraryView: View {
                         }
                         .scrollClipDisabled()
 
-                        let entries = store.entries(for: filter)
+                        LibraryQueryControls(
+                            query: $query,
+                            categories: LibraryQuery.categoryOptions(from: store.books),
+                            copy: copy,
+                            years: availableYears,
+                            customRangeStart: $customRangeStart,
+                            customRangeEnd: $customRangeEnd,
+                            isDateRangePresented: $isDateRangePresented
+                        )
+
+                        let entries = store.entries(for: filter, query: query)
 
                         if entries.isEmpty {
                             LibraryFilterEmptyState(copy: copy, filter: filter) {
@@ -153,10 +175,127 @@ struct LibraryView: View {
 
     private func resolveInitialFilterIfNeeded() {
         guard !hasResolvedInitialFilter, !store.isLoading, !store.loadFailed else { return }
-        if store.entries(for: filter).isEmpty {
+        if store.entries(for: filter, query: query).isEmpty {
             filter = store.preferredLibraryFilter
         }
         hasResolvedInitialFilter = true
+    }
+}
+
+private struct LibraryQueryControls: View {
+    @Binding var query: LibraryQuery
+    let categories: [LibraryCategoryOption]
+    let copy: BookclubCopy
+    let years: [Int]
+    @Binding var customRangeStart: Date
+    @Binding var customRangeEnd: Date
+    @Binding var isDateRangePresented: Bool
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: BookclubSpace.s1) {
+                Menu {
+                    Button(copy.librarySortLatestActivity) { query.sort = .latestActivity }
+                    Button(copy.librarySortDateAdded) { query.sort = .dateAdded }
+                    Button(copy.librarySortTitleAZ) { query.sort = .titleAZ }
+                    Button(copy.librarySortTitleZA) { query.sort = .titleZA }
+                } label: {
+                    menuLabel(sortLabel, isSelected: query.sort != .latestActivity)
+                }
+
+                Menu {
+                    Button(copy.libraryGenreAll) { query.genre = .all }
+                    Button(copy.libraryGenreUnknown) { query.genre = .unknown }
+                    ForEach(categories) { category in
+                        Button(category.label) { query.genre = .category(category.key) }
+                    }
+                } label: {
+                    menuLabel(genreLabel, isSelected: query.genre != .all)
+                }
+
+                Menu {
+                    Button(copy.libraryDateAll) { query.date = .all }
+                    ForEach(years, id: \.self) { year in
+                        Button("\(copy.libraryDateYear) \(year)") { query.date = .year(year) }
+                    }
+                    Button(copy.libraryDateCustom) { isDateRangePresented = true }
+                } label: {
+                    menuLabel(dateLabel, isSelected: query.date != .all)
+                }
+            }
+            .padding(.vertical, BookclubRadius.hairline)
+        }
+        .sheet(isPresented: $isDateRangePresented) {
+            NavigationStack {
+                Form {
+                    DatePicker(copy.libraryDateStart, selection: $customRangeStart, displayedComponents: .date)
+                    DatePicker(copy.libraryDateEnd, selection: $customRangeEnd, displayedComponents: .date)
+                    if customRangeStart > customRangeEnd {
+                        Text(copy.libraryDateInvalid)
+                            .foregroundStyle(BookclubColor.error)
+                            .bookclubText(.labelSm)
+                    }
+                    Button(copy.libraryDateApply) {
+                        guard customRangeStart <= customRangeEnd else { return }
+                        query.date = .custom(start: customRangeStart, end: customRangeEnd)
+                        isDateRangePresented = false
+                    }
+                    .disabled(customRangeStart > customRangeEnd)
+                }
+                .navigationTitle(copy.libraryDateCustom)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(copy.libraryCancel) { isDateRangePresented = false }
+                    }
+                }
+            }
+            .presentationDetents([.medium])
+        }
+    }
+
+    private var sortLabel: String {
+        switch query.sort {
+        case .latestActivity: return copy.librarySortLabel
+        case .dateAdded: return copy.librarySortDateAdded
+        case .titleAZ: return copy.librarySortTitleAZ
+        case .titleZA: return copy.librarySortTitleZA
+        }
+    }
+
+    private var genreLabel: String {
+        switch query.genre {
+        case .all: return copy.libraryGenreLabel
+        case .unknown: return copy.libraryGenreUnknown
+        case let .category(key): return categories.first { $0.key == key }?.label ?? copy.libraryGenreLabel
+        }
+    }
+
+    private var dateLabel: String {
+        switch query.date {
+        case .all: return copy.libraryDateLabel
+        case let .year(year): return "\(copy.libraryDateYear) \(year)"
+        case .custom: return copy.libraryDateCustom
+        }
+    }
+
+    private func menuLabel(_ title: String, isSelected: Bool) -> some View {
+        HStack(spacing: BookclubSpace.s1) {
+            Text(title)
+                .bookclubText(.labelBold)
+                .foregroundStyle(isSelected ? BookclubColor.onPrimary : BookclubColor.onSurfaceVariant)
+            Image(systemName: "chevron.down")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(isSelected ? BookclubColor.onPrimary : BookclubColor.onSurfaceVariant)
+        }
+        .padding(.horizontal, BookclubSpace.s2)
+        .frame(minHeight: BookclubSpace.tapTarget)
+        .background(isSelected ? BookclubColor.primary : BookclubColor.surfaceContainerLowest)
+        .overlay {
+            if !isSelected {
+                Capsule().stroke(BookclubColor.outlineVariant, lineWidth: BookclubRadius.hairline)
+            }
+        }
+        .clipShape(Capsule())
     }
 }
 

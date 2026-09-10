@@ -40,6 +40,24 @@ private func makeInvitationFixture(
 
 @MainActor
 final class BookclubTests: XCTestCase {
+    func testClubNotesCopyDoesNotExposeVaultLanguage() {
+        let english = BookclubCopy(language: .englishUS)
+        let portuguese = BookclubCopy(language: .portugueseBR)
+
+        XCTAssertEqual(english.clubVaultTitle, "Notes")
+        XCTAssertEqual(portuguese.clubVaultTitle, "Anotações")
+        XCTAssertEqual(english.clubVaultLoading, "Loading notes")
+        XCTAssertEqual(portuguese.clubVaultLoading, "Carregando anotações")
+        XCTAssertEqual(english.clubVaultEmptyTitle, "No shared notes yet")
+        XCTAssertEqual(portuguese.clubVaultEmptyTitle, "Ainda não há anotações compartilhadas")
+        XCTAssertEqual(english.clubVaultEmptyBody, "Notes from this club appear here.")
+        XCTAssertEqual(portuguese.clubVaultEmptyBody, "As anotações deste clube aparecem aqui.")
+        XCTAssertFalse(english.clubVaultTitle.localizedCaseInsensitiveContains("vault"))
+        XCTAssertFalse(portuguese.clubVaultTitle.localizedCaseInsensitiveContains("cofre"))
+        XCTAssertFalse(english.clubBookInUseBody.localizedCaseInsensitiveContains("ClubBook"))
+        XCTAssertFalse(portuguese.clubBookInUseBody.localizedCaseInsensitiveContains("ClubReading"))
+    }
+
     func testEveryContractAPIErrorCodeHasBilingualLocalizedCopy() {
         let fallback = "fallback"
         let english = BookclubCopy(language: .englishUS)
@@ -2542,6 +2560,96 @@ final class BookclubTests: XCTestCase {
         XCTAssertTrue(wantToRead.isWantToRead)
         XCTAssertEqual(store.entries(for: .wantToRead).map(\.id), ["user-book-2"])
         XCTAssertEqual(store.activeReading?.id, "user-book-2")
+    }
+
+    func testLibraryQuerySortsAndFiltersAgainstTheSelectedRecordAndLocalDate() throws {
+        func book(_ id: String, _ title: String, _ categories: [String]) -> APIBook {
+            APIBook(
+                id: id, source: "google_books", externalId: id, title: title, subtitle: nil,
+                description: nil, authors: ["Author"], pageCount: 336, publisher: "Publisher",
+                publishedDate: nil, mainCategory: nil, categories: categories, coverImageUrl: nil,
+                language: "en", averageRating: nil, ratingsCount: nil
+            )
+        }
+
+        let b1 = book("b1", "Élan", [" Fantasy ", "fantasy"])
+        let b2 = book("b2", "A book", ["Fantasy"])
+        let b3 = book("b3", "The book", [])
+        let b1Record = APIReadingRecord(
+            id: "r1", userBookId: "b1", status: .completed, currentPage: 336, totalPagesSnapshot: 336,
+            startedAt: "2026-01-01T00:00:00Z", completedAt: "2024-02-29T12:00:00.000Z",
+            updatedAt: "2026-09-03T00:00:00Z", book: b1
+        )
+        let b2Old = APIReadingRecord(
+            id: "r2-old", userBookId: "b2", status: .completed, currentPage: 336, totalPagesSnapshot: 336,
+            startedAt: "2020-01-01T00:00:00Z", completedAt: "2020-01-01T00:00:00Z",
+            updatedAt: "2026-01-01T00:00:00Z", book: b2
+        )
+        let b2Current = APIReadingRecord(
+            id: "r2", userBookId: "b2", status: .paused, currentPage: 12, totalPagesSnapshot: 336,
+            startedAt: "2026-09-01T00:00:00Z", completedAt: nil,
+            updatedAt: "2026-09-02T00:00:00Z", book: b2
+        )
+        let b3Record = APIReadingRecord(
+            id: "r3", userBookId: "b3", status: .completed, currentPage: 336, totalPagesSnapshot: 336,
+            startedAt: "2026-01-01T00:00:00Z", completedAt: nil,
+            updatedAt: "2026-09-04T00:00:00Z", book: b3
+        )
+        let entries = [
+            LibraryBook(
+                userBook: APIUserBook(id: "b1", origin: "personal", rating: nil, notes: [], createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-09-01T00:00:00Z", book: b1),
+                record: b1Record, history: [b1Record]
+            ),
+            LibraryBook(
+                userBook: APIUserBook(id: "b2", origin: "personal", rating: nil, notes: [], createdAt: "2024-03-01T01:00:00Z", updatedAt: "2026-09-05T00:00:00Z", book: b2),
+                record: b2Current, history: [b2Old, b2Current]
+            ),
+            LibraryBook(
+                userBook: APIUserBook(id: "b3", origin: "personal", rating: nil, notes: [], createdAt: "2026-03-01T00:00:00Z", updatedAt: "2026-08-01T00:00:00Z", book: b3),
+                record: b3Record, history: [b3Record]
+            )
+        ]
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Sao_Paulo")!
+
+        XCTAssertEqual(LibraryQuery(sort: .latestActivity).applying(to: entries, filter: .all).map(\.id), ["b2", "b3", "b1"])
+        XCTAssertEqual(LibraryQuery(sort: .dateAdded).applying(to: entries, filter: .all).map(\.id), ["b3", "b1", "b2"])
+        XCTAssertEqual(LibraryQuery(sort: .titleAZ).applying(to: entries, filter: .all).map(\.id), ["b2", "b1", "b3"])
+        XCTAssertEqual(LibraryQuery(sort: .titleZA).applying(to: entries, filter: .all).map(\.id), ["b3", "b1", "b2"])
+        XCTAssertEqual(
+            LibraryQuery(date: .year(2024)).applying(to: entries, filter: .all, calendar: calendar).map(\.id),
+            ["b2", "b1"]
+        )
+        XCTAssertEqual(
+            LibraryQuery(date: .custom(start: calendar.date(from: DateComponents(year: 2024, month: 2, day: 29))!, end: calendar.date(from: DateComponents(year: 2024, month: 2, day: 29))!))
+                .applying(to: entries, filter: .all, calendar: calendar).map(\.id),
+            ["b2", "b1"]
+        )
+        XCTAssertEqual(
+            LibraryQuery(genre: .unknown).applying(to: entries, filter: .all).map(\.id),
+            ["b3"]
+        )
+        XCTAssertEqual(
+            LibraryQuery(genre: .category("fantasy"), date: .year(2024))
+                .applying(to: entries, filter: .finished, calendar: calendar).map(\.id),
+            ["b1"]
+        )
+        let specialCaseBook = book("b4", "Straße", ["  FANTASY\u{00A0}  "])
+        let specialCaseEntry = LibraryBook(
+            userBook: APIUserBook(
+                id: "b4", origin: "personal", rating: nil, notes: [],
+                createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z",
+                book: specialCaseBook
+            ),
+            record: nil
+        )
+        XCTAssertEqual(
+            LibraryQuery(genre: .category("fantasy"))
+                .applying(to: [specialCaseEntry], filter: .all).map(\.id),
+            ["b4"]
+        )
+        XCTAssertEqual(entries[1].selectedLibraryDate, APITimestamp.parse("2024-03-01T01:00:00Z"))
+        XCTAssertNil(entries[2].selectedLibraryDate)
     }
 
     func testDeleteReadingRecordUsesAuthenticatedDeleteAndMutationID() async throws {

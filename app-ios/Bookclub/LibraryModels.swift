@@ -85,6 +85,39 @@ struct LibraryBook: Identifiable, Hashable, Sendable {
     var isWantToRead: Bool { record == nil }
     var isFinished: Bool { record?.status == .completed }
 
+    /// All category keys belong to the Book, never to a selected reading record.
+    var categoryKeys: Set<String> {
+        Set(book.categories.compactMap { category in
+            let trimmed = category.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : libraryNormalizedKey(trimmed)
+        })
+    }
+
+    var categoryOptions: [LibraryCategoryOption] {
+        let trimmed = book.categories.compactMap { value -> String? in
+            let value = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            return value.isEmpty ? nil : value
+        }
+        let options = Dictionary(grouping: trimmed, by: libraryNormalizedKey)
+            .compactMap { key, values -> LibraryCategoryOption? in
+                guard let label = values.sorted().first else { return nil }
+                return LibraryCategoryOption(key: key, label: label)
+            }
+        return options.sorted { left, right in
+            left.label == right.label ? left.key < right.key : left.label < right.label
+        }
+    }
+
+    /// The date used by the library date filter. A completed current record uses its
+    /// selected completion instant; every other current status uses the UserBook's
+    /// creation instant. Older completed passes are deliberately not scanned.
+    var selectedLibraryDate: Date? {
+        if record?.status == .completed {
+            return APITimestamp.parse(record?.completedAt)
+        }
+        return APITimestamp.parse(userBook.createdAt)
+    }
+
     var previousReadings: [APIReadingRecord] {
         readingRecords.filter { $0.id != record?.id }
     }
@@ -109,7 +142,9 @@ struct LibraryBook: Identifiable, Hashable, Sendable {
     /// When this book last moved, for ordering the shelf. Progress is newer news than
     /// the copy itself, so the record wins when there is one.
     var lastActivity: Date? {
-        APITimestamp.parse(record?.updatedAt) ?? APITimestamp.parse(userBook.updatedAt)
+        ([userBook.updatedAt] + history.map(\.updatedAt) + [record?.updatedAt].compactMap { $0 })
+            .compactMap(APITimestamp.parse)
+            .max()
     }
 
     /// Ready to be picked up: reading, paused, or never opened. Finished and abandoned
@@ -262,6 +297,144 @@ enum LibraryFilter: String, CaseIterable, Hashable, Identifiable, Sendable {
     var id: String { rawValue }
 }
 
+enum LibrarySortOption: String, CaseIterable, Hashable, Identifiable, Sendable {
+    case latestActivity
+    case dateAdded
+    case titleAZ
+    case titleZA
+
+    var id: String { rawValue }
+}
+
+enum LibraryGenreFilter: Hashable, Sendable {
+    case all
+    case unknown
+    /// The value is the normalized category key, not its localized/display label.
+    case category(String)
+}
+
+struct LibraryCategoryOption: Identifiable, Hashable, Sendable {
+    let key: String
+    let label: String
+    var id: String { key }
+}
+
+enum LibraryDateFilter: Hashable, Sendable {
+    case all
+    case year(Int)
+    case custom(start: Date, end: Date)
+
+    func matches(_ date: Date?, calendar: Calendar = .current) -> Bool {
+        guard case .all = self else {
+            guard let date else { return false }
+            switch self {
+            case .all:
+                return true
+            case let .year(year):
+                return calendar.component(.year, from: date) == year
+            case let .custom(start, end):
+                let startDay = calendar.startOfDay(for: start)
+                let endDay = calendar.startOfDay(for: end)
+                guard let exclusiveEnd = calendar.date(byAdding: .day, value: 1, to: endDay) else {
+                    return false
+                }
+                return date >= startDay && date < exclusiveEnd
+            }
+        }
+        return true
+    }
+}
+
+struct LibraryQuery: Hashable, Sendable {
+    var sort: LibrarySortOption = .latestActivity
+    var genre: LibraryGenreFilter = .all
+    var date: LibraryDateFilter = .all
+
+    static func categoryOptions(from books: [LibraryBook]) -> [LibraryCategoryOption] {
+        let categories = books.flatMap { $0.book.categories.compactMap { value -> String? in
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : trimmed
+        } }
+        let options = Dictionary(grouping: categories, by: libraryNormalizedKey)
+            .compactMap { key, values -> LibraryCategoryOption? in
+                guard let label = values.sorted().first else { return nil }
+                return LibraryCategoryOption(key: key, label: label)
+            }
+        return options.sorted { left, right in
+            left.label == right.label ? left.key < right.key : left.label < right.label
+        }
+    }
+
+    func applying(to books: [LibraryBook], filter: LibraryFilter, calendar: Calendar = .current) -> [LibraryBook] {
+        let filtered = books.filter { entry in
+            let statusMatches: Bool
+            switch filter {
+            case .all: statusMatches = true
+            case .reading: statusMatches = entry.status == .reading || entry.status == .unknown
+            case .paused: statusMatches = entry.status == .paused
+            case .wantToRead: statusMatches = entry.isWantToRead
+            case .finished: statusMatches = entry.isFinished
+            }
+
+            guard statusMatches else { return false }
+            switch genre {
+            case .all:
+                break
+            case .unknown:
+                guard entry.categoryKeys.isEmpty else { return false }
+            case let .category(key):
+                guard entry.categoryKeys.contains(key) else { return false }
+            }
+            return date.matches(entry.selectedLibraryDate, calendar: calendar)
+        }
+
+        return filtered.sorted { lhs, rhs in
+            switch sort {
+            case .latestActivity:
+                return LibraryQuery.compareDates(lhs.lastActivity, rhs.lastActivity, descending: true, ids: (lhs.id, rhs.id))
+            case .dateAdded:
+                return LibraryQuery.compareDates(
+                    APITimestamp.parse(lhs.userBook.createdAt),
+                    APITimestamp.parse(rhs.userBook.createdAt),
+                    descending: true,
+                    ids: (lhs.id, rhs.id)
+                )
+            case .titleAZ:
+                return LibraryQuery.compareText(lhs.title, rhs.title, descending: false, ids: (lhs.id, rhs.id))
+            case .titleZA:
+                return LibraryQuery.compareText(lhs.title, rhs.title, descending: true, ids: (lhs.id, rhs.id))
+            }
+        }
+    }
+
+    private static func compareDates(_ lhs: Date?, _ rhs: Date?, descending: Bool, ids: (String, String)) -> Bool {
+        switch (lhs, rhs) {
+        case let (left?, right?):
+            if left != right { return descending ? left > right : left < right }
+        case (_?, nil): return true
+        case (nil, _?): return false
+        case (nil, nil): break
+        }
+        return ids.0 < ids.1
+    }
+
+    private static func compareText(_ lhs: String, _ rhs: String, descending: Bool, ids: (String, String)) -> Bool {
+        let left = libraryNormalizedKey(lhs)
+        let right = libraryNormalizedKey(rhs)
+        if left != right { return descending ? left > right : left < right }
+        return ids.0 < ids.1
+    }
+}
+
+private func libraryNormalizedKey(_ value: String) -> String {
+    let decomposed = value.decomposedStringWithCompatibilityMapping
+    let withoutMarks = decomposed.unicodeScalars.filter { !CharacterSet.nonBaseCharacters.contains($0) }
+    return String(String.UnicodeScalarView(withoutMarks))
+        .folding(options: [.caseInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+        .split(whereSeparator: { $0.isWhitespace })
+        .joined(separator: " ")
+}
+
 // MARK: - Store
 
 /// The single seam between the product screens and the API.
@@ -396,14 +569,15 @@ final class LibraryStore {
     /// out of every filter but All: a status this build has never heard of is more
     /// likely to be a live one than a spent one.
     func entries(for filter: LibraryFilter) -> [LibraryBook] {
-        switch filter {
-        case .all: books
-        case .reading:
-            books.filter { $0.status == .reading || $0.status == .unknown }
-        case .paused: books.filter { $0.status == .paused }
-        case .wantToRead: books.filter(\.isWantToRead)
-        case .finished: books.filter(\.isFinished)
-        }
+        entries(for: filter, query: LibraryQuery())
+    }
+
+    func entries(
+        for filter: LibraryFilter,
+        query: LibraryQuery,
+        calendar: Calendar = .current
+    ) -> [LibraryBook] {
+        query.applying(to: books, filter: filter, calendar: calendar)
     }
 
     /// The first useful view of the library. Reading is the reader's primary place,
@@ -685,7 +859,16 @@ final class LibraryStore {
                     history: history
                 )
             }
-            .sorted { ($0.lastActivity ?? .distantPast) > ($1.lastActivity ?? .distantPast) }
+            .sorted { lhs, rhs in
+                switch (lhs.lastActivity, rhs.lastActivity) {
+                case let (left?, right?):
+                    if left != right { return left > right }
+                case (_?, nil): return true
+                case (nil, _?): return false
+                case (nil, nil): break
+                }
+                return lhs.id < rhs.id
+            }
     }
 
     // MARK: Writing
