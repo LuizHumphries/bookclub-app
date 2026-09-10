@@ -2562,6 +2562,70 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(store.activeReading?.id, "user-book-2")
     }
 
+    func testHomeReadingProjectionPagesAllReadingThenPausedThenOneWantToRead() {
+        let readings = [
+            makeLibraryEntry(id: "reading-1", status: .reading),
+            makeLibraryEntry(id: "reading-2", status: .reading),
+            makeLibraryEntry(id: "paused-1", status: .paused),
+            makeLibraryEntry(id: "finished", status: .completed),
+            makeLibraryEntry(id: "abandoned", status: .abandoned),
+            makeLibraryEntry(id: "want-1", status: nil),
+            makeLibraryEntry(id: "want-2", status: nil),
+        ]
+
+        XCTAssertEqual(
+            LibraryStore(books: readings).homeReadings.map(\.id),
+            ["reading-1", "reading-2"]
+        )
+
+        let pausedOnly = readings.filter { $0.status != .reading }
+        XCTAssertEqual(
+            LibraryStore(books: pausedOnly).homeReadings.map(\.id),
+            ["paused-1"]
+        )
+
+        let wantOnly = readings.filter { $0.status == nil }
+        XCTAssertEqual(
+            LibraryStore(books: wantOnly).homeReadings.map(\.id),
+            ["want-1"]
+        )
+    }
+
+    func testHomeClubsKeepBehindClubFirstAndPageRemainingOrder() {
+        let behind = ClubSummary(
+            id: "club-behind", name: "Behind", memberCount: 2, isOwner: false,
+            reading: ClubReading(
+                book: BookSummary(id: "book-behind", title: "Behind", author: "Author", coverURL: nil, pageCount: 100),
+                targetPage: 80, readerPage: 20
+            )
+        )
+        let first = ClubSummary(
+            id: "club-first", name: "First", memberCount: 2, isOwner: false,
+            reading: ClubReading(
+                book: BookSummary(id: "book-first", title: "First", author: "Author", coverURL: nil, pageCount: 100),
+                targetPage: 80, readerPage: 80
+            )
+        )
+        let last = ClubSummary(
+            id: "club-last", name: "Last", memberCount: 2, isOwner: false,
+            reading: nil
+        )
+
+        let store = LibraryStore(clubs: [first, last, behind])
+        XCTAssertEqual(store.homeClubs.map(\.id), ["club-behind", "club-first", "club-last"])
+        XCTAssertEqual(store.focusClub?.id, "club-behind")
+    }
+
+    func testHomeCarouselCopyLocalizesAccessiblePageValue() {
+        let english = BookclubCopy(language: .englishUS)
+        let portuguese = BookclubCopy(language: .portugueseBR)
+
+        XCTAssertEqual(english.homeCarouselPage(1, 2), "1/2")
+        XCTAssertEqual(portuguese.homeCarouselPage(1, 2), "1/2")
+        XCTAssertEqual(english.homeCarouselPageAccessibility(1, 2), "Item 1 of 2")
+        XCTAssertEqual(portuguese.homeCarouselPageAccessibility(1, 2), "Item 1 de 2")
+    }
+
     func testLibraryQuerySortsAndFiltersAgainstTheSelectedRecordAndLocalDate() throws {
         func book(_ id: String, _ title: String, _ categories: [String]) -> APIBook {
             APIBook(

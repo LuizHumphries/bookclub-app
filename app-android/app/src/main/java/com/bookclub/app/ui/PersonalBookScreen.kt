@@ -747,8 +747,9 @@ private fun connectedClub(entry: LibraryEntry, state: BookclubUiState): Club? {
     for (club in state.product.library.clubs) {
         val snapshot = state.product.clubs.snapshots[club.id] ?: continue
         val clubBook = snapshot.books.firstOrNull {
-            it.book.id == entry.book.id ||
-                (!it.book.externalId.isNullOrBlank() && it.book.externalId == entry.book.externalId)
+            it.book.source == entry.book.source &&
+                (it.book.id == entry.book.id ||
+                    (!it.book.externalId.isNullOrBlank() && it.book.externalId == entry.book.externalId))
         } ?: continue
         val viewerId = club.viewerMembership?.id
         if (viewerId != null && snapshot.readings.any {

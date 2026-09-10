@@ -28,7 +28,8 @@ struct HomeView: View {
         onOpenBook: @escaping (String) -> Void,
         onReopenClub: @escaping (String, String) async throws -> Void,
         badges: BadgesStore? = nil,
-        onOpenBadges: @escaping () -> Void = {}
+        onOpenBadges: @escaping () -> Void = {},
+        greetingHour: Int = Calendar.current.component(.hour, from: Date())
     ) {
         self.userName = userName
         self.store = store
@@ -38,6 +39,7 @@ struct HomeView: View {
         self.onReopenClub = onReopenClub
         self.badges = badges
         self.onOpenBadges = onOpenBadges
+        _hour = State(initialValue: greetingHour)
     }
 
     @Environment(AppSettings.self) private var settings
@@ -46,10 +48,8 @@ struct HomeView: View {
     @State private var isShowingFinishCelebration = false
     @State private var clubPendingReopen: ClubSummary?
 
-    /// Read once when the screen appears rather than inside `body`. `Calendar.current`
-    /// copies the current calendar on every access, and the greeting cannot change
-    /// between two passes of the same render anyway.
-    @State private var hour = Calendar.current.component(.hour, from: Date())
+    /// Read once at initialization so the greeting stays stable during one render.
+    @State private var hour: Int
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
@@ -106,57 +106,23 @@ struct HomeView: View {
     private var loaded: some View {
         ReadingStats(store: store, copy: copy)
 
-        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-            BookclubSectionHeader(title: copy.homeReadingSection)
+        HomeReadingCarousel(
+            readings: store.homeReadings,
+            store: store,
+            copy: copy,
+            namespace: namespace,
+            onNavigateToSearch: { onNavigate(.search) },
+            onOpenBook: onOpenBook,
+            onFinish: { isShowingFinishCelebration = true }
+        )
 
-            if let reading = store.activeReading {
-                ReadingCard(
-                    reading: reading,
-                    store: store,
-                    copy: copy,
-                    namespace: namespace,
-                    onOpen: { onOpenBook(reading.id) },
-                    onFinish: { isShowingFinishCelebration = true }
-                )
-            } else {
-                BookclubEmptyState(
-                    title: copy.homeNoReadingTitle,
-                    message: copy.homeNoReadingBody,
-                    glyph: "book.closed",
-                    accent: .cobalt
-                ) {
-                    Button(copy.addFirstBook) { onNavigate(.search) }
-                        .buttonStyle(
-                            BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false)
-                        )
-                }
-            }
-        }
-
-        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-            BookclubSectionHeader(title: copy.homeClubSection)
-
-            if let club = store.focusClub {
-                ClubPaceCard(
-                    club: club,
-                    copy: copy,
-                    onOpen: { onNavigate(.club(club.id)) },
-                    onRequestReopen: { clubPendingReopen = club }
-                )
-            } else {
-                BookclubEmptyState(
-                    title: copy.noClubsTitle,
-                    message: copy.noClubsBody,
-                    glyph: "person.2",
-                    accent: .lagoon
-                ) {
-                    Button(copy.clubsCreateAction) { onNavigate(.createClub) }
-                        .buttonStyle(
-                            BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false)
-                        )
-                }
-            }
-        }
+        HomeClubCarousel(
+            clubs: store.homeClubs,
+            copy: copy,
+            onNavigateToCreate: { onNavigate(.createClub) },
+            onOpenClub: { onNavigate(.club($0)) },
+            onRequestReopen: { clubPendingReopen = $0 }
+        )
 
         if let badges {
             BadgesHomePreview(store: badges, copy: copy, onOpen: onOpenBadges)
@@ -174,6 +140,267 @@ struct HomeView: View {
             BookclubIdentityName(name: userName, color: BookclubColor.primary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The compact Home page marker stays beside a section title and disappears when the
+/// section has no meaningful paging choice. The title remains the accessibility heading.
+private struct HomeCarouselHeader: View {
+    let title: String
+    let counter: String?
+    let counterAccessibility: String?
+    let onAdjust: ((AccessibilityAdjustmentDirection) -> Void)?
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: BookclubSpace.stackSm) {
+            Text(title)
+                .bookclubText(.headlineLg)
+                .foregroundStyle(BookclubColor.onSurface)
+                .accessibilityAddTraits(.isHeader)
+
+            Spacer(minLength: 0)
+
+            if let counter {
+                Text(counter)
+                    .bookclubText(.labelBold)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .monospacedDigit()
+                    .accessibilityLabel(counterAccessibility ?? counter)
+                    .accessibilityAdjustableAction { direction in
+                        onAdjust?(direction)
+                    }
+            }
+        }
+    }
+}
+
+private struct HomeReadingCarousel: View {
+    let readings: [LibraryBook]
+    let store: LibraryStore
+    let copy: BookclubCopy
+    var namespace: Namespace.ID?
+    let onNavigateToSearch: () -> Void
+    let onOpenBook: (String) -> Void
+    let onFinish: () -> Void
+
+    @State private var selectedID: String?
+
+    private var itemIDs: [String] { readings.map(\.id) }
+
+    private var selectedIndex: Int {
+        guard let selectedID, let index = itemIDs.firstIndex(of: selectedID) else { return 0 }
+        return index
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            header
+            content
+        }
+        .onAppear(perform: reconcileSelection)
+        .onChange(of: itemIDs) { _, _ in reconcileSelection() }
+    }
+
+    private var header: some View {
+        let adjust: ((AccessibilityAdjustmentDirection) -> Void)? = readings.count > 1
+            ? { direction in moveSelection(direction) }
+            : nil
+        return HomeCarouselHeader(
+            title: copy.homeReadingSection,
+            counter: readings.count > 1
+                ? copy.homeCarouselPage(selectedIndex + 1, readings.count)
+                : nil,
+            counterAccessibility: readings.count > 1
+                ? copy.homeCarouselPageAccessibility(selectedIndex + 1, readings.count)
+                : nil,
+            onAdjust: adjust
+        )
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if readings.isEmpty {
+            BookclubEmptyState(
+                title: copy.homeNoReadingTitle,
+                message: copy.homeNoReadingBody,
+                glyph: "book.closed",
+                accent: .cobalt
+            ) {
+                Button(copy.addFirstBook, action: onNavigateToSearch)
+                    .buttonStyle(
+                        BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false)
+                    )
+            }
+        } else if readings.count == 1, let reading = readings.first {
+            readingCard(reading)
+        } else {
+            readingPager
+        }
+    }
+
+    private func readingCard(_ reading: LibraryBook) -> some View {
+        ReadingCard(
+            reading: reading,
+            store: store,
+            copy: copy,
+            namespace: namespace,
+            onOpen: { onOpenBook(reading.id) },
+            onFinish: onFinish
+        )
+    }
+
+    private var readingPager: some View {
+        ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: BookclubSpace.zero) {
+                ForEach(readings) { reading in
+                    readingCard(reading)
+                        .containerRelativeFrame(.horizontal)
+                        .accessibilityHidden(reading.id != selectedID)
+                        .id(reading.id)
+                }
+            }
+            .scrollTargetLayout()
+        }
+        .scrollIndicators(.hidden)
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: $selectedID, anchor: .leading)
+        .accessibilityElement(children: .contain)
+    }
+
+    private func reconcileSelection() {
+        guard !itemIDs.isEmpty else {
+            selectedID = nil
+            return
+        }
+        if let selectedID, itemIDs.contains(selectedID) { return }
+        selectedID = itemIDs[0]
+    }
+
+    private func moveSelection(_ direction: AccessibilityAdjustmentDirection) {
+        guard itemIDs.count > 1 else { return }
+        let next: Int
+        switch direction {
+        case .increment:
+            next = min(selectedIndex + 1, itemIDs.count - 1)
+        case .decrement:
+            next = max(selectedIndex - 1, 0)
+        @unknown default:
+            return
+        }
+        selectedID = itemIDs[next]
+    }
+}
+
+private struct HomeClubCarousel: View {
+    let clubs: [ClubSummary]
+    let copy: BookclubCopy
+    let onNavigateToCreate: () -> Void
+    let onOpenClub: (String) -> Void
+    let onRequestReopen: (ClubSummary) -> Void
+
+    @State private var selectedID: String?
+
+    private var itemIDs: [String] { clubs.map(\.id) }
+
+    private var selectedIndex: Int {
+        guard let selectedID, let index = itemIDs.firstIndex(of: selectedID) else { return 0 }
+        return index
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            header
+            content
+        }
+        .onAppear(perform: reconcileSelection)
+        .onChange(of: itemIDs) { _, _ in reconcileSelection() }
+    }
+
+    private var header: some View {
+        let adjust: ((AccessibilityAdjustmentDirection) -> Void)? = clubs.count > 1
+            ? { direction in moveSelection(direction) }
+            : nil
+        return HomeCarouselHeader(
+            title: copy.homeClubSection,
+            counter: clubs.count > 1
+                ? copy.homeCarouselPage(selectedIndex + 1, clubs.count)
+                : nil,
+            counterAccessibility: clubs.count > 1
+                ? copy.homeCarouselPageAccessibility(selectedIndex + 1, clubs.count)
+                : nil,
+            onAdjust: adjust
+        )
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if clubs.isEmpty {
+            BookclubEmptyState(
+                title: copy.noClubsTitle,
+                message: copy.noClubsBody,
+                glyph: "person.2",
+                accent: .lagoon
+            ) {
+                Button(copy.clubsCreateAction, action: onNavigateToCreate)
+                    .buttonStyle(
+                        BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false)
+                    )
+            }
+        } else if clubs.count == 1, let club = clubs.first {
+            clubCard(club)
+        } else {
+            clubPager
+        }
+    }
+
+    private func clubCard(_ club: ClubSummary) -> some View {
+        ClubPaceCard(
+            club: club,
+            copy: copy,
+            onOpen: { onOpenClub(club.id) },
+            onRequestReopen: { onRequestReopen(club) }
+        )
+    }
+
+    private var clubPager: some View {
+        ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: BookclubSpace.zero) {
+                ForEach(clubs) { club in
+                    clubCard(club)
+                        .containerRelativeFrame(.horizontal)
+                        .accessibilityHidden(club.id != selectedID)
+                        .id(club.id)
+                }
+            }
+            .scrollTargetLayout()
+        }
+        .scrollIndicators(.hidden)
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: $selectedID, anchor: .leading)
+        .accessibilityElement(children: .contain)
+    }
+
+    private func reconcileSelection() {
+        guard !itemIDs.isEmpty else {
+            selectedID = nil
+            return
+        }
+        if let selectedID, itemIDs.contains(selectedID) { return }
+        selectedID = itemIDs[0]
+    }
+
+    private func moveSelection(_ direction: AccessibilityAdjustmentDirection) {
+        guard itemIDs.count > 1 else { return }
+        let next: Int
+        switch direction {
+        case .increment:
+            next = min(selectedIndex + 1, itemIDs.count - 1)
+        case .decrement:
+            next = max(selectedIndex - 1, 0)
+        @unknown default:
+            return
+        }
+        selectedID = itemIDs[next]
     }
 }
 

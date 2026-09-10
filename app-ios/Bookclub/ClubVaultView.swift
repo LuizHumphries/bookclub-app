@@ -20,6 +20,7 @@ struct ClubVaultView: View {
     let clubBookID: String
     let store: LibraryStore
     let service: ClubService
+    let bookSearchService: BookSearchService
 
     @Environment(AppSettings.self) private var settings
     @Environment(BookclubToastCenter.self) private var toasts
@@ -43,8 +44,38 @@ struct ClubVaultView: View {
     @State private var isShowingWithdrawal = false
     @State private var managementCoordinator: ClubBookManagementCoordinator?
     @State private var isShowingBookManagement = false
+    @State private var isAddingToLibrary = false
+    @State private var addToLibraryError: String?
+    @State private var addToLibraryMutationID: String?
     @State private var loadGeneration: UInt64 = 0
+    @State private var lastClubDataRefreshRevision: UInt64 = 0
     @AccessibilityFocusState private var accessibilityFocus: ClubVaultAccessibilityFocus?
+
+    @MainActor
+    init(
+        clubID: String,
+        clubBookID: String,
+        store: LibraryStore,
+        service: ClubService,
+        bookSearchService: BookSearchService,
+        initialSharedEntries: [APIClubBookShared]? = nil
+    ) {
+        self.clubID = clubID
+        self.clubBookID = clubBookID
+        self.store = store
+        self.service = service
+        self.bookSearchService = bookSearchService
+
+        // A Club detail route normally starts with a loading state and hydrates its
+        // cached snapshot in `.task`. Deterministic previews can provide the already
+        // loaded shared rows so they exercise the same production content without a
+        // network dependency or a first-frame skeleton.
+        let cached = service.snapshot(for: clubID)
+        _clubSnapshot = State(initialValue: cached)
+        _book = State(initialValue: cached?.books.first { $0.id == clubBookID })
+        _entries = State(initialValue: initialSharedEntries ?? [])
+        _isInitialLoad = State(initialValue: initialSharedEntries == nil)
+    }
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
@@ -56,8 +87,10 @@ struct ClubVaultView: View {
     private var localBook: LibraryBook? {
         guard let book else { return nil }
         return store.books.first {
-            $0.book.id == book.book.id ||
-                ($0.book.externalId != nil && $0.book.externalId == book.book.externalId)
+            ($0.book.source == book.book.source && $0.book.id == book.book.id) ||
+                ($0.book.source == book.book.source &&
+                    $0.book.externalId != nil &&
+                    $0.book.externalId == book.book.externalId)
         }
     }
 
@@ -68,6 +101,44 @@ struct ClubVaultView: View {
 
     private var canManageClubBooks: Bool {
         ClubBookManagementCapability.canManage(snapshot: clubSnapshot)
+    }
+
+    private var isSharedReadingBook: Bool {
+        clubSnapshot?.club.readingMode == ClubReadingMode.sharedReading.rawValue
+    }
+
+    /// Pending is deliberately looked up separately from `viewerActiveReading`: the
+    /// latter is the withdrawal projection and excludes pending rows by design. A
+    /// pending row is the server-owned handoff to `start_new`/`import_existing`, so the
+    /// vault must surface that decision before offering ordinary page controls.
+    private var viewerPendingReading: APIClubReading? {
+        guard !isInitialLoad,
+              let snapshot = clubSnapshot,
+              snapshot.club.state == .open,
+              let viewerMembership = snapshot.club.viewerMembership,
+              viewerMembership.state == "active",
+              let rosterMembership = snapshot.memberships.first(where: { $0.id == viewerMembership.id }),
+              rosterMembership.state == "active",
+              rosterMembership.role == viewerMembership.role else {
+            return nil
+        }
+        return snapshot.readings.first {
+            $0.clubBookId == clubBookID &&
+                $0.clubMembershipId == viewerMembership.id &&
+                $0.lifecycle == "pending" &&
+                $0.outcome == nil
+        }
+    }
+
+    private var needsSharedReadingSelection: Bool {
+        isSharedReadingBook && viewerPendingReading != nil
+    }
+
+    /// A ClubReading is already backed by a server-side personal record. A missing
+    /// local record means the library projection is stale, so page editing must wait
+    /// for it instead of creating a second unlinked record.
+    private var needsLibraryHydration: Bool {
+        viewerActiveReading != nil && localBook?.record == nil
     }
 
     private var managementIsWorking: Bool {
@@ -115,6 +186,25 @@ struct ClubVaultView: View {
         .onAppear {
             guard book != nil else { return }
             Task { await load() }
+        }
+        .onChange(of: store.clubDataRevision) { _, _ in
+            let revision = store.clubDataRefreshRevision(for: clubID)
+            guard revision != lastClubDataRefreshRevision else { return }
+            lastClubDataRefreshRevision = revision
+
+            // LibraryStore has already installed the accepted personal response and
+            // reconciled this Club's snapshot. Adopt that cache before refreshing the
+            // separate shared-vault projection, so the page and Club-reading actions
+            // move together without starting a second Club detail fan-out.
+            _ = beginLoadGeneration()
+            if let snapshot = service.snapshot(for: clubID) {
+                clubSnapshot = snapshot
+                book = snapshot.books.first { $0.id == clubBookID }
+                loadError = book == nil ? copy.clubLoadFailed : nil
+            }
+            Task { @MainActor in
+                _ = await refreshShared()
+            }
         }
         .sheet(isPresented: $isEditingPage) {
             if let entry = localBook {
@@ -274,12 +364,61 @@ struct ClubVaultView: View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackLg) {
             header(book)
 
-            if let localBook {
-                ClubVaultProgress(entry: localBook, copy: copy) {
-                    pageError = nil
-                    isEditingPage = true
+            if needsSharedReadingSelection {
+                NavigationLink(value: AppRoute.sharedReading(clubID)) {
+                    Label(copy.sharedReadingStart, systemImage: "book.fill")
+                        .frame(maxWidth: .infinity)
                 }
-                .accessibilityFocused($accessibilityFocus, equals: .personalProgress)
+                .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
+                .accessibilityHint(copy.sharedReadingPending)
+            }
+
+            if let localBook {
+                NavigationLink(value: AppRoute.book(localBook.id)) {
+                    Label(copy.clubVaultOpenLibrary, systemImage: "books.vertical")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
+                .accessibilityHint(copy.clubOpenBookHint)
+
+                if needsLibraryHydration {
+                    VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                        BookclubNotice(text: copy.libraryLoadFailed, isError: true)
+                        Button(copy.libraryRetry) {
+                            Task { _ = await store.reload() }
+                        }
+                        .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md))
+                        .disabled(store.isLoading)
+                    }
+                } else if !needsSharedReadingSelection {
+                    if localBook.status == .completed || localBook.status == .abandoned {
+                        NavigationLink(value: AppRoute.book(localBook.id)) {
+                            Label(copy.bookStartAgain, systemImage: "book.closed")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md))
+                    } else {
+                        ClubVaultProgress(entry: localBook, copy: copy) {
+                            pageError = nil
+                            isEditingPage = true
+                        }
+                        .accessibilityFocused($accessibilityFocus, equals: .personalProgress)
+                    }
+                }
+            } else if needsLibraryHydration {
+                // A confirmed Club reading means the server already owns the
+                // corresponding personal record. If the library refresh missed it,
+                // never offer Add or a page editor that could create a second record.
+                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    BookclubNotice(text: copy.libraryLoadFailed, isError: true)
+                    Button(copy.libraryRetry) {
+                        Task { _ = await store.reload() }
+                    }
+                    .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md))
+                    .disabled(store.isLoading)
+                }
+            } else {
+                addToLibraryAction(for: book)
             }
 
             if viewerActiveReading != nil {
@@ -312,6 +451,34 @@ struct ClubVaultView: View {
 
                 vault
             }
+        }
+    }
+
+    @ViewBuilder
+    private func addToLibraryAction(for book: APIClubBook) -> some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            if let addToLibraryError {
+                BookclubNotice(text: addToLibraryError, isError: true)
+            }
+
+            Button {
+                Task { await addToLibrary(book) }
+            } label: {
+                Text(isAddingToLibrary ? copy.clubVaultAddingToLibrary : copy.clubVaultAddToLibrary)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(
+                BookclubButtonStyle(
+                    variant: needsSharedReadingSelection ? .tonal : .solid,
+                    size: needsSharedReadingSelection ? .md : .lg,
+                    isLoading: isAddingToLibrary
+                )
+            )
+            .disabled(
+                isAddingToLibrary ||
+                    book.book.source != "google_books" ||
+                    book.book.externalId?.isEmpty != false
+            )
         }
     }
 
@@ -388,6 +555,38 @@ struct ClubVaultView: View {
         } catch {
             pageError = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.bookUpdateFailed)
             return false
+        }
+    }
+
+    private func addToLibrary(_ book: APIClubBook) async {
+        guard !isAddingToLibrary,
+              localBook == nil,
+              book.book.source == "google_books",
+              let externalID = book.book.externalId,
+              !externalID.isEmpty else { return }
+
+        isAddingToLibrary = true
+        addToLibraryError = nil
+        let mutationID = addToLibraryMutationID ?? UUID().uuidString
+        addToLibraryMutationID = mutationID
+        defer { isAddingToLibrary = false }
+
+        do {
+            let userBook = try await bookSearchService.addToLibrary(
+                externalId: externalID,
+                mutationID: mutationID
+            )
+            store.insert(userBook)
+            addToLibraryMutationID = nil
+            toasts.show(copy.savedToast)
+        } catch is CancellationError {
+            return
+        } catch {
+            addToLibraryError = localizedAPIErrorMessage(
+                for: error,
+                copy: copy,
+                fallback: copy.searchAddFailed
+            )
         }
     }
 

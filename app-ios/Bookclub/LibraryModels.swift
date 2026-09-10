@@ -475,6 +475,21 @@ private func libraryNormalizedKey(_ value: String) -> String {
 @MainActor
 @Observable
 final class LibraryStore {
+    private enum ClubDetailRefreshResult: Sendable {
+        case success(String, ClubSnapshot)
+        case failed(String)
+        /// The detail request was replaced by a newer mutation's forced refresh. This is
+        /// local request supersession, not cancellation of the reconciliation task itself.
+        case superseded(String)
+        case cancelled(String)
+    }
+
+    private enum ClubListRefreshResult: Sendable {
+        case success(ClubSummaryFetch)
+        case failed
+        case cancelled
+    }
+
     private struct AcceptedClubOverlay {
         let summary: ClubSummary
         /// A clubs response that started before the acceptance cannot retire this
@@ -506,10 +521,35 @@ final class LibraryStore {
     /// Set when an idempotency record is too old to replay. The shell presents a
     /// refresh action; a fresh user tap is required after the authoritative reload.
     var mutationReconciliationRequired = false
+    /// Monotonic signal for Club detail surfaces. It advances after an accepted personal
+    /// mutation has been applied locally and its targeted Club reconciliation has settled,
+    /// including when a follow-up GET fails.
+    private(set) var clubDataRevision: UInt64 = 0
+    /// Clubs whose cached detail projections were considered by the last personal mutation.
+    /// Views use this alongside `clubDataRevision` so an unrelated Club does not fan out a
+    /// second detail or Shared Reading request.
+    private(set) var clubDataRefreshClubIDs: Set<String> = []
+    /// Cached detail refreshes that failed after a personal mutation. The mutation itself
+    /// remains successful; callers can expose a later retry affordance if appropriate.
+    private(set) var clubDataRefreshFailures: Set<String> = []
+
+    /// Each affected Club keeps its own refresh revision. A single global revision is
+    /// still useful as the observation trigger, but its accompanying Club-ID set can be
+    /// coalesced away when two personal mutations settle before SwiftUI evaluates a
+    /// view. The per-Club value lets that view tell whether its own projection changed.
+    private var nextClubDataRefreshGeneration: UInt64 = 0
+    private var clubDataRefreshGenerations: [String: UInt64] = [:]
+    private var clubDataRefreshRevisions: [String: UInt64] = [:]
+    private var clubDataRefreshFailureStates: [String: Bool] = [:]
 
     private let service: UserBookService?
     private let clubService: ClubService?
     private var hasLoaded = false
+    /// A personal mutation can be accepted while the first shelf load is still in flight
+    /// (for example, a book added from Search). The old load is generation-fenced; keep a
+    /// one-shot request pending so the initial personal projection still reaches a terminal
+    /// state instead of leaving `isInitialLoad` true forever.
+    private var initialLoadRecoveryPending = false
     /// Held so two screens asking at once share one load instead of each starting their own.
     private var loadTask: Task<Void, Never>?
     /// Every full or club-only reload receives a monotonically increasing generation
@@ -576,15 +616,34 @@ final class LibraryStore {
     /// open. If there is no active pass, a want-to-read book keeps the section useful
     /// instead of showing an empty state while the shelf already has a next book.
     var activeReading: LibraryBook? {
-        books.first { $0.status == .reading }
-            ?? books.first { $0.status == .paused }
-            ?? books.first(where: \.isWantToRead)
+        homeReadings.first
+    }
+
+    /// The books Home pages through. Keep one live status group together so the counter
+    /// describes one kind of current work: all `reading` records when present, otherwise
+    /// all paused records, otherwise the existing single next-book fallback.
+    var homeReadings: [LibraryBook] {
+        let reading = books.filter { $0.status == .reading }
+        if !reading.isEmpty { return reading }
+
+        let paused = books.filter { $0.status == .paused }
+        if !paused.isEmpty { return paused }
+
+        return books.first(where: \.isWantToRead).map { [$0] } ?? []
     }
 
     /// The club whose book the reader is behind on, else the first one. Home shows one
     /// club, not a list — the list is the Clubs tab.
     var focusClub: ClubSummary? {
-        clubs.first { $0.reading?.isOnPace == false } ?? clubs.first
+        homeClubs.first
+    }
+
+    /// Home keeps the currently behind Club first, then pages through every remaining
+    /// Club in the server-provided order. The Clubs tab remains the full collection.
+    var homeClubs: [ClubSummary] {
+        guard let focus = clubs.first(where: { $0.reading?.isOnPace == false }) ?? clubs.first
+        else { return [] }
+        return [focus] + clubs.filter { $0.id != focus.id }
     }
 
     /// Reading now means the record says `reading`. It used to mean "started and not
@@ -651,6 +710,19 @@ final class LibraryStore {
         }
 
         return clubOriginMatch
+    }
+
+    /// The latest personal-mutation refresh revision for one Club. Views retain the
+    /// value they last applied so a later mutation cannot disappear inside one global
+    /// observation update.
+    func clubDataRefreshRevision(for clubID: String) -> UInt64 {
+        clubDataRefreshRevisions[clubID] ?? 0
+    }
+
+    /// Whether the latest targeted Club detail refresh failed. The confirmed personal
+    /// mutation and any previous valid Club snapshot remain usable in that case.
+    func clubDataRefreshFailed(for clubID: String) -> Bool {
+        clubDataRefreshFailureStates[clubID] ?? false
     }
 
     // MARK: Loading
@@ -750,6 +822,9 @@ final class LibraryStore {
         // phase while a newer request is in flight.
         loadFailed = didFail
         hasLoaded = hasLoaded || !didFail
+        if !didFail {
+            initialLoadRecoveryPending = false
+        }
         return !didFail
     }
 
@@ -919,6 +994,7 @@ final class LibraryStore {
     func setPage(_ page: Int, for id: String) async throws -> LibraryBook? {
         guard let service, let entry = book(id: id) else { return nil }
         let record: APIReadingRecord
+        var acceptedStartGeneration: UInt64? = nil
         if let existing = entry.record {
             record = existing
         } else {
@@ -929,18 +1005,39 @@ final class LibraryStore {
             )
             // Install the first phase immediately. If the progress request fails, the
             // next explicit retry has a concrete record and only replays that phase.
+            acceptedStartGeneration = acceptPersonalMutationBoundary()
             _ = apply(record: started)
             completeMutation(startKey)
             record = started
         }
         let progressKey = "reading-progress:\(record.id):\(page)"
-        let updated = try await service.setPage(
-            recordId: record.id,
-            page: page,
-            mutationID: try mutationID(for: progressKey)
-        )
+        let updated: APIReadingRecord
+        do {
+            updated = try await service.setPage(
+                recordId: record.id,
+                page: page,
+                mutationID: try mutationID(for: progressKey)
+            )
+        } catch {
+            // The start phase may already have been accepted. Reconcile that accepted
+            // identity even when the follow-up page command fails, without converting
+            // a successful personal mutation into an overall mutation failure.
+            if let acceptedStartGeneration {
+                await refreshClubProjectionsAfterLibraryMutation(
+                    for: record.book,
+                    generation: acceptedStartGeneration
+                )
+            }
+            throw error
+        }
         completeMutation(progressKey)
-        return apply(record: updated)
+        let acceptedGeneration = acceptPersonalMutationBoundary()
+        let applied = apply(record: updated)
+        await refreshClubProjectionsAfterLibraryMutation(
+            for: updated.book,
+            generation: acceptedGeneration
+        )
+        return applied
     }
 
     @discardableResult
@@ -961,7 +1058,13 @@ final class LibraryStore {
                     mutationID: try mutationID(for: key)
                 )
                 completeMutation(key)
-                return apply(record: updated)
+                let acceptedGeneration = acceptPersonalMutationBoundary()
+                let applied = apply(record: updated)
+                await refreshClubProjectionsAfterLibraryMutation(
+                    for: updated.book,
+                    generation: acceptedGeneration
+                )
+                return applied
             case .reading:
                 return entry
             case .completed, .abandoned, .unknown:
@@ -976,7 +1079,13 @@ final class LibraryStore {
             mutationID: try mutationID(for: key)
         )
         completeMutation(key)
-        return apply(record: started)
+        let acceptedGeneration = acceptPersonalMutationBoundary()
+        let applied = apply(record: started)
+        await refreshClubProjectionsAfterLibraryMutation(
+            for: started.book,
+            generation: acceptedGeneration
+        )
+        return applied
     }
 
     /// Corrects an accidental completion without turning it into reading history.
@@ -1011,7 +1120,13 @@ final class LibraryStore {
                 phase: .completed
             )
             pendingCompletionCorrections.removeValue(forKey: id)
-            return apply(record: started)
+            let acceptedGeneration = acceptPersonalMutationBoundary()
+            let applied = apply(record: started)
+            await refreshClubProjectionsAfterLibraryMutation(
+                for: started.book,
+                generation: acceptedGeneration
+            )
+            return applied
         }
         if let recovered = recoverableCompletionCorrection(for: id) {
             var correction = recovered.correction
@@ -1023,6 +1138,7 @@ final class LibraryStore {
                     mutationID: deletionMutationID
                 )
                 guard recovered.accountID == activeAccountID else { return nil }
+                let acceptedGeneration = acceptPersonalMutationBoundary()
                 correction.deletionCompleted = true
                 markMutation(
                     deletionMutationID,
@@ -1035,6 +1151,12 @@ final class LibraryStore {
                     if books[index].record?.id == correction.oldRecordID {
                         books[index].record = nil
                     }
+                }
+                if let book = books.first(where: { $0.id == id })?.book {
+                    await refreshClubProjectionsAfterLibraryMutation(
+                        for: book,
+                        generation: acceptedGeneration
+                    )
                 }
             }
             let replacementIntent = correctionReplacementIntent(bookID: id, oldRecordID: correction.oldRecordID)
@@ -1051,7 +1173,13 @@ final class LibraryStore {
                 phase: .completed
             )
             pendingCompletionCorrections.removeValue(forKey: id)
-            return apply(record: started)
+            let acceptedGeneration = acceptPersonalMutationBoundary()
+            let applied = apply(record: started)
+            await refreshClubProjectionsAfterLibraryMutation(
+                for: started.book,
+                generation: acceptedGeneration
+            )
+            return applied
         }
         if let accountID = activeAccountID,
            pendingMutationJournal?.expiredIntents(accountID: accountID).contains(where: {
@@ -1111,6 +1239,8 @@ final class LibraryStore {
                 recordID: pending.oldRecordID,
                 mutationID: pending.deletionMutationID
             )
+            guard accountID == activeAccountID else { return nil }
+            let acceptedGeneration = acceptPersonalMutationBoundary()
             pending.deletionCompleted = true
             pendingCompletionCorrections[id] = pending
             markMutation(
@@ -1119,7 +1249,6 @@ final class LibraryStore {
                 accountID: accountID,
                 phase: .completed
             )
-            guard accountID == activeAccountID else { return nil }
 
             // Re-find by the stable book/record identity after the await. A reload may
             // have reordered the shelf while DELETE was in flight.
@@ -1128,6 +1257,12 @@ final class LibraryStore {
                 if books[index].record?.id == pending.oldRecordID {
                     books[index].record = nil
                 }
+            }
+            if let book = books.first(where: { $0.id == pending.bookID })?.book {
+                await refreshClubProjectionsAfterLibraryMutation(
+                    for: book,
+                    generation: acceptedGeneration
+                )
             }
         }
 
@@ -1143,7 +1278,13 @@ final class LibraryStore {
             phase: .completed
         )
         pendingCompletionCorrections.removeValue(forKey: id)
-        return apply(record: started)
+        let acceptedGeneration = acceptPersonalMutationBoundary()
+        let applied = apply(record: started)
+        await refreshClubProjectionsAfterLibraryMutation(
+            for: started.book,
+            generation: acceptedGeneration
+        )
+        return applied
     }
 
     @discardableResult
@@ -1156,10 +1297,16 @@ final class LibraryStore {
             mutationID: try mutationID(for: key)
         )
         completeMutation(key)
-        return apply(
+        let acceptedGeneration = acceptPersonalMutationBoundary()
+        let applied = apply(
             record: updated,
             removingRecordID: transition == .reset ? record.id : nil
         )
+        await refreshClubProjectionsAfterLibraryMutation(
+            for: updated.book,
+            generation: acceptedGeneration
+        )
+        return applied
     }
 
     @discardableResult
@@ -1294,6 +1441,54 @@ final class LibraryStore {
         return reloadGeneration
     }
 
+    /// Reserves one token for a reconciliation's affected Clubs. A newer mutation that
+    /// touches the same Club replaces the token; an older helper can still finish its
+    /// transport work, but it cannot overwrite the newer Club's signal or failure state.
+    private func beginClubDataRefresh(for clubIDs: [String]) -> UInt64? {
+        guard !clubIDs.isEmpty else { return nil }
+        nextClubDataRefreshGeneration &+= 1
+        let generation = nextClubDataRefreshGeneration
+        for clubID in clubIDs {
+            clubDataRefreshGenerations[clubID] = generation
+        }
+        return generation
+    }
+
+    /// Publishes the global trigger and the latest per-Club state. The old sets remain
+    /// available for diagnostics and existing callers, while views use the per-Club
+    /// revision so an unrelated or coalesced mutation cannot hide this one.
+    private func publishClubDataRefresh(
+        clubIDs: Set<String>,
+        failedClubIDs: Set<String>,
+        generation: UInt64?
+    ) {
+        var publishedClubIDs = Set<String>()
+        var publishedFailures = Set<String>()
+
+        for clubID in clubIDs {
+            if let generation,
+               clubDataRefreshGenerations[clubID] != generation {
+                continue
+            }
+
+            clubDataRefreshRevisions[clubID, default: 0] &+= 1
+            clubDataRefreshFailureStates[clubID] = failedClubIDs.contains(clubID)
+            publishedClubIDs.insert(clubID)
+            if failedClubIDs.contains(clubID) {
+                publishedFailures.insert(clubID)
+            }
+        }
+
+        // A stale helper must not clear the diagnostic signal published by a newer
+        // helper. An empty current set still intentionally clears it for a mutation
+        // that had no cached detail projections to signal.
+        if generation == nil || clubIDs.isEmpty || !publishedClubIDs.isEmpty {
+            clubDataRefreshClubIDs = publishedClubIDs
+            clubDataRefreshFailures = publishedFailures
+        }
+        clubDataRevision &+= 1
+    }
+
     /// Publishes one successful club-list response. A response from an older request is
     /// ignored entirely, so it cannot erase a newer list or an accepted overlay.
     private func applyClubSnapshot(
@@ -1399,7 +1594,13 @@ final class LibraryStore {
             mutationID: try mutationID(for: key)
         )
         completeMutation(key)
-        return apply(userBook: updated)
+        let acceptedGeneration = acceptPersonalMutationBoundary()
+        let applied = apply(userBook: updated)
+        await refreshClubProjectionsAfterLibraryMutation(
+            for: updated.book,
+            generation: acceptedGeneration
+        )
+        return applied
     }
 
     @discardableResult
@@ -1413,7 +1614,13 @@ final class LibraryStore {
             mutationID: try mutationID(for: key)
         )
         completeMutation(key)
-        return apply(userBook: updated)
+        let acceptedGeneration = acceptPersonalMutationBoundary()
+        let applied = apply(userBook: updated)
+        await refreshClubProjectionsAfterLibraryMutation(
+            for: updated.book,
+            generation: acceptedGeneration
+        )
+        return applied
     }
 
     func loadBookDetails(id: String) async throws {
@@ -1438,10 +1645,18 @@ final class LibraryStore {
 
     func remove(id: String) async throws {
         guard let service else { return }
+        let removedBook = book(id: id)?.book
         let key = "user-book-delete:\(id)"
         try await service.removeFromLibrary(userBookId: id, mutationID: try mutationID(for: key))
         completeMutation(key)
+        let acceptedGeneration = acceptPersonalMutationBoundary()
         books.removeAll { $0.id == id }
+        if let removedBook {
+            await refreshClubProjectionsAfterLibraryMutation(
+                for: removedBook,
+                generation: acceptedGeneration
+            )
+        }
     }
 
     func deleteReadingRecord(recordID: String) async throws {
@@ -1453,12 +1668,14 @@ final class LibraryStore {
         }
 
         let bookID = books[index].id
+        let removedBook = books[index].book
         let key = "reading-delete:\(recordID)"
         try await service.deleteReadingRecord(
             recordID: recordID,
             mutationID: try mutationID(for: key)
         )
         completeMutation(key)
+        let acceptedGeneration = acceptPersonalMutationBoundary()
 
         guard let currentIndex = books.firstIndex(where: { $0.id == bookID }) else { return }
         books[currentIndex].history.removeAll { $0.id == recordID }
@@ -1469,6 +1686,10 @@ final class LibraryStore {
                     < (APITimestamp.parse($1.updatedAt) ?? .distantPast)
             }
         }
+        await refreshClubProjectionsAfterLibraryMutation(
+            for: removedBook,
+            generation: acceptedGeneration
+        )
     }
 
     private func correctionDeletionIntent(
@@ -1602,6 +1823,257 @@ final class LibraryStore {
         let mutationID = pendingMutationIDs.removeValue(forKey: key)
         guard let intent = PendingMutationIntentDescriptor.library(key: key), let mutationID else { return }
         markMutation(mutationID, intent: intent, accountID: activeAccountID, phase: .completed)
+    }
+
+    /// A successful personal response becomes the new local authority before any GET is
+    /// started. This fences a reload that began before the mutation, and stops its stale
+    /// terminal state from leaving the shelf's loading indicator stuck on.
+    private func acceptPersonalMutationBoundary() -> UInt64 {
+        if !hasLoaded && isLoading {
+            initialLoadRecoveryPending = true
+            loadTask?.cancel()
+        }
+        let generation = beginReload()
+        isLoading = false
+        return generation
+    }
+
+    /// Reissues only the personal collection after a mutation interrupted the first
+    /// full load. Clubs were already reconciled by the caller, so fetching their list a
+    /// second time here would add latency and could replace a stronger Club response with
+    /// an eventually consistent one. The new generation fences any older collection load.
+    private func recoverInitialPersonalCollectionIfNeeded() async {
+        guard initialLoadRecoveryPending,
+              !hasLoaded,
+              let service,
+              !Task.isCancelled else {
+            return
+        }
+
+        initialLoadRecoveryPending = false
+        let generation = beginReload()
+        isLoading = true
+        defer {
+            if generation == reloadGeneration {
+                isLoading = false
+            }
+        }
+
+        async let userBooks = service.listUserBooks()
+        async let records = service.listReadingRecords()
+
+        var loadedUserBooks: [APIUserBook]?
+        var loadedRecords: [APIReadingRecord]?
+        var didFail = false
+        var wasCancelled = false
+
+        do {
+            loadedUserBooks = try await userBooks
+        } catch is CancellationError {
+            wasCancelled = true
+        } catch {
+            didFail = true
+        }
+
+        do {
+            loadedRecords = try await records
+        } catch is CancellationError {
+            wasCancelled = true
+        } catch {
+            didFail = true
+        }
+
+        guard !wasCancelled, generation == reloadGeneration else { return }
+
+        if let loadedUserBooks, let loadedRecords {
+            let summaries = loadedUserBooks.map { summary in
+                var merged = summary
+                if merged.notes == nil,
+                   let current = book(id: summary.id)?.userBook,
+                   current.updatedAt == summary.updatedAt {
+                    merged.notes = current.notes
+                }
+                return merged
+            }
+            books = Self.join(userBooks: summaries, records: loadedRecords)
+        }
+        loadFailed = didFail
+        hasLoaded = hasLoaded || !didFail
+    }
+
+    /// Personal mutations are accepted before this reconciliation starts. Refresh the
+    /// list projection for Home/Clubs and force a new detail request for every loaded Club
+    /// snapshot containing the same catalogue book. Reconciliation failures stay separate
+    /// from the mutation result: the confirmed personal response remains visible and the
+    /// previous valid Club snapshot remains in the service cache.
+    private func refreshClubProjectionsAfterLibraryMutation(
+        for book: APIBook,
+        generation: UInt64
+    ) async {
+        guard let clubService else {
+            guard !Task.isCancelled else { return }
+            publishClubDataRefresh(
+                clubIDs: [],
+                failedClubIDs: [],
+                generation: nil
+            )
+            await recoverInitialPersonalCollectionIfNeeded()
+            return
+        }
+
+        let accountID = activeAccountID
+        guard !Task.isCancelled else { return }
+
+        // Capture the affected set before any request can replace or invalidate a cached
+        // snapshot. Uncached Clubs still receive the list summary refresh below.
+        let loadedSnapshotIDs = clubService.loadedSnapshotIDs(matching: book)
+        let clubRefreshGeneration = beginClubDataRefresh(for: loadedSnapshotIDs)
+        var refreshedSnapshots: [String: ClubSnapshot] = [:]
+        var failedSnapshotIDs = Set<String>()
+
+        // Start the list request with the cached detail requests. A failed Club should not
+        // prevent the other cached Clubs, or the list summary, from reconciling, and a slow
+        // Club must not add its latency to every other Club in the affected set.
+        async let loadedListResult: ClubListRefreshResult = {
+            guard !Task.isCancelled else {
+                return .cancelled
+            }
+            do {
+                return .success(try await clubService.fetchClubSummaries())
+            } catch is CancellationError {
+                return .cancelled
+            } catch {
+                return .failed
+            }
+        }()
+
+        let detailResults = await withTaskGroup(of: ClubDetailRefreshResult.self) { group in
+            for clubID in loadedSnapshotIDs {
+                group.addTask {
+                    await self.refreshClubSnapshot(
+                        for: clubID,
+                        accountID: accountID,
+                        using: clubService
+                    )
+                }
+            }
+
+            var results: [ClubDetailRefreshResult] = []
+            for await result in group {
+                results.append(result)
+            }
+            return results
+        }
+
+        let loadedList = await loadedListResult
+        guard accountID == activeAccountID, !Task.isCancelled else {
+            return
+        }
+
+        if case .cancelled = loadedList {
+            // Do not turn cancellation of the list request into a partial success. The
+            // accepted personal response is already installed locally; the next explicit
+            // refresh can retry the Club projection in the current session.
+            await recoverInitialPersonalCollectionIfNeeded()
+            return
+        }
+
+        if detailResults.contains(where: {
+            if case .cancelled = $0 { return true }
+            return false
+        }) {
+            // Cancellation is a session or task boundary, not a failed GET. Stop here so
+            // a canceled request from the previous session cannot trigger another list
+            // request or turn its cached data into a visible refresh failure.
+            await recoverInitialPersonalCollectionIfNeeded()
+            return
+        }
+
+        for result in detailResults {
+            switch result {
+            case let .success(clubID, snapshot):
+                refreshedSnapshots[clubID] = snapshot
+            case let .failed(clubID):
+                failedSnapshotIDs.insert(clubID)
+            case .superseded, .cancelled:
+                break
+            }
+        }
+
+        // Keep list publication generation-fenced. Detail requests store their complete
+        // snapshots in ClubService, so a later unrelated reload may still consume the
+        // current cache through the signal below without allowing an old list response to
+        // replace a newer Club collection.
+        if generation == reloadGeneration {
+            if case let .success(loadedList) = loadedList {
+                applyClubSnapshot(
+                    loadedList.summaries,
+                    snapshots: loadedList.snapshots,
+                    generation: generation
+                )
+            }
+
+            // Apply the bounded list first, then let successful complete snapshots replace
+            // their summaries. This preserves detail-derived tracked pages if list and
+            // detail responses cross or the list is eventually consistent.
+            for snapshot in refreshedSnapshots.values {
+                guard clubRemovalTombstones[snapshot.club.id] == nil,
+                      let index = clubs.firstIndex(where: { $0.id == snapshot.club.id }) else {
+                    continue
+                }
+                clubs[index] = snapshot.summary
+            }
+        }
+
+        // An unrelated reload can make this helper's generation old after its detail GETs
+        // have already settled. Publish the current, still-live cache anyway so an open
+        // detail view cannot miss an accepted personal mutation. The list remains fenced
+        // above, and removed Clubs are filtered out of the signal.
+        let signalClubIDs = loadedSnapshotIDs.filter {
+            clubRemovalTombstones[$0] == nil && clubService.snapshot(for: $0) != nil
+        }
+        publishClubDataRefresh(
+            clubIDs: Set(signalClubIDs),
+            failedClubIDs: failedSnapshotIDs,
+            generation: clubRefreshGeneration
+        )
+        await recoverInitialPersonalCollectionIfNeeded()
+    }
+
+    /// Performs one detail reconciliation on the store's actor. Keeping this hop in a
+    /// named method avoids an inline `@MainActor` task-group closure that the Swift 6
+    /// region-based isolation checker cannot analyze.
+    private func refreshClubSnapshot(
+        for clubID: String,
+        accountID: String?,
+        using clubService: ClubService
+    ) async -> ClubDetailRefreshResult {
+        guard !Task.isCancelled, accountID == activeAccountID else {
+            return .cancelled(clubID)
+        }
+        do {
+            guard let refreshed = try await clubService.refreshSnapshot(
+                for: clubID,
+                force: true
+            ) else {
+                return .failed(clubID)
+            }
+            guard !Task.isCancelled, accountID == activeAccountID else {
+                return .cancelled(clubID)
+            }
+            return .success(clubID, refreshed)
+        } catch is CancellationError {
+            // `refreshSnapshot(force:)` can cancel this child because a newer personal
+            // mutation installed a replacement request for the same Club. Let that newer
+            // child own the result; only cancellation of this reconciliation task or a
+            // session change should stop the helper as a whole.
+            if Task.isCancelled || accountID != activeAccountID {
+                return .cancelled(clubID)
+            }
+            return .superseded(clubID)
+        } catch {
+            return .failed(clubID)
+        }
     }
 
     func clearPendingMutationJournal() {

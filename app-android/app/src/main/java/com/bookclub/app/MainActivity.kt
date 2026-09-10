@@ -90,6 +90,7 @@ class MainActivity : ComponentActivity() {
                         setBookNotes = sessionViewModel::setBookNotes,
                         deleteBookNote = sessionViewModel::deleteBookNote,
                         removeBook = sessionViewModel::removeBook,
+                        addClubBookToLibrary = sessionViewModel::addClubBookToLibrary,
                         deleteReading = sessionViewModel::deleteReading,
                         startNameEdit = sessionViewModel::startNameEdit,
                         updateDraftName = sessionViewModel::updateDraftName,

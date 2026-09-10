@@ -88,10 +88,12 @@ struct SharedReadingView: View {
     @State private var rounds: [APISharedReadingRound] = []
     @State private var isLoading = true
     @State private var hasLoaded = false
+    @State private var loadGeneration: UInt64 = 0
     @State private var isSubmitting = false
     @State private var errorMessage: String?
     @State private var showingSetup = false
     @State private var editingRound: APISharedReadingRound?
+    @State private var lastClubDataRefreshRevision: UInt64 = 0
 
     @Environment(AppSettings.self) private var settings
 
@@ -188,6 +190,16 @@ struct SharedReadingView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .refreshable { await load() }
+        .onChange(of: store.clubDataRevision) { _, _ in
+            let revision = store.clubDataRefreshRevision(for: clubID)
+            guard revision != lastClubDataRefreshRevision else { return }
+            lastClubDataRefreshRevision = revision
+
+            // Club detail and the personal library have already reconciled through the
+            // shared store signal. Rounds are a separate projection, so reload them
+            // here while preserving the last valid rows if this follow-up fails.
+            Task { @MainActor in await load() }
+        }
         .sheet(isPresented: $showingSetup) {
             SharedReadingSetupSheet(
                 books: eligibleBooks,
@@ -208,6 +220,14 @@ struct SharedReadingView: View {
         let book = books.first { $0.id == round.clubBookId }
         let viewerReading = round.readings.first {
             $0.clubMembershipId == club?.viewerMembership?.id && $0.outcome == nil
+        }
+        let localBook = book.flatMap { target in
+            store.books.first {
+                ($0.book.source == target.book.source && $0.book.id == target.book.id) ||
+                    ($0.book.source == target.book.source &&
+                        $0.book.externalId != nil &&
+                        $0.book.externalId == target.book.externalId)
+            }
         }
 
         return BookclubCard(padding: BookclubSpace.cardPadding) {
@@ -243,6 +263,17 @@ struct SharedReadingView: View {
                     default:
                         EmptyView()
                     }
+                }
+
+                if viewerReading?.lifecycle != "pending",
+                   viewerReading?.lifecycle != "suspended",
+                   let localBook {
+                    NavigationLink(value: AppRoute.book(localBook.id)) {
+                        Label(copy.clubVaultOpenLibrary, systemImage: "books.vertical")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
+                    .accessibilityHint(copy.clubOpenBookHint)
                 }
             }
         }
@@ -423,18 +454,29 @@ struct SharedReadingView: View {
         return formatter.string(from: date)
     }
 
+    private func beginLoadGeneration() -> UInt64 {
+        loadGeneration &+= 1
+        return loadGeneration
+    }
+
     private func load() async {
+        let generation = beginLoadGeneration()
         isLoading = true
         defer {
-            isLoading = false
-            if !Task.isCancelled { hasLoaded = true }
+            if generation == loadGeneration {
+                isLoading = false
+                if !Task.isCancelled { hasLoaded = true }
+            }
         }
         do {
-            rounds = try await service.contractService.listSharedReadingRounds(clubID: clubID)
+            let fetchedRounds = try await service.contractService.listSharedReadingRounds(clubID: clubID)
+            guard generation == loadGeneration, !Task.isCancelled else { return }
+            rounds = fetchedRounds
             errorMessage = nil
         } catch is CancellationError {
             return
         } catch {
+            guard generation == loadGeneration, !Task.isCancelled else { return }
             errorMessage = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.sharedReadingLoadFailed)
         }
     }
@@ -619,6 +661,9 @@ struct SharedReadingView: View {
         recordID: String? = nil
     ) async {
         guard !isSubmitting else { return }
+        // Invalidate any round GET that started before this selection. The accepted
+        // mutation response becomes the next local source of truth.
+        _ = beginLoadGeneration()
         isSubmitting = true
         defer { isSubmitting = false }
         let mutationID = UUID().uuidString
@@ -635,9 +680,30 @@ struct SharedReadingView: View {
                     clientMutationID: mutationID
                 )
             }
+            // A load may have started while the mutation was in flight. Fence it
+            // before publishing the accepted response so it cannot restore pending.
+            _ = beginLoadGeneration()
             rounds = rounds.map { $0.replacing(updated) }
+            _ = service.adoptReturnedClubReading(
+                updated,
+                matching: reading,
+                clubID: clubID
+            )
             errorMessage = nil
             _ = await store.reload()
+            // The list refresh updates Home/Clubs summaries, while this detail refresh
+            // reconciles the ClubReading projection. A failed GET leaves the accepted
+            // selection installed above.
+            do {
+                _ = try await service.refreshSnapshot(for: clubID, force: true)
+            } catch {
+                // The accepted mutation and cached Club projection remain valid.
+            }
+            _ = service.adoptReturnedClubReading(
+                updated,
+                matching: reading,
+                clubID: clubID
+            )
         } catch {
             errorMessage = sharedReadingUpdateErrorMessage(
                 error,
