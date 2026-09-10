@@ -117,6 +117,9 @@ final class AuthService {
     /// The keychain refused the token: the session is usable now and gone at the
     /// next launch. The UI says so rather than letting the reader find out.
     var sessionIsMemoryOnly = false
+    /// Changes at each authentication boundary. Push registration caches this opaque
+    /// value so a fresh bearer session re-registers even when the account ID is unchanged.
+    private(set) var sessionGeneration = UUID()
     /// Set only for a transport-detected expiry. ContentView consumes it to preserve
     /// an invitation link while explicit sign-out still clears that intent.
     private(set) var didDetectSessionExpiry = false
@@ -161,6 +164,7 @@ final class AuthService {
         )
 
         try persistSessionToken(from: response.response)
+        sessionGeneration = UUID()
         installCurrentUser(response.value.user)
         return response.value.user
     }
@@ -182,7 +186,12 @@ final class AuthService {
         )
     }
 
-    func signOut(scope: SignOutScope = .this) async throws {
+    func signOut(
+        scope: SignOutScope = .this,
+        expectedGeneration: UUID? = nil
+    ) async throws {
+        let generation = expectedGeneration ?? sessionGeneration
+        guard sessionGeneration == generation else { return }
         do {
             try await client.post(
                 path: "v1/auth/sign-out",
@@ -194,6 +203,7 @@ final class AuthService {
             // then the whole job, and refusing to do it would strand the reader.
         }
 
+        guard sessionGeneration == generation else { return }
         try clearLocalSession()
     }
 
@@ -202,6 +212,7 @@ final class AuthService {
     /// the decision to preserve the pending invitation while the reader signs in again.
     func expireSessionForAuthentication() {
         didDetectSessionExpiry = true
+        sessionGeneration = UUID()
         invalidateSessionProjections()
         currentUser = nil
         sessionIsMemoryOnly = false
@@ -271,6 +282,7 @@ final class AuthService {
             )
         )
         invalidateSessionProjections()
+        sessionGeneration = UUID()
         currentUser = nil
         restoreState = .signedOut
         try? tokenStore.delete()
@@ -360,6 +372,7 @@ final class AuthService {
         } catch let error as APIClientError where error.isUnauthorized {
             guard generation == sessionProjectionGeneration else { return }
             invalidateSessionProjections()
+            sessionGeneration = UUID()
             try? tokenStore.delete()
             currentUser = nil
             restoreState = .signedOut
@@ -371,6 +384,7 @@ final class AuthService {
     private func clearLocalSession() throws {
         defer {
             invalidateSessionProjections()
+            sessionGeneration = UUID()
             currentUser = nil
             sessionIsMemoryOnly = false
             restoreState = .signedOut

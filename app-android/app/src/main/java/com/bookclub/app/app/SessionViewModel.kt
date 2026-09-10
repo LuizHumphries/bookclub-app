@@ -16,6 +16,7 @@ import com.bookclub.app.core.network.OperationId
 import com.bookclub.app.core.network.ApiResult
 import com.bookclub.app.core.push.PushDestination
 import com.bookclub.app.core.push.PushPayload
+import com.bookclub.app.core.push.PushSessionBinding
 import com.bookclub.app.core.push.PushTokenSyncResult
 import com.bookclub.app.core.push.PushTokenSynchronizer
 import com.bookclub.app.core.product.ProductRepository
@@ -3929,6 +3930,7 @@ class SessionViewModel(
     }
 
     fun signOut() {
+        if (mutableState.value.form.isSubmitting) return
         pendingInvitationToken = null
         queuedInvitationToken = null
         pendingPush = null
@@ -3937,13 +3939,23 @@ class SessionViewModel(
         mutationIntents.clear()
         setSubmitting(true)
         val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id
+        val capturedSessionGeneration = sessionGeneration
         viewModelScope.launch {
-            accountID?.let { pushTokenSynchronizer?.disable(it) }
-            applyAuthResult(repository.signOut())
+            accountID?.let {
+                pushTokenSynchronizer?.disable(it, pushSessionBinding(it, capturedSessionGeneration))
+            }
+            if (accountID != null && !isCurrentPushSession(accountID, capturedSessionGeneration)) {
+                return@launch
+            }
+            val result = repository.signOut()
+            if (accountID != null && !isCurrentPushSession(accountID, capturedSessionGeneration)) {
+                return@launch
+            }
+            applyAuthResult(result)
         }
     }
 
-    /** Refreshes notification permission and the 30-day FID registration on foreground. */
+    /** Refreshes notification permission and the daily FID registration on foreground. */
     fun onAppResume(notificationPermissionGranted: Boolean) {
         mutableState.update { current ->
             current.copy(product = current.product.copy(account = current.product.account.copy(
@@ -3956,30 +3968,84 @@ class SessionViewModel(
 
     fun enableNotifications(notificationPermissionGranted: Boolean) {
         val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
+        if (mutableState.value.form.isSubmitting ||
+            mutableState.value.product.account.isUpdatingEngagementSettings
+        ) return
+        val capturedSessionGeneration = sessionGeneration
         updateAccountState {
             it.copy(
                 notificationError = null,
                 notificationsPermissionGranted = notificationPermissionGranted,
+                isUpdatingEngagementSettings = true,
             )
         }
         viewModelScope.launch {
-            val result = pushTokenSynchronizer?.enable(accountID, notificationPermissionGranted)
+            val sessionBinding = pushSessionBinding(accountID, capturedSessionGeneration)
+            val synchronizer = pushTokenSynchronizer
+            if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
+            if (notificationPermissionGranted && synchronizer != null) {
+                val initialized = try {
+                    productRepository.updateEngagementSettings(
+                        timeZone = TimeZone.getDefault().id,
+                    )
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Throwable) {
+                    if (isCurrentPushSession(accountID, capturedSessionGeneration)) {
+                        updateAccountState {
+                            it.copy(
+                                isUpdatingEngagementSettings = false,
+                                notificationError = copy.text("notificationsUpdateFailed", itLanguage()),
+                            )
+                        }
+                    }
+                    return@launch
+                }
+                if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
+                updateAccountState { it.copy(engagementSettings = initialized) }
+            }
+            val result = synchronizer?.enable(
+                accountID,
+                notificationPermissionGranted,
+                sessionBinding,
+            )
                 ?: PushTokenSyncResult.ConfigurationUnavailable
+            if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
             when (result) {
                 PushTokenSyncResult.Registered -> updateAccountState {
-                    it.copy(notificationsEnabled = true, notificationError = null)
+                    it.copy(
+                        isUpdatingEngagementSettings = false,
+                        notificationsEnabled = true,
+                        notificationError = null,
+                    )
                 }
                 PushTokenSyncResult.PermissionRequired -> updateAccountState {
-                    it.copy(notificationsEnabled = false, notificationError = copy.text("notificationsPermissionRequired", itLanguage()))
+                    it.copy(
+                        isUpdatingEngagementSettings = false,
+                        notificationsEnabled = false,
+                        notificationError = copy.text("notificationsPermissionRequired", itLanguage()),
+                    )
                 }
                 PushTokenSyncResult.ConfigurationUnavailable -> updateAccountState {
-                    it.copy(notificationsEnabled = false, notificationError = copy.text("notificationsUnavailable", itLanguage()))
+                    it.copy(
+                        isUpdatingEngagementSettings = false,
+                        notificationsEnabled = false,
+                        notificationError = copy.text("notificationsUnavailable", itLanguage()),
+                    )
                 }
                 PushTokenSyncResult.RetryableFailure -> updateAccountState {
-                    it.copy(notificationsEnabled = true, notificationError = copy.text("notificationsRetry", itLanguage()))
+                    it.copy(
+                        isUpdatingEngagementSettings = false,
+                        notificationsEnabled = true,
+                        notificationError = copy.text("notificationsRetry", itLanguage()),
+                    )
                 }
                 PushTokenSyncResult.NothingToDo, PushTokenSyncResult.Removed -> updateAccountState {
-                    it.copy(notificationsEnabled = true, notificationError = null)
+                    it.copy(
+                        isUpdatingEngagementSettings = false,
+                        notificationsEnabled = true,
+                        notificationError = null,
+                    )
                 }
             }
             loadEngagementSettings(force = true)
@@ -3988,11 +4054,29 @@ class SessionViewModel(
 
     fun disableNotifications() {
         val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
-        updateAccountState { it.copy(notificationsEnabled = false, notificationError = null) }
+        if (mutableState.value.form.isSubmitting ||
+            mutableState.value.product.account.isUpdatingEngagementSettings
+        ) return
+        val capturedSessionGeneration = sessionGeneration
+        updateAccountState {
+            it.copy(
+                isUpdatingEngagementSettings = true,
+                notificationsEnabled = false,
+                notificationError = null,
+            )
+        }
         viewModelScope.launch {
-            when (pushTokenSynchronizer?.disable(accountID)) {
+            val result = pushTokenSynchronizer?.disable(
+                accountID,
+                pushSessionBinding(accountID, capturedSessionGeneration),
+            )
+            if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
+            when (result) {
                 PushTokenSyncResult.RetryableFailure -> updateAccountState {
-                    it.copy(notificationError = copy.text("notificationsRetry", itLanguage()))
+                    it.copy(
+                        isUpdatingEngagementSettings = false,
+                        notificationError = copy.text("notificationsRetry", itLanguage()),
+                    )
                 }
                 PushTokenSyncResult.ConfigurationUnavailable,
                 PushTokenSyncResult.NothingToDo,
@@ -4001,6 +4085,7 @@ class SessionViewModel(
                 PushTokenSyncResult.PermissionRequired,
                 null -> Unit
             }
+            updateAccountState { it.copy(isUpdatingEngagementSettings = false) }
         }
     }
 
@@ -4025,6 +4110,8 @@ class SessionViewModel(
 
     private fun synchronizePush(permissionGranted: Boolean) {
         val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
+        val capturedSessionGeneration = sessionGeneration
+        val sessionBinding = pushSessionBinding(accountID, capturedSessionGeneration)
         updateAccountState { current ->
             current.copy(
                 notificationsEnabled = pushTokenSynchronizer?.hasConsent(accountID) == true,
@@ -4033,8 +4120,13 @@ class SessionViewModel(
             )
         }
         viewModelScope.launch {
-            val result = pushTokenSynchronizer?.synchronize(accountID, permissionGranted)
+            val result = pushTokenSynchronizer?.synchronize(
+                accountID,
+                permissionGranted,
+                sessionBinding,
+            )
                 ?: PushTokenSyncResult.ConfigurationUnavailable
+            if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
             if (result == PushTokenSyncResult.PermissionRequired) {
                 updateAccountState { it.copy(notificationsEnabled = false) }
             } else if (result == PushTokenSyncResult.RetryableFailure) {
@@ -4043,39 +4135,68 @@ class SessionViewModel(
         }
     }
 
+    private fun pushSessionBinding(accountID: String, generation: Long): PushSessionBinding =
+        PushSessionBinding(accountId = accountID, generation = generation) {
+            isCurrentPushSession(accountID, generation)
+        }
+
+    private fun isCurrentPushSession(accountID: String, generation: Long): Boolean {
+        val authenticated = mutableState.value.session as? SessionState.Authenticated
+        return authenticated?.user?.id == accountID && sessionGeneration == generation
+    }
+
     private fun loadEngagementSettings(force: Boolean = false) {
         if (!force && mutableState.value.product.account.engagementSettings != null) return
         val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
+        val capturedSessionGeneration = sessionGeneration
         updateAccountState { it.copy(isLoadingEngagementSettings = true, notificationError = null) }
         viewModelScope.launch {
-            runCatching { productRepository.getEngagementSettings() }
+            if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
+            val result = sessionRunCatching { productRepository.getEngagementSettings() }
+            if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
+            result
                 .onSuccess { settings ->
-                    if ((mutableState.value.session as? SessionState.Authenticated)?.user?.id == accountID) {
-                        updateAccountState { it.copy(engagementSettings = settings, isLoadingEngagementSettings = false) }
-                    }
+                    updateAccountState { it.copy(engagementSettings = settings, isLoadingEngagementSettings = false) }
                 }
                 .onFailure {
-                    updateAccountState { it.copy(isLoadingEngagementSettings = false, notificationError = copy.text("notificationsLoadFailed", itLanguage())) }
+                    updateAccountState {
+                        it.copy(
+                            isLoadingEngagementSettings = false,
+                            notificationError = copy.text("notificationsLoadFailed", itLanguage()),
+                        )
+                    }
                 }
         }
     }
 
     private fun updateEngagementSettings(settings: com.bookclub.app.core.product.EngagementSettings) {
+        val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
+        val capturedSessionGeneration = sessionGeneration
         updateAccountState { it.copy(isUpdatingEngagementSettings = true, notificationError = null) }
         val timezone = TimeZone.getDefault().id
         viewModelScope.launch {
-            runCatching {
+            if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
+            val result = sessionRunCatching {
                 productRepository.updateEngagementSettings(
                     timeZone = timezone,
                     streakReminderEnabled = settings.streakReminderEnabled,
                     streakReminderLocalHour = settings.streakReminderLocalHour,
                     newClubBookNotificationsEnabled = settings.newClubBookNotificationsEnabled,
                 )
-            }.onSuccess { updated ->
-                updateAccountState { it.copy(engagementSettings = updated, isUpdatingEngagementSettings = false) }
-            }.onFailure {
-                updateAccountState { it.copy(isUpdatingEngagementSettings = false, notificationError = copy.text("notificationsUpdateFailed", itLanguage())) }
             }
+            if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
+            result
+                .onSuccess { updated ->
+                    updateAccountState { it.copy(engagementSettings = updated, isUpdatingEngagementSettings = false) }
+                }
+                .onFailure {
+                    updateAccountState {
+                        it.copy(
+                            isUpdatingEngagementSettings = false,
+                            notificationError = copy.text("notificationsUpdateFailed", itLanguage()),
+                        )
+                    }
+                }
         }
     }
 
@@ -4206,6 +4327,11 @@ class SessionViewModel(
                         account = current.product.account.copy(
                             sessionIsMemoryOnly = repository.sessionIsMemoryOnly,
                             localImagePath = profileImages.currentPath(),
+                            engagementSettings = null,
+                            isLoadingEngagementSettings = false,
+                            isUpdatingEngagementSettings = false,
+                            notificationsEnabled = false,
+                            notificationError = null,
                         ),
                         library = current.product.library.copy(isInitialLoad = !productHasLoaded),
                     ),

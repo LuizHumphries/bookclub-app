@@ -40,19 +40,32 @@ final class AccountTabViewModel {
         self.authService = authService
     }
 
-    func signOut(language: AppLanguage = .englishUS) async {
+    func signOut(
+        language: AppLanguage = .englishUS,
+        beforeSignOut: ((String, UUID) async -> Bool)? = nil
+    ) async {
         let copy = BookclubCopy(language: language)
         guard let authService else {
             errorMessage = copy.authRequestFailed
             return
         }
 
+        guard !isSigningOut, let accountID = authService.currentUser?.id else { return }
+        let expectedGeneration = authService.sessionGeneration
         isSigningOut = true
         errorMessage = nil
         defer { isSigningOut = false }
 
         do {
-            try await authService.signOut()
+            if let beforeSignOut,
+               !(await beforeSignOut(accountID, expectedGeneration)) {
+                return
+            }
+            guard authService.currentUser?.id == accountID,
+                  authService.sessionGeneration == expectedGeneration else {
+                return
+            }
+            try await authService.signOut(expectedGeneration: expectedGeneration)
         } catch {
             errorMessage = message(for: error, fallback: copy)
         }

@@ -1,33 +1,38 @@
 {
   "schemaVersion": 1,
-  "status": "registration transport is versioned; client activation is intentionally deferred",
+  "status": "registration is opt-in and synchronized while the authenticated session is current",
   "registration": {
-    "active": false,
+    "active": true,
     "availableOperationIds": [
       "upsertPushInstallation",
       "deletePushInstallation"
     ],
-    "rule": "Keep token synchronization inactive until notification permission timing and the user-visible engagement settings are implemented and approved. Merely registering the transport operations must not upload a stored token."
+    "rule": "Upload only the Firebase installation ID after the authenticated user grants notification consent and Android notification delivery is enabled. Serialize upsert/delete mutations, scope cached state to the account, and retain only a bounded retry journal."
   },
   "notificationPermission": {
     "manifestDeclared": true,
-    "runtimePromptActive": false,
-    "activationRule": "Choose and document the user-visible prompt timing when server device registration is available; do not present a dead permission prompt before notifications can be delivered."
+    "runtimePromptActive": true,
+    "activationRule": "Android reports POST_NOTIFICATIONS on API 33+ and NotificationManagerCompat delivery state on every foreground refresh; the settings action enables consent and synchronizes the current Firebase installation ID."
   },
   "fcmDataEnvelope": {
-    "required": [
-      "schemaVersion",
-      "type"
+    "required": [],
+    "acceptedShapes": [
+      "Versioned client envelope requires schemaVersion and type.",
+      "new_club_book requires type, clubId, and clubBookId.",
+      "streak_at_risk requires type, personalAtRisk, clubsAtRisk, and localDate."
     ],
     "allowedKeys": [
       "schemaVersion",
       "type",
       "clubId",
       "clubBookId",
-      "userBookId"
+      "userBookId",
+      "personalAtRisk",
+      "clubsAtRisk",
+      "localDate"
     ],
     "maximumSchemaVersion": 1,
-    "unknownTypeBehavior": "drop route and open the authenticated root only after an explicit notification tap",
+    "unknownTypeBehavior": "drop the notification route; never navigate from an unknown or malformed envelope",
     "secretRule": "Never put bearer tokens, auth-link tokens, invitation tokens, FCM registration tokens, email addresses, notes, ratings, or reading progress in notification data."
   },
   "routes": [
@@ -71,18 +76,14 @@
     "mobileSDK": false,
     "eventKeyInMobile": false,
     "delivery": "An Inngest function handles a backend domain event and calls FCM HTTP v1 with server-held credentials, using a durable step. Mobile receives only the allow-listed FCM data envelope.",
-    "plannedServerEvents": [
+    "serverEvents": [
       {
-        "name": "bookclub/club.reading.started",
+        "name": "new_club_book",
         "routeType": "clubBook"
       },
       {
-        "name": "bookclub/club.updated",
-        "routeType": "club"
-      },
-      {
-        "name": "bookclub/user-book.reminder.due",
-        "routeType": "userBook"
+        "name": "streak_at_risk",
+        "routeType": "home"
       }
     ]
   }

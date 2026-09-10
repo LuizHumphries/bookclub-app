@@ -195,7 +195,19 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun notificationsPermissionGranted(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED &&
-            NotificationManagerCompat.from(this).areNotificationsEnabled()
+        notificationsPermissionGranted(
+            apiLevel = Build.VERSION.SDK_INT,
+            postNotificationsPermissionGranted =
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
+            notificationsEnabled = NotificationManagerCompat.from(this).areNotificationsEnabled(),
+        )
 }
+
+/** Pure permission policy so API-level and channel-disabled cases can be unit-tested. */
+internal fun notificationsPermissionGranted(
+    apiLevel: Int,
+    postNotificationsPermissionGranted: Boolean,
+    notificationsEnabled: Boolean,
+): Boolean = notificationsEnabled &&
+    (apiLevel < Build.VERSION_CODES.TIRAMISU || postNotificationsPermissionGranted)

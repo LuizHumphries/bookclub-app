@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct BookclubApp: App {
+    @UIApplicationDelegateAdaptor(BookclubAppDelegate.self) private var appDelegate
     private let configuration: AppConfiguration
     @State private var settings = AppSettings()
     @State private var authService: AuthService

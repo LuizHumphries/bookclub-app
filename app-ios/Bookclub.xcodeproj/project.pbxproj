@@ -50,6 +50,13 @@
 		A10000000000000000000051 /* Badges.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000051 /* Badges.swift */; };
 		A10000000000000000000052 /* BadgesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000052 /* BadgesView.swift */; };
 		A10000000000000000000053 /* LibraryClubRefreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000053 /* LibraryClubRefreshTests.swift */; };
+		A10000000000000000000054 /* PushNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000054 /* PushNotifications.swift */; };
+		A10000000000000000000055 /* PushPayload.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000055 /* PushPayload.swift */; };
+		A10000000000000000000056 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = B20000000000000000000001 /* FirebaseCore */; };
+		A10000000000000000000057 /* FirebaseInstallations in Frameworks */ = {isa = PBXBuildFile; productRef = B20000000000000000000002 /* FirebaseInstallations */; };
+		A10000000000000000000058 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = B20000000000000000000003 /* FirebaseMessaging */; };
+		A10000000000000000000060 /* PushNotificationsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000057 /* PushNotificationsTests.swift */; };
+		A10000000000000000000061 /* PushPayloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000058 /* PushPayloadTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -114,6 +121,12 @@
 		A20000000000000000000051 /* Badges.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Badges.swift; sourceTree = "<group>"; };
 		A20000000000000000000052 /* BadgesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BadgesView.swift; sourceTree = "<group>"; };
 		A20000000000000000000053 /* LibraryClubRefreshTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryClubRefreshTests.swift; sourceTree = "<group>"; };
+		A20000000000000000000054 /* PushNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushNotifications.swift; sourceTree = "<group>"; };
+		A20000000000000000000055 /* PushPayload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushPayload.swift; sourceTree = "<group>"; };
+		A20000000000000000000056 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Firebase/Staging/GoogleService-Info.plist; sourceTree = "<group>"; };
+		A20000000000000000000059 /* Bookclub-Staging.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Bookclub-Staging.entitlements; sourceTree = "<group>"; };
+		A20000000000000000000057 /* PushNotificationsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushNotificationsTests.swift; sourceTree = "<group>"; };
+		A20000000000000000000058 /* PushPayloadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushPayloadTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -121,6 +134,9 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A10000000000000000000056 /* FirebaseCore in Frameworks */,
+				A10000000000000000000057 /* FirebaseInstallations in Frameworks */,
+				A10000000000000000000058 /* FirebaseMessaging in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -158,6 +174,7 @@
 			isa = PBXGroup;
 			children = (
 				A20000000000000000000025 /* Bookclub.entitlements */,
+				A20000000000000000000059 /* Bookclub-Staging.entitlements */,
 				A40000000000000000000006 /* Resources */,
 				A20000000000000000000001 /* BookclubApp.swift */,
 				A20000000000000000000002 /* AppConfiguration.swift */,
@@ -166,6 +183,8 @@
 				A20000000000000000000015 /* AccountViewModel.swift */,
 				A20000000000000000000016 /* AccountViews.swift */,
 				A20000000000000000000017 /* AppSettings.swift */,
+				A20000000000000000000054 /* PushNotifications.swift */,
+				A20000000000000000000055 /* PushPayload.swift */,
 				A20000000000000000000018 /* AuthTokenStore.swift */,
 				A20000000000000000000019 /* APIClient.swift */,
 				A20000000000000000000020 /* AuthService.swift */,
@@ -204,6 +223,8 @@
 				A20000000000000000000040 /* BookclubContractTests.swift */,
 				A20000000000000000000048 /* ParityGoldenTests.swift */,
 				A20000000000000000000053 /* LibraryClubRefreshTests.swift */,
+				A20000000000000000000057 /* PushNotificationsTests.swift */,
+				A20000000000000000000058 /* PushPayloadTests.swift */,
 			);
 			path = BookclubTests;
 			sourceTree = "<group>";
@@ -215,6 +236,7 @@
 				A20000000000000000000011 /* Staging.xcconfig */,
 				A20000000000000000000012 /* Release.xcconfig */,
 				FA98F73D007C4D318D744907 /* Legal.xcconfig */,
+				A20000000000000000000056 /* GoogleService-Info.plist */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -250,6 +272,7 @@
 				A30000000000000000000001 /* Frameworks */,
 				A70000000000000000000001 /* Sources */,
 				A70000000000000000000002 /* Resources */,
+				A70000000000000000000005 /* Firebase staging configuration */,
 			);
 			buildRules = (
 			);
@@ -258,6 +281,11 @@
 			name = Bookclub;
 			productName = Bookclub;
 			productReference = A20000000000000000000008 /* Bookclub.app */;
+			packageProductDependencies = (
+				B20000000000000000000001 /* FirebaseCore */,
+				B20000000000000000000002 /* FirebaseInstallations */,
+				B20000000000000000000003 /* FirebaseMessaging */,
+			);
 			productType = "com.apple.product-type.application";
 		};
 		A50000000000000000000002 /* BookclubTests */ = {
@@ -306,6 +334,9 @@
 				Base,
 			);
 			mainGroup = A40000000000000000000001;
+			packageReferences = (
+				B10000000000000000000001 /* XCRemoteSwiftPackageReference \"firebase-ios-sdk\" */,
+			);
 			productRefGroup = A40000000000000000000005 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -328,6 +359,24 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A70000000000000000000005 /* Firebase staging configuration */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Config/Firebase/Staging",
+				"$(SRCROOT)/Config/Firebase/Staging/GoogleService-Info.plist",
+			);
+			alwaysOutOfDate = 1;
+			name = "Firebase staging configuration";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "if [ \"$CONFIGURATION\" != \"Staging\" ]; then\n  exit 0\nfi\nSOURCE=\"$SRCROOT/Config/Firebase/Staging/GoogleService-Info.plist\"\nDEST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/GoogleService-Info.plist\"\nrm -f \"$DEST\"\nif [ ! -f \"$SOURCE\" ]; then\n  if [ \"$EFFECTIVE_PLATFORM_NAME\" = \"-iphonesimulator\" ]; then\n    echo \"warning: Firebase staging configuration is unavailable; push registration is disabled for this simulator build.\"\n    exit 0\n  fi\n  echo \"error: Firebase staging configuration is required for a signed device build.\"\n  exit 1\nfi\nmkdir -p \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\ncp \"$SOURCE\" \"$DEST\"\n";
+		};
 		A70000000000000000000004 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -349,6 +398,8 @@
 				A10000000000000000000009 /* AccountViewModel.swift in Sources */,
 				A10000000000000000000010 /* AccountViews.swift in Sources */,
 				A10000000000000000000011 /* AppSettings.swift in Sources */,
+				A10000000000000000000054 /* PushNotifications.swift in Sources */,
+				A10000000000000000000055 /* PushPayload.swift in Sources */,
 				A10000000000000000000012 /* AuthTokenStore.swift in Sources */,
 				A10000000000000000000013 /* APIClient.swift in Sources */,
 				A10000000000000000000014 /* AuthService.swift in Sources */,
@@ -387,6 +438,8 @@
 				A10000000000000000000040 /* BookclubContractTests.swift in Sources */,
 				A10000000000000000000048 /* ParityGoldenTests.swift in Sources */,
 				A10000000000000000000053 /* LibraryClubRefreshTests.swift in Sources */,
+				A10000000000000000000060 /* PushNotificationsTests.swift in Sources */,
+				A10000000000000000000061 /* PushPayloadTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -399,6 +452,35 @@
 			targetProxy = A80000000000000000000002 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		B10000000000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 11.15.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		B20000000000000000000001 /* FirebaseCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B10000000000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCore;
+		};
+		B20000000000000000000002 /* FirebaseInstallations */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B10000000000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseInstallations;
+		};
+		B20000000000000000000003 /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B10000000000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
+		};
+/* End XCSwiftPackageProductDependency section */
 
 /* Begin XCBuildConfiguration section */
 		AA0000000000000000000001 /* Debug */ = {
@@ -532,7 +614,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Bookclub/Bookclub.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_TESTABILITY = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -556,10 +638,10 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CLANG_ENABLE_MODULES = YES;
-				CODE_SIGN_ENTITLEMENTS = Bookclub/Bookclub.entitlements;
+				CODE_SIGN_ENTITLEMENTS = Bookclub/Bookclub-Staging.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = NVK6CA65GX;
@@ -589,7 +671,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Bookclub/Bookclub.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_TESTABILITY = YES;
 				GENERATE_INFOPLIST_FILE = NO;

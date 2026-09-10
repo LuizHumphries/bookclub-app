@@ -1,6 +1,8 @@
 package com.bookclub.app.core.push
 
 import android.content.Intent
+import java.time.DateTimeException
+import java.time.LocalDate
 import java.util.UUID
 
 sealed interface PushDestination {
@@ -37,6 +39,9 @@ data class PushPayload(
             "clubId",
             "clubBookId",
             "userBookId",
+            "personalAtRisk",
+            "clubsAtRisk",
+            "localDate",
         )
 
         private const val ExtraSchemaVersion = "bookclub.push.schemaVersion"
@@ -47,8 +52,46 @@ data class PushPayload(
 
         fun parse(data: Map<String, String>): PushPayload? {
             if (!AllowedKeys.containsAll(data.keys)) return null
-            val version = data["schemaVersion"]?.toIntOrNull()?.takeIf { it == 1 } ?: return null
-            return when (val type = data["type"]) {
+            if (data.containsKey("schemaVersion")) {
+                val version = data["schemaVersion"]?.toIntOrNull()?.takeIf { it == 1 } ?: return null
+                return parseVersioned(version, data)
+            }
+
+            return when (data["type"]) {
+                "new_club_book" -> {
+                    val clubId = uuid(data["clubId"])
+                    val clubBookId = uuid(data["clubBookId"])
+                    if (
+                        data.keys == setOf("type", "clubId", "clubBookId") &&
+                        clubId != null && clubBookId != null
+                    ) {
+                        PushPayload(1, "clubBook", PushDestination.ClubBook(clubId, clubBookId))
+                    } else {
+                        null
+                    }
+                }
+                "streak_at_risk" -> {
+                    val personalAtRisk = data["personalAtRisk"]
+                    val clubsAtRisk = data["clubsAtRisk"]
+                    if (
+                        data.keys == setOf("type", "personalAtRisk", "clubsAtRisk", "localDate") &&
+                        (personalAtRisk == "true" || personalAtRisk == "false") &&
+                        !clubsAtRisk.isNullOrEmpty() &&
+                        clubsAtRisk.all { it in '0'..'9' } &&
+                        clubsAtRisk.toLongOrNull() != null &&
+                        validLocalDate(data["localDate"])
+                    ) {
+                        PushPayload(1, "home", PushDestination.Home)
+                    } else {
+                        null
+                    }
+                }
+                else -> null
+            }
+        }
+
+        private fun parseVersioned(version: Int, data: Map<String, String>): PushPayload? =
+            when (val type = data["type"]) {
                 "home" -> if (data.keys == setOf("schemaVersion", "type")) {
                     PushPayload(version, type, PushDestination.Home)
                 } else {
@@ -75,6 +118,24 @@ data class PushPayload(
                     } else null
                 }
                 else -> null
+            }
+
+        private fun validLocalDate(value: String?): Boolean {
+            if (value == null || value.length != 10 ||
+                value[4] != '-' || value[7] != '-' ||
+                value.indices.any { index -> index != 4 && index != 7 && !value[index].isDigit() }
+            ) {
+                return false
+            }
+            val year = value.substring(0, 4).toIntOrNull() ?: return false
+            val month = value.substring(5, 7).toIntOrNull() ?: return false
+            val day = value.substring(8, 10).toIntOrNull() ?: return false
+            if (year < 1) return false
+            return try {
+                LocalDate.of(year, month, day)
+                true
+            } catch (_: DateTimeException) {
+                false
             }
         }
 
@@ -117,6 +178,7 @@ data class PushPayload(
 
         private fun isFirebaseSystemKey(key: String): Boolean =
             key.startsWith("google.") || key.startsWith("gcm.") ||
-                key == "from" || key == "collapse_key" || key == "message_type"
+                key == "aps" || key == "from" || key == "collapse_key" ||
+                key == "message_type" || key == "fcm_options"
     }
 }

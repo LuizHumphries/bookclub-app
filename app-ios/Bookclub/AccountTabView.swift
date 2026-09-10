@@ -11,8 +11,9 @@ import SwiftUI
 struct AccountTabView: View {
     let user: AuthUser?
     var sessionIsMemoryOnly = false
-    var onSignOut: () -> Void = {}
+    var onSignOut: () async -> Void = {}
     @Bindable var model: AccountTabViewModel
+    var pushSettingsModel: PushSettingsModel?
     let badges: BadgesStore?
     let onOpenBadges: () -> Void
     var legalAccess = LegalAccessConfiguration()
@@ -20,8 +21,9 @@ struct AccountTabView: View {
     init(
         user: AuthUser?,
         sessionIsMemoryOnly: Bool = false,
-        onSignOut: @escaping () -> Void = {},
+        onSignOut: @escaping () async -> Void = {},
         model: AccountTabViewModel,
+        pushSettingsModel: PushSettingsModel? = nil,
         badges: BadgesStore? = nil,
         onOpenBadges: @escaping () -> Void = {},
         legalAccess: LegalAccessConfiguration = LegalAccessConfiguration()
@@ -30,6 +32,7 @@ struct AccountTabView: View {
         self.sessionIsMemoryOnly = sessionIsMemoryOnly
         self.onSignOut = onSignOut
         _model = Bindable(wrappedValue: model)
+        self.pushSettingsModel = pushSettingsModel
         self.badges = badges
         self.onOpenBadges = onOpenBadges
         self.legalAccess = legalAccess
@@ -65,6 +68,10 @@ struct AccountTabView: View {
                 isEmailVerified: user?.emailVerified == true
             )
 
+            if let pushSettingsModel {
+                NotificationsGroup(copy: copy, model: pushSettingsModel)
+            }
+
             PreferencesGroup(copy: copy)
 
             LegalGroup(copy: copy, legalAccess: legalAccess)
@@ -74,8 +81,8 @@ struct AccountTabView: View {
                     title: copy.signOutAction,
                     role: .action,
                     action: {
-                        onSignOut()
-                        Task { await model.signOut(language: settings.language) }
+                        guard !model.isSigningOut else { return }
+                        Task { await onSignOut() }
                     },
                     hasTrailingContent: model.isSigningOut
                 ) {
@@ -83,6 +90,7 @@ struct AccountTabView: View {
                         ProgressView().tint(BookclubColor.primary)
                     }
                 }
+                .disabled(model.isSigningOut)
 
                 BookclubRowDivider()
 
@@ -525,6 +533,99 @@ private struct ChangePasswordSheet: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(BookclubColor.surface)
         .bookclubSheet([.medium])
+    }
+}
+
+// MARK: - Notifications
+
+private struct NotificationsGroup: View {
+    let copy: BookclubCopy
+    @Bindable var model: PushSettingsModel
+
+    @Environment(AppSettings.self) private var settings
+
+    private var status: String {
+        if !model.isConfigured { return copy.notificationsUnavailable }
+        if !model.permissionGranted { return copy.notificationsPermissionRequired }
+        if model.notificationsEnabled { return copy.notificationsEnabled }
+        return copy.notificationsDisabled
+    }
+
+    var body: some View {
+        BookclubSettingsGroup(title: copy.accountSectionNotifications) {
+            BookclubSettingsRow(
+                title: copy.notificationsRow,
+                note: model.errorMessage ?? status,
+                action: nil
+            ) {
+                Toggle(
+                    copy.notificationsRow,
+                    isOn: Binding(
+                        get: { model.notificationsEnabled },
+                        set: { model.setNotificationsEnabled($0, language: settings.language) }
+                    )
+                )
+                .labelsHidden()
+                .tint(BookclubColor.primary)
+                .disabled(
+                    model.isUpdating ||
+                        model.isLoading ||
+                        model.isSignOutInProgress ||
+                        !model.isConfigured ||
+                        model.engagementSettings == nil
+                )
+                .accessibilityValue(model.notificationsEnabled ? copy.notificationsOnValue : copy.notificationsOffValue)
+            }
+
+            if let engagementSettings = model.engagementSettings {
+                Text(copy.notificationsCategoryNote)
+                    .bookclubText(.labelSm)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, BookclubSpace.cardPadding)
+                    .padding(.top, BookclubSpace.tightGap)
+
+                BookclubRowDivider()
+
+                BookclubSettingsRow(title: copy.streakReminderRow) {
+                    Toggle(
+                        copy.streakReminderRow,
+                        isOn: Binding(
+                            get: { engagementSettings.streakReminderEnabled },
+                            set: { model.setStreakReminder($0, language: settings.language) }
+                        )
+                    )
+                    .labelsHidden()
+                    .tint(BookclubColor.primary)
+                    .disabled(model.isUpdating)
+                    .accessibilityValue(
+                        engagementSettings.streakReminderEnabled
+                            ? copy.notificationsOnValue
+                            : copy.notificationsOffValue
+                    )
+                }
+
+                BookclubRowDivider()
+
+                BookclubSettingsRow(title: copy.newClubBookNotificationsRow) {
+                    Toggle(
+                        copy.newClubBookNotificationsRow,
+                        isOn: Binding(
+                            get: { engagementSettings.newClubBookNotificationsEnabled },
+                            set: { model.setNewClubBookNotifications($0, language: settings.language) }
+                        )
+                    )
+                    .labelsHidden()
+                    .tint(BookclubColor.primary)
+                    .disabled(model.isUpdating)
+                    .accessibilityValue(
+                        engagementSettings.newClubBookNotificationsEnabled
+                            ? copy.notificationsOnValue
+                            : copy.notificationsOffValue
+                    )
+                }
+            }
+        }
     }
 }
 

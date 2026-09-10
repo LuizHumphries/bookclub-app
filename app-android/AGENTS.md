@@ -66,6 +66,7 @@ invitation, or FCM tokens in DataStore/SharedPreferences plaintext. Do not commi
 
 Firebase Messaging is the mobile push SDK. Inngest is server-only: it handles backend events and
 calls FCM with server credentials. Push-installation and engagement operations exist in the
-versioned OpenAPI contract, but notification preferences, token upload, and permission-prompt
-timing remain disabled until that UX is deliberately implemented. Never invent an endpoint or
-activate push as part of transport work.
+versioned OpenAPI contract. Upload the Firebase installation ID only after explicit user consent
+and a granted Android notification state; synchronize it through `PushTokenSynchronizer`, which
+serializes account-scoped upsert/delete mutations and bounds mutation retries. Never invent an
+endpoint or place bearer/FCM tokens in push data.

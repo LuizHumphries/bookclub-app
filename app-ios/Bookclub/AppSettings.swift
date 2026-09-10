@@ -3126,6 +3126,12 @@ struct BookclubCopy {
     var notificationsUpdateFailed: String {
         localized("Notification settings couldn't be saved. Try again.", "Não foi possível salvar as configurações de notificação. Tente novamente.")
     }
+    var notificationsCategoryNote: String {
+        localized(
+            "When push is on, these selected categories can notify you.",
+            "Com o push ativado, estas categorias selecionadas podem enviar notificações."
+        )
+    }
     var notificationsOnValue: String { localized("On", "Ativada") }
     var notificationsOffValue: String { localized("Off", "Desativada") }
     var newClubBookNotificationsRow: String {
