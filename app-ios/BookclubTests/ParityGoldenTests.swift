@@ -1743,6 +1743,7 @@ final class ParityGoldenTests: XCTestCase {
                 name: "club-vault-pending-en-light",
                 language: .englishUS,
                 theme: .light,
+                canvasSize: CGSize(width: 393, height: 1200),
                 content: {
                     let pendingVault = self.makeClubVaultPresentation(action: .pending)
                     return AnyView(
@@ -2275,6 +2276,13 @@ final class ParityGoldenTests: XCTestCase {
                 rating: 4,
                 notes: ["The quiet parts stayed with me."],
                 trackedPages: 118
+            ),
+            APIClubBookShared(
+                membershipId: "00000000-0000-4000-8000-000000000403",
+                user: APIClubUser(id: "reader-3", name: "Marina Costa", image: nil),
+                rating: nil,
+                notes: ["I kept thinking about the margins."],
+                trackedPages: nil
             )
         ]
         return ClubVaultGoldenPresentation(

@@ -837,7 +837,7 @@ fun ClubSharedWaitingEnglishLightPreview() {
 }
 
 @PreviewTest
-@Preview(name = "club-vault-pending-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
+@Preview(name = "club-vault-pending-en-light", widthDp = 393, heightDp = 1200, locale = "en-rUS")
 @Composable
 fun ClubVaultPendingEnglishLightPreview() {
     PreviewScreen(
@@ -1509,6 +1509,13 @@ private fun clubVaultActionProduct(action: ClubVaultAction): ProductUiState {
                         rating = 4.0,
                         notes = listOf("The quiet parts stayed with me."),
                         trackedPages = 118,
+                    ),
+                    SharedClubBookEntry(
+                        membershipId = "00000000-0000-4000-8000-000000000403",
+                        user = ClubUser(id = "reader-3", name = "Marina Costa"),
+                        rating = null,
+                        notes = listOf("I kept thinking about the margins."),
+                        trackedPages = null,
                     ),
                 )
             ),

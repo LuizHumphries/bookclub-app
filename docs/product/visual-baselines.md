@@ -83,9 +83,9 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `search-loading-pt-large-text.png` | Search-result covers, scaled text, detail target and add control. |
 | `club-book-picker-loading-en-light.png` | Picker rows with their own title/author and leading add-control geometry. |
 | `club-vault-loading-en-light.png` | Book header, verdict, member avatars, reading metadata and notes. |
-| `club-vault-pending-en-light.png` | Unowned Shared Reading book with primary Start shared reading, secondary Add to library, verdict, and member notes. |
+| `club-vault-pending-en-light.png` | 393×1200 pending Shared Reading frame with primary Start shared reading, secondary Add to library, verdict, and rated/unrated member-state coverage: one five-star row and one visible-note row without a rating. |
 | `club-vault-unowned-en-light.png` | Unowned ClubBook with Add to library action, verdict, and member notes. |
-| `club-vault-owned-pt-large-text.png` | Portuguese Accessibility 2 owned ClubBook with Open in library continuation, personal progress, verdict, and member notes. |
+| `club-vault-owned-pt-large-text.png` | Portuguese Accessibility 2 owned ClubBook with personal progress, verdict, and member notes. |
 | `club-invitations-loading-en-light.png` | One divided list with badge, dates and invitation-action slots. |
 | `shared-reading-loading-en-light.png` | Literary top backdrop, route heading, round status, large title, deadline and manager-control slots. |
 | `personal-book-loading-en-light.png` | Cover/metadata, progress, rating targets and notes/input skeleton. |

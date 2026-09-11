@@ -1344,7 +1344,7 @@ def check_visuals() -> None:
         "ClubInvitationsLoadingPreview_club-invitations-loading-en-light_c37160c3_0.png",
         "ClubSharedLoadingPreview_club-shared-loading-en-light_85d1f171_0.png",
         "ClubVaultLoadingPreview_club-vault-loading-en-light_ed27b6d7_0.png",
-        "ClubVaultPendingEnglishLightPreview_club-vault-pending-en-light_1c4b1021_0.png",
+        "ClubVaultPendingEnglishLightPreview_club-vault-pending-en-light_43093688_0.png",
         "ClubVaultUnownedEnglishLightPreview_club-vault-unowned-en-light_cacb92f9_0.png",
         "ClubVaultOwnedPortugueseLargeTextPreview_club-vault-owned-pt-large-text_8d80994a_0.png",
         "ClubsLoadingPreview_clubs-loading-en-light_860a3c9f_0.png",
