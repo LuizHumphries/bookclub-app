@@ -46,6 +46,8 @@ mirrors together.
 Low-opacity semantic tints are derived from the active palette, never stored as independent hues:
 `primary-tint-10`, `tertiary-tint-10`, `tertiary-tint-16`, and `on-surface-tint-10`. The last is
 reserved for the subtle 0.5px edge that keeps a book cover visible against a matching surface.
+Personal-note controls additionally use `note-action-tint` (12%) behind their audience glyphs;
+the note row border uses the active audience ink at `note-surface-border` (28%).
 
 **Surfaces are never pure grey.** Every neutral leans cobalt.
 
@@ -73,6 +75,10 @@ reads as a bank; these pairs give content a stable identity without assigning st
 | `clay` | `#ffd9de` | `#9d2f48` | `#5c1f2c` | `#ffc9d1` |
 | `lagoon` | `#c9e7f5` | `#0d4f6c` | `#0d3c51` | `#b6dff2` |
 | `moss` | `#dcecc4` | `#3e5a1e` | `#2c3d16` | `#cfe3b3` |
+
+Personal note surfaces use these pairs semantically: all-club notes use `moss`, private notes use
+`cobalt`, and custom-club notes use `amber`. This is the one compact collection surface allowed
+to repeat per saved note; it is not a raised Card and carries no elevation.
 
 Rules:
 

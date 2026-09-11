@@ -58,6 +58,25 @@ final class BookclubTests: XCTestCase {
         XCTAssertFalse(portuguese.clubBookInUseBody.localizedCaseInsensitiveContains("ClubReading"))
     }
 
+    func testPersonalNotePrivacyCopyUsesThreeAudienceChoicesInBothLanguages() {
+        let english = BookclubCopy(language: .englishUS)
+        let portuguese = BookclubCopy(language: .portugueseBR)
+
+        XCTAssertEqual(english.bookNoteAudienceAllClubs, "All clubs")
+        XCTAssertEqual(english.bookNoteAudiencePrivate, "Everything private")
+        XCTAssertEqual(english.bookNoteAudienceCustom, "Custom")
+        XCTAssertEqual(english.bookNoteAudienceAccessibility("Custom (2)"), "Note privacy: Custom (2)")
+        XCTAssertEqual(portuguese.bookNoteAudienceAllClubs, "Todos os clubes")
+        XCTAssertEqual(portuguese.bookNoteAudiencePrivate, "Tudo privado")
+        XCTAssertEqual(portuguese.bookNoteAudienceCustom, "Customizado")
+        XCTAssertEqual(
+            portuguese.bookNoteAudienceAccessibility("Customizado (2)"),
+            "Privacidade da anotação: Customizado (2)"
+        )
+        XCTAssertNotEqual(english.bookNotePrivacySaved, portuguese.bookNotePrivacySaved)
+        XCTAssertNotEqual(english.bookNotePrivacySaveFailed, portuguese.bookNotePrivacySaveFailed)
+    }
+
     func testEveryContractAPIErrorCodeHasBilingualLocalizedCopy() {
         let fallback = "fallback"
         let english = BookclubCopy(language: .englishUS)
@@ -3147,6 +3166,20 @@ final class BookclubTests: XCTestCase {
         )
         XCTAssertFalse(
             UserBookAnnotationAudience(visibility: .allClubs, clubBookIDs: ["club-a"]).isValid
+        )
+    }
+
+    func testUserBookAnnotationCustomDraftPreservesCustomIDsAndStartsOtherModesEmpty() {
+        let custom = UserBookAnnotationAudience.selectedClubs(["club-b", "club-a"])
+
+        XCTAssertEqual(UserBookAnnotationAudience.customDraft(from: custom), custom)
+        XCTAssertEqual(
+            UserBookAnnotationAudience.customDraft(from: .allClubs),
+            UserBookAnnotationAudience.selectedClubs([])
+        )
+        XCTAssertEqual(
+            UserBookAnnotationAudience.customDraft(from: .private),
+            UserBookAnnotationAudience.selectedClubs([])
         )
     }
 

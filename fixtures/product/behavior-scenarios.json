@@ -275,9 +275,9 @@
       "area": "personal-reading",
       "given": ["the reader is composing or editing an annotation on a personal book"],
       "action": "choose who can see the annotation and save it",
-      "expect": ["default a new annotation to All clubs", "offer Only you and Selected clubs as alternatives", "make All clubs dynamic for eligible current and future Clubs with the same Book/edition", "send an explicit private audience with no ClubBook IDs", "send the complete selected ClubBook audience when Selected clubs is chosen", "keep the draft and selection when the mutation fails"],
-      "iosEvidence": ["UserBookView.noteAudience", "UserBookService.createAnnotation", "UserBookService.updateAnnotation"],
-      "androidEvidence": ["PersonalBookScreen.noteAudience", "ProductRepository.createBookNote", "SessionViewModel.updateBookNoteAudience"]
+      "expect": ["default a new annotation to All clubs", "offer All clubs, Everything private, and Custom in the header privacy menu and audience editor", "render saved notes as moss/cobalt/amber privacy surfaces with matching ink and border", "keep the audience in the privacy control value instead of a second text row", "make All clubs dynamic for eligible current and future Clubs with the same Book/edition", "send an explicit private audience with no ClubBook IDs", "send the complete selected ClubBook audience when Custom is chosen", "keep the draft and selection when the mutation fails", "prevent applying Custom with zero ClubBook targets", "show the shared success or failure toast for a saved-note audience edit"],
+      "iosEvidence": ["UserBookView.notesHeader", "UserBookView.noteRow", "UserBookNoteAudiencePicker", "UserBookService.createAnnotation", "UserBookService.updateAnnotation"],
+      "androidEvidence": ["PersonalBookScreen.noteAudienceMenu", "PersonalBookScreen.NoteAudienceDialog", "ProductRepository.createUserBookAnnotation", "SessionViewModel.updateBookNoteAudience"]
     },
     {
       "id": "reading.progress.absolute",

@@ -53,4 +53,31 @@ class CopyCatalogTest {
                 assertTrue(entries.getValue(key).jsonObject.getValue("ptBR").jsonPrimitive.content.isNotEmpty())
             }
     }
+
+    @Test
+    fun personalNotePrivacyCopyUsesThreeAudienceChoices() {
+        val text = requireNotNull(
+            javaClass.classLoader?.getResourceAsStream("product/copy-catalog.json")
+        ).bufferedReader().use { it.readText() }
+        val entries = Json.parseToJsonElement(text).jsonObject.getValue("entries").jsonArray
+            .associateBy { it.jsonObject.getValue("key").jsonPrimitive.content }
+
+        assertEquals(
+            "All clubs",
+            entries.getValue("bookNoteAudienceAllClubs").jsonObject.getValue("enUS").jsonPrimitive.content,
+        )
+        assertEquals(
+            "Everything private",
+            entries.getValue("bookNoteAudiencePrivate").jsonObject.getValue("enUS").jsonPrimitive.content,
+        )
+        assertEquals(
+            "Custom",
+            entries.getValue("bookNoteAudienceCustom").jsonObject.getValue("enUS").jsonPrimitive.content,
+        )
+        assertTrue("bookNoteAudienceSelectedClubs" !in entries)
+        listOf("bookNotePrivacySaved", "bookNotePrivacySaveFailed").forEach { key ->
+            assertTrue(entries.containsKey(key))
+            assertTrue(entries.getValue(key).jsonObject.getValue("ptBR").jsonPrimitive.content.isNotEmpty())
+        }
+    }
 }

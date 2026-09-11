@@ -153,6 +153,13 @@ earned medallions retain the shared highlight and locked medallions remain grays
   capsule burst that arcs down and fades away. Remove Animations skips the burst. Reread book and
   Undo completion are full-width medium solid/outlined buttons. Private-note deletion uses one
   Material alert dialog and the shared snackbar for success/failure; a failed save retains the note.
+- Personal notes use repeated `NoteSurface` tonal `Surface`s with no elevation. The header
+  `DropdownMenu` offers All clubs, Everything private, and Custom; Custom opens a scrollable
+  Material dialog with draft/apply/cancel behavior, and selected ClubBook targets use native
+  Material `Switch` controls. Saved rows map all-club/private/custom to moss/cobalt/amber fill and
+  ink, keep privacy/delete actions at the 48dp target, and expose the localized audience through
+  the privacy action's TalkBack description. Audience edits use the shared snackbar for success and
+  failure, matching iOS's toast center.
 - Club detail mirrors the iOS zero/single/deck book-collection states. Compose uses one cover-led
   button with bottom-anchored covers, a progressive blurred lower blend, and a Material modal bottom
   sheet containing the unchanged rows. No inline list or layout interpolation remains.
