@@ -12,7 +12,7 @@
   "notificationPermission": {
     "manifestDeclared": true,
     "runtimePromptActive": true,
-    "activationRule": "Android reports POST_NOTIFICATIONS on API 33+ and NotificationManagerCompat delivery state on every foreground refresh; the settings action enables consent and synchronizes the current Firebase installation ID."
+    "activationRule": "On the first eligible foreground launch, iOS queries native authorization and Android requests POST_NOTIFICATIONS only on API 33+ when it is not granted; both persist a device-level versioned v1 attempted marker before the OS call, while previews/tests are suppressed and older Android records completion without a runtime dialog. Acceptance or denial does not enable server preferences. On authenticated lifecycle refreshes, the Account settings action remains the consent path and synchronizes the current Firebase installation ID only when notification delivery is granted and enabled."
   },
   "fcmDataEnvelope": {
     "required": [],

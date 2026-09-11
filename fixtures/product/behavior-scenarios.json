@@ -782,12 +782,21 @@
       "iosEvidence": ["APIClient", "AppLinkCoordinator", "AuthTokenStore"]
     },
     {
+      "id": "push.first-launch-native-permission",
+      "area": "push",
+      "given": ["the current app version reaches its first eligible foreground launch on an installation", "the installation has no v1 attempted marker"],
+      "action": "run the launch permission flow",
+      "expect": ["iOS query native authorization and request only when the state is notDetermined", "Android API 33+ request POST_NOTIFICATIONS only when it is not granted", "persist the device-level versioned v1 attempted marker before any OS request", "record an already-determined iOS state without a repeated dialog", "record Android API 26–32 eligibility without a runtime dialog", "suppress the flow in previews/tests", "make allow or denial independent from account sign-in and server notification preferences", "allow Account's master toggle to remain the recovery/settings path after denial", "coalesce duplicate launch callbacks and never request twice"],
+      "iosEvidence": ["AppSettings.claimNotificationPermissionPromptV1", "FirstLaunchNotificationPermissionCoordinator", "PushNotificationsTests.testFirstLaunchPromptClaimsBeforeRequestForAllowAndDeny", "PushNotificationsTests.testFirstLaunchPromptDoesNotRepeatAfterRelaunchOrDuplicateLaunch"],
+      "androidEvidence": ["AppPreferences.claimNotificationPermissionPromptV1", "MainActivity.firstLaunchNotificationPermissionAction", "FirstLaunchNotificationPermissionTest"]
+    },
+    {
       "id": "push.token-protected-and-deferred-after-contract",
       "area": "push",
-      "given": ["Firebase returns or rotates an FCM registration token", "OpenAPI includes versioned push-installation operations", "client notification activation is outside the current product change"],
+      "given": ["Firebase returns or rotates an FCM registration token", "OpenAPI includes versioned push-installation operations", "the native permission flow has completed but the reader has not explicitly enabled Account notifications"],
       "action": "handle the token",
-      "expect": ["store it with platform-protected credentials", "never log it", "mark synchronization pending", "make no registration request yet", "keep synchronization deferred until permission timing and engagement settings are implemented"],
-      "iosEvidence": ["docs/product/README.md known engagement boundary"],
+      "expect": ["store it with platform-protected credentials", "never log it", "mark synchronization pending", "make no registration request yet", "keep synchronization deferred until explicit account consent and a granted, enabled notification state"],
+      "iosEvidence": ["docs/product/README.md known engagement boundary", "PushInstallationSynchronizer"],
       "androidEvidence": ["SecureCredentialStore", "PushTokenSynchronizer"]
     },
     {

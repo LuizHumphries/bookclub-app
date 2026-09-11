@@ -1,8 +1,35 @@
 import XCTest
+import UserNotifications
 @testable import Bookclub
 
 @MainActor
 final class PushNotificationsTests: XCTestCase {
+    @MainActor
+    private final class NotificationPermissionRuntimeStub: NotificationPermissionRuntime {
+        var status: UNAuthorizationStatus
+        var requestResult: Bool
+        var statusQueryCount = 0
+        var requestCount = 0
+        var onRequest: (() -> Void)?
+
+        init(status: UNAuthorizationStatus, requestResult: Bool = false) {
+            self.status = status
+            self.requestResult = requestResult
+        }
+
+        func refreshAuthorizationStatus() async -> UNAuthorizationStatus {
+            statusQueryCount += 1
+            return status
+        }
+
+        func requestAuthorization() async -> Bool {
+            requestCount += 1
+            onRequest?()
+            status = requestResult ? .authorized : .denied
+            return requestResult
+        }
+    }
+
     private final class StubInstallationIDProvider: PushInstallationIDProviding, @unchecked Sendable {
         let isConfigured: Bool
         let identifier: String
@@ -111,6 +138,108 @@ final class PushNotificationsTests: XCTestCase {
         )
 
         XCTAssertEqual(result, .permissionRequired)
+        XCTAssertFalse(synchronizer.hasConsent(accountID: "account-1"))
+        XCTAssertNil(credentials.read(PushInstallationSynchronizer.registrationPendingKey))
+    }
+
+    func testFirstLaunchPromptClaimsBeforeRequestForAllowAndDeny() async {
+        for requestResult in [true, false] {
+            let defaults = UserDefaults(suiteName: "notification-prompt.\(UUID().uuidString)")!
+            let settings = AppSettings(
+                defaults: defaults,
+                profileImages: ProfileImageStore(
+                    directory: FileManager.default.temporaryDirectory
+                        .appendingPathComponent(UUID().uuidString)
+                )
+            )
+            let runtime = NotificationPermissionRuntimeStub(
+                status: .notDetermined,
+                requestResult: requestResult
+            )
+            runtime.onRequest = {
+                XCTAssertTrue(settings.notificationPermissionPromptV1Attempted)
+                XCTAssertTrue(defaults.bool(forKey: "settings.notificationPermissionPrompt.v1.attempted"))
+            }
+            let coordinator = FirstLaunchNotificationPermissionCoordinator(
+                runtime: runtime,
+                isSuppressed: { false }
+            )
+
+            await coordinator.attemptIfNeeded(settings: settings)
+
+            XCTAssertEqual(runtime.statusQueryCount, 1)
+            XCTAssertEqual(runtime.requestCount, 1)
+            XCTAssertTrue(settings.notificationPermissionPromptV1Attempted)
+            XCTAssertEqual(
+                defaults.bool(forKey: "settings.notificationPermissionPrompt.v1.attempted"),
+                true
+            )
+        }
+    }
+
+    func testFirstLaunchPromptMarksAlreadyDeterminedStateWithoutRequesting() async {
+        let settings = makePromptSettings()
+        let runtime = NotificationPermissionRuntimeStub(status: .denied)
+        let coordinator = FirstLaunchNotificationPermissionCoordinator(
+            runtime: runtime,
+            isSuppressed: { false }
+        )
+
+        await coordinator.attemptIfNeeded(settings: settings)
+
+        XCTAssertEqual(runtime.statusQueryCount, 1)
+        XCTAssertEqual(runtime.requestCount, 0)
+        XCTAssertTrue(settings.notificationPermissionPromptV1Attempted)
+    }
+
+    func testFirstLaunchPromptDoesNotRepeatAfterRelaunchOrDuplicateLaunch() async {
+        let defaults = UserDefaults(suiteName: "notification-prompt.\(UUID().uuidString)")!
+        let firstSettings = AppSettings(
+            defaults: defaults,
+            profileImages: ProfileImageStore(
+                directory: FileManager.default.temporaryDirectory
+                    .appendingPathComponent(UUID().uuidString)
+            )
+        )
+        let firstRuntime = NotificationPermissionRuntimeStub(status: .notDetermined)
+        let firstCoordinator = FirstLaunchNotificationPermissionCoordinator(
+            runtime: firstRuntime,
+            isSuppressed: { false }
+        )
+        await firstCoordinator.attemptIfNeeded(settings: firstSettings)
+        await firstCoordinator.attemptIfNeeded(settings: firstSettings)
+
+        let relaunchedSettings = AppSettings(
+            defaults: defaults,
+            profileImages: ProfileImageStore(
+                directory: FileManager.default.temporaryDirectory
+                    .appendingPathComponent(UUID().uuidString)
+            )
+        )
+        let relaunchedRuntime = NotificationPermissionRuntimeStub(status: .notDetermined)
+        let relaunchedCoordinator = FirstLaunchNotificationPermissionCoordinator(
+            runtime: relaunchedRuntime,
+            isSuppressed: { false }
+        )
+        await relaunchedCoordinator.attemptIfNeeded(settings: relaunchedSettings)
+
+        XCTAssertEqual(firstRuntime.requestCount, 1)
+        XCTAssertEqual(relaunchedRuntime.requestCount, 0)
+        XCTAssertTrue(relaunchedSettings.notificationPermissionPromptV1Attempted)
+    }
+
+    func testFirstLaunchPromptDoesNotCreateAccountConsent() async {
+        let settings = makePromptSettings()
+        let runtime = NotificationPermissionRuntimeStub(status: .notDetermined, requestResult: true)
+        let coordinator = FirstLaunchNotificationPermissionCoordinator(
+            runtime: runtime,
+            isSuppressed: { false }
+        )
+        let credentials = InMemoryPushCredentialStore()
+        let synchronizer = makeSynchronizer(client: nil, credentials: credentials)
+
+        await coordinator.attemptIfNeeded(settings: settings)
+
         XCTAssertFalse(synchronizer.hasConsent(accountID: "account-1"))
         XCTAssertNil(credentials.read(PushInstallationSynchronizer.registrationPendingKey))
     }
@@ -339,6 +468,16 @@ final class PushNotificationsTests: XCTestCase {
             installationIDProvider: StubInstallationIDProvider(),
             currentAccountID: { "account-1" },
             currentSessionGeneration: { generation }
+        )
+    }
+
+    private func makePromptSettings() -> AppSettings {
+        AppSettings(
+            defaults: UserDefaults(suiteName: "notification-prompt.\(UUID().uuidString)")!,
+            profileImages: ProfileImageStore(
+                directory: FileManager.default.temporaryDirectory
+                    .appendingPathComponent(UUID().uuidString)
+            )
         )
     }
 

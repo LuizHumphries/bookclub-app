@@ -37,9 +37,29 @@ class AppPreferences(context: Context) {
         preferences.edit().putString(AppearanceKey, appearance.name).apply()
     }
 
+    /**
+     * Claims the device-level v1 first-launch notification prompt. The synchronous
+     * commit is intentional: callers invoke this immediately before launching the
+     * native permission request, so an interruption or relaunch cannot create a
+     * second attempt.
+     */
+    fun claimNotificationPermissionPromptV1(): Boolean {
+        if (preferences.getBoolean(NotificationPermissionPromptV1AttemptedKey, false)) {
+            return false
+        }
+        return preferences.edit()
+            .putBoolean(NotificationPermissionPromptV1AttemptedKey, true)
+            .commit()
+    }
+
+    fun notificationPermissionPromptV1Attempted(): Boolean =
+        preferences.getBoolean(NotificationPermissionPromptV1AttemptedKey, false)
+
     private companion object {
         const val Name = "bookclub.preferences"
         const val LanguageKey = "language"
         const val AppearanceKey = "appearance"
+        const val NotificationPermissionPromptV1AttemptedKey =
+            "notification_permission_prompt_v1_attempted"
     }
 }

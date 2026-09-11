@@ -168,10 +168,18 @@ zoom, and sparkle motion.
 
 ## Push entry points
 
-There is no currently active device-registration operation in OpenAPI. When the server contract
-adds one, FCM data notifications may carry only the typed fields in
-`fixtures/product/push-events.json`. A notification route is parsed by the same app-link policy as
-a tapped HTTPS/custom link, queued across authentication when necessary, and never logs its token.
+On the first eligible foreground launch of this app version, each installation queries native
+notification authorization and attempts the OS permission exactly once when the state is not yet
+determined. The device-level v1 attempted marker is persisted before that call; an existing iOS
+decision completes the flow without a repeated dialog, and Android API 26–32 records completion
+without a runtime prompt. The flow is independent of authentication, previews, and tests, and
+acceptance does not enable server preferences. Account remains the recovery/settings path after a
+denial; once an account exists, its explicit master-toggle consent controls installation
+registration and the existing engagement category settings.
+
+FCM data notifications may carry only the typed fields in `fixtures/product/push-events.json`. A
+notification route is parsed by the same app-link policy as a tapped HTTPS/custom link, queued
+across authentication when necessary, and never logs its token.
 
 ## Release preparation — 2026-09-04
 

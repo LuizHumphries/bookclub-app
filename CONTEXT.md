@@ -720,7 +720,11 @@ an Inngest event key.
 Public Club discovery, numerical Club points, chat, a paid plan, and automatic cross-device
 offline sync are not implemented backend capabilities. Shared Reading rounds, common deadlines,
 and advisory next-book polls are implemented and versioned in the pinned OpenAPI snapshot.
-Push delivery is scaffolded in Android. Push-installation and engagement operations are present in
-the contract, but device registration, notification preferences, token upload, and permission
-prompts remain disabled until their UX and prompt timing are deliberately implemented. Treat the
-remaining items as future product work, not placeholders in the first clients.
+Push delivery is active in both native clients. On the first eligible foreground launch of the
+current app version, each installation makes one native notification-permission attempt: iOS
+queries its native authorization state and Android requests `POST_NOTIFICATIONS` only on API 33+
+when it is not already granted. A versioned device-local v1 attempted marker is written before
+the request, existing OS decisions are recorded without a repeated dialog, and older Android
+versions record completion without a runtime prompt. This launch flow never enables account
+preferences by itself; authenticated installation registration remains opt-in through the Account
+toggle and is synchronized only after consent and a granted system notification state.

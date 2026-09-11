@@ -21,6 +21,20 @@ import com.bookclub.app.ui.theme.BookclubTheme
 class MainActivity : ComponentActivity() {
     private lateinit var sessionViewModel: SessionViewModel
 
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == NotificationPermissionRequestCode && ::sessionViewModel.isInitialized) {
+            // Permission acceptance/denial is the lifecycle boundary for the existing
+            // account-scoped synchronizer. The first-launch prompt itself never grants
+            // server consent.
+            sessionViewModel.onAppResume(notificationsPermissionGranted())
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -193,9 +207,37 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         if (::sessionViewModel.isInitialized) {
-            sessionViewModel.onAppResume(notificationsPermissionGranted())
+            val promptRequested = requestFirstLaunchNotificationPermission()
+            if (!promptRequested) {
+                sessionViewModel.onAppResume(notificationsPermissionGranted())
+            }
         }
     }
+
+    private fun requestFirstLaunchNotificationPermission(): Boolean {
+        val dependencies = (application as BookclubApplication).dependencies
+        return when (
+            firstLaunchNotificationPermissionAction(
+                apiLevel = Build.VERSION.SDK_INT,
+                postNotificationsPermissionGranted = postNotificationsPermissionGranted(),
+                promptAttempted = dependencies.preferences.notificationPermissionPromptV1Attempted(),
+                claimPrompt = dependencies.preferences::claimNotificationPermissionPromptV1,
+                requestPermission = { requestPermissions(
+                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                    NotificationPermissionRequestCode,
+                ) },
+            )
+        ) {
+            FirstLaunchNotificationPermissionAction.Requested -> true
+            FirstLaunchNotificationPermissionAction.AlreadyCompleted,
+            FirstLaunchNotificationPermissionAction.RecordedOnly,
+            FirstLaunchNotificationPermissionAction.NotRecorded -> false
+        }
+    }
+
+    private fun postNotificationsPermissionGranted(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     private fun notificationsPermissionGranted(): Boolean =
         notificationsPermissionGranted(
@@ -205,6 +247,10 @@ class MainActivity : ComponentActivity() {
                     checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
             notificationsEnabled = NotificationManagerCompat.from(this).areNotificationsEnabled(),
         )
+
+    private companion object {
+        const val NotificationPermissionRequestCode = 1201
+    }
 }
 
 /** Pure permission policy so API-level and channel-disabled cases can be unit-tested. */
@@ -214,3 +260,31 @@ internal fun notificationsPermissionGranted(
     notificationsEnabled: Boolean,
 ): Boolean = notificationsEnabled &&
     (apiLevel < Build.VERSION_CODES.TIRAMISU || postNotificationsPermissionGranted)
+
+internal enum class FirstLaunchNotificationPermissionAction {
+    AlreadyCompleted,
+    RecordedOnly,
+    Requested,
+    NotRecorded,
+}
+
+/**
+ * Pure first-launch policy. Recording happens before the callback that launches the
+ * native dialog; API 26–32 deterministically record eligibility without requesting a
+ * runtime permission that those releases do not expose.
+ */
+internal fun firstLaunchNotificationPermissionAction(
+    apiLevel: Int,
+    postNotificationsPermissionGranted: Boolean,
+    promptAttempted: Boolean,
+    claimPrompt: () -> Boolean,
+    requestPermission: () -> Unit,
+): FirstLaunchNotificationPermissionAction {
+    if (promptAttempted) return FirstLaunchNotificationPermissionAction.AlreadyCompleted
+    if (!claimPrompt()) return FirstLaunchNotificationPermissionAction.NotRecorded
+    if (apiLevel < Build.VERSION_CODES.TIRAMISU || postNotificationsPermissionGranted) {
+        return FirstLaunchNotificationPermissionAction.RecordedOnly
+    }
+    requestPermission()
+    return FirstLaunchNotificationPermissionAction.Requested
+}

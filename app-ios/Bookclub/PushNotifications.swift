@@ -25,6 +25,15 @@ enum PushSyncResult: Equatable, Sendable {
     case sessionChanged
 }
 
+/// The native permission boundary is separate from account-scoped push
+/// registration. This lets the first-launch flow run while signed out and keeps
+/// it straightforward to test without invoking the system prompt.
+@MainActor
+protocol NotificationPermissionRuntime: AnyObject {
+    func refreshAuthorizationStatus() async -> UNAuthorizationStatus
+    func requestAuthorization() async -> Bool
+}
+
 protocol PushCredentialStore: AnyObject {
     func read(_ key: String) -> String?
     func write(_ key: String, value: String)
@@ -689,7 +698,7 @@ private struct EngagementSettingsRequest: Encodable {
 
 #if STAGING
 @MainActor
-final class PushNotificationCoordinator: NSObject {
+final class PushNotificationCoordinator: NSObject, NotificationPermissionRuntime {
     static let shared = PushNotificationCoordinator()
 
     private(set) var isConfigured = false
@@ -723,7 +732,12 @@ final class PushNotificationCoordinator: NSObject {
     }
 
     func requestAuthorization() async -> Bool {
-        guard isConfigured else { return false }
+        let currentStatus = await refreshAuthorizationStatus()
+        guard currentStatus == .notDetermined else {
+            return currentStatus == .authorized ||
+                currentStatus == .provisional ||
+                currentStatus == .ephemeral
+        }
         let granted: Bool
         do {
             granted = try await UNUserNotificationCenter.current().requestAuthorization(
@@ -823,17 +837,91 @@ extension PushNotificationCoordinator: UNUserNotificationCenterDelegate {
 }
 #else
 @MainActor
-final class PushNotificationCoordinator {
+final class PushNotificationCoordinator: NotificationPermissionRuntime {
     static let shared = PushNotificationCoordinator()
     let isConfigured = false
     let isFirebaseMappingReady = false
-    let authorizationStatus: UNAuthorizationStatus = .denied
+    private(set) var authorizationStatus: UNAuthorizationStatus = .notDetermined
     func configure() {}
-    func refreshAuthorizationStatus() async -> UNAuthorizationStatus { authorizationStatus }
-    func requestAuthorization() async -> Bool { false }
+
+    func refreshAuthorizationStatus() async -> UNAuthorizationStatus {
+        let status = await UNUserNotificationCenter.current()
+            .notificationSettings()
+            .authorizationStatus
+        authorizationStatus = status
+        return status
+    }
+
+    func requestAuthorization() async -> Bool {
+        let currentStatus = await refreshAuthorizationStatus()
+        guard currentStatus == .notDetermined else {
+            return currentStatus == .authorized ||
+                currentStatus == .provisional ||
+                currentStatus == .ephemeral
+        }
+        do {
+            let granted = try await UNUserNotificationCenter.current().requestAuthorization(
+                options: [.alert, .badge, .sound]
+            )
+            _ = await refreshAuthorizationStatus()
+            return granted
+        } catch is CancellationError {
+            return false
+        } catch {
+            return false
+        }
+    }
     func consumePendingDestination() -> PushDestination? { nil }
 }
 #endif
+
+enum NotificationPermissionPromptEnvironment {
+    /// SwiftUI previews and XCTest host processes must never display a native
+    /// permission sheet while rendering or exercising product views.
+    static func isSuppressed() -> Bool {
+        ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" ||
+            NSClassFromString("XCTestCase") != nil
+    }
+}
+
+/// Owns the device-level first-launch prompt gate. The attempted marker is written
+/// before the OS request so a dismissal, interruption, or relaunch cannot prompt a
+/// second time. Account consent remains separate and is still required before any
+/// authenticated installation registration.
+@MainActor
+final class FirstLaunchNotificationPermissionCoordinator {
+    static let shared = FirstLaunchNotificationPermissionCoordinator()
+
+    private let runtime: any NotificationPermissionRuntime
+    private let isSuppressed: () -> Bool
+    private var attemptInFlight = false
+
+    init(
+        runtime: any NotificationPermissionRuntime = PushNotificationCoordinator.shared,
+        isSuppressed: @escaping () -> Bool = NotificationPermissionPromptEnvironment.isSuppressed
+    ) {
+        self.runtime = runtime
+        self.isSuppressed = isSuppressed
+    }
+
+    func attemptIfNeeded(settings: AppSettings) async {
+        guard !attemptInFlight, !isSuppressed() else { return }
+        attemptInFlight = true
+        defer { attemptInFlight = false }
+
+        let status = await runtime.refreshAuthorizationStatus()
+        guard status == .notDetermined else {
+            // An existing OS decision is already authoritative. Record the launch
+            // flow as complete without trying to manufacture another dialog.
+            _ = settings.claimNotificationPermissionPromptV1()
+            return
+        }
+
+        // This write intentionally precedes requestAuthorization().
+        guard settings.claimNotificationPermissionPromptV1() else { return }
+        _ = await runtime.requestAuthorization()
+    }
+}
 
 /// NotificationCenter's opaque observer token is Objective-C-owned and therefore not
 /// Sendable under Swift 6. Wrap its lifetime so the main-actor model can tear it down
