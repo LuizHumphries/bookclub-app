@@ -9272,10 +9272,10 @@
       "variant" : 1
     },
     {
-      "enUS" : "Push notifications",
+      "enUS" : "Notifications",
       "key" : "notificationsRow",
       "member" : "notificationsRow",
-      "ptBR" : "Notificações push",
+      "ptBR" : "Notificações",
       "section" : "Account",
       "sourceLine" : 3123,
       "variant" : 1

@@ -348,11 +348,6 @@ private fun NotificationsSettings(
 ) {
     val language = state.language
     val account = state.product.account
-    val status = when {
-        !account.notificationsAvailable -> copy.text("notificationsUnavailable", language)
-        !account.notificationsPermissionGranted -> copy.text("notificationsPermissionRequired", language)
-        else -> null
-    }
     val masterControlEnabled = account.notificationsAvailable &&
         account.engagementSettings != null &&
         !account.isLoadingEngagementSettings &&
@@ -361,13 +356,13 @@ private fun NotificationsSettings(
     val categoryControlsEnabled = account.notificationsAvailable &&
         account.notificationsPermissionGranted &&
         account.notificationsEnabled &&
+        account.engagementSettings != null &&
         !account.isLoadingEngagementSettings &&
         !account.isUpdatingEngagementSettings &&
         !state.form.isSubmitting
     BookclubSettingsGroup(copy.text("accountSectionNotifications", language)) {
         BookclubSettingsRow(
             title = copy.text("notificationsRow", language),
-            note = account.notificationError ?: status,
             modifier = Modifier.background(BookclubThemeValues.colors.primaryTint08),
             actionTone = masterControlEnabled,
             enabled = masterControlEnabled,
@@ -386,64 +381,63 @@ private fun NotificationsSettings(
         )
 
         val engagementSettings = account.engagementSettings
-        if (engagementSettings != null) {
-            BookclubDivider()
-            BookclubSettingsRow(
-                title = copy.text("streakReminderRow", language),
-                modifier = Modifier.alpha(
-                    if (categoryControlsEnabled) 1f else BookclubLayout.disabledAlpha,
-                ),
-                enabled = categoryControlsEnabled,
-                onClick = {
-                    actions.setStreakReminder(!engagementSettings.streakReminderEnabled)
-                },
-                trailing = {
-                    NotificationSettingSwitch(
-                        title = copy.text("streakReminderRow", language),
-                        checked = engagementSettings.streakReminderEnabled,
-                        enabled = categoryControlsEnabled,
-                        checkedStateLabel = copy.text(
-                            if (engagementSettings.streakReminderEnabled) {
-                                "notificationsOnValue"
-                            } else {
-                                "notificationsOffValue"
-                            },
-                            language,
-                        ),
-                        onCheckedChange = actions.setStreakReminder,
-                    )
-                },
-            )
-            BookclubDivider()
-            BookclubSettingsRow(
-                title = copy.text("newClubBookNotificationsRow", language),
-                modifier = Modifier.alpha(
-                    if (categoryControlsEnabled) 1f else BookclubLayout.disabledAlpha,
-                ),
-                enabled = categoryControlsEnabled,
-                onClick = {
-                    actions.setNewClubBookNotifications(
-                        !engagementSettings.newClubBookNotificationsEnabled,
-                    )
-                },
-                trailing = {
-                    NotificationSettingSwitch(
-                        title = copy.text("newClubBookNotificationsRow", language),
-                        checked = engagementSettings.newClubBookNotificationsEnabled,
-                        enabled = categoryControlsEnabled,
-                        checkedStateLabel = copy.text(
-                            if (engagementSettings.newClubBookNotificationsEnabled) {
-                                "notificationsOnValue"
-                            } else {
-                                "notificationsOffValue"
-                            },
-                            language,
-                        ),
-                        onCheckedChange = actions.setNewClubBookNotifications,
-                    )
-                },
-            )
-        }
+        val streakReminderEnabled = engagementSettings?.streakReminderEnabled == true
+        val newClubBookNotificationsEnabled = engagementSettings?.newClubBookNotificationsEnabled == true
+
+        BookclubDivider()
+        BookclubSettingsRow(
+            title = copy.text("streakReminderRow", language),
+            modifier = Modifier.alpha(
+                if (categoryControlsEnabled) 1f else BookclubLayout.disabledAlpha,
+            ),
+            enabled = categoryControlsEnabled,
+            onClick = {
+                if (engagementSettings != null) {
+                    actions.setStreakReminder(!streakReminderEnabled)
+                }
+            },
+            trailing = {
+                NotificationSettingSwitch(
+                    title = copy.text("streakReminderRow", language),
+                    checked = streakReminderEnabled,
+                    enabled = categoryControlsEnabled,
+                    checkedStateLabel = copy.text(
+                        if (streakReminderEnabled) "notificationsOnValue" else "notificationsOffValue",
+                        language,
+                    ),
+                    onCheckedChange = { enabled ->
+                        if (engagementSettings != null) actions.setStreakReminder(enabled)
+                    },
+                )
+            },
+        )
+        BookclubDivider()
+        BookclubSettingsRow(
+            title = copy.text("newClubBookNotificationsRow", language),
+            modifier = Modifier.alpha(
+                if (categoryControlsEnabled) 1f else BookclubLayout.disabledAlpha,
+            ),
+            enabled = categoryControlsEnabled,
+            onClick = {
+                if (engagementSettings != null) {
+                    actions.setNewClubBookNotifications(!newClubBookNotificationsEnabled)
+                }
+            },
+            trailing = {
+                NotificationSettingSwitch(
+                    title = copy.text("newClubBookNotificationsRow", language),
+                    checked = newClubBookNotificationsEnabled,
+                    enabled = categoryControlsEnabled,
+                    checkedStateLabel = copy.text(
+                        if (newClubBookNotificationsEnabled) "notificationsOnValue" else "notificationsOffValue",
+                        language,
+                    ),
+                    onCheckedChange = { enabled ->
+                        if (engagementSettings != null) actions.setNewClubBookNotifications(enabled)
+                    },
+                )
+            },
+        )
     }
 }
 

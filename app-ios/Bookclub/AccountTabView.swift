@@ -544,17 +544,10 @@ private struct NotificationsGroup: View {
 
     @Environment(AppSettings.self) private var settings
 
-    private var status: String? {
-        if !model.isConfigured { return copy.notificationsUnavailable }
-        if !model.permissionGranted { return copy.notificationsPermissionRequired }
-        return nil
-    }
-
     var body: some View {
         BookclubSettingsGroup(title: copy.accountSectionNotifications) {
             BookclubSettingsRow(
                 title: copy.notificationsRow,
-                note: model.errorMessage ?? status,
                 role: .action,
                 action: nil
             ) {
@@ -578,57 +571,61 @@ private struct NotificationsGroup: View {
             }
             .background(BookclubColor.primaryTint08)
 
-            if let engagementSettings = model.engagementSettings {
-                BookclubRowDivider()
+            BookclubRowDivider()
 
-                BookclubSettingsRow(
-                    title: copy.streakReminderRow,
-                    role: categoryControlsEnabled ? .normal : .disabled
-                ) {
-                    Toggle(
-                        copy.streakReminderRow,
-                        isOn: Binding(
-                            get: { engagementSettings.streakReminderEnabled },
-                            set: { model.setStreakReminder($0, language: settings.language) }
-                        )
+            BookclubSettingsRow(
+                title: copy.streakReminderRow,
+                role: categoryControlsEnabled ? .normal : .disabled
+            ) {
+                Toggle(
+                    copy.streakReminderRow,
+                    isOn: Binding(
+                        get: { model.engagementSettings?.streakReminderEnabled ?? false },
+                        set: { enabled in
+                            guard model.engagementSettings != nil else { return }
+                            model.setStreakReminder(enabled, language: settings.language)
+                        }
                     )
-                    .labelsHidden()
-                    .tint(BookclubColor.primary)
-                    .disabled(!categoryControlsEnabled)
-                    .accessibilityValue(
-                        engagementSettings.streakReminderEnabled
-                            ? copy.notificationsOnValue
-                            : copy.notificationsOffValue
-                    )
-                }
+                )
+                .labelsHidden()
+                .tint(BookclubColor.primary)
                 .disabled(!categoryControlsEnabled)
-                .opacity(categoryControlsEnabled ? 1 : BookclubEmphasis.disabledOpacity)
-
-                BookclubRowDivider()
-
-                BookclubSettingsRow(
-                    title: copy.newClubBookNotificationsRow,
-                    role: categoryControlsEnabled ? .normal : .disabled
-                ) {
-                    Toggle(
-                        copy.newClubBookNotificationsRow,
-                        isOn: Binding(
-                            get: { engagementSettings.newClubBookNotificationsEnabled },
-                            set: { model.setNewClubBookNotifications($0, language: settings.language) }
-                        )
-                    )
-                    .labelsHidden()
-                    .tint(BookclubColor.primary)
-                    .disabled(!categoryControlsEnabled)
-                    .accessibilityValue(
-                        engagementSettings.newClubBookNotificationsEnabled
-                            ? copy.notificationsOnValue
-                            : copy.notificationsOffValue
-                    )
-                }
-                .disabled(!categoryControlsEnabled)
-                .opacity(categoryControlsEnabled ? 1 : BookclubEmphasis.disabledOpacity)
+                .accessibilityValue(
+                    (model.engagementSettings?.streakReminderEnabled ?? false)
+                        ? copy.notificationsOnValue
+                        : copy.notificationsOffValue
+                )
             }
+            .disabled(!categoryControlsEnabled)
+            .opacity(categoryControlsEnabled ? 1 : BookclubEmphasis.disabledOpacity)
+
+            BookclubRowDivider()
+
+            BookclubSettingsRow(
+                title: copy.newClubBookNotificationsRow,
+                role: categoryControlsEnabled ? .normal : .disabled
+            ) {
+                Toggle(
+                    copy.newClubBookNotificationsRow,
+                    isOn: Binding(
+                        get: { model.engagementSettings?.newClubBookNotificationsEnabled ?? false },
+                        set: { enabled in
+                            guard model.engagementSettings != nil else { return }
+                            model.setNewClubBookNotifications(enabled, language: settings.language)
+                        }
+                    )
+                )
+                .labelsHidden()
+                .tint(BookclubColor.primary)
+                .disabled(!categoryControlsEnabled)
+                .accessibilityValue(
+                    (model.engagementSettings?.newClubBookNotificationsEnabled ?? false)
+                        ? copy.notificationsOnValue
+                        : copy.notificationsOffValue
+                )
+            }
+            .disabled(!categoryControlsEnabled)
+            .opacity(categoryControlsEnabled ? 1 : BookclubEmphasis.disabledOpacity)
         }
     }
 
@@ -636,6 +633,7 @@ private struct NotificationsGroup: View {
         model.isConfigured &&
             model.permissionGranted &&
             model.notificationsEnabled &&
+            model.engagementSettings != nil &&
             !model.isUpdating &&
             !model.isLoading &&
             !model.isSignOutInProgress
