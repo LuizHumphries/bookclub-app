@@ -3120,7 +3120,7 @@ struct BookclubCopy {
     var accountEmailRow: String { localized("Email", "E-mail") }
     var accountEmailVerified: String { localized("Verified", "Verificado") }
     var accountEmailUnverified: String { localized("Not verified", "Não verificado") }
-    var notificationsRow: String { localized("Push notifications", "Notificações push") }
+    var notificationsRow: String { localized("Notifications", "Notificações") }
     var notificationsPermissionRequired: String {
         localized("Allow notifications in Settings to turn this on.", "Permita notificações nos Ajustes para ativar.")
     }
