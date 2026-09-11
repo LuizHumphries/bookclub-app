@@ -27,6 +27,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -375,37 +378,79 @@ private fun NotificationsSettings(
             },
         )
 
-        if (account.engagementSettings != null) {
+        val engagementSettings = account.engagementSettings
+        if (engagementSettings != null) {
             BookclubDivider()
             BookclubSettingsRow(
                 title = copy.text("streakReminderRow", language),
-                value = if (account.engagementSettings.streakReminderEnabled) {
-                    copy.text("notificationsOnValue", language)
-                } else {
-                    copy.text("notificationsOffValue", language)
-                },
                 enabled = !account.isUpdatingEngagementSettings,
                 onClick = {
-                    actions.setStreakReminder(!account.engagementSettings.streakReminderEnabled)
+                    actions.setStreakReminder(!engagementSettings.streakReminderEnabled)
+                },
+                trailing = {
+                    NotificationSettingSwitch(
+                        title = copy.text("streakReminderRow", language),
+                        checked = engagementSettings.streakReminderEnabled,
+                        enabled = !account.isUpdatingEngagementSettings,
+                        checkedStateLabel = copy.text(
+                            if (engagementSettings.streakReminderEnabled) {
+                                "notificationsOnValue"
+                            } else {
+                                "notificationsOffValue"
+                            },
+                            language,
+                        ),
+                        onCheckedChange = actions.setStreakReminder,
+                    )
                 },
             )
             BookclubDivider()
             BookclubSettingsRow(
                 title = copy.text("newClubBookNotificationsRow", language),
-                value = if (account.engagementSettings.newClubBookNotificationsEnabled) {
-                    copy.text("notificationsOnValue", language)
-                } else {
-                    copy.text("notificationsOffValue", language)
-                },
                 enabled = !account.isUpdatingEngagementSettings,
                 onClick = {
                     actions.setNewClubBookNotifications(
-                        !account.engagementSettings.newClubBookNotificationsEnabled,
+                        !engagementSettings.newClubBookNotificationsEnabled,
+                    )
+                },
+                trailing = {
+                    NotificationSettingSwitch(
+                        title = copy.text("newClubBookNotificationsRow", language),
+                        checked = engagementSettings.newClubBookNotificationsEnabled,
+                        enabled = !account.isUpdatingEngagementSettings,
+                        checkedStateLabel = copy.text(
+                            if (engagementSettings.newClubBookNotificationsEnabled) {
+                                "notificationsOnValue"
+                            } else {
+                                "notificationsOffValue"
+                            },
+                            language,
+                        ),
+                        onCheckedChange = actions.setNewClubBookNotifications,
                     )
                 },
             )
         }
     }
+}
+
+@Composable
+private fun NotificationSettingSwitch(
+    title: String,
+    checked: Boolean,
+    enabled: Boolean,
+    checkedStateLabel: String,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        enabled = enabled,
+        modifier = Modifier.semantics {
+            contentDescription = title
+            stateDescription = checkedStateLabel
+        },
+    )
 }
 
 @Composable
