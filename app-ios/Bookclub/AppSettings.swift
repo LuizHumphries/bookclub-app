@@ -2931,6 +2931,22 @@ struct BookclubCopy {
     }
     var bookNotePlaceholder: String { localized("Write a note", "Escreva uma anotação") }
     var bookAddNote: String { localized("Add note", "Adicionar anotação") }
+    var bookNoteAudienceTitle: String { localized("Who can see this?", "Quem pode ver?") }
+    var bookNoteAudienceAllClubs: String { localized("All clubs", "Todos os clubes") }
+    var bookNoteAudiencePrivate: String { localized("Only you", "Só você") }
+    var bookNoteAudienceSelectedClubs: String { localized("Selected clubs", "Clubes selecionados") }
+    func bookNoteAudienceCount(_ count: Int) -> String {
+        localized("\(count) clubs", "\(count) clubes")
+    }
+    var bookNoteAudienceNoClubs: String {
+        localized(
+            "No eligible clubs for this book yet.",
+            "Ainda não há clubes elegíveis para este livro."
+        )
+    }
+    var bookNoteAudienceSelectAll: String { localized("Select all", "Selecionar todos") }
+    var bookNoteAudienceDone: String { localized("Done", "Concluído") }
+    var bookNoteAudienceLoading: String { localized("Loading clubs…", "Carregando clubes…") }
     var bookDeleteNote: String { localized("Delete note", "Excluir anotação") }
     var bookDeleteNoteTitle: String { localized("Delete this note?", "Excluir esta anotação?") }
     var bookDeleteNoteBody: String {

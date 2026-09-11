@@ -265,10 +265,19 @@
       "id": "reading.progress-stable-during-save",
       "area": "personal-reading",
       "given": ["a personal book displays its page-progress card"],
-      "action": "save a rating or private note, including a failed save",
+      "action": "save a rating or note, including a failed save",
       "expect": ["keep the progress card at full opacity with unchanged colors, shadow, page value, and geometry throughout the request", "disable the progress action while saving and restore it when the request finishes", "retain existing progress on failure and show the save error"],
       "iosEvidence": ["UserBookView.progressPanel", "UserBookView.run"],
       "androidEvidence": ["PersonalBookScreen", "BookclubCard", "SessionViewModel.setBookRating"]
+    },
+    {
+      "id": "reading.note-audience",
+      "area": "personal-reading",
+      "given": ["the reader is composing or editing an annotation on a personal book"],
+      "action": "choose who can see the annotation and save it",
+      "expect": ["default a new annotation to All clubs", "offer Only you and Selected clubs as alternatives", "make All clubs dynamic for eligible current and future Clubs with the same Book/edition", "send an explicit private audience with no ClubBook IDs", "send the complete selected ClubBook audience when Selected clubs is chosen", "keep the draft and selection when the mutation fails"],
+      "iosEvidence": ["UserBookView.noteAudience", "UserBookService.createAnnotation", "UserBookService.updateAnnotation"],
+      "androidEvidence": ["PersonalBookScreen.noteAudience", "ProductRepository.createBookNote", "SessionViewModel.updateBookNoteAudience"]
     },
     {
       "id": "reading.progress.absolute",
@@ -333,7 +342,7 @@
     {
       "id": "reading.note-deletion-confirmation",
       "area": "personal-reading",
-      "given": ["the book has one or more private text annotations, possibly with duplicate text"],
+      "given": ["the book has one or more text annotations with any audience, possibly with duplicate text"],
       "action": "tap a note's delete action",
       "expect": ["show one native destructive confirmation naming permanent deletion", "send nothing on cancel", "on confirmation delete only the selected annotation by its stable ID after a successful annotation DELETE", "announce Note deleted exactly once through the shared toast", "keep the dismiss target top-aligned with the first line of a multiline annotation"],
       "iosEvidence": ["UserBookView.notesSection", "BookNoteDeletion", "LibraryStore.deleteNote", "BookclubTests.testNoteDeletionRemovesOnlyTheConfirmedOccurrence", "BookclubTests.testNoteDeletionToastAnnouncesFailureAndResetsItsErrorToneAfterSuccess"],

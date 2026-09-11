@@ -121,7 +121,7 @@ dos apps fica blocked.
 | F01 | Adicionar título do Club ao acervo | /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/ClubsView.swift, /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/UserBookView.swift, /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/LibraryModels.swift | app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt, app-android/app/src/main/java/com/bookclub/app/core/product/ProductRepository.kt, app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt | existing createUserBook; método Android addUserBook |
 | F02 | Notas de outros membros ausentes na visão compartilhada | /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/UserBookView.swift, /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/ClubVaultView.swift, /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/UserBookService.swift | /Users/lgfrota/Projects/Personal/bookclub-app/app-android/app/src/main/java/com/bookclub/app/ui/PersonalBookScreen.kt, /Users/lgfrota/Projects/Personal/bookclub-app/app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt | hidratação legacy de notas próprias é side finding; nova API após sync |
 | F03 | Pessoal 39/336 versus Club baseline | /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/LibraryModels.swift, /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/ClubsView.swift | app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt, app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt | servidor e lifecycle |
-| F04 | private ou Clubes escolhidos | editor de audience em /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/UserBookView.swift e /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/ClubVaultView.swift | /Users/lgfrota/Projects/Personal/bookclub-app/app-android/app/src/main/java/com/bookclub/app/ui/PersonalBookScreen.kt e /Users/lgfrota/Projects/Personal/bookclub-app/app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt | contrato aprovado; uma annotation com vários ClubBooks |
+| F04 | todos os Clubs, privado ou Clubes escolhidos | editor de audience em /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/UserBookView.swift e /Users/lgfrota/Projects/Personal/bookclub-app/app-ios/Bookclub/ClubVaultView.swift | /Users/lgfrota/Projects/Personal/bookclub-app/app-android/app/src/main/java/com/bookclub/app/ui/PersonalBookScreen.kt e /Users/lgfrota/Projects/Personal/bookclub-app/app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt | contrato aprovado; `all_clubs` dinâmico ou uma annotation com vários ClubBooks |
 | F05 | page + reaction + comment | app-ios/Bookclub/UserBookView.swift, app-ios/Bookclub/UserBookService.swift | app-android/app/src/main/java/com/bookclub/app/app/SessionViewModel.kt, app-android/app/src/main/java/com/bookclub/app/ui/PersonalBookScreen.kt | progress atomic |
 | F06 | avatar EXIF e payload | app-ios/Bookclub/AppSettings.swift, app-ios/Bookclub/AccountTabView.swift | app-android/app/src/main/java/com/bookclub/app/core/settings/ProfileImageStore.kt, app-android/app/src/main/java/com/bookclub/app/ui/AccountScreen.kt | sem API nova |
 | F07 | crop/zoom/rotate | picker/editor nativo iOS | picker/editor nativo Android | sem serviço novo |
@@ -450,13 +450,15 @@ com estados de retry distintos.
 
 ### APP-13 — audience e cross-Club
 
-Private é default visível. O editor mostra label pt “Quem pode ver?” / en “Who
-can see this?” e opções pt “Só você” / “Clubes selecionados”, en “Only you” /
-“Selected clubs”. A opção de Clubs abre um checklist nativo multiseleção dos
-ClubBooks elegíveis do mesmo Book/edição. Resumos visíveis são “Só você”, o nome
+All clubs é a audiência padrão. O editor mostra label pt “Quem pode ver?” / en
+“Who can see this?” e opções pt “Todos os clubes”, “Só você” / “Clubes
+selecionados”, en “All clubs”, “Only you” / “Selected clubs”. A opção de Clubs
+abre um checklist nativo multiseleção dos ClubBooks elegíveis do mesmo
+Book/edição. All clubs é dinâmico para Clubs atuais e futuros elegíveis com a
+mesma edição; private é somente do owner. Resumos visíveis são “Só você”, o nome
 do Club selecionado ou “{n} clubes”, com os equivalentes “Only you”, selected
 Club name e “{n} clubs”. Salvar em modo club fica desabilitado até haver ao menos
-um alvo; abrir pelo Club não muda o default private.
+um alvo; abrir pelo Club não muda o default All clubs.
 
 “Selecionar todos” / “Select all” apenas expande o conjunto elegível atual e não
 inclui automaticamente Clubs futuros. Na criação ou ao adicionar/substituir
@@ -530,9 +532,9 @@ progress não contém annotation.
 
 Reação é `excited`, `moved`, `surprised`, `confused` ou `sad`. Normalize text
 com trim: vazio sem reação falha; com reaction vira null. Visibility começa
-private com `clubBookIds=[]`; modo Club envia o conjunto selecionado em
-`clubBookIds`, em ordem canônica. Page-only continua válido com composer vazio e
-não mostra erro por textarea sem texto.
+`all_clubs` com `clubBookIds=[]`; private também usa `clubBookIds=[]`, e modo
+Club envia o conjunto selecionado em `clubBookIds`, em ordem canônica. Page-only
+continua válido com composer vazio e não mostra erro por textarea sem texto.
 
 Done: 39/336 com reação/comentário é atômico, retry não duplica, regressão 39 é
 permitida, page-only/cancel/offline/401/403/422 têm estados observáveis.

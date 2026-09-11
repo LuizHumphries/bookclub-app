@@ -287,14 +287,14 @@ Teste obrigatório: dois usuários autenticados que enviam o mesmo
 | --- | --- | --- | --- | --- | --- |
 | text | opcional | opcional | sim; `null` limpa | sim | trim; vazio vira `null` quando reaction existe, senão INVALID_BODY; >2000 falha |
 | reaction | opcional | opcional | sim; `null` limpa | sim | somente `excited`, `moved`, `surprised`, `confused`, `sad` |
-| visibility | opcional, default `private` | opcional | não | sim, mudança explícita | somente `private` ou `club` |
-| clubBookIds | default `[]` em private; UUIDs requeridos em club | omisso mantém; `[]` ao tornar private; array explícito substitui o conjunto inteiro | não; sempre array | sim com validação atômica | em criação/adicionar: vazio em club; UUID duplicado; dois ClubBooks do mesmo Club; alvo novo inexistente, outro Book/edição ou Club não elegível; remoção pura pode reter alvo existente readonly/blocked |
+| visibility | opcional, default `all_clubs` | opcional | não | sim, mudança explícita | somente `all_clubs`, `private` ou `club` |
+| clubBookIds | default `[]` em all_clubs/private; UUIDs requeridos em club | omisso mantém; `[]` ao tornar all_clubs/private; array explícito substitui o conjunto inteiro | não; sempre array | sim com validação atômica | em criação/adicionar: vazio em all_clubs/private; UUID duplicado; dois ClubBooks do mesmo Club; alvo novo inexistente, outro Book/edição ou Club não elegível; remoção pura pode reter alvo existente readonly/blocked |
 | page | omisso ou inteiro >=0 | não aceito | não | imutável | par obrigatório quando usado; null explícito, não inteiro ou <0 dá 400 INVALID_BODY; > snapshot dá 422 PAGE_COUNT_EXCEEDED |
 | readingRecordId | omisso ou UUID | não aceito | não | imutável; SET NULL quando record é apagado | par obrigatório quando usado; null explícito dá 400 INVALID_BODY; foreign/non-owned/mismatched-Book dá 404 NOT_FOUND |
 | clientMutationId | UUID obrigatório | UUID obrigatório | não | identidade da operação | body ausente, UUID inválido ou command reutilizado |
 
 Standalone sem page e readingRecordId é válido e devolve ambos como `null`; um
-POST private omite `clubBookIds` ou envia `[]`, e o output sempre devolve `[]`.
+POST all_clubs ou private omite `clubBookIds` ou envia `[]`, e o output sempre devolve `[]`.
 Na entrada, page e readingRecordId são opcionais, mas, quando presentes, são
 ambos não nulos: page é inteiro `>=0` e `<= totalPagesSnapshot`, e
 readingRecordId é UUID. O par deve ser omitido junto ou enviado completo; par
@@ -310,19 +310,20 @@ conter ao menos um UUID do mesmo Book/edição, com no máximo um ClubBook por C
 distinto; UUIDs duplicados ou dois ClubBooks do mesmo Club retornam 400
 `INVALID_BODY`. Na criação e para cada alvo novo, o UUID também precisa apontar
 para Membership ativa, Club aberto e Book disponível; uma remoção pura pode
-manter alvo existente readonly/blocked. Não existe wildcard de “todos os Clubs”:
-“Selecionar todos” é uma expansão client-side do conjunto elegível atual, e entrar
-em um Club futuro não publica a anotação nele.
+manter alvo existente readonly/blocked. `all_clubs` é a audiência dinâmica: a
+publicação aparece em Clubs atuais ou futuros elegíveis onde o autor tenha
+Membership ativa e o mesmo Book/edição esteja presente. `Selecionar todos` em
+`club` continua sendo apenas uma expansão client-side do conjunto elegível atual.
 
 No PATCH, omissão mantém o valor atual e `null` limpa campos nullable; valide o
 par final `visibility + clubBookIds` depois da fusão. Um PATCH somente de texto
 não exige repetir `clubBookIds`: a audiência omitida mantém os alvos atuais.
-`private` exige `clubBookIds=[]`; `club` exige ao menos um ClubBook do mesmo
+`all_clubs` e `private` exigem `clubBookIds=[]`; `club` exige ao menos um ClubBook do mesmo
 Book/edição, cada Club distinto. Na criação ou ao adicionar/substituir alvos,
 valide cada alvo novo quanto a Membership ativa, Club aberto, Book disponível e
 um ClubBook por Club; a transação rejeita o comando inteiro se qualquer alvo
 novo for inválido, sem publicação parcial. Uma remoção pura, inclusive
-`private`+`[]`, é sempre permitida ao owner, mesmo que os alvos retidos estejam
+`all_clubs`/`private`+`[]`, é sempre permitida ao owner, mesmo que os alvos retidos estejam
 readonly ou blocked, e não deve falhar só porque um alvo existente retido ficou
 indisponível. Ao alterar text/reaction, todos os alvos finais retidos devem estar
 writable; remover um alvo readonly/blocked e editar os restantes writable é
@@ -567,7 +568,7 @@ a partir da publicação autorizada, e não de um join com reading ativo.
 existente `/Users/lgfrota/Projects/Personal/bookclub-api/src/modules/v1/safety/safety.repository.ts`
 no símbolo `captureTarget` para coletar somente text/reaction não mascarados de
 publicações estruturadas que o viewer realmente pode ver; nunca capture
-legacy/private notes, nem faça join com ReadingRecord ativo.
+legacy ou owner-private notes, nem faça join com ReadingRecord ativo.
 
 | Estado | Criar public | Ler public | Editar/retrair pelo owner | Excluir pelo owner |
 | --- | --- | --- | --- | --- |

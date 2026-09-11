@@ -50,6 +50,7 @@ import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.ClubBookMutation
 import com.bookclub.app.core.product.BookNoteDeletion
+import com.bookclub.app.core.product.UserBookAnnotationAudience
 import com.bookclub.app.core.product.LibraryFilter
 import com.bookclub.app.core.product.MembershipMutation
 import com.bookclub.app.core.product.ReadingTransition
@@ -115,6 +116,9 @@ data class BookclubActions(
     val correctCompletion: (String) -> Unit = {},
     val setBookRating: (String, Double?) -> Unit = { _, _ -> },
     val setBookNotes: (String, List<String>) -> Unit = { _, _ -> },
+    val setBookNotesAudience: (String, List<String>, UserBookAnnotationAudience) -> Unit = { _, _, _ -> },
+    val updateBookNoteAudience: (String, String, UserBookAnnotationAudience) -> Unit = { _, _, _ -> },
+    val loadAnnotationAudienceOptions: (String, Boolean) -> Unit = { _, _ -> },
     val deleteBookNote: (String, BookNoteDeletion) -> Unit = { _, _ -> },
     val removeBook: (String) -> Unit = {},
     val addClubBookToLibrary: (String, String) -> Unit = { _, _ -> },

@@ -60,13 +60,61 @@ data class UserBookAnnotation(
     val readingRecordId: String? = null,
     val text: String? = null,
     val reaction: String? = null,
-    val visibility: String = "private",
+    val visibility: String = "all_clubs",
     val clubBookIds: List<String> = emptyList(),
     val page: Int? = null,
     val totalPagesSnapshot: Int? = null,
     val createdAt: String = "",
     val updatedAt: String = "",
-)
+) {
+    /** Returns a validated mutation audience when the server supplied a known shape. */
+    val audience: UserBookAnnotationAudience?
+        get() = runCatching {
+            UserBookAnnotationAudience(
+                visibility = UserBookAnnotationVisibility.fromWire(visibility),
+                clubBookIds = clubBookIds,
+            )
+        }.getOrNull()
+}
+
+enum class UserBookAnnotationVisibility(val wireValue: String) {
+    AllClubs("all_clubs"),
+    Private("private"),
+    Club("club"),
+    Unknown("unknown"),
+    ;
+
+    companion object {
+        fun fromWire(value: String): UserBookAnnotationVisibility =
+            entries.firstOrNull { it.wireValue == value } ?: Unknown
+    }
+}
+
+data class UserBookAnnotationAudience(
+    val visibility: UserBookAnnotationVisibility,
+    val clubBookIds: List<String> = emptyList(),
+) {
+    init {
+        require(
+            when (visibility) {
+                UserBookAnnotationVisibility.AllClubs,
+                UserBookAnnotationVisibility.Private -> clubBookIds.isEmpty()
+                UserBookAnnotationVisibility.Club -> clubBookIds.isNotEmpty()
+                UserBookAnnotationVisibility.Unknown -> false
+            }
+        ) { "Invalid annotation audience" }
+    }
+
+    val canonicalClubBookIds: List<String> get() = clubBookIds.distinct().sorted()
+    val mutationKey: String get() = "${visibility.wireValue}:${canonicalClubBookIds.joinToString(",")}"
+
+    companion object {
+        val AllClubs = UserBookAnnotationAudience(UserBookAnnotationVisibility.AllClubs)
+        val Private = UserBookAnnotationAudience(UserBookAnnotationVisibility.Private)
+        fun selectedClubs(ids: List<String>): UserBookAnnotationAudience =
+            UserBookAnnotationAudience(UserBookAnnotationVisibility.Club, ids.distinct().sorted())
+    }
+}
 
 @Serializable
 data class UserBook(
@@ -403,6 +451,14 @@ data class ClubBook(
     val createdAt: String? = null,
     val updatedAt: String? = null,
     val book: CatalogBook,
+)
+
+/** A concrete, currently writable ClubBook target for an annotation audience. */
+data class ClubBookAudienceOption(
+    val clubId: String,
+    val clubName: String,
+    val clubBookId: String,
+    val bookId: String,
 )
 
 @Serializable

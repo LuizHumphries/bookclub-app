@@ -70,9 +70,9 @@ struct APIUserBook: Decodable, Hashable, Sendable, Identifiable {
     let book: APIBook
 }
 
-/// A private annotation attached to a UserBook. The API deliberately keeps these
-/// separate from the UserBook response so each note has a stable identity and can be
-/// changed or deleted without replacing a whole array.
+/// An audience-scoped annotation attached to a UserBook. The API deliberately keeps
+/// these separate from the UserBook response so each note has a stable identity and
+/// can be changed or deleted without replacing a whole array.
 struct APIUserBookAnnotation: Decodable, Hashable, Sendable, Identifiable {
     let annotationId: String
     let ownerUserBookId: String
@@ -87,6 +87,74 @@ struct APIUserBookAnnotation: Decodable, Hashable, Sendable, Identifiable {
     let updatedAt: String
 
     var id: String { annotationId }
+
+    var audience: UserBookAnnotationAudience {
+        UserBookAnnotationAudience(
+            visibility: UserBookAnnotationVisibility(rawValue: visibility),
+            clubBookIDs: clubBookIds
+        )
+    }
+}
+
+/// The audience is an explicit part of an annotation mutation. `all_clubs` is
+/// intentionally represented without IDs: the server resolves every eligible
+/// ClubBook for this edition at read time, so joining a new Club is enough to
+/// make an existing note visible there.
+enum UserBookAnnotationVisibility: Hashable, Sendable {
+    case allClubs
+    case `private`
+    case club
+    case unknown(String)
+
+    init(rawValue: String) {
+        switch rawValue {
+        case "all_clubs": self = .allClubs
+        case "private": self = .private
+        case "club": self = .club
+        default: self = .unknown(rawValue)
+        }
+    }
+
+    var rawValue: String {
+        switch self {
+        case .allClubs: "all_clubs"
+        case .private: "private"
+        case .club: "club"
+        case let .unknown(value): value
+        }
+    }
+}
+
+struct UserBookAnnotationAudience: Hashable, Sendable {
+    let visibility: UserBookAnnotationVisibility
+    let clubBookIDs: [String]
+
+    init(
+        visibility: UserBookAnnotationVisibility,
+        clubBookIDs: [String] = []
+    ) {
+        self.visibility = visibility
+        self.clubBookIDs = Array(Set(clubBookIDs)).sorted()
+    }
+
+    static let allClubs = UserBookAnnotationAudience(visibility: .allClubs)
+    static let `private` = UserBookAnnotationAudience(visibility: .private)
+
+    static func selectedClubs(_ clubBookIDs: [String]) -> UserBookAnnotationAudience {
+        UserBookAnnotationAudience(visibility: .club, clubBookIDs: clubBookIDs)
+    }
+
+    var isValid: Bool {
+        switch visibility {
+        case .allClubs, .private: clubBookIDs.isEmpty
+        case .club: !clubBookIDs.isEmpty
+        case .unknown: false
+        }
+    }
+
+    var mutationKey: String {
+        "\(visibility.rawValue):\(clubBookIDs.sorted().joined(separator: ","))"
+    }
 }
 
 /// Where the reader is in one pass through a book.
@@ -178,12 +246,14 @@ private struct MutationRequest: Encodable {
 private struct CreateAnnotationRequest: Encodable {
     let text: String
     let visibility: String
+    let clubBookIds: [String]
     let clientMutationId: String
 }
 
 private struct UpdateAnnotationRequest: Encodable {
     let text: String?
     let visibility: String?
+    let clubBookIds: [String]?
     let clientMutationId: String
 }
 
@@ -320,29 +390,60 @@ final class UserBookService {
         )
     }
 
-    /// Creates a private text annotation. The server assigns the stable annotation ID.
+    /// Creates a text annotation. New notes are visible in every currently
+    /// eligible Club for this book unless the caller chooses another audience.
+    func createAnnotation(
+        userBookId: String,
+        text: String,
+        mutationID: String,
+        audience: UserBookAnnotationAudience = .allClubs
+    ) async throws -> APIUserBookAnnotation {
+        guard audience.isValid else { throw UserBookAnnotationServiceError.invalidAudience }
+        return try await client.post(
+            path: "v1/user-books/\(userBookId)/annotations",
+            body: CreateAnnotationRequest(
+                text: text,
+                visibility: audience.visibility.rawValue,
+                clubBookIds: audience.clubBookIDs,
+                clientMutationId: mutationID
+            ),
+            response: APIUserBookAnnotation.self,
+            authenticated: true
+        ).value
+    }
+
+    /// Compatibility seam for callers that intentionally create a private note.
     func createPrivateAnnotation(
         userBookId: String,
         text: String,
         mutationID: String
     ) async throws -> APIUserBookAnnotation {
-        try await client.post(
-            path: "v1/user-books/\(userBookId)/annotations",
-            body: CreateAnnotationRequest(text: text, visibility: "private", clientMutationId: mutationID),
-            response: APIUserBookAnnotation.self,
-            authenticated: true
-        ).value
+        try await createAnnotation(
+            userBookId: userBookId,
+            text: text,
+            mutationID: mutationID,
+            audience: .private
+        )
     }
 
     func updateAnnotation(
         userBookId: String,
         annotationID: String,
         text: String,
-        mutationID: String
+        mutationID: String,
+        audience: UserBookAnnotationAudience? = nil
     ) async throws -> APIUserBookAnnotation {
-        try await client.patch(
+        if let audience, !audience.isValid {
+            throw UserBookAnnotationServiceError.invalidAudience
+        }
+        return try await client.patch(
             path: "v1/user-books/\(userBookId)/annotations/\(annotationID)",
-            body: UpdateAnnotationRequest(text: text, visibility: nil, clientMutationId: mutationID),
+            body: UpdateAnnotationRequest(
+                text: text,
+                visibility: audience?.visibility.rawValue,
+                clubBookIds: audience?.clubBookIDs,
+                clientMutationId: mutationID
+            ),
             response: APIUserBookAnnotation.self,
             authenticated: true
         ).value
@@ -431,6 +532,10 @@ final class UserBookService {
     func transition(recordId: String, to transitionValue: ReadingTransition) async throws -> APIReadingRecord {
         try await transition(recordId: recordId, to: transitionValue, mutationID: UUID().uuidString)
     }
+}
+
+enum UserBookAnnotationServiceError: Error, Equatable {
+    case invalidAudience
 }
 
 enum ReadingTransition: String, Hashable, Sendable {

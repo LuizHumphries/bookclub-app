@@ -479,8 +479,16 @@ internal fun userBookAddIntent(externalId: String) =
     MutationIntent.safe("user-book.add", "external-book", externalId)
 internal fun userBookUpdateIntent(userBookId: String, payload: String) =
     MutationIntent.sensitive("user-book.update", userBookId, payload)
-internal fun userBookAnnotationCreateIntent(userBookId: String, text: String) =
-    MutationIntent.sensitive("user-book.annotation.create", userBookId, text)
+internal fun userBookAnnotationCreateIntent(
+    userBookId: String,
+    text: String,
+    audienceKey: String = "all_clubs",
+) = MutationIntent.sensitive("user-book.annotation.create", userBookId, "$audienceKey:$text")
+internal fun userBookAnnotationUpdateIntent(
+    userBookId: String,
+    annotationId: String,
+    audienceKey: String,
+) = MutationIntent.sensitive("user-book.annotation.update", userBookId, "$annotationId:$audienceKey")
 internal fun userBookAnnotationDeleteIntent(userBookId: String, annotationId: String) =
     MutationIntent.safe("user-book.annotation.delete", "$userBookId/$annotationId")
 internal fun userBookRatingIntent(userBookId: String, rating: Double?) =

@@ -1,6 +1,7 @@
 package com.bookclub.app.app
 
 import com.bookclub.app.core.product.Club
+import com.bookclub.app.core.product.ClubBookAudienceOption
 import com.bookclub.app.core.product.ClubInvitation
 import com.bookclub.app.core.product.ClubSnapshot
 import com.bookclub.app.core.product.ClubSummary
@@ -99,6 +100,9 @@ data class LibraryUiState(
     val externalBookAddError: String? = null,
     /** Books whose completion correction is still recoverable after DELETE or restart. */
     val pendingCompletionCorrectionIds: Set<String> = emptySet(),
+    /** Current eligible ClubBook targets for each personal book's note audience editor. */
+    val annotationAudienceOptions: Map<String, List<ClubBookAudienceOption>> = emptyMap(),
+    val annotationAudienceLoadingIds: Set<String> = emptySet(),
 )
 
 data class AuthorBooksUiState(
