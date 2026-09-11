@@ -54,6 +54,9 @@ data class BookclubPalette(
     val gradientEnd: Color,
     val onGradient: Color,
 ) {
+    /** A restrained primary wash for emphasized settings rows. */
+    val primaryTint08: Color get() = primary.copy(alpha = 0.08f)
+
     /** A low-opacity primary wash for semantic surfaces and press states. */
     val primaryTint10: Color get() = primary.copy(alpha = 0.10f)
 

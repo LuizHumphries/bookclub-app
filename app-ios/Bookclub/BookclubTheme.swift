@@ -96,10 +96,12 @@ enum BookclubColor {
 }
 
 /// State emphasis that changes how an existing colour is perceived without inventing a
-/// second palette. An inactive Club tape keeps its content accent, but with enough colour
-/// removed to feel quiet rather than disabled.
+/// second palette. Inactive content keeps its semantic accent or color, but uses the
+/// shared emphasis tokens to feel quiet rather than disabled.
 enum BookclubEmphasis {
     static let clubTapeInactiveSaturation = 0.45
+    /// Shared disabled-state opacity from the design-system interaction token.
+    static let disabledOpacity = 0.38
 }
 
 /// Reading milestones reuse the existing palette in both appearances.
@@ -3001,6 +3003,8 @@ struct BookclubSettingsRow<Trailing: View>: View {
 
     enum Role {
         case normal
+        /// A control that remains visible but unavailable in the current state.
+        case disabled
         /// A row that does something rather than showing something. Cobalt title, no
         /// chevron — signing out, sending a link.
         case action
@@ -3011,6 +3015,7 @@ struct BookclubSettingsRow<Trailing: View>: View {
     private var titleColor: Color {
         switch role {
         case .normal: return BookclubColor.onSurface
+        case .disabled: return BookclubColor.onSurfaceVariant
         case .action: return BookclubColor.primary
         case .destructive: return BookclubColor.error
         }
