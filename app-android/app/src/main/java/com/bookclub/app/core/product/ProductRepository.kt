@@ -156,30 +156,48 @@ class ProductRepository(private val client: ApiClient) {
         itemIdentity = UserBookAnnotation::annotationId,
     )
 
-    suspend fun createPrivateUserBookAnnotation(
+    suspend fun createUserBookAnnotation(
         userBookId: String,
         text: String,
+        audience: UserBookAnnotationAudience = UserBookAnnotationAudience.AllClubs,
         mutationId: String = mutationId(),
     ): UserBookAnnotation = client.executeDecoded(
         operation = OperationId.CREATE_USER_BOOK_ANNOTATION,
         pathParameters = mapOf("userBookId" to userBookId),
         jsonBody = buildJsonObject {
             put("text", text)
-            put("visibility", "private")
+            put("visibility", audience.visibility.wireValue)
+            put("clubBookIds", JsonArray(audience.canonicalClubBookIds.map(::JsonPrimitive)))
             put("clientMutationId", mutationId)
         }.toString(),
+    )
+
+    suspend fun createPrivateUserBookAnnotation(
+        userBookId: String,
+        text: String,
+        mutationId: String = mutationId(),
+    ): UserBookAnnotation = createUserBookAnnotation(
+        userBookId = userBookId,
+        text = text,
+        audience = UserBookAnnotationAudience.Private,
+        mutationId = mutationId,
     )
 
     suspend fun updateUserBookAnnotation(
         userBookId: String,
         annotationId: String,
         text: String,
+        audience: UserBookAnnotationAudience? = null,
         mutationId: String = mutationId(),
     ): UserBookAnnotation = client.executeDecoded(
         operation = OperationId.UPDATE_USER_BOOK_ANNOTATION,
         pathParameters = mapOf("userBookId" to userBookId, "annotationId" to annotationId),
         jsonBody = buildJsonObject {
             put("text", text)
+            audience?.let {
+                put("visibility", it.visibility.wireValue)
+                put("clubBookIds", JsonArray(it.canonicalClubBookIds.map(::JsonPrimitive)))
+            }
             put("clientMutationId", mutationId)
         }.toString(),
     )

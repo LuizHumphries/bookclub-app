@@ -25,6 +25,12 @@ struct UserBookView: View {
     @State private var noteToDelete: BookNoteDeletion?
     @State private var readingRecordToDelete: APIReadingRecord?
     @State private var draftNote = ""
+    @State private var noteAudience = UserBookAnnotationAudience.allClubs
+    @State private var audienceOptions: [ClubBookAudienceOption] = []
+    @State private var isShowingAudiencePicker = false
+    @State private var isLoadingAudienceOptions = false
+    @State private var audiencePickerInitialSelection = UserBookAnnotationAudience.allClubs
+    @State private var audiencePickerAnnotationID: String?
     @State private var errorMessage: String?
     @State private var isWorking = false
     @State private var notesLoadFailed = false
@@ -82,6 +88,29 @@ struct UserBookView: View {
                 }
                 .bookclubSheet([.medium, .large])
             }
+        }
+        .sheet(isPresented: $isShowingAudiencePicker) {
+            UserBookNoteAudiencePicker(
+                copy: copy,
+                initialSelection: audiencePickerInitialSelection,
+                options: audienceOptions,
+                isLoading: isLoadingAudienceOptions,
+                onApply: { selection in
+                    if let annotationID = audiencePickerAnnotationID {
+                        run(confirming: true) {
+                            try await store.updateNoteAudience(
+                                selection,
+                                annotationID: annotationID,
+                                for: bookID
+                            )
+                        }
+                    } else {
+                        noteAudience = selection
+                    }
+                    audiencePickerAnnotationID = nil
+                }
+            )
+            .bookclubSheet([.medium, .large])
         }
     }
 
@@ -657,8 +686,14 @@ struct UserBookView: View {
                             .foregroundStyle(BookclubColor.onSurfaceVariant)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
+                        let textAnnotations = entry.noteAnnotations.filter { $0.text != nil }
                         ForEach(Array(entry.notes.enumerated()), id: \.offset) { index, note in
-                            noteRow(note, index: index, in: entry)
+                            noteRow(
+                                note,
+                                index: index,
+                                annotation: textAnnotations.indices.contains(index) ? textAnnotations[index] : nil,
+                                in: entry
+                            )
 
                             if index < entry.notes.count - 1 {
                                 Rectangle()
@@ -667,6 +702,29 @@ struct UserBookView: View {
                             }
                         }
                     }
+
+                    Button {
+                        openAudiencePicker(
+                            selection: noteAudience,
+                            annotationID: nil,
+                            for: entry
+                        )
+                    } label: {
+                        HStack(spacing: BookclubSpace.s1) {
+                            Image(systemName: "person.2")
+                                .font(.system(size: 13, weight: .semibold))
+                            Text(audienceSummary(noteAudience))
+                                .bookclubText(.labelSm)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12, weight: .semibold))
+                        }
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(BookclubPressStyle(scale: 0.98))
+                    .disabled(isWorking || !entry.notesLoaded)
+                    .accessibilityLabel(copy.bookNoteAudienceTitle)
 
                     HStack(spacing: BookclubSpace.stackSm) {
                         TextField(
@@ -745,22 +803,52 @@ struct UserBookView: View {
     }
 
     @ViewBuilder
-    private func noteRow(_ note: String, index: Int, in entry: LibraryBook) -> some View {
+    private func noteRow(
+        _ note: String,
+        index: Int,
+        annotation: APIUserBookAnnotation?,
+        in entry: LibraryBook
+    ) -> some View {
         let firstLineHeight = noteFirstLineHeight
 
         HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
-            Text(note)
-                .bookclubText(.bodyMd)
-                .foregroundStyle(BookclubColor.onSurface)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: BookclubSpace.micro) {
+                Text(note)
+                    .bookclubText(.bodyMd)
+                    .foregroundStyle(BookclubColor.onSurface)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if let annotation {
+                    Button {
+                        openAudiencePicker(
+                            selection: annotation.audience,
+                            annotationID: annotation.annotationId,
+                            for: entry
+                        )
+                    } label: {
+                        HStack(spacing: BookclubSpace.micro) {
+                            Image(systemName: "person.2")
+                                .font(.system(size: 11, weight: .semibold))
+                            Text(audienceSummary(annotation.audience))
+                                .bookclubText(.labelSm)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 10, weight: .semibold))
+                        }
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(BookclubPressStyle(scale: 0.98))
+                    .disabled(isWorking)
+                    .accessibilityLabel(copy.bookNoteAudienceTitle)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             Button {
-                let textAnnotations = entry.noteAnnotations.filter { $0.text != nil }
                 noteToDelete = BookNoteDeletion(
                     index: index,
                     notes: entry.notes,
-                    annotationID: textAnnotations.indices.contains(index) ? textAnnotations[index].annotationId : nil
+                    annotationID: annotation?.annotationId
                 )
                 isConfirmingNoteDelete = true
             } label: {
@@ -792,8 +880,46 @@ struct UserBookView: View {
         let note = trimmedDraft
         guard !note.isEmpty else { return }
         run {
-            try await store.addNote(note, for: bookID)
+            try await store.addNote(note, for: bookID, audience: noteAudience)
             draftNote = ""
+            noteAudience = .allClubs
+        }
+    }
+
+    private func openAudiencePicker(
+        selection: UserBookAnnotationAudience,
+        annotationID: String?,
+        for entry: LibraryBook
+    ) {
+        audiencePickerInitialSelection = selection
+        audiencePickerAnnotationID = annotationID
+        isShowingAudiencePicker = true
+        isLoadingAudienceOptions = true
+        audienceOptions = []
+        Task { @MainActor in
+            let options = await store.annotationAudienceOptions(for: entry.book)
+            guard isShowingAudiencePicker else { return }
+            audienceOptions = options
+            isLoadingAudienceOptions = false
+        }
+    }
+
+    private func audienceSummary(_ audience: UserBookAnnotationAudience) -> String {
+        switch audience.visibility {
+        case .allClubs:
+            return copy.bookNoteAudienceAllClubs
+        case .private:
+            return copy.bookNoteAudiencePrivate
+        case .club:
+            let names = audienceOptions
+                .filter { audience.clubBookIDs.contains($0.clubBookID) }
+                .map(\.clubName)
+            if names.count == 1, let name = names.first {
+                return name
+            }
+            return copy.bookNoteAudienceSelectedClubs + " (\(audience.clubBookIDs.count))"
+        case .unknown:
+            return copy.bookNoteAudiencePrivate
         }
     }
 
@@ -843,6 +969,157 @@ struct UserBookView: View {
                 }
             }
         }
+    }
+}
+
+/// Native checklist for an annotation audience. The initial selection is dynamic
+/// `all_clubs`; selecting individual Clubs switches to the explicit `club` mode
+/// and sends the selected ClubBook IDs in canonical order. Draft state is local
+/// so dismissing the sheet never mutates the composer or a saved note.
+private struct UserBookNoteAudiencePicker: View {
+    let copy: BookclubCopy
+    let initialSelection: UserBookAnnotationAudience
+    let options: [ClubBookAudienceOption]
+    let isLoading: Bool
+    let onApply: (UserBookAnnotationAudience) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: UserBookAnnotationAudience
+
+    init(
+        copy: BookclubCopy,
+        initialSelection: UserBookAnnotationAudience,
+        options: [ClubBookAudienceOption],
+        isLoading: Bool,
+        onApply: @escaping (UserBookAnnotationAudience) -> Void
+    ) {
+        self.copy = copy
+        self.initialSelection = initialSelection
+        self.options = options
+        self.isLoading = isLoading
+        self.onApply = onApply
+        _draft = State(initialValue: initialSelection)
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section(copy.bookNoteAudienceTitle) {
+                    audienceModeRow(
+                        title: copy.bookNoteAudienceAllClubs,
+                        subtitle: copy.bookNoteAudienceAllClubs,
+                        selected: draft.visibility == .allClubs
+                    ) {
+                        draft = .allClubs
+                    }
+                    audienceModeRow(
+                        title: copy.bookNoteAudiencePrivate,
+                        subtitle: copy.bookNoteAudiencePrivate,
+                        selected: draft.visibility == .private
+                    ) {
+                        draft = .private
+                    }
+                    audienceModeRow(
+                        title: copy.bookNoteAudienceSelectedClubs,
+                        subtitle: selectedSubtitle,
+                        selected: draft.visibility == .club
+                    ) {
+                        guard !options.isEmpty else { return }
+                        if draft.visibility != .club {
+                            draft = .selectedClubs(options.map(\.clubBookID))
+                        }
+                    }
+                }
+
+                if draft.visibility == .club {
+                    Section {
+                        if isLoading {
+                            HStack(spacing: BookclubSpace.s1) {
+                                ProgressView()
+                                Text(copy.bookNoteAudienceLoading)
+                                    .bookclubText(.bodyMd)
+                            }
+                        } else if options.isEmpty {
+                            Text(copy.bookNoteAudienceNoClubs)
+                                .bookclubText(.bodyMd)
+                                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        } else {
+                            Button(copy.bookNoteAudienceSelectAll) {
+                                draft = .selectedClubs(options.map(\.clubBookID))
+                            }
+                            .disabled(draft.clubBookIDs.count == options.count)
+
+                            ForEach(options) { option in
+                                Toggle(
+                                    option.clubName,
+                                    isOn: Binding(
+                                        get: { draft.clubBookIDs.contains(option.clubBookID) },
+                                        set: { checked in
+                                            var ids = Set(draft.clubBookIDs)
+                                            if checked {
+                                                ids.insert(option.clubBookID)
+                                            } else {
+                                                ids.remove(option.clubBookID)
+                                            }
+                                            draft = .selectedClubs(Array(ids))
+                                        }
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle(copy.bookNoteAudienceTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(copy.bookNoteAudienceDone) {
+                        guard draft.isValid else { return }
+                        onApply(draft)
+                        dismiss()
+                    }
+                    .disabled(!draft.isValid)
+                }
+            }
+            .onAppear { draft = initialSelection }
+            .onChange(of: initialSelection) { _, selection in
+                draft = selection
+            }
+        }
+    }
+
+    private var selectedSubtitle: String {
+        guard !options.isEmpty else { return copy.bookNoteAudienceNoClubs }
+        return "\(draft.clubBookIDs.count)/\(options.count)"
+    }
+
+    @ViewBuilder
+    private func audienceModeRow(
+        title: String,
+        subtitle: String,
+        selected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: BookclubSpace.stackSm) {
+                VStack(alignment: .leading, spacing: BookclubSpace.micro) {
+                    Text(title)
+                        .bookclubText(.bodyMd)
+                        .foregroundStyle(BookclubColor.onSurface)
+                    Text(subtitle)
+                        .bookclubText(.labelSm)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(selected ? BookclubColor.primary : BookclubColor.onSurfaceVariant)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(title == copy.bookNoteAudienceSelectedClubs && options.isEmpty)
     }
 }
 

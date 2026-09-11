@@ -80,8 +80,8 @@ land the contract and client adaptations together.
 
 
 For this app revision, the snapshot is pinned to the explicitly synchronized
-backend commit `6b2581332435a197453d509623d9636bad0f7c19` (snapshot SHA-256
-`85f3d24d7e2b5732cf42a3c83be4c6e7d258198b612f9161bc08511d2624179d`). No
+backend commit `fc8203837e509315b2c3a7b4a3121c72a6ecadbe` (snapshot SHA-256
+`e987019915ec7c3cdad0092eb3b8b080b18796992e8e9e7d87caa76a5d1cb7e4`). No
 deployment provenance was supplied by this synchronization run; backend ref
 names such as `dev` are informational and are not application branches or
 contract selectors. See `contracts/README.md` for the refresh command and
@@ -382,10 +382,14 @@ progress. Google Books is the only client-selectable provider in the current
 contract; the API may internally expose `manual` on existing Book responses.
 
 A `UserBook` is one user's ownership root for one Book. It owns private rating,
-private annotations, and every ReadingRecord for that user and Book. Rating is
-nullable, ranges from `0` through `5`, and moves in `0.5` steps. Each private text
-annotation has a stable `annotationId`; the personal-book UI presents its text
-annotations in server order while mutations address one annotation by ID.
+audience-controlled annotations, and every ReadingRecord for that user and Book.
+Rating is nullable, ranges from `0` through `5`, and moves in `0.5` steps. Each
+text annotation has a stable `annotationId`; the personal-book UI presents its
+annotations in server order while mutations address one annotation by ID. An
+annotation defaults to `all_clubs`, which is dynamically visible in every
+eligible current or future Club where its author is an active member and the
+same Book/edition is present. `private` is owner-only, while `club` uses the
+explicit `clubBookIds` audience selected by the owner.
 
 Creating a UserBook may reuse the existing ownership root and return `200`, or
 create it and return `201`. Deleting it is a hard delete of the UserBook and all
@@ -567,7 +571,7 @@ formats, responses, and errors come from OpenAPI.
 | `listUserBooks` | `GET /v1/user-books?page=1&limit=20` | Page result; limit max `100`; summaries omit annotations |
 | `createUserBook` | `POST /v1/user-books` with Google source, external ID, mutation ID | `201` created or `200` reused |
 | `getUserBook` | `GET /v1/user-books/{userBookId}` | UserBook with nested Book; annotations load separately |
-| `createUserBookAnnotation` | `POST /v1/user-books/{userBookId}/annotations` with private text and mutation ID | Created or replayed annotation; `201` or `200` |
+| `createUserBookAnnotation` | `POST /v1/user-books/{userBookId}/annotations` with text, optional `all_clubs`/`private`/`club` audience, and mutation ID | Created or replayed annotation; omitted audience defaults to `all_clubs`; `201` or `200` |
 | `listUserBookAnnotations` | `GET /v1/user-books/{userBookId}/annotations?page=1&limit=100` | Complete owner annotation page chain |
 | `updateUserBookAnnotation` | `PATCH /v1/user-books/{userBookId}/annotations/{annotationId}` with fields and mutation ID | Updated annotation |
 | `deleteUserBookAnnotation` | `DELETE /v1/user-books/{userBookId}/annotations/{annotationId}` with mutation ID body | `204`, hard delete of that annotation |

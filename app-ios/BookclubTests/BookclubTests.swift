@@ -3134,6 +3134,49 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(loaded.notes, [])
     }
 
+    func testUserBookAnnotationAudienceValidatesModesAndCanonicalizesIDs() {
+        XCTAssertTrue(UserBookAnnotationAudience.allClubs.isValid)
+        XCTAssertTrue(UserBookAnnotationAudience.private.isValid)
+        XCTAssertEqual(
+            UserBookAnnotationAudience.selectedClubs(["club-b", "club-a", "club-a"]).clubBookIDs,
+            ["club-a", "club-b"]
+        )
+        XCTAssertFalse(UserBookAnnotationAudience.selectedClubs([]).isValid)
+        XCTAssertFalse(
+            UserBookAnnotationAudience(visibility: .private, clubBookIDs: ["club-a"]).isValid
+        )
+        XCTAssertFalse(
+            UserBookAnnotationAudience(visibility: .allClubs, clubBookIDs: ["club-a"]).isValid
+        )
+    }
+
+    func testUserBookAnnotationCreateDefaultsToAllClubsAndSendsAudience() async throws {
+        let service = try makeAuthService()
+        var requests: [URLRequest] = []
+        MockURLProtocol.requestHandler = { request in
+            requests.append(request)
+            XCTAssertEqual(request.httpMethod, "POST")
+            return (
+                try Self.emptyResponse(for: request, status: 201),
+                Data(#"{"annotationId":"annotation-all","ownerUserBookId":"book-1","readingRecordId":null,"text":"A note","reaction":null,"visibility":"all_clubs","clubBookIds":[],"page":null,"totalPagesSnapshot":null,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z"}"#.utf8)
+            )
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let created = try await UserBookService(client: service.apiClient).createAnnotation(
+            userBookId: "book-1",
+            text: "A note",
+            mutationID: "mutation-all-clubs"
+        )
+
+        XCTAssertEqual(created.audience, .allClubs)
+        let body = try XCTUnwrap(MockURLProtocol.bodyData(for: requests[0]))
+        let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        XCTAssertEqual(payload["visibility"] as? String, "all_clubs")
+        XCTAssertEqual(payload["clubBookIds"] as? [String], [])
+        XCTAssertEqual(payload["clientMutationId"] as? String, "mutation-all-clubs")
+    }
+
     func testUserBookAnnotationCreateIsPrivateAndDeleteUsesExactID() async throws {
         let service = try makeAuthService()
         var requests: [URLRequest] = []

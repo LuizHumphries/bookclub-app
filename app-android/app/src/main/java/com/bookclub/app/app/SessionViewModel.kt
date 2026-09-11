@@ -26,6 +26,7 @@ import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.LibraryFilter
 import com.bookclub.app.core.product.Club
 import com.bookclub.app.core.product.ClubBook
+import com.bookclub.app.core.product.ClubBookAudienceOption
 import com.bookclub.app.core.product.ClubBookMutation
 import com.bookclub.app.core.product.ClubInvitation
 import com.bookclub.app.core.product.ClubMembership
@@ -39,6 +40,7 @@ import com.bookclub.app.core.product.ReadingTransition
 import com.bookclub.app.core.product.SearchBook
 import com.bookclub.app.core.product.UserBook
 import com.bookclub.app.core.product.UserBookAnnotation
+import com.bookclub.app.core.product.UserBookAnnotationAudience
 import com.bookclub.app.core.product.SafetyReportReason
 import com.bookclub.app.core.product.SafetyReportTarget
 import com.bookclub.app.core.settings.AppPreferences
@@ -186,6 +188,7 @@ class SessionViewModel(
     private val invitationLoadGenerations = mutableMapOf<String, Long>()
     private val sharedReadingLoadGenerations = mutableMapOf<String, Long>()
     private val sharedClubBookLoadGenerations = mutableMapOf<String, Long>()
+    private val annotationAudienceLoadGenerations = mutableMapOf<String, Long>()
     private var searchJob: Job? = null
     private var searchGeneration = 0L
     private var authorSearchJob: Job? = null
@@ -570,6 +573,82 @@ class SessionViewModel(
                         )))
                     }
                 }
+        }
+    }
+
+    /** Loads concrete ClubBook targets for the personal note audience checklist. */
+    fun loadAnnotationAudienceOptions(userBookId: String, force: Boolean = false) {
+        val current = mutableState.value
+        val entry = current.product.library.entries.firstOrNull { it.id == userBookId } ?: return
+        if (!force && userBookId in current.product.library.annotationAudienceLoadingIds) return
+        if (!force && current.product.library.annotationAudienceOptions.containsKey(userBookId)) return
+
+        val generation = (annotationAudienceLoadGenerations[userBookId] ?: 0L) + 1L
+        annotationAudienceLoadGenerations[userBookId] = generation
+        val capturedSessionGeneration = sessionGeneration
+        mutableState.update { state ->
+            state.copy(
+                product = state.product.copy(
+                    library = state.product.library.copy(
+                        annotationAudienceLoadingIds = state.product.library.annotationAudienceLoadingIds + userBookId,
+                    )
+                )
+            )
+        }
+
+        viewModelScope.launch {
+            val summaries = mutableState.value.product.clubs.summaries.values.toList()
+            val cachedSnapshots = mutableState.value.product.clubs.snapshots
+            val found = mutableListOf<ClubBookAudienceOption>()
+            val fetchedSnapshots = mutableMapOf<String, com.bookclub.app.core.product.ClubSnapshot>()
+
+            for (summary in summaries) {
+                val club = summary.club
+                if (club.isRestricted || !club.isOpen || club.viewerMembership?.state != "active") continue
+                val matchesSummary = summary.bookConnections.any { connection ->
+                    connection.bookId == entry.book.id ||
+                        (connection.externalId?.isNotBlank() == true &&
+                            connection.externalId == entry.book.externalId)
+                }
+                if (!matchesSummary) continue
+
+                val snapshot = cachedSnapshots[club.id]
+                    ?: runCatching { productRepository.getClubSnapshot(club.id) }
+                        .getOrNull()
+                        ?.also { fetchedSnapshots[club.id] = it }
+                    ?: continue
+                val target = snapshot.books.firstOrNull { clubBook ->
+                    clubBook.state == "available" &&
+                        (clubBook.book.id == entry.book.id ||
+                            (clubBook.book.source == entry.book.source &&
+                                clubBook.book.externalId?.isNotBlank() == true &&
+                                clubBook.book.externalId == entry.book.externalId))
+                } ?: continue
+                found += ClubBookAudienceOption(
+                    clubId = club.id,
+                    clubName = club.name,
+                    clubBookId = target.id,
+                    bookId = target.book.id,
+                )
+            }
+
+            mutableState.update { state ->
+                if (capturedSessionGeneration != sessionGeneration ||
+                    annotationAudienceLoadGenerations[userBookId] != generation
+                ) return@update state
+                state.copy(
+                    product = state.product.copy(
+                        library = state.product.library.copy(
+                            annotationAudienceOptions = state.product.library.annotationAudienceOptions +
+                                (userBookId to found.sortedBy { it.clubName.lowercase() }),
+                            annotationAudienceLoadingIds = state.product.library.annotationAudienceLoadingIds - userBookId,
+                        ),
+                        clubs = state.product.clubs.copy(
+                            snapshots = state.product.clubs.snapshots + fetchedSnapshots,
+                        ),
+                    )
+                )
+            }
         }
     }
 
@@ -1924,26 +2003,77 @@ class SessionViewModel(
     }
 
     fun setBookNotes(userBookId: String, notes: List<String>) {
+        setBookNotesAudience(userBookId, notes, UserBookAnnotationAudience.AllClubs)
+    }
+
+    fun setBookNotesAudience(
+        userBookId: String,
+        notes: List<String>,
+        audience: UserBookAnnotationAudience,
+    ) {
         val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId }
         if (entry?.userBook?.annotations == null) return
         val current = entry.notes
         if (notes.size == current.size + 1 && notes.dropLast(1) == current) {
-            addBookNote(userBookId, notes.last())
+            addBookNote(userBookId, notes.last(), audience)
         }
     }
 
-    private fun addBookNote(userBookId: String, text: String) {
+    private fun addBookNote(
+        userBookId: String,
+        text: String,
+        audience: UserBookAnnotationAudience = UserBookAnnotationAudience.AllClubs,
+    ) {
         val trimmed = text.trim()
         if (trimmed.isEmpty() || userBookId in mutableState.value.product.library.mutatingIds) return
-        val intent = userBookAnnotationCreateIntent(userBookId, trimmed)
+        val intent = userBookAnnotationCreateIntent(userBookId, trimmed, audience.mutationKey)
         val mutationId = mutationIdOrNull(intent) ?: return
         setLibraryMutation(userBookId, true)
         viewModelScope.launch {
             sessionRunCatching {
-                productRepository.createPrivateUserBookAnnotation(userBookId, trimmed, mutationId)
+                productRepository.createUserBookAnnotation(
+                    userBookId = userBookId,
+                    text = trimmed,
+                    audience = audience,
+                    mutationId = mutationId,
+                )
             }.onSuccess { annotation ->
                 mutationIntents.complete(intent)
                 applyAnnotation(userBookId, annotation)
+                finishLibraryMutation(userBookId, copy.text("savedToast", mutableState.value.language))
+            }.onFailure { error ->
+                mutationIntents.fail(intent, error)
+                setLibraryError(userBookId, error, "bookUpdateFailed")
+                showToast("bookUpdateFailed")
+            }
+        }
+    }
+
+    fun updateBookNoteAudience(
+        userBookId: String,
+        annotationId: String,
+        audience: UserBookAnnotationAudience,
+    ) {
+        if (userBookId in mutableState.value.product.library.mutatingIds) return
+        val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId }
+            ?: return
+        val annotation = entry.noteAnnotations.firstOrNull { it.annotationId == annotationId }
+            ?: return
+        val intent = userBookAnnotationUpdateIntent(userBookId, annotationId, audience.mutationKey)
+        val mutationId = mutationIdOrNull(intent) ?: return
+        setLibraryMutation(userBookId, true)
+        viewModelScope.launch {
+            sessionRunCatching {
+                productRepository.updateUserBookAnnotation(
+                    userBookId = userBookId,
+                    annotationId = annotationId,
+                    text = annotation.text.orEmpty(),
+                    audience = audience,
+                    mutationId = mutationId,
+                )
+            }.onSuccess { updated ->
+                mutationIntents.complete(intent)
+                applyAnnotation(userBookId, updated)
                 finishLibraryMutation(userBookId, copy.text("savedToast", mutableState.value.language))
             }.onFailure { error ->
                 mutationIntents.fail(intent, error)

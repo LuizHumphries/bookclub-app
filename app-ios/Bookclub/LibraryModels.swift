@@ -212,6 +212,18 @@ struct ClubBookConnection: Hashable, Sendable {
     }
 }
 
+/// A concrete ClubBook target that can be selected for an annotation. The API
+/// list summary deliberately omits this ID, so the store resolves these from
+/// authoritative Club snapshots before presenting the checklist.
+struct ClubBookAudienceOption: Identifiable, Hashable, Sendable {
+    let clubID: String
+    let clubName: String
+    let clubBookID: String
+    let bookID: String
+
+    var id: String { clubBookID }
+}
+
 struct ClubSummary: Identifiable, Hashable, Sendable {
     let id: String
     let name: String
@@ -723,6 +735,46 @@ final class LibraryStore {
         }
 
         return clubOriginMatch
+    }
+
+    /// Resolves the currently eligible ClubBooks for one catalogue edition. A
+    /// list summary can tell us which Clubs contain the edition, but only the
+    /// detail snapshot carries the concrete ClubBook ID and active/available
+    /// states needed for an audience mutation.
+    func annotationAudienceOptions(for book: APIBook) async -> [ClubBookAudienceOption] {
+        guard let clubService else { return [] }
+
+        var options: [ClubBookAudienceOption] = []
+        for summary in clubs where !summary.isRestricted {
+            guard summary.bookConnections.contains(where: { $0.matches(book) }) else {
+                continue
+            }
+
+            guard let snapshot = try? await clubService.fetchSnapshot(for: summary.id),
+                  snapshot.club.state == .open,
+                  snapshot.club.viewerMembership?.state == "active",
+                  let clubBook = snapshot.books.first(where: {
+                      $0.book.id == book.id ||
+                          ($0.book.source == book.source &&
+                              $0.book.externalId?.isEmpty == false &&
+                              $0.book.externalId == book.externalId)
+                  }),
+                  clubBook.typedState == .available else {
+                continue
+            }
+
+            options.append(
+                ClubBookAudienceOption(
+                    clubID: summary.id,
+                    clubName: summary.name,
+                    clubBookID: clubBook.id,
+                    bookID: clubBook.book.id
+                )
+            )
+        }
+        return options.sorted {
+            $0.clubName.localizedCaseInsensitiveCompare($1.clubName) == .orderedAscending
+        }
     }
 
     /// The latest personal-mutation refresh revision for one Club. Views retain the
@@ -1617,17 +1669,22 @@ final class LibraryStore {
     }
 
     @discardableResult
-    func addNote(_ text: String, for id: String) async throws -> LibraryBook? {
+    func addNote(
+        _ text: String,
+        for id: String,
+        audience: UserBookAnnotationAudience = .allClubs
+    ) async throws -> LibraryBook? {
         guard let current = book(id: id), current.userBook.annotations != nil, let service else {
             throw BookNoteDeletionError.unavailable
         }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { throw BookNoteDeletionError.unavailable }
-        let key = "user-book-annotation-create:\(id):\(trimmed)"
-        let annotation = try await service.createPrivateAnnotation(
+        guard !trimmed.isEmpty, audience.isValid else { throw BookNoteDeletionError.unavailable }
+        let key = "user-book-annotation-create:\(id):\(audience.mutationKey):\(trimmed)"
+        let annotation = try await service.createAnnotation(
             userBookId: id,
             text: trimmed,
-            mutationID: try mutationID(for: key)
+            mutationID: try mutationID(for: key),
+            audience: audience
         )
         completeMutation(key)
         let acceptedGeneration = acceptPersonalMutationBoundary()
@@ -1638,8 +1695,40 @@ final class LibraryStore {
         return applied
     }
 
+    /// Replaces one saved note's audience without changing its text. The server
+    /// revalidates every selected ClubBook at mutation time, so a stale picker
+    /// cannot grant access to a Club the reader can no longer write to.
+    @discardableResult
+    func updateNoteAudience(
+        _ audience: UserBookAnnotationAudience,
+        annotationID: String,
+        for id: String
+    ) async throws -> LibraryBook? {
+        guard audience.isValid,
+              let current = book(id: id),
+              let annotation = current.noteAnnotations.first(where: { $0.annotationId == annotationID }),
+              let service else {
+            throw BookNoteDeletionError.unavailable
+        }
+        let key = "user-book-annotation-update:\(id):\(annotationID):\(audience.mutationKey)"
+        let updated = try await service.updateAnnotation(
+            userBookId: id,
+            annotationID: annotationID,
+            text: annotation.text ?? "",
+            mutationID: try mutationID(for: key),
+            audience: audience
+        )
+        completeMutation(key)
+        let acceptedGeneration = acceptPersonalMutationBoundary()
+        let applied = apply(annotation: updated, for: id)
+        if let applied {
+            await refreshClubProjectionsAfterLibraryMutation(for: applied.book, generation: acceptedGeneration)
+        }
+        return applied
+    }
+
     /// Compatibility entry point for callers that still provide the visible note array.
-    /// New writes only create one private annotation; a whole-array replacement is never
+    /// New writes create one audience-scoped annotation; a whole-array replacement is never
     /// sent because the annotation API requires stable IDs.
     @discardableResult
     func setNotes(_ notes: [String], for id: String) async throws -> LibraryBook? {

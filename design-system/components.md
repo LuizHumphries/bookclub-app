@@ -485,7 +485,7 @@ when a newer result arrives. Success uses a tertiary `checkmark.circle.fill`; fa
 `exclamationmark.circle.fill`. Each `show` is one
 semantic event: the shared toast center both renders it and sends one VoiceOver announcement
 through the platform announcer seam. The transient visual is not a second accessibility
-element. Screens do not announce the same result separately. Deleting a private note first opens
+element. Screens do not announce the same result separately. Deleting a note first opens
 one native confirmation on the notes card; cancellation sends nothing. Only a successful save
 removes the confirmed occurrence. Failure preserves the note and shows an explicit failure toast
 as well as the recoverable inline error. Android uses the shared Material snackbar for these events.
