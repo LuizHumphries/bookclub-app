@@ -89,3 +89,12 @@ system notification state. The protected registration state is account-scoped, r
 bounded mutation journal, and refreshes the Firebase installation ID daily. Inngest remains
 trusted backend infrastructure only. No mobile binary may contain an Inngest event key or Firebase
 service-account credential.
+
+Authenticated engagement settings also carry the monotonic
+`lastPresentedChangelogSequence`. When that marker is behind the current app sequence, the shell
+keeps a localized four-step What’s new modal pending and advances the marker only from the final
+completion action through the authenticated engagement PATCH (the server applies
+greatest(existing, supplied)). The modal is a raised ~76% surface with persistent dots and
+swipe/Next navigation, appears once per account/sequence only after higher-priority native
+surfaces yield, and a failed marker write remains recoverable without silently losing the pending
+presentation.

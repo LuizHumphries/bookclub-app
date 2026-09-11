@@ -3136,6 +3136,64 @@ struct BookclubCopy {
     var notificationsUpdateFailed: String {
         localized("Notification settings couldn't be saved. Try again.", "Não foi possível salvar as configurações de notificação. Tente novamente.")
     }
+    var changelogTitle: String { localized("What’s new", "Novidades") }
+    var changelogIntroTitle: String { localized("A few things changed", "Algumas coisas mudaram") }
+    var changelogIntroBody: String {
+        localized(
+            "Four small changes, one short tour. You can stop any time.",
+            "Quatro mudanças pequenas, um tour curto. Você pode parar quando quiser."
+        )
+    }
+    var changelogNotesTitle: String { localized("Notes that know their audience", "Anotações com o público certo") }
+    var changelogNotesBody: String {
+        localized(
+            "Keep your notes private or public, whichever you prefer.",
+            "Mantenha suas notas privadas ou públicas, do jeito que você preferir."
+        )
+    }
+    var changelogJoinTitle: String { localized("Entering a Club is obvious now", "Entrar no clube ficou óbvio") }
+    var changelogJoinBody: String {
+        localized(
+            "The way in sits where you look first, on every Club page.",
+            "A porta de entrada agora fica onde você olha primeiro, em todo clube."
+        )
+    }
+    var changelogNotificationsTitle: String { localized("Notifications you choose", "Notificações que você escolhe") }
+    var changelogNotificationsBody: String {
+        localized(
+            "Pick what reaches you, and when. Everything else stays quiet.",
+            "Escolha o que chega até você, e quando. O resto fica quieto."
+        )
+    }
+    var changelogRulesTitle: String { localized("Club rules, made simpler", "Regras do clube, mais simples") }
+    var changelogRulesBody: String {
+        localized(
+            "Reading mode, pace, and late entry now live in one clear place.",
+            "Modo de leitura, ritmo e entrada tardia agora ficam em um só lugar."
+        )
+    }
+    func changelogStepCounter(_ step: Int, total: Int) -> String {
+        localized("{step} of {total}", "{step} de {total}")
+            .replacingOccurrences(of: "{step}", with: String(step))
+            .replacingOccurrences(of: "{total}", with: String(total))
+    }
+    var changelogDismiss: String { localized("Dismiss", "Dispensar") }
+    var changelogDismissHint: String {
+        localized("Closes What’s new and doesn’t show this update again.", "Fecha as novidades e não mostra esta atualização de novo.")
+    }
+    var changelogCheckUpdates: String { localized("Check updates", "Ver novidades") }
+    var changelogBack: String { localized("Back", "Voltar") }
+    var changelogNext: String { localized("Next", "Próximo") }
+    var changelogComplete: String { localized("Done", "Concluir") }
+    var changelogCompleteHint: String {
+        localized("Saves this update for your account and closes What’s new.", "Salva esta atualização na sua conta e fecha as novidades.")
+    }
+    var changelogUpdateFailed: String {
+        localized(
+            "We couldn't save this update. Try again.",
+            "Não foi possível salvar esta atualização. Tente novamente."
+        )
+    }
     var notificationsOnValue: String { localized("On", "Ativada") }
     var notificationsOffValue: String { localized("Off", "Desativada") }
     var newClubBookNotificationsRow: String {

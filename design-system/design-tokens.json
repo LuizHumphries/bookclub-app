@@ -222,6 +222,7 @@
       "small": 8,
       "hairline": 1,
       "ghostBorder": 2,
+      "squircle": 36,
       "avatarRing": 2
     },
     "opacity": {
@@ -267,6 +268,9 @@
       "badgeAwardZoomOvershoot": 0.08,
       "badgeAwardSparklesDelay": 120,
       "pressScale": 0.98,
+      "changelogEntranceDuration": 900,
+      "changelogArtSettleDuration": 620,
+      "changelogStaggerDuration": 80,
       "authBackdropDrift": 48000,
       "reduceMotion": "Remove decorative travel, bounce, repeating motion, and celebration while preserving the final state."
     },
@@ -385,7 +389,8 @@
       "cover": { "ref": "primitives.shape.cover" },
       "small": { "ref": "primitives.shape.small" },
       "hairline": { "ref": "primitives.shape.hairline" },
-      "ghostBorder": { "ref": "primitives.shape.ghostBorder" }
+      "ghostBorder": { "ref": "primitives.shape.ghostBorder" },
+      "squircle": { "ref": "primitives.shape.squircle" }
     },
     "size": {
       "minimumTargetIos": { "ref": "primitives.size.minimumTargetIos" },
@@ -410,6 +415,7 @@
       "layout": { "duration": { "ref": "primitives.motion.layoutDuration" } },
       "toggle": { "duration": { "ref": "primitives.motion.toggleDuration" } },
       "completion": { "duration": { "ref": "primitives.motion.completionDuration" } },
+      "changelogEntrance": { "duration": { "ref": "primitives.motion.changelogEntranceDuration" }, "artSettle": { "ref": "primitives.motion.changelogArtSettleDuration" }, "stagger": { "ref": "primitives.motion.changelogStaggerDuration" }, "curve": "cubic-bezier(.05,.7,.1,1)", "scope": "the What's new release modal only; bounded, never loops, skipped under reduce motion" },
       "reduced": { "ref": "primitives.motion.reduceMotion" }
     },
     "backdrop": {
@@ -603,6 +609,40 @@
     "notice": { "shape": { "ref": "semantic.shape.card" }, "inset": { "ref": "semantic.space.denseCardInset" }, "typography": { "ref": "semantic.typography.bodyMd" }, "tones": ["info", "error", "success"], "rule": "Tone is explicit; field errors stay on fields and transient confirmation stays in Toast." },
     "toast": { "placement": "above tab bar", "success": { "ref": "semantic.color.tertiary" }, "failure": { "ref": "semantic.color.error" }, "announcement": "One shared event and one assistive-technology announcement." },
     "sheet": { "shape": { "ref": "semantic.shape.card" }, "shadow": { "ref": "semantic.elevation.sheet" }, "scrim": { "ref": "primitives.opacity.sheetScrim" }, "title": { "ref": "semantic.typography.headlineMd" }, "contentGap": { "ref": "semantic.space.formFlow" }, "maxHeightFraction": { "ref": "primitives.layout.sheetMaxHeightFraction" }, "height": "content-driven up to the max-height fraction; scroll internally beyond that; no spacer manufactured between result and action." },
+    "changelogModal": {
+      "widthFraction": 0.92,
+      "heightFraction": 0.8,
+      "shape": { "ref": "semantic.shape.squircle" },
+      "shadow": { "ref": "semantic.elevation.modal" },
+      "scrim": { "ref": "primitives.opacity.sheetScrim" },
+      "depth": {
+        "underEdgeStroke": { "ref": "semantic.shape.hairline" },
+        "underEdgeOffset": 3,
+        "underEdgeOpacity": 0.2,
+        "topHighlightOpacity": 0.5,
+        "rule": "The raised card reads as an object through an oversized squircle, a cobalt ambient shadow, an offset under-edge and a top highlight — never a drawn border."
+      },
+      "artwork": {
+        "widthRatio": 1280,
+        "heightRatio": 1200,
+        "bleed": "top",
+        "edgeTreatment": "Transparent page art whose lower edge falls off in alpha. The card surface paints behind it, so one set of bytes fuses with the corners in both themes."
+      },
+      "progress": {
+        "height": 4,
+        "gap": { "ref": "primitives.space.micro" },
+        "shape": { "ref": "semantic.shape.pill" }
+      },
+      "footer": {
+        "gap": { "ref": "primitives.space.s2" },
+        "secondaryWeight": 1,
+        "primaryWeight": 1.35,
+        "trailingIcon": { "size": 32, "inset": 4, "wellOpacity": 0.18 }
+      },
+      "steps": 6,
+      "controls": "Step one offers Dismiss and Check updates. Steps two to six offer Back and Next, and the last step's primary action is Done. The primary action carries its trailing glyph in a nested circle; a segmented bar, not dots, shows how far the tour has run.",
+      "dismissal": "Dismiss and the final Done both write the acknowledgement, so a reader who declines the tour is never asked about this release again. Outside tap, back gesture, and drag still consume nothing, and the pending marker survives until a write succeeds."
+    },
     "tabBar": { "count": 5, "items": ["Home", "Library", "Clubs", "Search", "Account"], "height": { "ref": "primitives.size.tabBarHeight" }, "fill": { "ref": "semantic.color.surfaceContainerLowest" }, "materialSurfaceOpacity": { "ref": "primitives.opacity.navigationChromeSurface" }, "topEdge": { "ref": "semantic.shape.hairline" }, "active": { "foreground": { "ref": "semantic.color.primary" }, "indicator": { "ref": "semantic.color.tints.primary10" } }, "inactive": { "foreground": { "ref": "semantic.color.onSurfaceVariant" } }, "accessibilityFallback": "Use the opaque fill when Reduce Transparency or increased contrast is enabled.", "selectionRule": "Every tab press selects that tab and clears the shared pushed-route path, including a press on the already-selected tab.", "rule": "Order and count are product invariants; Badges is a pushed route." },
     "progressBar": { "trackHeight": { "ref": "primitives.size.progressBarHeight" }, "track": { "ref": "semantic.color.surfaceContainerHigh" }, "fill": { "ref": "semantic.color.tertiary" }, "value": "Always show numeric/state text in addition to color." },
     "bookCover": { "shape": { "ref": "semantic.shape.cover" }, "heightToWidthRatio": { "ref": "primitives.ratio.bookCoverHeightToWidth" }, "sizes": { "large": { "ref": "primitives.size.coverLarge" }, "hero": { "ref": "primitives.size.coverHero" }, "medium": { "ref": "primitives.size.coverMedium" }, "small": { "ref": "primitives.size.coverSmall" } }, "placeholder": "stable title-derived accent fill/ink; never a gradient", "edge": "0.5px on-surface tint only to preserve pale artwork", "imageFit": "aspect-fill and crop inside the cover slot; source-image dimensions never participate in layout", "rule": "One large/hero cover at most per screen." },

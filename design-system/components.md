@@ -346,6 +346,27 @@ The award heading uses `label-bold`, the badge title uses `headline-sm`, and the
 `body-md`. This keeps “Badge earned” / “Medalha conquistada” secondary to the achievement itself
 while preserving Dynamic Type and the existing 200pt/dp medallion.
 
+## What’s new modal
+
+The authenticated changelog is an in-shell release surface, not a native alert or a video sheet.
+It uses the shared `surface-container-lowest` card at 92% width and 80% viewport height on a fixed
+scrim, cornered at `squircle` (36) so it reads as an object rather than a box. Depth comes from the
+level-3 cobalt shadow, a 3pt/dp offset under-edge and a top highlight — never a border.
+
+Five localized page-art steps run in order. Each page's art is a transparent PNG authored at
+1280x1120 that bleeds off the card's top corners and dissolves in alpha at its lower edge, so one
+set of bytes fuses with the card in both themes; the copy block sits under it, led by a
+`What's new · n of 5` eyebrow. A five-segment bar, not dots, fills left to right as the tour runs.
+
+The footer carries two actions. Step one reads Dismiss / Check updates; steps two through five read
+Back / Next, and the last step's primary action is Done. The primary action is solid cobalt at
+weight 1.35 against the secondary's 1, and carries its trailing glyph in a nested circular well
+rather than naked beside the label. Swiping moves between steps.
+
+Dismiss and Done both write the acknowledgement, so a reader who declines the tour is never asked
+about this release again. Outside tap, back gesture and swiping consume nothing, and a failed write
+leaves the modal open with its error for retry.
+
 ## Club reading tape
 
 A full-width, non-interactive strip at the top of a personal book screen when the library book

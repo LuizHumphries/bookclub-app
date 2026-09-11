@@ -1,6 +1,7 @@
 package com.bookclub.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,11 +25,16 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.AppTab
 import com.bookclub.app.app.BookclubUiState
@@ -39,6 +45,7 @@ import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.ui.components.BookclubTabBar
 import com.bookclub.app.ui.components.BookclubTabItem
 import com.bookclub.app.ui.components.BookclubFinishCelebration
+import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -185,6 +192,43 @@ fun SignedInApp(
     var dismissalRequested by remember { mutableStateOf(false) }
     var viewAllAfterDismiss by remember { mutableStateOf(false) }
     var dismissalBatchIDs by remember { mutableStateOf<List<String>>(emptyList()) }
+    var changelogStep by remember { mutableStateOf(0) }
+    LaunchedEffect(user.id) { changelogStep = 0 }
+    val changelog = state.product.account
+    val canPresentChangelog = changelog.isChangelogDialogPresented &&
+        state.product.sheet == null &&
+        state.product.mutationReconciliation == null &&
+        state.product.finishCelebrationBookId == null &&
+        !state.product.badges.isAwardPresented
+    BackHandler(enabled = canPresentChangelog) { }
+
+    if (canPresentChangelog) {
+        Dialog(
+            onDismissRequest = { },
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                dismissOnBackPress = false,
+                dismissOnClickOutside = false,
+                decorFitsSystemWindows = false,
+            ),
+        ) {
+            val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+            SideEffect { window?.setDimAmount(0f) }
+            // The scrim is the first beat of the modal's staged arrival, so the modal paints it
+            // rather than the shell: it darkens while the card is still rising underneath.
+            Box(modifier = Modifier.fillMaxSize()) {
+                WhatIsNewModal(
+                    copy = copy,
+                    language = language,
+                    step = changelogStep,
+                    isAcknowledging = changelog.isChangelogAcknowledging,
+                    errorMessage = changelog.changelogAcknowledgementError,
+                    onStepChanged = { next -> changelogStep = next.coerceIn(0, 5) },
+                    onAcknowledge = actions.acknowledgeChangelog,
+                )
+            }
+        }
+    }
     LaunchedEffect(
         state.product.badges.isAwardPresented,
         canPresentAward,

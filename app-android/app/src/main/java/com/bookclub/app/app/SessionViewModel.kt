@@ -32,6 +32,8 @@ import com.bookclub.app.core.product.ClubInvitation
 import com.bookclub.app.core.product.ClubMembership
 import com.bookclub.app.core.product.ClubReading
 import com.bookclub.app.core.product.ClubSummary
+import com.bookclub.app.core.product.ChangelogPresentation
+import com.bookclub.app.core.product.ChangelogPresentationState
 import com.bookclub.app.core.product.CatalogBook
 import com.bookclub.app.core.product.MembershipMutation
 import com.bookclub.app.core.product.ReadingRecord
@@ -183,6 +185,7 @@ class SessionViewModel(
     private var badgeAwardDismissalInFlight = false
     private val badgeAwardDismissalBatchIds = mutableSetOf<String>()
     private var sessionGeneration = 0L
+    private var changelogPresentationState = ChangelogPresentationState()
     private val clubRemovalGenerations = mutableMapOf<String, Long>()
     private val clubLoadGenerations = mutableMapOf<String, Long>()
     private val invitationLoadGenerations = mutableMapOf<String, Long>()
@@ -4280,7 +4283,19 @@ class SessionViewModel(
             if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
             result
                 .onSuccess { settings ->
-                    updateAccountState { it.copy(engagementSettings = settings, isLoadingEngagementSettings = false) }
+                    changelogPresentationState = changelogPresentationState.observe(
+                        accountId = accountID,
+                        lastPresentedSequence = settings.lastPresentedChangelogSequence,
+                    )
+                    updateAccountState {
+                        it.copy(
+                            engagementSettings = settings,
+                            isLoadingEngagementSettings = false,
+                            isChangelogDialogPresented =
+                                changelogPresentationState.isPresented,
+                            changelogAcknowledgementError = null,
+                        )
+                    }
                 }
                 .onFailure {
                     updateAccountState {
@@ -4321,6 +4336,53 @@ class SessionViewModel(
                         )
                     }
                 }
+        }
+    }
+
+    /** Acknowledges the release only after the final modal action is tapped. */
+    fun acknowledgeChangelog() {
+        val accountID = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
+        val current = mutableState.value.product.account.engagementSettings
+        if (current == null) return
+        if (current.lastPresentedChangelogSequence >= ChangelogPresentation.CurrentSequence) {
+            changelogPresentationState = changelogPresentationState.acknowledged()
+            updateAccountState { it.copy(isChangelogDialogPresented = false) }
+            return
+        }
+        if (mutableState.value.product.account.isChangelogAcknowledging) return
+        val capturedSessionGeneration = sessionGeneration
+        updateAccountState {
+            it.copy(
+                changelogAcknowledgementError = null,
+                isChangelogAcknowledging = true,
+            )
+        }
+        viewModelScope.launch {
+            val result = sessionRunCatching {
+                productRepository.updateEngagementSettings(
+                    lastPresentedChangelogSequence = ChangelogPresentation.CurrentSequence,
+                )
+            }
+            if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
+            result.onSuccess { saved ->
+                changelogPresentationState = changelogPresentationState.acknowledged()
+                updateAccountState {
+                    it.copy(
+                        engagementSettings = saved,
+                        isChangelogDialogPresented = false,
+                        isChangelogAcknowledging = false,
+                    )
+                }
+            }.onFailure {
+                changelogPresentationState = changelogPresentationState.retry()
+                updateAccountState {
+                    it.copy(
+                        isChangelogDialogPresented = true,
+                        changelogAcknowledgementError = copy.text("changelogUpdateFailed", itLanguage()),
+                        isChangelogAcknowledging = false,
+                    )
+                }
+            }
         }
     }
 
@@ -4437,6 +4499,7 @@ class SessionViewModel(
     ) {
         if (result is AuthResult.Authenticated || result is AuthResult.SignedOut) {
             sessionGeneration += 1L
+            changelogPresentationState = ChangelogPresentationState()
         }
         if (result is AuthResult.Authenticated) {
             mutationIntents.setAccount(result.user.id)
@@ -4454,6 +4517,9 @@ class SessionViewModel(
                             engagementSettings = null,
                             isLoadingEngagementSettings = false,
                             isUpdatingEngagementSettings = false,
+                            isChangelogDialogPresented = false,
+                            changelogAcknowledgementError = null,
+                            isChangelogAcknowledging = false,
                             notificationsEnabled = false,
                             notificationError = null,
                         ),

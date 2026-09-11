@@ -46,6 +46,7 @@ class ProductRepository(private val client: ApiClient) {
         streakReminderEnabled: Boolean? = null,
         streakReminderLocalHour: Int? = null,
         newClubBookNotificationsEnabled: Boolean? = null,
+        lastPresentedChangelogSequence: Int? = null,
         mutationId: String = mutationId(),
     ): EngagementSettings = client.executeDecoded(
         operation = OperationId.UPDATE_ENGAGEMENT_SETTINGS,
@@ -54,6 +55,7 @@ class ProductRepository(private val client: ApiClient) {
             streakReminderEnabled?.let { put("streakReminderEnabled", it) }
             streakReminderLocalHour?.let { put("streakReminderLocalHour", it) }
             newClubBookNotificationsEnabled?.let { put("newClubBookNotificationsEnabled", it) }
+            lastPresentedChangelogSequence?.let { put("lastPresentedChangelogSequence", it) }
             put("clientMutationId", mutationId)
         }.toString(),
     )

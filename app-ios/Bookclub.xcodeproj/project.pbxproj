@@ -57,6 +57,7 @@
 		A10000000000000000000058 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = B20000000000000000000003 /* FirebaseMessaging */; };
 		A10000000000000000000060 /* PushNotificationsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000057 /* PushNotificationsTests.swift */; };
 		A10000000000000000000061 /* PushPayloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000058 /* PushPayloadTests.swift */; };
+		A10000000000000000000062 /* WhatIsNew.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000060 /* WhatIsNew.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -127,6 +128,7 @@
 		A20000000000000000000059 /* Bookclub-Staging.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Bookclub-Staging.entitlements; sourceTree = "<group>"; };
 		A20000000000000000000057 /* PushNotificationsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushNotificationsTests.swift; sourceTree = "<group>"; };
 		A20000000000000000000058 /* PushPayloadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushPayloadTests.swift; sourceTree = "<group>"; };
+		A20000000000000000000060 /* WhatIsNew.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatIsNew.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -212,6 +214,7 @@
 				A20000000000000000000024 /* AccountTabViewModel.swift */,
 				A20000000000000000000023 /* AccountTabView.swift */,
 				A20000000000000000000022 /* AppShellView.swift */,
+				A20000000000000000000060 /* WhatIsNew.swift */,
 			);
 			path = Bookclub;
 			sourceTree = "<group>";
@@ -427,6 +430,7 @@
 				A10000000000000000000018 /* AccountTabViewModel.swift in Sources */,
 				A10000000000000000000017 /* AccountTabView.swift in Sources */,
 				A10000000000000000000016 /* AppShellView.swift in Sources */,
+				A10000000000000000000062 /* WhatIsNew.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

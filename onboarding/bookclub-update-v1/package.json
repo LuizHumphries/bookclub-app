@@ -1,0 +1,26 @@
+{
+  "name": "bookclub-update-v1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render:en": "remotion render src/index.ts BookclubUpdateEn out/bookclub-update-v1-en-US.mp4 --codec=h264 --crf=18",
+    "render:pt": "remotion render src/index.ts BookclubUpdatePt out/bookclub-update-v1-pt-BR.mp4 --codec=h264 --crf=18",
+    "render:all": "npm run render:en && npm run render:pt",
+    "render:release": "./scripts/render-release.sh",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.240",
+    "@remotion/fonts": "^4.0.240",
+    "@remotion/transitions": "^4.0.240",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.240"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "typescript": "^5.7.2"
+  }
+}
