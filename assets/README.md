@@ -47,6 +47,7 @@ plate. The picker previews continue to use the same square masters.
 | `brand/app-icon-nookling-a6.png` | 1254² | Selectable Nookling app icon A6. |
 | [`illustration/reading-room.png`](illustration/reading-room-generation-report.md) | 1402 × 1122 | The corrected two-hand gouache-and-colored-pencil isometric reading room. The auth artwork. |
 | `illustration/club-reading-book.png` | 1698 × 926 | A text-free cosmic open book used as a quiet Club book-card treatment. |
+| [`illustration/club-limit-coming-soon.png`](illustration/club-limit-coming-soon-generation-report.md) | 1536 × 1024 | Text-free Nookling reading scene used at the top of the Free-tier Club-limit sheet; emits as `ClubLimitComingSoon` / `club_limit_coming_soon`. |
 | `illustration/page-backdrop-home-light.png` | 853 × 1844 | Approved Home shelf, plant, and open-book scene for light appearance; emits as `PageBackdropHomeLight` / `page_backdrop_home_light`. |
 | `illustration/page-backdrop-home-dark.png` | 853 × 1844 | Approved Home scene for dark appearance; emits as `PageBackdropHomeDark` / `page_backdrop_home_dark`. |
 | `illustration/page-backdrop-club-detail-light.png` | 853 × 1844 | Approved two-reader Club-detail scene for light appearance; emits as `PageBackdropClubDetailLight` / `page_backdrop_club_detail_light`. |

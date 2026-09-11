@@ -38,6 +38,7 @@ let appIconMasters: [AppIconMaster] = (1...6).map { index in
 }
 let readingRoom = assets.appendingPathComponent("illustration/reading-room.png")
 let clubReadingBook = assets.appendingPathComponent("illustration/club-reading-book.png")
+let clubLimitComingSoon = assets.appendingPathComponent("illustration/club-limit-coming-soon.png")
 let pageBackdrops: [(source: String, iosName: String, androidName: String)] = [
     (
         "illustration/page-backdrop-home-light.png",
@@ -439,6 +440,15 @@ iosImageSet(
     base: CGSize(width: 360, height: 360 * clubBook.size.height / clubBook.size.width)
 )
 
+// A text-free, wide illustration for the Free-tier Club-limit sheet. The native
+// sheet owns its localized tag and copy so this master remains language-neutral.
+let clubLimitArt = load(clubLimitComingSoon)
+iosImageSet(
+    "ClubLimitComingSoon",
+    clubLimitArt,
+    base: CGSize(width: 360, height: 360 * clubLimitArt.size.height / clubLimitArt.size.width)
+)
+
 // Page backdrops are approved shared masters. Keep the generated names stable so a
 // PageBackdrop mode can select a light/dark variant without embedding a path in either app.
 // The masters own the approved fade and perceived opacity; the runtime owns top alignment,
@@ -479,6 +489,11 @@ if FileManager.default.fileExists(atPath: androidRes.deletingLastPathComponent()
         "club_reading_book",
         clubBook,
         pixels: CGSize(width: 1080, height: 1080 * clubBook.size.height / clubBook.size.width)
+    )
+    androidRenderedDrawable(
+        "club_limit_coming_soon",
+        clubLimitArt,
+        pixels: CGSize(width: 1080, height: 1080 * clubLimitArt.size.height / clubLimitArt.size.width)
     )
     for backdrop in pageBackdrops {
         androidOriginalDrawable(

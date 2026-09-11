@@ -1464,6 +1464,29 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(clubCreateErrorMessage(for: otherFailure, copy: english), english.apiErrorInternal)
     }
 
+    func testClubsTabCreateActionUsesFreeLimitAtTwoLoadedClubs() {
+        XCTAssertFalse(isClubCreationBlockedByFreeLimit(clubCount: 0))
+        XCTAssertFalse(isClubCreationBlockedByFreeLimit(clubCount: 1))
+        XCTAssertTrue(isClubCreationBlockedByFreeLimit(clubCount: 2))
+        XCTAssertTrue(isClubCreationBlockedByFreeLimit(clubCount: 3))
+    }
+
+    func testClubLimitSheetCopyIsBilingualAndOptimistic() {
+        let english = BookclubCopy(language: .englishUS)
+        let portuguese = BookclubCopy(language: .portugueseBR)
+
+        XCTAssertEqual(english.clubLimitSheetTitle, "Two clubs, for now")
+        XCTAssertEqual(portuguese.clubLimitSheetTitle, "Dois clubes, por enquanto")
+        XCTAssertTrue(english.clubLimitSheetBody.contains("Free tier"))
+        XCTAssertTrue(portuguese.clubLimitSheetBody.contains("plano gratuito"))
+        XCTAssertTrue(english.clubLimitSheetTiming.contains("coming soon"))
+        XCTAssertTrue(portuguese.clubLimitSheetTiming.contains("em breve"))
+        XCTAssertEqual(english.clubLimitSheetCTA, "Got it")
+        XCTAssertEqual(portuguese.clubLimitSheetCTA, "Entendi")
+        XCTAssertEqual(english.clubLimitSheetTag, "Coming soon")
+        XCTAssertEqual(portuguese.clubLimitSheetTag, "Em breve")
+    }
+
     func testClubBookServiceEpochFenceKeepsPreMutationLoadsAndLetsPostMutationDetailWin() throws {
         let service = ClubService(client: try makeAuthService().apiClient)
         let owner = makeTestMembership(role: "owner")

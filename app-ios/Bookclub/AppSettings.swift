@@ -824,6 +824,21 @@ struct BookclubCopy {
 
     var clubsTitle: String { localized("Clubs", "Clubes") }
     var clubsCreateAction: String { localized("Create a club", "Criar clube") }
+    var clubLimitSheetTitle: String { localized("Two clubs, for now", "Dois clubes, por enquanto") }
+    var clubLimitSheetBody: String {
+        localized(
+            "The Free tier includes up to 2 clubs, whether you create or join them. A paid membership will unlock more clubs.",
+            "O plano gratuito inclui até 2 clubes, criados por você ou acessados por convite. Uma assinatura paga vai liberar mais clubes."
+        )
+    }
+    var clubLimitSheetTiming: String {
+        localized(
+            "Memberships are coming soon. As a thank-you for helping test Bookclub, testers will get this power too.",
+            "As assinaturas chegam em breve. Como agradecimento por ajudar a testar o Bookclub, quem participa dos testes também vai ganhar esse poder."
+        )
+    }
+    var clubLimitSheetCTA: String { localized("Got it", "Entendi") }
+    var clubLimitSheetTag: String { localized("Coming soon", "Em breve") }
     var clubCreateTitle: String { localized("Create a club", "Criar clube") }
     var clubCreateSubtitle: String {
         localized(

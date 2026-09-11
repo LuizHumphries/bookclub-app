@@ -194,6 +194,7 @@ sealed interface ProductSheet {
     data object EditName : ProductSheet
     data object ChangePassword : ProductSheet
     data object DeleteAccount : ProductSheet
+    data object ClubLimit : ProductSheet
     data object EnterClub : ProductSheet
     data class AuthorBooks(val author: String) : ProductSheet
     data object ClubRulesInfo : ProductSheet
