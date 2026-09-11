@@ -2074,11 +2074,11 @@ class SessionViewModel(
             }.onSuccess { updated ->
                 mutationIntents.complete(intent)
                 applyAnnotation(userBookId, updated)
-                finishLibraryMutation(userBookId, copy.text("savedToast", mutableState.value.language))
+                finishLibraryMutation(userBookId, copy.text("bookNotePrivacySaved", mutableState.value.language))
             }.onFailure { error ->
                 mutationIntents.fail(intent, error)
-                setLibraryError(userBookId, error, "bookUpdateFailed")
-                showToast("bookUpdateFailed")
+                setLibraryError(userBookId, error, "bookNotePrivacySaveFailed")
+                showToast("bookNotePrivacySaveFailed")
             }
         }
     }

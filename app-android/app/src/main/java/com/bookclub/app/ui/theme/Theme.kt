@@ -65,6 +65,10 @@ data class BookclubPalette(
 
     /** The low-opacity progress track tint shared by reading surfaces. */
     val tertiaryTint16: Color get() = tertiary.copy(alpha = 0.16f)
+
+    /** Personal-note borders and icon-action washes stay tied to the accent ink. */
+    val noteSurfaceBorderOpacity: Float get() = 0.28f
+    val noteActionTintOpacity: Float get() = 0.12f
 }
 
 private val LightPalette = BookclubPalette(

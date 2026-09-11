@@ -144,6 +144,16 @@ struct UserBookAnnotationAudience: Hashable, Sendable {
         UserBookAnnotationAudience(visibility: .club, clubBookIDs: clubBookIDs)
     }
 
+    /// Starts the composer audience editor in Custom mode without changing the current
+    /// composer value until the editor is applied. Existing Custom IDs are preserved;
+    /// other audiences intentionally start with no Club targets selected.
+    static func customDraft(from audience: UserBookAnnotationAudience) -> UserBookAnnotationAudience {
+        switch audience.visibility {
+        case .club: audience
+        case .allClubs, .private, .unknown: .selectedClubs([])
+        }
+    }
+
     var isValid: Bool {
         switch visibility {
         case .allClubs, .private: clubBookIDs.isEmpty

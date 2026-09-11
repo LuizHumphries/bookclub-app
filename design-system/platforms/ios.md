@@ -91,6 +91,13 @@ attaches one `confirmationDialog` to the notes card and announces the save resul
 toast center; failure retains the note. Snapshot validation protects the confirmed note occurrence
 if the notes change while the dialog is open.
 
+Personal notes render as repeated `NoteSurface` rows rather than Cards. The header trailing `Menu`
+offers All clubs, Everything private, and Custom; Custom opens a scrollable native sheet with a
+draft selection and Done/Cancel actions. Saved rows map all-club/private/custom audiences to
+moss/cobalt/amber fill and ink, keep privacy and delete controls at the 44pt target, and expose the
+audience through the privacy control's VoiceOver value instead of a second text row. Audience edits
+use the shared toast center for both success and failure.
+
 ## Navigation
 
 The signed-out gate owns launch, account landing, sign in, create account, password reset request,

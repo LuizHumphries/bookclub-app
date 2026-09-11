@@ -97,7 +97,12 @@ struct UserBookView: View {
                 isLoading: isLoadingAudienceOptions,
                 onApply: { selection in
                     if let annotationID = audiencePickerAnnotationID {
-                        run(confirming: true) {
+                        run(
+                            confirming: true,
+                            successMessage: copy.bookNotePrivacySaved,
+                            failureMessage: copy.bookNotePrivacySaveFailed,
+                            showsFailureToast: true
+                        ) {
                             try await store.updateNoteAudience(
                                 selection,
                                 annotationID: annotationID,
@@ -668,7 +673,7 @@ struct UserBookView: View {
     @ViewBuilder
     private func notesSection(_ entry: LibraryBook) -> some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-            BookclubSectionHeader(title: copy.bookNotesTitle)
+            notesHeader(entry)
 
             BookclubCard(padding: BookclubSpace.cardPadding) {
                 VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
@@ -694,37 +699,13 @@ struct UserBookView: View {
                                 annotation: textAnnotations.indices.contains(index) ? textAnnotations[index] : nil,
                                 in: entry
                             )
-
-                            if index < entry.notes.count - 1 {
-                                Rectangle()
-                                    .fill(BookclubColor.outlineVariant)
-                                    .frame(height: BookclubRadius.hairline)
-                            }
                         }
                     }
 
-                    Button {
-                        openAudiencePicker(
-                            selection: noteAudience,
-                            annotationID: nil,
-                            for: entry
-                        )
-                    } label: {
-                        HStack(spacing: BookclubSpace.s1) {
-                            Image(systemName: "person.2")
-                                .font(.system(size: 13, weight: .semibold))
-                            Text(audienceSummary(noteAudience))
-                                .bookclubText(.labelSm)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 12, weight: .semibold))
-                        }
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(BookclubPressStyle(scale: 0.98))
-                    .disabled(isWorking || !entry.notesLoaded)
-                    .accessibilityLabel(copy.bookNoteAudienceTitle)
+                    Rectangle()
+                        .fill(BookclubColor.outlineVariant)
+                        .frame(height: BookclubRadius.hairline)
+                        .padding(.vertical, BookclubSpace.micro)
 
                     HStack(spacing: BookclubSpace.stackSm) {
                         TextField(
@@ -791,6 +772,52 @@ struct UserBookView: View {
         }
     }
 
+    private func notesHeader(_ entry: LibraryBook) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: BookclubSpace.stackSm) {
+            Text(copy.bookNotesTitle)
+                .bookclubText(.headlineLg)
+                .foregroundStyle(BookclubColor.onSurface)
+                .accessibilityAddTraits(.isHeader)
+
+            Spacer(minLength: 0)
+
+            Menu {
+                Button {
+                    noteAudience = .allClubs
+                } label: {
+                    Label(copy.bookNoteAudienceAllClubs, systemImage: "globe")
+                }
+
+                Button {
+                    noteAudience = .private
+                } label: {
+                    Label(copy.bookNoteAudiencePrivate, systemImage: "lock.fill")
+                }
+
+                Button {
+                    openAudiencePicker(
+                        selection: UserBookAnnotationAudience.customDraft(from: noteAudience),
+                        annotationID: nil,
+                        for: entry
+                    )
+                } label: {
+                    Label(copy.bookNoteAudienceCustom, systemImage: "person.2.fill")
+                }
+            } label: {
+                Image(systemName: privacySymbol(for: noteAudience))
+                    .bookclubIcon(BookclubIcon.md)
+                    .foregroundStyle(noteAccent(for: noteAudience).ink)
+                    .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                    .background(noteAccent(for: noteAudience).fill)
+                    .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+                    .contentShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+            }
+            .disabled(isWorking || !entry.notesLoaded)
+            .accessibilityLabel(copy.bookNoteAudienceChange)
+            .accessibilityValue(copy.bookNoteAudienceAccessibility(audienceSummary(noteAudience)))
+        }
+    }
+
     private func loadNotes() async {
         notesLoadFailed = false
         do {
@@ -810,66 +837,76 @@ struct UserBookView: View {
         in entry: LibraryBook
     ) -> some View {
         let firstLineHeight = noteFirstLineHeight
+        let audience = annotation?.audience ?? .allClubs
+        let accent = noteAccent(for: audience)
+        let audienceIcon = privacySymbol(for: audience)
 
         HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
             VStack(alignment: .leading, spacing: BookclubSpace.micro) {
                 Text(note)
                     .bookclubText(.bodyMd)
-                    .foregroundStyle(BookclubColor.onSurface)
+                    .foregroundStyle(accent.ink)
                     .fixedSize(horizontal: false, vertical: true)
-
-                if let annotation {
-                    Button {
-                        openAudiencePicker(
-                            selection: annotation.audience,
-                            annotationID: annotation.annotationId,
-                            for: entry
-                        )
-                    } label: {
-                        HStack(spacing: BookclubSpace.micro) {
-                            Image(systemName: "person.2")
-                                .font(.system(size: 11, weight: .semibold))
-                            Text(audienceSummary(annotation.audience))
-                                .bookclubText(.labelSm)
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 10, weight: .semibold))
-                        }
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(BookclubPressStyle(scale: 0.98))
-                    .disabled(isWorking)
-                    .accessibilityLabel(copy.bookNoteAudienceTitle)
-                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            Button {
-                noteToDelete = BookNoteDeletion(
-                    index: index,
-                    notes: entry.notes,
-                    annotationID: annotation?.annotationId
-                )
-                isConfirmingNoteDelete = true
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    .frame(
-                        width: BookclubSpace.tapTarget,
-                        height: BookclubSpace.tapTarget
+            HStack(spacing: BookclubSpace.micro) {
+                Button {
+                    openAudiencePicker(
+                        selection: audience,
+                        annotationID: annotation?.annotationId,
+                        for: entry
                     )
-                    .contentShape(Rectangle())
+                } label: {
+                    Image(systemName: audienceIcon)
+                        .bookclubIcon(BookclubIcon.sm)
+                        .foregroundStyle(accent.ink)
+                        .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                        .background(accent.ink.opacity(BookclubColor.noteActionTintOpacity))
+                        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+                }
+                .buttonStyle(BookclubPressStyle(scale: 0.9))
+                // Legacy notes can still arrive through the fallback `notes` array without
+                // the stable annotation identity required by the audience PATCH endpoint.
+                .disabled(isWorking || annotation == nil)
+                .accessibilityLabel(copy.bookNoteAudienceChange)
+                .accessibilityValue(copy.bookNoteAudienceAccessibility(audienceSummary(audience)))
+
+                Button {
+                    noteToDelete = BookNoteDeletion(
+                        index: index,
+                        notes: entry.notes,
+                        annotationID: annotation?.annotationId
+                    )
+                    isConfirmingNoteDelete = true
+                } label: {
+                    Image(systemName: "trash")
+                        .bookclubIcon(BookclubIcon.sm)
+                        .foregroundStyle(accent.ink)
+                        .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                        .background(accent.ink.opacity(BookclubColor.noteActionTintOpacity))
+                        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+                }
+                .buttonStyle(BookclubPressStyle(scale: 0.9))
+                .disabled(isWorking)
+                .accessibilityLabel(copy.bookDeleteNote)
             }
-            // Keep the 44pt target, but optically center the X on the first line of a
-            // multiline note instead of centering it against the note's full height.
             .alignmentGuide(.top) { _ in
                 (BookclubSpace.tapTarget - firstLineHeight) / 2
             }
-            .buttonStyle(BookclubPressStyle(scale: 0.9))
-            .disabled(isWorking)
-            .accessibilityLabel(copy.bookDeleteNote)
         }
+        .padding(BookclubSpace.stackSm)
+        .background(accent.fill)
+        .overlay {
+            RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
+                .stroke(
+                    accent.ink.opacity(BookclubColor.noteSurfaceBorderOpacity),
+                    lineWidth: BookclubRadius.hairline
+                )
+        }
+        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
     }
 
     private var trimmedDraft: String {
@@ -904,6 +941,22 @@ struct UserBookView: View {
         }
     }
 
+    private func privacySymbol(for audience: UserBookAnnotationAudience) -> String {
+        switch audience.visibility {
+        case .allClubs: "globe"
+        case .private, .unknown: "lock.fill"
+        case .club: "person.2.fill"
+        }
+    }
+
+    private func noteAccent(for audience: UserBookAnnotationAudience) -> BookclubAccent {
+        switch audience.visibility {
+        case .allClubs: .moss
+        case .private, .unknown: .cobalt
+        case .club: .amber
+        }
+    }
+
     private func audienceSummary(_ audience: UserBookAnnotationAudience) -> String {
         switch audience.visibility {
         case .allClubs:
@@ -917,7 +970,7 @@ struct UserBookView: View {
             if names.count == 1, let name = names.first {
                 return name
             }
-            return copy.bookNoteAudienceSelectedClubs + " (\(audience.clubBookIDs.count))"
+            return copy.bookNoteAudienceCustom + " (\(audience.clubBookIDs.count))"
         case .unknown:
             return copy.bookNoteAudiencePrivate
         }
@@ -1008,6 +1061,7 @@ private struct UserBookNoteAudiencePicker: View {
                     audienceModeRow(
                         title: copy.bookNoteAudienceAllClubs,
                         subtitle: copy.bookNoteAudienceAllClubs,
+                        systemImage: "globe",
                         selected: draft.visibility == .allClubs
                     ) {
                         draft = .allClubs
@@ -1015,13 +1069,15 @@ private struct UserBookNoteAudiencePicker: View {
                     audienceModeRow(
                         title: copy.bookNoteAudiencePrivate,
                         subtitle: copy.bookNoteAudiencePrivate,
+                        systemImage: "lock.fill",
                         selected: draft.visibility == .private
                     ) {
                         draft = .private
                     }
                     audienceModeRow(
-                        title: copy.bookNoteAudienceSelectedClubs,
+                        title: copy.bookNoteAudienceCustom,
                         subtitle: selectedSubtitle,
+                        systemImage: "person.2.fill",
                         selected: draft.visibility == .club
                     ) {
                         guard !options.isEmpty else { return }
@@ -1098,6 +1154,7 @@ private struct UserBookNoteAudiencePicker: View {
     private func audienceModeRow(
         title: String,
         subtitle: String,
+        systemImage: String,
         selected: Bool,
         action: @escaping () -> Void
     ) -> some View {
@@ -1113,13 +1170,16 @@ private struct UserBookNoteAudiencePicker: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
+                Image(systemName: systemImage)
+                    .foregroundStyle(selected ? BookclubColor.primary : BookclubColor.onSurfaceVariant)
+
                 Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(selected ? BookclubColor.primary : BookclubColor.onSurfaceVariant)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(title == copy.bookNoteAudienceSelectedClubs && options.isEmpty)
+        .disabled(title == copy.bookNoteAudienceCustom && options.isEmpty)
     }
 }
 

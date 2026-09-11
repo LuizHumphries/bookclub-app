@@ -56,7 +56,27 @@ card, it is a page with a rectangle drawn on it. Form fields sit on the page, no
 **One card may take an accent fill** instead of `surface-container-lowest`: the card that *is*
 one book or one club, coloured from that book or club (see Accents in `foundations.md`). It stays
 a card — same radius, same shadow, still no border. Two tinted cards in one viewport is one too
-many, and a tinted card never carries body copy longer than a couple of lines.
+many, and a tinted card never carries body copy longer than a couple of lines. The personal-note
+surface below is a compact collection-row exception: it is not a Card, has no shadow, and may
+repeat once per saved note.
+
+## Personal note surface
+
+`NoteSurface` is the saved-note row on a personal book. It is a compact semantic surface rather
+than a `Card`, so several notes may appear together without adding card elevation. Each row uses
+`radius-small`, `related-siblings` (16) inset, a 1px ink border at `note-surface-border` (28%),
+and no shadow. The audience determines the accent pair and the row's controls repeat that meaning:
+
+| Audience | Fill / ink | Privacy glyph |
+| --- | --- | --- |
+| `allClubs` | `moss.fill` / `moss.ink` | Globe |
+| `private` | `cobalt.fill` / `cobalt.ink` | Lock |
+| `custom` | `amber.fill` / `amber.ink` | Groups/persons |
+
+The privacy and delete actions each keep the native 44pt/48dp target and use the audience ink at
+`note-action-tint` (12%) behind the glyph. Their labels expose the action and the localized
+audience value to VoiceOver/TalkBack. The note body never exposes a separate textual audience row;
+the privacy control is the single edit affordance.
 
 ### Home Club card
 

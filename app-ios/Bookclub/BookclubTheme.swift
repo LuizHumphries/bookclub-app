@@ -76,6 +76,9 @@ enum BookclubColor {
     static let primaryTint08 = primary.opacity(0.08)
     static let primaryTint10 = primary.opacity(0.10)
     static let primaryTint16 = primary.opacity(0.16)
+    /// Personal-note surfaces use their audience accent at a restrained edge and action tint.
+    static let noteSurfaceBorderOpacity: Double = 0.28
+    static let noteActionTintOpacity: Double = 0.12
     /// Mint grounds. Mint is reserved for reading progress, so these are too: the row
     /// that asks for a page, and the track behind a progress ring.
     static let tertiaryTint10 = tertiary.opacity(0.10)

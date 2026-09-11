@@ -2953,8 +2953,8 @@ struct BookclubCopy {
     var bookAddNote: String { localized("Add note", "Adicionar anotação") }
     var bookNoteAudienceTitle: String { localized("Who can see this?", "Quem pode ver?") }
     var bookNoteAudienceAllClubs: String { localized("All clubs", "Todos os clubes") }
-    var bookNoteAudiencePrivate: String { localized("Only you", "Só você") }
-    var bookNoteAudienceSelectedClubs: String { localized("Selected clubs", "Clubes selecionados") }
+    var bookNoteAudiencePrivate: String { localized("Everything private", "Tudo privado") }
+    var bookNoteAudienceCustom: String { localized("Custom", "Customizado") }
     func bookNoteAudienceCount(_ count: Int) -> String {
         localized("\(count) clubs", "\(count) clubes")
     }
@@ -2967,6 +2967,21 @@ struct BookclubCopy {
     var bookNoteAudienceSelectAll: String { localized("Select all", "Selecionar todos") }
     var bookNoteAudienceDone: String { localized("Done", "Concluído") }
     var bookNoteAudienceLoading: String { localized("Loading clubs…", "Carregando clubes…") }
+    var bookNoteAudienceChange: String {
+        localized("Change note privacy", "Alterar privacidade da anotação")
+    }
+    func bookNoteAudienceAccessibility(_ audience: String) -> String {
+        localized("Note privacy: \(audience)", "Privacidade da anotação: \(audience)")
+    }
+    var bookNotePrivacySaved: String {
+        localized("Note privacy saved", "Privacidade da anotação salva")
+    }
+    var bookNotePrivacySaveFailed: String {
+        localized(
+            "Couldn't save note privacy",
+            "Não foi possível salvar a privacidade da anotação"
+        )
+    }
     var bookDeleteNote: String { localized("Delete note", "Excluir anotação") }
     var bookDeleteNoteTitle: String { localized("Delete this note?", "Excluir esta anotação?") }
     var bookDeleteNoteBody: String {

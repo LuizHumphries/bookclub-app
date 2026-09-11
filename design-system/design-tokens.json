@@ -230,6 +230,8 @@
       "primaryTint16": 0.16,
       "tertiaryTint10": 0.1,
       "tertiaryTint16": 0.16,
+      "noteSurfaceBorder": 0.28,
+      "noteActionTint": 0.12,
       "clubTapeInactiveSaturation": 0.45,
       "leaderboardRank": 0.18,
       "leaderboardFirstRank": 0.24,
@@ -487,6 +489,26 @@
       "shadow": { "ref": "semantic.elevation.card" },
       "border": "none",
       "accentRule": "Only a card that is one book or one Club may use its stable accent pair; an accent never carries status meaning."
+    },
+    "noteSurface": {
+      "fillByAudience": {
+        "allClubs": { "ref": "primitives.accent.moss.fill" },
+        "private": { "ref": "primitives.accent.cobalt.fill" },
+        "custom": { "ref": "primitives.accent.amber.fill" }
+      },
+      "inkByAudience": {
+        "allClubs": { "ref": "primitives.accent.moss.ink" },
+        "private": { "ref": "primitives.accent.cobalt.ink" },
+        "custom": { "ref": "primitives.accent.amber.ink" }
+      },
+      "shape": { "ref": "semantic.shape.small" },
+      "inset": { "ref": "semantic.space.relatedSiblings" },
+      "border": { "color": "ink", "opacity": { "ref": "primitives.opacity.noteSurfaceBorder" } },
+      "shadow": "none",
+      "actionTintOpacity": { "ref": "primitives.opacity.noteActionTint" },
+      "minimumTargetIos": { "ref": "semantic.size.minimumTargetIos" },
+      "minimumTargetAndroid": { "ref": "semantic.size.minimumTargetAndroid" },
+      "rule": "A saved personal note is a compact semantic surface, not a Card; map all clubs to moss, private to cobalt, and custom to amber."
     },
     "field": {
       "height": { "ref": "primitives.size.controlHeight" },
