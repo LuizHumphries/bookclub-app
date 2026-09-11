@@ -795,7 +795,7 @@
       "area": "push",
       "given": ["Account has loaded notification preferences", "the master Push notifications setting is off", "one or more category preferences are remembered as on"],
       "action": "render the notification settings or attempt to use a category switch",
-      "expect": ["give the master row the stronger primary-tinted hierarchy", "show the category explanation with breathing room before the divider", "keep each category switch visibly checked when its remembered value is on", "disable every category row and native switch with disabled semantics and the shared 0.38 opacity", "ignore row and switch activation while the master is off", "leave category preference values unchanged until Push notifications is enabled again"],
+      "expect": ["give the master row the stronger primary-tinted hierarchy", "show no redundant normal-state on/off note on the master row when notification delivery is available and permission is granted, regardless of the switch value", "retain only the localized notification error, permission-required, or unavailable-build note on the master row when applicable", "keep each category switch visibly checked when its remembered value is on", "disable every category row and native switch with disabled semantics and the shared 0.38 opacity", "ignore row and switch activation while the master is off", "leave category preference values unchanged until Push notifications is enabled again"],
       "iosEvidence": ["AccountTabView.NotificationsGroup", "BookclubEmphasis.disabledOpacity"],
       "androidEvidence": ["AccountScreen.NotificationsSettings", "BookclubLayout.disabledAlpha"]
     },
