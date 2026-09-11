@@ -78,9 +78,14 @@ information hierarchy, or action order.
 
 ## Known engagement boundary
 
-The current OpenAPI snapshot versions engagement settings and push-installation registration.
-Android activates those operations only after explicit notification consent and a currently
-enabled system notification channel. Its protected registration state is account-scoped, retries
-with a bounded mutation journal, and refreshes the Firebase installation ID daily. Inngest remains
+The current OpenAPI snapshot versions engagement settings and push-installation registration. On
+the first eligible foreground launch, iOS queries native authorization and Android requests
+`POST_NOTIFICATIONS` only on API 33+ when it is not granted; both persist a device-level,
+versioned v1 attempted marker before invoking the OS, and neither prompts from previews/tests.
+Already-determined iOS state and pre-33 Android are recorded without a runtime dialog. This
+prompt is independent of authentication and does not enable server preferences. Both clients
+activate push-installation operations only after explicit account consent and a currently enabled
+system notification state. The protected registration state is account-scoped, retries with a
+bounded mutation journal, and refreshes the Firebase installation ID daily. Inngest remains
 trusted backend infrastructure only. No mobile binary may contain an Inngest event key or Firebase
 service-account credential.

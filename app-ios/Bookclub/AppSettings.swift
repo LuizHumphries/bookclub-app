@@ -189,6 +189,11 @@ final class AppSettings {
     private enum Key {
         static let language = "settings.language"
         static let theme = "settings.theme"
+        /// Device-local, versioned guard for the one-time native notification prompt.
+        /// This is deliberately not account state: the OS permission belongs to the app
+        /// installation, even when the reader signs out or changes accounts.
+        static let notificationPermissionPromptV1Attempted =
+            "settings.notificationPermissionPrompt.v1.attempted"
     }
 
     /// Region decides until the reader picks a language in Account; after that the
@@ -204,6 +209,7 @@ final class AppSettings {
 
     private(set) var icon: AppIcon
     private(set) var profileImage: UIImage?
+    private(set) var notificationPermissionPromptV1Attempted: Bool
 
     @ObservationIgnored private let regionProvider: RegionProviding
     @ObservationIgnored private let defaults: UserDefaults
@@ -225,6 +231,20 @@ final class AppSettings {
         theme = defaults.string(forKey: Key.theme).flatMap(AppTheme.init(rawValue:)) ?? .light
         icon = .forAlternateName(UIApplication.shared.alternateIconName)
         profileImage = profileImages.load().flatMap(UIImage.init(data:))
+        notificationPermissionPromptV1Attempted = defaults.bool(
+            forKey: Key.notificationPermissionPromptV1Attempted
+        )
+    }
+
+    /// Claims the first-launch permission attempt exactly once. UserDefaults is the
+    /// correct boundary for this ordinary, non-sensitive device preference; callers must
+    /// invoke this before presenting the native permission request.
+    @discardableResult
+    func claimNotificationPermissionPromptV1() -> Bool {
+        guard !notificationPermissionPromptV1Attempted else { return false }
+        notificationPermissionPromptV1Attempted = true
+        defaults.set(true, forKey: Key.notificationPermissionPromptV1Attempted)
+        return true
     }
 
     func setLanguage(_ language: AppLanguage) {

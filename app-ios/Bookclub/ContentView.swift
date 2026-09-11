@@ -697,6 +697,10 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, newPhase in
             let initialRestoreFinished = hasFinishedInitialRestore
             Task {
+                if newPhase == .active {
+                    await FirstLaunchNotificationPermissionCoordinator.shared
+                        .attemptIfNeeded(settings: settings)
+                }
                 await AuthSessionLifecycle(authService: authService).scenePhaseDidChange(
                     to: newPhase,
                     afterInitialRestore: initialRestoreFinished
@@ -704,6 +708,10 @@ struct ContentView: View {
             }
         }
         .task {
+            if scenePhase == .active {
+                await FirstLaunchNotificationPermissionCoordinator.shared
+                    .attemptIfNeeded(settings: settings)
+            }
             await settings.refreshLanguage()
             do {
                 try await authService.restoreSession()
