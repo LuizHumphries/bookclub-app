@@ -601,17 +601,70 @@ struct EngagementSettings: Codable, Equatable, Sendable {
     let streakReminderEnabled: Bool
     let streakReminderLocalHour: Int
     let newClubBookNotificationsEnabled: Bool
+    let lastPresentedChangelogSequence: Int
 
     init(
         timeZone: String = TimeZone.current.identifier,
         streakReminderEnabled: Bool = false,
         streakReminderLocalHour: Int = 20,
-        newClubBookNotificationsEnabled: Bool = false
+        newClubBookNotificationsEnabled: Bool = false,
+        lastPresentedChangelogSequence: Int = 0
     ) {
         self.timeZone = timeZone
         self.streakReminderEnabled = streakReminderEnabled
         self.streakReminderLocalHour = streakReminderLocalHour
         self.newClubBookNotificationsEnabled = newClubBookNotificationsEnabled
+        self.lastPresentedChangelogSequence = lastPresentedChangelogSequence
+    }
+}
+
+/// Session-local state for the release note modal. Presentation is intentionally read-only:
+/// the durable marker is written only after the reader taps the final completion action.
+/// The pending state is scoped to an account because the same model can survive an account
+/// switch while the authenticated shell is being rebuilt.
+struct ChangelogPresentationState: Equatable, Sendable {
+    private(set) var isPresented = false
+    private(set) var accountID: String?
+
+    mutating func observe(
+        accountID: String,
+        lastPresentedSequence: Int,
+        currentSequence: Int = ChangelogPresentation.currentSequence,
+        isSuppressed: Bool
+    ) {
+        if self.accountID != accountID {
+            self.accountID = accountID
+            isPresented = false
+        }
+        isPresented = !isSuppressed && lastPresentedSequence < currentSequence
+    }
+
+    mutating func acknowledged() {
+        isPresented = false
+    }
+
+    /// A failed final acknowledgement leaves the modal eligible for a retry.
+    mutating func retry() { isPresented = true }
+}
+
+/// The shell may only put the release note alert on screen when all higher-priority
+/// native surfaces have yielded presentation ownership. Keeping this as a pure value
+/// makes the gate easy to exercise without constructing a SwiftUI hierarchy.
+struct ChangelogPresentationGate: Equatable, Sendable {
+    let sceneIsActive: Bool
+    let hasPendingPresentation: Bool
+    let badgeAwardIsPresented: Bool
+    let badgeAwardPresentationIsReady: Bool
+    let mutationReconciliationIsRequired: Bool
+    let invitationIsPresented: Bool
+
+    var canPresent: Bool {
+        sceneIsActive &&
+            hasPendingPresentation &&
+            !badgeAwardIsPresented &&
+            !badgeAwardPresentationIsReady &&
+            !mutationReconciliationIsRequired &&
+            !invitationIsPresented
     }
 }
 
@@ -638,6 +691,7 @@ final class EngagementSettingsService {
             streakReminderEnabled: settings.streakReminderEnabled,
             streakReminderLocalHour: settings.streakReminderLocalHour,
             newClubBookNotificationsEnabled: settings.newClubBookNotificationsEnabled,
+            lastPresentedChangelogSequence: settings.lastPresentedChangelogSequence,
             mutationID: mutationID
         )
     }
@@ -646,11 +700,18 @@ final class EngagementSettingsService {
         try await update(timeZone: timeZone, mutationID: mutationID)
     }
 
+    /// Persists the highest changelog sequence shown by this client. The API applies
+    /// greatest(existing, supplied), so retries and concurrent devices never regress it.
+    func updateChangelogSequence(_ sequence: Int, mutationID: String = UUID().uuidString) async throws -> EngagementSettings {
+        try await update(lastPresentedChangelogSequence: sequence, mutationID: mutationID)
+    }
+
     private func update(
         timeZone: String? = nil,
         streakReminderEnabled: Bool? = nil,
         streakReminderLocalHour: Int? = nil,
         newClubBookNotificationsEnabled: Bool? = nil,
+        lastPresentedChangelogSequence: Int? = nil,
         mutationID: String
     ) async throws -> EngagementSettings {
         try await client.patch(
@@ -660,6 +721,7 @@ final class EngagementSettingsService {
                 streakReminderEnabled: streakReminderEnabled,
                 streakReminderLocalHour: streakReminderLocalHour,
                 newClubBookNotificationsEnabled: newClubBookNotificationsEnabled,
+                lastPresentedChangelogSequence: lastPresentedChangelogSequence,
                 clientMutationId: mutationID
             ),
             response: EngagementSettings.self,
@@ -673,6 +735,7 @@ private struct EngagementSettingsRequest: Encodable {
     let streakReminderEnabled: Bool?
     let streakReminderLocalHour: Int?
     let newClubBookNotificationsEnabled: Bool?
+    let lastPresentedChangelogSequence: Int?
     let clientMutationId: String
 
     private enum CodingKeys: String, CodingKey {
@@ -680,6 +743,7 @@ private struct EngagementSettingsRequest: Encodable {
         case streakReminderEnabled
         case streakReminderLocalHour
         case newClubBookNotificationsEnabled
+        case lastPresentedChangelogSequence
         case clientMutationId
     }
 
@@ -691,6 +755,10 @@ private struct EngagementSettingsRequest: Encodable {
         try container.encodeIfPresent(
             newClubBookNotificationsEnabled,
             forKey: .newClubBookNotificationsEnabled
+        )
+        try container.encodeIfPresent(
+            lastPresentedChangelogSequence,
+            forKey: .lastPresentedChangelogSequence
         )
         try container.encode(clientMutationId, forKey: .clientMutationId)
     }
@@ -955,6 +1023,12 @@ final class PushSettingsModel {
     var isConfigured = false
     var isLoading = false
     var isUpdating = false
+    /// Becomes true after the authenticated settings load reports an unseen release. It
+    /// remains true while the modal is visible and until its final acknowledgement wins.
+    var changelogPresentationPending = false
+    var changelogErrorMessage: String?
+    var isChangelogAcknowledging = false
+    @ObservationIgnored private var changelogPresentationState = ChangelogPresentationState()
     /// Once sign-out starts, no notification or engagement operation may be queued
     /// behind the installation delete. The shell reopens this fence if the overall
     /// sign-out attempt returns while the authenticated session is still present.
@@ -1002,6 +1076,12 @@ final class PushSettingsModel {
                 return
             }
             engagementSettings = settings
+            changelogPresentationState.observe(
+                accountID: accountID,
+                lastPresentedSequence: settings.lastPresentedChangelogSequence,
+                isSuppressed: NotificationPermissionPromptEnvironment.isSuppressed()
+            )
+            changelogPresentationPending = changelogPresentationState.isPresented
             isLoading = false
             await synchronizeIfPossible()
         } catch is CancellationError {
@@ -1011,6 +1091,42 @@ final class PushSettingsModel {
             isLoading = false
             guard isCurrent(accountID: accountID, generation: expectedGeneration) else { return }
             errorMessage = BookclubCopy(language: language).notificationsLoadFailed
+        }
+    }
+
+    /// Persists the changelog sequence only after the reader taps the final modal action.
+    /// The modal stays open and its CTA remains disabled while this request is in flight.
+    func acknowledgeChangelog(language: AppLanguage) {
+        guard changelogPresentationPending,
+              !isChangelogAcknowledging,
+              let settings = engagementSettings,
+              settings.lastPresentedChangelogSequence < ChangelogPresentation.currentSequence,
+              let accountID = authService.currentUser?.id else { return }
+        let expectedGeneration = authService.sessionGeneration
+        changelogErrorMessage = nil
+        isChangelogAcknowledging = true
+        Task {
+            do {
+                let saved = try await engagementService.updateChangelogSequence(
+                    ChangelogPresentation.currentSequence
+                )
+                guard isCurrent(accountID: accountID, generation: expectedGeneration) else { return }
+                engagementSettings = saved
+                changelogPresentationState.acknowledged()
+                changelogPresentationPending = false
+                isChangelogAcknowledging = false
+            } catch is CancellationError {
+                isChangelogAcknowledging = false
+                return
+            } catch {
+                guard isCurrent(accountID: accountID, generation: expectedGeneration) else { return }
+                // Keep the modal pending and recoverable. The request boundary is the
+                // final CTA, so a failed write must never silently consume the release.
+                isChangelogAcknowledging = false
+                changelogErrorMessage = BookclubCopy(language: language).changelogUpdateFailed
+                changelogPresentationState.retry()
+                changelogPresentationPending = true
+            }
         }
     }
 
@@ -1042,7 +1158,8 @@ final class PushSettingsModel {
             timeZone: settings.timeZone,
             streakReminderEnabled: enabled,
             streakReminderLocalHour: settings.streakReminderLocalHour,
-            newClubBookNotificationsEnabled: settings.newClubBookNotificationsEnabled
+            newClubBookNotificationsEnabled: settings.newClubBookNotificationsEnabled,
+            lastPresentedChangelogSequence: settings.lastPresentedChangelogSequence
         )
         isUpdating = true
         Task {
@@ -1065,7 +1182,8 @@ final class PushSettingsModel {
             timeZone: settings.timeZone,
             streakReminderEnabled: settings.streakReminderEnabled,
             streakReminderLocalHour: settings.streakReminderLocalHour,
-            newClubBookNotificationsEnabled: enabled
+            newClubBookNotificationsEnabled: enabled,
+            lastPresentedChangelogSequence: settings.lastPresentedChangelogSequence
         )
         isUpdating = true
         Task {
@@ -1262,6 +1380,12 @@ final class PushSettingsModel {
 
 enum PushSyncModelError: Error {
     case sessionChanged
+}
+
+/// Release sequence bundled by the clients. Server state stores the greatest sequence
+/// actually presented, which keeps this check monotonic across devices.
+enum ChangelogPresentation {
+    static let currentSequence = 1
 }
 
 @MainActor

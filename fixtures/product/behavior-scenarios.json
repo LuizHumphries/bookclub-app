@@ -827,6 +827,15 @@
       "androidEvidence": ["PushPayload", "AppLinkParser"]
     },
     {
+      "id": "engagement.changelog-show-once",
+      "area": "engagement",
+      "given": ["the authenticated engagement settings marker is behind the current app changelog sequence", "the signed-in shell may have a badge award, reconciliation dialog, or invitation sheet in flight"],
+      "action": "reach a presentation-safe shell state, navigate the four-step modal with swipe or Next, and choose the final check action",
+      "expect": ["keep the localized What’s new modal pending until the scene is active and higher-priority surfaces yield", "show four localized page-art steps with persistent progress dots and a raised ~76% modal", "write the current sequence through the authenticated engagement PATCH only after the final check action succeeds, without regressing a newer server marker", "keep the modal pending after outside tap, back, partial progress, or a failed marker write so the final action can be retried", "scope the successful dismissal to the authenticated account and never show it twice for the same account/sequence after the marker is successfully persisted"],
+      "iosEvidence": ["ChangelogPresentationState", "ChangelogPresentationGate", "AppShellView", "PushNotificationsTests.testChangelogPresentationGateWaitsForHigherPrioritySurfaces"],
+      "androidEvidence": ["ChangelogPresentationState", "SignedInApp", "ChangelogPresentationTest"]
+    },
+    {
       "id": "push.inngest-server-only",
       "area": "push",
       "given": ["a backend domain event should notify a device"],

@@ -370,9 +370,51 @@ enum BookclubRadius {
     static let pill: CGFloat = 999
 
     static let ghostBorder: CGFloat = 2
+    /// The oversized corner that makes the release-note card read as a squircle, not a box.
+    static let squircle: CGFloat = 36
     static let hairline: CGFloat = 1
     static let avatarRing: CGFloat = 2
 }
+
+/// `components.changelogModal` — a compact, raised release-note surface. The shell owns
+/// the scrim and presentation gate; this metric set owns the card's shared geometry.
+enum BookclubChangelogMetric {
+    static let modalWidthFraction: CGFloat = 0.92
+    static let modalHeightFraction: CGFloat = 0.80
+    static let modalRadius: CGFloat = BookclubRadius.squircle
+    static let modalElevation: CGFloat = 24
+    static let underEdgeStroke: CGFloat = BookclubRadius.hairline
+    static let underEdgeOffset: CGFloat = 3
+    static let underEdgeOpacity: Double = 0.20
+    static let topHighlightOpacity: Double = 0.50
+
+    /// The page art is authored at 1280x1200 and bleeds off the card's top corners.
+    static let artworkAspect: CGFloat = 1280.0 / 1200.0
+
+    static let progressHeight: CGFloat = 4
+    static let progressGap: CGFloat = BookclubSpace.micro
+
+    static let footerGap: CGFloat = BookclubSpace.s2
+    static let secondaryWeight: CGFloat = 1
+    static let primaryWeight: CGFloat = 1.35
+    static let trailingIconWell: CGFloat = 32
+    static let trailingIconInset: CGFloat = BookclubSpace.micro
+    static let trailingIconWellOpacity: Double = 0.18
+
+    /// The staged arrival. `foundations.md` grants this surface one entrance because a reader
+    /// meets it once per release: the card rises under a fading scrim, the art drifts into
+    /// focus a beat later, and the copy and footer follow in even steps.
+    static let entranceCardScale: CGFloat = 0.94
+    static let entranceCardRise: CGFloat = 32
+    static let entranceArtScale: CGFloat = 1.07
+    static let entranceArtRise: CGFloat = 18
+    static let entranceCopyRise: CGFloat = 16
+    static let entranceFooterRise: CGFloat = 12
+    static let entranceArtStep: Double = 2
+    static let entranceCopyStep: Double = 3
+    static let entranceFooterStep: Double = 6
+}
+
 
 /// `design-system/foundations.md` — Icons.
 ///
@@ -450,6 +492,9 @@ enum BookclubMotion {
     static let durationWaiting: Double = 2.400
     static let durationDraw: Double = 4.800
     static let durationDrawEntrance: Double = 0.420
+    static let durationChangelogEntrance: Double = 0.900
+    static let durationChangelogArtSettle: Double = 0.620
+    static let durationChangelogStagger: Double = 0.080
 
     static let pressScale: CGFloat = 0.98
 
@@ -479,6 +524,23 @@ enum BookclubMotion {
     /// The finish-celebration spark burst — expressive, but slower, since it is the one
     /// moment on the whole screen that is meant to be watched rather than glanced past.
     static let burst = Animation.timingCurve(0.05, 0.7, 0.1, 1, duration: durationBurst)
+    /// The What's new modal's one staged arrival. `foundations.md` grants it as a bounded
+    /// exception to "no entrance animation": the surface appears once per release, not daily.
+    static let changelogEntrance = Animation.timingCurve(
+        0.05,
+        0.7,
+        0.1,
+        1,
+        duration: durationChangelogEntrance
+    )
+    /// The page art's focus-pull, replayed on every step so each feature arrives rather than snaps.
+    static let changelogArtSettle = Animation.timingCurve(
+        0.05,
+        0.7,
+        0.1,
+        1,
+        duration: durationChangelogArtSettle
+    )
     /// One continuous carousel pass: a quiet start, acceleration, then a long landing.
     static let draw = Animation.timingCurve(0.76, 0, 0.18, 1, duration: durationDraw)
     /// Badges use one bounded vertical-axis turn when a detail card opens. The final

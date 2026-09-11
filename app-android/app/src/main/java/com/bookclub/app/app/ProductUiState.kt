@@ -82,6 +82,9 @@ data class AccountUiState(
     val notificationsPermissionGranted: Boolean = true,
     val notificationsAvailable: Boolean = true,
     val notificationError: String? = null,
+    val isChangelogDialogPresented: Boolean = false,
+    val changelogAcknowledgementError: String? = null,
+    val isChangelogAcknowledging: Boolean = false,
 )
 
 data class LibraryUiState(

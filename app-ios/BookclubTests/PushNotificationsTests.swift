@@ -42,6 +42,126 @@ final class PushNotificationsTests: XCTestCase {
         func installationID() async throws -> String { identifier }
     }
 
+    func testChangelogPresentationDoesNotClaimOrDismissTheServerMarker() {
+        var state = ChangelogPresentationState()
+
+        state.observe(
+            accountID: "account-1",
+            lastPresentedSequence: 0,
+            currentSequence: 1,
+            isSuppressed: false
+        )
+        XCTAssertTrue(state.isPresented)
+        state.retry()
+        XCTAssertTrue(state.isPresented)
+        state.acknowledged()
+        XCTAssertFalse(state.isPresented)
+    }
+
+    func testChangelogIsNotPresentedOnceTheAccountIsMarkedForThisSequence() {
+        var state = ChangelogPresentationState()
+
+        state.observe(
+            accountID: "account-1",
+            lastPresentedSequence: 1,
+            currentSequence: 1,
+            isSuppressed: false
+        )
+        XCTAssertFalse(state.isPresented)
+    }
+
+    func testChangelogPresentationIsScopedToTheAuthenticatedAccount() {
+        var state = ChangelogPresentationState()
+
+        state.observe(
+            accountID: "account-1",
+            lastPresentedSequence: 0,
+            currentSequence: 1,
+            isSuppressed: false
+        )
+        state.observe(
+            accountID: "account-2",
+            lastPresentedSequence: 0,
+            currentSequence: 1,
+            isSuppressed: false
+        )
+        XCTAssertTrue(state.isPresented)
+        XCTAssertEqual(state.accountID, "account-2")
+    }
+
+    func testFailedChangelogAcknowledgementCanBeRetriedForTheSameAccount() {
+        var state = ChangelogPresentationState()
+
+        state.observe(
+            accountID: "account-1",
+            lastPresentedSequence: 0,
+            currentSequence: 1,
+            isSuppressed: false
+        )
+        state.acknowledged()
+        state.retry()
+
+        state.observe(
+            accountID: "account-1",
+            lastPresentedSequence: 0,
+            currentSequence: 1,
+            isSuppressed: false
+        )
+        XCTAssertTrue(state.isPresented)
+    }
+
+    func testChangelogPresentationGateWaitsForHigherPrioritySurfaces() {
+        let base = ChangelogPresentationGate(
+            sceneIsActive: true,
+            hasPendingPresentation: true,
+            badgeAwardIsPresented: false,
+            badgeAwardPresentationIsReady: false,
+            mutationReconciliationIsRequired: false,
+            invitationIsPresented: false,
+        )
+        XCTAssertTrue(base.canPresent)
+        XCTAssertFalse(
+            ChangelogPresentationGate(
+                sceneIsActive: base.sceneIsActive,
+                hasPendingPresentation: base.hasPendingPresentation,
+                badgeAwardIsPresented: true,
+                badgeAwardPresentationIsReady: base.badgeAwardPresentationIsReady,
+                mutationReconciliationIsRequired: base.mutationReconciliationIsRequired,
+                invitationIsPresented: base.invitationIsPresented,
+            ).canPresent
+        )
+        XCTAssertFalse(
+            ChangelogPresentationGate(
+                sceneIsActive: base.sceneIsActive,
+                hasPendingPresentation: base.hasPendingPresentation,
+                badgeAwardIsPresented: base.badgeAwardIsPresented,
+                badgeAwardPresentationIsReady: base.badgeAwardPresentationIsReady,
+                mutationReconciliationIsRequired: true,
+                invitationIsPresented: base.invitationIsPresented,
+            ).canPresent
+        )
+        XCTAssertFalse(
+            ChangelogPresentationGate(
+                sceneIsActive: base.sceneIsActive,
+                hasPendingPresentation: base.hasPendingPresentation,
+                badgeAwardIsPresented: base.badgeAwardIsPresented,
+                badgeAwardPresentationIsReady: base.badgeAwardPresentationIsReady,
+                mutationReconciliationIsRequired: base.mutationReconciliationIsRequired,
+                invitationIsPresented: true,
+            ).canPresent
+        )
+        XCTAssertFalse(
+            ChangelogPresentationGate(
+                sceneIsActive: false,
+                hasPendingPresentation: base.hasPendingPresentation,
+                badgeAwardIsPresented: base.badgeAwardIsPresented,
+                badgeAwardPresentationIsReady: base.badgeAwardPresentationIsReady,
+                mutationReconciliationIsRequired: base.mutationReconciliationIsRequired,
+                invitationIsPresented: base.invitationIsPresented,
+            ).canPresent
+        )
+    }
+
     func testEnableRetainsExplicitConsentAndWaitsForTheDeviceMapping() async throws {
         let credentials = InMemoryPushCredentialStore()
         let generation = UUID()

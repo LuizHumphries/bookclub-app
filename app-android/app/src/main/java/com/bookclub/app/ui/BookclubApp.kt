@@ -141,6 +141,7 @@ data class BookclubActions(
     val setStreakReminder: (Boolean) -> Unit = {},
     val setNewClubBookNotifications: (Boolean) -> Unit = {},
     val setStreakReminderHour: (Int) -> Unit = {},
+    val acknowledgeChangelog: () -> Unit = {},
     val updateSearchTerm: (String) -> Unit = {},
     val submitSearch: () -> Unit = {},
     val loadMoreSearch: () -> Unit = {},

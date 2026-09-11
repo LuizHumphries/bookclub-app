@@ -396,9 +396,54 @@ object BookclubRadius {
     val cover = 4.dp
     val pill = 999.dp
     val ghostBorder = 2.dp
+    /** The oversized corner that makes the release-note card read as a squircle, not a box. */
+    val squircle = 36.dp
     val hairline = 1.dp
     val avatarRing = 2.dp
 }
+
+/** `components.changelogModal` — geometry for the raised, in-shell release-note card. */
+object BookclubChangelogMetric {
+    const val modalWidthFraction = 0.92f
+    const val modalHeightFraction = 0.80f
+    val modalRadius = BookclubRadius.squircle
+    val modalElevation = 24.dp
+    val underEdgeStroke = BookclubRadius.hairline
+    val underEdgeOffset = 3.dp
+    const val underEdgeOpacity = 0.20f
+    const val topHighlightOpacity = 0.50f
+
+    /** The page art is authored at 1280x1200 and bleeds off the card's top corners. */
+    const val artworkAspect = 1280f / 1200f
+
+    val progressHeight = 4.dp
+    val progressGap = BookclubSpace.micro
+
+    val footerGap = BookclubSpace.s2
+    const val secondaryWeight = 1f
+    const val primaryWeight = 1.35f
+    val trailingIconWell = 32.dp
+    val trailingIconInset = BookclubSpace.micro
+    const val trailingIconWellOpacity = 0.18f
+
+    /**
+     * The staged arrival. foundations.md grants this surface one entrance because a reader meets
+     * it once per release: the card rises under a fading scrim, the art drifts into focus a beat
+     * later, and the copy and footer follow in even steps.
+     */
+    const val entranceCardScale = 0.94f
+    val entranceCardRise = 32.dp
+    const val entranceArtScale = 1.07f
+    val entranceArtRise = 18.dp
+    val entranceCopyRise = 16.dp
+    val entranceFooterRise = 12.dp
+    const val entranceArtStep = 2
+    const val entranceCopyStep = 3
+    const val entranceFooterStep = 6
+
+    val swipeThreshold = BookclubSpace.s6
+}
+
 
 object BookclubIconSize {
     val extraSmall = 12.dp
@@ -457,6 +502,11 @@ object BookclubMotion {
     const val waitingMillis = 2_400
     const val drawMillis = 4_800
     const val drawEntranceMillis = 420
+    // The What's new modal's one staged arrival, granted by foundations.md as a bounded
+    // exception to "no entrance animation": the surface appears once per release, not daily.
+    const val changelogEntranceMillis = 900
+    const val changelogArtSettleMillis = 620
+    const val changelogStaggerMillis = 80
     const val tapeMillis = 18_000
     const val authBackdropMillis = 48_000
     const val pressScale = 0.98f
@@ -485,6 +535,7 @@ object BookclubMotion {
     val pressEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     val drawEasing = CubicBezierEasing(0.76f, 0f, 0.18f, 1f)
     val burstEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+    val changelogEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 }
 
 /** Compact Badges geometry; artwork and hit targets are intentionally independent. */

@@ -1,5 +1,5 @@
 {
-  "count" : 1147,
+  "count" : 1167,
   "entries" : [
     {
       "enUS" : "Read together.",
@@ -9326,12 +9326,192 @@
       "variant" : 1
     },
     {
+      "enUS" : "What’s new",
+      "key" : "changelogTitle",
+      "member" : "changelogTitle",
+      "ptBR" : "Novidades",
+      "section" : "Account",
+      "sourceLine" : 3139,
+      "variant" : 1
+    },
+    {
+      "enUS" : "A few things changed",
+      "key" : "changelogIntroTitle",
+      "member" : "changelogIntroTitle",
+      "ptBR" : "Algumas coisas mudaram",
+      "section" : "Account",
+      "sourceLine" : 3140,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Four small changes, one short tour. You can stop any time.",
+      "key" : "changelogIntroBody",
+      "member" : "changelogIntroBody",
+      "ptBR" : "Quatro mudanças pequenas, um tour curto. Você pode parar quando quiser.",
+      "section" : "Account",
+      "sourceLine" : 3142,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Notes that know their audience",
+      "key" : "changelogNotesTitle",
+      "member" : "changelogNotesTitle",
+      "ptBR" : "Anotações com o público certo",
+      "section" : "Account",
+      "sourceLine" : 3147,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Keep your notes private or public, whichever you prefer.",
+      "key" : "changelogNotesBody",
+      "member" : "changelogNotesBody",
+      "ptBR" : "Mantenha suas notas privadas ou públicas, do jeito que você preferir.",
+      "section" : "Account",
+      "sourceLine" : 3149,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Entering a Club is obvious now",
+      "key" : "changelogJoinTitle",
+      "member" : "changelogJoinTitle",
+      "ptBR" : "Entrar no clube ficou óbvio",
+      "section" : "Account",
+      "sourceLine" : 3154,
+      "variant" : 1
+    },
+    {
+      "enUS" : "The way in sits where you look first, on every Club page.",
+      "key" : "changelogJoinBody",
+      "member" : "changelogJoinBody",
+      "ptBR" : "A porta de entrada agora fica onde você olha primeiro, em todo clube.",
+      "section" : "Account",
+      "sourceLine" : 3156,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Notifications you choose",
+      "key" : "changelogNotificationsTitle",
+      "member" : "changelogNotificationsTitle",
+      "ptBR" : "Notificações que você escolhe",
+      "section" : "Account",
+      "sourceLine" : 3161,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Pick what reaches you, and when. Everything else stays quiet.",
+      "key" : "changelogNotificationsBody",
+      "member" : "changelogNotificationsBody",
+      "ptBR" : "Escolha o que chega até você, e quando. O resto fica quieto.",
+      "section" : "Account",
+      "sourceLine" : 3163,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Club rules, made simpler",
+      "key" : "changelogRulesTitle",
+      "member" : "changelogRulesTitle",
+      "ptBR" : "Regras do clube, mais simples",
+      "section" : "Account",
+      "sourceLine" : 3168,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Reading mode, pace, and late entry now live in one clear place.",
+      "key" : "changelogRulesBody",
+      "member" : "changelogRulesBody",
+      "ptBR" : "Modo de leitura, ritmo e entrada tardia agora ficam em um só lugar.",
+      "section" : "Account",
+      "sourceLine" : 3170,
+      "variant" : 1
+    },
+    {
+      "enUS" : "{step} of {total}",
+      "key" : "changelogStepCounter",
+      "member" : "changelogStepCounter",
+      "ptBR" : "{step} de {total}",
+      "section" : "Account",
+      "sourceLine" : 3176,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Dismiss",
+      "key" : "changelogDismiss",
+      "member" : "changelogDismiss",
+      "ptBR" : "Dispensar",
+      "section" : "Account",
+      "sourceLine" : 3180,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Closes What’s new and doesn’t show this update again.",
+      "key" : "changelogDismissHint",
+      "member" : "changelogDismissHint",
+      "ptBR" : "Fecha as novidades e não mostra esta atualização de novo.",
+      "section" : "Account",
+      "sourceLine" : 3182,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Check updates",
+      "key" : "changelogCheckUpdates",
+      "member" : "changelogCheckUpdates",
+      "ptBR" : "Ver novidades",
+      "section" : "Account",
+      "sourceLine" : 3184,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Back",
+      "key" : "changelogBack",
+      "member" : "changelogBack",
+      "ptBR" : "Voltar",
+      "section" : "Account",
+      "sourceLine" : 3185,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Next",
+      "key" : "changelogNext",
+      "member" : "changelogNext",
+      "ptBR" : "Próximo",
+      "section" : "Account",
+      "sourceLine" : 3186,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Done",
+      "key" : "changelogComplete",
+      "member" : "changelogComplete",
+      "ptBR" : "Concluir",
+      "section" : "Account",
+      "sourceLine" : 3187,
+      "variant" : 1
+    },
+    {
+      "enUS" : "Saves this update for your account and closes What’s new.",
+      "key" : "changelogCompleteHint",
+      "member" : "changelogCompleteHint",
+      "ptBR" : "Salva esta atualização na sua conta e fecha as novidades.",
+      "section" : "Account",
+      "sourceLine" : 3189,
+      "variant" : 1
+    },
+    {
+      "enUS" : "We couldn't save this update. Try again.",
+      "key" : "changelogUpdateFailed",
+      "member" : "changelogUpdateFailed",
+      "ptBR" : "Não foi possível salvar esta atualização. Tente novamente.",
+      "section" : "Account",
+      "sourceLine" : 3192,
+      "variant" : 1
+    },
+    {
       "enUS" : "On",
       "key" : "notificationsOnValue",
       "member" : "notificationsOnValue",
       "ptBR" : "Ativada",
       "section" : "Account",
-      "sourceLine" : 3139,
+      "sourceLine" : 3197,
       "variant" : 1
     },
     {
@@ -9340,7 +9520,7 @@
       "member" : "notificationsOffValue",
       "ptBR" : "Desativada",
       "section" : "Account",
-      "sourceLine" : 3140,
+      "sourceLine" : 3198,
       "variant" : 1
     },
     {
@@ -9349,7 +9529,7 @@
       "member" : "newClubBookNotificationsRow",
       "ptBR" : "Alertas de novos livros do clube",
       "section" : "Account",
-      "sourceLine" : 3142,
+      "sourceLine" : 3200,
       "variant" : 1
     },
     {
@@ -9358,7 +9538,7 @@
       "member" : "streakReminderRow",
       "ptBR" : "Lembretes de sequência",
       "section" : "Account",
-      "sourceLine" : 3144,
+      "sourceLine" : 3202,
       "variant" : 1
     },
     {
@@ -9367,7 +9547,7 @@
       "member" : "verifyEmailRow",
       "ptBR" : "Confirmar seu e-mail",
       "section" : "Account",
-      "sourceLine" : 3146,
+      "sourceLine" : 3204,
       "variant" : 1
     },
     {
@@ -9376,7 +9556,7 @@
       "member" : "verifyEmailSent",
       "ptBR" : "Confirmação enviada. Abra o link na sua caixa de entrada.",
       "section" : "Account",
-      "sourceLine" : 3148,
+      "sourceLine" : 3206,
       "variant" : 1
     },
     {
@@ -9385,7 +9565,7 @@
       "member" : "sendingValue",
       "ptBR" : "Enviando…",
       "section" : "Account",
-      "sourceLine" : 3153,
+      "sourceLine" : 3211,
       "variant" : 1
     },
     {
@@ -9394,7 +9574,7 @@
       "member" : "changePasswordRow",
       "ptBR" : "Senha",
       "section" : "Account",
-      "sourceLine" : 3155,
+      "sourceLine" : 3213,
       "variant" : 1
     },
     {
@@ -9403,7 +9583,7 @@
       "member" : "changePasswordNeedsEmail",
       "ptBR" : "Confirme seu e-mail primeiro.",
       "section" : "Account",
-      "sourceLine" : 3157,
+      "sourceLine" : 3215,
       "variant" : 1
     },
     {
@@ -9412,7 +9592,7 @@
       "member" : "changePasswordTitle",
       "ptBR" : "Trocar sua senha",
       "section" : "Account",
-      "sourceLine" : 3159,
+      "sourceLine" : 3217,
       "variant" : 1
     },
     {
@@ -9421,7 +9601,7 @@
       "member" : "changePasswordBody",
       "ptBR" : "Vamos enviar um link para {email}. Abra o link para definir uma nova senha.",
       "section" : "Account",
-      "sourceLine" : 3161,
+      "sourceLine" : 3219,
       "variant" : 1
     },
     {
@@ -9430,7 +9610,7 @@
       "member" : "changePasswordSend",
       "ptBR" : "Enviar link",
       "section" : "Account",
-      "sourceLine" : 3166,
+      "sourceLine" : 3224,
       "variant" : 1
     },
     {
@@ -9439,7 +9619,7 @@
       "member" : "changePasswordSent",
       "ptBR" : "Link enviado. Confira sua caixa de entrada.",
       "section" : "Account",
-      "sourceLine" : 3168,
+      "sourceLine" : 3226,
       "variant" : 1
     },
     {
@@ -9448,7 +9628,7 @@
       "member" : "deleteAccountTitle",
       "ptBR" : "Excluir conta",
       "section" : "Account",
-      "sourceLine" : 3173,
+      "sourceLine" : 3231,
       "variant" : 1
     },
     {
@@ -9457,7 +9637,7 @@
       "member" : "deleteAccountBody",
       "ptBR" : "Isso apaga sua biblioteca, suas anotações e todas as páginas que você marcou. Não dá para desfazer.",
       "section" : "Account",
-      "sourceLine" : 3175,
+      "sourceLine" : 3233,
       "variant" : 1
     },
     {
@@ -9466,7 +9646,7 @@
       "member" : "deleteAccountAction",
       "ptBR" : "Excluir conta",
       "section" : "Account",
-      "sourceLine" : 3180,
+      "sourceLine" : 3238,
       "variant" : 1
     },
     {
@@ -9475,7 +9655,7 @@
       "member" : "deleteConfirmTitle",
       "ptBR" : "Excluir sua conta?",
       "section" : "Account",
-      "sourceLine" : 3181,
+      "sourceLine" : 3239,
       "variant" : 1
     },
     {
@@ -9484,7 +9664,7 @@
       "member" : "deleteConfirmBody",
       "ptBR" : "Confirme com sua senha. Sua biblioteca, suas anotações e seu progresso de leitura vão junto.",
       "section" : "Account",
-      "sourceLine" : 3183,
+      "sourceLine" : 3241,
       "variant" : 1
     },
     {
@@ -9493,7 +9673,7 @@
       "member" : "deleteConfirmAction",
       "ptBR" : "Excluir para sempre",
       "section" : "Account",
-      "sourceLine" : 3188,
+      "sourceLine" : 3246,
       "variant" : 1
     },
     {
@@ -9502,7 +9682,7 @@
       "member" : "cancelAction",
       "ptBR" : "Cancelar",
       "section" : "Account",
-      "sourceLine" : 3189,
+      "sourceLine" : 3247,
       "variant" : 1
     },
     {
@@ -9511,7 +9691,7 @@
       "member" : "closeAction",
       "ptBR" : "Fechar",
       "section" : "Account",
-      "sourceLine" : 3190,
+      "sourceLine" : 3248,
       "variant" : 1
     },
     {
@@ -9520,7 +9700,7 @@
       "member" : "doneAction",
       "ptBR" : "Concluído",
       "section" : "Account",
-      "sourceLine" : 3191,
+      "sourceLine" : 3249,
       "variant" : 1
     },
     {
@@ -9529,7 +9709,7 @@
       "member" : "currentPasswordLabel",
       "ptBR" : "Senha atual",
       "section" : "Account",
-      "sourceLine" : 3192,
+      "sourceLine" : 3250,
       "variant" : 1
     },
     {
@@ -9538,7 +9718,7 @@
       "member" : "deleteWrongPassword",
       "ptBR" : "Essa senha não confere.",
       "section" : "Account",
-      "sourceLine" : 3195,
+      "sourceLine" : 3253,
       "variant" : 1
     },
     {
@@ -9547,7 +9727,7 @@
       "member" : "deleteOwnsClub",
       "ptBR" : "Você ainda é dono de um clube. Passe para outro membro ou exclua o clube antes.",
       "section" : "Account",
-      "sourceLine" : 3198,
+      "sourceLine" : 3256,
       "variant" : 1
     },
     {
@@ -9556,7 +9736,7 @@
       "member" : "languageLabel",
       "ptBR" : "Idioma",
       "section" : "Account settings",
-      "sourceLine" : 3206,
+      "sourceLine" : 3264,
       "variant" : 1
     },
     {
@@ -9565,7 +9745,7 @@
       "member" : "themeLabel",
       "ptBR" : "Tema",
       "section" : "Account settings",
-      "sourceLine" : 3207,
+      "sourceLine" : 3265,
       "variant" : 1
     },
     {
@@ -9574,7 +9754,7 @@
       "member" : "themeLight",
       "ptBR" : "Claro",
       "section" : "Account settings",
-      "sourceLine" : 3208,
+      "sourceLine" : 3266,
       "variant" : 1
     },
     {
@@ -9583,7 +9763,7 @@
       "member" : "themeDark",
       "ptBR" : "Escuro",
       "section" : "Account settings",
-      "sourceLine" : 3209,
+      "sourceLine" : 3267,
       "variant" : 1
     },
     {
@@ -9592,7 +9772,7 @@
       "member" : "appIconLabel",
       "ptBR" : "Ícone do app",
       "section" : "Account settings",
-      "sourceLine" : 3210,
+      "sourceLine" : 3268,
       "variant" : 1
     },
     {
@@ -9601,7 +9781,7 @@
       "member" : "appIconOriginal",
       "ptBR" : "Original",
       "section" : "Account settings",
-      "sourceLine" : 3211,
+      "sourceLine" : 3269,
       "variant" : 1
     },
     {
@@ -9610,7 +9790,7 @@
       "member" : "appIconSpark",
       "ptBR" : "Faísca",
       "section" : "Account settings",
-      "sourceLine" : 3212,
+      "sourceLine" : 3270,
       "variant" : 1
     },
     {
@@ -9619,7 +9799,7 @@
       "member" : "appIconTide",
       "ptBR" : "Maré",
       "section" : "Account settings",
-      "sourceLine" : 3213,
+      "sourceLine" : 3271,
       "variant" : 1
     },
     {
@@ -9628,7 +9808,7 @@
       "member" : "appIconGarden",
       "ptBR" : "Jardim",
       "section" : "Account settings",
-      "sourceLine" : 3214,
+      "sourceLine" : 3272,
       "variant" : 1
     },
     {
@@ -9637,7 +9817,7 @@
       "member" : "appIconCozy",
       "ptBR" : "Aconchego",
       "section" : "Account settings",
-      "sourceLine" : 3215,
+      "sourceLine" : 3273,
       "variant" : 1
     },
     {
@@ -9646,7 +9826,7 @@
       "member" : "appIconNight",
       "ptBR" : "Noite",
       "section" : "Account settings",
-      "sourceLine" : 3216,
+      "sourceLine" : 3274,
       "variant" : 1
     },
     {
@@ -9655,7 +9835,7 @@
       "member" : "photoLabel",
       "ptBR" : "Foto",
       "section" : "Account settings",
-      "sourceLine" : 3218,
+      "sourceLine" : 3276,
       "variant" : 1
     },
     {
@@ -9664,7 +9844,7 @@
       "member" : "photoAdd",
       "ptBR" : "Escolher foto",
       "section" : "Account settings",
-      "sourceLine" : 3219,
+      "sourceLine" : 3277,
       "variant" : 1
     },
     {
@@ -9673,7 +9853,7 @@
       "member" : "photoChange",
       "ptBR" : "Trocar foto",
       "section" : "Account settings",
-      "sourceLine" : 3220,
+      "sourceLine" : 3278,
       "variant" : 1
     },
     {
@@ -9682,7 +9862,7 @@
       "member" : "photoRemove",
       "ptBR" : "Remover foto",
       "section" : "Account settings",
-      "sourceLine" : 3221,
+      "sourceLine" : 3279,
       "variant" : 1
     },
     {
@@ -9691,7 +9871,7 @@
       "member" : "photoRemoving",
       "ptBR" : "Removendo foto",
       "section" : "Account settings",
-      "sourceLine" : 3222,
+      "sourceLine" : 3280,
       "variant" : 1
     },
     {
@@ -9700,7 +9880,7 @@
       "member" : "photoFailed",
       "ptBR" : "Não foi possível salvar essa foto. Escolha outra.",
       "section" : "Account settings",
-      "sourceLine" : 3224,
+      "sourceLine" : 3282,
       "variant" : 1
     },
     {
@@ -9709,7 +9889,7 @@
       "member" : "photoTooLarge",
       "ptBR" : "Essa foto é grande demais. Escolha uma imagem mais simples.",
       "section" : "Account settings",
-      "sourceLine" : 3230,
+      "sourceLine" : 3288,
       "variant" : 1
     },
     {
@@ -9718,7 +9898,7 @@
       "member" : "editName",
       "ptBR" : "Editar nome",
       "section" : "Account settings",
-      "sourceLine" : 3235,
+      "sourceLine" : 3293,
       "variant" : 1
     },
     {
@@ -9727,7 +9907,7 @@
       "member" : "saveChanges",
       "ptBR" : "Salvar alterações",
       "section" : "Account settings",
-      "sourceLine" : 3236,
+      "sourceLine" : 3294,
       "variant" : 1
     },
     {
@@ -9736,7 +9916,7 @@
       "member" : "profileUpdateFailed",
       "ptBR" : "Não foi possível atualizar seu perfil. Tente de novo.",
       "section" : "Account settings",
-      "sourceLine" : 3238,
+      "sourceLine" : 3296,
       "variant" : 1
     },
     {
@@ -9745,7 +9925,7 @@
       "member" : "profileUpdated",
       "ptBR" : "Perfil atualizado",
       "section" : "Account settings",
-      "sourceLine" : 3243,
+      "sourceLine" : 3301,
       "variant" : 1
     },
     {
@@ -9754,7 +9934,7 @@
       "member" : "launchTitle",
       "ptBR" : "Um espaço para o próximo capítulo.",
       "section" : "Launch",
-      "sourceLine" : 3248,
+      "sourceLine" : 3306,
       "variant" : 1
     },
     {
@@ -9763,7 +9943,7 @@
       "member" : "launchSubtitle",
       "ptBR" : "Sua biblioteca está preparando tudo.",
       "section" : "Launch",
-      "sourceLine" : 3251,
+      "sourceLine" : 3309,
       "variant" : 1
     },
     {
@@ -9772,7 +9952,7 @@
       "member" : "enterValidEmail",
       "ptBR" : "Digite um e-mail válido, como voce@exemplo.com.",
       "section" : "Feedback",
-      "sourceLine" : 3257,
+      "sourceLine" : 3315,
       "variant" : 1
     },
     {
@@ -9781,7 +9961,7 @@
       "member" : "enterPassword",
       "ptBR" : "Digite sua senha.",
       "section" : "Feedback",
-      "sourceLine" : 3262,
+      "sourceLine" : 3320,
       "variant" : 1
     },
     {
@@ -9790,7 +9970,7 @@
       "member" : "enterName",
       "ptBR" : "Digite seu nome.",
       "section" : "Feedback",
-      "sourceLine" : 3263,
+      "sourceLine" : 3321,
       "variant" : 1
     },
     {
@@ -9799,7 +9979,7 @@
       "member" : "passwordTooShort",
       "ptBR" : "A senha precisa de pelo menos 8 caracteres.",
       "section" : "Feedback",
-      "sourceLine" : 3265,
+      "sourceLine" : 3323,
       "variant" : 1
     },
     {
@@ -9808,7 +9988,7 @@
       "member" : "passwordsDoNotMatch",
       "ptBR" : "As senhas não são iguais.",
       "section" : "Feedback",
-      "sourceLine" : 3271,
+      "sourceLine" : 3329,
       "variant" : 1
     },
     {
@@ -9817,7 +9997,7 @@
       "member" : "invalidCredentials",
       "ptBR" : "Esse e-mail e senha não conferem. Revise os dois e tente de novo.",
       "section" : "Feedback",
-      "sourceLine" : 3274,
+      "sourceLine" : 3332,
       "variant" : 1
     },
     {
@@ -9826,7 +10006,7 @@
       "member" : "emailAlreadyRegistered",
       "ptBR" : "Já existe uma conta com esse e-mail. Faça login.",
       "section" : "Feedback",
-      "sourceLine" : 3280,
+      "sourceLine" : 3338,
       "variant" : 1
     },
     {
@@ -9835,7 +10015,7 @@
       "member" : "emailNotVerified",
       "ptBR" : "Confirme seu e-mail primeiro. Abra o link que enviamos.",
       "section" : "Feedback",
-      "sourceLine" : 3286,
+      "sourceLine" : 3344,
       "variant" : 1
     },
     {
@@ -9844,7 +10024,7 @@
       "member" : "authRequestFailed",
       "ptBR" : "Não foi possível concluir. Confira sua conexão e tente de novo.",
       "section" : "Feedback",
-      "sourceLine" : 3292,
+      "sourceLine" : 3350,
       "variant" : 1
     },
     {
@@ -9853,7 +10033,7 @@
       "member" : "sessionExpired",
       "ptBR" : "Sua sessão terminou. Entre novamente para continuar.",
       "section" : "Feedback",
-      "sourceLine" : 3298,
+      "sourceLine" : 3356,
       "variant" : 1
     },
     {
@@ -9862,7 +10042,7 @@
       "member" : "sessionTokenMissing",
       "ptBR" : "O servidor não retornou uma sessão. Tente de novo.",
       "section" : "Feedback",
-      "sourceLine" : 3304,
+      "sourceLine" : 3362,
       "variant" : 1
     },
     {
@@ -9871,7 +10051,7 @@
       "member" : "sessionNotPersisted",
       "ptBR" : "Este aparelho não guardou sua sessão, então você vai precisar entrar de novo na próxima vez que abrir o Bookclub.",
       "section" : "Feedback",
-      "sourceLine" : 3310,
+      "sourceLine" : 3368,
       "variant" : 1
     },
     {
@@ -9880,7 +10060,7 @@
       "member" : "authStorageUnavailable",
       "ptBR" : "O armazenamento seguro não está disponível. Rode o app assinado pelo Xcode e tente de novo.",
       "section" : "Feedback",
-      "sourceLine" : 3316,
+      "sourceLine" : 3374,
       "variant" : 1
     },
     {
@@ -9889,7 +10069,7 @@
       "member" : "resetRequested",
       "ptBR" : "Se existir conta para este endereço, o link de redefinição está a caminho.",
       "section" : "Feedback",
-      "sourceLine" : 3322,
+      "sourceLine" : 3380,
       "variant" : 1
     },
     {
@@ -9898,7 +10078,7 @@
       "member" : "clubLimitReachedNotice",
       "ptBR" : "Você atingiu o limite de clubes.",
       "section" : "Clubs",
-      "sourceLine" : 3331,
+      "sourceLine" : 3389,
       "variant" : 1
     },
     {
@@ -9907,7 +10087,7 @@
       "member" : "apiErrorBadGateway",
       "ptBR" : "O serviço está indisponível agora. Tente novamente mais tarde.",
       "section" : "API errors",
-      "sourceLine" : 3419,
+      "sourceLine" : 3477,
       "variant" : 1
     },
     {
@@ -9916,7 +10096,7 @@
       "member" : "apiErrorBadRequest",
       "ptBR" : "Confira as informações e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3422,
+      "sourceLine" : 3480,
       "variant" : 1
     },
     {
@@ -9925,7 +10105,7 @@
       "member" : "apiErrorClubBookNotFound",
       "ptBR" : "Este livro do clube não está mais disponível. Atualize e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3425,
+      "sourceLine" : 3483,
       "variant" : 1
     },
     {
@@ -9934,7 +10114,7 @@
       "member" : "apiErrorClubCapacity",
       "ptBR" : "Este clube não tem vaga agora.",
       "section" : "API errors",
-      "sourceLine" : 3428,
+      "sourceLine" : 3486,
       "variant" : 1
     },
     {
@@ -9943,7 +10123,7 @@
       "member" : "apiErrorClubAlreadyOpen",
       "ptBR" : "Este clube já está aberto.",
       "section" : "API errors",
-      "sourceLine" : 3431,
+      "sourceLine" : 3489,
       "variant" : 1
     },
     {
@@ -9952,7 +10132,7 @@
       "member" : "apiErrorReadingNotPending",
       "ptBR" : "Esta leitura não está mais aguardando uma escolha.",
       "section" : "API errors",
-      "sourceLine" : 3434,
+      "sourceLine" : 3492,
       "variant" : 1
     },
     {
@@ -9961,7 +10141,7 @@
       "member" : "apiErrorDatabaseUnavailable",
       "ptBR" : "O serviço não conseguiu carregar os dados agora. Tente novamente mais tarde.",
       "section" : "API errors",
-      "sourceLine" : 3437,
+      "sourceLine" : 3495,
       "variant" : 1
     },
     {
@@ -9970,7 +10150,7 @@
       "member" : "apiErrorClubReadingAlreadyExists",
       "ptBR" : "Você já tem uma leitura aberta deste livro no clube.",
       "section" : "API errors",
-      "sourceLine" : 3440,
+      "sourceLine" : 3498,
       "variant" : 1
     },
     {
@@ -9979,7 +10159,7 @@
       "member" : "apiErrorEmailAlreadyVerified",
       "ptBR" : "Seu e-mail já está confirmado.",
       "section" : "API errors",
-      "sourceLine" : 3443,
+      "sourceLine" : 3501,
       "variant" : 1
     },
     {
@@ -9988,7 +10168,7 @@
       "member" : "apiErrorForbidden",
       "ptBR" : "Você não tem permissão para fazer isso.",
       "section" : "API errors",
-      "sourceLine" : 3446,
+      "sourceLine" : 3504,
       "variant" : 1
     },
     {
@@ -9997,7 +10177,7 @@
       "member" : "apiErrorRequestAlreadyUsed",
       "ptBR" : "Esta solicitação já foi usada. Atualize e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3449,
+      "sourceLine" : 3507,
       "variant" : 1
     },
     {
@@ -10006,7 +10186,7 @@
       "member" : "apiErrorInternal",
       "ptBR" : "Algo deu errado do nosso lado. Tente novamente mais tarde.",
       "section" : "API errors",
-      "sourceLine" : 3452,
+      "sourceLine" : 3510,
       "variant" : 1
     },
     {
@@ -10015,7 +10195,7 @@
       "member" : "apiErrorInvalidInput",
       "ptBR" : "Algumas informações são inválidas. Confira e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3455,
+      "sourceLine" : 3513,
       "variant" : 1
     },
     {
@@ -10024,7 +10204,7 @@
       "member" : "apiErrorInvalidToken",
       "ptBR" : "Este link é inválido. Solicite um novo.",
       "section" : "API errors",
-      "sourceLine" : 3458,
+      "sourceLine" : 3516,
       "variant" : 1
     },
     {
@@ -10033,7 +10213,7 @@
       "member" : "apiErrorReadingTransition",
       "ptBR" : "Essa leitura ainda não pode mudar para esse estado. Atualize e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3461,
+      "sourceLine" : 3519,
       "variant" : 1
     },
     {
@@ -10042,7 +10222,7 @@
       "member" : "apiErrorInvalidInvite",
       "ptBR" : "Este convite não está mais disponível. Peça um novo.",
       "section" : "API errors",
-      "sourceLine" : 3464,
+      "sourceLine" : 3522,
       "variant" : 1
     },
     {
@@ -10051,7 +10231,7 @@
       "member" : "apiErrorInviteRevoked",
       "ptBR" : "Quem enviou revogou este convite. Peça um novo.",
       "section" : "API errors",
-      "sourceLine" : 3467,
+      "sourceLine" : 3525,
       "variant" : 1
     },
     {
@@ -10060,7 +10240,7 @@
       "member" : "apiErrorAlreadyMember",
       "ptBR" : "Você já está neste clube.",
       "section" : "API errors",
-      "sourceLine" : 3470,
+      "sourceLine" : 3528,
       "variant" : 1
     },
     {
@@ -10069,7 +10249,7 @@
       "member" : "apiErrorMembershipNotBlocked",
       "ptBR" : "Este integrante não está mais bloqueado. Atualize o clube.",
       "section" : "API errors",
-      "sourceLine" : 3473,
+      "sourceLine" : 3531,
       "variant" : 1
     },
     {
@@ -10078,7 +10258,7 @@
       "member" : "apiErrorMembershipNotFound",
       "ptBR" : "Esta participação não está mais disponível. Atualize o clube.",
       "section" : "API errors",
-      "sourceLine" : 3476,
+      "sourceLine" : 3534,
       "variant" : 1
     },
     {
@@ -10087,7 +10267,7 @@
       "member" : "apiErrorRoleChanged",
       "ptBR" : "A função deste integrante mudou. Atualize e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3479,
+      "sourceLine" : 3537,
       "variant" : 1
     },
     {
@@ -10096,7 +10276,7 @@
       "member" : "apiErrorNotFound",
       "ptBR" : "Esse item não está mais disponível. Atualize e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3482,
+      "sourceLine" : 3540,
       "variant" : 1
     },
     {
@@ -10105,7 +10285,7 @@
       "member" : "apiErrorPasswordTooLong",
       "ptBR" : "Essa senha é longa demais. Escolha uma mais curta.",
       "section" : "API errors",
-      "sourceLine" : 3485,
+      "sourceLine" : 3543,
       "variant" : 1
     },
     {
@@ -10114,7 +10294,7 @@
       "member" : "apiErrorPageCountExceeded",
       "ptBR" : "Essa página ultrapassa o total do livro. Escolha uma página anterior.",
       "section" : "API errors",
-      "sourceLine" : 3488,
+      "sourceLine" : 3546,
       "variant" : 1
     },
     {
@@ -10123,7 +10303,7 @@
       "member" : "apiErrorPayloadTooLarge",
       "ptBR" : "Esse arquivo é grande demais. Escolha um menor.",
       "section" : "API errors",
-      "sourceLine" : 3491,
+      "sourceLine" : 3549,
       "variant" : 1
     },
     {
@@ -10132,7 +10312,7 @@
       "member" : "apiErrorReadingConnected",
       "ptBR" : "Esta leitura está ligada a um clube e não pode ser alterada aqui.",
       "section" : "API errors",
-      "sourceLine" : 3494,
+      "sourceLine" : 3552,
       "variant" : 1
     },
     {
@@ -10141,7 +10321,7 @@
       "member" : "apiErrorRoundDeadline",
       "ptBR" : "O prazo desta rodada ainda não permite essa ação.",
       "section" : "API errors",
-      "sourceLine" : 3497,
+      "sourceLine" : 3555,
       "variant" : 1
     },
     {
@@ -10150,7 +10330,7 @@
       "member" : "apiErrorPollAlreadyOpen",
       "ptBR" : "Já existe uma votação aberta neste clube. Encerre-a antes de iniciar outra.",
       "section" : "API errors",
-      "sourceLine" : 3500,
+      "sourceLine" : 3558,
       "variant" : 1
     },
     {
@@ -10159,7 +10339,7 @@
       "member" : "apiErrorPollBookConflict",
       "ptBR" : "Esse livro já faz parte de outra opção de votação. Atualize e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3503,
+      "sourceLine" : 3561,
       "variant" : 1
     },
     {
@@ -10168,7 +10348,7 @@
       "member" : "apiErrorPollClosed",
       "ptBR" : "Esta votação já foi encerrada. Atualize para ver o resultado.",
       "section" : "API errors",
-      "sourceLine" : 3506,
+      "sourceLine" : 3564,
       "variant" : 1
     },
     {
@@ -10177,7 +10357,7 @@
       "member" : "apiErrorPollNotFound",
       "ptBR" : "Esta votação não está mais disponível. Atualize e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3509,
+      "sourceLine" : 3567,
       "variant" : 1
     },
     {
@@ -10186,7 +10366,7 @@
       "member" : "apiErrorPollOptionNotFound",
       "ptBR" : "Essa opção de votação não está mais disponível. Atualize e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3512,
+      "sourceLine" : 3570,
       "variant" : 1
     },
     {
@@ -10195,7 +10375,7 @@
       "member" : "apiErrorRoundActive",
       "ptBR" : "Já existe uma rodada ativa neste clube.",
       "section" : "API errors",
-      "sourceLine" : 3515,
+      "sourceLine" : 3573,
       "variant" : 1
     },
     {
@@ -10204,7 +10384,7 @@
       "member" : "apiErrorRoundBookConflict",
       "ptBR" : "Esse livro já faz parte de outra rodada. Atualize e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3518,
+      "sourceLine" : 3576,
       "variant" : 1
     },
     {
@@ -10213,7 +10393,7 @@
       "member" : "apiErrorRoundFinalized",
       "ptBR" : "Esta rodada já terminou e não pode ser alterada.",
       "section" : "API errors",
-      "sourceLine" : 3521,
+      "sourceLine" : 3579,
       "variant" : 1
     },
     {
@@ -10222,7 +10402,7 @@
       "member" : "apiErrorRoundGateOpen",
       "ptBR" : "Conclua a leitura atual antes de finalizar esta rodada.",
       "section" : "API errors",
-      "sourceLine" : 3524,
+      "sourceLine" : 3582,
       "variant" : 1
     },
     {
@@ -10231,7 +10411,7 @@
       "member" : "apiErrorRoundModeConflict",
       "ptBR" : "Essa ação não combina com o modo de leitura deste clube.",
       "section" : "API errors",
-      "sourceLine" : 3527,
+      "sourceLine" : 3585,
       "variant" : 1
     },
     {
@@ -10240,7 +10420,7 @@
       "member" : "apiErrorRoundNotFinalized",
       "ptBR" : "Esta rodada ainda não está pronta para ser reaberta.",
       "section" : "API errors",
-      "sourceLine" : 3530,
+      "sourceLine" : 3588,
       "variant" : 1
     },
     {
@@ -10249,7 +10429,7 @@
       "member" : "apiErrorRoundNotFound",
       "ptBR" : "Esta rodada não está mais disponível. Atualize e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3533,
+      "sourceLine" : 3591,
       "variant" : 1
     },
     {
@@ -10258,7 +10438,7 @@
       "member" : "apiErrorRoundRequired",
       "ptBR" : "Esta ação exige uma rodada de leitura compartilhada.",
       "section" : "API errors",
-      "sourceLine" : 3536,
+      "sourceLine" : 3594,
       "variant" : 1
     },
     {
@@ -10267,7 +10447,7 @@
       "member" : "apiErrorRoundScheduled",
       "ptBR" : "Esta rodada está agendada para começar mais tarde.",
       "section" : "API errors",
-      "sourceLine" : 3539,
+      "sourceLine" : 3597,
       "variant" : 1
     },
     {
@@ -10276,7 +10456,7 @@
       "member" : "apiErrorTooManyRequests",
       "ptBR" : "Muitas solicitações. Aguarde um momento e tente novamente.",
       "section" : "API errors",
-      "sourceLine" : 3542,
+      "sourceLine" : 3600,
       "variant" : 1
     },
     {
@@ -10285,7 +10465,7 @@
       "member" : "apiErrorUnauthorized",
       "ptBR" : "Você não tem acesso para fazer isso. Entre novamente, se necessário.",
       "section" : "API errors",
-      "sourceLine" : 3545,
+      "sourceLine" : 3603,
       "variant" : 1
     },
     {
@@ -10294,7 +10474,7 @@
       "member" : "apiErrorUnsupportedMedia",
       "ptBR" : "Esse formato não é compatível. Escolha outro arquivo.",
       "section" : "API errors",
-      "sourceLine" : 3548,
+      "sourceLine" : 3606,
       "variant" : 1
     },
     {
@@ -10303,7 +10483,7 @@
       "member" : "apiErrorUserBookConnected",
       "ptBR" : "Este livro está ligado a um clube e não pode ser removido aqui.",
       "section" : "API errors",
-      "sourceLine" : 3551,
+      "sourceLine" : 3609,
       "variant" : 1
     },
     {
@@ -10312,7 +10492,7 @@
       "member" : "apiErrorUserBookLimit",
       "ptBR" : "Sua biblioteca atingiu o limite de livros.",
       "section" : "API errors",
-      "sourceLine" : 3554,
+      "sourceLine" : 3612,
       "variant" : 1
     },
     {
@@ -10321,7 +10501,7 @@
       "member" : "apiErrorUnknown",
       "ptBR" : "Não foi possível concluir. Tente novamente mais tarde.",
       "section" : "API errors",
-      "sourceLine" : 3557,
+      "sourceLine" : 3615,
       "variant" : 1
     }
   ],

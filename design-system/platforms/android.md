@@ -217,6 +217,7 @@ insets. Club metric values and wrapped labels are centered within equal-width co
 | `TabView`-style custom inset bar | Custom Compose solid bar with active tonal capsule | Five items, exact order, tab/path reset rules, labels, and selected meaning. |
 | `sheet` | Material modal bottom sheet or full-screen dialog according to content height | Same decision, state lifetime, dismissal, action order, and retry ownership. The invitation sheet expands when the issued-link state grows, and the compact member sheet suppresses overscroll while retaining genuine overflow. |
 | `confirmationDialog` / destructive menu role | Material alert dialog/menu with error-semantic action | Same named consequences and cancel/no-request behavior. |
+| What’s new modal | Compose `Dialog` with an explicit scrim and a custom ~92% × 76% raised Surface; the eight locale-specific page-art PNGs are bundled as drawable resources | Same four-step localized sequence, persistent dots, swipe/Next navigation, final check-only marker PATCH, non-dismissible retry behavior, higher-priority presentation gate, and accessibility focus trap. |
 | `Menu` | Material dropdown/overflow menu | Server-gated items, order, and destructive semantics. |
 | `ShareLink` / activity sheet | Android Sharesheet intent | Only the server-provided invitation share value crosses the boundary. |
 | Photos picker | Android system Photo Picker | Same normalization, size validation, and server-first commit behavior. |

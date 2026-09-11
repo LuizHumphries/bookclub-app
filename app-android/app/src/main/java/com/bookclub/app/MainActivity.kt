@@ -132,6 +132,7 @@ class MainActivity : ComponentActivity() {
                         setStreakReminder = sessionViewModel::setStreakReminder,
                         setNewClubBookNotifications = sessionViewModel::setNewClubBookNotifications,
                         setStreakReminderHour = sessionViewModel::setStreakReminderHour,
+                        acknowledgeChangelog = sessionViewModel::acknowledgeChangelog,
                         updateSearchTerm = sessionViewModel::updateSearchTerm,
                         submitSearch = sessionViewModel::submitSearch,
                         loadMoreSearch = sessionViewModel::loadMoreSearch,

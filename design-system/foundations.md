@@ -352,6 +352,7 @@ spacing roles.
 | `radius-sm` | 8 — checkbox, the one non-pill control |
 | `hairline` | 1 |
 | `ghost-border` | 2 |
+| `squircle` | 36 — the changelog modal's oversized corner |
 | `avatar-ring` | 2 |
 
 Use continuous (squircle) curvature where the platform offers it — `.continuous` on iOS.
@@ -393,6 +394,7 @@ its ambient shadow. This is the one status-driven card outline; every other card
 | Shared Reading waiting turn | 2.4s | `cubic-bezier(.2,0,0,1)`, repeats |
 | Club tape pass | 18s | `cubic-bezier(.37,0,.63,1)`, linear seam, repeats |
 | Auth backdrop drift | 48s | linear, repeats |
+| What's new modal entrance | 900ms, staged in 80ms steps | `cubic-bezier(.05,.7,.1,1)`, one pass |
 
 - Android's inactive tab glyph uses its own `.94` scale constant. It is not an alias for the
   `.98` press scale, which remains reserved for an active press gesture.
@@ -410,6 +412,13 @@ its ambient shadow. This is the one status-driven card outline; every other card
   not want it staged for them each time. Opening the Club book drawer uses the platform sheet
   transition. The explicit random-book draw is a bounded exception: horizontal cover translation,
   followed by cover scale/opacity and confetti transforms. It never runs as page-entry decoration.
+- The **What's new release modal** is the second bounded exception, and it earns it by appearing
+  exactly once per release rather than forty times a day. The scrim fades first, the card rises and
+  settles under it, the page art pulls into focus a beat later, and the copy and footer follow in
+  80ms steps — one 900ms pass, transform and opacity only, nothing repeating. Advancing a page
+  replays only the art's 620ms settle, so each feature arrives rather than snapping in. Reduce
+  motion and the platform's disabled-animation setting skip the whole sequence: the modal is simply
+  already there, fully composed.
 
 ---
 

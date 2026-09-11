@@ -111,6 +111,7 @@ struct AppShellView: View {
     @Environment(AppSettings.self) private var settings
     @Bindable private var appLinkCoordinator: AppLinkCoordinator
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var navigation = AppShellNavigationState()
     @State private var accountModel: AccountTabViewModel
     @State private var pushSettingsModel: PushSettingsModel
@@ -131,6 +132,7 @@ struct AppShellView: View {
     /// is the only thing wide enough to draw it over the tab bar.
     @State private var toasts = BookclubToastCenter()
     @State private var awardPresentationReady = false
+    @State private var changelogStep = 0
     @Namespace private var covers
 
     init(authService: AuthService, appLinkCoordinator: AppLinkCoordinator) {
@@ -201,6 +203,23 @@ struct AppShellView: View {
         BookclubCopy(language: settings.language)
     }
 
+    private var canPresentChangelog: Bool {
+        let sceneIsActive = scenePhase == .active
+        let hasPendingPresentation = pushSettingsModel.changelogPresentationPending
+        let badgeAwardIsPresented = badges.isAwardPresented
+        let badgeAwardPresentationIsReady = awardPresentationReady
+        let mutationReconciliationIsRequired = store.mutationReconciliationRequired
+        let invitationIsPresented = appLinkCoordinator.shouldPresentRootInvitation
+        return ChangelogPresentationGate(
+            sceneIsActive: sceneIsActive,
+            hasPendingPresentation: hasPendingPresentation,
+            badgeAwardIsPresented: badgeAwardIsPresented,
+            badgeAwardPresentationIsReady: badgeAwardPresentationIsReady,
+            mutationReconciliationIsRequired: mutationReconciliationIsRequired,
+            invitationIsPresented: invitationIsPresented
+        ).canPresent
+    }
+
     var body: some View {
         // The stack is inside the shell and the tab bar is outside it, so pushing a book
         // slides the screen while the bar stays where the reader left it.
@@ -236,6 +255,7 @@ struct AppShellView: View {
             badges.clearForSessionLoss()
         }
         .onChange(of: authService.currentUser?.id) { _, accountID in
+            changelogStep = 0
             badges.bindPendingMutationAccount(accountID)
             store.bindPendingMutationAccount(accountID)
             searchModel.bindPendingMutationAccount(accountID)
@@ -297,7 +317,9 @@ struct AppShellView: View {
             )
             .onPreferenceChange(BookclubTabBarHeightKey.self) { tabBarHeight = $0 }
         }
-        .accessibilityHidden(badges.isAwardPresented && awardPresentationReady)
+        .accessibilityHidden(
+            (badges.isAwardPresented && awardPresentationReady) || canPresentChangelog
+        )
         .overlay {
             if badges.isAwardPresented, awardPresentationReady, !badges.awardQueue.isEmpty {
                 BadgeAwardModal(
@@ -318,6 +340,32 @@ struct AppShellView: View {
         }
         .environment(toasts)
         .bookclubToast(toasts, bottomInset: tabBarHeight)
+        .overlay {
+            if canPresentChangelog {
+                ZStack {
+                    BookclubColor.sheetScrim
+                        .ignoresSafeArea()
+                        .contentShape(Rectangle())
+                        .onTapGesture { }
+                    WhatIsNewModalView(
+                        copy: copy,
+                        language: settings.language,
+                        step: $changelogStep,
+                        isAcknowledging: pushSettingsModel.isChangelogAcknowledging,
+                        errorMessage: pushSettingsModel.changelogErrorMessage,
+                        onAcknowledge: {
+                            pushSettingsModel.acknowledgeChangelog(language: settings.language)
+                        }
+                    )
+                }
+                .accessibilityAddTraits(.isModal)
+                // The scrim is the first beat of the arrival: it darkens, and the card rises
+                // under it. Dismissal is deliberately faster, per the motion table.
+                .transition(.asymmetric(insertion: .opacity, removal: .opacity))
+                .zIndex(90)
+            }
+        }
+        .animation(reduceMotion ? nil : BookclubMotion.standard, value: canPresentChangelog)
         .alert(
             copy.mutationReconciliationTitle,
             isPresented: Binding(

@@ -98,6 +98,7 @@ import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import com.bookclub.app.R
 import com.bookclub.app.ui.theme.BookclubAccent
 import com.bookclub.app.app.AppTab
+import com.bookclub.app.ui.theme.BookclubChangelogMetric
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubMotion
@@ -455,6 +456,8 @@ fun BookclubButton(
     enabled: Boolean = true,
     isLoading: Boolean = false,
     leadingIcon: ImageVector? = null,
+    /** Rendered in a nested well flush with the button's trailing edge, never naked beside the label. */
+    trailingIcon: ImageVector? = null,
     isElevated: Boolean = variant == BookclubButtonVariant.Solid,
 ) {
     val colors = BookclubThemeValues.colors
@@ -529,6 +532,21 @@ fun BookclubButton(
                         BookclubThemeValues.type.labelBold
                     },
                 )
+                trailingIcon?.let {
+                    Box(
+                        modifier = Modifier
+                            .size(BookclubChangelogMetric.trailingIconWell)
+                            .clip(CircleShape)
+                            .background(foreground.copy(alpha = BookclubChangelogMetric.trailingIconWellOpacity)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = it,
+                            contentDescription = null,
+                            modifier = Modifier.size(BookclubIconSize.small),
+                        )
+                    }
+                }
             }
             if (isLoading) {
                 CircularProgressIndicator(
