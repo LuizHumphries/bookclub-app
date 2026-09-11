@@ -791,6 +791,15 @@
       "iosEvidence": ["APIClient", "AppLinkCoordinator", "AuthTokenStore"]
     },
     {
+      "id": "push.account-master-gates-categories",
+      "area": "push",
+      "given": ["Account has loaded notification preferences", "the master Push notifications setting is off", "one or more category preferences are remembered as on"],
+      "action": "render the notification settings or attempt to use a category switch",
+      "expect": ["give the master row the stronger primary-tinted hierarchy", "show the category explanation with breathing room before the divider", "keep each category switch visibly checked when its remembered value is on", "disable every category row and native switch with disabled semantics and the shared 0.38 opacity", "ignore row and switch activation while the master is off", "leave category preference values unchanged until Push notifications is enabled again"],
+      "iosEvidence": ["AccountTabView.NotificationsGroup", "BookclubEmphasis.disabledOpacity"],
+      "androidEvidence": ["AccountScreen.NotificationsSettings", "BookclubLayout.disabledAlpha"]
+    },
+    {
       "id": "push.first-launch-native-permission",
       "area": "push",
       "given": ["the current app version reaches its first eligible foreground launch on an installation", "the installation has no v1 attempted marker"],

@@ -556,6 +556,7 @@ private struct NotificationsGroup: View {
             BookclubSettingsRow(
                 title: copy.notificationsRow,
                 note: model.errorMessage ?? status,
+                role: .action,
                 action: nil
             ) {
                 Toggle(
@@ -576,6 +577,7 @@ private struct NotificationsGroup: View {
                 )
                 .accessibilityValue(model.notificationsEnabled ? copy.notificationsOnValue : copy.notificationsOffValue)
             }
+            .background(BookclubColor.primaryTint08)
 
             if let engagementSettings = model.engagementSettings {
                 Text(copy.notificationsCategoryNote)
@@ -584,10 +586,14 @@ private struct NotificationsGroup: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, BookclubSpace.cardPadding)
                     .padding(.top, BookclubSpace.tightGap)
+                    .padding(.bottom, BookclubSpace.stackSm)
 
                 BookclubRowDivider()
 
-                BookclubSettingsRow(title: copy.streakReminderRow) {
+                BookclubSettingsRow(
+                    title: copy.streakReminderRow,
+                    role: categoryControlsEnabled ? .normal : .disabled
+                ) {
                     Toggle(
                         copy.streakReminderRow,
                         isOn: Binding(
@@ -597,17 +603,22 @@ private struct NotificationsGroup: View {
                     )
                     .labelsHidden()
                     .tint(BookclubColor.primary)
-                    .disabled(model.isUpdating)
+                    .disabled(!categoryControlsEnabled)
                     .accessibilityValue(
                         engagementSettings.streakReminderEnabled
                             ? copy.notificationsOnValue
                             : copy.notificationsOffValue
                     )
                 }
+                .disabled(!categoryControlsEnabled)
+                .opacity(categoryControlsEnabled ? 1 : BookclubEmphasis.disabledOpacity)
 
                 BookclubRowDivider()
 
-                BookclubSettingsRow(title: copy.newClubBookNotificationsRow) {
+                BookclubSettingsRow(
+                    title: copy.newClubBookNotificationsRow,
+                    role: categoryControlsEnabled ? .normal : .disabled
+                ) {
                     Toggle(
                         copy.newClubBookNotificationsRow,
                         isOn: Binding(
@@ -617,15 +628,26 @@ private struct NotificationsGroup: View {
                     )
                     .labelsHidden()
                     .tint(BookclubColor.primary)
-                    .disabled(model.isUpdating)
+                    .disabled(!categoryControlsEnabled)
                     .accessibilityValue(
                         engagementSettings.newClubBookNotificationsEnabled
                             ? copy.notificationsOnValue
                             : copy.notificationsOffValue
                     )
                 }
+                .disabled(!categoryControlsEnabled)
+                .opacity(categoryControlsEnabled ? 1 : BookclubEmphasis.disabledOpacity)
             }
         }
+    }
+
+    private var categoryControlsEnabled: Bool {
+        model.isConfigured &&
+            model.permissionGranted &&
+            model.notificationsEnabled &&
+            !model.isUpdating &&
+            !model.isLoading &&
+            !model.isSignOutInProgress
     }
 }
 
