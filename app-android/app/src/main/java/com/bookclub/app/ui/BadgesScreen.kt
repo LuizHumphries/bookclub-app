@@ -224,9 +224,10 @@ fun BadgesScreen(
     }
 
     if (selected != null) {
-        // Leave the sheet in its intrinsic/partial state. Forcing the expanded state makes
-        // a short badge detail occupy the whole viewport on Android.
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+        // Badge detail is content-sized, but it must open fully expanded so the reader can see
+        // all available copy without an initial upward drag. The detail content owns overflow
+        // scrolling and caps its height below the viewport for long/accessibility text.
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
             sheetState = sheetState,
             onDismissRequest = actions.closeBadgesDetail,
@@ -879,10 +880,11 @@ fun BadgeDetailSheet(
     val displayState = item.displayState(familyProgress)
     val medalLabel = badgeAccessibilityLabel(copy, language, item, familyProgress)
 
-    Box(Modifier.fillMaxWidth()) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(max = maxHeight * BookclubLayout.sheetMaxHeightFraction)
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .imePadding()
