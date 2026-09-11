@@ -97,6 +97,7 @@ import com.bookclub.app.ui.theme.BookclubMotion
 import com.bookclub.app.ui.theme.BookclubProgressBarMetric
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubReadingProgress
+import com.bookclub.app.ui.theme.BookclubShadow
 import com.bookclub.app.ui.theme.BookclubShadows
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
@@ -152,11 +153,11 @@ fun BookclubCard(
     contentPadding: Dp = BookclubSpace.cardPaddingLg,
     contentSpacing: Dp = BookclubSpace.stackSm,
     pressInteractionSource: MutableInteractionSource? = null,
+    restingShadow: BookclubShadow? = BookclubShadows.level1(),
     enabled: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(BookclubRadius.card)
-    val restingShadow = BookclubShadows.level1()
     val interactionModifier = when {
         onClick != null -> Modifier.bookclubPress(
             enabled = enabled,
@@ -177,7 +178,7 @@ fun BookclubCard(
         shape = shape,
         color = containerColor.compositeOver(BookclubThemeValues.colors.surface),
         shadowElevation = if (onClick == null && pressInteractionSource == null) {
-            restingShadow.elevation
+            restingShadow?.elevation ?: 0.dp
         } else {
             0.dp
         },
