@@ -4,6 +4,8 @@ import com.bookclub.app.core.product.CatalogBook
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.UserBook
 import com.bookclub.app.core.product.UserBookAnnotationVisibility
+import com.bookclub.app.core.product.UserBookAnnotationAudience
+import com.bookclub.app.core.product.UserBookNotePrivacyMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -40,19 +42,27 @@ class PersonalBookScreenTest {
     }
 
     @Test
-    fun customAudienceDraftPreservesCustomIdsAndStartsOtherModesEmpty() {
-        val custom = customAudienceDraft(
-            mode = UserBookAnnotationVisibility.Club,
-            selectedClubBookIds = setOf("club-b", "club-a"),
-        )
-        val allClubs = customAudienceDraft(
-            mode = UserBookAnnotationVisibility.AllClubs,
-            selectedClubBookIds = emptySet(),
-        )
+    fun perClubSelectionKeepsOnlyExplicitClubAudienceIds() {
+        val perClub = UserBookAnnotationAudience.selectedClubs(listOf("club-b", "club-a"))
+        val allClubs = UserBookAnnotationAudience.AllClubs
 
-        assertEquals(UserBookAnnotationVisibility.Club, custom.mode)
-        assertEquals(setOf("club-a", "club-b"), custom.selectedClubBookIds)
-        assertEquals(UserBookAnnotationVisibility.Club, allClubs.mode)
-        assertTrue(allClubs.selectedClubBookIds.isEmpty())
+        assertEquals(setOf("club-a", "club-b"), perClubSelection(perClub))
+        assertTrue(perClubSelection(allClubs).isEmpty())
+    }
+
+    @Test
+    fun notePrivacyModeUsesSafeNewNoteAudienceUntilPerNoteSelection() {
+        assertEquals(
+            UserBookAnnotationAudience.AllClubs,
+            UserBookNotePrivacyMode.AllClubs.defaultNewNoteAudience(),
+        )
+        assertEquals(
+            UserBookAnnotationAudience.Private,
+            UserBookNotePrivacyMode.AllPrivate.defaultNewNoteAudience(),
+        )
+        assertEquals(
+            UserBookAnnotationAudience.Private,
+            UserBookNotePrivacyMode.PerClub.defaultNewNoteAudience(),
+        )
     }
 }

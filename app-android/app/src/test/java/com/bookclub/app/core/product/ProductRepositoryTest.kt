@@ -102,12 +102,15 @@ class ProductRepositoryTest {
             """[{"membershipId":"membership-1","user":{"id":"user-1","name":"Reader","image":null},"rating":4.0,"trackedPages":12},{"membershipId":"membership-metadata","user":{"id":"user-metadata","name":"Metadata only","image":null},"rating":null,"trackedPages":0}]"""
         ).build())
         server.enqueue(MockResponse.Builder().code(200).body(
-            """{"items":[{"annotationId":"annotation-visible","author":{"membershipId":"membership-1","profile":{"userId":"user-1","displayName":"Reader","image":null}},"text":"Visible","reaction":null,"page":1,"totalPagesSnapshot":100,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","visibility":"club","notesRestricted":false,"profileRestricted":false},{"annotationId":"annotation-hidden","author":{"membershipId":"membership-1","profile":{"userId":"user-1","displayName":"Reader","image":null}},"text":null,"reaction":null,"page":2,"totalPagesSnapshot":100,"createdAt":"2026-09-02T00:00:00Z","updatedAt":"2026-09-02T00:00:00Z","visibility":"club","notesRestricted":true,"profileRestricted":false},{"annotationId":"annotation-extra","author":{"membershipId":"membership-extra","profile":{"userId":"user-extra","displayName":"Extra reader","image":null}},"text":"Extra note","reaction":null,"page":3,"totalPagesSnapshot":100,"createdAt":"2026-09-03T00:00:00Z","updatedAt":"2026-09-03T00:00:00Z","visibility":"club","notesRestricted":false,"profileRestricted":false},{"annotationId":"annotation-viewer","author":{"membershipId":"membership-viewer","profile":{"userId":"user-viewer","displayName":"Viewer","image":null}},"text":"Private to viewer","reaction":null,"page":4,"totalPagesSnapshot":100,"createdAt":"2026-09-04T00:00:00Z","updatedAt":"2026-09-04T00:00:00Z","visibility":"club","notesRestricted":false,"profileRestricted":false}],"page":1,"limit":100,"hasNextPage":false}"""
+            """{"items":[{"annotationId":"annotation-visible","author":{"membershipId":"membership-1","profile":{"userId":"user-1","displayName":"Reader","image":null}},"text":"Visible","reaction":null,"page":1,"totalPagesSnapshot":100,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","visibility":"club","notesRestricted":false,"profileRestricted":false},{"annotationId":"annotation-hidden","author":{"membershipId":"membership-1","profile":{"userId":"user-1","displayName":"Reader","image":null}},"text":null,"reaction":null,"page":2,"totalPagesSnapshot":100,"createdAt":"2026-09-02T00:00:00Z","updatedAt":"2026-09-02T00:00:00Z","visibility":"club","notesRestricted":true,"profileRestricted":false},{"annotationId":"annotation-extra","author":{"membershipId":"membership-extra","profile":{"userId":"user-extra","displayName":"Extra reader","image":null}},"text":"Extra note","reaction":null,"page":3,"totalPagesSnapshot":100,"createdAt":"2026-09-03T00:00:00Z","updatedAt":"2026-09-03T00:00:00Z","visibility":"club","notesRestricted":false,"profileRestricted":false},{"annotationId":"annotation-viewer","author":{"membershipId":"membership-viewer","profile":{"userId":"user-viewer","displayName":"Viewer","image":null}},"text":"Shared by viewer","reaction":null,"page":4,"totalPagesSnapshot":100,"createdAt":"2026-09-04T00:00:00Z","updatedAt":"2026-09-04T00:00:00Z","visibility":"club","notesRestricted":false,"profileRestricted":false}],"page":1,"limit":100,"hasNextPage":false}"""
         ).build())
 
-        val entries = repository.sharedClubBook("club-1", "book-1", "membership-viewer")
+        val entries = repository.sharedClubBook("club-1", "book-1")
 
-        assertEquals(listOf("membership-1", "membership-metadata", "membership-extra"), entries.map { it.membershipId })
+        assertEquals(
+            listOf("membership-1", "membership-metadata", "membership-extra", "membership-viewer"),
+            entries.map { it.membershipId },
+        )
         val first = entries[0]
         assertEquals(listOf("annotation-visible", "annotation-hidden"), first.annotations.map { it.annotationId })
         assertEquals(listOf("Visible"), first.visibleNotes)
@@ -121,6 +124,11 @@ class ProductRepositoryTest {
         assertEquals(listOf("Extra note"), extra.visibleNotes)
         assertNull(extra.rating)
         assertNull(extra.trackedPages)
+        val viewer = entries[3]
+        assertEquals(listOf("Shared by viewer"), viewer.visibleNotes)
+        assertEquals(listOf("annotation-viewer"), viewer.annotations.map { it.annotationId })
+        assertNull(viewer.rating)
+        assertNull(viewer.trackedPages)
         assertEquals("/v1/clubs/club-1/club-books/book-1/shared", server.takeRequest().url.encodedPath)
         assertEquals("/v1/clubs/club-1/club-books/book-1/annotations", server.takeRequest().url.encodedPath)
     }

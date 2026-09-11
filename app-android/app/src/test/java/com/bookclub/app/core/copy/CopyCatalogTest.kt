@@ -55,7 +55,7 @@ class CopyCatalogTest {
     }
 
     @Test
-    fun personalNotePrivacyCopyUsesThreeAudienceChoices() {
+    fun personalNotePrivacyCopyUsesThreeModes() {
         val text = requireNotNull(
             javaClass.classLoader?.getResourceAsStream("product/copy-catalog.json")
         ).bufferedReader().use { it.readText() }
@@ -71,8 +71,8 @@ class CopyCatalogTest {
             entries.getValue("bookNoteAudiencePrivate").jsonObject.getValue("enUS").jsonPrimitive.content,
         )
         assertEquals(
-            "Custom",
-            entries.getValue("bookNoteAudienceCustom").jsonObject.getValue("enUS").jsonPrimitive.content,
+            "Per club",
+            entries.getValue("bookNoteAudiencePerClub").jsonObject.getValue("enUS").jsonPrimitive.content,
         )
         assertTrue("bookNoteAudienceSelectedClubs" !in entries)
         listOf("bookNotePrivacySaved", "bookNotePrivacySaveFailed").forEach { key ->

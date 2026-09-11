@@ -514,11 +514,12 @@ struct ClubBooksResult: Sendable {
 ///
 /// - The response is a **bare top-level array**, not an object with a key. Every other
 ///   club list arrives wrapped; this one does not, so it decodes as `[Self]`.
-/// - **The viewer is not in it.** The endpoint answers what the *rest* of the club said,
-///   so the reader's own rating and notes have to come from the library.
-/// - Only members with a club reading of this book appear. A member who never opened it
-///   is absent rather than present with nothing, and `[]` means "nobody else has read
-///   this" rather than "no data". Notes no longer arrive on this endpoint.
+/// - **The viewer's metadata is not in it.** The endpoint answers member ratings and
+///   progress without the viewer, while the separate annotations projection carries every
+///   note the server authorizes in this ClubBook, including the viewer's shared notes.
+/// - Only members with a ClubReading of this book appear in the metadata. Annotation-only
+///   authors are joined by `ClubService.shared`, and `[]` means no member metadata rather
+///   than no authorized notes.
 ///
 /// It is ordered by the member's join date, which is stable across refreshes — a vault
 /// that re-sorted itself by rating on every load would move a member's card out from
@@ -2045,7 +2046,7 @@ final class ClubService {
         try await books(clubID: clubID)
     }
 
-    /// What the rest of the club said about one of its books.
+    /// What the Club said about one of its books.
     ///
     /// Ratings and progress come from `listClubBookShared`; the current contract keeps
     /// public note text on its own paginated `listClubBookAnnotations` operation. Join
@@ -2057,11 +2058,10 @@ final class ClubService {
             authenticated: true
         ).value
 
-        let viewerMembershipID = snapshots[clubID]?.club.viewerMembership?.id
         let annotations = try await listClubBookAnnotations(
             clubID: clubID,
             clubBookID: clubBookID
-        ).filter { $0.membershipId != viewerMembershipID }
+        )
         let sharedMemberships = Set(shared.map(\.membershipId))
         let annotationsByMembership = Dictionary(grouping: annotations) { $0.membershipId }
 

@@ -2434,9 +2434,9 @@ struct BookclubCopy {
         default: return localized("Member", "Integrante")
         }
     }
-    /// The club's side of one book: every *other* member's stars and notes for it, from
-    /// `GET /v1/clubs/{clubId}/club-books/{clubBookId}/shared`. The reader's own verdict
-    /// is not on that wire, so the screen draws it from the library and calls it "you".
+    /// The club's side of one book: member ratings/progress from `shared` plus every
+    /// Club-authorized annotation from its paginated annotations projection. The reader's
+    /// rating is still local because the shared metadata omits it.
     var clubVaultTitle: String { localized("Notes", "Anotações") }
     var clubVaultOpenHint: String {
         localized(
@@ -2452,10 +2452,6 @@ struct BookclubCopy {
         count == 1
             ? localized("1 verdict", "1 veredito")
             : localized("\(count) verdicts", "\(count) vereditos")
-    }
-    var clubVaultYou: String { localized("You", "Você") }
-    var clubVaultYouEmpty: String {
-        localized("You haven't left anything here yet.", "Você ainda não deixou nada aqui.")
     }
     var clubVaultYourNotes: String { localized("Your notes", "Suas notas") }
     var clubVaultOpenLibrary: String { localized("Open in library", "Abrir na biblioteca") }
@@ -2954,7 +2950,7 @@ struct BookclubCopy {
     var bookNoteAudienceTitle: String { localized("Who can see this?", "Quem pode ver?") }
     var bookNoteAudienceAllClubs: String { localized("All clubs", "Todos os clubes") }
     var bookNoteAudiencePrivate: String { localized("Everything private", "Tudo privado") }
-    var bookNoteAudienceCustom: String { localized("Custom", "Customizado") }
+    var bookNoteAudiencePerClub: String { localized("Per club", "Por clube") }
     func bookNoteAudienceCount(_ count: Int) -> String {
         localized("\(count) clubs", "\(count) clubes")
     }

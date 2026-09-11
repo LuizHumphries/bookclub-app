@@ -71,12 +71,16 @@ and no shadow. The audience determines the accent pair and the row's controls re
 | --- | --- | --- |
 | `allClubs` | `moss.fill` / `moss.ink` | Globe |
 | `private` | `cobalt.fill` / `cobalt.ink` | Lock |
-| `custom` | `amber.fill` / `amber.ink` | Groups/persons |
+| `club` | `amber.fill` / `amber.ink` | Groups/persons |
 
-The privacy and delete actions each keep the native 44pt/48dp target and use the audience ink at
+The notes header owns a UI-only policy menu with All clubs, Everything private, and Per club. Unless
+that policy is Per club, saved rows expose only their destructive delete action. In Per club mode,
+each saved row with a stable annotation ID exposes one privacy action that opens a switch-only
+ClubBook checklist; the checklist cannot choose a global mode and cannot apply zero Clubs. The
+privacy and delete actions each keep the native 44pt/48dp target and use the audience ink at
 `note-action-tint` (12%) behind the glyph. Their labels expose the action and the localized
 audience value to VoiceOver/TalkBack. The note body never exposes a separate textual audience row;
-the privacy control is the single edit affordance.
+the privacy control is the single edit affordance when the per-club policy is active.
 
 ### Home Club card
 

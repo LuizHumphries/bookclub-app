@@ -275,7 +275,7 @@
       "area": "personal-reading",
       "given": ["the reader is composing or editing an annotation on a personal book"],
       "action": "choose who can see the annotation and save it",
-      "expect": ["default a new annotation to All clubs", "offer All clubs, Everything private, and Custom in the header privacy menu and audience editor", "render saved notes as moss/cobalt/amber privacy surfaces with matching ink and border", "keep the audience in the privacy control value instead of a second text row", "make All clubs dynamic for eligible current and future Clubs with the same Book/edition", "send an explicit private audience with no ClubBook IDs", "send the complete selected ClubBook audience when Custom is chosen", "keep the draft and selection when the mutation fails", "prevent applying Custom with zero ClubBook targets", "show the shared success or failure toast for a saved-note audience edit"],
+      "expect": ["use a UI-only global policy with All clubs, Everything private, and Per club", "do not open the Club editor when Per club is selected in the notes header", "default new notes to all_clubs under All clubs and private under Everything private or Per club until explicit targets exist", "render saved notes as moss/cobalt/amber privacy surfaces with matching ink and border", "show only trash on saved rows unless the global policy is Per club", "in Per club mode, make the saved-note privacy action open only eligible ClubBook switches", "keep the audience in the privacy control value instead of a second text row", "make All clubs dynamic for eligible current and future Clubs with the same Book/edition", "send an explicit private audience with no ClubBook IDs", "send the complete selected ClubBook audience when explicit Clubs are chosen", "keep the note and switch draft when the mutation fails", "prevent applying zero ClubBook targets", "show the shared success or failure toast for a saved-note audience edit"],
       "iosEvidence": ["UserBookView.notesHeader", "UserBookView.noteRow", "UserBookNoteAudiencePicker", "UserBookService.createAnnotation", "UserBookService.updateAnnotation"],
       "androidEvidence": ["PersonalBookScreen.noteAudienceMenu", "PersonalBookScreen.NoteAudienceDialog", "ProductRepository.createUserBookAnnotation", "SessionViewModel.updateBookNoteAudience"]
     },
@@ -658,6 +658,15 @@
       "action": "compute Club verdict summary",
       "expect": ["include the viewer's rating in average and spread", "show a distribution rail only from two total verdicts", "expose each bucket count to accessibility"],
       "iosEvidence": ["ClubVaultVerdicts", "ClubVaultSpread"]
+    },
+    {
+      "id": "club.vault-shared-viewer-notes-use-common-feed",
+      "area": "club-vault",
+      "given": ["the ClubBook annotations projection includes every note authorized for this ClubBook", "the viewer has a note shared with this Club"],
+      "action": "render the ClubBook Notes section",
+      "expect": ["retain the viewer's authorized annotation in the same member-note feed as other Club annotations", "do not render a dedicated viewer notes card or personal empty state", "show Your notes as a trailing Notes-header action when a personal book exists", "open the personal book from that header action", "do not offer Report notes for the viewer's own annotation", "keep the viewer rating in the aggregate verdict and use it only as a display override on the common viewer entry"],
+      "iosEvidence": ["ClubService.shared", "ClubVaultView.notesSectionHeader", "ClubVaultEntry"],
+      "androidEvidence": ["ProductRepository.sharedClubBook", "ClubVaultScreen", "SharedVaultCard"]
     },
     {
       "id": "club.member-block-confirmed-unblock-immediate",

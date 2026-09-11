@@ -583,14 +583,12 @@ class ProductRepository(private val client: ApiClient) {
     suspend fun sharedClubBook(
         clubId: String,
         clubBookId: String,
-        viewerMembershipId: String? = null,
     ): List<SharedClubBookEntry> {
         val shared = client.executeDecoded<List<SharedClubBookEntry>>(
             OperationId.LIST_CLUB_BOOK_SHARED,
             pathParameters = mapOf("clubId" to clubId, "clubBookId" to clubBookId),
         )
         val annotations = listClubBookAnnotations(clubId, clubBookId)
-            .filter { it.membershipId != viewerMembershipId }
         val annotationsByMembership = annotations.groupBy(SharedClubBookAnnotation::membershipId)
         val sharedMemberships = shared.mapTo(mutableSetOf(), SharedClubBookEntry::membershipId)
 

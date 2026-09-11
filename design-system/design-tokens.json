@@ -494,12 +494,12 @@
       "fillByAudience": {
         "allClubs": { "ref": "primitives.accent.moss.fill" },
         "private": { "ref": "primitives.accent.cobalt.fill" },
-        "custom": { "ref": "primitives.accent.amber.fill" }
+        "perClub": { "ref": "primitives.accent.amber.fill" }
       },
       "inkByAudience": {
         "allClubs": { "ref": "primitives.accent.moss.ink" },
         "private": { "ref": "primitives.accent.cobalt.ink" },
-        "custom": { "ref": "primitives.accent.amber.ink" }
+        "perClub": { "ref": "primitives.accent.amber.ink" }
       },
       "shape": { "ref": "semantic.shape.small" },
       "inset": { "ref": "semantic.space.relatedSiblings" },
@@ -508,7 +508,7 @@
       "actionTintOpacity": { "ref": "primitives.opacity.noteActionTint" },
       "minimumTargetIos": { "ref": "semantic.size.minimumTargetIos" },
       "minimumTargetAndroid": { "ref": "semantic.size.minimumTargetAndroid" },
-      "rule": "A saved personal note is a compact semantic surface, not a Card; map all clubs to moss, private to cobalt, and custom to amber."
+      "rule": "A saved personal note is a compact semantic surface, not a Card; map all clubs to moss, private to cobalt, and explicit per-club audiences to amber."
     },
     "field": {
       "height": { "ref": "primitives.size.controlHeight" },

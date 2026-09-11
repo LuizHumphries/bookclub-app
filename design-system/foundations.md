@@ -77,8 +77,9 @@ reads as a bank; these pairs give content a stable identity without assigning st
 | `moss` | `#dcecc4` | `#3e5a1e` | `#2c3d16` | `#cfe3b3` |
 
 Personal note surfaces use these pairs semantically: all-club notes use `moss`, private notes use
-`cobalt`, and custom-club notes use `amber`. This is the one compact collection surface allowed
-to repeat per saved note; it is not a raised Card and carries no elevation.
+`cobalt`, and explicit per-club notes use `amber`. This is the one compact collection surface
+allowed to repeat per saved note; it is not a raised Card and carries no elevation. The notes header
+policy is UI-only; it does not replace an annotation's persisted audience.
 
 Rules:
 

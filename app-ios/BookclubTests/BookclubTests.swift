@@ -58,20 +58,50 @@ final class BookclubTests: XCTestCase {
         XCTAssertFalse(portuguese.clubBookInUseBody.localizedCaseInsensitiveContains("ClubReading"))
     }
 
-    func testPersonalNotePrivacyCopyUsesThreeAudienceChoicesInBothLanguages() {
+    func testClubServiceSharedRetainsViewerAnnotationsFromClubProjection() async throws {
+        let service = try makeAuthService()
+        let clubService = ClubService(client: service.apiClient)
+
+        MockURLProtocol.requestHandler = { request in
+            switch request.url?.path {
+            case "/v1/clubs/club-1/club-books/book-1/shared":
+                return (
+                    try Self.emptyResponse(for: request, status: 200),
+                    Data("[]".utf8)
+                )
+            case "/v1/clubs/club-1/club-books/book-1/annotations":
+                return (
+                    try Self.emptyResponse(for: request, status: 200),
+                    Data(#"{"items":[{"annotationId":"annotation-viewer","author":{"membershipId":"membership-viewer","profile":{"userId":"user-viewer","displayName":"Viewer","image":null}},"text":"Shared by viewer","reaction":null,"page":4,"totalPagesSnapshot":100,"createdAt":"2026-09-04T00:00:00Z","updatedAt":"2026-09-04T00:00:00Z","visibility":"club","notesRestricted":false,"profileRestricted":false}],"page":1,"limit":100,"hasNextPage":false}"#.utf8)
+                )
+            default:
+                XCTFail("Unexpected ClubBook request: \(request.url?.path ?? "missing")")
+                throw URLError(.badServerResponse)
+            }
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let entries = try await clubService.shared(clubID: "club-1", clubBookID: "book-1")
+
+        XCTAssertEqual(entries.map(\.membershipId), ["membership-viewer"])
+        XCTAssertEqual(entries[0].notes, ["Shared by viewer"])
+        XCTAssertEqual(entries[0].annotations.map(\.annotationId), ["annotation-viewer"])
+    }
+
+    func testPersonalNotePrivacyCopyUsesThreeModesInBothLanguages() {
         let english = BookclubCopy(language: .englishUS)
         let portuguese = BookclubCopy(language: .portugueseBR)
 
         XCTAssertEqual(english.bookNoteAudienceAllClubs, "All clubs")
         XCTAssertEqual(english.bookNoteAudiencePrivate, "Everything private")
-        XCTAssertEqual(english.bookNoteAudienceCustom, "Custom")
-        XCTAssertEqual(english.bookNoteAudienceAccessibility("Custom (2)"), "Note privacy: Custom (2)")
+        XCTAssertEqual(english.bookNoteAudiencePerClub, "Per club")
+        XCTAssertEqual(english.bookNoteAudienceAccessibility("Per club (2)"), "Note privacy: Per club (2)")
         XCTAssertEqual(portuguese.bookNoteAudienceAllClubs, "Todos os clubes")
         XCTAssertEqual(portuguese.bookNoteAudiencePrivate, "Tudo privado")
-        XCTAssertEqual(portuguese.bookNoteAudienceCustom, "Customizado")
+        XCTAssertEqual(portuguese.bookNoteAudiencePerClub, "Por clube")
         XCTAssertEqual(
-            portuguese.bookNoteAudienceAccessibility("Customizado (2)"),
-            "Privacidade da anotação: Customizado (2)"
+            portuguese.bookNoteAudienceAccessibility("Por clube (2)"),
+            "Privacidade da anotação: Por clube (2)"
         )
         XCTAssertNotEqual(english.bookNotePrivacySaved, portuguese.bookNotePrivacySaved)
         XCTAssertNotEqual(english.bookNotePrivacySaveFailed, portuguese.bookNotePrivacySaveFailed)
@@ -3169,17 +3199,32 @@ final class BookclubTests: XCTestCase {
         )
     }
 
-    func testUserBookAnnotationCustomDraftPreservesCustomIDsAndStartsOtherModesEmpty() {
-        let custom = UserBookAnnotationAudience.selectedClubs(["club-b", "club-a"])
+    func testUserBookAnnotationPerClubDraftPreservesIDsAndStartsOtherModesEmpty() {
+        let perClub = UserBookAnnotationAudience.selectedClubs(["club-b", "club-a"])
 
-        XCTAssertEqual(UserBookAnnotationAudience.customDraft(from: custom), custom)
+        XCTAssertEqual(UserBookAnnotationAudience.perClubDraft(from: perClub), perClub)
         XCTAssertEqual(
-            UserBookAnnotationAudience.customDraft(from: .allClubs),
+            UserBookAnnotationAudience.perClubDraft(from: .allClubs),
             UserBookAnnotationAudience.selectedClubs([])
         )
         XCTAssertEqual(
-            UserBookAnnotationAudience.customDraft(from: .private),
+            UserBookAnnotationAudience.perClubDraft(from: .private),
             UserBookAnnotationAudience.selectedClubs([])
+        )
+    }
+
+    func testNotePrivacyModeSeparatesGlobalPolicyFromNewAnnotationAudience() {
+        XCTAssertEqual(
+            UserBookNotePrivacyMode.allClubs.defaultNewNoteAudience,
+            .allClubs
+        )
+        XCTAssertEqual(
+            UserBookNotePrivacyMode.allPrivate.defaultNewNoteAudience,
+            .private
+        )
+        XCTAssertEqual(
+            UserBookNotePrivacyMode.perClub.defaultNewNoteAudience,
+            .private
         )
     }
 
