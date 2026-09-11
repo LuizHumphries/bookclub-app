@@ -2406,6 +2406,101 @@ private struct ClubReadingRequest: Encodable {
 
 // MARK: - Club list
 
+/// The Clubs tab can make a local decision from the complete list already loaded for
+/// the reader. Other entry points still reach Create Club and retain the server-side
+/// limit response as their final authority.
+func isClubCreationBlockedByFreeLimit(clubCount: Int) -> Bool {
+    clubCount >= 2
+}
+
+/// The native, content-sized explanation shown when the Clubs-tab create action reaches
+/// the Free-tier limit. Artwork is decorative; all copy and the Coming soon tag remain
+/// native so they can follow language, Dynamic Type, and accessibility settings.
+struct ClubCreationLimitSheet: View {
+    let copy: BookclubCopy
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var contentHeight: CGFloat = 0
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: BookclubSpace.relatedSiblings) {
+                ZStack(alignment: .topTrailing) {
+                    Image("ClubLimitComingSoon")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: .infinity)
+                        .accessibilityHidden(true)
+
+                    HStack(spacing: BookclubSpace.micro) {
+                        Image(systemName: "sparkles")
+                            .bookclubIcon(BookclubIcon.xs)
+                            .accessibilityHidden(true)
+                        Text(copy.clubLimitSheetTag)
+                            .bookclubText(.labelSm)
+                    }
+                    .foregroundStyle(BookclubColor.onPrimaryFixedVariant)
+                    .padding(.horizontal, BookclubSpace.s1)
+                    .padding(.vertical, BookclubSpace.tightGap)
+                    .background(BookclubColor.primaryFixed, in: Capsule())
+                    .padding(BookclubSpace.s1)
+                    .accessibilityElement(children: .combine)
+                }
+
+                Text(copy.clubLimitSheetTitle)
+                    .bookclubText(.headlineMd)
+                    .foregroundStyle(BookclubColor.onSurface)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+
+                Text(copy.clubLimitSheetBody)
+                    .bookclubText(.bodyMd)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text(copy.clubLimitSheetTiming)
+                    .bookclubText(.bodyMd)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Button {
+                    dismiss()
+                } label: {
+                    Text(copy.clubLimitSheetCTA)
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
+                .accessibilityLabel(copy.clubLimitSheetCTA)
+            }
+            .padding(.horizontal, BookclubSpace.pageHorizontalInset)
+            .padding(.top, BookclubSpace.stackMd)
+            .padding(.bottom, BookclubSpace.stackLg)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.preference(
+                        key: ClubCreationLimitSheetContentHeightKey.self,
+                        value: proxy.size.height
+                    )
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+        .background(BookclubColor.surface.ignoresSafeArea())
+        .onPreferenceChange(ClubCreationLimitSheetContentHeightKey.self) { height in
+            contentHeight = height
+        }
+        .bookclubContentSizedSheet(contentHeight: contentHeight)
+    }
+}
+
+private struct ClubCreationLimitSheetContentHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
 /// Clubs the reader belongs to. There is no public directory: this is the reader's own
 /// small reading room, with creation and invite-driven membership handled separately.
 struct ClubsView: View {
@@ -2418,6 +2513,7 @@ struct ClubsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isShowingEnterClub = false
+    @State private var isShowingClubLimit = false
     @State private var joinNotice: String?
 
     init(
@@ -2470,14 +2566,28 @@ struct ClubsView: View {
     }
 
     private var createClubAction: some View {
-        NavigationLink(value: AppRoute.createClub) {
-            BookclubFloatingActionLabel(
-                systemImage: "plus",
-                size: .prominent
-            )
+        Group {
+            if isClubCreationBlockedByFreeLimit(clubCount: store.clubs.count) {
+                Button {
+                    isShowingClubLimit = true
+                } label: {
+                    createClubActionLabel
+                }
+            } else {
+                NavigationLink(value: AppRoute.createClub) {
+                    createClubActionLabel
+                }
+            }
         }
         .buttonStyle(BookclubFloatingActionStyle(size: .prominent))
         .accessibilityLabel(copy.clubsCreateAccessibility)
+    }
+
+    private var createClubActionLabel: some View {
+        BookclubFloatingActionLabel(
+            systemImage: "plus",
+            size: .prominent
+        )
     }
 
     var body: some View {
@@ -2558,6 +2668,9 @@ struct ClubsView: View {
             .onDisappear {
                 invitationCoordinator.endManualPresentation()
             }
+        }
+        .sheet(isPresented: $isShowingClubLimit) {
+            ClubCreationLimitSheet(copy: copy)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             floatingActions

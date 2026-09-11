@@ -209,6 +209,9 @@ internal fun Club.displayName(copy: ProductCopy, language: ProductLanguage): Str
 internal fun clubNoBookCopyKey(bookCount: Int): String =
     if (bookCount == 0) "clubNoBooksYet" else "clubNoBookYet"
 
+/** The Clubs-tab create action is gated from the complete list already loaded for the reader. */
+internal fun isClubCreationBlockedByFreeLimit(clubCount: Int): Boolean = clubCount >= 2
+
 internal fun ClubUser.displayName(copy: ProductCopy, language: ProductLanguage): String =
     visibleName ?: copy.text(
         if (isRestricted) "clubMemberRestrictedFallback" else "clubMemberFallback",
@@ -259,7 +262,13 @@ fun ClubsScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubActi
             copy = copy,
             language = language,
             onEnterClub = { actions.showSheet(ProductSheet.EnterClub) },
-            onCreateClub = { actions.openDetail(AppRoute.CreateClub) },
+            onCreateClub = {
+                if (isClubCreationBlockedByFreeLimit(library.clubs.size)) {
+                    actions.showSheet(ProductSheet.ClubLimit)
+                } else {
+                    actions.openDetail(AppRoute.CreateClub)
+                }
+            },
         )
     }
 }

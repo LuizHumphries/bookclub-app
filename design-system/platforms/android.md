@@ -74,6 +74,11 @@ dismissal.
 The award scrim fades independently while the card exits, and badge detail uses a content-height
 native sheet rather than forcing the large detent.
 
+The Clubs-tab Free-tier limit uses the same native Material modal bottom sheet as the other Club
+surfaces. Its generated `club_limit_coming_soon` drawable is decorative and TalkBack-hidden; the
+localized Coming soon tag keeps the iOS `sparkles` meaning with Material `AutoAwesome`, while the
+limit/timing copy and solid cobalt Got it action remain native Compose content.
+
 Badge detail maps its title to `headlineSmall` in `onSurface`, state to `labelBold`, and
 description/criterion to `bodyMedium`. In-progress state text uses `onSurfaceVariant`, while earned
 state retains its earned semantic color. The `bodyMediumStrong` mirror preserves same-size bold

@@ -29,4 +29,28 @@ class CopyCatalogTest {
             assertTrue(entry.getValue("ptBR").jsonPrimitive.content.isNotEmpty())
         }
     }
+
+    @Test
+    fun clubLimitSheetCopyIsPresentInBothLanguages() {
+        val text = requireNotNull(
+            javaClass.classLoader?.getResourceAsStream("product/copy-catalog.json")
+        ).bufferedReader().use { it.readText() }
+        val entries = Json.parseToJsonElement(text).jsonObject.getValue("entries").jsonArray
+            .associateBy { it.jsonObject.getValue("key").jsonPrimitive.content }
+
+        assertEquals(
+            "Two clubs, for now",
+            entries.getValue("clubLimitSheetTitle").jsonObject.getValue("enUS").jsonPrimitive.content,
+        )
+        assertEquals(
+            "Dois clubes, por enquanto",
+            entries.getValue("clubLimitSheetTitle").jsonObject.getValue("ptBR").jsonPrimitive.content,
+        )
+        listOf("clubLimitSheetBody", "clubLimitSheetTiming", "clubLimitSheetCTA", "clubLimitSheetTag")
+            .forEach { key ->
+                assertTrue(entries.containsKey(key))
+                assertTrue(entries.getValue(key).jsonObject.getValue("enUS").jsonPrimitive.content.isNotEmpty())
+                assertTrue(entries.getValue(key).jsonObject.getValue("ptBR").jsonPrimitive.content.isNotEmpty())
+            }
+    }
 }
