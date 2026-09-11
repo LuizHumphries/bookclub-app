@@ -334,6 +334,7 @@ private fun HomeReadingCarousel(
                 language = language,
                 errorMessage = operationErrors[entry.id],
                 actions = actions,
+                suppressRestingShadow = true,
             )
         }
     }
@@ -412,6 +413,7 @@ private fun HomeClubCarousel(
                 onReopen = {
                     actions.showSheet(ProductSheet.ClubLifecycle(projection.club.id, "reopen"))
                 },
+                suppressRestingShadow = true,
             )
         }
     }
@@ -558,12 +560,16 @@ private fun HomeReadingCard(
     language: ProductLanguage,
     errorMessage: String?,
     actions: BookclubActions,
+    // Pager pages fill the viewport; their resting indication layer otherwise leaves a halo
+    // outside the rounded card. Pressed feedback still comes from the shared indication.
+    suppressRestingShadow: Boolean = false,
 ) {
     val pressInteractionSource = remember { MutableInteractionSource() }
     BookclubCard(
         contentPadding = BookclubSpace.zero,
         contentSpacing = BookclubSpace.zero,
         pressInteractionSource = pressInteractionSource,
+        restingShadow = if (suppressRestingShadow) null else BookclubShadows.level1(),
     ) {
         Row(
             modifier = Modifier
@@ -746,6 +752,9 @@ private fun HomeClubCard(
     language: ProductLanguage,
     onOpen: () -> Unit,
     onReopen: () -> Unit,
+    // Pager pages fill the viewport; their resting indication layer otherwise leaves a halo
+    // outside the rounded card. Pressed feedback still comes from the shared indication.
+    suppressRestingShadow: Boolean = false,
 ) {
     val memberCount = projection.summary?.memberCount
         ?: projection.snapshot?.memberships?.count { it.state == "active" }
@@ -757,6 +766,7 @@ private fun HomeClubCard(
         contentPadding = BookclubSpace.zero,
         contentSpacing = BookclubSpace.zero,
         pressInteractionSource = pressInteractionSource,
+        restingShadow = if (suppressRestingShadow) null else BookclubShadows.level1(),
     ) {
         Row(
             modifier = Modifier
