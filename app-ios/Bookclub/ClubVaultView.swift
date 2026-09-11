@@ -7,10 +7,10 @@ import UIKit
 /// number — the average, typeset large enough to be the point of the screen — then one
 /// card per reader holding their stars and, in their own colour, whatever they wrote.
 ///
-/// Two sources, on purpose. `GET /v1/clubs/{id}/club-books/{id}/shared` answers what the
-/// *rest* of the club said and deliberately leaves the viewer out, so the reader's own
-/// verdict comes from the library the app already holds. A vault the reader is not in is
-/// a display case, and their own line is the one they are most likely to want to change.
+/// Two sources, on purpose. `GET /v1/clubs/{id}/club-books/{id}/shared` answers member
+/// ratings and progress while the paginated annotations projection answers every note the
+/// server allows in this ClubBook, including the viewer's explicitly shared notes. The
+/// viewer's rating still comes from the library because the shared metadata omits it.
 ///
 /// The club book itself is read from `ClubService`'s snapshot rather than fetched: coming
 /// here from the club screen the cache always has it, so the common path costs exactly
@@ -381,9 +381,34 @@ struct ClubVaultView: View {
             }
 
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                BookclubSectionHeader(title: copy.clubVaultTitle)
+                notesSectionHeader
 
                 vault
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var notesSectionHeader: some View {
+        HStack(alignment: .firstTextBaseline, spacing: BookclubSpace.stackSm) {
+            Image(systemName: "quote.bubble")
+                .bookclubIcon(BookclubIcon.sm)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .accessibilityHidden(true)
+
+            Text(copy.clubVaultTitle)
+                .bookclubText(.headlineLg)
+                .foregroundStyle(BookclubColor.onSurface)
+                .accessibilityAddTraits(.isHeader)
+
+            Spacer(minLength: 0)
+
+            if let localBook {
+                NavigationLink(value: AppRoute.book(localBook.id)) {
+                    Text(copy.clubVaultYourNotes)
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                .accessibilityHint(copy.clubOpenBookHint)
             }
         }
     }
@@ -406,13 +431,6 @@ struct ClubVaultView: View {
             }
 
             if let localBook {
-                NavigationLink(value: AppRoute.book(localBook.id)) {
-                    Label(copy.clubVaultOpenLibrary, systemImage: "books.vertical")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
-                .accessibilityHint(copy.clubOpenBookHint)
-
                 if needsLibraryHydration {
                     libraryHydrationRecovery
                 } else if !needsSharedReadingSelection {
@@ -606,10 +624,6 @@ struct ClubVaultView: View {
                 if let vaultError {
                     BookclubNotice(text: vaultError, isError: true)
                 }
-                if let localBook {
-                    ClubVaultYours(entry: localBook, copy: copy)
-                }
-
                 if entries.isEmpty {
                     BookclubEmptyState(
                         title: copy.clubVaultEmptyTitle,
@@ -620,8 +634,17 @@ struct ClubVaultView: View {
                         EmptyView()
                     }
                 } else {
+                    let viewerMembershipID = clubSnapshot?.club.viewerMembership?.id
+                    let viewerTrackedPages = viewerActiveReading?.trackedPages
                     ForEach(entries) { entry in
-                        ClubVaultEntry(entry: entry, copy: copy, onReport: reportAnnotation)
+                        ClubVaultEntry(
+                            entry: entry,
+                            copy: copy,
+                            isViewer: entry.membershipId == viewerMembershipID,
+                            viewerRating: localBook?.rating,
+                            viewerTrackedPages: viewerTrackedPages,
+                            onReport: reportAnnotation
+                        )
                     }
                 }
             }
@@ -1026,55 +1049,6 @@ private struct ClubVaultSpread: View {
     }
 }
 
-/// The reader's own line in the vault.
-///
-/// Quiet on purpose: the badge says whose it is, and the fill stays inert rather than
-/// taking an accent pair. The accents identify *other people* here, so a cobalt block
-/// meaning "you" would make a colour carry a fact — which is a role, not an accent.
-private struct ClubVaultYours: View {
-    let entry: LibraryBook
-    let copy: BookclubCopy
-
-    var body: some View {
-        BookclubCard(padding: BookclubSpace.cardPadding) {
-            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                HStack(spacing: BookclubSpace.stackSm) {
-                    BookclubStatusBadge(label: copy.clubVaultYou, tone: .primary)
-
-                    Spacer(minLength: 0)
-
-                    if let rating = entry.rating {
-                        BookclubRatingMark(
-                            rating: rating,
-                            accessibilityLabel: copy.clubVaultRatingValue(copy.clubVaultYou, rating)
-                        )
-                    }
-                }
-
-                if entry.rating == nil && entry.notes.isEmpty {
-                    Text(copy.clubVaultYouEmpty)
-                        .bookclubText(.bodyMd)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    ForEach(Array(entry.notes.enumerated()), id: \.offset) { _, note in
-                        ClubVaultNote(text: note, accent: nil)
-                    }
-                }
-
-                // The one writable thing on this screen is the reader's own entry, and
-                // it is written on the book's own screen. This is the way back to it.
-                NavigationLink(value: AppRoute.book(entry.id)) {
-                    Text(copy.clubVaultYourNotes)
-                }
-                .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .sm, fullWidth: false))
-                .accessibilityHint(copy.clubOpenBookHint)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-}
-
 /// The viewer's progress stays at the top of the vault, before the club's verdicts.
 /// It is the same control as the personal book screen: a mint dial, one page readout,
 /// and a single tap target that opens the page sheet. The vault still owns the notes and
@@ -1127,10 +1101,13 @@ private struct ClubVaultProgress: View {
     }
 }
 
-/// One other member's verdict: who, how far, what they gave it, what they wrote.
+/// One member's verdict: who, how far, what they gave it, what they wrote.
 private struct ClubVaultEntry: View {
     let entry: APIClubBookShared
     let copy: BookclubCopy
+    let isViewer: Bool
+    let viewerRating: Double?
+    let viewerTrackedPages: Int?
     let onReport: (APIClubBookAnnotation) -> Void
 
     private var name: String {
@@ -1142,6 +1119,8 @@ private struct ClubVaultEntry: View {
     /// Hashed from the name, so a member's notes are the same colour as the initials in
     /// their avatar and the same colour on every launch.
     private var accent: BookclubAccent { BookclubAccent.forKey(name) }
+    private var displayedRating: Double? { isViewer ? viewerRating : entry.rating }
+    private var displayedTrackedPages: Int? { isViewer ? viewerTrackedPages : entry.trackedPages }
 
     var body: some View {
         BookclubCard(padding: BookclubSpace.cardPadding) {
@@ -1162,7 +1141,7 @@ private struct ClubVaultEntry: View {
                             .foregroundStyle(BookclubColor.onSurface)
                             .lineLimit(1)
 
-                        if let trackedPages = entry.trackedPages {
+                        if let trackedPages = displayedTrackedPages {
                             Text(copy.clubPages(trackedPages))
                                 .bookclubText(.labelSm)
                                 .foregroundStyle(BookclubColor.onSurfaceVariant)
@@ -1173,7 +1152,7 @@ private struct ClubVaultEntry: View {
                     // A rating is the loudest thing here, so it takes the trailing slot
                     // when there is one. Without one the slot says which kind of entry
                     // this is instead of leaving the row looking unfinished.
-                    if let rating = entry.rating {
+                    if let rating = displayedRating {
                         BookclubRatingMark(
                             rating: rating,
                             accessibilityLabel: copy.clubVaultRatingValue(name, rating)
@@ -1198,11 +1177,13 @@ private struct ClubVaultEntry: View {
                     }
                 } else {
                     ForEach(entry.annotations.filter { !$0.notesRestricted && $0.text != nil }) { annotation in
+                        let reportLabel = isViewer ? nil : copy.safetyReportNotesAction
+                        let reportAction: (() -> Void)? = isViewer ? nil : { onReport(annotation) }
                         ClubVaultNote(
                             text: annotation.text ?? "",
                             accent: accent,
-                            reportLabel: copy.safetyReportNotesAction,
-                            onReport: { onReport(annotation) }
+                            reportLabel: reportLabel,
+                            onReport: reportAction
                         )
                     }
                 }
@@ -1212,12 +1193,13 @@ private struct ClubVaultEntry: View {
     }
 }
 
-/// A note, as its writer's own block of colour.
+/// A note, as its writer's own block of colour. Viewer notes use the same row and accent
+/// treatment as every other Club-visible annotation; only the display-only rating/progress
+/// override differs because shared metadata omits those fields.
 ///
 /// `body-lg` — the largest body size in the system — because what someone wrote about a
 /// book is the reason this screen exists, and it should not be typeset smaller than the
-/// author's name above it. Ink on its own fill, never a role colour at low opacity; the
-/// reader's own notes pass `nil` and take the inert fill instead.
+/// author's name above it. Ink on its own fill, never a role colour at low opacity.
 private struct ClubVaultNote: View {
     let text: String
     let accent: BookclubAccent?

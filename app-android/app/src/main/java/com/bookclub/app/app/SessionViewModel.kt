@@ -3328,10 +3328,8 @@ class SessionViewModel(
             )
         }
         val job = viewModelScope.launch {
-            val viewerMembershipId = mutableState.value.product.clubs.snapshots[clubId]
-                ?.club?.viewerMembership?.id
             sessionRunCatching {
-                productRepository.sharedClubBook(clubId, clubBookId, viewerMembershipId)
+                productRepository.sharedClubBook(clubId, clubBookId)
             }
                 .onSuccess { rows ->
                     updateClubsState {

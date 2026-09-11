@@ -92,11 +92,14 @@ toast center; failure retains the note. Snapshot validation protects the confirm
 if the notes change while the dialog is open.
 
 Personal notes render as repeated `NoteSurface` rows rather than Cards. The header trailing `Menu`
-offers All clubs, Everything private, and Custom; Custom opens a scrollable native sheet with a
-draft selection and Done/Cancel actions. Saved rows map all-club/private/custom audiences to
-moss/cobalt/amber fill and ink, keep privacy and delete controls at the 44pt target, and expose the
-audience through the privacy control's VoiceOver value instead of a second text row. Audience edits
-use the shared toast center for both success and failure.
+offers All clubs, Everything private, and Per club; selecting Per club changes only the UI policy
+and never opens the Club editor. Unless that policy is Per club, saved rows expose only trash. In Per
+club mode, a saved row's privacy action opens a switch-only native sheet for eligible ClubBooks;
+global modes are not offered there and zero Clubs cannot be applied. Saved rows map all-club/private/
+explicit-club audiences to moss/cobalt/amber fill and ink, keep actions at the 44pt target, and
+expose the audience through the privacy control's VoiceOver value instead of a second text row.
+New notes use all_clubs under All clubs and private under Everything private or Per club until
+explicit targets exist. Audience edits use the shared toast center for both success and failure.
 
 ## Navigation
 

@@ -2779,6 +2779,8 @@ fun ClubVaultScreen(
     val isAddingToLibrary = state.product.library.addingExternalBookId == libraryAddKey
     val canManage = clubCapabilities(snapshot).canManageBooks
     var menuOpen by remember(clubId, clubBookId) { mutableStateOf(false) }
+    val viewerMembershipId = snapshot.club.viewerMembership?.id
+    val viewerTrackedPages = viewerReading?.trackedPages
 
     BookclubPage(
         flow = BookclubPageFlow.Page,
@@ -2901,13 +2903,6 @@ fun ClubVaultScreen(
                         isLoading = isAddingToLibrary,
                         enabled = !isAddingToLibrary && !libraryAddKey.isNullOrBlank(),
                     )
-                } else {
-                    BookclubButton(
-                        copy.text("clubVaultOpenLibrary", language),
-                        onClick = { actions.openDetail(AppRoute.PersonalBook(local.id)) },
-                        variant = BookclubButtonVariant.Ghost,
-                        size = BookclubButtonSize.Medium,
-                    )
                 }
 
                 if (!needsSharedReadingSelection && !needsLibraryHydration) {
@@ -2990,7 +2985,14 @@ fun ClubVaultScreen(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                BookclubSectionTitle(copy.text("clubVaultTitle", language))
+                BookclubSectionTitle(
+                    title = copy.text("clubVaultTitle", language),
+                    leadingIcon = Icons.Outlined.FormatQuote,
+                    actionLabel = local?.let { copy.text("clubVaultYourNotes", language) },
+                    onAction = local?.let { entry ->
+                        { actions.openDetail(AppRoute.PersonalBook(entry.id)) }
+                    },
+                )
                 val sharedError = state.product.clubs.sharedErrors[key]
                 when {
                     shared == null && sharedError == null ->
@@ -2999,7 +3001,6 @@ fun ClubVaultScreen(
                     else -> {
                         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
                             sharedError?.let { BookclubNotice(it, true) }
-                            local?.let { ViewerVaultCard(it, copy, language, actions) }
                             if (shared.isNullOrEmpty()) {
                                 BookclubEmptyState(
                                     copy.text("clubVaultEmptyTitle", language),
@@ -3009,7 +3010,17 @@ fun ClubVaultScreen(
                                 )
                             } else {
                                 shared.forEach {
-                                    SharedVaultCard(it, clubId, clubBookId, copy, language, actions)
+                                    SharedVaultCard(
+                                        entry = it,
+                                        clubId = clubId,
+                                        clubBookId = clubBookId,
+                                        copy = copy,
+                                        language = language,
+                                        actions = actions,
+                                        isViewer = it.membershipId == viewerMembershipId,
+                                        viewerRating = local?.userBook?.rating,
+                                        viewerTrackedPages = viewerTrackedPages,
+                                    )
                                 }
                             }
                         }
@@ -3180,48 +3191,6 @@ private fun ClubVerdict(ratings: List<Double>, copy: ProductCopy, language: Prod
 }
 
 @Composable
-private fun ViewerVaultCard(
-    entry: LibraryEntry,
-    copy: ProductCopy,
-    language: ProductLanguage,
-    actions: BookclubActions,
-) {
-    BookclubCard(contentPadding = BookclubSpace.cardPadding) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BookclubStatusBadge(copy.text("clubVaultYou", language), tone = BookclubStatusBadgeTone.Primary)
-            Spacer(Modifier.weight(1f))
-            entry.userBook.rating?.let {
-                val name = copy.text("clubVaultYou", language)
-                RatingMark(
-                    it,
-                    copy.text(
-                        "clubVaultRatingValue",
-                        language,
-                        parameters = mapOf("name" to name, "rating.formatted()" to formatClubRating(it)),
-                    ),
-                )
-            }
-        }
-        if (entry.userBook.rating == null && entry.userBook.notes.orEmpty().isEmpty()) {
-            Text(
-                copy.text("clubVaultYouEmpty", language),
-                style = BookclubThemeValues.type.bodyMedium,
-                color = BookclubThemeValues.colors.onSurfaceVariant,
-            )
-        } else {
-            entry.userBook.notes.orEmpty().forEach { VaultNote(it, null) }
-        }
-        BookclubButton(
-            copy.text("clubVaultYourNotes", language),
-            onClick = { actions.openDetail(AppRoute.PersonalBook(entry.id)) },
-            variant = BookclubButtonVariant.Ghost,
-            size = BookclubButtonSize.Small,
-            fullWidth = false,
-        )
-    }
-}
-
-@Composable
 private fun SharedVaultCard(
     entry: SharedClubBookEntry,
     clubId: String,
@@ -3229,9 +3198,14 @@ private fun SharedVaultCard(
     copy: ProductCopy,
     language: ProductLanguage,
     actions: BookclubActions,
+    isViewer: Boolean,
+    viewerRating: Double?,
+    viewerTrackedPages: Int?,
 ) {
     val name = entry.user.displayName(copy, language)
     val accent = BookclubThemeValues.accents.forKey(name)
+    val displayedRating = if (isViewer) viewerRating else entry.rating
+    val displayedTrackedPages = if (isViewer) viewerTrackedPages else entry.trackedPages
     BookclubCard(contentPadding = BookclubSpace.cardPadding) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
             BookclubAvatar(name, null, entry.user.visibleImage, size = BookclubSpace.avatarDefault)
@@ -3242,7 +3216,7 @@ private fun SharedVaultCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                entry.trackedPages?.let { trackedPages ->
+                displayedTrackedPages?.let { trackedPages ->
                     Text(
                         copy.text("clubPages", language, parameters = mapOf("pages" to trackedPages.toString())),
                         style = BookclubThemeValues.type.labelSmall,
@@ -3251,14 +3225,17 @@ private fun SharedVaultCard(
                 }
             }
             when {
-                entry.rating != null -> RatingMark(
-                    entry.rating,
-                    copy.text(
-                        "clubVaultRatingValue",
-                        language,
-                        parameters = mapOf("name" to name, "rating.formatted()" to formatClubRating(entry.rating)),
-                    ),
-                )
+                displayedRating != null -> {
+                    val rating = displayedRating
+                    RatingMark(
+                        rating,
+                        copy.text(
+                            "clubVaultRatingValue",
+                            language,
+                            parameters = mapOf("name" to name, "rating.formatted()" to formatClubRating(rating)),
+                        ),
+                    )
+                }
                 entry.visibleNotes.isEmpty() -> BookclubStatusBadge(
                     copy.text("clubVaultStillReading", language),
                     tone = BookclubStatusBadgeTone.Progress,
@@ -3276,17 +3253,21 @@ private fun SharedVaultCard(
                 VaultNote(
                     text = requireNotNull(annotation.text),
                     colors = accent.fill to accent.ink,
-                    reportKey = annotation.annotationId,
-                    reportLabel = copy.text("safetyReportNotesAction", language),
-                    onReport = {
-                        actions.reportSafetyConcern(
-                            SafetyReportTarget.SharedNote(
-                                clubId = clubId,
-                                clubBookId = clubBookId,
-                                membershipId = entry.membershipId,
-                                annotationId = annotation.annotationId,
+                    reportKey = annotation.annotationId.takeUnless { isViewer },
+                    reportLabel = copy.text("safetyReportNotesAction", language).takeUnless { isViewer },
+                    onReport = if (isViewer) {
+                        null
+                    } else {
+                        {
+                            actions.reportSafetyConcern(
+                                SafetyReportTarget.SharedNote(
+                                    clubId = clubId,
+                                    clubBookId = clubBookId,
+                                    membershipId = entry.membershipId,
+                                    annotationId = annotation.annotationId,
+                                )
                             )
-                        )
+                        }
                     },
                 )
             }

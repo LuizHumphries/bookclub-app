@@ -125,6 +125,26 @@ enum UserBookAnnotationVisibility: Hashable, Sendable {
     }
 }
 
+/// The notes-section policy is presentation state, not a server audience.
+///
+/// `perClub` deliberately carries no ClubBook IDs. Those IDs belong only to an
+/// annotation's explicit `club` audience and are selected in the per-note editor.
+enum UserBookNotePrivacyMode: Hashable, Sendable {
+    case allClubs
+    case allPrivate
+    case perClub
+
+    /// The safe audience to use when creating a new annotation under this policy.
+    /// Per-club notes must not accidentally become visible to every Club before a
+    /// reader has chosen explicit ClubBook targets.
+    var defaultNewNoteAudience: UserBookAnnotationAudience {
+        switch self {
+        case .allClubs: .allClubs
+        case .allPrivate, .perClub: .private
+        }
+    }
+}
+
 struct UserBookAnnotationAudience: Hashable, Sendable {
     let visibility: UserBookAnnotationVisibility
     let clubBookIDs: [String]
@@ -144,10 +164,10 @@ struct UserBookAnnotationAudience: Hashable, Sendable {
         UserBookAnnotationAudience(visibility: .club, clubBookIDs: clubBookIDs)
     }
 
-    /// Starts the composer audience editor in Custom mode without changing the current
-    /// composer value until the editor is applied. Existing Custom IDs are preserved;
+    /// Starts the per-club audience editor without changing the current
+    /// annotation value until the editor is applied. Existing per-club IDs are preserved;
     /// other audiences intentionally start with no Club targets selected.
-    static func customDraft(from audience: UserBookAnnotationAudience) -> UserBookAnnotationAudience {
+    static func perClubDraft(from audience: UserBookAnnotationAudience) -> UserBookAnnotationAudience {
         switch audience.visibility {
         case .club: audience
         case .allClubs, .private, .unknown: .selectedClubs([])

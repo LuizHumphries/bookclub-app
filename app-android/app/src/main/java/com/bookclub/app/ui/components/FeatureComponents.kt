@@ -110,13 +110,40 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 @Composable
-fun BookclubSectionTitle(title: String, modifier: Modifier = Modifier) {
-    Text(
-        title,
-        modifier = modifier.fillMaxWidth().semantics { heading() },
-        style = BookclubThemeValues.type.headlineLarge,
-        color = BookclubThemeValues.colors.onSurface,
-    )
+fun BookclubSectionTitle(
+    title: String,
+    modifier: Modifier = Modifier,
+    leadingIcon: ImageVector? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+    ) {
+        leadingIcon?.let { icon ->
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(BookclubIconSize.small),
+                tint = BookclubThemeValues.colors.onSurfaceVariant,
+            )
+        }
+        Text(
+            title,
+            modifier = Modifier.weight(1f).semantics { heading() },
+            style = BookclubThemeValues.type.headlineLarge,
+            color = BookclubThemeValues.colors.onSurface,
+        )
+        if (actionLabel != null && onAction != null) {
+            BookclubTextButton(
+                label = actionLabel,
+                onClick = onAction,
+                modifier = Modifier,
+            )
+        }
+    }
 }
 
 /**

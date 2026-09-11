@@ -90,6 +90,23 @@ enum class UserBookAnnotationVisibility(val wireValue: String) {
     }
 }
 
+/**
+ * UI policy for the personal-book notes section. This is not a persisted
+ * annotation audience; explicit ClubBook IDs remain on each `club` annotation.
+ */
+enum class UserBookNotePrivacyMode {
+    AllClubs,
+    AllPrivate,
+    PerClub,
+    ;
+
+    /** Use a safe audience for a new note until explicit Club targets are chosen. */
+    fun defaultNewNoteAudience(): UserBookAnnotationAudience = when (this) {
+        AllClubs -> UserBookAnnotationAudience.AllClubs
+        AllPrivate, PerClub -> UserBookAnnotationAudience.Private
+    }
+}
+
 data class UserBookAnnotationAudience(
     val visibility: UserBookAnnotationVisibility,
     val clubBookIds: List<String> = emptyList(),
@@ -553,6 +570,10 @@ data class SharedClubBookAnnotation(
         }
 }
 
+/** Joined ClubBook metadata and every annotation authorized by the ClubBook endpoint.
+ * Shared metadata omits the viewer's rating/progress, but its annotation projection may
+ * include the viewer's explicitly Club-visible notes.
+ */
 @Serializable
 data class SharedClubBookEntry(
     val membershipId: String,
