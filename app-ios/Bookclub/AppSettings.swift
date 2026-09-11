@@ -963,76 +963,28 @@ struct BookclubCopy {
             "A entrada tardia fica para a rodada seguinte."
         )
     }
-    var clubRuleImportLabel: String { localized("Past reading", "Leitura anterior") }
-    var clubRuleImportAfterImport: String { localized("Count from import", "Contar da importação") }
-    var clubRuleImportFullRecord: String { localized("Count the full record", "Contar o registro completo") }
-    var clubRulePointsLabel: String { localized("Past reading points", "Pontos de leitura anterior") }
-    var clubRulePointsEligible: String { localized("Counts for the club", "Conta para o clube") }
-    var clubRulePointsNotEligible: String { localized("Does not count", "Não conta") }
-    var clubRuleImportInfoTitle: String { localized("Past reading", "Leitura anterior") }
+    var clubRuleImportLabel: String { localized("Allow past reading imports?", "Permitir importar leituras anteriores?") }
+    var clubRuleImportAllowed: String { localized("Yes, allow imports", "Sim, permitir importações") }
+    var clubRuleImportNotAllowed: String { localized("No, start new only", "Não, apenas começar novas") }
+    var clubRuleImportInfoTitle: String { localized("Past reading imports", "Importação de leituras anteriores") }
     var clubRuleImportInfoBody: String {
         localized(
-            "Choose where a reading brought into the club begins. This keeps everyone's progress clear when they join at different pages.",
-            "Escolha onde começa uma leitura trazida para o clube. Assim, o progresso fica claro mesmo quando cada pessoa entra em uma página diferente."
+            "Choose whether members can bring an existing reading into the club. New readings are always available.",
+            "Escolha se as pessoas podem trazer uma leitura existente para o clube. Leituras novas continuam disponíveis."
         )
     }
-    var clubRuleImportAfterImportInfo: String {
+    var clubRuleImportAllowedInfoLabel: String { localized("Imports allowed", "Importações permitidas") }
+    var clubRuleImportAllowedInfoExplanation: String {
         localized(
-            "Count from import means only progress after the page you bring in counts for the club.",
-            "Contar da importação significa que só o progresso depois da página trazida conta para o clube."
+            "Members can select an existing reading when they join a club book. The complete record counts, including progress already made.",
+            "As pessoas podem selecionar uma leitura existente ao entrar em um livro do clube. O registro completo conta, incluindo o progresso já feito."
         )
     }
-    var clubRuleImportAfterImportInfoLabel: String { localized("Count from import", "Contar da importação") }
-    var clubRuleImportAfterImportInfoExplanation: String {
+    var clubRuleImportNotAllowedInfoLabel: String { localized("Imports not allowed", "Importações não permitidas") }
+    var clubRuleImportNotAllowedInfoExplanation: String {
         localized(
-            "Only progress after the page you bring in counts for the club.",
-            "Só o progresso depois da página trazida conta para o clube."
-        )
-    }
-    var clubRuleImportFullRecordInfo: String {
-        localized(
-            "Count the full record means the club includes the reading history you already have and later progress.",
-            "Contar o registro completo significa que o clube inclui o histórico de leitura que você já tem e o progresso posterior."
-        )
-    }
-    var clubRuleImportFullRecordInfoLabel: String { localized("Count the full record", "Contar o registro completo") }
-    var clubRuleImportFullRecordInfoExplanation: String {
-        localized(
-            "The club includes the reading history you already have and later progress.",
-            "O clube inclui o histórico de leitura que você já tem e o progresso posterior."
-        )
-    }
-    var clubRulePointsInfoTitle: String { localized("Past reading points", "Pontos de leitura anterior") }
-    var clubRulePointsInfoBody: String {
-        localized(
-            "Choose whether an imported reading can earn points for the club. Your personal history stays yours either way.",
-            "Escolha se uma leitura importada pode ganhar pontos para o clube. Seu histórico pessoal continua sendo seu de qualquer forma."
-        )
-    }
-    var clubRulePointsEligibleInfo: String {
-        localized(
-            "Imported readings can earn Club points.",
-            "Leituras importadas podem ganhar pontos para o clube."
-        )
-    }
-    var clubRulePointsEligibleInfoLabel: String { localized("Counts for the club", "Conta para o clube") }
-    var clubRulePointsEligibleInfoExplanation: String {
-        localized(
-            "Imported readings can earn Club points.",
-            "Leituras importadas podem ganhar pontos para o clube."
-        )
-    }
-    var clubRulePointsNotEligibleInfo: String {
-        localized(
-            "Imported readings do not earn Club points. New readings can still earn them.",
-            "Leituras importadas não ganham pontos para o clube. Leituras novas continuam podendo ganhar."
-        )
-    }
-    var clubRulePointsNotEligibleInfoLabel: String { localized("Does not count", "Não conta") }
-    var clubRulePointsNotEligibleInfoExplanation: String {
-        localized(
-            "Imported readings do not earn Club points. New readings can still earn them.",
-            "Leituras importadas não ganham pontos para o clube. Leituras novas continuam podendo ganhar."
+            "Members must start a new reading when they join a club book. Existing personal reading records stay unchanged.",
+            "As pessoas precisam começar uma nova leitura ao entrar em um livro do clube. Os registros pessoais existentes não mudam."
         )
     }
     var clubRulesSaveFailed: String {
@@ -2026,18 +1978,16 @@ struct BookclubCopy {
     var clubSettingsDescriptionLabel: String { localized("Description", "Descrição") }
     var clubSettingsDescriptionPlaceholder: String { localized("What are you reading together?", "O que vocês estão lendo juntos?") }
     var clubReadingSetupTitle: String { localized("Start this book", "Começar este livro") }
-    /// One line per case, because the sheet now offers one move. It used to say "choose
-    /// how" and put both moves up whatever the reader already held.
     var clubReadingSetupImportSubtitle: String {
         localized(
-            "You are already reading this. That reading joins the club.",
-            "Você já está lendo este livro. Essa leitura entra no clube."
+            "Choose an existing reading to bring into the club, or start a new one.",
+            "Escolha uma leitura existente para levar ao clube ou comece uma nova."
         )
     }
     var clubReadingSetupFreshSubtitle: String {
         localized(
-            "This starts a new reading in the club.",
-            "Isso começa uma leitura nova no clube."
+            "Start a new reading in the club.",
+            "Comece uma leitura nova no clube."
         )
     }
     var clubStartFresh: String { localized("Start a new reading", "Começar uma leitura nova") }

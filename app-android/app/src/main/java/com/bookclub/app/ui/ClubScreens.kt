@@ -508,19 +508,11 @@ fun CreateClubScreen(state: BookclubUiState, copy: ProductCopy, actions: Bookclu
                 ClubPolicyPicker(
                     copy.text("clubRuleImportLabel", language),
                     listOf(
-                        "after_import" to copy.text("clubRuleImportAfterImport", language),
-                        "full_record" to copy.text("clubRuleImportFullRecord", language),
+                        "yes" to copy.text("clubRuleImportAllowed", language),
+                        "no" to copy.text("clubRuleImportNotAllowed", language),
                     ),
-                    clubs.createImportPolicy,
-                ) { actions.setCreateClubPolicies(it, clubs.createPointPolicy) }
-                ClubPolicyPicker(
-                    copy.text("clubRulePointsLabel", language),
-                    listOf(
-                        "eligible" to copy.text("clubRulePointsEligible", language),
-                        "not_eligible" to copy.text("clubRulePointsNotEligible", language),
-                    ),
-                    clubs.createPointPolicy,
-                ) { actions.setCreateClubPolicies(clubs.createImportPolicy, it) }
+                    if (clubs.createAllowsReadingImport) "yes" else "no",
+                ) { actions.setCreateClubAllowsReadingImport(it == "yes") }
             }
         }
         clubs.createError?.let { BookclubNotice(it, true) }

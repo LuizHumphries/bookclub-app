@@ -133,8 +133,7 @@ struct APIClub: Hashable, Sendable, Identifiable {
     /// The API stores the club artwork as the same string image reference used by accounts.
     let image: String?
     let state: ClubState
-    let importCountingPolicy: String?
-    let importedReadingPointPolicy: String?
+    let allowsReadingImport: Bool?
     let readingMode: String?
     let sharedReadingDurationDays: Int?
     let lateJoinPolicy: String?
@@ -151,8 +150,7 @@ struct APIClub: Hashable, Sendable, Identifiable {
         description: String?,
         image: String?,
         state: ClubState,
-        importCountingPolicy: String?,
-        importedReadingPointPolicy: String?,
+        allowsReadingImport: Bool? = nil,
         readingMode: String? = nil,
         sharedReadingDurationDays: Int? = nil,
         lateJoinPolicy: String? = nil,
@@ -168,8 +166,7 @@ struct APIClub: Hashable, Sendable, Identifiable {
         self.description = description
         self.image = image
         self.state = state
-        self.importCountingPolicy = importCountingPolicy
-        self.importedReadingPointPolicy = importedReadingPointPolicy
+        self.allowsReadingImport = allowsReadingImport
         self.readingMode = readingMode
         self.sharedReadingDurationDays = sharedReadingDurationDays
         self.lateJoinPolicy = lateJoinPolicy
@@ -237,8 +234,7 @@ struct APIClubSuccessResponse: Decodable, Hashable, Sendable {
     let description: String?
     let image: String?
     let state: ClubState
-    let importCountingPolicy: String
-    let importedReadingPointPolicy: String
+    let allowsReadingImport: Bool
     let readingMode: String?
     let sharedReadingDurationDays: Int?
     let lateJoinPolicy: String?
@@ -251,7 +247,7 @@ struct APIClubSuccessResponse: Decodable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case id, name, description, image, state
-        case importCountingPolicy, importedReadingPointPolicy
+        case allowsReadingImport
         case readingMode, sharedReadingDurationDays, lateJoinPolicy
         case closedAt, createdAt, updatedAt, viewerMembership, availableActions, isRestricted
     }
@@ -264,8 +260,7 @@ struct APIClubSuccessResponse: Decodable, Hashable, Sendable {
         let decodedDescription = try container.decode(String?.self, forKey: .description)
         let decodedImage = try container.decode(String?.self, forKey: .image)
         state = try container.decode(ClubState.self, forKey: .state)
-        importCountingPolicy = try container.decode(String.self, forKey: .importCountingPolicy)
-        importedReadingPointPolicy = try container.decode(String.self, forKey: .importedReadingPointPolicy)
+        allowsReadingImport = try container.decode(Bool.self, forKey: .allowsReadingImport)
         readingMode = try container.decodeIfPresent(String.self, forKey: .readingMode)
         sharedReadingDurationDays = try container.decodeIfPresent(Int.self, forKey: .sharedReadingDurationDays)
         lateJoinPolicy = try container.decodeIfPresent(String.self, forKey: .lateJoinPolicy)
@@ -287,8 +282,7 @@ struct APIClubSuccessResponse: Decodable, Hashable, Sendable {
             description: description,
             image: image,
             state: state,
-            importCountingPolicy: importCountingPolicy,
-            importedReadingPointPolicy: importedReadingPointPolicy,
+            allowsReadingImport: allowsReadingImport,
             readingMode: readingMode,
             sharedReadingDurationDays: sharedReadingDurationDays,
             lateJoinPolicy: lateJoinPolicy,
@@ -379,8 +373,7 @@ struct APICreateClubResponse: Decodable {
     let description: String?
     let image: String?
     let state: ClubState
-    let importCountingPolicy: String
-    let importedReadingPointPolicy: String
+    let allowsReadingImport: Bool
     let readingMode: String?
     let sharedReadingDurationDays: Int?
     let lateJoinPolicy: String?
@@ -392,7 +385,7 @@ struct APICreateClubResponse: Decodable {
 
     private enum CodingKeys: String, CodingKey {
         case id, name, description, image, state
-        case importCountingPolicy, importedReadingPointPolicy
+        case allowsReadingImport
         case readingMode, sharedReadingDurationDays, lateJoinPolicy
         case closedAt, createdAt, updatedAt, viewerMembership, isRestricted
     }
@@ -406,8 +399,7 @@ struct APICreateClubResponse: Decodable {
         let decodedDescription = try container.decode(String?.self, forKey: .description)
         let decodedImage = try container.decode(String?.self, forKey: .image)
         state = try container.decode(ClubState.self, forKey: .state)
-        importCountingPolicy = try container.decode(String.self, forKey: .importCountingPolicy)
-        importedReadingPointPolicy = try container.decode(String.self, forKey: .importedReadingPointPolicy)
+        allowsReadingImport = try container.decode(Bool.self, forKey: .allowsReadingImport)
         readingMode = try container.decodeIfPresent(String.self, forKey: .readingMode)
         sharedReadingDurationDays = try container.decodeIfPresent(Int.self, forKey: .sharedReadingDurationDays)
         lateJoinPolicy = try container.decodeIfPresent(String.self, forKey: .lateJoinPolicy)
@@ -428,8 +420,7 @@ struct APICreateClubResponse: Decodable {
             description: description,
             image: image,
             state: state,
-            importCountingPolicy: importCountingPolicy,
-            importedReadingPointPolicy: importedReadingPointPolicy,
+            allowsReadingImport: allowsReadingImport,
             readingMode: readingMode,
             sharedReadingDurationDays: sharedReadingDurationDays,
             lateJoinPolicy: lateJoinPolicy,
@@ -633,21 +624,17 @@ struct APIClubReading: Decodable, Hashable, Sendable, Identifiable {
     let clubBookId: String
     let sharedReadingRoundId: String?
     let lifecycle: String?
-    let recordSelection: String?
-    let importCountingPolicySnapshot: String?
-    let pointEligible: Bool?
     let trackedPages: Int?
     let outcome: String?
     let startedAt: String?
     let resolvedAt: String?
 
-    private enum CodingKeys: String, CodingKey { case id, clubMembershipId, clubBookId, sharedReadingRoundId, lifecycle, recordSelection, importCountingPolicySnapshot, pointEligible, trackedPages, outcome, startedAt, resolvedAt }
+    private enum CodingKeys: String, CodingKey { case id, clubMembershipId, clubBookId, sharedReadingRoundId, lifecycle, trackedPages, outcome, startedAt, resolvedAt }
 
-    init(id: String, clubMembershipId: String, clubBookId: String, recordSelection: String?, importCountingPolicySnapshot: String?, pointEligible: Bool?, trackedPages: Int?, outcome: String?, startedAt: String?, resolvedAt: String?, sharedReadingRoundId: String? = nil, lifecycle: String? = nil) {
+    init(id: String, clubMembershipId: String, clubBookId: String, trackedPages: Int?, outcome: String?, startedAt: String?, resolvedAt: String?, sharedReadingRoundId: String? = nil, lifecycle: String? = nil) {
         self.id = id; self.clubMembershipId = clubMembershipId; self.clubBookId = clubBookId
         self.sharedReadingRoundId = sharedReadingRoundId; self.lifecycle = lifecycle
-        self.recordSelection = recordSelection; self.importCountingPolicySnapshot = importCountingPolicySnapshot
-        self.pointEligible = pointEligible; self.trackedPages = trackedPages; self.outcome = outcome
+        self.trackedPages = trackedPages; self.outcome = outcome
         self.startedAt = startedAt; self.resolvedAt = resolvedAt
     }
 
@@ -658,9 +645,6 @@ struct APIClubReading: Decodable, Hashable, Sendable, Identifiable {
         clubBookId = try c.decode(String.self, forKey: .clubBookId)
         sharedReadingRoundId = try c.decodeIfPresent(String.self, forKey: .sharedReadingRoundId)
         lifecycle = try c.decodeIfPresent(String.self, forKey: .lifecycle)
-        recordSelection = try c.decodeIfPresent(String.self, forKey: .recordSelection)
-        importCountingPolicySnapshot = try c.decodeIfPresent(String.self, forKey: .importCountingPolicySnapshot)
-        pointEligible = try c.decodeIfPresent(Bool.self, forKey: .pointEligible)
         trackedPages = try c.decodeIfPresent(Int.self, forKey: .trackedPages)
         outcome = try c.decodeIfPresent(String.self, forKey: .outcome)
         startedAt = try c.decodeIfPresent(String.self, forKey: .startedAt)
@@ -1004,21 +988,6 @@ struct ClubSummaryFetch: Sendable {
     let snapshots: [String: ClubSnapshot]
 }
 
-enum ClubImportCountingPolicy: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
-    case forbidden
-    case afterImport = "after_import"
-    case fullRecord = "full_record"
-
-    var id: String { rawValue }
-}
-
-enum ClubImportedReadingPointPolicy: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
-    case eligible
-    case notEligible = "not_eligible"
-
-    var id: String { rawValue }
-}
-
 enum ClubLateJoinPolicy: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
     case waitForNext = "wait_for_next"
     case joinCurrent = "join_current"
@@ -1030,19 +999,17 @@ private struct ClubMutationRequest: Encodable {
     let description: String?
     let image: String?
     let clientMutationId: String
-    let importCountingPolicy: String?
-    let importedReadingPointPolicy: String?
+    let allowsReadingImport: Bool?
     let readingMode: String?
     let sharedReadingDurationDays: Int?
     let lateJoinPolicy: String?
 
-    init(name: String, description: String?, image: String?, clientMutationId: String, readingMode: String? = nil, sharedReadingDurationDays: Int? = nil, lateJoinPolicy: String? = nil, importCountingPolicy: String? = nil, importedReadingPointPolicy: String? = nil) {
+    init(name: String, description: String?, image: String?, clientMutationId: String, readingMode: String? = nil, sharedReadingDurationDays: Int? = nil, lateJoinPolicy: String? = nil, allowsReadingImport: Bool? = nil) {
         self.name = name
         self.description = description
         self.image = image
         self.clientMutationId = clientMutationId
-        self.importCountingPolicy = importCountingPolicy
-        self.importedReadingPointPolicy = importedReadingPointPolicy
+        self.allowsReadingImport = allowsReadingImport
         self.readingMode = readingMode
         self.sharedReadingDurationDays = sharedReadingDurationDays
         self.lateJoinPolicy = lateJoinPolicy
@@ -1196,16 +1163,15 @@ private struct ClubUpdateRequest: Encodable {
     let name: String?
     let description: String??
     let image: String??
-    let importCountingPolicy: ClubImportCountingPolicy?
-    let importedReadingPointPolicy: ClubImportedReadingPointPolicy?
+    let allowsReadingImport: Bool?
     let readingMode: ClubReadingMode?
     let sharedReadingDurationDays: Int?
     let lateJoinPolicy: ClubLateJoinPolicy?
     let clientMutationId: String
 
-    init(name: String?, description: String??, image: String??, importCountingPolicy: ClubImportCountingPolicy?, importedReadingPointPolicy: ClubImportedReadingPointPolicy?, clientMutationId: String, readingMode: ClubReadingMode? = nil, sharedReadingDurationDays: Int? = nil, lateJoinPolicy: ClubLateJoinPolicy? = nil) {
+    init(name: String?, description: String??, image: String??, allowsReadingImport: Bool?, clientMutationId: String, readingMode: ClubReadingMode? = nil, sharedReadingDurationDays: Int? = nil, lateJoinPolicy: ClubLateJoinPolicy? = nil) {
         self.name = name; self.description = description; self.image = image
-        self.importCountingPolicy = importCountingPolicy; self.importedReadingPointPolicy = importedReadingPointPolicy
+        self.allowsReadingImport = allowsReadingImport
         self.clientMutationId = clientMutationId; self.readingMode = readingMode
         self.sharedReadingDurationDays = sharedReadingDurationDays; self.lateJoinPolicy = lateJoinPolicy
     }
@@ -1214,8 +1180,7 @@ private struct ClubUpdateRequest: Encodable {
         case name
         case description
         case image
-        case importCountingPolicy
-        case importedReadingPointPolicy
+        case allowsReadingImport
         case readingMode, sharedReadingDurationDays, lateJoinPolicy
         case clientMutationId
     }
@@ -1229,8 +1194,7 @@ private struct ClubUpdateRequest: Encodable {
         if let image {
             try container.encode(image, forKey: .image)
         }
-        try container.encodeIfPresent(importCountingPolicy, forKey: .importCountingPolicy)
-        try container.encodeIfPresent(importedReadingPointPolicy, forKey: .importedReadingPointPolicy)
+        try container.encodeIfPresent(allowsReadingImport, forKey: .allowsReadingImport)
         try container.encodeIfPresent(readingMode, forKey: .readingMode)
         try container.encodeIfPresent(sharedReadingDurationDays, forKey: .sharedReadingDurationDays)
         try container.encodeIfPresent(lateJoinPolicy, forKey: .lateJoinPolicy)
@@ -1925,7 +1889,7 @@ final class ClubService {
         )
     }
 
-    func createClub(name: String, description: String?, image: String? = nil, readingMode: ClubReadingMode = .freeChoice, sharedReadingDurationDays: Int? = nil, lateJoinPolicy: ClubLateJoinPolicy? = nil, importCountingPolicy: ClubImportCountingPolicy? = nil, importedReadingPointPolicy: ClubImportedReadingPointPolicy? = nil) async throws -> APIClub {
+    func createClub(name: String, description: String?, image: String? = nil, readingMode: ClubReadingMode = .freeChoice, sharedReadingDurationDays: Int? = nil, lateJoinPolicy: ClubLateJoinPolicy? = nil, allowsReadingImport: Bool? = nil) async throws -> APIClub {
         try await command("createClub:\(name)") {
             let response = try await client.post(
                 path: "v1/clubs",
@@ -1937,8 +1901,7 @@ final class ClubService {
                     readingMode: readingMode.rawValue,
                     sharedReadingDurationDays: sharedReadingDurationDays,
                     lateJoinPolicy: lateJoinPolicy?.rawValue,
-                    importCountingPolicy: importCountingPolicy?.rawValue,
-                    importedReadingPointPolicy: importedReadingPointPolicy?.rawValue
+                    allowsReadingImport: allowsReadingImport
                 ),
                 response: APICreateClubResponse.self,
                 authenticated: true
@@ -1952,8 +1915,7 @@ final class ClubService {
         name: String? = nil,
         description: String?? = nil,
         image: String?? = nil,
-        importCountingPolicy: ClubImportCountingPolicy?,
-        importedReadingPointPolicy: ClubImportedReadingPointPolicy?,
+        allowsReadingImport: Bool? = nil,
         readingMode: ClubReadingMode? = nil,
         sharedReadingDurationDays: Int? = nil,
         lateJoinPolicy: ClubLateJoinPolicy? = nil
@@ -1965,8 +1927,7 @@ final class ClubService {
                     name: name,
                     description: description,
                     image: image,
-                    importCountingPolicy: importCountingPolicy,
-                    importedReadingPointPolicy: importedReadingPointPolicy,
+                    allowsReadingImport: allowsReadingImport,
                     clientMutationId: UUID().uuidString,
                     readingMode: readingMode,
                     sharedReadingDurationDays: sharedReadingDurationDays,
@@ -3019,8 +2980,7 @@ struct CreateClubView: View {
     @State private var clubImageReference: String?
     @State private var clubImageErrorMessage: String?
     @State private var isShowingRulesInfo = false
-    @State private var importCountingPolicy = ClubImportCountingPolicy.afterImport
-    @State private var importedReadingPointPolicy = ClubImportedReadingPointPolicy.notEligible
+    @State private var allowsReadingImport = true
     @State private var readingMode = ClubReadingMode.sharedReading
     @State private var sharedReadingDurationDays = 30
     @State private var lateJoinPolicy = ClubLateJoinPolicy.joinCurrent
@@ -3178,37 +3138,18 @@ struct CreateClubView: View {
                 policyPicker(
                     title: copy.clubRuleImportLabel,
                     options: [
-                        PolicyOption(id: ClubImportCountingPolicy.afterImport.rawValue, label: copy.clubRuleImportAfterImport),
-                        PolicyOption(id: ClubImportCountingPolicy.fullRecord.rawValue, label: copy.clubRuleImportFullRecord)
+                        PolicyOption(id: "yes", label: copy.clubRuleImportAllowed),
+                        PolicyOption(id: "no", label: copy.clubRuleImportNotAllowed)
                     ],
-                    selectedID: importCountingPolicy.rawValue
+                    selectedID: allowsReadingImport ? "yes" : "no"
                 ) { id in
-                    if let policy = ClubImportCountingPolicy(rawValue: id) { importCountingPolicy = policy }
-                }
-
-                policyPicker(
-                    title: copy.clubRulePointsLabel,
-                    options: ClubImportedReadingPointPolicy.allCases.map {
-                        PolicyOption(id: $0.rawValue, label: importedReadingPointPolicyLabel(for: $0))
-                    },
-                    selectedID: importedReadingPointPolicy.rawValue
-                ) { id in
-                    if let policy = ClubImportedReadingPointPolicy(rawValue: id) { importedReadingPointPolicy = policy }
+                    allowsReadingImport = id == "yes"
                 }
             }
             .animation(
                 reduceMotion ? nil : BookclubMotion.standard,
                 value: readingMode
             )
-        }
-    }
-
-    private func importedReadingPointPolicyLabel(
-        for policy: ClubImportedReadingPointPolicy
-    ) -> String {
-        switch policy {
-        case .eligible: return copy.clubRulePointsEligible
-        case .notEligible: return copy.clubRulePointsNotEligible
         }
     }
 
@@ -3252,8 +3193,7 @@ struct CreateClubView: View {
                 readingMode: readingMode,
                 sharedReadingDurationDays: readingMode == .sharedReading ? sharedReadingDurationDays : nil,
                 lateJoinPolicy: readingMode == .sharedReading ? lateJoinPolicy : nil,
-                importCountingPolicy: importCountingPolicy,
-                importedReadingPointPolicy: importedReadingPointPolicy
+                allowsReadingImport: allowsReadingImport
             )
             guard let summary else {
                 errorMessage = copy.clubCreateFailed
@@ -3577,18 +3517,8 @@ struct ClubRulesInfoSheet: View {
                     title: copy.clubRuleImportInfoTitle,
                     description: copy.clubRuleImportInfoBody,
                     details: [
-                        ClubRuleInfoDetail(id: "count-from-import", label: copy.clubRuleImportAfterImportInfoLabel, explanation: copy.clubRuleImportAfterImportInfoExplanation),
-                        ClubRuleInfoDetail(id: "count-full-record", label: copy.clubRuleImportFullRecordInfoLabel, explanation: copy.clubRuleImportFullRecordInfoExplanation)
-                    ]
-                )
-
-                ClubRulesInfoBlock(
-                    icon: "sparkles",
-                    title: copy.clubRulePointsInfoTitle,
-                    description: copy.clubRulePointsInfoBody,
-                    details: [
-                        ClubRuleInfoDetail(id: "points-eligible", label: copy.clubRulePointsEligibleInfoLabel, explanation: copy.clubRulePointsEligibleInfoExplanation),
-                        ClubRuleInfoDetail(id: "points-not-eligible", label: copy.clubRulePointsNotEligibleInfoLabel, explanation: copy.clubRulePointsNotEligibleInfoExplanation)
+                        ClubRuleInfoDetail(id: "imports-allowed", label: copy.clubRuleImportAllowedInfoLabel, explanation: copy.clubRuleImportAllowedInfoExplanation),
+                        ClubRuleInfoDetail(id: "imports-not-allowed", label: copy.clubRuleImportNotAllowedInfoLabel, explanation: copy.clubRuleImportNotAllowedInfoExplanation)
                     ]
                 )
             }
@@ -5003,7 +4933,8 @@ struct ClubDetailView: View {
                 copy: copy,
                 canStartReading: surfaceCapabilities.allowsMutation(
                     surfaceCapabilities.canStartClubReading
-                )
+                ),
+                allowsReadingImport: club.allowsReadingImport == true
             ) { reading in
                 projection.readings.removeAll { $0.id == reading.id }
                 projection.readings.insert(reading, at: 0)
@@ -7206,6 +7137,7 @@ private struct ClubReadingSetupSheet: View {
     let store: LibraryStore
     let copy: BookclubCopy
     let canStartReading: Bool
+    let allowsReadingImport: Bool
     let onStarted: (APIClubReading) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -7219,23 +7151,37 @@ private struct ClubReadingSetupSheet: View {
         }
     }
 
-    /// The reader's pass that the server still holds **open**, if there is one.
-    ///
-    /// This is the whole reason "Start reading" failed. Both moves were offered
-    /// unconditionally: "Start a new reading" stayed enabled while a live
-    /// `ReadingRecord` existed — asking the server to open a second pass over a
-    /// connected record, which is exactly what `READING_RECORD_CONNECTED`,
-    /// `USER_BOOK_CONNECTED` and `INVALID_READING_RECORD_TRANSITION` exist to
-    /// refuse — and "Use current reading" was offered for *any* record, including a
-    /// finished or abandoned one, which is a record there is nothing left to import.
-    /// `reading` and `paused` are open; `completed` and `abandoned` are spent.
-    private var openRecordID: String? {
-        guard let record = currentBook?.record else { return nil }
+    /// Existing passes are eligible only when the Club permits imports. Keep the
+    /// current pass and terminal history together, deduplicate by record identity,
+    /// and sort by server activity so a reader can choose the exact pass to join.
+    private var importRecords: [APIReadingRecord] {
+        guard allowsReadingImport, let currentBook else { return [] }
+        var seen = Set<String>()
+        return ([currentBook.record].compactMap { $0 } + currentBook.history)
+            .filter { [.reading, .paused, .completed].contains($0.status) }
+            .filter { seen.insert($0.id).inserted }
+            .sorted {
+                (APITimestamp.parse($0.updatedAt) ?? .distantPast)
+                    > (APITimestamp.parse($1.updatedAt) ?? .distantPast)
+            }
+    }
 
-        switch record.status {
-        case .reading, .paused: return record.id
-        case .completed, .abandoned, .unknown: return nil
+    private func importStatusLabel(_ status: ReadingStatus) -> String {
+        switch status {
+        case .reading: copy.bookStatusReading
+        case .paused: copy.bookStatusPaused
+        case .completed: copy.clubReadingFinished
+        case .abandoned, .unknown: copy.clubReadingUnavailable
         }
+    }
+
+    private func formattedImportDate(_ value: String) -> String {
+        guard let date = APITimestamp.parse(value) else { return value }
+        let formatter = DateFormatter()
+        formatter.locale = copy.language.locale
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        return formatter.string(from: date)
     }
 
     var body: some View {
@@ -7261,7 +7207,7 @@ private struct ClubReadingSetupSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
-                Text(openRecordID == nil
+                Text(importRecords.isEmpty
                     ? copy.clubReadingSetupFreshSubtitle
                     : copy.clubReadingSetupImportSubtitle)
                     .bookclubText(.bodyLg)
@@ -7272,18 +7218,7 @@ private struct ClubReadingSetupSheet: View {
                     BookclubNotice(text: errorMessage, isError: true)
                 }
 
-                // One move, and the reader's own record decides which one it is. The
-                // other is not offered and is not explained — `CLAUDE.md`: a thing that
-                // cannot be done is absent, not disabled with a note.
-                if canStartReading, let openRecordID {
-                    Button {
-                        Task { await start(selection: .importExisting, readingRecordID: openRecordID) }
-                    } label: {
-                        Text(copy.clubUseCurrentReading)
-                    }
-                    .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
-                    .disabled(isSaving)
-                } else if canStartReading {
+                if canStartReading {
                     Button {
                         Task { await start(selection: .startNew, readingRecordID: nil) }
                     } label: {
@@ -7291,6 +7226,33 @@ private struct ClubReadingSetupSheet: View {
                     }
                     .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
                     .disabled(isSaving)
+
+                    if !importRecords.isEmpty {
+                        Text(copy.sharedReadingImportTitle)
+                            .bookclubText(.labelSm)
+                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+
+                        ForEach(importRecords) { record in
+                            Button {
+                                Task {
+                                    await start(
+                                        selection: .importExisting,
+                                        readingRecordID: record.id
+                                    )
+                                }
+                            } label: {
+                                Label(
+                                    copy.sharedReadingImportRecord(
+                                        importStatusLabel(record.status),
+                                        formattedImportDate(record.updatedAt)
+                                    ),
+                                    systemImage: "arrow.trianglehead.merge"
+                                )
+                            }
+                            .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
+                            .disabled(isSaving)
+                        }
+                    }
                 }
             }
             .navigationTitle(copy.clubReadingSetupTitle)
@@ -7373,8 +7335,7 @@ private struct ClubSettingsView: View {
     @State private var nameWasEdited = false
     @State private var description: String
     @State private var descriptionWasEdited = false
-    @State private var importCountingPolicy: ClubImportCountingPolicy?
-    @State private var importedReadingPointPolicy: ClubImportedReadingPointPolicy?
+    @State private var allowsReadingImport: Bool
     @State private var readingMode: ClubReadingMode
     @State private var sharedReadingDurationDays: Int
     @State private var lateJoinPolicy: ClubLateJoinPolicy
@@ -7437,19 +7398,7 @@ private struct ClubSettingsView: View {
         _clubImageReference = State(initialValue: club.isRestricted ? nil : club.image)
         _name = State(initialValue: club.isRestricted ? "" : club.name)
         _description = State(initialValue: club.isRestricted ? "" : (club.description ?? ""))
-        _importCountingPolicy = State(
-            initialValue: club.importCountingPolicy.flatMap { rawValue in
-                switch ClubImportCountingPolicy(rawValue: rawValue) {
-                case .afterImport, .fullRecord:
-                    return ClubImportCountingPolicy(rawValue: rawValue)
-                case .forbidden, nil:
-                    return nil
-                }
-            }
-        )
-        _importedReadingPointPolicy = State(
-            initialValue: club.importedReadingPointPolicy.flatMap(ClubImportedReadingPointPolicy.init(rawValue:))
-        )
+        _allowsReadingImport = State(initialValue: club.allowsReadingImport ?? true)
         _readingMode = State(initialValue: ClubReadingMode(rawValue: club.readingMode ?? "free_choice") ?? .freeChoice)
         _sharedReadingDurationDays = State(initialValue: club.sharedReadingDurationDays ?? 30)
         _lateJoinPolicy = State(initialValue: ClubLateJoinPolicy(rawValue: club.lateJoinPolicy ?? "wait_for_next") ?? .waitForNext)
@@ -7626,20 +7575,11 @@ private struct ClubSettingsView: View {
                 policyPicker(
                     title: copy.clubRuleImportLabel,
                     options: [
-                        PolicyOption(id: ClubImportCountingPolicy.afterImport.rawValue, label: copy.clubRuleImportAfterImport),
-                        PolicyOption(id: ClubImportCountingPolicy.fullRecord.rawValue, label: copy.clubRuleImportFullRecord)
+                        PolicyOption(id: "yes", label: copy.clubRuleImportAllowed),
+                        PolicyOption(id: "no", label: copy.clubRuleImportNotAllowed)
                     ],
-                    selectedID: importCountingPolicy?.rawValue,
-                    onSelect: { importCountingPolicy = ClubImportCountingPolicy(rawValue: $0) }
-                )
-
-                policyPicker(
-                    title: copy.clubRulePointsLabel,
-                    options: ClubImportedReadingPointPolicy.allCases.map {
-                        PolicyOption(id: $0.rawValue, label: pointsLabel(for: $0))
-                    },
-                    selectedID: importedReadingPointPolicy?.rawValue,
-                    onSelect: { importedReadingPointPolicy = ClubImportedReadingPointPolicy(rawValue: $0) }
+                    selectedID: allowsReadingImport ? "yes" : "no",
+                    onSelect: { allowsReadingImport = $0 == "yes" }
                 )
             }
             .animation(reduceMotion ? nil : BookclubMotion.standard, value: readingMode)
@@ -7663,13 +7603,6 @@ private struct ClubSettingsView: View {
                 copy: copy,
                 onSelect: onSelect
             )
-        }
-    }
-
-    private func pointsLabel(for policy: ClubImportedReadingPointPolicy) -> String {
-        switch policy {
-        case .eligible: return copy.clubRulePointsEligible
-        case .notEligible: return copy.clubRulePointsNotEligible
         }
     }
 
@@ -7704,8 +7637,7 @@ private struct ClubSettingsView: View {
                 name: submittedName,
                 description: submittedDescription,
                 image: imageUpdate,
-                importCountingPolicy: importCountingPolicy,
-                importedReadingPointPolicy: importedReadingPointPolicy,
+                allowsReadingImport: allowsReadingImport,
                 readingMode: readingMode,
                 sharedReadingDurationDays: readingMode == .sharedReading ? sharedReadingDurationDays : nil,
                 lateJoinPolicy: readingMode == .sharedReading ? lateJoinPolicy : nil

@@ -1470,7 +1470,6 @@ private fun clubVaultActionProduct(action: ClubVaultAction): ProductUiState {
     }
     val pendingReading = viewerReading.copy(
         lifecycle = "pending",
-        recordSelection = null,
         trackedPages = 0,
         outcome = null,
         startedAt = null,
@@ -1566,8 +1565,6 @@ private fun sharedReadingFixture(): SharedReadingFixture {
         deadlineAt = "2026-09-15T18:00:00Z",
         durationDays = 31,
         lateJoinPolicySnapshot = "allowed",
-        importCountingPolicySnapshot = "full_book",
-        importedReadingPointPolicySnapshot = "count",
         startedAt = "2026-08-15T18:00:00Z",
     )
     val poll = SharedReadingPoll(

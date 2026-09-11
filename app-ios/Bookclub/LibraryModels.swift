@@ -1382,8 +1382,7 @@ final class LibraryStore {
         readingMode: ClubReadingMode = .freeChoice,
         sharedReadingDurationDays: Int? = nil,
         lateJoinPolicy: ClubLateJoinPolicy? = nil,
-        importCountingPolicy: ClubImportCountingPolicy? = nil,
-        importedReadingPointPolicy: ClubImportedReadingPointPolicy? = nil
+        allowsReadingImport: Bool? = nil
     ) async throws -> ClubSummary? {
         guard let clubService else { return nil }
         let club = try await clubService.createClub(
@@ -1393,8 +1392,7 @@ final class LibraryStore {
             readingMode: readingMode,
             sharedReadingDurationDays: sharedReadingDurationDays,
             lateJoinPolicy: lateJoinPolicy,
-            importCountingPolicy: importCountingPolicy,
-            importedReadingPointPolicy: importedReadingPointPolicy
+            allowsReadingImport: allowsReadingImport
         )
         let summary = ClubSummary(apiClub: club, memberCount: 1, reading: nil)
         clubs.removeAll { $0.id == summary.id }

@@ -66,10 +66,10 @@ EXPECTED_OPERATIONS='[
 EXPECTED_CLUB_ACTIONS='["edit_club", "delete_club", "close_club", "reopen_club"]'
 EXPECTED_MEMBERSHIP_ACTIONS='["block", "unblock", "remove", "promote", "demote", "transfer_ownership", "leave_club"]'
 EXPECTED_INVITATION_STATUSES='["open", "accepted", "revoked", "capacity_rejected", "creator_blocked", "expired"]'
-EXPECTED_CLUB_REQUIRED_FIELDS='["id", "name", "description", "image", "state", "readingMode", "sharedReadingDurationDays", "lateJoinPolicy", "importCountingPolicy", "importedReadingPointPolicy", "closedAt", "createdAt", "updatedAt", "viewerMembership", "availableActions"]'
-EXPECTED_CLUB_FIELDS='["id", "name", "description", "image", "state", "readingMode", "sharedReadingDurationDays", "lateJoinPolicy", "importCountingPolicy", "importedReadingPointPolicy", "closedAt", "createdAt", "updatedAt", "viewerMembership", "availableActions", "isRestricted"]'
-EXPECTED_CLUB_LIST_REQUIRED_FIELDS='["id", "name", "description", "image", "state", "readingMode", "sharedReadingDurationDays", "lateJoinPolicy", "importCountingPolicy", "importedReadingPointPolicy", "closedAt", "createdAt", "updatedAt", "viewerMembership", "availableActions", "summary"]'
-EXPECTED_CLUB_LIST_FIELDS='["id", "name", "description", "image", "state", "readingMode", "sharedReadingDurationDays", "lateJoinPolicy", "importCountingPolicy", "importedReadingPointPolicy", "closedAt", "createdAt", "updatedAt", "viewerMembership", "availableActions", "isRestricted", "summary"]'
+EXPECTED_CLUB_REQUIRED_FIELDS='["id", "name", "description", "image", "state", "readingMode", "sharedReadingDurationDays", "lateJoinPolicy", "allowsReadingImport", "closedAt", "createdAt", "updatedAt", "viewerMembership", "availableActions"]'
+EXPECTED_CLUB_FIELDS='["id", "name", "description", "image", "state", "readingMode", "sharedReadingDurationDays", "lateJoinPolicy", "allowsReadingImport", "closedAt", "createdAt", "updatedAt", "viewerMembership", "availableActions", "isRestricted"]'
+EXPECTED_CLUB_LIST_REQUIRED_FIELDS='["id", "name", "description", "image", "state", "readingMode", "sharedReadingDurationDays", "lateJoinPolicy", "allowsReadingImport", "closedAt", "createdAt", "updatedAt", "viewerMembership", "availableActions", "summary"]'
+EXPECTED_CLUB_LIST_FIELDS='["id", "name", "description", "image", "state", "readingMode", "sharedReadingDurationDays", "lateJoinPolicy", "allowsReadingImport", "closedAt", "createdAt", "updatedAt", "viewerMembership", "availableActions", "isRestricted", "summary"]'
 
 # Do not print the document: contract content can include deploy-specific URLs.
 jq -e 'type == "object"' "${CONTRACT_FILE}" >/dev/null

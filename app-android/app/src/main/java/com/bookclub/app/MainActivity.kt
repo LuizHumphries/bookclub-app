@@ -146,7 +146,7 @@ class MainActivity : ComponentActivity() {
                         removeCreateClubImage = sessionViewModel::removeCreateClubImage,
                         selectClubSettingsImage = sessionViewModel::selectClubSettingsImage,
                         removeClubSettingsImage = sessionViewModel::removeClubSettingsImage,
-                        setCreateClubPolicies = sessionViewModel::setCreateClubPolicies,
+                        setCreateClubAllowsReadingImport = sessionViewModel::setCreateClubAllowsReadingImport,
                         setCreateClubReadingRules = sessionViewModel::setCreateClubReadingRules,
                         createClub = sessionViewModel::createClub,
                         updateInvitationToken = sessionViewModel::updateInvitationToken,

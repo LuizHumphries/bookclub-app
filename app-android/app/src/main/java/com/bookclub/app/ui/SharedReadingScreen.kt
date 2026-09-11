@@ -138,6 +138,7 @@ fun SharedReadingScreen(
                         books = snapshot?.books.orEmpty(),
                         library = state.product.library.entries,
                         viewerMembershipId = snapshot?.club?.viewerMembership?.id,
+                        allowsReadingImport = snapshot?.club?.allowsReadingImport ?: true,
                         canManage = canManage,
                         isMutating = isMutating,
                         copy = copy,
@@ -226,6 +227,7 @@ private fun SharedRoundCard(
     books: List<ClubBook>,
     library: List<LibraryEntry>,
     viewerMembershipId: String?,
+    allowsReadingImport: Boolean,
     canManage: Boolean,
     isMutating: Boolean,
     copy: ProductCopy,
@@ -291,6 +293,7 @@ private fun SharedRoundCard(
                     readingId = viewerReading.id,
                     books = books,
                     library = library,
+                    allowsReadingImport = allowsReadingImport,
                     deadlinePassed = deadlinePassed,
                     isMutating = isMutating,
                     copy = copy,
@@ -406,13 +409,14 @@ private fun PendingReadingSelection(
     readingId: String,
     books: List<ClubBook>,
     library: List<LibraryEntry>,
+    allowsReadingImport: Boolean,
     deadlinePassed: Boolean,
     isMutating: Boolean,
     copy: ProductCopy,
     language: ProductLanguage,
     onSelect: (String, String?) -> Unit,
 ) {
-    val records = eligibleImportRecords(round, books, library, deadlinePassed)
+    val records = eligibleImportRecords(round, books, library, deadlinePassed, allowsReadingImport)
 
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
         Text(
@@ -624,7 +628,9 @@ private fun eligibleImportRecords(
     books: List<ClubBook>,
     library: List<LibraryEntry>,
     deadlinePassed: Boolean,
+    allowsReadingImport: Boolean,
 ): List<ReadingRecord> {
+    if (!allowsReadingImport) return emptyList()
     val targetBookId = books.firstOrNull { it.id == round.clubBookId }?.book?.id ?: return emptyList()
     return library
         .filter { it.book.id == targetBookId }

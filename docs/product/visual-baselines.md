@@ -56,10 +56,10 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `badges-award-en-light.png` | English/light badge award modal at its settled static end state for deterministic parity rendering. |
 | `badges-award-burst-en-light.png` | English/light three-page badge award carousel at its settled static end state for deterministic parity rendering. |
 | `badges-award-pt-large-text-dark.png` | Portuguese/dark badge award modal at Accessibility 2 Dynamic Type and its settled static end state for deterministic parity rendering. |
-| `club-create-pt-light.png` | Image/name/description plus the always-expanded Club rules card, visible Shared Reading selection, 8pt label gaps, and 24pt form-group rhythm. |
-| `club-create-rules-pt-light.png` | Tall production form frame showing the complete default rules state: 30 days, Join current, Count from import, and Does not count. |
-| `club-create-rules-pt-large-text-dark.png` | Tall Portuguese/dark Accessibility 2 form frame covering readable wrapping and every rules choice at large text. |
-| `club-rules-info-pt-light.png` | Tall production rules-help sheet showing all five explanations and the Close action. |
+| `club-create-pt-light.png` | Image/name/description plus the always-expanded Club rules group, visible Shared Reading selection, 8pt label gaps, and 24pt form-group rhythm. |
+| `club-create-rules-pt-light.png` | Tall production form frame showing the complete default rules state: 30 days, Join current, and past-reading imports allowed. |
+| `club-create-rules-pt-large-text-dark.png` | Tall Portuguese/dark Accessibility 2 form frame covering readable wrapping and the import choice at large text. |
+| `club-rules-info-pt-light.png` | Tall production rules-help sheet showing the reading mode, duration, late-join, and import explanations with the Close action. |
 | `personal-book-finished-pt-light.png` | Direct completion copy and full-width solid/outlined Reread/Undo actions. |
 | `reading-feedback-en-light.png` | Four progress milestone colors, the production completion card, and note-deletion result feedback. |
 | `reading-feedback-pt-large-text.png` | Portuguese completion and deletion feedback at accessibility text size in dark mode. |
