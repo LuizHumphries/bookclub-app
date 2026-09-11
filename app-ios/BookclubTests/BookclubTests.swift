@@ -393,7 +393,7 @@ final class BookclubTests: XCTestCase {
 
         let unrestrictedClub = try JSONDecoder().decode(
             APIClubSuccessResponse.self,
-            from: Data(#"{"id":"club-1","name":"Readers","description":"Description","image":"image-ref","state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"not_eligible","closedAt":null,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-02T00:00:00Z","viewerMembership":{"id":"membership-1","role":"member","state":"active","joinedAt":"2026-01-01T00:00:00Z","blockedAt":null,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"},"availableActions":[]}"#.utf8)
+            from: Data(#"{"id":"club-1","name":"Readers","description":"Description","image":"image-ref","state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-02T00:00:00Z","viewerMembership":{"id":"membership-1","role":"member","state":"active","joinedAt":"2026-01-01T00:00:00Z","blockedAt":null,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"},"availableActions":[]}"#.utf8)
         )
         XCTAssertFalse(unrestrictedClub.isRestricted)
         XCTAssertEqual(unrestrictedClub.description, "Description")
@@ -4673,7 +4673,7 @@ final class BookclubTests: XCTestCase {
 
     private static func clubResponseJSON(id: String) -> Data {
         Data("""
-        {"id":"\(id)","name":"Thursday readers","description":null,"image":null,"state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"eligible","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-\(id)","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[],"summary":{"memberCount":0,"bookCount":0,"bookConnections":[],"viewerReading":null}}
+        {"id":"\(id)","name":"Thursday readers","description":null,"image":null,"state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-\(id)","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[],"summary":{"memberCount":0,"bookCount":0,"bookConnections":[],"viewerReading":null}}
         """.utf8)
     }
 
@@ -6005,7 +6005,7 @@ final class BookclubTests: XCTestCase {
     func testClubServiceCreatesClubWithTheUpdatedContract() async throws {
         let service = try makeAuthService()
         let clubService = ClubService(client: service.apiClient)
-        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":"A shared room","image":"data:image/jpeg;base64,abc","state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"eligible","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z","viewerMembership":{"id":"membership-1","role":"owner","state":"active","joinedAt":"2026-08-19T00:00:00Z","blockedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z"}}"#.utf8)
+        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":"A shared room","image":"data:image/jpeg;base64,abc","state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z","viewerMembership":{"id":"membership-1","role":"owner","state":"active","joinedAt":"2026-08-19T00:00:00Z","blockedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z"}}"#.utf8)
 
         MockURLProtocol.requestHandler = { request in
             XCTAssertEqual(request.httpMethod, "POST")
@@ -6023,8 +6023,7 @@ final class BookclubTests: XCTestCase {
             XCTAssertEqual(json["readingMode"] as? String, "shared_reading")
             XCTAssertEqual(json["sharedReadingDurationDays"] as? Int, 30)
             XCTAssertEqual(json["lateJoinPolicy"] as? String, "join_current")
-            XCTAssertEqual(json["importCountingPolicy"] as? String, "after_import")
-            XCTAssertEqual(json["importedReadingPointPolicy"] as? String, "not_eligible")
+            XCTAssertEqual(json["allowsReadingImport"] as? Bool, true)
             XCTAssertNotNil(json["clientMutationId"] as? String)
 
             return (
@@ -6046,8 +6045,7 @@ final class BookclubTests: XCTestCase {
             readingMode: .sharedReading,
             sharedReadingDurationDays: 30,
             lateJoinPolicy: .joinCurrent,
-            importCountingPolicy: .afterImport,
-            importedReadingPointPolicy: .notEligible
+            allowsReadingImport: true
         )
 
         XCTAssertEqual(club.id, "club-1")
@@ -6064,10 +6062,10 @@ final class BookclubTests: XCTestCase {
         let clubID = contractFixtureUUID(41)
         let imageReference = "/v1/clubs/\(clubID)/image?v=2026-08-23T00:00:00Z"
         let createJSON = Data("""
-        {"id":"\(clubID)","name":"Thursday readers","description":"A shared room","image":"\(imageReference)","state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"eligible","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z","viewerMembership":{"id":"\(contractFixtureUUID(42))","role":"owner","state":"active","joinedAt":"2026-08-19T00:00:00Z","blockedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z"}}
+        {"id":"\(clubID)","name":"Thursday readers","description":"A shared room","image":"\(imageReference)","state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z","viewerMembership":{"id":"\(contractFixtureUUID(42))","role":"owner","state":"active","joinedAt":"2026-08-19T00:00:00Z","blockedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z"}}
         """.utf8)
         let listJSON = Data("""
-        [{"id":"\(clubID)","name":"Thursday readers","description":"A shared room","image":"\(imageReference)","state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"eligible","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z","viewerMembership":{"id":"\(contractFixtureUUID(42))","role":"owner","state":"active","joinedAt":"2026-08-19T00:00:00Z","blockedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z"},"availableActions":[],"summary":{"memberCount":1,"bookCount":0,"bookConnections":[],"viewerReading":null}}]
+        [{"id":"\(clubID)","name":"Thursday readers","description":"A shared room","image":"\(imageReference)","state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z","viewerMembership":{"id":"\(contractFixtureUUID(42))","role":"owner","state":"active","joinedAt":"2026-08-19T00:00:00Z","blockedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-19T00:00:00Z"},"availableActions":[],"summary":{"memberCount":1,"bookCount":0,"bookConnections":[],"viewerReading":null}}]
         """.utf8)
         var requests: [(method: String, path: String)] = []
         MockURLProtocol.requestHandler = { request in
@@ -6142,7 +6140,7 @@ final class BookclubTests: XCTestCase {
         let clubService = ClubService(client: service.apiClient)
         try service.apiClient.tokenStore.save("session-token-1")
 
-        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":null,"image":null,"state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"eligible","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[]}"#.utf8)
+        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":null,"image":null,"state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[]}"#.utf8)
 
         MockURLProtocol.requestHandler = { request in
             XCTAssertEqual(request.httpMethod, "POST")
@@ -6299,12 +6297,12 @@ final class BookclubTests: XCTestCase {
             "updatedAt": "2026-08-23T00:00:00Z"
         ]
         let clubRequiredKeys = [
-            "id", "name", "description", "image", "state", "importCountingPolicy",
-            "importedReadingPointPolicy", "closedAt", "createdAt", "updatedAt",
+            "id", "name", "description", "image", "state", "allowsReadingImport",
+            "closedAt", "createdAt", "updatedAt",
             "viewerMembership", "availableActions"
         ]
         let clubNonNullableKeys = [
-            "id", "name", "state", "importCountingPolicy", "importedReadingPointPolicy",
+            "id", "name", "state", "allowsReadingImport",
             "createdAt", "updatedAt", "viewerMembership", "availableActions"
         ]
         let clubBase: [String: Any] = [
@@ -6313,8 +6311,7 @@ final class BookclubTests: XCTestCase {
             "description": NSNull(),
             "image": NSNull(),
             "state": "open",
-            "importCountingPolicy": "after_import",
-            "importedReadingPointPolicy": "not_eligible",
+            "allowsReadingImport": true,
             "closedAt": NSNull(),
             "createdAt": "2026-08-23T00:00:00Z",
             "updatedAt": "2026-08-23T00:00:00Z",
@@ -6517,7 +6514,7 @@ final class BookclubTests: XCTestCase {
         let service = try makeAuthService()
         let clubService = ClubService(client: service.apiClient)
         try service.apiClient.tokenStore.save("session-token-1")
-        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":null,"image":null,"state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"eligible","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[]}"#.utf8)
+        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":null,"image":null,"state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[]}"#.utf8)
 
         MockURLProtocol.requestHandler = { request in
             (
@@ -6606,7 +6603,7 @@ final class BookclubTests: XCTestCase {
         let clubService = ClubService(client: service.apiClient)
         try service.apiClient.tokenStore.save("session-token-1")
         let mutationID = "accept-stable-1"
-        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":null,"image":null,"state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"eligible","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[]}"#.utf8)
+        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":null,"image":null,"state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[]}"#.utf8)
         var requestCount = 0
 
         MockURLProtocol.requestHandler = { request in
@@ -6650,7 +6647,7 @@ final class BookclubTests: XCTestCase {
     func testClubServiceUpdatesAdvancedRulesWithoutNullFields() async throws {
         let service = try makeAuthService()
         let clubService = ClubService(client: service.apiClient)
-        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":null,"image":null,"state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"not_eligible","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[]}"#.utf8)
+        let clubJSON = Data(#"{"id":"club-1","name":"Thursday readers","description":null,"image":null,"state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[]}"#.utf8)
 
         MockURLProtocol.requestHandler = { request in
             XCTAssertEqual(request.httpMethod, "PATCH")
@@ -6661,8 +6658,7 @@ final class BookclubTests: XCTestCase {
             XCTAssertNil(json["name"])
             XCTAssertNil(json["description"])
             XCTAssertNil(json["image"])
-            XCTAssertEqual(json["importCountingPolicy"] as? String, "after_import")
-            XCTAssertEqual(json["importedReadingPointPolicy"] as? String, "not_eligible")
+            XCTAssertEqual(json["allowsReadingImport"] as? Bool, true)
             XCTAssertNotNil(json["clientMutationId"] as? String)
 
             return (
@@ -6679,12 +6675,10 @@ final class BookclubTests: XCTestCase {
         try service.apiClient.tokenStore.save("session-token-1")
         let club = try await clubService.updateClub(
             id: "club-1",
-            importCountingPolicy: .afterImport,
-            importedReadingPointPolicy: .notEligible
+            allowsReadingImport: true
         )
 
-        XCTAssertEqual(club.importCountingPolicy, "after_import")
-        XCTAssertEqual(club.importedReadingPointPolicy, "not_eligible")
+        XCTAssertEqual(club.allowsReadingImport, true)
         MockURLProtocol.requestHandler = nil
     }
 
@@ -6692,7 +6686,7 @@ final class BookclubTests: XCTestCase {
         let service = try makeAuthService()
         let clubService = ClubService(client: service.apiClient)
         try service.apiClient.tokenStore.save("session-token-1")
-        let clubJSON = Data(#"{"id":"club-1","name":"Restricted club","description":null,"image":null,"state":"open","importCountingPolicy":"full_record","importedReadingPointPolicy":"eligible","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[],"isRestricted":true}"#.utf8)
+        let clubJSON = Data(#"{"id":"club-1","name":"Restricted club","description":null,"image":null,"state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[],"isRestricted":true}"#.utf8)
         defer { MockURLProtocol.requestHandler = nil }
 
         MockURLProtocol.requestHandler = { request in
@@ -6701,8 +6695,7 @@ final class BookclubTests: XCTestCase {
             XCTAssertNil(json["name"])
             XCTAssertNil(json["description"])
             XCTAssertNil(json["image"])
-            XCTAssertEqual(json["importCountingPolicy"] as? String, "full_record")
-            XCTAssertEqual(json["importedReadingPointPolicy"] as? String, "eligible")
+            XCTAssertEqual(json["allowsReadingImport"] as? Bool, true)
             XCTAssertNotNil(json["clientMutationId"] as? String)
             return (try Self.emptyResponse(for: request, status: 200), clubJSON)
         }
@@ -6712,18 +6705,16 @@ final class BookclubTests: XCTestCase {
             name: nil,
             description: nil,
             image: nil,
-            importCountingPolicy: .fullRecord,
-            importedReadingPointPolicy: .eligible
+            allowsReadingImport: true
         )
-        XCTAssertEqual(updated.importCountingPolicy, "full_record")
-        XCTAssertEqual(updated.importedReadingPointPolicy, "eligible")
+        XCTAssertEqual(updated.allowsReadingImport, true)
     }
 
     func testClubSettingsIncludeExplicitlyEditedFieldsInPatch() async throws {
         let service = try makeAuthService()
         let clubService = ClubService(client: service.apiClient)
         try service.apiClient.tokenStore.save("session-token-1")
-        let clubJSON = Data(#"{"id":"club-1","name":"New name","description":"New description","image":"new-image","state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"not_eligible","closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[]}"#.utf8)
+        let clubJSON = Data(#"{"id":"club-1","name":"New name","description":"New description","image":"new-image","state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-19T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z","viewerMembership":{"id":"membership-2","role":"member","state":"active","joinedAt":"2026-08-20T00:00:00Z","blockedAt":null,"createdAt":"2026-08-20T00:00:00Z","updatedAt":"2026-08-20T00:00:00Z"},"availableActions":[]}"#.utf8)
         defer { MockURLProtocol.requestHandler = nil }
 
         MockURLProtocol.requestHandler = { request in
@@ -6732,8 +6723,7 @@ final class BookclubTests: XCTestCase {
             XCTAssertEqual(json["name"] as? String, "New name")
             XCTAssertEqual(json["description"] as? String, "New description")
             XCTAssertEqual(json["image"] as? String, "new-image")
-            XCTAssertEqual(json["importCountingPolicy"] as? String, "after_import")
-            XCTAssertEqual(json["importedReadingPointPolicy"] as? String, "not_eligible")
+            XCTAssertEqual(json["allowsReadingImport"] as? Bool, true)
             XCTAssertNotNil(json["clientMutationId"] as? String)
             return (try Self.emptyResponse(for: request, status: 200), clubJSON)
         }
@@ -6743,8 +6733,7 @@ final class BookclubTests: XCTestCase {
             name: "New name",
             description: .some("New description"),
             image: .some("new-image"),
-            importCountingPolicy: .afterImport,
-            importedReadingPointPolicy: .notEligible
+            allowsReadingImport: true
         )
         XCTAssertEqual(updated.name, "New name")
     }
@@ -6869,7 +6858,7 @@ final class BookclubTests: XCTestCase {
         let roundID = contractFixtureUUID(3)
         let mutationID = "shared-round-stable-1"
         let responseJSON = Data(
-            #"{"id":"\#(roundID)","clubId":"\#(clubID)","clubBookId":"\#(clubBookID)","state":"scheduled","startsAt":"2026-09-02T18:00:00Z","deadlineAt":"2026-10-02T18:00:00Z","durationDays":30,"lateJoinPolicySnapshot":"join_current","importCountingPolicySnapshot":"after_import","importedReadingPointPolicySnapshot":"eligible","startedAt":null,"finalizedAt":null,"readings":[]}"#.utf8
+            #"{"id":"\#(roundID)","clubId":"\#(clubID)","clubBookId":"\#(clubBookID)","state":"scheduled","startsAt":"2026-09-02T18:00:00Z","deadlineAt":"2026-10-02T18:00:00Z","durationDays":30,"lateJoinPolicySnapshot":"join_current","startedAt":null,"finalizedAt":null,"readings":[]}"#.utf8
         )
         var responseStatus = 201
 
@@ -8805,9 +8794,6 @@ final class BookclubTests: XCTestCase {
             id: contractFixtureUUID(12),
             clubMembershipId: contractFixtureUUID(3),
             clubBookId: contractFixtureUUID(11),
-            recordSelection: nil,
-            importCountingPolicySnapshot: nil,
-            pointEligible: nil,
             trackedPages: 1,
             outcome: nil,
             startedAt: "2026-08-24T00:00:00Z",
@@ -8921,9 +8907,6 @@ final class BookclubTests: XCTestCase {
             id: contractFixtureUUID(20),
             clubMembershipId: contractFixtureUUID(3),
             clubBookId: contractFixtureUUID(11),
-            recordSelection: nil,
-            importCountingPolicySnapshot: nil,
-            pointEligible: nil,
             trackedPages: 1,
             outcome: nil,
             startedAt: "2026-08-20T00:00:00Z",
@@ -8933,9 +8916,6 @@ final class BookclubTests: XCTestCase {
             id: contractFixtureUUID(21),
             clubMembershipId: contractFixtureUUID(3),
             clubBookId: contractFixtureUUID(11),
-            recordSelection: nil,
-            importCountingPolicySnapshot: nil,
-            pointEligible: nil,
             trackedPages: 99,
             outcome: nil,
             startedAt: "2026-08-24T00:00:00Z",
@@ -8945,9 +8925,6 @@ final class BookclubTests: XCTestCase {
             id: contractFixtureUUID(22),
             clubMembershipId: contractFixtureUUID(3),
             clubBookId: contractFixtureUUID(11),
-            recordSelection: nil,
-            importCountingPolicySnapshot: nil,
-            pointEligible: nil,
             trackedPages: 42,
             outcome: "withdrawn",
             startedAt: "2026-08-24T00:00:00Z",
@@ -9267,9 +9244,6 @@ final class BookclubTests: XCTestCase {
             id: contractFixtureUUID(10),
             clubMembershipId: contractFixtureUUID(3),
             clubBookId: contractFixtureUUID(11),
-            recordSelection: nil,
-            importCountingPolicySnapshot: nil,
-            pointEligible: nil,
             trackedPages: 42,
             outcome: "withdrawn",
             startedAt: "2026-08-20T00:00:00Z",
@@ -11219,8 +11193,6 @@ final class BookclubTests: XCTestCase {
             deadlineAt: "2026-10-01T18:00:00Z",
             durationDays: 30,
             lateJoinPolicySnapshot: "join_current",
-            importCountingPolicySnapshot: "after_import",
-            importedReadingPointPolicySnapshot: "eligible",
             startedAt: state == .active ? startsAt : nil,
             finalizedAt: nil,
             readings: []
@@ -11261,8 +11233,6 @@ final class BookclubTests: XCTestCase {
             description: nil,
             image: nil,
             state: state,
-            importCountingPolicy: nil,
-            importedReadingPointPolicy: nil,
             closedAt: nil,
             createdAt: nil,
             updatedAt: nil,
@@ -11353,9 +11323,6 @@ final class BookclubTests: XCTestCase {
             id: id,
             clubMembershipId: membershipID,
             clubBookId: bookID,
-            recordSelection: "started_new",
-            importCountingPolicySnapshot: "after_import",
-            pointEligible: true,
             trackedPages: 24,
             outcome: outcome,
             startedAt: startedAt,

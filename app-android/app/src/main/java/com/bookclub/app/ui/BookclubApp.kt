@@ -155,7 +155,7 @@ data class BookclubActions(
     val removeCreateClubImage: () -> Unit = {},
     val selectClubSettingsImage: (String, ByteArray) -> Unit = { _, _ -> },
     val removeClubSettingsImage: (String) -> Unit = {},
-    val setCreateClubPolicies: (String, String) -> Unit = { _, _ -> },
+    val setCreateClubAllowsReadingImport: (Boolean) -> Unit = {},
     val setCreateClubReadingRules: (String, Int, String) -> Unit = { _, _, _ -> },
     val createClub: () -> Unit = {},
     val updateInvitationToken: (String) -> Unit = {},
@@ -177,8 +177,8 @@ data class BookclubActions(
     val withdrawClubReading: (String, String) -> Unit = { _, _ -> },
     val changeMembership: (String, String, MembershipMutation) -> Unit = { _, _, _ -> },
     val removeMembership: (String, String) -> Unit = { _, _ -> },
-    val updateClubSettings: (String, String?, String?, String?, String?, String?, String, Int, String, Boolean, Boolean, Boolean) -> Unit =
-        { _, _, _, _, _, _, _, _, _, _, _, _ -> },
+    val updateClubSettings: (String, String?, String?, String?, Boolean?, String, Int, String, Boolean, Boolean, Boolean) -> Unit =
+        { _, _, _, _, _, _, _, _, _, _, _ -> },
     val closeOrReopenClub: (String, Boolean) -> Unit = { _, _ -> },
     val leaveClub: (String) -> Unit = {},
     val deleteClub: (String) -> Unit = {},

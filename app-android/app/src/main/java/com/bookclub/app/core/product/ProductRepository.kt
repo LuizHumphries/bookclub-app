@@ -412,8 +412,7 @@ class ProductRepository(private val client: ApiClient) {
         readingMode: String = "free_choice",
         sharedReadingDurationDays: Int = 30,
         lateJoinPolicy: String = "wait_for_next",
-        importCountingPolicy: String = "after_import",
-        importedReadingPointPolicy: String = "not_eligible",
+        allowsReadingImport: Boolean = true,
         mutationId: String = mutationId(),
     ): Club = hydrateClubImage(
         client.executeDecoded(
@@ -428,8 +427,7 @@ class ProductRepository(private val client: ApiClient) {
                     put("sharedReadingDurationDays", sharedReadingDurationDays)
                     put("lateJoinPolicy", lateJoinPolicy)
                 }
-                put("importCountingPolicy", importCountingPolicy)
-                put("importedReadingPointPolicy", importedReadingPointPolicy)
+                put("allowsReadingImport", allowsReadingImport)
             }.toString(),
         )
     )
@@ -441,8 +439,7 @@ class ProductRepository(private val client: ApiClient) {
         image: String? = null,
         includeDescription: Boolean = false,
         includeImage: Boolean = false,
-        importCountingPolicy: String? = null,
-        importedReadingPointPolicy: String? = null,
+        allowsReadingImport: Boolean? = null,
         readingMode: String? = null,
         sharedReadingDurationDays: Int? = null,
         lateJoinPolicy: String? = null,
@@ -455,8 +452,7 @@ class ProductRepository(private val client: ApiClient) {
                 name?.let { put("name", it) }
                 if (includeDescription) put("description", description?.let(::JsonPrimitive) ?: JsonNull)
                 if (includeImage) put("image", image?.let(::JsonPrimitive) ?: JsonNull)
-                importCountingPolicy?.let { put("importCountingPolicy", it) }
-                importedReadingPointPolicy?.let { put("importedReadingPointPolicy", it) }
+                allowsReadingImport?.let { put("allowsReadingImport", it) }
                 readingMode?.let { put("readingMode", it) }
                 sharedReadingDurationDays?.let { put("sharedReadingDurationDays", it) }
                 lateJoinPolicy?.let { put("lateJoinPolicy", it) }

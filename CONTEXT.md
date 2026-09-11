@@ -490,7 +490,9 @@ the same Club; notes, ratings, and page history remain unchanged.
 
 ClubReading responses expose Club-owned tracking, not another user's private
 ReadingRecord ID, notes, rating, or full progress history. `trackedPages` is the
-progress eligible for that Club context after its import baseline. Outcomes are
+unique page coverage recorded for that Club context. Imports use the selected
+ReadingRecord's full page history; there is no Club-local baseline or import
+policy snapshot. Outcomes are
 `read`, `abandoned`, or `withdrawn`; `null` means active. Withdrawing ends only
 the Club context and leaves the personal ReadingRecord unchanged.
 
@@ -534,11 +536,11 @@ documented `201` create and `200` receipt responses are strict, including the
 required nullable `closedAt` field. Validation, unavailable-target, conflict,
 rate-limit, and transport failures remain recoverable UI states.
 
-New Clubs default to import counting `after_import` and imported point policy
-`not_eligible`. Other import counting values are `forbidden` and `full_record`;
-point policy may be `eligible`. A ClubReading snapshots these rules when it
-starts, so later Club setting changes do not rewrite it. `pointEligible` is only
-future eligibility; the MVP does not calculate scores or balances.
+New Clubs default to allowing past-reading imports. `allowsReadingImport` is the
+single Club setting for this behavior and is sent atomically on create/update.
+When it is false, reading setup offers only a fresh start; no import or point
+policy snapshots are stored on ClubReading or SharedReadingRound. The MVP does
+not calculate scores or balances.
 
 ## API surface
 

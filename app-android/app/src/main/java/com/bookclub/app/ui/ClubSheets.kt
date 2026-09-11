@@ -87,6 +87,7 @@ import com.bookclub.app.core.product.ClubBookMutation
 import com.bookclub.app.core.product.ClubMembership
 import com.bookclub.app.core.product.ClubSnapshot
 import com.bookclub.app.core.product.MembershipMutation
+import com.bookclub.app.core.product.ReadingRecord
 import com.bookclub.app.core.product.ReadingStatus
 import com.bookclub.app.core.product.SafetyReportDraft
 import com.bookclub.app.core.product.SearchBook
@@ -117,6 +118,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
 
 @Composable
 fun ClubSheet(
@@ -551,27 +553,12 @@ fun ClubRulesInfoSheet(language: ProductLanguage, copy: ProductCopy, actions: Bo
             copy.text("clubRuleImportInfoBody", language),
             listOf(
                 RuleFact(
-                    copy.text("clubRuleImportAfterImportInfoLabel", language),
-                    copy.text("clubRuleImportAfterImportInfoExplanation", language),
+                    copy.text("clubRuleImportAllowedInfoLabel", language),
+                    copy.text("clubRuleImportAllowedInfoExplanation", language),
                 ),
                 RuleFact(
-                    copy.text("clubRuleImportFullRecordInfoLabel", language),
-                    copy.text("clubRuleImportFullRecordInfoExplanation", language),
-                ),
-            ),
-        )
-        RulesBlock(
-            Icons.Outlined.AutoAwesome,
-            copy.text("clubRulePointsInfoTitle", language),
-            copy.text("clubRulePointsInfoBody", language),
-            listOf(
-                RuleFact(
-                    copy.text("clubRulePointsEligibleInfoLabel", language),
-                    copy.text("clubRulePointsEligibleInfoExplanation", language),
-                ),
-                RuleFact(
-                    copy.text("clubRulePointsNotEligibleInfoLabel", language),
-                    copy.text("clubRulePointsNotEligibleInfoExplanation", language),
+                    copy.text("clubRuleImportNotAllowedInfoLabel", language),
+                    copy.text("clubRuleImportNotAllowedInfoExplanation", language),
                 ),
             ),
         )
@@ -658,9 +645,20 @@ private fun ClubReadingSetupSheet(
             (it.book.id == target.book.id ||
                 (!target.book.externalId.isNullOrBlank() && target.book.externalId == it.book.externalId))
     } }
-    val openRecord = local?.currentRecord?.takeIf {
-        it.readingStatus == ReadingStatus.Reading || it.readingStatus == ReadingStatus.Paused
-    }
+    val importRecords = if (snapshot?.club?.allowsReadingImport == true) {
+        local?.let { entry ->
+            (listOfNotNull(entry.currentRecord) + entry.history)
+                .distinctBy(ReadingRecord::id)
+                .filter {
+                    it.readingStatus in setOf(
+                        ReadingStatus.Reading,
+                        ReadingStatus.Paused,
+                        ReadingStatus.Completed,
+                    )
+                }
+                .sortedByDescending { runCatching { Instant.parse(it.updatedAt) }.getOrDefault(Instant.MIN) }
+        }.orEmpty()
+    } else emptyList()
     val canStart = snapshot?.let(::clubCapabilities)?.canStartReading == true
     ClubSheetColumn {
         Row(
@@ -694,26 +692,73 @@ private fun ClubReadingSetupSheet(
             }
         }
         Text(
-            copy.text(if (openRecord == null) "clubReadingSetupFreshSubtitle" else "clubReadingSetupImportSubtitle", language),
+            copy.text(
+                if (importRecords.isEmpty()) "clubReadingSetupFreshSubtitle"
+                else "clubReadingSetupImportSubtitle",
+                language,
+            ),
             style = BookclubThemeValues.type.bodyLarge,
             color = BookclubThemeValues.colors.onSurfaceVariant,
         )
         ClubMutationNotice(state, copy)
         if (canStart && book != null) {
             BookclubButton(
-                copy.text(if (openRecord == null) "clubStartFresh" else "clubUseCurrentReading", language),
+                copy.text("clubStartFresh", language),
                 onClick = {
                     actions.createClubReading(
                         sheet.clubId,
                         sheet.clubBookId,
-                        if (openRecord == null) "start_new" else "import_existing",
-                        openRecord?.id,
+                        "start_new",
+                        null,
                     )
                 },
                 isLoading = state.product.clubs.isMutating,
             )
+
+            if (importRecords.isNotEmpty()) {
+                Text(
+                    copy.text("sharedReadingImportTitle", language),
+                    style = BookclubThemeValues.type.labelSmall,
+                    color = BookclubThemeValues.colors.onSurfaceVariant,
+                )
+                importRecords.forEach { record ->
+                    BookclubButton(
+                        copy.text(
+                            "sharedReadingImportRecord",
+                            language,
+                            parameters = mapOf(
+                                "status" to clubImportStatusLabel(record.readingStatus, copy, language),
+                                "date" to formatSharedDate(record.updatedAt, language),
+                            ),
+                        ),
+                        onClick = {
+                            actions.createClubReading(
+                                sheet.clubId,
+                                sheet.clubBookId,
+                                "import_existing",
+                                record.id,
+                            )
+                        },
+                        variant = BookclubButtonVariant.Ghost,
+                        size = BookclubButtonSize.Medium,
+                        isLoading = state.product.clubs.isMutating,
+                    )
+                }
+            }
         }
     }
+}
+
+private fun clubImportStatusLabel(
+    status: ReadingStatus,
+    copy: ProductCopy,
+    language: ProductLanguage,
+): String = when (status) {
+    ReadingStatus.Reading -> copy.text("bookStatusReading", language)
+    ReadingStatus.Paused -> copy.text("bookStatusPaused", language)
+    ReadingStatus.Completed -> copy.text("clubReadingFinished", language)
+    ReadingStatus.Abandoned,
+    ReadingStatus.Unknown -> copy.text("clubReadingUnavailable", language)
 }
 
 @Composable
@@ -735,12 +780,7 @@ private fun ClubSettingsSheet(
         mutableStateOf(club.visibleDescription.orEmpty())
     }
     var descriptionWasEdited by remember(club.id, club.isRestricted) { mutableStateOf(false) }
-    var importPolicy by remember(club.id) {
-        mutableStateOf(club.importCountingPolicy?.takeIf { it in setOf("after_import", "full_record") })
-    }
-    var pointPolicy by remember(club.id) {
-        mutableStateOf(club.importedReadingPointPolicy?.takeIf { it in setOf("eligible", "not_eligible") })
-    }
+    var allowsReadingImport by remember(club.id) { mutableStateOf(club.allowsReadingImport) }
     var readingMode by remember(club.id) { mutableStateOf(club.readingMode) }
     var durationDays by remember(club.id) { mutableStateOf(club.sharedReadingDurationDays) }
     var lateJoinPolicy by remember(club.id) { mutableStateOf(club.lateJoinPolicy) }
@@ -844,19 +884,11 @@ private fun ClubSettingsSheet(
                     ClubPolicyPicker(
                         copy.text("clubRuleImportLabel", language),
                         listOf(
-                            "after_import" to copy.text("clubRuleImportAfterImport", language),
-                            "full_record" to copy.text("clubRuleImportFullRecord", language),
+                            "yes" to copy.text("clubRuleImportAllowed", language),
+                            "no" to copy.text("clubRuleImportNotAllowed", language),
                         ),
-                        importPolicy,
-                    ) { importPolicy = it }
-                    ClubPolicyPicker(
-                        copy.text("clubRulePointsLabel", language),
-                        listOf(
-                            "eligible" to copy.text("clubRulePointsEligible", language),
-                            "not_eligible" to copy.text("clubRulePointsNotEligible", language),
-                        ),
-                        pointPolicy,
-                    ) { pointPolicy = it }
+                        if (allowsReadingImport) "yes" else "no",
+                    ) { allowsReadingImport = it == "yes" }
                 }
             }
             ClubMutationNotice(state, copy)
@@ -868,8 +900,7 @@ private fun ClubSettingsSheet(
                         name.trim().takeIf { !club.isRestricted || nameWasEdited },
                         description.trim().ifBlank { null },
                         imageReference,
-                        importPolicy,
-                        pointPolicy,
+                        allowsReadingImport,
                         readingMode,
                         durationDays,
                         lateJoinPolicy,

@@ -85,8 +85,8 @@ final class BookclubContractTests: XCTestCase {
 
     func testListSharedReadingRoundsFetchesEveryPageWithContractLimit() async throws {
         let clubID = "00000000-0000-4000-8000-000000000001"
-        let firstRound = #"{"id":"00000000-0000-4000-8000-000000000002","clubId":"00000000-0000-4000-8000-000000000001","clubBookId":"00000000-0000-4000-8000-000000000003","state":"scheduled","startsAt":"2026-08-23T00:00:00Z","deadlineAt":"2026-09-23T00:00:00Z","durationDays":30,"lateJoinPolicySnapshot":"join_current","importCountingPolicySnapshot":"after_import","importedReadingPointPolicySnapshot":"eligible","startedAt":null,"finalizedAt":null,"readings":[]}"#
-        let secondRound = #"{"id":"00000000-0000-4000-8000-000000000004","clubId":"00000000-0000-4000-8000-000000000001","clubBookId":"00000000-0000-4000-8000-000000000003","state":"active","startsAt":"2026-08-24T00:00:00Z","deadlineAt":"2026-09-24T00:00:00Z","durationDays":30,"lateJoinPolicySnapshot":"join_current","importCountingPolicySnapshot":"after_import","importedReadingPointPolicySnapshot":"eligible","startedAt":"2026-08-24T00:00:00Z","finalizedAt":null,"readings":[]}"#
+        let firstRound = #"{"id":"00000000-0000-4000-8000-000000000002","clubId":"00000000-0000-4000-8000-000000000001","clubBookId":"00000000-0000-4000-8000-000000000003","state":"scheduled","startsAt":"2026-08-23T00:00:00Z","deadlineAt":"2026-09-23T00:00:00Z","durationDays":30,"lateJoinPolicySnapshot":"join_current","startedAt":null,"finalizedAt":null,"readings":[]}"#
+        let secondRound = #"{"id":"00000000-0000-4000-8000-000000000004","clubId":"00000000-0000-4000-8000-000000000001","clubBookId":"00000000-0000-4000-8000-000000000003","state":"active","startsAt":"2026-08-24T00:00:00Z","deadlineAt":"2026-09-24T00:00:00Z","durationDays":30,"lateJoinPolicySnapshot":"join_current","startedAt":"2026-08-24T00:00:00Z","finalizedAt":null,"readings":[]}"#
         let service = try makeService { request in
             XCTAssertEqual(request.url?.path, "/v1/clubs/\(clubID)/shared-reading-rounds")
             XCTAssertEqual(request.url?.query, "page=1&limit=100")
@@ -1016,13 +1016,13 @@ final class BookclubContractTests: XCTestCase {
 
     private static let clubFixture = Data(#"""
         {
-        "id":"00000000-0000-4000-8000-000000000001","name":"Readers","description":null,"image":null,"state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"not_eligible","closedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z","viewerMembership":{"id":"00000000-0000-4000-8000-000000000003","role":"owner","state":"active","joinedAt":"2026-08-23T00:00:00Z","blockedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z"},"availableActions":["close_club"]
+        "id":"00000000-0000-4000-8000-000000000001","name":"Readers","description":null,"image":null,"state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z","viewerMembership":{"id":"00000000-0000-4000-8000-000000000003","role":"owner","state":"active","joinedAt":"2026-08-23T00:00:00Z","blockedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z"},"availableActions":["close_club"]
         }
         """#.utf8)
 
     private static let closedClubFixture = Data(#"""
         {
-        "id":"00000000-0000-4000-8000-000000000001","name":"Readers","description":null,"image":null,"state":"closed","importCountingPolicy":"after_import","importedReadingPointPolicy":"not_eligible","closedAt":"2026-08-24T12:00:00Z","createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-24T12:00:00Z","viewerMembership":{"id":"00000000-0000-4000-8000-000000000003","role":"owner","state":"active","joinedAt":"2026-08-23T00:00:00Z","blockedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-24T12:00:00Z"},"availableActions":["reopen_club"]
+        "id":"00000000-0000-4000-8000-000000000001","name":"Readers","description":null,"image":null,"state":"closed","allowsReadingImport":true,"closedAt":"2026-08-24T12:00:00Z","createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-24T12:00:00Z","viewerMembership":{"id":"00000000-0000-4000-8000-000000000003","role":"owner","state":"active","joinedAt":"2026-08-23T00:00:00Z","blockedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-24T12:00:00Z"},"availableActions":["reopen_club"]
         }
         """#.utf8)
 
@@ -1056,7 +1056,7 @@ final class BookclubContractTests: XCTestCase {
     private static let transferResultFixture = Data(#"""
         {
         "club":{
-            "id":"00000000-0000-4000-8000-000000000001","name":"Readers","description":null,"image":null,"state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"not_eligible","closedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z","viewerMembership":{"id":"00000000-0000-4000-8000-000000000003","role":"member","state":"active","joinedAt":"2026-08-23T00:00:00Z","blockedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z"},"availableActions":["close_club"]
+            "id":"00000000-0000-4000-8000-000000000001","name":"Readers","description":null,"image":null,"state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z","viewerMembership":{"id":"00000000-0000-4000-8000-000000000003","role":"member","state":"active","joinedAt":"2026-08-23T00:00:00Z","blockedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z"},"availableActions":["close_club"]
         },
         "previousOwnerMembership":{"id":"00000000-0000-4000-8000-000000000003","role":"member","state":"active","joinedAt":"2026-08-23T00:00:00Z","blockedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z","user":{"id":"00000000-0000-4000-8000-000000000007","name":"Previous owner","image":null},"availableActions":["leave_club"]},
         "newOwnerMembership":{"id":"00000000-0000-4000-8000-000000000004","role":"owner","state":"active","joinedAt":"2026-08-23T00:00:00Z","blockedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z","user":{"id":"00000000-0000-4000-8000-000000000008","name":"New owner","image":null},"availableActions":["transfer_ownership"]}
@@ -1071,13 +1071,13 @@ final class BookclubContractTests: XCTestCase {
 
     private static let readingFixture = Data(#"""
         {
-        "id":"00000000-0000-4000-8000-000000000006","clubMembershipId":"00000000-0000-4000-8000-000000000003","clubBookId":"00000000-0000-4000-8000-000000000005","recordSelection":"start_new","importCountingPolicySnapshot":"after_import","pointEligible":false,"trackedPages":42,"outcome":"withdrawn","startedAt":"2026-08-23T00:00:00Z","resolvedAt":"2026-08-24T00:00:00Z"
+        "id":"00000000-0000-4000-8000-000000000006","clubMembershipId":"00000000-0000-4000-8000-000000000003","clubBookId":"00000000-0000-4000-8000-000000000005","trackedPages":42,"outcome":"withdrawn","startedAt":"2026-08-23T00:00:00Z","resolvedAt":"2026-08-24T00:00:00Z"
         }
         """#.utf8)
 
     private static let clubWithUnknownActionFixture = Data(#"""
         {
-        "id":"00000000-0000-4000-8000-000000000001","name":"Readers","description":null,"image":null,"state":"open","importCountingPolicy":"after_import","importedReadingPointPolicy":"not_eligible","closedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z","viewerMembership":{"id":"00000000-0000-4000-8000-000000000003","role":"member","state":"active","joinedAt":"2026-08-23T00:00:00Z","blockedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z"},"availableActions":["future_club_action"]
+        "id":"00000000-0000-4000-8000-000000000001","name":"Readers","description":null,"image":null,"state":"open","allowsReadingImport":true,"closedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z","viewerMembership":{"id":"00000000-0000-4000-8000-000000000003","role":"member","state":"active","joinedAt":"2026-08-23T00:00:00Z","blockedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z"},"availableActions":["future_club_action"]
         }
         """#.utf8)
 

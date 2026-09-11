@@ -457,7 +457,7 @@
       "area": "club-create",
       "given": ["the owner chooses Shared Reading and changes any initial rule"],
       "action": "create the Club",
-      "expect": ["preselect Shared Reading, 30 days, Join current, Count from import, and Does not count", "send reading mode, duration, late-join, import-counting, and imported-point rules in one createClub body", "create one mutation ID", "make no follow-up updateClub request"],
+      "expect": ["preselect Shared Reading, 30 days, Join current, and allow past-reading imports", "send reading mode, duration, late-join, and allowsReadingImport in one createClub body", "create one mutation ID", "make no follow-up updateClub request"],
       "iosEvidence": ["CreateClubView", "ClubMutationRequest", "LibraryStore.createClub"]
     },
     {
@@ -561,10 +561,10 @@
     {
       "id": "club.start-reading-one-valid-move",
       "area": "club-reading",
-      "given": ["the selected Club book may or may not have an open personal record"],
+      "given": ["the selected Club book may or may not have eligible personal reading history"],
       "action": "open reading setup",
-      "expect": ["offer import existing only for reading/paused personal record", "otherwise offer start new", "do not show an unavailable alternative as disabled", "reload the shelf after success because other records may be paused server-side"],
-      "iosEvidence": ["ClubReadingSetupSheet.openRecordID", "ClubDetailView reading-setup callback"]
+      "expect": ["always offer start new whenever the Club can start a reading", "offer each distinct Reading, Paused, or Completed personal record for the matching book only when the Club allows past-reading imports", "hide import choices when imports are disallowed or no eligible record exists", "reload the shelf after success because other records may be paused server-side"],
+      "iosEvidence": ["ClubReadingSetupSheet.importRecords", "ClubDetailView reading-setup callback"]
     },
     {
       "id": "club.shared-reading-random-preview",
@@ -604,7 +604,7 @@
       "area": "club-shared-reading",
       "given": ["the active round contains the viewer's pending or suspended ClubReading"],
       "action": "join the round or inspect a suspended reading",
-      "expect": ["never show another member's action controls", "offer start fresh and matching eligible Reading/Paused/Completed imports for pending", "after the deadline offer only an eligible Completed import", "show suspended guidance without an invalid Shared Reading activation action", "offer Resume through activateClubReading only after the Club returns to Free Choice", "exclude both lifecycle states from Home, counts, most-active, and leaderboard until active"],
+      "expect": ["never show another member's action controls", "when the Club allows imports, offer start fresh and matching Reading/Paused/Completed imports for pending", "after the deadline offer only a matching Completed import when imports are allowed", "otherwise offer start fresh only", "show suspended guidance without an invalid Shared Reading activation action", "offer Resume through activateClubReading only after the Club returns to Free Choice", "exclude both lifecycle states from Home, counts, most-active, and leaderboard until active"],
       "iosEvidence": ["SharedReadingView", "APIClubReading.isLifecycleActive", "latestOpenClubReadingsByMembership"]
     },
     {
@@ -621,7 +621,7 @@
       "area": "club-vault",
       "given": ["the viewer opens a selected ClubBook"],
       "action": "start shared reading or manage the personal book",
-      "expect": ["show a primary Start shared reading action for pending participation", "route to the existing start-new or eligible-import selection", "offer Add to library for an unowned book and Open in library after acceptance", "make Add secondary when Start shared reading is present", "hide direct page editing while participation is pending", "open personal detail for completed or abandoned readings instead of editing a terminal record"],
+      "expect": ["show a primary Start shared reading action for pending participation", "route to the existing start-new or import selection only when the Club allows imports", "offer Add to library for an unowned book and Open in library after acceptance", "make Add secondary when Start shared reading is present", "hide direct page editing while participation is pending", "open personal detail for completed or abandoned readings instead of editing a terminal record"],
       "iosEvidence": ["ClubVaultView", "SharedReadingView", "ParityGoldenTests.testIOSHomeClubStateGoldensMatchCurrentViews"],
       "androidEvidence": ["ClubVaultScreen", "SharedReadingScreen", "ClubVaultPendingEnglishLightPreview", "ClubVaultOwnedPortugueseLargeTextPreview"]
     },

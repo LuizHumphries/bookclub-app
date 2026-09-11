@@ -3015,8 +3015,8 @@ class SessionViewModel(
     fun updateCreateClubDescription(value: String) = updateClubsState {
         it.copy(createDescription = value, createError = null)
     }
-    fun setCreateClubPolicies(importPolicy: String, pointPolicy: String) = updateClubsState {
-        it.copy(createImportPolicy = importPolicy, createPointPolicy = pointPolicy)
+    fun setCreateClubAllowsReadingImport(value: Boolean) = updateClubsState {
+        it.copy(createAllowsReadingImport = value)
     }
 
     fun setCreateClubReadingRules(readingMode: String, durationDays: Int, lateJoinPolicy: String) =
@@ -3063,8 +3063,7 @@ class SessionViewModel(
                     readingMode = clubs.createReadingMode,
                     sharedReadingDurationDays = clubs.createSharedReadingDurationDays,
                     lateJoinPolicy = clubs.createLateJoinPolicy,
-                    importCountingPolicy = clubs.createImportPolicy,
-                    importedReadingPointPolicy = clubs.createPointPolicy,
+                    allowsReadingImport = clubs.createAllowsReadingImport,
                     mutationId = mutationId,
                 )
                 club
@@ -3085,8 +3084,7 @@ class SessionViewModel(
                                 createName = "",
                                 createDescription = "",
                                 createImageReference = null,
-                                createImportPolicy = "after_import",
-                                createPointPolicy = "not_eligible",
+                                createAllowsReadingImport = true,
                                 createReadingMode = "shared_reading",
                                 createSharedReadingDurationDays = 30,
                                 createLateJoinPolicy = "join_current",
@@ -3511,8 +3509,7 @@ class SessionViewModel(
         name: String?,
         description: String?,
         image: String?,
-        importPolicy: String?,
-        pointPolicy: String?,
+        allowsReadingImport: Boolean?,
         readingMode: String = "free_choice",
         sharedReadingDurationDays: Int = 30,
         lateJoinPolicy: String = "wait_for_next",
@@ -3528,7 +3525,7 @@ class SessionViewModel(
         val intent = clubUpdateIntent(
             clubId,
             listOf(
-                name?.trim(), description?.trim(), image, importPolicy, pointPolicy,
+                name?.trim(), description?.trim(), image, allowsReadingImport,
                 readingMode, sharedReadingDurationDays.toString(), lateJoinPolicy,
                 includeName.toString(), includeDescription.toString(), includeImage.toString(),
             ).joinToString("\u0000"),
@@ -3544,8 +3541,7 @@ class SessionViewModel(
                     image = image,
                     includeDescription = includeDescription,
                     includeImage = includeImage,
-                    importCountingPolicy = importPolicy,
-                    importedReadingPointPolicy = pointPolicy,
+                    allowsReadingImport = allowsReadingImport,
                     readingMode = readingMode,
                     sharedReadingDurationDays = sharedReadingDurationDays,
                     lateJoinPolicy = lateJoinPolicy,

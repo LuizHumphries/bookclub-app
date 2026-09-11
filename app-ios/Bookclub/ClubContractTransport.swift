@@ -255,8 +255,7 @@ extension APIClub {
             description: description,
             image: image,
             state: state,
-            importCountingPolicy: importCountingPolicy,
-            importedReadingPointPolicy: importedReadingPointPolicy,
+            allowsReadingImport: allowsReadingImport,
             readingMode: readingMode,
             sharedReadingDurationDays: sharedReadingDurationDays,
             lateJoinPolicy: lateJoinPolicy,
@@ -1131,8 +1130,6 @@ struct APISharedReadingRound: Decodable, Hashable, Sendable, Identifiable {
     let deadlineAt: String
     let durationDays: Int
     let lateJoinPolicySnapshot: String?
-    let importCountingPolicySnapshot: String?
-    let importedReadingPointPolicySnapshot: String?
     let startedAt: String?
     let finalizedAt: String?
     let readings: [APIClubReading]

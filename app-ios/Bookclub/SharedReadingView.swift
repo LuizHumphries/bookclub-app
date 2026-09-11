@@ -39,8 +39,6 @@ private extension APISharedReadingRound {
             deadlineAt: deadlineAt,
             durationDays: durationDays,
             lateJoinPolicySnapshot: lateJoinPolicySnapshot,
-            importCountingPolicySnapshot: importCountingPolicySnapshot,
-            importedReadingPointPolicySnapshot: importedReadingPointPolicySnapshot,
             startedAt: startedAt,
             finalizedAt: finalizedAt,
             readings: readings.map { $0.id == reading.id ? reading : $0 }
@@ -421,6 +419,7 @@ struct SharedReadingView: View {
         for round: APISharedReadingRound,
         deadlinePassed: Bool
     ) -> [APIReadingRecord] {
+        guard club?.allowsReadingImport ?? true else { return [] }
         guard let targetBookID = books.first(where: { $0.id == round.clubBookId })?.book.id else {
             return []
         }

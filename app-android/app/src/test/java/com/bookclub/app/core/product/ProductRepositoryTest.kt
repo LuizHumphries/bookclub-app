@@ -240,8 +240,7 @@ class ProductRepositoryTest {
             readingMode = "shared_reading",
             sharedReadingDurationDays = 30,
             lateJoinPolicy = "join_current",
-            importCountingPolicy = "after_import",
-            importedReadingPointPolicy = "not_eligible",
+            allowsReadingImport = true,
             mutationId = "create-shared-1",
         )
 
@@ -253,8 +252,7 @@ class ProductRepositoryTest {
                 "readingMode",
                 "sharedReadingDurationDays",
                 "lateJoinPolicy",
-                "importCountingPolicy",
-                "importedReadingPointPolicy",
+                "allowsReadingImport",
             ),
             body.keys,
         )
@@ -262,8 +260,7 @@ class ProductRepositoryTest {
         assertEquals("shared_reading", body["readingMode"]?.toString()?.trim('"'))
         assertEquals(30, body["sharedReadingDurationDays"]?.toString()?.toInt())
         assertEquals("join_current", body["lateJoinPolicy"]?.toString()?.trim('"'))
-        assertEquals("after_import", body["importCountingPolicy"]?.toString()?.trim('"'))
-        assertEquals("not_eligible", body["importedReadingPointPolicy"]?.toString()?.trim('"'))
+        assertEquals("true", body["allowsReadingImport"]?.toString())
     }
 
     @Test
@@ -282,8 +279,7 @@ class ProductRepositoryTest {
             readingMode = "free_choice",
             sharedReadingDurationDays = 30,
             lateJoinPolicy = "join_current",
-            importCountingPolicy = "full_record",
-            importedReadingPointPolicy = "eligible",
+            allowsReadingImport = true,
             mutationId = "create-free-1",
         )
 
@@ -292,8 +288,7 @@ class ProductRepositoryTest {
         assertEquals("image-ref", body["image"]?.toString()?.trim('"'))
         assertFalse(body.containsKey("sharedReadingDurationDays"))
         assertFalse(body.containsKey("lateJoinPolicy"))
-        assertEquals("full_record", body["importCountingPolicy"]?.toString()?.trim('"'))
-        assertEquals("eligible", body["importedReadingPointPolicy"]?.toString()?.trim('"'))
+        assertEquals("true", body["allowsReadingImport"]?.toString())
     }
 
     @Test
@@ -638,7 +633,7 @@ class ProductRepositoryTest {
     @Test
     fun restrictedClubSettingsOmitUntouchedIdentityFieldsButIncludeRules(): Unit = runBlocking {
         server.enqueue(MockResponse.Builder().code(200).body(
-            """{"id":"club-1","name":"Restricted club","importCountingPolicy":"full_record","importedReadingPointPolicy":"eligible"}"""
+            """{"id":"club-1","name":"Restricted club","allowsReadingImport":true}"""
         ).build())
 
         repository.updateClub(
@@ -648,26 +643,24 @@ class ProductRepositoryTest {
             image = null,
             includeDescription = false,
             includeImage = false,
-            importCountingPolicy = "full_record",
-            importedReadingPointPolicy = "eligible",
+            allowsReadingImport = true,
             mutationId = "settings-1",
         )
 
         val request = server.takeRequest()
         val body = Json.parseToJsonElement(requireNotNull(request.body).utf8()).jsonObject
         assertEquals(
-            setOf("importCountingPolicy", "importedReadingPointPolicy", "clientMutationId"),
+            setOf("allowsReadingImport", "clientMutationId"),
             body.keys,
         )
-        assertEquals("full_record", body["importCountingPolicy"]?.toString()?.trim('"'))
-        assertEquals("eligible", body["importedReadingPointPolicy"]?.toString()?.trim('"'))
+        assertEquals("true", body["allowsReadingImport"]?.toString())
         assertEquals("settings-1", body["clientMutationId"]?.toString()?.trim('"'))
     }
 
     @Test
     fun clubSettingsIncludeExplicitlyEditedIdentityFields(): Unit = runBlocking {
         server.enqueue(MockResponse.Builder().code(200).body(
-            """{"id":"club-1","name":"New name","description":"New description","image":"new-image","importCountingPolicy":"after_import","importedReadingPointPolicy":"not_eligible"}"""
+            """{"id":"club-1","name":"New name","description":"New description","image":"new-image","allowsReadingImport":true}"""
         ).build())
 
         val updated = repository.updateClub(
@@ -677,8 +670,7 @@ class ProductRepositoryTest {
             image = "new-image",
             includeDescription = true,
             includeImage = true,
-            importCountingPolicy = "after_import",
-            importedReadingPointPolicy = "not_eligible",
+            allowsReadingImport = true,
             mutationId = "settings-2",
         )
 
