@@ -544,11 +544,10 @@ private struct NotificationsGroup: View {
 
     @Environment(AppSettings.self) private var settings
 
-    private var status: String {
+    private var status: String? {
         if !model.isConfigured { return copy.notificationsUnavailable }
         if !model.permissionGranted { return copy.notificationsPermissionRequired }
-        if model.notificationsEnabled { return copy.notificationsEnabled }
-        return copy.notificationsDisabled
+        return nil
     }
 
     var body: some View {
@@ -580,14 +579,6 @@ private struct NotificationsGroup: View {
             .background(BookclubColor.primaryTint08)
 
             if let engagementSettings = model.engagementSettings {
-                Text(copy.notificationsCategoryNote)
-                    .bookclubText(.labelSm)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, BookclubSpace.cardPadding)
-                    .padding(.top, BookclubSpace.tightGap)
-                    .padding(.bottom, BookclubSpace.stackSm)
-
                 BookclubRowDivider()
 
                 BookclubSettingsRow(

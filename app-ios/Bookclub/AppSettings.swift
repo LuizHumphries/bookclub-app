@@ -3121,8 +3121,6 @@ struct BookclubCopy {
     var accountEmailVerified: String { localized("Verified", "Verificado") }
     var accountEmailUnverified: String { localized("Not verified", "Não verificado") }
     var notificationsRow: String { localized("Push notifications", "Notificações push") }
-    var notificationsEnabled: String { localized("Notifications are on", "Notificações ativadas") }
-    var notificationsDisabled: String { localized("Notifications are off", "Notificações desativadas") }
     var notificationsPermissionRequired: String {
         localized("Allow notifications in Settings to turn this on.", "Permita notificações nos Ajustes para ativar.")
     }
@@ -3137,12 +3135,6 @@ struct BookclubCopy {
     }
     var notificationsUpdateFailed: String {
         localized("Notification settings couldn't be saved. Try again.", "Não foi possível salvar as configurações de notificação. Tente novamente.")
-    }
-    var notificationsCategoryNote: String {
-        localized(
-            "When push is on, these selected categories can notify you.",
-            "Com o push ativado, estas categorias selecionadas podem enviar notificações."
-        )
     }
     var notificationsOnValue: String { localized("On", "Ativada") }
     var notificationsOffValue: String { localized("Off", "Desativada") }

@@ -351,8 +351,7 @@ private fun NotificationsSettings(
     val status = when {
         !account.notificationsAvailable -> copy.text("notificationsUnavailable", language)
         !account.notificationsPermissionGranted -> copy.text("notificationsPermissionRequired", language)
-        account.notificationsEnabled -> copy.text("notificationsEnabled", language)
-        else -> copy.text("notificationsDisabled", language)
+        else -> null
     }
     val masterControlEnabled = account.notificationsAvailable &&
         account.engagementSettings != null &&
@@ -388,17 +387,6 @@ private fun NotificationsSettings(
 
         val engagementSettings = account.engagementSettings
         if (engagementSettings != null) {
-            Text(
-                copy.text("notificationsCategoryNote", language),
-                modifier = Modifier.padding(
-                    start = BookclubSpace.cardPadding,
-                    top = BookclubSpace.tightGap,
-                    end = BookclubSpace.cardPadding,
-                    bottom = BookclubSpace.stackSm,
-                ),
-                style = BookclubThemeValues.type.labelSmall,
-                color = BookclubThemeValues.colors.onSurfaceVariant,
-            )
             BookclubDivider()
             BookclubSettingsRow(
                 title = copy.text("streakReminderRow", language),
