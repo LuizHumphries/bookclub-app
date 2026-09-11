@@ -104,10 +104,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -2980,6 +2982,8 @@ fun ClubVaultScreen(
                 BookclubSectionTitle(
                     title = copy.text("clubVaultTitle", language),
                     leadingIcon = Icons.Outlined.FormatQuote,
+                    leadingIconSize = BookclubIconSize.large,
+                    leadingIconTint = BookclubThemeValues.grades.goldDeep,
                     actionLabel = local?.let { copy.text("clubVaultYourNotes", language) },
                     onAction = local?.let { entry ->
                         { actions.openDetail(AppRoute.PersonalBook(entry.id)) }
@@ -3232,7 +3236,7 @@ private fun SharedVaultCard(
                     copy.text("clubVaultStillReading", language),
                     tone = BookclubStatusBadgeTone.Progress,
                 )
-                else -> BookclubStatusBadge(copy.text("clubVaultNotesOnly", language))
+                else -> NotesOnlyMark(copy.text("clubVaultNotesOnly", language))
             }
         }
         if (entry.notesRestricted) {
@@ -3264,6 +3268,33 @@ private fun SharedVaultCard(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun NotesOnlyMark(accessibilityLabel: String) {
+    val tint = BookclubThemeValues.colors.onSurfaceVariant
+    Box(
+        modifier = Modifier
+            .size(BookclubIconSize.medium)
+            .clearAndSetSemantics { contentDescription = accessibilityLabel }
+            .drawWithContent {
+                drawContent()
+                drawLine(
+                    color = tint,
+                    start = Offset(size.width * 0.15f, size.height * 0.85f),
+                    end = Offset(size.width * 0.85f, size.height * 0.15f),
+                    strokeWidth = BookclubRadius.ghostBorder.toPx(),
+                    cap = StrokeCap.Round,
+                )
+            },
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.StarOutline,
+            contentDescription = null,
+            modifier = Modifier.matchParentSize(),
+            tint = tint,
+        )
     }
 }
 

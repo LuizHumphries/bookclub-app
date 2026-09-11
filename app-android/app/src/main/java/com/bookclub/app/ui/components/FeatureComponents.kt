@@ -114,6 +114,8 @@ fun BookclubSectionTitle(
     title: String,
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
+    leadingIconSize: Dp = BookclubIconSize.small,
+    leadingIconTint: Color = BookclubThemeValues.colors.onSurfaceVariant,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
@@ -126,8 +128,8 @@ fun BookclubSectionTitle(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(BookclubIconSize.small),
-                tint = BookclubThemeValues.colors.onSurfaceVariant,
+                modifier = Modifier.size(leadingIconSize),
+                tint = leadingIconTint,
             )
         }
         Text(

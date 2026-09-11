@@ -392,8 +392,8 @@ struct ClubVaultView: View {
     private var notesSectionHeader: some View {
         HStack(alignment: .firstTextBaseline, spacing: BookclubSpace.stackSm) {
             Image(systemName: "quote.bubble")
-                .bookclubIcon(BookclubIcon.sm)
-                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .bookclubIcon(BookclubIcon.lg)
+                .foregroundStyle(BookclubGrade.goldDeep)
                 .accessibilityHidden(true)
 
             Text(copy.clubVaultTitle)
@@ -1160,7 +1160,11 @@ private struct ClubVaultEntry: View {
                     } else if entry.notes.isEmpty {
                         BookclubStatusBadge(label: copy.clubVaultStillReading, tone: .progress)
                     } else {
-                        BookclubStatusBadge(label: copy.clubVaultNotesOnly, tone: .neutral)
+                        Image(systemName: "star.slash")
+                            .bookclubIcon(BookclubIcon.md)
+                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(copy.clubVaultNotesOnly)
                     }
 
                 }
