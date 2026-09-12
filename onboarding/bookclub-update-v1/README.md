@@ -23,6 +23,11 @@ The two output files are deliberately named for preview/export use:
 - `out/bookclub-update-v1-en-US.mp4`
 - `out/bookclub-update-v1-pt-BR.mp4`
 
+The `BookclubEmailHero` composition is a silent 720×480, 12 fps, 2-second looping GIF for email.
+It uses a 64-colour palette so the shipped output stays below 2.5MB while preserving the same
+bear illustration and subtle motion. Render it with `npm run render:email-hero`; the output is
+`out/bookclub-update-email-hero.gif`.
+
 The native release UI bundles the ten page-art PNGs rendered by the `BookclubUpdatePage*`
 compositions. They are authored at 1280×1200 on a **transparent** ground and their lower edge falls
 off in alpha, so the native card paints behind them and one set of bytes fuses with the card in both

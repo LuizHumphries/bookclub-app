@@ -2,6 +2,7 @@ import React from 'react';
 import {Composition} from 'remotion';
 import {BookclubUpdate, PageArtwork, type BookclubUpdateProps, type PageArtworkProps} from './BookclubUpdate';
 import {ModalPreview} from './Preview';
+import {BookclubEmailHero} from './BookclubEmailHero';
 
 const defaults: BookclubUpdateProps = {language: 'en-US'};
 
@@ -53,5 +54,6 @@ export const RemotionRoot: React.FC = () => (
       />
     ))}
     <Composition id="ModalPreview" component={ModalPreview} durationInFrames={1} fps={30} width={1000} height={900} />
+    <Composition id="BookclubEmailHero" component={BookclubEmailHero} durationInFrames={24} fps={12} width={720} height={480} />
   </>
 );

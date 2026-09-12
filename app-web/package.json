@@ -1,0 +1,8 @@
+{
+  "name": "bookclub-web",
+  "private": true,
+  "scripts": {
+    "generate-icons": "node scripts/generate-icons.mjs",
+    "smoke": "npm run generate-icons && node scripts/smoke-check.mjs"
+  }
+}

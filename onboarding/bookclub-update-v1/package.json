@@ -7,6 +7,7 @@
     "render:en": "remotion render src/index.ts BookclubUpdateEn out/bookclub-update-v1-en-US.mp4 --codec=h264 --crf=18",
     "render:pt": "remotion render src/index.ts BookclubUpdatePt out/bookclub-update-v1-pt-BR.mp4 --codec=h264 --crf=18",
     "render:all": "npm run render:en && npm run render:pt",
+    "render:email-hero": "./scripts/render-email-hero.sh",
     "render:release": "./scripts/render-release.sh",
     "typecheck": "tsc --noEmit"
   },
