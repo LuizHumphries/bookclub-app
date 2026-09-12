@@ -243,6 +243,7 @@
       "badgeInProgressOpacity": 0.80,
       "sheetScrim": 0.32,
       "navigationChromeSurface": 0.72,
+      "notificationCategoriesDisabled": 0.70,
       "backdropPerceivedMaximum": 0.08
     },
     "elevation": {

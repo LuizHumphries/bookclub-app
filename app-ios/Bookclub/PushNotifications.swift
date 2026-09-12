@@ -30,6 +30,7 @@ enum PushSyncResult: Equatable, Sendable {
 /// it straightforward to test without invoking the system prompt.
 @MainActor
 protocol NotificationPermissionRuntime: AnyObject {
+    var isFirebaseMappingReady: Bool { get }
     func refreshAuthorizationStatus() async -> UNAuthorizationStatus
     func requestAuthorization() async -> Bool
 }
@@ -605,9 +606,9 @@ struct EngagementSettings: Codable, Equatable, Sendable {
 
     init(
         timeZone: String = TimeZone.current.identifier,
-        streakReminderEnabled: Bool = false,
+        streakReminderEnabled: Bool = true,
         streakReminderLocalHour: Int = 20,
-        newClubBookNotificationsEnabled: Bool = false,
+        newClubBookNotificationsEnabled: Bool = true,
         lastPresentedChangelogSequence: Int = 0
     ) {
         self.timeZone = timeZone
@@ -1014,7 +1015,7 @@ final class PushSettingsModel {
     @ObservationIgnored private let authService: AuthService
     @ObservationIgnored private let pushSynchronizer: PushInstallationSynchronizer
     @ObservationIgnored private let engagementService: EngagementSettingsService
-    @ObservationIgnored private let runtime: PushNotificationCoordinator
+    @ObservationIgnored private let runtime: any NotificationPermissionRuntime
     @ObservationIgnored private var mappingObserver: NotificationObserverToken?
 
     var engagementSettings: EngagementSettings?
@@ -1039,7 +1040,7 @@ final class PushSettingsModel {
         authService: AuthService,
         pushSynchronizer: PushInstallationSynchronizer,
         engagementService: EngagementSettingsService,
-        runtime: PushNotificationCoordinator = .shared
+        runtime: any NotificationPermissionRuntime = PushNotificationCoordinator.shared
     ) {
         self.authService = authService
         self.pushSynchronizer = pushSynchronizer
@@ -1136,6 +1137,11 @@ final class PushSettingsModel {
               let accountID = authService.currentUser?.id,
               engagementSettings != nil else { return }
         let expectedGeneration = authService.sessionGeneration
+        if !enabled {
+            // The master preference is local consent. Category choices remain intact
+            // so re-enabling notifications restores the reader's previous choices.
+            notificationsEnabled = false
+        }
         isUpdating = true
         Task {
             await updateNotifications(
@@ -1149,6 +1155,7 @@ final class PushSettingsModel {
 
     func setStreakReminder(_ enabled: Bool, language: AppLanguage) {
         guard !isSignOutInProgress,
+              notificationsEnabled,
               let accountID = authService.currentUser?.id,
               let settings = engagementSettings,
               !isUpdating else { return }
@@ -1174,6 +1181,7 @@ final class PushSettingsModel {
 
     func setNewClubBookNotifications(_ enabled: Bool, language: AppLanguage) {
         guard !isSignOutInProgress,
+              notificationsEnabled,
               let accountID = authService.currentUser?.id,
               let settings = engagementSettings,
               !isUpdating else { return }
@@ -1243,14 +1251,20 @@ final class PushSettingsModel {
 
         if !enabled {
             do {
-                _ = try await pushSynchronizer.disable(accountID: accountID)
+                let result = try await pushSynchronizer.disable(accountID: accountID)
                 guard isCurrent(accountID: accountID, generation: expectedGeneration) else { return }
-                notificationsEnabled = false
+                if result == .sessionChanged {
+                    return
+                }
+                errorMessage = result == .retryableFailure
+                    ? BookclubCopy(language: language).notificationsRetry
+                    : nil
             } catch is CancellationError {
                 return
             } catch {
                 errorMessage = BookclubCopy(language: language).notificationsRetry
             }
+            notificationsEnabled = false
             return
         }
 
@@ -1285,7 +1299,9 @@ final class PushSettingsModel {
                 notificationsEnabled = false
             case .configurationUnavailable:
                 errorMessage = BookclubCopy(language: language).notificationsUnavailable
-                notificationsEnabled = false
+                // Consent is the account/device preference; registration may be retried
+                // when Firebase becomes available without changing the reader's choice.
+                notificationsEnabled = true
             case .retryableFailure:
                 errorMessage = BookclubCopy(language: language).notificationsRetry
                 notificationsEnabled = true

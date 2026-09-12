@@ -8,6 +8,7 @@ final class PushNotificationsTests: XCTestCase {
     private final class NotificationPermissionRuntimeStub: NotificationPermissionRuntime {
         var status: UNAuthorizationStatus
         var requestResult: Bool
+        let isFirebaseMappingReady = true
         var statusQueryCount = 0
         var requestCount = 0
         var onRequest: (() -> Void)?
@@ -260,6 +261,123 @@ final class PushNotificationsTests: XCTestCase {
         XCTAssertEqual(result, .permissionRequired)
         XCTAssertFalse(synchronizer.hasConsent(accountID: "account-1"))
         XCTAssertNil(credentials.read(PushInstallationSynchronizer.registrationPendingKey))
+    }
+
+    func testEngagementSettingsDefaultsEnableBothNotificationCategories() {
+        let settings = EngagementSettings(timeZone: "UTC")
+
+        XCTAssertTrue(settings.streakReminderEnabled)
+        XCTAssertTrue(settings.newClubBookNotificationsEnabled)
+    }
+
+    func testDisablingNotificationsPreservesBothEngagementCategoriesWithoutPatch() async throws {
+        let authService = try makeAuthService()
+        authService.currentUser = AuthUser(
+            id: "account-1",
+            name: "Reader",
+            email: "reader@example.com",
+            emailVerified: true,
+            image: nil
+        )
+        let credentials = InMemoryPushCredentialStore()
+        let synchronizer = PushInstallationSynchronizer(
+            client: authService.apiClient,
+            credentials: credentials,
+            installationIDProvider: StubInstallationIDProvider(),
+            currentAccountID: { authService.currentUser?.id },
+            currentSessionGeneration: { authService.sessionGeneration }
+        )
+        let model = PushSettingsModel(
+            authService: authService,
+            pushSynchronizer: synchronizer,
+            engagementService: EngagementSettingsService(client: authService.apiClient),
+            runtime: NotificationPermissionRuntimeStub(status: .authorized)
+        )
+        model.engagementSettings = EngagementSettings(
+            timeZone: "America/Sao_Paulo",
+            streakReminderEnabled: true,
+            newClubBookNotificationsEnabled: false,
+            lastPresentedChangelogSequence: 4
+        )
+        model.notificationsEnabled = true
+        let script = PushRequestScript()
+        install(script: script)
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        model.setNotificationsEnabled(false, language: AppLanguage.englishUS)
+        try await waitForPushModelToSettle(model)
+
+        XCTAssertFalse(model.notificationsEnabled)
+        XCTAssertTrue(model.engagementSettings?.streakReminderEnabled == true)
+        XCTAssertFalse(model.engagementSettings?.newClubBookNotificationsEnabled == true)
+        let requests = await script.methods()
+        XCTAssertEqual(requests, ["DELETE"])
+    }
+
+    func testCategorySettersDoNothingWhileNotificationsAreDisabled() async throws {
+        let authService = try makeAuthService()
+        authService.currentUser = AuthUser(
+            id: "account-1",
+            name: "Reader",
+            email: "reader@example.com",
+            emailVerified: true,
+            image: nil
+        )
+        let model = PushSettingsModel(
+            authService: authService,
+            pushSynchronizer: makeSynchronizer(client: nil, credentials: InMemoryPushCredentialStore()),
+            engagementService: EngagementSettingsService(client: authService.apiClient),
+            runtime: NotificationPermissionRuntimeStub(status: .authorized)
+        )
+        model.notificationsEnabled = false
+        model.engagementSettings = EngagementSettings(
+            timeZone: "UTC",
+            streakReminderEnabled: true,
+            newClubBookNotificationsEnabled: false
+        )
+        let script = PushRequestScript()
+        install(script: script)
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        model.setStreakReminder(false, language: .englishUS)
+        model.setNewClubBookNotifications(true, language: .englishUS)
+        await Task.yield()
+
+        XCTAssertTrue(model.engagementSettings?.streakReminderEnabled == true)
+        XCTAssertFalse(model.engagementSettings?.newClubBookNotificationsEnabled == true)
+        XCTAssertFalse(model.isUpdating)
+        let methods = await script.methods()
+        XCTAssertEqual(methods, [])
+    }
+
+    func testOptInKeepsConsentEnabledWhenPushProviderIsUnavailable() async throws {
+        let authService = try makeAuthService()
+        authService.currentUser = AuthUser(
+            id: "account-1",
+            name: "Reader",
+            email: "reader@example.com",
+            emailVerified: true,
+            image: nil
+        )
+        let synchronizer = makeSynchronizer(client: nil, credentials: InMemoryPushCredentialStore())
+        let model = PushSettingsModel(
+            authService: authService,
+            pushSynchronizer: synchronizer,
+            engagementService: EngagementSettingsService(client: authService.apiClient),
+            runtime: NotificationPermissionRuntimeStub(status: .authorized)
+        )
+        model.engagementSettings = EngagementSettings(timeZone: "UTC")
+        let script = EngagementRequestScript()
+        install(engagementScript: script)
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        model.setNotificationsEnabled(true, language: AppLanguage.englishUS)
+        try await waitForPushModelToSettle(model)
+
+        XCTAssertTrue(model.notificationsEnabled)
+        XCTAssertEqual(model.errorMessage, BookclubCopy(language: .englishUS).notificationsUnavailable)
+        let requests = await script.requests()
+        XCTAssertEqual(requests.map(\.method), ["PATCH"])
     }
 
     func testFirstLaunchPromptClaimsBeforeRequestForAllowAndDeny() async {
@@ -656,6 +774,51 @@ final class PushNotificationsTests: XCTestCase {
             return (response, Data())
         }
     }
+
+    private func install(engagementScript: EngagementRequestScript) {
+        MockURLProtocol.asyncRequestHandler = { request in
+            await engagementScript.record(request)
+            let statusCode = request.httpMethod == "DELETE" ? 204 : 200
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: statusCode,
+                httpVersion: nil,
+                headerFields: nil
+            )!
+            let body = statusCode == 204
+                ? Data()
+                : Data(#"{"timeZone":"America/Sao_Paulo","streakReminderEnabled":true,"streakReminderLocalHour":20,"newClubBookNotificationsEnabled":true,"lastPresentedChangelogSequence":4}"#.utf8)
+            return (response, body)
+        }
+    }
+
+    private func waitForPushModelToSettle(_ model: PushSettingsModel) async throws {
+        for _ in 0..<100 {
+            if !model.isUpdating { return }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTFail("Push settings update did not settle")
+    }
+}
+
+private struct EngagementRequest: Sendable {
+    let method: String
+    let body: Data?
+}
+
+private actor EngagementRequestScript {
+    private var recordedRequests: [EngagementRequest] = []
+
+    func record(_ request: URLRequest) {
+        recordedRequests.append(
+            EngagementRequest(
+                method: request.httpMethod ?? "",
+                body: MockURLProtocol.bodyData(for: request)
+            )
+        )
+    }
+
+    func requests() -> [EngagementRequest] { recordedRequests }
 }
 
 private actor PushRequestScript {

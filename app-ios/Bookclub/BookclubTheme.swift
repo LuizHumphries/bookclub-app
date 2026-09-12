@@ -100,6 +100,8 @@ enum BookclubColor {
 /// shared emphasis tokens to feel quiet rather than disabled.
 enum BookclubEmphasis {
     static let clubTapeInactiveSaturation = 0.45
+    /// Global notification consent quiets subordinate rows without hiding their values.
+    static let notificationCategoriesDisabledOpacity = 0.70
     /// Shared disabled-state opacity from the design-system interaction token.
     static let disabledOpacity = 0.38
 }

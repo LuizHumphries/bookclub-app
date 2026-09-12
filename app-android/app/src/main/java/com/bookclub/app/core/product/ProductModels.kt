@@ -198,9 +198,9 @@ data class PagedResponse<T>(
 @Serializable
 data class EngagementSettings(
     val timeZone: String = "UTC",
-    val streakReminderEnabled: Boolean = false,
+    val streakReminderEnabled: Boolean = true,
     val streakReminderLocalHour: Int = 20,
-    val newClubBookNotificationsEnabled: Boolean = false,
+    val newClubBookNotificationsEnabled: Boolean = true,
     val lastPresentedChangelogSequence: Int = 0,
 )
 

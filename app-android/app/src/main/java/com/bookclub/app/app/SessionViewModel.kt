@@ -4156,7 +4156,7 @@ class SessionViewModel(
                 PushTokenSyncResult.ConfigurationUnavailable -> updateAccountState {
                     it.copy(
                         isUpdatingEngagementSettings = false,
-                        notificationsEnabled = false,
+                        notificationsEnabled = true,
                         notificationError = copy.text("notificationsUnavailable", itLanguage()),
                     )
                 }
@@ -4198,25 +4198,26 @@ class SessionViewModel(
                 pushSessionBinding(accountID, capturedSessionGeneration),
             )
             if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
-            when (result) {
-                PushTokenSyncResult.RetryableFailure -> updateAccountState {
-                    it.copy(
-                        isUpdatingEngagementSettings = false,
-                        notificationError = copy.text("notificationsRetry", itLanguage()),
-                    )
-                }
+            val failureCopyKey: String? = when (result) {
+                PushTokenSyncResult.RetryableFailure -> "notificationsRetry"
                 PushTokenSyncResult.ConfigurationUnavailable,
                 PushTokenSyncResult.NothingToDo,
                 PushTokenSyncResult.Registered,
                 PushTokenSyncResult.Removed,
                 PushTokenSyncResult.PermissionRequired,
-                null -> Unit
+                null -> null
             }
-            updateAccountState { it.copy(isUpdatingEngagementSettings = false) }
+            updateAccountState {
+                it.copy(
+                    isUpdatingEngagementSettings = false,
+                    notificationError = failureCopyKey?.let { key -> copy.text(key, itLanguage()) },
+                )
+            }
         }
     }
 
     fun setStreakReminder(enabled: Boolean) {
+        if (!mutableState.value.product.account.notificationsEnabled) return
         val settings = mutableState.value.product.account.engagementSettings ?: return
         updateEngagementSettings(
             settings.copy(streakReminderEnabled = enabled),
@@ -4224,6 +4225,7 @@ class SessionViewModel(
     }
 
     fun setNewClubBookNotifications(enabled: Boolean) {
+        if (!mutableState.value.product.account.notificationsEnabled) return
         val settings = mutableState.value.product.account.engagementSettings ?: return
         updateEngagementSettings(
             settings.copy(newClubBookNotificationsEnabled = enabled),
