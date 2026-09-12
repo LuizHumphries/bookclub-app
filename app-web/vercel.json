@@ -1,0 +1,23 @@
+{
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/download/ios",
+      "destination": "https://testflight.apple.com/join/wV8DJXBk",
+      "permanent": false
+    },
+    {
+      "source": "/download/android",
+      "destination": "https://play.google.com/apps/internaltest/4701391878431184962",
+      "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/email/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    }
+  ]
+}

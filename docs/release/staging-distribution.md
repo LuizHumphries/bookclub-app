@@ -8,8 +8,8 @@ configure production. The checked-in release configurations currently use
 
 | Platform | Application ID | Version for the next update |
 |---|---|---|
-| iOS | `com.bookclub.app.staging` | `0.1.0 (6)` |
-| Android | `com.bookclub.app.staging` | `0.1.0 (6)` |
+| iOS | `com.bookclub.app.staging` | `0.1.0 (7)` |
+| Android | `com.bookclub.app.staging` | `0.1.0 (7)` |
 
 Keep the prior store build available until the new build has been installed and exercised.
 
@@ -28,8 +28,8 @@ Install the matching profile in Xcode before archiving. Run from `app-ios/`:
 xcodebuild -project Bookclub.xcodeproj -scheme Bookclub \
   -configuration Staging -sdk iphoneos \
   -destination 'generic/platform=iOS' \
-  -archivePath /private/tmp/bookclub-ios-staging-build-6.xcarchive \
-  CURRENT_PROJECT_VERSION=6 MARKETING_VERSION=0.1.0 archive
+  -archivePath /private/tmp/bookclub-ios-staging-build-7.xcarchive \
+  CURRENT_PROJECT_VERSION=7 MARKETING_VERSION=0.1.0 archive
 ```
 
 For local export, use an export-options plist with these values:
@@ -44,9 +44,9 @@ provisioningProfiles[com.bookclub.app.staging] = Bookclub Staging App Store
 
 ```sh
 xcodebuild -exportArchive \
-  -archivePath /private/tmp/bookclub-ios-staging-build-6.xcarchive \
-  -exportPath /private/tmp/bookclub-ios-staging-export-6 \
-  -exportOptionsPlist /private/tmp/bookclub-ios-staging-build-6-export.plist
+  -archivePath /private/tmp/bookclub-ios-staging-build-7.xcarchive \
+  -exportPath /private/tmp/bookclub-ios-staging-export-7 \
+  -exportOptionsPlist /private/tmp/bookclub-ios-staging-build-7-export.plist
 ```
 
 Xcode 26 also supports `destination = upload` with `method = app-store-connect`. Use that only
@@ -75,7 +75,7 @@ From `app-android/`, the packaging commands are:
 The signed outputs are `app/build/outputs/apk/staging/app-staging.apk` and
 `app/build/outputs/bundle/staging/app-staging.aab`. Never commit the keystore, Firebase client
 configuration, or any password. The current local Keychain-backed build helper is prepared at
-`/private/tmp/bookclub-android-build6-staging.swift`.
+`/private/tmp/bookclub-android-build7-staging.swift`.
 
 ## Store handoff
 
