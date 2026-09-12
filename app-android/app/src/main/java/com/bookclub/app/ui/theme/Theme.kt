@@ -673,6 +673,8 @@ object BookclubLayout {
     const val inactiveTabIconScale = 0.94f
     const val sheetScrimAlpha = 0.32f
     const val sheetMaxHeightFraction = 0.90f
+    /** Global notification consent quiets subordinate rows without hiding their values. */
+    const val notificationCategoriesDisabledAlpha = 0.70f
     const val disabledAlpha = 0.38f
     const val accessibilityStackFontScale = 1.5f
     const val leaderboardRankAlpha = 0.18f

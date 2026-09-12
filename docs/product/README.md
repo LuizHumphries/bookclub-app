@@ -98,3 +98,7 @@ greatest(existing, supplied)). The modal is a raised ~76% surface with persisten
 swipe/Next navigation, appears once per account/sequence only after higher-priority native
 surfaces yield, and a failed marker write remains recoverable without silently losing the pending
 presentation.
+
+New accounts start with both engagement categories enabled. The account-wide notification consent
+controls whether those category settings are touchable; turning it off leaves their remembered
+values unchanged and visible at 70% opacity, and does not issue a category-settings PATCH.
