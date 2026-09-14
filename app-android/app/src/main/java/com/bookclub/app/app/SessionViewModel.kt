@@ -75,6 +75,8 @@ enum class AccountField {
     ConfirmPassword,
 }
 
+internal const val RESEND_COOLDOWN_SECONDS = 60
+
 data class AuthFormState(
     val name: String = "",
     val email: String = "",
@@ -109,6 +111,106 @@ data class BookclubUiState(
     val appIcon: BookclubAppIcon = BookclubAppIcon.NooklingA1,
     val product: ProductUiState = ProductUiState(),
 )
+
+/** Dedicated signed-out handoff for the one sign-in failure that permits recovery UI. */
+internal fun emailNotVerifiedState(state: BookclubUiState, email: String): BookclubUiState =
+    state.copy(
+        session = SessionState.SignedOut,
+        authRoute = AppRoute.EmailNotVerified,
+        form = state.form.copy(
+            email = email,
+            password = "",
+            confirmPassword = "",
+            passwordIsVisible = false,
+            invalidField = null,
+            message = null,
+            messageIsError = false,
+            isSubmitting = false,
+        ),
+    )
+
+internal fun isEmailNotVerifiedFailure(failure: AuthFailure): Boolean {
+    val apiFailure = (failure as? AuthFailure.Api)?.failure as? ApiFailure.UnexpectedStatus
+    return apiFailure?.status == 403 && apiFailure.code?.rawValue == "EMAIL_NOT_VERIFIED"
+}
+
+/** A 202 signup is deliberately a signed-out mailbox-instructions state. */
+internal fun signupAcceptedState(state: BookclubUiState): BookclubUiState = state.copy(
+    session = SessionState.SignedOut,
+    authRoute = AppRoute.EmailVerificationInstructions,
+    form = AuthFormState(email = state.form.email),
+)
+
+/** Applies a failed public sign-in without changing the current auth route. */
+internal fun ordinaryAuthFailureState(
+    state: BookclubUiState,
+    failure: AuthFailure,
+    copy: ProductCopy,
+): BookclubUiState = state.copy(
+    session = SessionState.SignedOut,
+    form = state.form.copy(
+        isSubmitting = false,
+        invalidField = null,
+        message = when (failure) {
+            is AuthFailure.Api -> when (val apiFailure = failure.failure) {
+                is ApiFailure.UnexpectedStatus -> copy.apiErrorMessage(
+                    code = apiFailure.code?.rawValue,
+                    language = state.language,
+                    fallback = copy.text("authRequestFailed", state.language),
+                )
+                else -> copy.text("authRequestFailed", state.language)
+            }
+            AuthFailure.InvalidResponse -> copy.text("authRequestFailed", state.language)
+            AuthFailure.MissingSessionToken -> copy.text("sessionTokenMissing", state.language)
+        },
+        messageIsError = true,
+    ),
+)
+
+/** Applies the resend response after the single-flight request has completed. */
+internal fun resendVerificationState(
+    state: BookclubUiState,
+    result: ApiResult,
+    copy: ProductCopy,
+): BookclubUiState {
+    val accepted = result is ApiResult.Success
+    val failure = (result as? ApiResult.Failure)?.failure
+    val rateLimitFailure = (failure as? ApiFailure.UnexpectedStatus)?.takeIf { it.status == 429 }
+    val retryAfter = rateLimitFailure?.retryAfterSeconds
+        ?.coerceAtLeast(1L)
+        ?.coerceAtMost(Int.MAX_VALUE.toLong())
+        ?.toInt()
+    val cooldown = when {
+        accepted -> RESEND_COOLDOWN_SECONDS
+        retryAfter != null -> retryAfter
+        rateLimitFailure != null -> RESEND_COOLDOWN_SECONDS
+        else -> 0
+    }
+    val message = if (accepted) {
+        copy.text("resendVerificationAccepted", state.language)
+    } else if (rateLimitFailure != null) {
+        // Rate limiting is a transport outcome even when the server omits its
+        // optional error envelope/code; keep the existing localized rate-limit
+        // copy and let Retry-After determine the cooldown above.
+        copy.text("apiErrorTooManyRequests", state.language)
+    } else if (failure is ApiFailure.UnexpectedStatus) {
+        copy.apiErrorMessage(
+            code = failure.code?.rawValue,
+            language = state.language,
+            fallback = copy.text("resendVerificationFailed", state.language),
+        )
+    } else {
+        copy.text("resendVerificationFailed", state.language)
+    }
+    return state.copy(
+        form = state.form.copy(
+            isResendingVerification = false,
+            resendCooldownSeconds = cooldown,
+            resendMessage = message,
+            resendMessageIsError = !accepted,
+        ),
+    )
+}
 
 /** Maps stable safety-report HTTP outcomes to product copy without exposing server text. */
 internal fun safetyReportErrorMessage(
@@ -432,9 +534,26 @@ class SessionViewModel(
 
     fun navigate(route: AppRoute) {
         mutableState.update {
+            val returningFromVerifiedLink = route == AppRoute.SignIn &&
+                it.authRoute is AppRoute.VerifyEmail &&
+                it.form.message != null &&
+                !it.form.messageIsError
             it.copy(
                 authRoute = route,
-                form = if (route == it.authRoute) it.form else it.form.clearFeedback(),
+                form = if (route == it.authRoute || returningFromVerifiedLink) {
+                    if (returningFromVerifiedLink) {
+                        it.form.copy(
+                            isSubmitting = false,
+                            invalidField = null,
+                            message = copy.text("verificationSignInSuccess", it.language),
+                            messageIsError = false,
+                        )
+                    } else {
+                        it.form.copy(isSubmitting = false, invalidField = null)
+                    }
+                } else {
+                    it.form.clearFeedback()
+                },
             )
         }
     }
@@ -1500,14 +1619,18 @@ class SessionViewModel(
     /** Resends the signed-out verification email without exposing an account lookup. */
     fun resendEmailVerification() {
         val snapshot = mutableState.value
-        if (snapshot.authRoute != AppRoute.EmailVerificationInstructions) return
+        if (snapshot.authRoute !in setOf(
+                AppRoute.EmailVerificationInstructions,
+                AppRoute.EmailNotVerified,
+            )
+        ) return
         val email = snapshot.form.email.trim().lowercase()
         if (!validEmail(email) || snapshot.form.isResendingVerification ||
             snapshot.form.resendCooldownSeconds > 0
         ) return
 
         mutableState.update { current ->
-            if (current.authRoute != AppRoute.EmailVerificationInstructions ||
+            if (current.authRoute != snapshot.authRoute ||
                 current.form.email.trim().lowercase() != email
             ) return@update current
             current.copy(
@@ -1520,34 +1643,24 @@ class SessionViewModel(
         }
         viewModelScope.launch {
             val result = repository.resendEmailVerification(email)
-            val accepted = result is ApiResult.Success
             mutableState.update { current ->
-                if (current.authRoute != AppRoute.EmailVerificationInstructions ||
+                if (current.authRoute != snapshot.authRoute ||
                     current.form.email.trim().lowercase() != email
                 ) return@update current
-                current.copy(
-                    form = current.form.copy(
-                        isResendingVerification = false,
-                        resendCooldownSeconds = if (accepted) RESEND_COOLDOWN_SECONDS else 0,
-                        resendMessage = copy.text(
-                            if (accepted) "resendVerificationAccepted" else "resendVerificationFailed",
-                            current.language,
-                        ),
-                        resendMessageIsError = !accepted,
-                    )
-                )
+                resendVerificationState(current, result, copy)
             }
-            if (accepted) startResendCooldown(email)
+            val cooldown = resendVerificationState(snapshot, result, copy).form.resendCooldownSeconds
+            if (cooldown > 0) startResendCooldown(email, snapshot.authRoute, cooldown)
         }
     }
 
-    private fun startResendCooldown(email: String) {
+    private fun startResendCooldown(email: String, route: AppRoute, duration: Int) {
         resendCooldownJob?.cancel()
         resendCooldownJob = viewModelScope.launch {
-            for (seconds in RESEND_COOLDOWN_SECONDS - 1 downTo 0) {
+            for (seconds in duration - 1 downTo 0) {
                 delay(1_000)
                 mutableState.update { current ->
-                    if (current.authRoute != AppRoute.EmailVerificationInstructions ||
+                    if (current.authRoute != route ||
                         current.form.email.trim().lowercase() != email
                     ) return@update current
                     current.copy(form = current.form.copy(resendCooldownSeconds = seconds))
@@ -3948,8 +4061,24 @@ class SessionViewModel(
             return
         }
 
-        submit {
-            repository.signIn(form.email.trim().lowercase(), form.password)
+        val email = form.email.trim().lowercase()
+        mutableState.update { current ->
+            current.copy(form = current.form.copy(email = email))
+        }
+        if (!beginSubmission()) return
+        viewModelScope.launch {
+            when (val result = repository.signIn(email, form.password)) {
+                is AuthResult.Failure -> {
+                    if (isEmailNotVerifiedFailure(result.reason)) {
+                        // The repository only installs credentials after a valid 200.
+                        // A code-and-status match is the sole dedicated-flow trigger.
+                        mutableState.update { current -> emailNotVerifiedState(current, email) }
+                    } else {
+                        mutableState.update { current -> ordinaryAuthFailureState(current, result.reason, copy) }
+                    }
+                }
+                else -> applyAuthResult(result)
+            }
         }
     }
 
@@ -3975,10 +4104,14 @@ class SessionViewModel(
             return
         }
 
+        val email = form.email.trim().lowercase()
+        mutableState.update { current ->
+            current.copy(form = current.form.copy(email = email))
+        }
         submit {
             repository.signUp(
                 name = form.name.trim(),
-                email = form.email.trim().lowercase(),
+                email = email,
                 password = form.password,
                 confirmPassword = form.confirmPassword,
             )
@@ -4450,7 +4583,9 @@ class SessionViewModel(
         mutableState.update { current ->
             current.copy(
                 authRoute = AppRoute.VerifyEmail(token),
-                form = AuthFormState(isSubmitting = true),
+                // Keep a signup/unverified-login address through the deep-link
+                // confirmation so the eventual login form can be prefilled.
+                form = AuthFormState(email = current.form.email, isSubmitting = true),
             )
         }
         viewModelScope.launch {
@@ -4528,13 +4663,7 @@ class SessionViewModel(
                         library = current.product.library.copy(isInitialLoad = !productHasLoaded),
                     ),
                 )
-                AuthResult.SignupAccepted -> current.copy(
-                    session = SessionState.SignedOut,
-                    authRoute = AppRoute.EmailVerificationInstructions,
-                    form = AuthFormState(
-                        email = current.form.email,
-                    ),
-                )
+                AuthResult.SignupAccepted -> signupAcceptedState(current)
                 AuthResult.SignedOut -> current.copy(
                     session = SessionState.SignedOut,
                     authRoute = signedOutRoute,

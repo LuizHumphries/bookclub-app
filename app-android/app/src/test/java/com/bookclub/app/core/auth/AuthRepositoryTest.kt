@@ -1,6 +1,7 @@
 package com.bookclub.app.core.auth
 
 import com.bookclub.app.core.network.ApiClient
+import com.bookclub.app.core.network.ApiFailure
 import com.bookclub.app.core.network.ApiResult
 import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.core.security.InMemoryCredentialStore
@@ -53,6 +54,46 @@ class AuthRepositoryTest {
     }
 
     @Test
+    fun preservesUnverifiedSignInCodeWithoutInstallingCredentials() = runBlocking {
+        server.enqueue(
+            MockResponse.Builder()
+                .code(403)
+                .body("{\"code\":\"EMAIL_NOT_VERIFIED\",\"message\":\"Please verify your email.\"}")
+                .build()
+        )
+
+        val result = repository.signIn("reader@example.com", "secret123")
+        val failure = (result as AuthResult.Failure).reason as AuthFailure.Api
+        val apiFailure = failure.failure as ApiFailure.UnexpectedStatus
+
+        assertEquals(403, apiFailure.status)
+        assertEquals("EMAIL_NOT_VERIFIED", apiFailure.code?.rawValue)
+        assertTrue(requireNotNull(apiFailure.code).isKnown)
+        assertEquals(null, credentials.read(CredentialKey.SessionToken))
+        assertEquals(null, server.takeRequest().headers["Authorization"])
+    }
+
+    @Test
+    fun invalidCredentialsAndOtherForbiddenCodesRemainOrdinaryFailures() = runBlocking {
+        listOf(401 to "INVALID_EMAIL_OR_PASSWORD", 403 to "FORBIDDEN").forEach { (status, code) ->
+            server.enqueue(
+                MockResponse.Builder()
+                    .code(status)
+                    .body("{\"code\":\"$code\",\"message\":\"Server wording.\"}")
+                    .build()
+            )
+
+            val result = repository.signIn("reader@example.com", "secret123")
+            val failure = (result as AuthResult.Failure).reason as AuthFailure.Api
+            val apiFailure = failure.failure as ApiFailure.UnexpectedStatus
+
+            assertEquals(status, apiFailure.status)
+            assertEquals(code, apiFailure.code?.rawValue)
+            assertEquals(null, credentials.read(CredentialKey.SessionToken))
+        }
+    }
+
+    @Test
     fun treatsAcceptedSignupAsSignedOutUntilPasswordSetupAndSignin() = runBlocking {
         server.enqueue(MockResponse.Builder().code(202).build())
 
@@ -91,5 +132,22 @@ class AuthRepositoryTest {
         assertEquals(null, request.headers["Authorization"])
         val body = Json.parseToJsonElement(requireNotNull(request.body).utf8()).jsonObject
         assertEquals("reader@example.com", body["email"]?.toString()?.trim('"'))
+    }
+
+    @Test
+    fun exposesResendRetryAfterFromRateLimitedResponse() = runBlocking {
+        server.enqueue(
+            MockResponse.Builder()
+                .code(429)
+                .addHeader("Retry-After", "17")
+                .body("{\"code\":\"TOO_MANY_REQUESTS\",\"message\":\"Try later.\"}")
+                .build()
+        )
+
+        val result = repository.resendEmailVerification("reader@example.com")
+        val failure = (result as ApiResult.Failure).failure as ApiFailure.UnexpectedStatus
+
+        assertEquals(17L, failure.retryAfterSeconds)
+        assertEquals(null, server.takeRequest().headers["Authorization"])
     }
 }

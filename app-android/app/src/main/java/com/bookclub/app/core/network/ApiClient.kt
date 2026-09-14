@@ -49,6 +49,7 @@ data class ApiErrorCode(
             "CLUB_READING_NOT_PENDING",
             "DATABASE_BAD_CONNECTION",
             "EMAIL_ALREADY_VERIFIED",
+            "EMAIL_NOT_VERIFIED",
             "FORBIDDEN",
             "IDEMPOTENCY_KEY_REUSED",
             "INTERNAL_SERVER_ERROR",

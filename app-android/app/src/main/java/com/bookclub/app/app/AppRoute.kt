@@ -8,6 +8,7 @@ sealed interface AppRoute {
     data object CreateAccount : AppRoute
     data object PasswordResetRequest : AppRoute
     data object EmailVerificationInstructions : AppRoute
+    data object EmailNotVerified : AppRoute
     data class VerifyEmail(val token: String) : AppRoute
     data class ResetPassword(val token: String) : AppRoute
 

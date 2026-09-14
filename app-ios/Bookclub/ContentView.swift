@@ -558,6 +558,12 @@ final class AppLinkCoordinator {
                     category: .deterministic,
                     isTerminal: terminalAcceptanceCodes.contains(rawCode)
                 )
+            case .rateLimited:
+                return InvitationFailure(
+                    code: "TOO_MANY_REQUESTS",
+                    category: .deterministic,
+                    isTerminal: false
+                )
             case .invalidURL, .invalidIdentifier, .invalidResponse, .emptyResponse, .decoding:
                 return InvitationFailure(
                     code: nil,
@@ -643,7 +649,7 @@ struct ContentView: View {
                     AuthLinkView(
                         link: pendingAuthLink,
                         model: accountModel,
-                        onDone: { self.pendingAuthLink = nil }
+                        onDone: finishAuthLink
                     )
                 }
             } else if authService.restoreState == .recoverableFailure {
@@ -745,6 +751,11 @@ struct ContentView: View {
                 model: accountModel,
                 onReturnToSignIn: showSignIn
             )
+        case .emailNotVerified:
+            EmailNotVerifiedView(
+                model: accountModel,
+                onReturnToSignIn: showSignIn
+            )
         }
     }
 
@@ -754,6 +765,32 @@ struct ContentView: View {
     }
 
     private func showSignIn() {
+        navigationPath = NavigationPath()
+        navigationPath.append(AccountRoute.signIn)
+    }
+
+    /// A public verify-email link is a signed-out handoff. Keep the successful
+    /// confirmation visible on the login screen, and retain the address when it is
+    /// already known from the signup/unverified-login flow. An authenticated reader
+    /// stays in the existing shell path instead.
+    private func finishAuthLink() {
+        let shouldReturnToSignIn: Bool
+        if case .some(.verifyEmail(token: _)) = pendingAuthLink, !authService.isAuthenticated {
+            shouldReturnToSignIn = accountModel.emailConfirmationSucceeded
+        } else {
+            shouldReturnToSignIn = false
+        }
+
+        guard shouldReturnToSignIn else {
+            pendingAuthLink = nil
+            return
+        }
+
+        let preservedEmail = accountModel.email
+        accountModel.reset()
+        accountModel.email = preservedEmail
+        accountModel.infoMessage = BookclubCopy(language: settings.language).verificationSignInSuccess
+        pendingAuthLink = nil
         navigationPath = NavigationPath()
         navigationPath.append(AccountRoute.signIn)
     }
