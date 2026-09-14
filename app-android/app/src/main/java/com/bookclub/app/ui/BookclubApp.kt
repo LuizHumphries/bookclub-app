@@ -288,6 +288,7 @@ private fun SignedOutFlow(
         AppRoute.CreateAccount -> CreateAccountScreen(state, copy, actions, legalAccess)
         AppRoute.PasswordResetRequest -> PasswordResetRequestScreen(state, copy, actions)
         AppRoute.EmailVerificationInstructions -> VerificationInstructionsScreen(state, copy, actions)
+        AppRoute.EmailNotVerified -> EmailNotVerifiedScreen(state, copy, actions)
         is AppRoute.VerifyEmail -> VerificationResultScreen(state, copy, actions)
         is AppRoute.ResetPassword -> ResetPasswordScreen(state, copy, actions)
         else -> LandingScreen(state, copy, actions, legalAccess)
@@ -601,7 +602,11 @@ private fun VerificationInstructionsScreen(
     AuthPageWithBack(onBack = { actions.navigate(AppRoute.SignIn) }, backLabel = copy.text("backAction", state.language)) {
         BookclubAuthHeader(
             copy.text("signupPasswordSetupTitle", state.language),
-            copy.text("signupPasswordSetupMessage", state.language),
+            copy.text(
+                "signupPasswordSetupMessage",
+                state.language,
+                parameters = mapOf("email" to state.form.email),
+            ),
         )
         if (state.form.email.isNotBlank()) {
             Surface(
@@ -676,6 +681,72 @@ private fun VerificationResultScreen(
         BookclubButton(
             copy.text(if (succeeded) "returnToSignIn" else "backAction", state.language),
             onClick = { actions.navigate(AppRoute.SignIn) },
+        )
+    }
+}
+
+@Composable
+private fun EmailNotVerifiedScreen(
+    state: BookclubUiState,
+    copy: ProductCopy,
+    actions: BookclubActions,
+) {
+    AuthPageWithBack(
+        onBack = { actions.navigate(AppRoute.SignIn) },
+        backLabel = copy.text("backAction", state.language),
+    ) {
+        BookclubAuthHeader(
+            copy.text("emailNotVerifiedTitle", state.language),
+            copy.text("emailNotVerifiedBody", state.language),
+        )
+        if (state.form.email.isNotBlank()) {
+            Surface(
+                shape = RoundedCornerShape(BookclubRadius.pill),
+                color = BookclubThemeValues.colors.primaryFixed,
+                contentColor = BookclubThemeValues.colors.onPrimaryFixedVariant,
+            ) {
+                Text(
+                    state.form.email,
+                    modifier = Modifier.padding(
+                        horizontal = BookclubSpace.cardPadding,
+                        vertical = BookclubSpace.stackSm,
+                    ),
+                    style = BookclubThemeValues.type.labelBold,
+                )
+            }
+        }
+        if (state.form.resendCooldownSeconds > 0) {
+            Text(
+                copy.text(
+                    "resendVerificationCooldown",
+                    state.language,
+                    parameters = mapOf("seconds" to state.form.resendCooldownSeconds.toString()),
+                ),
+                style = BookclubThemeValues.type.labelSmall,
+                color = BookclubThemeValues.colors.onSurfaceVariant,
+            )
+        } else {
+            BookclubButton(
+                label = copy.text(
+                    if (state.form.isResendingVerification) {
+                        "resendVerificationPending"
+                    } else {
+                        "resendVerificationAction"
+                    },
+                    state.language,
+                ),
+                onClick = actions.resendEmailVerification,
+                isLoading = state.form.isResendingVerification,
+                enabled = !state.form.isResendingVerification && state.form.email.isNotBlank(),
+            )
+        }
+        state.form.resendMessage?.let { message ->
+            BookclubNotice(message, state.form.resendMessageIsError)
+        }
+        BookclubButton(
+            copy.text("returnToSignIn", state.language),
+            onClick = { actions.navigate(AppRoute.SignIn) },
+            variant = BookclubButtonVariant.Text,
         )
     }
 }

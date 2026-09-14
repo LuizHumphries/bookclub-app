@@ -15,6 +15,7 @@ enum AccountRoute: Hashable {
     case createAccount
     case forgotPassword
     case verifyEmail
+    case emailNotVerified
 }
 
 @MainActor
@@ -149,15 +150,20 @@ final class AccountViewModel {
         defer { isResendingEmail = false }
 
         do {
-            try await authService.resendEmailVerification(email: normalizedEmail)
+            _ = try await authService.resendEmailVerification(email: normalizedEmail)
             infoMessage = copy.resendVerificationAccepted
             validationMessage = nil
             invalidField = nil
-            startResendCooldown()
+            startResendCooldown(seconds: 60)
             return true
         } catch {
             validationMessage = verificationMessage(for: error, fallback: copy)
             invalidField = nil
+            if let apiError = error as? APIClientError, apiError.isRateLimited {
+                // Retry-After wins; the established cooldown remains the safe fallback
+                // when a server omits the optional header.
+                startResendCooldown(seconds: max(1, apiError.retryAfterSeconds ?? 60))
+            }
             return false
         }
     }
@@ -307,34 +313,51 @@ final class AccountViewModel {
         emailConfirmationSucceeded = false
     }
 
-    func signIn(language: AppLanguage = .englishUS) async {
-        guard !isSubmitting else { return }
-        guard validateSignIn(language: language) else { return }
+    @discardableResult
+    func signIn(language: AppLanguage = .englishUS) async -> AccountRoute? {
+        guard !isSubmitting else { return nil }
+        guard validateSignIn(language: language) else { return nil }
 
         let copy = BookclubCopy(language: language)
         guard let authService else {
             validationMessage = copy.authRequestFailed
             infoMessage = nil
-            return
+            return nil
         }
 
+        let submittedEmail = normalizedEmail
+        email = submittedEmail
         isSubmitting = true
         infoMessage = nil
         defer { isSubmitting = false }
 
         do {
             _ = try await authService.signIn(
-                email: normalizedEmail,
+                email: submittedEmail,
                 password: password
             )
             // Success needs no message: the reader lands on the home screen, and the
             // credentials should not outlive the form.
             reset()
+            return nil
         } catch {
+            if isEmailNotVerified(error) {
+                // A 403 is a dedicated verification handoff only when the decoded
+                // stable code says so. Never install a session for this response.
+                email = submittedEmail
+                password = ""
+                confirmPassword = ""
+                isPasswordRevealed = false
+                validationMessage = nil
+                invalidField = nil
+                infoMessage = nil
+                return .emailNotVerified
+            }
             validationMessage = message(for: error, fallback: copy)
             invalidField = nil
             infoMessage = nil
         }
+        return nil
     }
 
     func createAccount(language: AppLanguage = .englishUS) async -> Bool {
@@ -347,13 +370,15 @@ final class AccountViewModel {
             return false
         }
 
+        let submittedEmail = normalizedEmail
+        email = submittedEmail
         isSubmitting = true
         defer { isSubmitting = false }
 
         do {
             try await authService.signUp(
                 name: name.trimmingCharacters(in: .whitespacesAndNewlines),
-                email: normalizedEmail,
+                email: submittedEmail,
                 password: password,
                 confirmPassword: confirmPassword
             )
@@ -413,9 +438,9 @@ final class AccountViewModel {
         activeEmailVerificationToken == token && emailVerificationGeneration == generation
     }
 
-    private func startResendCooldown() {
+    private func startResendCooldown(seconds: Int) {
         resendCooldownTask?.cancel()
-        resendCooldownSeconds = 60
+        resendCooldownSeconds = max(0, seconds)
         resendCooldownTask = Task { @MainActor [weak self] in
             while let self, self.resendCooldownSeconds > 0, !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
@@ -426,6 +451,11 @@ final class AccountViewModel {
                 self?.resendCooldownTask = nil
             }
         }
+    }
+
+    private func isEmailNotVerified(_ error: Error) -> Bool {
+        guard case let APIClientError.http(status, code, _) = error else { return false }
+        return status == 403 && code.rawValue == "EMAIL_NOT_VERIFIED"
     }
 
     private var normalizedEmail: String {
@@ -464,6 +494,9 @@ final class AccountViewModel {
     }
 
     private func verificationMessage(for error: Error, fallback copy: BookclubCopy) -> String {
+        if let apiError = error as? APIClientError, apiError.isRateLimited {
+            return copy.apiErrorTooManyRequests
+        }
         switch (error as? APIClientError)?.errorCode?.rawValue {
         case "INVALID_TOKEN", "TOKEN_EXPIRED":
             return copy.verificationLinkExpired

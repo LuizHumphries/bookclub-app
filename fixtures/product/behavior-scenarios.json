@@ -7,8 +7,9 @@
       "area": "authentication",
       "given": ["a reader submits valid signup fields"],
       "action": "receive empty 202 from signUp",
-      "expect": ["remain signed out without storing a session", "clear password fields and retain the destination email", "show neutral check-your-email instructions while the mailbox carries verification steps for a new account or password-reset steps for a duplicate unverified account, then return to sign in", "preserve any pending club invitation until authenticated"],
-      "iosEvidence": ["AccountViewModel.createAccount", "EmailVerificationView", "BookclubTests.testRegistrationAcceptedKeepsEmailAndClearsPasswordsWithoutSession"]
+      "expect": ["remain signed out without storing a session", "clear password fields and retain the normalized destination email", "show neutral check-your-email instructions titled Confira seu e-mail with Enviamos instruções para {email}. Abra a mensagem para concluir seu cadastro. while the mailbox carries verification steps for a new account or password-reset steps for a duplicate unverified account, then return to sign in", "preserve any pending club invitation until authenticated"],
+      "iosEvidence": ["AccountViewModel.createAccount", "EmailVerificationView", "BookclubTests.testSignupAcceptedRetainsNormalizedEmailClearsPasswordsAndShowsNeutralCopy"],
+      "androidEvidence": ["SessionViewModel.createAccount", "VerificationInstructionsScreen", "AuthRepositoryTest.treatsAcceptedSignupAsSignedOutUntilPasswordSetupAndSignin"]
     },
     {
       "id": "library.notes.detail-before-edit",
@@ -104,6 +105,15 @@
       "iosEvidence": ["AccountViewModel.validateSignIn", "BookclubTests.testSignInValidationRequiresEmailAndPassword", "BookclubTests.testEditingAFieldClearsOnlyItsOwnError"]
     },
     {
+      "id": "auth.sign-in.email-not-verified",
+      "area": "authentication",
+      "given": ["sign-in receives a 403 response", "the decoded error code is EMAIL_NOT_VERIFIED"],
+      "action": "apply the sign-in response and optionally resend verification",
+      "expect": ["enter a dedicated signed-out verification state only for status 403 plus the decoded code", "retain the normalized email and discard password fields before presentation", "never install or persist a session", "send unauthenticated POST /v1/auth/email-verification/resend with the preserved email", "show the accepted resend confirmation and prevent duplicate sends", "honor Retry-After on 429", "keep 401 INVALID_EMAIL_OR_PASSWORD and other 403 codes in ordinary failure handling"],
+      "iosEvidence": ["AccountViewModel.signIn", "EmailNotVerifiedView", "BookclubTests.testUnverifiedSignInUsesDedicatedFlowOnlyForTheDecodedCode", "BookclubTests.testInvalidCredentialsAndOtherForbiddenSignInRemainOrdinaryFailures", "BookclubTests.testVerificationResendUsesPreservedEmailAndAcceptedCopy", "BookclubTests.testVerificationResendHonorsRetryAfter", "BookclubTests.testSignupAndResendRequireTheContract202Status"],
+      "androidEvidence": ["SessionViewModel.signIn", "EmailNotVerifiedScreen", "emailNotVerifiedState", "ordinaryAuthFailureState", "resendVerificationState", "SessionViewModelAuthStateTest", "AuthRepositoryTest.preservesUnverifiedSignInCodeWithoutInstallingCredentials", "AuthRepositoryTest.invalidCredentialsAndOtherForbiddenCodesRemainOrdinaryFailures", "AuthRepositoryTest.resendsVerificationEmailWithoutBearerAndWithTheExplicitAddress", "AuthRepositoryTest.exposesResendRetryAfterFromRateLimitedResponse"]
+    },
+    {
       "id": "auth.password-reset.non-enumerating",
       "area": "authentication",
       "given": ["an email-shaped value is submitted"],
@@ -116,8 +126,9 @@
       "area": "deep-link",
       "given": ["an auth-link screen is processing token A", "a valid token B arrives"],
       "action": "replace the pending auth link",
-      "expect": ["token B starts a fresh screen lifetime", "a late result for token A cannot change token B's screen", "tokens are never persisted or logged"],
-      "iosEvidence": ["ContentView.AuthLinkView", "BookclubTests.testPasswordResetIgnoresResultAfterTheResetScreenIsReplaced"]
+      "expect": ["token B starts a fresh screen lifetime", "a late result for token A cannot change token B's screen", "successful signed-out verification routes to login with a known email prefilled and a localized success confirmation", "authenticated verification keeps the existing signed-in refresh behavior", "tokens are never persisted or logged"],
+      "iosEvidence": ["ContentView.AuthLinkView", "ContentView.finishAuthLink", "BookclubTests.testPasswordResetIgnoresResultAfterTheResetScreenIsReplaced"],
+      "androidEvidence": ["SessionViewModel.confirmEmail", "SessionViewModel.navigate", "VerificationResultScreen"]
     },
     {
       "id": "auth.sign-out.local-convergence",

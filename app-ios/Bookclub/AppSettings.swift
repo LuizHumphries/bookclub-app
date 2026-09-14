@@ -443,18 +443,18 @@ struct BookclubCopy {
     // MARK: Email verification
 
     var signupPasswordSetupTitle: String { localized("Check your email", "Confira seu e-mail") }
-    var signupPasswordSetupMessage: String {
+    func signupPasswordSetupMessage(_ email: String) -> String {
         localized(
-            "Follow the instructions in the email to finish setting up your account, then sign in.",
-            "Siga as instruções do e-mail para terminar de configurar sua conta e depois entre."
+            "We sent instructions to \(email). Open the message to finish setting up your account.",
+            "Enviamos instruções para \(email). Abra a mensagem para concluir seu cadastro."
         )
     }
-    var resendVerificationAction: String { localized("Resend verification email", "Reenviar e-mail de confirmação") }
+    var resendVerificationAction: String { localized("Resend email", "Reenviar e-mail") }
     var resendVerificationPending: String { localized("Sending…", "Enviando…") }
     var resendVerificationAccepted: String {
         localized(
-            "If your address is eligible, a new verification link is on its way.",
-            "Se seu endereço estiver apto, um novo link de confirmação está a caminho."
+            "Request sent. Check your inbox and spam folder.",
+            "Solicitação enviada. Confira sua caixa de entrada e a pasta de spam."
         )
     }
     func resendVerificationCooldown(_ seconds: Int) -> String {
@@ -488,6 +488,21 @@ struct BookclubCopy {
         localized(
             "This link has expired or was already used. Request a new one from Account.",
             "Este link expirou ou já foi usado. Peça um novo em Conta."
+        )
+    }
+    var emailNotVerifiedTitle: String {
+        localized("Verify your email", "Verifique seu e-mail")
+    }
+    var emailNotVerifiedBody: String {
+        localized(
+            "You need to verify your email to access Bookclub. Check the message sent during sign-up or request a new link.",
+            "Você precisa verificar seu e-mail para acessar. Confira a mensagem enviada no cadastro ou solicite um novo link."
+        )
+    }
+    var verificationSignInSuccess: String {
+        localized(
+            "Your email is verified. You can log in now.",
+            "Seu e-mail foi confirmado. Agora você pode entrar."
         )
     }
     var restoreSessionFailedTitle: String { localized("Your library is taking a moment", "Sua biblioteca está demorando um pouco") }

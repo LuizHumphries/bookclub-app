@@ -201,6 +201,8 @@ Transport behavior must cover these cases:
 - treat JSON enum raw values as case-sensitive contract values;
 - preserve unknown server error codes as an `unknown` client case instead of
   failing error decoding;
+- honor a documented `Retry-After` response header for rate-limited resend
+  requests, using the existing safe cooldown fallback only when the header is absent;
 - never branch on a human-readable error `message`.
 
 The shared API error shape is:
@@ -554,10 +556,11 @@ formats, responses, and errors come from OpenAPI.
 |---|---|---|---|
 | `getHealth` | `GET /v1/health` | Public | `200` |
 | `signUp` | `POST /v1/auth/sign-up` with `name`, `email`, `password`, `confirmPassword` | Public | `202`, empty; new account mailbox verification or duplicate-unverified mailbox password reset, then sign-in |
-| `signIn` | `POST /v1/auth/sign-in` with `email`, `password` | Public | `200` plus `set-auth-token` |
+| `signIn` | `POST /v1/auth/sign-in` with `email`, `password` | Public | `200` plus `set-auth-token`; `401 INVALID_EMAIL_OR_PASSWORD` is generic, while only decoded `403 EMAIL_NOT_VERIFIED` enters the signed-out verification recovery flow |
 | `getSession` | `GET /v1/auth/me` | Bearer | `200` |
 | `updateAccount` | `PATCH /v1/auth/account` with `name` and/or `image` | Bearer | `200` with the updated safe user |
 | `requestEmailVerification` | `POST /v1/auth/email-verification` | Bearer | `202`, empty |
+| `resendEmailVerification` | `POST /v1/auth/email-verification/resend` with `email` | Public | `202`, empty; `429` supplies `Retry-After` when rate limited |
 | `confirmEmailVerification` | `POST /v1/auth/email-verification/confirm` with `token` | Public | `204`, empty |
 | `requestPasswordReset` | `POST /v1/auth/password-reset` with `email` | Public | `202`, empty and non-enumerating |
 | `resetPassword` | `POST /v1/auth/password-reset/confirm` with token and confirmed new password | Public | `204`, empty |

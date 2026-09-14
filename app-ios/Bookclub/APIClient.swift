@@ -49,6 +49,7 @@ enum APIErrorCode: Equatable {
         "CLUB_READING_NOT_PENDING",
         "DATABASE_BAD_CONNECTION",
         "EMAIL_ALREADY_VERIFIED",
+        "EMAIL_NOT_VERIFIED",
         "FORBIDDEN",
         "IDEMPOTENCY_KEY_REUSED",
         "INTERNAL_SERVER_ERROR",
@@ -110,6 +111,10 @@ enum APIClientError: Error {
     case transport(Error)
     case invalidResponse
     case http(status: Int, code: APIErrorCode, message: String)
+    /// A rate-limited response may include the server's exact retry window.
+    /// Keep it distinct so resend flows can honor `Retry-After` without weakening
+    /// the existing three-field HTTP error seam used by other callers.
+    case rateLimited(status: Int, code: APIErrorCode, message: String, retryAfterSeconds: Int?)
     case emptyResponse
     case decoding(Error)
 }
@@ -124,21 +129,45 @@ final class APIClientSessionInvalidation {
 
 extension APIClientError {
     var serverMessage: String? {
-        guard case let .http(_, _, message) = self else { return nil }
-        return message
+        switch self {
+        case let .http(_, _, message), let .rateLimited(_, _, message, _):
+            return message
+        default:
+            return nil
+        }
     }
 
     var errorCode: APIErrorCode? {
-        guard case let .http(_, code, _) = self else { return nil }
-        return code
+        switch self {
+        case let .http(_, code, _), let .rateLimited(_, code, _, _):
+            return code
+        default:
+            return nil
+        }
     }
 
     var isUnauthorized: Bool {
-        guard case let .http(status, _, _) = self else { return false }
+        let status: Int
+        switch self {
+        case let .http(value, _, _), let .rateLimited(value, _, _, _):
+            status = value
+        default:
+            return false
+        }
         // Only the HTTP status establishes an authentication boundary. A 400/403
         // envelope may legitimately carry the UNAUTHORIZED domain code for an
         // operation-specific validation path and must not sign out a live session.
         return status == 401
+    }
+
+    var retryAfterSeconds: Int? {
+        guard case let .rateLimited(_, _, _, seconds) = self else { return nil }
+        return seconds
+    }
+
+    var isRateLimited: Bool {
+        if case .rateLimited = self { return true }
+        return false
     }
 }
 
@@ -429,7 +458,16 @@ struct APIClient {
                (try? tokenStore.read()) == requestToken {
                 sessionInvalidation?.handler?(requestToken)
             }
-            if let envelope = try? Self.decoder.decode(APIErrorEnvelope.self, from: data) {
+            let envelope = try? Self.decoder.decode(APIErrorEnvelope.self, from: data)
+            if httpResponse.statusCode == 429 {
+                throw APIClientError.rateLimited(
+                    status: httpResponse.statusCode,
+                    code: APIErrorCode(rawValue: envelope?.code ?? "HTTP_429"),
+                    message: envelope?.message ?? HTTPURLResponse.localizedString(forStatusCode: httpResponse.statusCode),
+                    retryAfterSeconds: httpResponse.value(forHTTPHeaderField: "Retry-After").flatMap(Int.init)
+                )
+            }
+            if let envelope {
                 throw APIClientError.http(
                     status: httpResponse.statusCode,
                     code: APIErrorCode(rawValue: envelope.code),

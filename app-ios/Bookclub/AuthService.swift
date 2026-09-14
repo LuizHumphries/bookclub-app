@@ -175,7 +175,7 @@ final class AuthService {
         password: String,
         confirmPassword: String
     ) async throws {
-        try await client.post(
+        let response = try await client.post(
             path: "v1/auth/sign-up",
             body: SignUpRequest(
                 name: name,
@@ -184,6 +184,7 @@ final class AuthService {
                 confirmPassword: confirmPassword
             )
         )
+        guard response.statusCode == 202 else { throw APIClientError.invalidResponse }
     }
 
     func signOut(
@@ -249,11 +250,14 @@ final class AuthService {
 
     /// Unauthenticated and deliberately non-enumerating. This is the recovery path
     /// available from the post-signup instructions when delivery is delayed.
-    func resendEmailVerification(email: String) async throws {
-        try await client.post(
+    @discardableResult
+    func resendEmailVerification(email: String) async throws -> HTTPURLResponse {
+        let response = try await client.post(
             path: "v1/auth/email-verification/resend",
             body: EmailVerificationResendRequest(email: email)
         )
+        guard response.statusCode == 202 else { throw APIClientError.invalidResponse }
+        return response
     }
 
     /// `POST /v1/auth/email-verification` mails a fresh confirmation link to whichever
