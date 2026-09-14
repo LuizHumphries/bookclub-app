@@ -317,6 +317,12 @@ enum BookclubSpace {
     static let completionCardWidth: CGFloat = 320
 }
 
+/// Primitive component sizes that are not part of the spacing rhythm.
+enum BookclubSize {
+    /// Compact Library list progress width; wider than the base spacing scale for readable progress.
+    static let libraryCompactProgressWidth: CGFloat = 56
+}
+
 /// `components.bookCover` — a cover's slot owns geometry before any image resolves.
 enum BookclubCoverMetric {
     static let heightToWidthRatio: CGFloat = 1.5
@@ -346,7 +352,7 @@ enum BookclubLibraryCardMetric {
     static let titleLineCount = 2
     static let authorLineCount = 1
     static let footerBaseHeight: CGFloat = 18
-    static let compactStatusMaxWidth = BookclubSpace.s6
+    static let compactStatusMaxWidth = BookclubSize.libraryCompactProgressWidth
 }
 
 /// `components.appIconPicker` — one token-driven layout for the Account icon choices.

@@ -575,7 +575,7 @@ struct LibraryLoadingState: View {
                             VStack(alignment: .leading, spacing: BookclubSpace.s1) {
                                 BookclubSkeletonLine(.bodyMd)
                                 BookclubSkeletonLine(.labelSm, width: BookclubSpace.s6 * 2)
-                                BookclubSkeletonLine(.labelSm, width: BookclubSpace.s6)
+                                BookclubSkeletonLine(.labelSm, width: BookclubLibraryCardMetric.compactStatusMaxWidth)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             BookclubSkeletonLine(.labelSm, width: BookclubIcon.sm)

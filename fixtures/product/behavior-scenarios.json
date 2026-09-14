@@ -230,6 +230,15 @@
       "iosEvidence": ["LibraryStore.entries(for:)", "BookclubTests.testLibraryPreferredFilterFollowsReadingPriority"]
     },
     {
+      "id": "library.initial-filter-priority",
+      "area": "library",
+      "given": ["the initial Library projection has any combination of Reading, Want to read, Paused, or Finished books"],
+      "action": "resolve the initial status filter",
+      "expect": ["choose the first nonempty status in exact order Reading, Want to read, Paused, Finished, All", "preserve a useful selected filter instead of replacing it when it already has content", "resolve an entirely empty library to All while showing the whole-library empty state"],
+      "iosEvidence": ["LibraryView.resolveInitialFilterIfNeeded", "LibraryStore.preferredLibraryFilter", "BookclubTests.testLibraryPreferredFilterFollowsReadingPriority"],
+      "androidEvidence": ["preferredLibraryFilter", "SessionViewModel.loadProduct", "LibraryFilterPreferenceTest"]
+    },
+    {
       "id": "library.partial-domain-load",
       "area": "library",
       "given": ["personal-library requests fail", "Club list succeeds"],
@@ -295,8 +304,9 @@
       "area": "personal-reading",
       "given": ["an open personal reading record has a page-count snapshot"],
       "action": "save a page from Home, personal book, or Club vault",
-      "expect": ["send an absolute page through recordReadingProgress", "bound input to the applicable snapshot", "update the shared LibraryStore projection", "dismiss the editor when the save task finishes and show an actionable error on the presenting surface when it fails"],
-      "iosEvidence": ["BookPageSheet", "LibraryStore.setPage"]
+      "expect": ["send an absolute page through recordReadingProgress", "bound input to the applicable snapshot", "put the localized I finished it action on the opposite side of the 0/total counter", "offer the exact horizontally usable jump order -10, -5, -1, +1, +5, +10 with both ends clamped", "disable every editor control while saving", "update the shared LibraryStore projection", "dismiss the editor when the save task finishes and show an actionable error on the presenting surface when it fails"],
+      "iosEvidence": ["BookPageSheet", "LibraryStore.setPage", "BookclubTests.testBookPageJumpsUseTheOrderedOffsetsAndClampToBookBounds"],
+      "androidEvidence": ["PageSheet", "SessionViewModel.updateBookPage", "PersonalBookScreenTest.pageJumpsUseTheOrderedOffsetsAndClampToBookBounds"]
     },
     {
       "id": "library.grid-card-geometry",
@@ -321,7 +331,7 @@
       "area": "library",
       "given": ["a compact Library list row is Finished or has an active reading progress"],
       "action": "render the row in English or Portuguese at narrow or large text size",
-      "expect": ["keep Finished/Concluído complete and readable within the row's available label width", "keep compact progress geometry capped at 48pt/dp", "preserve the 44pt iOS and 48dp Android row hit target and shared footer alignment"],
+      "expect": ["keep Finished/Concluído complete and readable within the row's available label width", "keep compact progress geometry capped at 56pt/dp", "preserve the 44pt iOS and 48dp Android row hit target and shared footer alignment"],
       "iosEvidence": ["LibraryListRow", "LibraryStatusSlot", "BookclubLibraryCardMetric.compactStatusMaxWidth"],
       "androidEvidence": ["LibraryListRow", "LibraryStatusSlot", "BookclubLibraryCardMetric.compactStatusMaxWidth"]
     },

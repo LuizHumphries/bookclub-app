@@ -1224,8 +1224,8 @@ struct BookclubFinishCard: View {
 // MARK: - Page sheet
 
 /// Where the page actually gets set. A number the size of a headline, a track wide
-/// enough to drag with a thumb, and three jumps for the common case — a reader who read
-/// a chapter, not a reader who wants a keypad.
+/// enough to drag with a thumb, and bounded chapter-sized jumps that remain useful at
+/// both ends of the book.
 ///
 /// Home presents this too: updating a page is the one thing worth doing without first
 /// going somewhere to do it.
@@ -1266,34 +1266,23 @@ struct BookPageSheet: View {
                     .lineLimit(1)
             }
 
-            HStack(alignment: .lastTextBaseline, spacing: BookclubSpace.s1) {
-                Text(current.formatted())
-                    .bookclubText(.displayLg)
-                    .monospacedDigit()
-                    .contentTransition(.numericText(value: page))
-                    .foregroundStyle(BookclubColor.onSurface)
+            HStack {
+                HStack(alignment: .lastTextBaseline, spacing: BookclubSpace.s1) {
+                    Text(current.formatted())
+                        .bookclubText(.displayLg)
+                        .monospacedDigit()
+                        .contentTransition(.numericText(value: page))
+                        .foregroundStyle(BookclubColor.onSurface)
 
-                Text("/ \(entry.pageCount.formatted())")
-                    .bookclubText(.bodyMd)
-                    .monospacedDigit()
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-            }
-            .animation(reduceMotion ? nil : BookclubMotion.spring, value: current)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(copy.bookPageField(entry.pageCount))
-            .accessibilityValue(current.formatted())
-
-            Slider(value: $page, in: 0...pageCount, step: 1)
-                .tint(BookclubColor.tertiary)
-                .sensoryFeedback(.selection, trigger: current)
-
-            HStack(spacing: BookclubSpace.s1) {
-                ForEach([5, 10, 25], id: \.self) { jump in
-                    Button("+\(jump)") {
-                        page = min(pageCount, page + Double(jump))
-                    }
-                    .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .sm, fullWidth: false))
+                    Text("/ \(entry.pageCount.formatted())")
+                        .bookclubText(.bodyMd)
+                        .monospacedDigit()
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
                 }
+                .animation(reduceMotion ? nil : BookclubMotion.spring, value: current)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(copy.bookPageField(entry.pageCount))
+                .accessibilityValue(current.formatted())
 
                 Spacer(minLength: 0)
 
@@ -1301,7 +1290,26 @@ struct BookPageSheet: View {
                     save(page: entry.pageCount, finishing: true)
                 }
                 .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
-                .disabled(entry.isFinished)
+                .frame(minHeight: BookclubSpace.tapTarget)
+                .disabled(entry.isFinished || isSaving)
+            }
+
+            Slider(value: $page, in: 0...pageCount, step: 1)
+                .tint(BookclubColor.tertiary)
+                .sensoryFeedback(.selection, trigger: current)
+                .disabled(isSaving)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: BookclubSpace.s1) {
+                    ForEach(bookPageJumpOffsets, id: \.self) { jump in
+                        Button(jump > 0 ? "+\(jump)" : "\(jump)") {
+                            page = Double(clampedBookPage(from: current, by: jump, maximum: Int(pageCount)))
+                        }
+                        .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .sm, fullWidth: false))
+                        .frame(minHeight: BookclubSpace.tapTarget)
+                        .disabled(isSaving)
+                    }
+                }
             }
 
             Button(copy.bookSavePage) {
@@ -1327,6 +1335,12 @@ struct BookPageSheet: View {
             }
         }
     }
+}
+
+let bookPageJumpOffsets = [-10, -5, -1, 1, 5, 10]
+
+func clampedBookPage(from page: Int, by jump: Int, maximum: Int) -> Int {
+    min(max(page + jump, 0), max(maximum, 0))
 }
 
 struct PersonalBookLoadingState: View {

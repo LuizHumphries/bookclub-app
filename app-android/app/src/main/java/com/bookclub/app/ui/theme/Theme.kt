@@ -326,6 +326,12 @@ object BookclubSpace {
     val emptyIcon = 22.dp
 }
 
+/** Primitive component sizes that are not part of the spacing rhythm. */
+object BookclubSize {
+    /** Compact Library list progress width; wider than the base spacing scale for readable progress. */
+    val libraryCompactProgressWidth = 56.dp
+}
+
 /** `components.bookCover`: bitmap dimensions never participate in slot measurement. */
 object BookclubCoverMetric {
     const val heightToWidthRatio = 1.5f
@@ -354,7 +360,7 @@ object BookclubLibraryCardMetric {
     const val titleLineCount = 2
     const val authorLineCount = 1
     val footerBaseHeight = 18.dp
-    val compactStatusMaxWidth = BookclubSpace.s6
+    val compactStatusMaxWidth = BookclubSize.libraryCompactProgressWidth
 }
 
 /** `components.appIconPicker`: shared Account icon-choice geometry. */

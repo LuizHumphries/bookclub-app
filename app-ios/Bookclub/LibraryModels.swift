@@ -690,15 +690,15 @@ final class LibraryStore {
         query.applying(to: books, filter: filter, calendar: calendar)
     }
 
-    /// The first useful view of the library. Reading is the reader's primary place,
-    /// but opening an empty filter is a dead end when another part of the library is
-    /// ready to be picked up.
+    /// The first useful view of the library. Prefer live work, then want-to-read, paused,
+    /// and finished records; an entirely empty shelf resolves to All so its whole-library
+    /// empty state remains honest and does not imply an empty Reading filter.
     var preferredLibraryFilter: LibraryFilter {
-        for candidate in [LibraryFilter.reading, .paused, .wantToRead, .finished, .all]
+        for candidate in [LibraryFilter.reading, .wantToRead, .paused, .finished, .all]
         where !entries(for: candidate).isEmpty {
             return candidate
         }
-        return .reading
+        return .all
     }
 
     func book(id: String) -> LibraryBook? {
