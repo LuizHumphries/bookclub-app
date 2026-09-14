@@ -104,12 +104,16 @@ earned medallions retain the shared highlight and locked medallions remain grays
   line-height-based two-line title and one-line author rows, shared 18dp base footer, and 8dp
   progress track. `LibraryMetadataSlot` owns those row heights instead of `Text.minLines`. Remote art,
   fallback art, and loading placeholders share the slot; intrinsic bitmap dimensions never affect
-  measurement. Library list progress is capped at the compact 48dp metric independently from the
+  measurement. Library list progress is capped at the compact 56dp metric independently from the
   status label, allowing localized Finished/Concluído text to use the available row width at large
   font scales. Genre/date query-empty states offer Clear filters while preserving status and sort.
   Club list cards omit the trailing chevron. An empty collection uses the localized plan-next-read
   prompt; a nonempty collection with no viewer reading uses a localized prompt that invites the
   viewer to open the Club collection.
+  Initial Library resolution follows Reading, Want to read, Paused, Finished, then All; an empty
+  library resolves to All. The Compose page sheet keeps “I finished it” opposite the page counter
+  and presents a horizontally scrollable -10, -5, -1, +1, +5, +10 jump row with 48dp
+  targets, clamped to the page snapshot and disabled while saving.
   Compose cards composite translucent fills over the page surface before elevation, so shadows
   cannot show through their interiors.
 - Form labels use `labelBold`, 8dp to their control, and 24dp between groups. Empty validation rows
@@ -128,12 +132,13 @@ earned medallions retain the shared highlight and locked medallions remain grays
   `clubEnterAction` pill carrying the level-1 resting elevation, then the prominent create
   squircle. `BookclubButton(isElevated = …)` is the override that gives a non-solid variant that
   resting shadow. Accessibility font scales stack the pair above the squircle.
-- Library filters stay three peer chips (status, sort, genre/date) rather than iOS's nested
-  filter submenus: Compose `DropdownMenu` has no native cascading submenu, and the peer chips
-  already put Date one tap away, which is the reachability the submenus buy on iOS. Because there
-  is no shared first level to hold it, the Clear filters reset that iOS shows once appears below a
-  divider in both the genre and the date menu, on the same condition — a genre or date filter is
-  set — and resets both filters and closes the menu it was used from.
+- Library query controls mirror iOS's two-control utility row: Sort and Filter share equal width at
+  normal font scale, use an 8dp gap, 48dp minimum target, small radius, outline, contextual leading
+  icon, label-bold title, and trailing down affordance. At the accessibility stack threshold they
+  become full-width controls in a vertical pair. Filter opens a Compose-native drill-in menu whose
+  first level shows Genre and Date with their current values, then exposes the corresponding short
+  option list; its first level also carries Clear filters while either content filter is set, and
+  reset closes the complete menu. The custom date range remains the Material DatePickerDialog.
 - The custom date range uses the Material `DatePickerDialog` with a `DateRangePicker` under a
   forced reader locale, not iOS's measured bottom sheet of two compact date fields. It is already
   an opaque, content-sized modal; the sheet is the iOS route to the same thing.

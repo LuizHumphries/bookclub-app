@@ -366,7 +366,7 @@ def check_design_tokens() -> None:
         "footerBaseHeight": 18,
         "progressTrackHeight": 8,
         "listCoverWidth": 56,
-        "compactStatusMaxWidth": 48,
+        "compactStatusMaxWidth": 56,
     }
     for name, expected in expected_library_card.items():
         resolved = resolve_token(contract, library_card.get(name))

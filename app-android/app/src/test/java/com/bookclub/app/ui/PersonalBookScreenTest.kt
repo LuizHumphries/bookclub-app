@@ -7,6 +7,7 @@ import com.bookclub.app.core.product.UserBookAnnotationVisibility
 import com.bookclub.app.core.product.UserBookAnnotationAudience
 import com.bookclub.app.core.product.UserBookNotePrivacyMode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -39,6 +40,34 @@ class PersonalBookScreenTest {
         )
 
         assertTrue(bookMenuActions(entry).isEmpty())
+        assertFalse(bookMenuShowsRemoveSeparator(bookMenuActions(entry)))
+    }
+
+    @Test
+    fun lifecycleActionsKeepTheSeparatorBeforeRemove() {
+        val entry = LibraryEntry(
+            userBook = UserBook(
+                id = "book-1",
+                book = CatalogBook(id = "catalog-1", title = "The Book"),
+            ),
+            currentRecord = com.bookclub.app.core.product.ReadingRecord(
+                id = "record-1",
+                userBookId = "book-1",
+                status = "reading",
+                book = CatalogBook(id = "catalog-1", title = "The Book"),
+            ),
+            history = emptyList(),
+        )
+
+        assertTrue(bookMenuShowsRemoveSeparator(bookMenuActions(entry)))
+    }
+
+    @Test
+    fun pageJumpsUseTheOrderedOffsetsAndClampToBookBounds() {
+        assertEquals(listOf(-10, -5, -1, 1, 5, 10), bookPageJumpOffsets)
+        assertEquals(0, pageAfterJump(3, -10, 100))
+        assertEquals(100, pageAfterJump(96, 10, 100))
+        assertEquals(0, pageAfterJump(0, -1, 0))
     }
 
     @Test

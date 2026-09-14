@@ -385,7 +385,7 @@ Renderize Concluído/Finished completo sem sacrificar hit target 44pt iOS ou
 Dynamic Type/font scale e semantics.
 
 Na lista, a métrica de progress continua limitada ao compactStatusMaxWidth de
-48pt/dp; a label usa a largura real da linha e pode reflow em acessibilidade.
+56pt/dp; a label usa a largura real da linha e pode reflow em acessibilidade.
 
 Done: nenhum card mostra Con, e pt/en narrow/large mantém alinhamento.
 

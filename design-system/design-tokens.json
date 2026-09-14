@@ -174,6 +174,7 @@
       "dividerHeight": 1,
       "progressBarHeight": 8,
       "libraryCardFooterBaseHeight": 18,
+      "libraryCompactProgressWidth": 56,
       "homeClubMinHeight": 126,
       "detailMetadataGap": 6,
       "clubArtworkWidth": 180,
@@ -664,7 +665,7 @@
       "footerAdaptation": "Resolve one shared footer height for the current content-size category/font scale, never one height per status state.",
       "progressTrackHeight": { "ref": "primitives.size.progressBarHeight" },
       "listCoverWidth": { "ref": "primitives.size.coverSmall" },
-      "compactStatusMaxWidth": { "ref": "primitives.space.s6" },
+      "compactStatusMaxWidth": { "ref": "primitives.size.libraryCompactProgressWidth" },
       "geometryRule": "Loaded remote art, typeset fallback art, missing-art placeholders, and loading skeletons occupy the same cover slot. One-line and two-line titles occupy the same exact metadata slot. Reading, finished, and want-to-read states occupy the same footer slot."
     },
     "sectionHeader": { "typography": { "ref": "semantic.typography.headlineLg" }, "gapToContent": { "ref": "semantic.space.sectionContent" }, "foreground": { "ref": "semantic.color.onSurface" }, "rule": "Sentence case, no all-caps eyebrow, optional text action only." },

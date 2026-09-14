@@ -9,6 +9,7 @@ import com.bookclub.app.ui.components.BookclubSkeletonCover
 import com.bookclub.app.ui.components.BookclubSkeletonLine
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
@@ -132,6 +133,7 @@ fun PersonalBookScreen(
     }
     val isWorking = userBookId in state.product.library.mutatingIds
     val hasPendingCompletionCorrection = userBookId in state.product.library.pendingCompletionCorrectionIds
+    val menuActions = bookMenuActions(entry, hasPendingCompletionCorrection)
     var menuOpen by remember(userBookId) { mutableStateOf(false) }
     var noteAudienceMenuOpen by remember(userBookId) { mutableStateOf(false) }
     var correctConfirmation by remember(userBookId) { mutableStateOf(false) }
@@ -221,7 +223,7 @@ fun PersonalBookScreen(
                                 )
                             }
                             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                                bookMenuActions(entry, hasPendingCompletionCorrection).forEach { action ->
+                                menuActions.forEach { action ->
                                     BookclubDropdownMenuItem(
                                         label = bookMenuLabel(action, copy, language),
                                         icon = bookMenuIcon(action),
@@ -236,7 +238,9 @@ fun PersonalBookScreen(
                                         },
                                     )
                                 }
-                                HorizontalDivider()
+                                if (bookMenuShowsRemoveSeparator(menuActions)) {
+                                    HorizontalDivider()
+                                }
                                 BookclubDropdownMenuItem(
                                     label = copy.text("bookRemove", language),
                                     icon = Icons.Outlined.Delete,
@@ -978,9 +982,22 @@ private fun PageSheet(
                 maxLines = 1,
             )
         }
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Bottom,
+        ) {
             Text(current.toString(), style = BookclubThemeValues.type.displayLarge)
             Text("/ ${entry.pageCount}", style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant)
+            Spacer(Modifier.weight(1f))
+            BookclubButton(
+                label = copy.text("bookFinishAction", language),
+                onClick = { actions.updateBookPage(entry.id, entry.pageCount, true) },
+                variant = BookclubButtonVariant.Text,
+                size = BookclubButtonSize.Small,
+                fullWidth = false,
+                enabled = !entry.isFinished && !isSaving,
+                modifier = Modifier.heightIn(min = BookclubSpace.minimumTouchTarget),
+            )
         }
         Slider(
             value = page,
@@ -993,30 +1010,29 @@ private fun PageSheet(
                 inactiveTrackColor = BookclubThemeValues.colors.tertiaryTint16,
             ),
         )
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
-            listOf(5, 10, 25).forEach { jump ->
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            bookPageJumpOffsets.forEach { jump ->
                 BookclubButton(
-                    label = "+$jump",
-                    onClick = { page = (page + jump).coerceAtMost(maximum.toFloat()) },
+                    label = if (jump > 0) "+$jump" else jump.toString(),
+                    onClick = { page = pageAfterJump(current, jump, maximum).toFloat() },
                     variant = BookclubButtonVariant.Ghost,
                     size = BookclubButtonSize.Small,
                     fullWidth = false,
                     enabled = !isSaving,
+                    modifier = Modifier.heightIn(min = BookclubSpace.minimumTouchTarget),
                 )
             }
-            Spacer(Modifier.weight(1f))
-            BookclubButton(
-                label = copy.text("bookFinishAction", language),
-                onClick = { actions.updateBookPage(entry.id, entry.pageCount, true) },
-                variant = BookclubButtonVariant.Text,
-                size = BookclubButtonSize.Small,
-                fullWidth = false,
-                enabled = !entry.isFinished && !isSaving,
-            )
         }
         BookclubButton(
             copy.text("bookSavePage", language),
             onClick = { actions.updateBookPage(entry.id, current, !entry.isFinished && current >= entry.pageCount) },
+            enabled = !isSaving,
             isLoading = isSaving,
         )
     }
@@ -1044,6 +1060,11 @@ internal sealed interface BookMenuAction {
     data object StartAgain : BookMenuAction
 }
 
+internal val bookPageJumpOffsets = listOf(-10, -5, -1, 1, 5, 10)
+
+internal fun pageAfterJump(page: Int, jump: Int, maximum: Int): Int =
+    (page + jump).coerceIn(0, maximum.coerceAtLeast(0))
+
 internal fun bookMenuActions(
     entry: LibraryEntry,
     hasPendingCompletionCorrection: Boolean = false,
@@ -1066,6 +1087,8 @@ internal fun bookMenuActions(
         emptyList()
     }
 }
+
+internal fun bookMenuShowsRemoveSeparator(actions: List<BookMenuAction>): Boolean = actions.isNotEmpty()
 
 private fun bookMenuLabel(action: BookMenuAction, copy: ProductCopy, language: ProductLanguage): String = copy.text(
     when (action) {

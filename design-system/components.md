@@ -143,6 +143,8 @@ The ring and bar fill follow the same reading milestones using existing palette 
 (sunset) below 25%, amber ink from 25%, primary (cobalt) from 50%, and tertiary (mint) from 75%
 through completion. The ring track and progress-card background retain their existing mint roles.
 The numeric page/percentage remains visible, so color is never the only progress information.
+The page editor keeps the localized finish action on the trailing side of the page counter and
+uses one horizontally usable, bounded jump row in this order: -10, -5, -1, +1, +5, +10.
 
 ### Completed personal book
 
@@ -174,7 +176,7 @@ bottom on identical horizontal guides. Reading progress, Finished, and Want to r
 same footer slot: 18pt/dp at the base content size and one uniformly scaled height at accessibility
 sizes. A progress track is exactly 8pt/dp tall and fills the available footer width. The loading
 skeleton uses the same cover, text, and footer slots. List covers remain 56pt/dp wide and use the
-same footer-height resolver, with compact progress capped at 48pt/dp; status labels use the row's
+same footer-height resolver, with compact progress capped at 56pt/dp; status labels use the row's
 available text width so localized Finished/Concluído remains readable at large text sizes. A genre
 or date filter that removes all matches uses the shared query-empty message and Clear filters action;
 the status-empty state remains when that status has no underlying books. The same Clear filters

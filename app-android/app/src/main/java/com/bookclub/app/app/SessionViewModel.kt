@@ -212,6 +212,48 @@ internal fun resendVerificationState(
     )
 }
 
+/**
+ * Resolves the first useful status filter for the initial Library projection. Keep this pure so
+ * both the load path and unit tests exercise the same exact priority, including an empty shelf.
+ */
+internal fun preferredLibraryFilter(entries: List<LibraryEntry>): LibraryFilter {
+    val hasEntries: (LibraryFilter) -> Boolean = { filter ->
+        when (filter) {
+            LibraryFilter.All -> entries.isNotEmpty()
+            LibraryFilter.Reading -> entries.any {
+                it.status == ReadingStatus.Reading || it.status == ReadingStatus.Unknown
+            }
+            LibraryFilter.Paused -> entries.any { it.status == ReadingStatus.Paused }
+            LibraryFilter.WantToRead -> entries.any(LibraryEntry::isWantToRead)
+            LibraryFilter.Finished -> entries.any(LibraryEntry::isFinished)
+        }
+    }
+    return listOf(
+        LibraryFilter.Reading,
+        LibraryFilter.WantToRead,
+        LibraryFilter.Paused,
+        LibraryFilter.Finished,
+        LibraryFilter.All,
+    ).firstOrNull(hasEntries) ?: LibraryFilter.All
+}
+
+/** Keeps a useful filter selected by the reader and replaces only an empty initial choice. */
+internal fun resolveInitialLibraryFilter(
+    current: LibraryFilter,
+    entries: List<LibraryEntry>,
+): LibraryFilter {
+    val currentHasEntries = when (current) {
+        LibraryFilter.All -> entries.isNotEmpty()
+        LibraryFilter.Reading -> entries.any {
+            it.status == ReadingStatus.Reading || it.status == ReadingStatus.Unknown
+        }
+        LibraryFilter.Paused -> entries.any { it.status == ReadingStatus.Paused }
+        LibraryFilter.WantToRead -> entries.any(LibraryEntry::isWantToRead)
+        LibraryFilter.Finished -> entries.any(LibraryEntry::isFinished)
+    }
+    return if (currentHasEntries) current else preferredLibraryFilter(entries)
+}
+
 /** Maps stable safety-report HTTP outcomes to product copy without exposing server text. */
 internal fun safetyReportErrorMessage(
     error: Throwable,
@@ -1379,7 +1421,11 @@ class SessionViewModel(
                         } else {
                             old.entries
                         }
-                        val nextFilter = if (initial && librarySucceeded) preferredFilter(entries) else old.filter
+                        val nextFilter = if (initial && librarySucceeded) {
+                            resolveInitialLibraryFilter(old.filter, entries)
+                        } else {
+                            old.filter
+                        }
                         val clubProjection = clubResult.getOrNull()
                         val fetchedIds = clubProjection?.mapTo(mutableSetOf()) { it.club.id }.orEmpty()
                         val retiredDepartures = current.product.clubs.departedClubIds.filterTo(mutableSetOf()) { id ->
@@ -4816,25 +4862,6 @@ class SessionViewModel(
         }.sortedWith(compareByDescending<LibraryEntry> { it.lastActivity })
     }
 
-    private fun preferredFilter(entries: List<LibraryEntry>): LibraryFilter = listOf(
-        LibraryFilter.Reading,
-        LibraryFilter.Paused,
-        LibraryFilter.WantToRead,
-        LibraryFilter.Finished,
-        LibraryFilter.All,
-    ).firstOrNull { filter -> entriesForFilter(entries, filter).isNotEmpty() } ?: LibraryFilter.Reading
-
-    private fun entriesForFilter(
-        entries: List<LibraryEntry>,
-        filter: LibraryFilter,
-    ): List<LibraryEntry> = when (filter) {
-        LibraryFilter.All -> entries
-        LibraryFilter.Reading -> entries.filter { it.status in setOf(ReadingStatus.Reading, ReadingStatus.Unknown) }
-        LibraryFilter.Paused -> entries.filter { it.status == ReadingStatus.Paused }
-        LibraryFilter.WantToRead -> entries.filter(LibraryEntry::isWantToRead)
-        LibraryFilter.Finished -> entries.filter(LibraryEntry::isFinished)
-    }
-
     private fun setLibraryMutation(id: String, active: Boolean) {
         mutableState.update { current ->
             val library = current.product.library
@@ -5518,7 +5545,6 @@ class SessionViewModel(
 
     private companion object {
         const val CREATE_CLUB_IMAGE_KEY = "__create__"
-        const val RESEND_COOLDOWN_SECONDS = 60
     }
 
     class Factory(

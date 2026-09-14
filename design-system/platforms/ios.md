@@ -79,10 +79,15 @@ aspect-fills and clips without contributing intrinsic geometry. List covers reta
 Club list cards have no trailing chevron. An empty collection uses the localized plan-next-read
 prompt; a nonempty collection with no viewer reading uses a localized prompt that invites the viewer
 to open the Club collection.
-Library list progress keeps its compact 48pt metric independently from the status label, so
+Library list progress keeps its compact 56pt metric independently from the status label, so
 Finished/Concluído remains complete at Dynamic Type sizes. Genre/date query-empty states offer a
 localized Clear filters action while preserving the selected status and sort. The filter menu carries the
 same action in a trailing section of its first level, shown only while a genre or date filter is set.
+
+On the initial Library resolution, the selected status follows Reading, Want to read, Paused,
+Finished, then All; an empty library resolves to All so the whole-library empty state remains
+visible. The page editor keeps “I finished it” on the right side of the page counter and offers
+the bounded jump row -10, -5, -1, +1, +5, +10 with 44pt targets.
 
 Personal-book completion uses `BookclubFinishCard` inside the centered native overlay, with the
 bounded `BookclubCompletionBurst` fully fading away. Reduce Motion shows the completed card

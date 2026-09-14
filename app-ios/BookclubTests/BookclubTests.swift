@@ -3551,6 +3551,25 @@ final class BookclubTests: XCTestCase {
 
         store.books.insert(makeLibraryEntry(id: "reading", status: .reading), at: 0)
         XCTAssertEqual(store.preferredLibraryFilter, .reading)
+
+        store.books = [makeLibraryEntry(id: "paused", status: .paused), wantToRead]
+        XCTAssertEqual(store.preferredLibraryFilter, .wantToRead)
+
+        store.books = [makeLibraryEntry(id: "paused", status: .paused), finished]
+        XCTAssertEqual(store.preferredLibraryFilter, .paused)
+
+        store.books = [finished]
+        XCTAssertEqual(store.preferredLibraryFilter, .finished)
+
+        store.books = []
+        XCTAssertEqual(store.preferredLibraryFilter, .all)
+    }
+
+    func testBookPageJumpsUseTheOrderedOffsetsAndClampToBookBounds() {
+        XCTAssertEqual(bookPageJumpOffsets, [-10, -5, -1, 1, 5, 10])
+        XCTAssertEqual(clampedBookPage(from: 3, by: -10, maximum: 100), 0)
+        XCTAssertEqual(clampedBookPage(from: 96, by: 10, maximum: 100), 100)
+        XCTAssertEqual(clampedBookPage(from: 0, by: -1, maximum: 0), 0)
     }
 
     func testBookScreenClubConnectionIncludesPausedBookOutsideHomeFocus() {

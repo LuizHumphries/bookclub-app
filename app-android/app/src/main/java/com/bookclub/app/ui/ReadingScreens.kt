@@ -7,6 +7,7 @@ import com.bookclub.app.ui.components.BookclubSkeletonCircle
 import com.bookclub.app.ui.components.BookclubSkeletonCover
 import com.bookclub.app.ui.components.BookclubSkeletonLine
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -32,9 +33,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.automirrored.outlined.ViewList
+import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.GridView
@@ -44,6 +48,8 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SwapVert
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
@@ -65,6 +71,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -73,6 +80,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.bookclub.app.app.AppRoute
@@ -1017,68 +1025,70 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
                 onAction = { actions.selectTab(AppTab.Search) },
             )
             else -> {
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
-                ) {
-                    LibraryFilter.entries.forEach { filter ->
-                        BookclubChip(
-                            label = libraryFilterLabel(copy, language, filter),
-                            selected = library.filter == filter,
-                            onClick = { actions.selectLibraryFilter(filter) },
-                        )
-                    }
-                }
-                LibraryQueryControls(
-                    query = query,
-                    onQueryChange = { query = it },
-                    categories = categoryOptions,
-                    years = years,
-                    copy = copy,
-                    language = language,
-                    isDateRangePickerPresented = isDateRangePickerPresented,
-                    onDateRangePickerPresentedChange = { isDateRangePickerPresented = it },
-                )
-                if (entries.isEmpty()) {
-                    if (query.hasContentFilters &&
-                        libraryEntries(library.entries, library.filter, query.withoutContentFilters).isNotEmpty()
+                Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
                     ) {
-                        LibraryQueryEmpty(copy, language) {
-                            query = query.withoutContentFilters
+                        LibraryFilter.entries.forEach { filter ->
+                            BookclubChip(
+                                label = libraryFilterLabel(copy, language, filter),
+                                selected = library.filter == filter,
+                                onClick = { actions.selectLibraryFilter(filter) },
+                            )
                         }
-                    } else {
-                        LibraryFilteredEmpty(library.filter, copy, language) { actions.selectTab(AppTab.Search) }
                     }
-                } else if (library.showsGrid) {
-                    Column(verticalArrangement = Arrangement.spacedBy(BookclubLibraryCardMetric.gridGap)) {
-                        entries.chunked(BookclubLibraryCardMetric.gridColumnCount).forEach { rowEntries ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(BookclubLibraryCardMetric.gridGap),
-                                verticalAlignment = Alignment.Top,
-                            ) {
-                                rowEntries.forEach { entry ->
-                                    LibraryTile(entry, copy, language, Modifier.weight(1f)) {
-                                        actions.openDetail(AppRoute.PersonalBook(entry.id))
+                    LibraryQueryControls(
+                        query = query,
+                        onQueryChange = { query = it },
+                        categories = categoryOptions,
+                        years = years,
+                        copy = copy,
+                        language = language,
+                        isDateRangePickerPresented = isDateRangePickerPresented,
+                        onDateRangePickerPresentedChange = { isDateRangePickerPresented = it },
+                    )
+                    if (entries.isEmpty()) {
+                        if (query.hasContentFilters &&
+                            libraryEntries(library.entries, library.filter, query.withoutContentFilters).isNotEmpty()
+                        ) {
+                            LibraryQueryEmpty(copy, language) {
+                                query = query.withoutContentFilters
+                            }
+                        } else {
+                            LibraryFilteredEmpty(library.filter, copy, language) { actions.selectTab(AppTab.Search) }
+                        }
+                    } else if (library.showsGrid) {
+                        Column(verticalArrangement = Arrangement.spacedBy(BookclubLibraryCardMetric.gridGap)) {
+                            entries.chunked(BookclubLibraryCardMetric.gridColumnCount).forEach { rowEntries ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(BookclubLibraryCardMetric.gridGap),
+                                    verticalAlignment = Alignment.Top,
+                                ) {
+                                    rowEntries.forEach { entry ->
+                                        LibraryTile(entry, copy, language, Modifier.weight(1f)) {
+                                            actions.openDetail(AppRoute.PersonalBook(entry.id))
+                                        }
+                                    }
+                                    repeat(BookclubLibraryCardMetric.gridColumnCount - rowEntries.size) {
+                                        Spacer(Modifier.weight(1f))
                                     }
                                 }
-                                repeat(BookclubLibraryCardMetric.gridColumnCount - rowEntries.size) {
-                                    Spacer(Modifier.weight(1f))
-                                }
                             }
                         }
-                    }
-                } else {
-                    BookclubCard(contentPadding = BookclubSpace.zero, contentSpacing = BookclubSpace.zero) {
-                        entries.forEachIndexed { index, entry ->
-                            LibraryListRow(entry, copy, language) {
-                                actions.openDetail(AppRoute.PersonalBook(entry.id))
-                            }
-                            if (index != entries.lastIndex) {
-                                Box(
-                                    Modifier.fillMaxWidth().height(BookclubSpace.dividerHeight)
-                                        .background(BookclubThemeValues.colors.outlineVariant)
-                                )
+                    } else {
+                        BookclubCard(contentPadding = BookclubSpace.zero, contentSpacing = BookclubSpace.zero) {
+                            entries.forEachIndexed { index, entry ->
+                                LibraryListRow(entry, copy, language) {
+                                    actions.openDetail(AppRoute.PersonalBook(entry.id))
+                                }
+                                if (index != entries.lastIndex) {
+                                    Box(
+                                        Modifier.fillMaxWidth().height(BookclubSpace.dividerHeight)
+                                            .background(BookclubThemeValues.colors.outlineVariant)
+                                    )
+                                }
                             }
                         }
                     }
@@ -1090,14 +1100,18 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
 
 private enum class LibraryQueryMenu {
     Sort,
+    Filter,
+}
+
+private enum class LibraryFilterMenuPage {
+    Root,
     Genre,
     Date,
 }
 
 /**
- * iOS keeps one reset on the first level of its nested filter menu. Android's filters are peer
- * chips, so the same reset closes each filter menu it is offered from, and it appears only while
- * a genre or date filter is actually set.
+ * iOS keeps one reset on the first level of its nested filter menu. Android keeps the same
+ * first-level reset in the Filter control and closes the complete drill-in menu after applying it.
  */
 @Composable
 private fun LibraryClearFiltersItem(
@@ -1126,6 +1140,151 @@ private fun LibraryClearFiltersItem(
 }
 
 @Composable
+private fun LibraryQueryOptionItem(
+    title: String,
+    selected: Boolean,
+    selectedLabel: String,
+    onClick: () -> Unit,
+) {
+    DropdownMenuItem(
+        text = { Text(title) },
+        leadingIcon = if (selected) {
+            {
+                Icon(
+                    imageVector = Icons.Outlined.CheckCircle,
+                    contentDescription = null,
+                    modifier = Modifier.size(BookclubIconSize.medium),
+                )
+            }
+        } else {
+            null
+        },
+        modifier = Modifier.semantics {
+            if (selected) stateDescription = selectedLabel
+        },
+        onClick = onClick,
+    )
+}
+
+@Composable
+private fun LibraryFilterGroupItem(
+    title: String,
+    value: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+) {
+    DropdownMenuItem(
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
+                Text(title, style = BookclubThemeValues.type.labelBold)
+                Text(
+                    value,
+                    style = BookclubThemeValues.type.labelSmall,
+                    color = BookclubThemeValues.colors.onSurfaceVariant,
+                )
+            }
+        },
+        leadingIcon = {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(BookclubIconSize.medium),
+            )
+        },
+        trailingIcon = {
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                contentDescription = null,
+                modifier = Modifier.size(BookclubIconSize.medium),
+            )
+        },
+        onClick = onClick,
+    )
+}
+
+@Composable
+private fun LibraryFilterMenuHeader(title: String, onBack: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(title, style = BookclubThemeValues.type.labelBold) },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
+                contentDescription = null,
+                modifier = Modifier.size(BookclubIconSize.medium),
+            )
+        },
+        onClick = onBack,
+    )
+    HorizontalDivider(color = BookclubThemeValues.colors.outlineVariant)
+}
+
+@Composable
+private fun LibraryUtilityControl(
+    title: String,
+    value: String,
+    leadingIcon: ImageVector,
+    isActive: Boolean,
+    accessibilityTitle: String = title,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(BookclubRadius.small)
+    Box(
+        modifier = modifier
+            .heightIn(min = BookclubSpace.minimumTouchTarget)
+            .bookclubPress(
+                onClickLabel = title,
+                role = Role.Button,
+                shape = shape,
+                onClick = onClick,
+            )
+            .semantics {
+                contentDescription = accessibilityTitle
+                stateDescription = value
+            },
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().heightIn(min = BookclubSpace.minimumTouchTarget),
+            shape = shape,
+            color = if (isActive) {
+                BookclubThemeValues.colors.surfaceContainerHigh
+            } else {
+                BookclubThemeValues.colors.surfaceContainerLow
+            },
+            border = BorderStroke(BookclubRadius.hairline, BookclubThemeValues.colors.outlineVariant),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(
+                    horizontal = BookclubSpace.s2,
+                    vertical = BookclubSpace.s1,
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+            ) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    modifier = Modifier.size(BookclubIconSize.medium),
+                    tint = BookclubThemeValues.colors.onSurfaceVariant,
+                )
+                Text(
+                    title,
+                    modifier = Modifier.weight(1f),
+                    style = BookclubThemeValues.type.labelBold,
+                    color = BookclubThemeValues.colors.onSurface,
+                )
+                Icon(
+                    imageVector = Icons.Outlined.ArrowDropDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(BookclubIconSize.small),
+                    tint = BookclubThemeValues.colors.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun LibraryQueryControls(
     query: LibraryQuery,
     onQueryChange: (LibraryQuery) -> Unit,
@@ -1137,122 +1296,249 @@ private fun LibraryQueryControls(
     onDateRangePickerPresentedChange: (Boolean) -> Unit,
 ) {
     var openMenu by remember { mutableStateOf<LibraryQueryMenu?>(null) }
-    Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
-    ) {
-        Box {
-            BookclubChip(
-                label = librarySortLabel(query, copy, language),
-                selected = query.sort != com.bookclub.app.core.product.LibrarySortOption.LatestActivity,
-                onClick = { openMenu = LibraryQueryMenu.Sort },
-            )
-            DropdownMenu(
-                expanded = openMenu == LibraryQueryMenu.Sort,
-                onDismissRequest = { openMenu = null },
-            ) {
-                DropdownMenuItem(
-                    text = { Text(copy.text("librarySortLatestActivity", language)) },
-                    onClick = {
-                        onQueryChange(query.copy(sort = com.bookclub.app.core.product.LibrarySortOption.LatestActivity))
-                        openMenu = null
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(copy.text("librarySortDateAdded", language)) },
-                    onClick = {
-                        onQueryChange(query.copy(sort = com.bookclub.app.core.product.LibrarySortOption.DateAdded))
-                        openMenu = null
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(copy.text("librarySortTitleAZ", language)) },
-                    onClick = {
-                        onQueryChange(query.copy(sort = com.bookclub.app.core.product.LibrarySortOption.TitleAz))
-                        openMenu = null
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(copy.text("librarySortTitleZA", language)) },
-                    onClick = {
-                        onQueryChange(query.copy(sort = com.bookclub.app.core.product.LibrarySortOption.TitleZa))
-                        openMenu = null
-                    },
-                )
-            }
-        }
+    var filterMenuPage by remember { mutableStateOf(LibraryFilterMenuPage.Root) }
+    val filterCount = listOf(
+        query.genre != com.bookclub.app.core.product.LibraryGenreFilter.All,
+        query.date != com.bookclub.app.core.product.LibraryDateFilter.All,
+    ).count { it }
+    val stackControls = LocalDensity.current.fontScale >= BookclubLayout.accessibilityStackFontScale
+    val sortTitle = copy.text("librarySortLabel", language)
+    val filterTitle = if (filterCount == 0) {
+        copy.text("libraryQueryFilterLabel", language)
+    } else {
+        copy.text(
+            "libraryQueryFilterActive",
+            language,
+            parameters = mapOf("count" to filterCount.toString()),
+        )
+    }
+    val sortValue = librarySortValue(query, copy, language)
+    val genreValue = libraryGenreValue(query, categories, copy, language)
+    val dateValue = libraryDateValue(query, copy, language)
 
-        Box {
-            BookclubChip(
-                label = libraryGenreLabel(query, categories, copy, language),
-                selected = query.genre != com.bookclub.app.core.product.LibraryGenreFilter.All,
-                onClick = { openMenu = LibraryQueryMenu.Genre },
+    fun dismissMenu() {
+        openMenu = null
+        filterMenuPage = LibraryFilterMenuPage.Root
+    }
+
+    @Composable
+    fun SortMenu() {
+        DropdownMenu(
+            expanded = openMenu == LibraryQueryMenu.Sort,
+            onDismissRequest = ::dismissMenu,
+        ) {
+            LibraryQueryOptionItem(
+                title = copy.text("librarySortLatestActivity", language),
+                selected = query.sort == com.bookclub.app.core.product.LibrarySortOption.LatestActivity,
+                selectedLabel = copy.text("selectedOption", language),
+                onClick = {
+                    onQueryChange(query.copy(sort = com.bookclub.app.core.product.LibrarySortOption.LatestActivity))
+                    dismissMenu()
+                },
             )
-            DropdownMenu(
-                expanded = openMenu == LibraryQueryMenu.Genre,
-                onDismissRequest = { openMenu = null },
-            ) {
-                DropdownMenuItem(
-                    text = { Text(copy.text("libraryGenreAll", language)) },
-                    onClick = {
-                        onQueryChange(query.copy(genre = com.bookclub.app.core.product.LibraryGenreFilter.All))
-                        openMenu = null
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(copy.text("libraryGenreUnknown", language)) },
-                    onClick = {
-                        onQueryChange(query.copy(genre = com.bookclub.app.core.product.LibraryGenreFilter.Unknown))
-                        openMenu = null
-                    },
-                )
-                categories.forEach { category ->
-                    DropdownMenuItem(
-                        text = { Text(category.label) },
+            LibraryQueryOptionItem(
+                title = copy.text("librarySortDateAdded", language),
+                selected = query.sort == com.bookclub.app.core.product.LibrarySortOption.DateAdded,
+                selectedLabel = copy.text("selectedOption", language),
+                onClick = {
+                    onQueryChange(query.copy(sort = com.bookclub.app.core.product.LibrarySortOption.DateAdded))
+                    dismissMenu()
+                },
+            )
+            LibraryQueryOptionItem(
+                title = copy.text("librarySortTitleAZ", language),
+                selected = query.sort == com.bookclub.app.core.product.LibrarySortOption.TitleAz,
+                selectedLabel = copy.text("selectedOption", language),
+                onClick = {
+                    onQueryChange(query.copy(sort = com.bookclub.app.core.product.LibrarySortOption.TitleAz))
+                    dismissMenu()
+                },
+            )
+            LibraryQueryOptionItem(
+                title = copy.text("librarySortTitleZA", language),
+                selected = query.sort == com.bookclub.app.core.product.LibrarySortOption.TitleZa,
+                selectedLabel = copy.text("selectedOption", language),
+                onClick = {
+                    onQueryChange(query.copy(sort = com.bookclub.app.core.product.LibrarySortOption.TitleZa))
+                    dismissMenu()
+                },
+            )
+        }
+    }
+
+    @Composable
+    fun FilterMenu() {
+        DropdownMenu(
+            expanded = openMenu == LibraryQueryMenu.Filter,
+            onDismissRequest = ::dismissMenu,
+        ) {
+            when (filterMenuPage) {
+                LibraryFilterMenuPage.Root -> {
+                    LibraryFilterGroupItem(
+                        title = copy.text("libraryGenreLabel", language),
+                        value = genreValue,
+                        icon = Icons.Outlined.AutoStories,
+                        onClick = { filterMenuPage = LibraryFilterMenuPage.Genre },
+                    )
+                    LibraryFilterGroupItem(
+                        title = copy.text("libraryDateLabel", language),
+                        value = dateValue,
+                        icon = Icons.Outlined.CalendarMonth,
+                        onClick = { filterMenuPage = LibraryFilterMenuPage.Date },
+                    )
+                    LibraryClearFiltersItem(query, onQueryChange, copy, language, ::dismissMenu)
+                }
+
+                LibraryFilterMenuPage.Genre -> {
+                    LibraryFilterMenuHeader(copy.text("libraryGenreLabel", language)) {
+                        filterMenuPage = LibraryFilterMenuPage.Root
+                    }
+                    LibraryQueryOptionItem(
+                        title = copy.text("libraryGenreAll", language),
+                        selected = query.genre == com.bookclub.app.core.product.LibraryGenreFilter.All,
+                        selectedLabel = copy.text("selectedOption", language),
                         onClick = {
-                            onQueryChange(query.copy(genre = com.bookclub.app.core.product.LibraryGenreFilter.Category(category.key)))
-                            openMenu = null
+                            onQueryChange(query.copy(genre = com.bookclub.app.core.product.LibraryGenreFilter.All))
+                            dismissMenu()
+                        },
+                    )
+                    LibraryQueryOptionItem(
+                        title = copy.text("libraryGenreUnknown", language),
+                        selected = query.genre == com.bookclub.app.core.product.LibraryGenreFilter.Unknown,
+                        selectedLabel = copy.text("selectedOption", language),
+                        onClick = {
+                            onQueryChange(query.copy(genre = com.bookclub.app.core.product.LibraryGenreFilter.Unknown))
+                            dismissMenu()
+                        },
+                    )
+                    categories.forEach { category ->
+                        LibraryQueryOptionItem(
+                            title = category.label,
+                            selected = query.genre == com.bookclub.app.core.product.LibraryGenreFilter.Category(category.key),
+                            selectedLabel = copy.text("selectedOption", language),
+                            onClick = {
+                                onQueryChange(
+                                    query.copy(
+                                        genre = com.bookclub.app.core.product.LibraryGenreFilter.Category(category.key),
+                                    ),
+                                )
+                                dismissMenu()
+                            },
+                        )
+                    }
+                }
+
+                LibraryFilterMenuPage.Date -> {
+                    LibraryFilterMenuHeader(copy.text("libraryDateLabel", language)) {
+                        filterMenuPage = LibraryFilterMenuPage.Root
+                    }
+                    LibraryQueryOptionItem(
+                        title = copy.text("libraryDateAll", language),
+                        selected = query.date == com.bookclub.app.core.product.LibraryDateFilter.All,
+                        selectedLabel = copy.text("selectedOption", language),
+                        onClick = {
+                            onQueryChange(query.copy(date = com.bookclub.app.core.product.LibraryDateFilter.All))
+                            dismissMenu()
+                        },
+                    )
+                    years.forEach { year ->
+                        LibraryQueryOptionItem(
+                            title = "${copy.text("libraryDateYear", language)} $year",
+                            selected = query.date == com.bookclub.app.core.product.LibraryDateFilter.Year(year),
+                            selectedLabel = copy.text("selectedOption", language),
+                            onClick = {
+                                onQueryChange(
+                                    query.copy(date = com.bookclub.app.core.product.LibraryDateFilter.Year(year)),
+                                )
+                                dismissMenu()
+                            },
+                        )
+                    }
+                    LibraryQueryOptionItem(
+                        title = copy.text("libraryDateCustom", language),
+                        selected = query.date is com.bookclub.app.core.product.LibraryDateFilter.Custom,
+                        selectedLabel = copy.text("selectedOption", language),
+                        onClick = {
+                            dismissMenu()
+                            onDateRangePickerPresentedChange(true)
                         },
                     )
                 }
-                LibraryClearFiltersItem(query, onQueryChange, copy, language) { openMenu = null }
             }
         }
+    }
 
-        Box {
-            BookclubChip(
-                label = libraryDateLabel(query, copy, language),
-                selected = query.date != com.bookclub.app.core.product.LibraryDateFilter.All,
-                onClick = { openMenu = LibraryQueryMenu.Date },
-            )
-            DropdownMenu(
-                expanded = openMenu == LibraryQueryMenu.Date,
-                onDismissRequest = { openMenu = null },
-            ) {
-                DropdownMenuItem(
-                    text = { Text(copy.text("libraryDateAll", language)) },
+    if (stackControls) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+        ) {
+            // Keep the popup anchor's measured geometry independent from its menu content. This
+            // matters at accessibility font scales, where a collapsed DropdownMenu must not
+            // collapse the utility surface around the label.
+            Box(Modifier.fillMaxWidth().heightIn(min = BookclubSpace.minimumTouchTarget)) {
+                LibraryUtilityControl(
+                    title = sortTitle,
+                    value = sortValue,
+                    leadingIcon = Icons.Outlined.SwapVert,
+                    isActive = query.sort != com.bookclub.app.core.product.LibrarySortOption.LatestActivity,
+                    modifier = Modifier.fillMaxWidth(),
                     onClick = {
-                        onQueryChange(query.copy(date = com.bookclub.app.core.product.LibraryDateFilter.All))
-                        openMenu = null
+                        filterMenuPage = LibraryFilterMenuPage.Root
+                        openMenu = LibraryQueryMenu.Sort
                     },
                 )
-                years.forEach { year ->
-                    DropdownMenuItem(
-                        text = { Text("${copy.text("libraryDateYear", language)} $year") },
-                        onClick = {
-                            onQueryChange(query.copy(date = com.bookclub.app.core.product.LibraryDateFilter.Year(year)))
-                            openMenu = null
-                        },
-                    )
-                }
-                DropdownMenuItem(
-                    text = { Text(copy.text("libraryDateCustom", language)) },
+                if (openMenu == LibraryQueryMenu.Sort) SortMenu()
+            }
+            Box(Modifier.fillMaxWidth().heightIn(min = BookclubSpace.minimumTouchTarget)) {
+                LibraryUtilityControl(
+                    title = filterTitle,
+                    value = "$genreValue, $dateValue",
+                    leadingIcon = Icons.Outlined.Tune,
+                    isActive = filterCount > 0,
+                    accessibilityTitle = copy.text("libraryQueryFilterLabel", language),
+                    modifier = Modifier.fillMaxWidth(),
                     onClick = {
-                        openMenu = null
-                        onDateRangePickerPresentedChange(true)
+                        filterMenuPage = LibraryFilterMenuPage.Root
+                        openMenu = LibraryQueryMenu.Filter
                     },
                 )
-                LibraryClearFiltersItem(query, onQueryChange, copy, language) { openMenu = null }
+                if (openMenu == LibraryQueryMenu.Filter) FilterMenu()
+            }
+        }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+        ) {
+            Box(Modifier.weight(1f).heightIn(min = BookclubSpace.minimumTouchTarget)) {
+                LibraryUtilityControl(
+                    title = sortTitle,
+                    value = sortValue,
+                    leadingIcon = Icons.Outlined.SwapVert,
+                    isActive = query.sort != com.bookclub.app.core.product.LibrarySortOption.LatestActivity,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        filterMenuPage = LibraryFilterMenuPage.Root
+                        openMenu = LibraryQueryMenu.Sort
+                    },
+                )
+                if (openMenu == LibraryQueryMenu.Sort) SortMenu()
+            }
+            Box(Modifier.weight(1f).heightIn(min = BookclubSpace.minimumTouchTarget)) {
+                LibraryUtilityControl(
+                    title = filterTitle,
+                    value = "$genreValue, $dateValue",
+                    leadingIcon = Icons.Outlined.Tune,
+                    isActive = filterCount > 0,
+                    accessibilityTitle = copy.text("libraryQueryFilterLabel", language),
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        filterMenuPage = LibraryFilterMenuPage.Root
+                        openMenu = LibraryQueryMenu.Filter
+                    },
+                )
+                if (openMenu == LibraryQueryMenu.Filter) FilterMenu()
             }
         }
     }
@@ -1290,27 +1576,27 @@ private fun libraryCategoryOptions(
         )
 }
 
-private fun librarySortLabel(query: LibraryQuery, copy: ProductCopy, language: ProductLanguage): String = when (query.sort) {
-    com.bookclub.app.core.product.LibrarySortOption.LatestActivity -> copy.text("librarySortLabel", language)
+private fun librarySortValue(query: LibraryQuery, copy: ProductCopy, language: ProductLanguage): String = when (query.sort) {
+    com.bookclub.app.core.product.LibrarySortOption.LatestActivity -> copy.text("librarySortLatestActivity", language)
     com.bookclub.app.core.product.LibrarySortOption.DateAdded -> copy.text("librarySortDateAdded", language)
     com.bookclub.app.core.product.LibrarySortOption.TitleAz -> copy.text("librarySortTitleAZ", language)
     com.bookclub.app.core.product.LibrarySortOption.TitleZa -> copy.text("librarySortTitleZA", language)
 }
 
-private fun libraryGenreLabel(
+private fun libraryGenreValue(
     query: LibraryQuery,
     categories: List<com.bookclub.app.core.product.LibraryCategoryOption>,
     copy: ProductCopy,
     language: ProductLanguage,
 ): String = when (val genre = query.genre) {
-    com.bookclub.app.core.product.LibraryGenreFilter.All -> copy.text("libraryGenreLabel", language)
+    com.bookclub.app.core.product.LibraryGenreFilter.All -> copy.text("libraryGenreAll", language)
     com.bookclub.app.core.product.LibraryGenreFilter.Unknown -> copy.text("libraryGenreUnknown", language)
     is com.bookclub.app.core.product.LibraryGenreFilter.Category -> categories.firstOrNull { it.key == genre.key }?.label
-        ?: copy.text("libraryGenreLabel", language)
+        ?: copy.text("libraryGenreAll", language)
 }
 
-private fun libraryDateLabel(query: LibraryQuery, copy: ProductCopy, language: ProductLanguage): String = when (val date = query.date) {
-    com.bookclub.app.core.product.LibraryDateFilter.All -> copy.text("libraryDateLabel", language)
+private fun libraryDateValue(query: LibraryQuery, copy: ProductCopy, language: ProductLanguage): String = when (val date = query.date) {
+    com.bookclub.app.core.product.LibraryDateFilter.All -> copy.text("libraryDateAll", language)
     is com.bookclub.app.core.product.LibraryDateFilter.Year -> "${copy.text("libraryDateYear", language)} ${date.year}"
     is com.bookclub.app.core.product.LibraryDateFilter.Custom -> copy.text("libraryDateCustom", language)
 }
@@ -1442,7 +1728,7 @@ internal fun LibraryLoadingState(label: String, showsGrid: Boolean = true) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                             BookclubSkeletonLine(type.bodyMedium)
                             BookclubSkeletonLine(type.labelSmall, width = BookclubSpace.s6 * 2)
-                            BookclubSkeletonLine(type.labelSmall, width = BookclubSpace.s6)
+                            BookclubSkeletonLine(type.labelSmall, width = BookclubLibraryCardMetric.compactStatusMaxWidth)
                         }
                         BookclubSkeletonLine(type.labelSmall, width = BookclubIconSize.small)
                     }
