@@ -513,7 +513,7 @@
     "clubReactionCard": {
       "placement": "A distinct Reactions section immediately after the complete Notes/Annotations feed, inside the same 20pt/dp page insets; use the shared page-section gap before the section and shared section-title/content gap within it.",
       "sectionTitleCopyKey": "clubReactionsTitle",
-      "minimumHeight": 168,
+      "minimumHeight": 120,
       "shape": { "ref": "semantic.shape.card" },
       "border": "none",
       "shadow": { "color": "#181614", "opacity": 0.12, "x": 0, "y": 6, "blur": 16 },

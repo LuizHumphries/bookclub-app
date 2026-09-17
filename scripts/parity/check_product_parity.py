@@ -804,7 +804,7 @@ def check_reactions() -> None:
         fail("Club reactions card contract must be an object")
     if card.get("sectionTitleCopyKey") != "clubReactionsTitle":
         fail("Club reactions card must use the clubReactionsTitle section heading")
-    if card.get("minimumHeight") != 168 or card.get("border") != "none":
+    if card.get("minimumHeight") != 120 or card.get("border") != "none":
         fail("Club reactions card geometry/border drifted")
     artwork = card.get("artwork")
     label = card.get("label")
