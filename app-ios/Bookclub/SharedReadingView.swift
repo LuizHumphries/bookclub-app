@@ -46,6 +46,23 @@ private extension APISharedReadingRound {
     }
 }
 
+private extension APIClubBook {
+    func asPastRead(at timestamp: String?) -> APIClubBook {
+        APIClubBook(
+            id: id,
+            clubId: clubId,
+            state: "past_read",
+            registeredAt: registeredAt,
+            archivedAt: nil,
+            pastReadAt: timestamp,
+            shelfGraceEndsAt: nil,
+            createdAt: createdAt,
+            updatedAt: timestamp ?? updatedAt,
+            book: book
+        )
+    }
+}
+
 struct SharedReadingLoadingState: View {
     let label: String
     var canManage = false
@@ -92,6 +109,7 @@ struct SharedReadingView: View {
     @State private var showingSetup = false
     @State private var editingRound: APISharedReadingRound?
     @State private var lastClubDataRefreshRevision: UInt64 = 0
+    @State private var locallyFinalizedBookDates: [String: String] = [:]
 
     @Environment(AppSettings.self) private var settings
 
@@ -117,8 +135,15 @@ struct SharedReadingView: View {
 
     private var eligibleBooks: [APIClubBook] {
         let retainedBookIDs = Set(rounds.map(\.clubBookId))
-        return books.filter {
+        return displayedBooks.filter {
             $0.state == "available" && !retainedBookIDs.contains($0.id)
+        }
+    }
+
+    private var displayedBooks: [APIClubBook] {
+        books.map { book in
+            guard let finalizedAt = locallyFinalizedBookDates[book.id] else { return book }
+            return book.asPastRead(at: finalizedAt)
         }
     }
 
@@ -215,7 +240,7 @@ struct SharedReadingView: View {
     }
 
     private func roundCard(_ round: APISharedReadingRound) -> some View {
-        let book = books.first { $0.id == round.clubBookId }
+        let book = displayedBooks.first { $0.id == round.clubBookId }
         let viewerReading = round.readings.first {
             $0.clubMembershipId == club?.viewerMembership?.id && $0.outcome == nil
         }
@@ -386,7 +411,7 @@ struct SharedReadingView: View {
     }
 
     private func historyRow(_ round: APISharedReadingRound) -> some View {
-        let title = books.first { $0.id == round.clubBookId }?.book.title
+        let title = displayedBooks.first { $0.id == round.clubBookId }?.book.title
             ?? copy.sharedReadingBookFallback
         let finishedAt = round.finalizedAt ?? round.deadlineAt
 
@@ -404,13 +429,6 @@ struct SharedReadingView: View {
                         .foregroundStyle(BookclubColor.onSurfaceVariant)
                 }
                 Spacer(minLength: 0)
-                if canManage, currentRound == nil {
-                    Button(copy.sharedReadingReopen) {
-                        Task { await perform(.reopen, on: round) }
-                    }
-                    .buttonStyle(.bordered)
-                    .disabled(isSubmitting)
-                }
             }
         }
     }
@@ -420,7 +438,7 @@ struct SharedReadingView: View {
         deadlinePassed: Bool
     ) -> [APIReadingRecord] {
         guard club?.allowsReadingImport ?? true else { return [] }
-        guard let targetBookID = books.first(where: { $0.id == round.clubBookId })?.book.id else {
+        guard let targetBookID = displayedBooks.first(where: { $0.id == round.clubBookId })?.book.id else {
             return []
         }
 
@@ -542,10 +560,9 @@ struct SharedReadingView: View {
         }
     }
 
-    private enum RoundCommand {
+    private enum RoundCommand: Equatable {
         case start
         case finalize
-        case reopen
     }
 
     private func perform(_ command: RoundCommand, on round: APISharedReadingRound) async {
@@ -577,18 +594,27 @@ struct SharedReadingView: View {
                         clientMutationID: mutationID
                     )
                 }
-            case .reopen:
-                updated = try await service.command(
-                    "reopenSharedReadingRound:\(clubID):\(round.id)"
-                ) {
-                    try await service.contractService.reopenSharedReadingRound(
-                        clubID: clubID,
-                        roundID: round.id,
-                        clientMutationID: mutationID
-                    )
-                }
             }
             replaceRound(updated)
+            if command == .finalize {
+                let pastReadAt = updated.finalizedAt ?? updated.deadlineAt
+                locallyFinalizedBookDates[updated.clubBookId] = pastReadAt
+                if let snapshot = service.snapshot(for: clubID),
+                   let currentBook = snapshot.books.first(where: { $0.id == updated.clubBookId }) {
+                    let terminalBook = currentBook.asPastRead(at: pastReadAt)
+                    _ = service.adoptReturnedClubBook(terminalBook, clubID: clubID)
+                    for returnedReading in updated.readings {
+                        guard let expectedReading = snapshot.readings.first(where: { $0.id == returnedReading.id }) else {
+                            continue
+                        }
+                        _ = service.adoptReturnedClubReading(
+                            returnedReading,
+                            matching: expectedReading,
+                            clubID: clubID
+                        )
+                    }
+                }
+            }
             errorMessage = nil
             _ = await store.reload()
         } catch {

@@ -189,11 +189,14 @@ class MainActivity : ComponentActivity() {
                         leaveClub = { clubId -> sessionViewModel.leaveClub(clubId) },
                         deleteClub = sessionViewModel::deleteClub,
                         addClubBook = sessionViewModel::addClubBook,
+                        addPastReadClubBook = sessionViewModel::addPastReadClubBook,
                         updateClubBookSearchTerm = sessionViewModel::updateClubBookSearchTerm,
                         submitClubBookSearch = sessionViewModel::submitClubBookSearch,
                         mutateClubBook = { clubId, clubBookId, mutation ->
                             sessionViewModel.mutateClubBook(clubId, clubBookId, mutation)
                         },
+                        finishClubBook = sessionViewModel::finishClubBook,
+                        extendClubBookGrace = sessionViewModel::extendClubBookGrace,
                         deleteClubBook = { clubId, clubBookId ->
                             sessionViewModel.deleteClubBook(clubId, clubBookId)
                         },

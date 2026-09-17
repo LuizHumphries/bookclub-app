@@ -428,6 +428,52 @@ class ProductRepositoryTest {
     }
 
     @Test
+    fun pastReadCreateUsesItsDedicatedPathAndReusesTheMutationPayload() = runBlocking {
+        val response = pastReadClubBookJson()
+        server.enqueue(MockResponse.Builder().code(201).body(response).build())
+        server.enqueue(MockResponse.Builder().code(200).body(response).build())
+
+        val first = repository.createPastReadClubBook("club-1", "external-1", "past-read-1")
+        val second = repository.createPastReadClubBook("club-1", "external-1", "past-read-1")
+
+        assertEquals("past_read", first.state)
+        assertEquals(first.id, second.id)
+        repeat(2) {
+            val request = server.takeRequest()
+            assertEquals("POST", request.method)
+            assertEquals("/v1/clubs/club-1/past-reads", request.url.encodedPath)
+            val body = Json.parseToJsonElement(requireNotNull(request.body).utf8()).jsonObject
+            assertEquals("google_books", body["source"]?.toString()?.trim('"'))
+            assertEquals("external-1", body["externalId"]?.toString()?.trim('"'))
+            assertEquals("past-read-1", body["clientMutationId"]?.toString()?.trim('"'))
+        }
+    }
+
+    @Test
+    fun finishAndGraceUseTerminalClubBookOperationsAndMutationIds() = runBlocking {
+        server.enqueue(MockResponse.Builder().code(200).body(pastReadClubBookJson()).build())
+        server.enqueue(MockResponse.Builder().code(200).body(graceClubBookJson()).build())
+
+        val finished = repository.finishClubBook("club-1", "book-1", "finish-1")
+        val extended = repository.extendClubBookGrace("club-1", "book-1", "grace-1")
+
+        assertEquals("past_read", finished.state)
+        assertEquals("available", extended.state)
+        val finish = server.takeRequest()
+        assertEquals("/v1/clubs/club-1/club-books/book-1/finish", finish.url.encodedPath)
+        assertEquals(
+            "finish-1",
+            Json.parseToJsonElement(requireNotNull(finish.body).utf8()).jsonObject["clientMutationId"]?.toString()?.trim('"'),
+        )
+        val grace = server.takeRequest()
+        assertEquals("/v1/clubs/club-1/club-books/book-1/grace", grace.url.encodedPath)
+        assertEquals(
+            "grace-1",
+            Json.parseToJsonElement(requireNotNull(grace.body).utf8()).jsonObject["clientMutationId"]?.toString()?.trim('"'),
+        )
+    }
+
+    @Test
     fun aggregatesTwoPagesOfPollsAndRounds() = runBlocking {
         server.enqueue(MockResponse.Builder().code(200).body(pollPage(1, true, "poll-1")).build())
         server.enqueue(MockResponse.Builder().code(200).body(pollPage(2, false, "poll-2")).build())
@@ -740,6 +786,12 @@ class ProductRepositoryTest {
 
     private fun roundPage(page: Int, hasNext: Boolean, id: String) =
         """{"page":$page,"limit":1,"hasNextPage":$hasNext,"rounds":[{"id":"$id","clubId":"club-1","clubBookId":"book-1","state":"finalized","startsAt":"2026-01-01T00:00:00Z","deadlineAt":"2026-02-01T00:00:00Z","durationDays":31}]}"""
+
+    private fun pastReadClubBookJson() =
+        """{"id":"book-1","clubId":"club-1","state":"past_read","registeredAt":"2026-01-01T00:00:00Z","archivedAt":null,"pastReadAt":"2026-01-02T00:00:00Z","shelfGraceEndsAt":null,"book":{"id":"book-1","source":"google_books","externalId":"external-1","title":"A book"}}"""
+
+    private fun graceClubBookJson() =
+        """{"id":"book-1","clubId":"club-1","state":"available","registeredAt":"2026-01-01T00:00:00Z","archivedAt":null,"pastReadAt":null,"shelfGraceEndsAt":"2026-01-08T00:00:00Z","book":{"id":"book-1","source":"google_books","externalId":"external-1","title":"A book"}}"""
 
     private fun readingPage(page: Int, hasNext: Boolean, id: String) =
         """{"page":$page,"limit":100,"hasNextPage":$hasNext,"items":[{"id":"$id","userBookId":"user-book-1","status":"reading","currentPage":1,"totalPagesSnapshot":100,"book":{"id":"book-1","source":"google_books","title":"A book"}}]}"""

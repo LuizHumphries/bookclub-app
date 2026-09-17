@@ -116,13 +116,22 @@ Contrast or Reduce Transparency. The personal-book Reactions section uses this s
 capsule, with a visible Add reaction action below it that opens the private-default composer.
 
 `ReactionsFeature.swift` is the iOS behavior authority for the page: typed reaction values with an
-unknown fallback, Yours privacy filters, ClubBook selection, page-zero jump, preview/expand groups,
+unknown fallback, Yours privacy filters, ClubBook selection, page-zero jump, merged collapsed-by-default
+accordion groups,
 restriction suppression, stable annotation-ID joins, viewer-membership fencing, hide/delete/report
-actions, the owned-book private-default composer, and omission-versus-null PATCH fields. The composer
-uses only the documented optional text/reaction/page/readingRecordId/audience fields plus a UUID
-clientMutationId, validates commentary and selected reading-record pages locally, and preserves its
-draft on failure. Club reporting uses the existing `shared_note` identifiers; no undocumented
-server-side filtering query is introduced.
+actions, the owned-book private-default composer, and omission-versus-null PATCH fields. The native
+composer is a large-first four-step sheet (Audience, single Page, Compose, Review/publish). Its
+Personalized branch opens a separate native picker containing only eligible ClubBooks; temporary
+selection is applied by Done and discarded by Cancel, and loading/errors or stale IDs fail closed.
+Text and Unicode emoji are entered directly in the system keyboard; image and GIF imports retain
+their local validation, caption/alt limits, draft preservation, and retry behavior. The composer
+uses only the documented PageReaction fields plus a UUID `clientMutationId`; Club reporting uses
+the existing `shared_note` identifiers and no undocumented server-side filtering query is introduced.
+Page fields use a blank numeric input with a small external purpose label, book/page icon, and one
+warm shadowed card; historical ranges remain readable in feed sections. Scope tabs are content-sized
+and centered inside native hit targets, utility pills use compact control typography, and eligible owned rows align
+their content and Club identity to the trailing edge before opening native privacy/hide/remove options.
+Only owned message content receives the neutral surface-container-low continuous squircle fill.
 
 ## Navigation
 

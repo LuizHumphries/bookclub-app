@@ -47,6 +47,12 @@ struct ClubVaultView: View {
     @State private var isAddingToLibrary = false
     @State private var addToLibraryError: String?
     @State private var addToLibraryMutationID: String?
+    @State private var isShowingFinishConfirmation = false
+    @State private var isShowingGraceConfirmation = false
+    @State private var isShelfMutationInFlight = false
+    @State private var shelfMutationError: String?
+    @State private var finishMutationID: String?
+    @State private var graceMutationID: String?
     @State private var loadGeneration: UInt64 = 0
     @State private var lastClubDataRefreshRevision: UInt64 = 0
     @AccessibilityFocusState private var accessibilityFocus: ClubVaultAccessibilityFocus?
@@ -95,7 +101,9 @@ struct ClubVaultView: View {
     }
 
     private var viewerActiveReading: APIClubReading? {
-        guard !isInitialLoad else { return nil }
+        guard !isInitialLoad,
+              let book,
+              book.typedState != .pastRead else { return nil }
         return clubSnapshot?.viewerActiveReading(for: clubBookID)
     }
 
@@ -113,6 +121,8 @@ struct ClubVaultView: View {
     /// vault must surface that decision before offering ordinary page controls.
     private var viewerPendingReading: APIClubReading? {
         guard !isInitialLoad,
+              let book,
+              book.typedState != .pastRead,
               let snapshot = clubSnapshot,
               snapshot.club.state == .open,
               let viewerMembership = snapshot.club.viewerMembership,
@@ -142,7 +152,7 @@ struct ClubVaultView: View {
     }
 
     private var managementIsWorking: Bool {
-        managementCoordinator?.isWorking == true
+        managementCoordinator?.isWorking == true || isShelfMutationInFlight
     }
 
     var body: some View {
@@ -172,6 +182,28 @@ struct ClubVaultView: View {
                     managementMenu(for: book)
                 }
             }
+        }
+        .confirmationDialog(
+            copy.clubBookFinishConfirm,
+            isPresented: $isShowingFinishConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button(copy.clubBookFinishConfirm, role: .destructive) {
+                Task { await finishClubBook() }
+            }
+        } message: {
+            Text(copy.clubBookFinishBody)
+        }
+        .confirmationDialog(
+            copy.clubBookGraceAction,
+            isPresented: $isShowingGraceConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button(copy.clubBookGraceAction) {
+                Task { await extendClubBookGrace() }
+            }
+        } message: {
+            Text(copy.clubBookGraceBody)
         }
         .task(id: clubBookID) { await load() }
         .refreshable { await load() }
@@ -274,6 +306,7 @@ struct ClubVaultView: View {
                     retryTarget: coordinator.retryTarget,
                     canDismiss: coordinator.canDismiss,
                     policy: coordinator.snapshot.clubBookPolicy,
+                    isPastRead: currentBook.typedState == .pastRead,
                     canOfferArchiveAlternative: coordinator.canOfferArchiveAlternative,
                     onConfirm: {
                         await coordinator.confirm()
@@ -357,6 +390,10 @@ struct ClubVaultView: View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackLg) {
             header(book)
 
+            if let shelfMutationError {
+                BookclubNotice(text: shelfMutationError, tone: .error)
+            }
+
             actions(book)
 
             if viewerActiveReading != nil {
@@ -402,6 +439,90 @@ struct ClubVaultView: View {
                 .accessibilityLabel(copy.reactionsSeeAll)
                 .accessibilityHint(copy.reactionsOpenBody)
             }
+        }
+    }
+
+    private func installShelfBook(_ returned: APIClubBook) {
+        guard returned.id == clubBookID, returned.clubId == clubID else { return }
+        book = returned
+        if let adopted = service.adoptReturnedClubBook(returned, clubID: clubID) {
+            clubSnapshot = adopted
+        } else if let snapshot = service.snapshot(for: clubID),
+                  let updated = snapshot.replacingClubBook(returned, matching: clubBookID) {
+            clubSnapshot = service.store(updated)
+        }
+    }
+
+    private func finishClubBook() async {
+        guard canManageClubBooks,
+              !isSharedReadingBook,
+              book?.typedState == .available,
+              !isShelfMutationInFlight else { return }
+        isShelfMutationInFlight = true
+        shelfMutationError = nil
+        defer { isShelfMutationInFlight = false }
+        let mutationID = finishMutationID ?? UUID().uuidString
+        finishMutationID = mutationID
+        do {
+            let returned = try await service.finishClubBook(
+                clubID: clubID,
+                clubBookID: clubBookID,
+                mutationID: mutationID
+            )
+            guard returned.id == clubBookID,
+                  returned.clubId == clubID,
+                  returned.typedState == .pastRead else {
+                throw ClubServiceError.unavailable
+            }
+            installShelfBook(returned)
+            finishMutationID = nil
+            toasts.show(copy.clubBookFinishedToast)
+            _ = await store.reload()
+        } catch is CancellationError {
+            return
+        } catch {
+            if !isRetryableShelfMutationError(error) {
+                finishMutationID = nil
+            }
+            shelfMutationError = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.clubBookFinishBody)
+        }
+    }
+
+    private func extendClubBookGrace() async {
+        guard canManageClubBooks,
+              !isSharedReadingBook,
+              book?.typedState == .available,
+              !isShelfMutationInFlight else { return }
+        isShelfMutationInFlight = true
+        shelfMutationError = nil
+        defer { isShelfMutationInFlight = false }
+        let mutationID = graceMutationID ?? UUID().uuidString
+        graceMutationID = mutationID
+        do {
+            let returned = try await service.extendClubBookGrace(
+                clubID: clubID,
+                clubBookID: clubBookID,
+                mutationID: mutationID
+            )
+            guard returned.id == clubBookID,
+                  returned.clubId == clubID,
+                  returned.typedState == .available else {
+                throw ClubServiceError.unavailable
+            }
+            installShelfBook(returned)
+            graceMutationID = nil
+            toasts.show(copy.clubBookGraceToast)
+        } catch is CancellationError {
+            return
+        } catch {
+            if !isRetryableShelfMutationError(error) {
+                graceMutationID = nil
+            }
+            shelfMutationError = localizedAPIErrorMessage(
+                for: error,
+                copy: copy,
+                fallback: copy.clubBookGraceBody
+            )
         }
     }
 
@@ -540,6 +661,8 @@ struct ClubVaultView: View {
 
                 if book.typedState == .archived {
                     BookclubStatusBadge(label: copy.clubArchivedBook, tone: .neutral)
+                } else if book.typedState == .pastRead {
+                    BookclubStatusBadge(label: copy.clubPastRead, tone: .neutral)
                 } else if case .unknown = book.typedState {
                     BookclubStatusBadge(label: copy.clubBookStateUnavailable, tone: .neutral)
                 }
@@ -553,6 +676,14 @@ struct ClubVaultView: View {
         Menu {
             switch book.typedState {
             case .available:
+                if !isSharedReadingBook {
+                    Button(copy.clubBookFinishAction) {
+                        isShowingFinishConfirmation = true
+                    }
+                    Button(copy.clubBookGraceAction) {
+                        isShowingGraceConfirmation = true
+                    }
+                }
                 Button(copy.clubBookArchiveAction) {
                     beginArchive(book)
                 }
@@ -563,6 +694,10 @@ struct ClubVaultView: View {
                 Button(copy.clubBookUnarchiveAction) {
                     beginUnarchive(book)
                 }
+                Button(copy.clubBookDeleteAction, role: .destructive) {
+                    beginDelete(book)
+                }
+            case .pastRead:
                 Button(copy.clubBookDeleteAction, role: .destructive) {
                     beginDelete(book)
                 }
@@ -909,6 +1044,12 @@ struct ClubVaultView: View {
         clubSnapshot = reconciled
         book = reconciled.books.first { $0.id == clubBookID }
     }
+}
+
+func isRetryableShelfMutationError(_ error: Error) -> Bool {
+    if error is URLError { return true }
+    if case APIClientError.transport = error { return true }
+    return false
 }
 
 func safetyReportSubmissionMessage(for error: Error, copy: BookclubCopy) -> String {

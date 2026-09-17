@@ -36,6 +36,9 @@ EXPECTED_OPERATIONS='[
   {"id":"archiveClubBook","method":"post","path":"/v1/clubs/{clubId}/club-books/{clubBookId}/archive","status":"200"},
   {"id":"unarchiveClubBook","method":"post","path":"/v1/clubs/{clubId}/club-books/{clubBookId}/unarchive","status":"200"},
   {"id":"deleteClubBook","method":"delete","path":"/v1/clubs/{clubId}/club-books/{clubBookId}","status":"204"},
+  {"id":"createPastReadClubBook","method":"post","path":"/v1/clubs/{clubId}/past-reads","status":"201"},
+  {"id":"finishClubBook","method":"post","path":"/v1/clubs/{clubId}/club-books/{clubBookId}/finish","status":"200"},
+  {"id":"extendClubBookGrace","method":"post","path":"/v1/clubs/{clubId}/club-books/{clubBookId}/grace","status":"200"},
   {"id":"withdrawClubReading","method":"post","path":"/v1/clubs/{clubId}/readings/{readingId}/withdraw","status":"200"},
   {"id":"selectPendingClubReading","method":"post","path":"/v1/clubs/{clubId}/readings/{readingId}/select","status":"200"},
   {"id":"activateClubReading","method":"post","path":"/v1/clubs/{clubId}/readings/{readingId}/activate","status":"200"},
@@ -47,7 +50,6 @@ EXPECTED_OPERATIONS='[
   {"id":"cancelSharedReadingRound","method":"post","path":"/v1/clubs/{clubId}/shared-reading-rounds/{roundId}/cancel","status":"204"},
   {"id":"extendSharedReadingRound","method":"post","path":"/v1/clubs/{clubId}/shared-reading-rounds/{roundId}/extend","status":"200"},
   {"id":"finalizeSharedReadingRound","method":"post","path":"/v1/clubs/{clubId}/shared-reading-rounds/{roundId}/finalize","status":"200"},
-  {"id":"reopenSharedReadingRound","method":"post","path":"/v1/clubs/{clubId}/shared-reading-rounds/{roundId}/reopen","status":"200"},
   {"id":"getReadingStats","method":"get","path":"/v1/reading-stats","status":"200"},
   {"id":"getEngagementSettings","method":"get","path":"/v1/engagement-settings","status":"200"},
   {"id":"updateEngagementSettings","method":"patch","path":"/v1/engagement-settings","status":"200"},
@@ -113,6 +115,14 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLU
         if $where == "list" then $club_list_required else $club_required end;
         if $where == "list" then $club_list_fields else $club_fields end
       );
+  def club_book_terminal($value):
+    exact_fields(
+      $value;
+      ["id", "clubId", "state", "registeredAt", "archivedAt", "pastReadAt", "shelfGraceEndsAt", "createdAt", "updatedAt", "book"];
+      ["id", "clubId", "state", "registeredAt", "archivedAt", "pastReadAt", "shelfGraceEndsAt", "createdAt", "updatedAt", "book"]
+    )
+    and ($value.properties.state.type == "string")
+    and ($value.properties.state.enum == ["available", "archived", "past_read"]);
   def club_action($value;$where):
     if $where == "top" then $value.properties.availableActions
     elif $where == "list" then $value.items.properties.availableActions
@@ -191,6 +201,19 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLU
     ] as $invitation_targets
   | if all($invitation_targets[]; exact_string_enum(invitation_status(schema(.[0];.[1];.[2];.[3]);.[4]); $statuses)) then .
     else error("Invitation.status schema drift") end
+  | [
+      schema("listClubBooks";"get";"/v1/clubs/{clubId}/club-books";"200").properties.clubBooks.items,
+      schema("createClubBook";"post";"/v1/clubs/{clubId}/club-books";"200"),
+      schema("createClubBook";"post";"/v1/clubs/{clubId}/club-books";"201"),
+      schema("createPastReadClubBook";"post";"/v1/clubs/{clubId}/past-reads";"200"),
+      schema("createPastReadClubBook";"post";"/v1/clubs/{clubId}/past-reads";"201"),
+      schema("finishClubBook";"post";"/v1/clubs/{clubId}/club-books/{clubBookId}/finish";"200"),
+      schema("extendClubBookGrace";"post";"/v1/clubs/{clubId}/club-books/{clubBookId}/grace";"200"),
+      schema("archiveClubBook";"post";"/v1/clubs/{clubId}/club-books/{clubBookId}/archive";"200"),
+      schema("unarchiveClubBook";"post";"/v1/clubs/{clubId}/club-books/{clubBookId}/unarchive";"200")
+    ] as $club_book_targets
+  | if all($club_book_targets[]; club_book_terminal(.)) then .
+    else error("ClubBook terminal projection schema drift") end
   | ["200", "201"][] as $status
   | (schema("createClubInvitation";"post";"/v1/clubs/{clubId}/invitations";$status)) as $issued
   | if (($issued.required // []) | sort == (["invitation","token","shareUrl"] | sort)) then .

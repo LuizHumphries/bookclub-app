@@ -95,7 +95,10 @@ The Reactions glyph map is stable and native rather than text-character based: e
 `QuestionMark`, sad `Cloud`, and unknown values `ChatBubbleOutline`. Group expansion uses
 `KeyboardArrowDown`/`KeyboardArrowUp`; owner actions use `Delete` or `MoreHoriz`, Club hide uses
 `VisibilityOff`, and shared-note reporting uses `Flag`. Decorative reaction marks clear their
-content description while merged row semantics announce the localized meaning.
+content description while merged row semantics announce the localized meaning. Reactions sections
+are collapsed by default and merge exact-page legacy/PageReaction rows behind one tappable header;
+scope tabs are centered, and only the viewer's own message content uses the neutral
+surface-container-low continuous squircle fill while other-member rows remain flat.
 
 Badge detail maps its title to `headlineSmall` in `onSurface`, state to `labelBold`, and
 description/criterion to `bodyMedium`. In-progress state text uses `onSurfaceVariant`, while earned
@@ -196,13 +199,19 @@ earned medallions retain the shared highlight and locked medallions remain grays
   localized `reactionsSeeAll` label and a separate `reactionsAdd` action that opens the shared composer.
   The Reactions destination uses `PageBackdrop.Reactions`, a compact content-driven header, stable
   scope/utility controls, and a read-only `Shared` privacy row while browsing Club reactions.
-- The shared reaction composer defaults to one known reaction and private audience. It can attach the
-  reaction to the whole book (without a reading record) or to a selected reading pass/page snapshot,
-  with optional trimmed commentary capped at 2,000 characters. Audience choices are private, all
-  clubs, or one or more loaded eligible ClubBooks. Inputs and dismissal stay disabled while saving;
-  a failure keeps the draft and exposes a retry, while a successful response replaces the local
-  annotation immediately before affected Club projections refresh. Requests contain only the
-  OpenAPI annotation fields plus the stable UUID client mutation ID.
+- The shared reaction composer is a native four-step surface (Audience, single Page, Compose,
+  Review/publish) with a large-first presentation. It starts with a private audience and no preset
+  reaction. Personalized opens a separate picker that lists only eligible ClubBooks; temporary
+  selections apply on Done, while Cancel, loading, errors, and stale IDs preserve a safe state.
+  New reactions use one blank numeric page field with a small external purpose label, book/page icon,
+  and warm shadowed card; historical ranges remain readable in the feed. Text and
+  Unicode emoji use the system keyboard, while image/GIF imports keep their caption, alt-text, and
+  size validation. Inputs and dismissal stay disabled while saving; a failure keeps the draft and
+  exposes retry, while success replaces the local PageReaction before affected projections refresh.
+  Scope tabs are content-sized labels inside 48dp hit targets, utility pills use label-small typography
+  with warm selected accents, and eligible owned rows align content and Club identity to the trailing
+  edge before opening native privacy/hide/remove options on tap.
+  Requests contain only the OpenAPI PageReaction fields plus the stable UUID client mutation ID.
 - Club detail mirrors the iOS zero/single/deck book-collection states. Compose uses one cover-led
   button with bottom-anchored covers, a progressive blurred lower blend, and a Material modal bottom
   sheet containing the unchanged rows. No inline list or layout interpolation remains.

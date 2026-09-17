@@ -1001,7 +1001,7 @@ def check_reactions() -> None:
             fail(f"iOS Reactions copy source is missing {marker}")
 
     # Keep the new composer contract explicit: PageReaction creation is a blank content union
-    # with an audience-first, page/range, compose, and review flow. Legacy annotation values
+    # with an audience-first, single-page, compose, and review flow. Legacy annotation values
     # remain readable for compatibility, but they are not creation presets.
     ios_composer = ios_reactions.split("struct PageReactionComposerSheet: View", 1)[1]
     for marker in (
@@ -1036,14 +1036,17 @@ def check_reactions() -> None:
         "case .pages: pagesStep",
         "case .compose: composeStep",
         "case .review: reviewStep",
-        "private var parsedEndPage",
-        "var isRange = false",
+        "private var pageIsValid",
+        "onPublish(page, content, selectedVisibility, selectedClubIDs)",
         "PhotosPicker(selection: $photoItem, matching: .images)",
         ".fileImporter(isPresented: $isImportingGIF",
         "base64EncodedString()",
+        "PageReactionPersonalizedClubPicker",
+        "showsTopScrim: false",
+        "reactionsPagePlaceholder",
     ):
         if marker not in ios_composer:
-            fail(f"iOS Reactions composer is missing ordered page/range/media support ({marker})")
+            fail(f"iOS Reactions composer is missing ordered single-page/media support ({marker})")
     if "readingRecord" in ios_composer or "ReactionKind" in ios_composer:
         fail("iOS PageReaction composer must not depend on reading records or emotion presets")
     for marker in (
@@ -1087,7 +1090,8 @@ def check_reactions() -> None:
         "val mediaBytes: ByteArray? = null",
         "val mediaMimeType: String = \"image/jpeg\"",
         "val mediaIsGif: Boolean = false",
-        "allClubs: List<ClubSummary>",
+        "PageReactionPersonalizedClubPickerDialog",
+        "eligibleClubBookIDs",
         "seed: PageReactionComposerSeed = PageReactionComposerSeed()",
     ):
         if marker not in android_reactions:
@@ -1105,10 +1109,10 @@ def check_reactions() -> None:
         "ActivityResultContracts.GetContent()",
     ):
         if marker not in android_composer:
-            fail(f"Android Reactions composer is missing ordered blank/range/media support ({marker})")
-    for marker in ("bookPageEnd = end", "Base64.encodeToString(media.bytes, Base64.NO_WRAP)"):
+            fail(f"Android Reactions composer is missing ordered blank/single-page/media support ({marker})")
+    for marker in ("bookPageEnd = null", "Base64.encodeToString(media.bytes, Base64.NO_WRAP)"):
         if marker not in android_reactions:
-            fail(f"Android Reactions composer is missing range/media encoding ({marker})")
+            fail(f"Android Reactions composer is missing single-page/media encoding ({marker})")
     if "ReactionKind." in android_composer or "readingRecord" in android_composer:
         fail("Android PageReaction composer must not depend on emotion presets or reading records")
     for marker in (
@@ -1136,7 +1140,7 @@ def check_reactions() -> None:
     if "See all / Ver todas" not in vault_expectations or "personal book's own Reactions" not in vault_expectations:
         fail("Club reactions fixture must cover the shared See all card on both eligible surfaces")
     composer_expectations = " ".join(scenario_by_id.get("reactions.composer-contract", {}).get("expect", []))
-    for marker in ("Only you", "Everyone", "Personalized", "page range", "retry after a failed request"):
+    for marker in ("Only you", "Everyone", "Personalized", "single page", "retry after a failed request"):
         if marker not in composer_expectations:
             fail(f"Reactions composer fixture is missing {marker}")
 
@@ -1578,6 +1582,8 @@ def check_visuals() -> None:
         "library-all-pt-large-text.png",
         "clubs-populated-en-dark.png",
         "club-book-deck-en-light.png",
+        "club-past-reads-collection-en-light.png",
+        "club-past-read-picker-pt-large-text.png",
         "home-closed-owner-en-light.png",
         "home-open-no-book-en-light.png",
         "home-long-name-accessibility-en-light.png",
@@ -1591,11 +1597,12 @@ def check_visuals() -> None:
         "reactions-club-narrow-en-light.png",
         "reactions-yours-accessibility-en-light.png",
         "reactions-club-accessibility-en-light.png",
+        "reactions-club-typed-en-light.png",
         "reactions-composer-candidate-audience.png",
         "reactions-composer-candidate-audience-personalized.png",
+        "reactions-composer-candidate-personalized-picker.png",
         "reactions-composer-candidate-personalized-empty.png",
         "reactions-composer-candidate-pages.png",
-        "reactions-composer-candidate-pages-range.png",
         "reactions-composer-candidate-compose-empty.png",
         "reactions-composer-candidate-compose-media.png",
         "reactions-composer-candidate-compose-narrow.png",
@@ -1670,7 +1677,7 @@ def check_visuals() -> None:
     previews = (
         ROOT / "app-android/app/src/screenshotTest/kotlin/com/bookclub/app/ParityScreenshotPreviews.kt"
     ).read_text(encoding="utf-8")
-    if previews.count("@PreviewTest") != 76:
+    if previews.count("@PreviewTest") != 79:
         fail("Android screenshot coverage must retain the parity preview groups and the safety/restriction state groups")
 
     expected_android = {
@@ -1698,6 +1705,8 @@ def check_visuals() -> None:
         "RestrictedClubDetailPreview_club-restricted-pt-dark_4fac3ebe_0.png",
         "RestrictedClubDetailPreview_club-restricted-pt-large-text_05496063_0.png",
         "ClubBookDeckEnglishLightPreview_club-book-deck-en-light_8c970076_0.png",
+        "ClubPastReadsCollectionEnglishLightPreview_club-past-reads-collection-en-light_49a02557_0.png",
+        "ClubPastReadPickerPortugueseLargeTextPreview_club-past-read-picker-pt-large-text_e68a2442_0.png",
         "ClubsPopulatedEnglishDarkPreview_clubs-populated-en-dark_0ada61c0_0.png",
         "ComponentContractsEnglishLightPreview_component-contracts-en-light_4dec3377_0.png",
         "ClubCreatePortugueseLightPreview_club-create-pt-light_9e52f67f_0.png",
@@ -1728,7 +1737,7 @@ def check_visuals() -> None:
         "ReactionsComposerAudienceEnglishLightPreview_reactions-composer-audience-en-light_a6365c33_0.png",
         "ReactionsComposerEnglishLightPreview_reactions-composer-narrow-en-light_87d1ea09_0.png",
         "ReactionsComposerEnglishLightPreview_reactions-composer-large-text-en-light_0cbb4514_0.png",
-        "ReactionsComposerPagesRangeEnglishLightPreview_reactions-composer-pages-range-en-light_8aee3ea2_0.png",
+        "ReactionsComposerPagesEnglishLightPreview_reactions-composer-pages-en-light_17e46b4e_0.png",
         "ReactionsComposerMediaReviewEnglishLightPreview_reactions-composer-media-review-en-light_bf7cf420_0.png",
         "PersonalBookClubTapeEnglishLightPreview_personal-book-club-tape-en-light_b203a021_0.png",
         "ClubSharedManagerEnglishLightPreview_club-shared-manager-en-light_5d4525e4_0.png",

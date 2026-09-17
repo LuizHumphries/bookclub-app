@@ -83,18 +83,15 @@ its diff, update every affected client or record why one is unaffected, and
 land the contract and client adaptations together.
 
 
-For this app revision, the snapshot is a surgical PageReaction extension based
-on backend commit `5d38ecf84d5562ec2e67ccce0b1daba83774b5cc` (snapshot SHA-256
-`4ee5ccdf3ad26719efa169e014774844ab554dcf9f20fc3ea35f96fdbf238118`). Its
-source is the local backend working tree at
-`/Users/lgfrota/Projects/Personal/bookclub-api/openapi/v1/openapi.json`; it has
-no deployment provenance and makes no deployed or committed-source claim. Only
-the PageReaction operations, its `page_reaction` safety target, and the existing
-local authentication extension were synchronized; unrelated backend additions
-remain out of this client snapshot. The corresponding backend implementation
-was integrated and checked in a tested clone: 20 of 21 affected API tests pass,
-with one existing provider `502` failure. See `contracts/README.md` for the
-complete provenance record and offline check.
+For this app revision, the snapshot is a surgical Past Reads extension based
+on backend commit `fe3b653d2e398c003ced8c6f82bb6aa5fafe6979` (snapshot SHA-256
+`407fa2652ee953dcc730335e62061796442ab7274843ded0a3e433ccec758fb1`). Its
+source is the committed backend artifact at
+`/Users/lgfrota/Projects/Personal/bookclub-api/openapi/v1/openapi.json`; it
+preserves the existing PageReaction and local authentication extensions and
+synchronizes the Past Reads operations, ClubBook projections, and affected
+error catalog. Unrelated backend additions remain out of this client snapshot.
+See `contracts/README.md` for the complete provenance record and offline check.
 
 Do not generate client code from the protected runtime documentation endpoint.
 The application repository consumes the checked-in upstream artifact. The runtime
@@ -488,8 +485,12 @@ Club-scoped readings and history. It does not automatically delete meaningful
 personal UserBook or ReadingRecord data.
 
 A `ClubBook` registers a shared Book in the Club collection. Its state is
-`available` or `archived`. Archiving removes it from future starts while
-preserving existing ClubReadings. A connected ClubBook cannot be deleted.
+`available`, `archived`, or terminal `past_read`. Archiving removes it from
+future starts while preserving existing ClubReadings. Finishing a current book
+moves it to Past Reads; unresolved club readings become `not_read`, while
+personal ReadingRecords remain unchanged. Past Reads cannot be started,
+imported, resumed, withdrawn, or reopened, and deleting a Past Read removes the
+club entry while preserving personal history.
 
 Current free-policy limits are returned by relevant responses and should be
 displayed from server policy values where available:
@@ -497,8 +498,8 @@ displayed from server policy values where available:
 - at most five Open Clubs owned by one user;
 - at most ten total Memberships per user;
 - at most five Membership seats per Club, including Owner and blocked seats;
-- at most five available ClubBooks per Club; archived books do not consume
-  available capacity.
+- at most four available ClubBooks per Club; archived and Past Read books do
+  not consume available capacity.
 
 These are backend policies, not client validation constants. The server remains
 authoritative.
@@ -678,11 +679,14 @@ or both be absent. Current client source is `google_books`.
 | `closeClub` | `POST /v1/clubs/{clubId}/close` with mutation ID | Closed Club |
 | `reopenClub` | `POST /v1/clubs/{clubId}/reopen` with mutation ID | Open Club |
 | `deleteClub` | `DELETE /v1/clubs/{clubId}` with mutation ID body | `204`, permanent |
-| `listClubBooks` | `GET /v1/clubs/{clubId}/club-books` | Available and archived entries plus capacity |
-| `createClubBook` | `POST /v1/clubs/{clubId}/club-books` with Google identity and mutation ID | `201` created or `200` reused |
+| `listClubBooks` | `GET /v1/clubs/{clubId}/club-books` | Available, archived, and Past Read entries plus capacity and shelf timestamps |
+| `createClubBook` | `POST /v1/clubs/{clubId}/club-books` with Google identity and mutation ID | `201` created or `200` reused; consumes available capacity |
+| `createPastReadClubBook` | `POST /v1/clubs/{clubId}/past-reads` with Google identity and mutation ID | `201` created or `200` reused; adds a terminal Past Read without consuming capacity |
+| `finishClubBook` | `POST .../club-books/{clubBookId}/finish` with mutation ID | `200` terminal Past Read; unresolved club readings become `not_read` |
+| `extendClubBookGrace` | `POST .../club-books/{clubBookId}/grace` with mutation ID | `200` current Free Choice entry with a seven-day grace deadline |
 | `archiveClubBook` | `POST .../club-books/{clubBookId}/archive` with mutation ID | Archived entry |
-| `unarchiveClubBook` | `POST .../club-books/{clubBookId}/unarchive` with mutation ID | Available entry |
-| `deleteClubBook` | `DELETE .../club-books/{clubBookId}` with mutation ID body | `204` |
+| `unarchiveClubBook` | `POST .../club-books/{clubBookId}/unarchive` with mutation ID | Available entry; Past Reads are not reopenable |
+| `deleteClubBook` | `DELETE .../club-books/{clubBookId}` with mutation ID body | `204`; Past Read deletion preserves personal history |
 | `listClubBookShared` | `GET .../club-books/{clubBookId}/shared` | Other active participating Members' rating and tracked pages; notes load separately |
 | `listClubBookAnnotations` | `GET .../club-books/{clubBookId}/annotations?page=1&limit=100` | Complete public annotation page chain with stable IDs and restriction metadata |
 

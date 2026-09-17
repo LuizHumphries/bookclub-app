@@ -852,7 +852,7 @@ fun ClubDetailScreen(
                 showBookCollection = if (snapshot.club.readingMode == "shared_reading") {
                     currentSharedReadingRound(sharedReadingRounds) == null
                 } else {
-                    snapshot.books.size <= 1
+                    snapshot.books.count { it.state != "past_read" } <= 1
                 },
             )
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackLg)) {
@@ -969,7 +969,7 @@ fun ClubDetailScreen(
                     )
                 }
             }
-            if (capabilities.canAddBook) {
+            if (capabilities.canAddBook || capabilities.canAddPastRead) {
                 BookclubFloatingActionButton(
                     onClick = { actions.showSheet(ProductSheet.ClubBookPicker(clubId)) },
                     size = BookclubSpace.floatingActionProminent,
@@ -1080,7 +1080,7 @@ private fun ClubDetailTopBar(
                                 },
                             )
                         }
-                        if (capabilities.canAddBook) {
+                        if (capabilities.canAddBook || capabilities.canAddPastRead) {
                             BookclubDropdownMenuItem(
                                 label = copy.text("clubAddBookAction", language),
                                 icon = Icons.Outlined.Add,
@@ -1231,6 +1231,7 @@ private fun ClubStats(snapshot: ClubSnapshot, copy: ProductCopy, language: Produ
 
 internal enum class ClubBookParticipationStatus {
     Archived,
+    PastRead,
     Unavailable,
     NotStarted,
     Reading,
@@ -1305,6 +1306,9 @@ internal fun clubBookParticipationPresentation(
 ): ClubBookParticipationPresentation {
     if (bookState == "archived") {
         return ClubBookParticipationPresentation(ClubBookParticipationStatus.Archived, null)
+    }
+    if (bookState == "past_read") {
+        return ClubBookParticipationPresentation(ClubBookParticipationStatus.PastRead, null)
     }
     if (bookState != "available") {
         return ClubBookParticipationPresentation(ClubBookParticipationStatus.Unavailable, null)
@@ -2049,11 +2053,13 @@ private fun ClubBooksSection(
     actions: BookclubActions,
 ) {
     val orderedBooks = snapshot.books.sortedBy {
-        if (it.state == "available") 0 else if (it.state == "archived") 2 else 1
+        if (it.state == "available") 0 else if (it.state == "archived") 2 else if (it.state == "past_read") 3 else 1
     }
-    val presentation = clubBookCollectionPresentation(orderedBooks.size)
+    val currentBooks = orderedBooks.filter { it.state != "past_read" }
+    val pastBooks = orderedBooks.filter { it.state == "past_read" }
+    val presentation = clubBookCollectionPresentation(currentBooks.size)
 
-    if (presentation == ClubBookCollectionPresentation.Empty) {
+    if (orderedBooks.isEmpty()) {
         BookclubEmptyState(
             title = copy.text("clubNoBooksTitle", language),
             body = copy.text("clubNoBooks", language),
@@ -2072,7 +2078,7 @@ private fun ClubBooksSection(
         ClubBookCollectionPresentation.Empty -> Unit
         ClubBookCollectionPresentation.Single -> ClubBookRowCard(
             snapshot = snapshot,
-            book = orderedBooks.first(),
+            book = currentBooks.first(),
             library = library,
             capabilities = capabilities,
             isMutating = isMutating,
@@ -2084,12 +2090,32 @@ private fun ClubBooksSection(
         )
         ClubBookCollectionPresentation.Deck -> {
             ClubBookDeckCard(
-                books = orderedBooks,
-                totalBookCount = orderedBooks.size,
+                books = currentBooks,
+                totalBookCount = currentBooks.size,
                 copy = copy,
                 language = language,
                 onOpen = { actions.showSheet(ProductSheet.ClubBooks(snapshot.club.id)) },
             )
+        }
+    }
+
+    if (pastBooks.isNotEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+            BookclubSectionTitle(copy.text("clubPastReadsTitle", language))
+            pastBooks.forEach { book ->
+                ClubBookRowCard(
+                    snapshot = snapshot,
+                    book = book,
+                    library = library,
+                    capabilities = capabilities,
+                    isMutating = isMutating,
+                    counts = counts,
+                    leaderId = leaderId,
+                    copy = copy,
+                    language = language,
+                    actions = actions,
+                )
+            }
         }
     }
 }
@@ -2243,6 +2269,8 @@ internal fun ClubBookRowCard(
     val badge = when (participation.status) {
         ClubBookParticipationStatus.Archived ->
             copy.text("clubArchivedBook", language) to BookclubStatusBadgeTone.Neutral
+        ClubBookParticipationStatus.PastRead ->
+            copy.text("clubPastRead", language) to BookclubStatusBadgeTone.Neutral
         ClubBookParticipationStatus.Unavailable ->
             copy.text("clubBookStateUnavailable", language) to BookclubStatusBadgeTone.Neutral
         ClubBookParticipationStatus.NotStarted ->
@@ -2629,6 +2657,7 @@ internal data class ClubCapabilities(
     val canManageInvitations: Boolean,
     val canManageBooks: Boolean,
     val canAddBook: Boolean,
+    val canAddPastRead: Boolean,
     val canStartReading: Boolean,
     val canSettings: Boolean,
     val canManageMembers: Boolean,
@@ -2639,7 +2668,7 @@ internal data class ClubCapabilities(
     val canTransfer: Boolean,
 ) {
     val hasMenu: Boolean
-        get() = canInvite || canManageInvitations || canAddBook || canSettings || canDelete ||
+        get() = canInvite || canManageInvitations || canAddBook || canAddPastRead || canSettings || canDelete ||
             canClose || canReopen || canLeave || canTransfer
 }
 
@@ -2664,6 +2693,7 @@ internal fun clubCapabilities(snapshot: ClubSnapshot): ClubCapabilities {
         canManageInvitations = active && manager && open,
         canManageBooks = canManageBooks,
         canAddBook = canManageBooks && snapshot.bookPolicy?.isAtCapacity != true,
+        canAddPastRead = canManageBooks,
         canStartReading = active && open,
         canSettings = active && open && "edit_club" in club.availableActions,
         canManageMembers = manager && open,
@@ -2753,14 +2783,22 @@ fun ClubVaultScreen(
                 !it.book.externalId.isNullOrBlank() &&
                 it.book.externalId == book.book.externalId)
     }
-    val viewerReading = snapshot.readings.filter {
-        it.clubMembershipId == snapshot.club.viewerMembership?.id && it.clubBookId == clubBookId && it.isOpen
-    }.maxByOrNull { it.startedAt.orEmpty() }
-    val viewerPendingReading = snapshot.readings.firstOrNull {
-        it.clubMembershipId == snapshot.club.viewerMembership?.id &&
-            it.clubBookId == clubBookId &&
-            it.isPending &&
-            it.outcome == null
+    val viewerReading = if (book.state == "past_read") {
+        null
+    } else {
+        snapshot.readings.filter {
+            it.clubMembershipId == snapshot.club.viewerMembership?.id && it.clubBookId == clubBookId && it.isOpen
+        }.maxByOrNull { it.startedAt.orEmpty() }
+    }
+    val viewerPendingReading = if (book.state == "past_read") {
+        null
+    } else {
+        snapshot.readings.firstOrNull {
+            it.clubMembershipId == snapshot.club.viewerMembership?.id &&
+                it.clubBookId == clubBookId &&
+                it.isPending &&
+                it.outcome == null
+        }
     }
     val needsSharedReadingSelection = snapshot.club.readingMode == "shared_reading" &&
         snapshot.club.state == "open" &&
@@ -2790,7 +2828,7 @@ fun ClubVaultScreen(
         BookclubBackHeader(
             copy.text("backAction", language),
             actions.closeDetail,
-            trailing = if (canManage && book.state in setOf("available", "archived")) {
+            trailing = if (canManage && book.state in setOf("available", "archived", "past_read")) {
                 {
                     Box {
                         BookclubIconButton(
@@ -2801,6 +2839,22 @@ fun ClubVaultScreen(
                         )
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             if (book.state == "available") {
+                                if (snapshot.club.readingMode != "shared_reading") {
+                                    BookclubDropdownMenuItem(
+                                        label = copy.text("clubBookFinishAction", language),
+                                        onClick = {
+                                            menuOpen = false
+                                            actions.showSheet(ProductSheet.ClubBookManagement(clubId, clubBookId, "finish"))
+                                        },
+                                    )
+                                    BookclubDropdownMenuItem(
+                                        label = copy.text("clubBookGraceAction", language),
+                                        onClick = {
+                                            menuOpen = false
+                                            actions.showSheet(ProductSheet.ClubBookManagement(clubId, clubBookId, "grace"))
+                                        },
+                                    )
+                                }
                                 BookclubDropdownMenuItem(
                                     label = copy.text("clubBookArchiveAction", language),
                                     onClick = {
@@ -2843,6 +2897,7 @@ fun ClubVaultScreen(
                         color = BookclubThemeValues.colors.onSurfaceVariant,
                     )
                     if (book.state == "archived") BookclubStatusBadge(copy.text("clubArchivedBook", language))
+                    else if (book.state == "past_read") BookclubStatusBadge(copy.text("clubPastRead", language))
                     else if (book.state != "available") BookclubStatusBadge(copy.text("clubBookStateUnavailable", language))
                 }
             }

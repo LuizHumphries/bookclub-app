@@ -432,6 +432,20 @@ data class MergedReactionsSection(
         page != null && requestedPage >= page && requestedPage <= (pageEnd ?: page)
 }
 
+data class MergedReactionSectionRows(
+    val legacyRows: List<ReactionProjection>,
+    val pageRows: List<PageReactionRow>,
+)
+
+fun mergedReactionSectionRows(
+    section: MergedReactionsSection,
+    expanded: Boolean,
+): MergedReactionSectionRows = if (expanded) {
+    MergedReactionSectionRows(section.legacyRows, section.pageRows)
+} else {
+    MergedReactionSectionRows(emptyList(), emptyList())
+}
+
 /** Merges equal exact-page rows and keeps ranges as their own immutable section. */
 fun mergedReactionSections(
     legacyGroups: List<ReactionGroup>,
@@ -439,7 +453,9 @@ fun mergedReactionSections(
     sort: ReactionsSort,
 ): List<MergedReactionsSection> {
     val legacyByKey = legacyGroups.associateBy { it.page to null }
-    val pageByKey = pageRows.groupBy { it.bookPage to it.bookPageEnd }
+    val pageByKey = pageRows.groupBy { row ->
+        row.bookPage to row.bookPageEnd?.takeUnless { end -> end == row.bookPage }
+    }
     val keys = (legacyByKey.keys + pageByKey.keys).distinct()
     val sections = keys.map { (page, end) ->
         val legacy = legacyByKey[page to end]?.rows.orEmpty()

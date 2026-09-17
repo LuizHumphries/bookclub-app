@@ -35,12 +35,16 @@ import com.bookclub.app.app.BadgesUiState
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ClubsUiState
 import com.bookclub.app.app.LibraryUiState
+import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.app.ProductUiState
 import com.bookclub.app.app.SessionState
 import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.CatalogBook
+import com.bookclub.app.core.product.APIClubBookPageReaction
+import com.bookclub.app.core.product.APIPageReactionAuthor
+import com.bookclub.app.core.product.APIPageReactionProfile
 import com.bookclub.app.core.product.BadgeDefinition
 import com.bookclub.app.core.product.BadgeFamily
 import com.bookclub.app.core.product.BadgeFamilyProgress
@@ -57,7 +61,11 @@ import com.bookclub.app.core.product.ClubUser
 import com.bookclub.app.core.product.ClubViewerReadingSummary
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.LibraryFilter
+import com.bookclub.app.core.product.PageReactionContent
+import com.bookclub.app.core.product.PageReactionVisibility
 import com.bookclub.app.core.product.ReadingRecord
+import com.bookclub.app.core.product.ReactionsUiState
+import com.bookclub.app.core.product.SearchBook
 import com.bookclub.app.core.product.SafetyReportReceipt
 import com.bookclub.app.core.product.SafetyReportReason
 import com.bookclub.app.core.product.SafetyReportTarget
@@ -93,6 +101,7 @@ import com.bookclub.app.ui.BookclubActions
 import com.bookclub.app.ui.BookclubApp
 import com.bookclub.app.ui.AccountScreen
 import com.bookclub.app.ui.ClubBookDeckCard
+import com.bookclub.app.ui.ClubDetailScreen
 import com.bookclub.app.ui.ClubVaultScreen
 import com.bookclub.app.ui.ClubSheet
 import com.bookclub.app.ui.ClubRulesInfoSheet
@@ -626,6 +635,48 @@ fun ClubDetailSpacingPreview() {
 }
 
 @PreviewTest
+@Preview(name = "club-past-reads-collection-en-light", widthDp = 393, heightDp = 1400, locale = "en-rUS")
+@Composable
+fun ClubPastReadsCollectionEnglishLightPreview() {
+    PreviewScreen(
+        state = BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            selectedTab = AppTab.Clubs,
+            detailRoute = AppRoute.Club(AFTER_HOURS_ID),
+            product = pastReadsProduct(),
+        ),
+    ) { state, copy ->
+        ClubDetailScreen(AFTER_HOURS_ID, state, copy, BookclubActions())
+    }
+}
+
+@PreviewTest
+@Preview(
+    name = "club-past-read-picker-pt-large-text",
+    widthDp = 393,
+    heightDp = 1200,
+    locale = "pt-rBR",
+    fontScale = 1.5f,
+)
+@Composable
+fun ClubPastReadPickerPortugueseLargeTextPreview() {
+    val state = BookclubUiState(
+        session = SessionState.Authenticated(AuthUser(name = "Marina Costa", email = "marina@exemplo.com")),
+        language = ProductLanguage.PortugueseBR,
+        selectedTab = AppTab.Clubs,
+        product = pastReadPickerProduct(),
+    )
+    PreviewScreen(state) { current, copy ->
+        ClubSheet(
+            sheet = ProductSheet.ClubBookPicker(AFTER_HOURS_ID),
+            state = current,
+            copy = copy,
+            actions = BookclubActions(),
+        )
+    }
+}
+
+@PreviewTest
 @Preview(name = "club-book-deck-en-light", widthDp = 393, heightDp = 852, locale = "en-rUS")
 @Composable
 fun ClubBookDeckEnglishLightPreview() {
@@ -1100,6 +1151,68 @@ fun ReactionsClubEnglishLightPreview() {
 }
 
 @PreviewTest
+@Preview(name = "reactions-club-typed-expanded-en-light", widthDp = 393, heightDp = 1600, locale = "en-rUS")
+@Composable
+fun ReactionsClubTypedExpandedEnglishLightPreview() {
+    val clubBookId = "00000000-0000-4000-8000-000000000501"
+    val clubKey = "$AFTER_HOURS_ID:$clubBookId"
+    val typed = listOf(
+        APIClubBookPageReaction(
+            reactionId = "00000000-0000-4000-8000-000000000611",
+            author = APIPageReactionAuthor(
+                membershipId = VIEWER_MEMBERSHIP_ID,
+                profile = APIPageReactionProfile("reader-1", "Avery"),
+            ),
+            bookPage = 42,
+            content = PageReactionContent.Text("This sentence felt like a memory I had forgotten."),
+            createdAt = "2026-09-08T12:00:00Z",
+            updatedAt = "2026-09-08T12:00:00Z",
+            visibility = PageReactionVisibility.AllClubs,
+            contentRestricted = false,
+            profileRestricted = false,
+        ),
+        APIClubBookPageReaction(
+            reactionId = "00000000-0000-4000-8000-000000000612",
+            author = APIPageReactionAuthor(
+                membershipId = "00000000-0000-4000-8000-000000000402",
+                profile = APIPageReactionProfile("reader-2", "Jo Rivera"),
+            ),
+            bookPage = 42,
+            content = PageReactionContent.Text("I read this scene twice. I still cannot decide whether she was right."),
+            createdAt = "2026-09-09T12:00:00Z",
+            updatedAt = "2026-09-09T12:00:00Z",
+            visibility = PageReactionVisibility.AllClubs,
+            contentRestricted = false,
+            profileRestricted = false,
+        ),
+    )
+    PreviewScreen(
+        state = BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            selectedTab = AppTab.Clubs,
+            detailRoute = AppRoute.Reactions(
+                com.bookclub.app.core.product.ReactionsRoute(
+                    userBookId = READING_USER_BOOK_ID,
+                    clubId = AFTER_HOURS_ID,
+                    clubBookId = clubBookId,
+                    initialScope = com.bookclub.app.core.product.ReactionsScope.Club,
+                ),
+            ),
+            product = reactionsProduct(),
+            reactions = ReactionsUiState(clubRows = mapOf(clubKey to typed)),
+        ),
+    ) { state, copy ->
+        ReactionsScreen(
+            (state.detailRoute as AppRoute.Reactions).route,
+            state,
+            copy,
+            BookclubActions(),
+            initialExpandedSectionIds = setOf("42-single"),
+        )
+    }
+}
+
+@PreviewTest
 @Preview(name = "reactions-yours-narrow-en-light", widthDp = 320, heightDp = 1400, locale = "en-rUS")
 @Composable
 fun ReactionsYoursNarrowEnglishLightPreview() {
@@ -1246,13 +1359,6 @@ fun ReactionsComposerEnglishLightPreview() {
         PageReactionComposerDialog(
             pageCount = entry.pageCount,
             audienceOptions = emptyList(),
-            allClubs = state.product.clubs.snapshots.values.map { snapshot ->
-                ClubSummary(
-                    club = snapshot.club,
-                    memberCount = snapshot.memberships.size,
-                    bookCount = snapshot.books.size,
-                )
-            },
             audienceOptionsLoading = false,
             audienceOptionsLoaded = true,
             audienceOptionsError = null,
@@ -1262,7 +1368,7 @@ fun ReactionsComposerEnglishLightPreview() {
             copy = copy,
             language = state.language,
             onDismiss = {},
-            onPublish = { _, _, _, _, _ -> },
+            onPublish = { _, _, _, _ -> },
             seed = PageReactionComposerSeed(step = PageReactionComposerStep.Compose),
             enableMediaPickers = false,
         )
@@ -1286,7 +1392,6 @@ fun ReactionsComposerAudienceEnglishLightPreview() {
         PageReactionComposerDialog(
             pageCount = entry.pageCount,
             audienceOptions = options.take(1),
-            allClubs = reactionComposerClubSummaries(state.product),
             audienceOptionsLoading = false,
             audienceOptionsLoaded = true,
             audienceOptionsError = null,
@@ -1296,7 +1401,7 @@ fun ReactionsComposerAudienceEnglishLightPreview() {
             copy = copy,
             language = state.language,
             onDismiss = {},
-            onPublish = { _, _, _, _, _ -> },
+            onPublish = { _, _, _, _ -> },
             seed = PageReactionComposerSeed(
                 audience = PageReactionComposerAudience.Personalized,
                 step = PageReactionComposerStep.Audience,
@@ -1307,9 +1412,9 @@ fun ReactionsComposerAudienceEnglishLightPreview() {
 }
 
 @PreviewTest
-@Preview(name = "reactions-composer-pages-range-en-light", widthDp = 393, heightDp = 1200, locale = "en-rUS")
+@Preview(name = "reactions-composer-pages-en-light", widthDp = 393, heightDp = 1200, locale = "en-rUS")
 @Composable
-fun ReactionsComposerPagesRangeEnglishLightPreview() {
+fun ReactionsComposerPagesEnglishLightPreview() {
     val product = reactionsProduct()
     val entry = product.library.entries.first { it.id == READING_USER_BOOK_ID }
     PreviewScreen(
@@ -1322,7 +1427,6 @@ fun ReactionsComposerPagesRangeEnglishLightPreview() {
         PageReactionComposerDialog(
             pageCount = entry.pageCount,
             audienceOptions = emptyList(),
-            allClubs = reactionComposerClubSummaries(state.product),
             audienceOptionsLoading = false,
             audienceOptionsLoaded = true,
             audienceOptionsError = null,
@@ -1332,13 +1436,8 @@ fun ReactionsComposerPagesRangeEnglishLightPreview() {
             copy = copy,
             language = state.language,
             onDismiss = {},
-            onPublish = { _, _, _, _, _ -> },
-            seed = PageReactionComposerSeed(
-                step = PageReactionComposerStep.Pages,
-                startPage = "12",
-                endPage = "18",
-                isRange = true,
-            ),
+            onPublish = { _, _, _, _ -> },
+            seed = PageReactionComposerSeed(step = PageReactionComposerStep.Pages),
             enableMediaPickers = false,
         )
     }
@@ -1360,7 +1459,6 @@ fun ReactionsComposerMediaReviewEnglishLightPreview() {
         PageReactionComposerDialog(
             pageCount = entry.pageCount,
             audienceOptions = emptyList(),
-            allClubs = reactionComposerClubSummaries(state.product),
             audienceOptionsLoading = false,
             audienceOptionsLoaded = true,
             audienceOptionsError = null,
@@ -1370,13 +1468,11 @@ fun ReactionsComposerMediaReviewEnglishLightPreview() {
             copy = copy,
             language = state.language,
             onDismiss = {},
-            onPublish = { _, _, _, _, _ -> },
+            onPublish = { _, _, _, _ -> },
             seed = PageReactionComposerSeed(
                 step = PageReactionComposerStep.Review,
                 audience = PageReactionComposerAudience.Everyone,
                 startPage = "12",
-                endPage = "18",
-                isRange = true,
                 text = "A quiet turn in the chapter.",
                 altText = "A highlighted page beside a cup of tea",
                 mediaBytes = reactionComposerPreviewImageBytes,
@@ -2442,6 +2538,116 @@ private fun restrictedClubProduct(): ProductUiState {
         ),
         clubs = product.clubs.copy(
             snapshots = product.clubs.snapshots + (AFTER_HOURS_ID to restrictedSnapshot),
+        ),
+    )
+}
+
+private fun pastReadsProduct(): ProductUiState {
+    val product = parityProduct()
+    val snapshot = product.clubs.snapshots.getValue(AFTER_HOURS_ID)
+    val pastBooks = listOf(
+        ClubBook(
+            id = "00000000-0000-4000-8000-000000000502",
+            clubId = AFTER_HOURS_ID,
+            state = "past_read",
+            registeredAt = "2026-05-02T12:00:00Z",
+            pastReadAt = "2026-06-01T12:00:00Z",
+            book = fixtureBook(
+                "00000000-0000-4000-8000-000000000012",
+                "google-past-midnight-library",
+                "The Midnight Library",
+                "Matt Haig",
+                304,
+            ),
+        ),
+        ClubBook(
+            id = "00000000-0000-4000-8000-000000000503",
+            clubId = AFTER_HOURS_ID,
+            state = "past_read",
+            registeredAt = "2026-06-02T12:00:00Z",
+            pastReadAt = "2026-07-01T12:00:00Z",
+            book = fixtureBook(
+                "00000000-0000-4000-8000-000000000013",
+                "google-past-sea",
+                "The House in the Cerulean Sea",
+                "TJ Klune",
+                400,
+            ),
+        ),
+        ClubBook(
+            id = "00000000-0000-4000-8000-000000000504",
+            clubId = AFTER_HOURS_ID,
+            state = "past_read",
+            registeredAt = "2026-07-02T12:00:00Z",
+            pastReadAt = "2026-08-01T12:00:00Z",
+            book = fixtureBook(
+                "00000000-0000-4000-8000-000000000014",
+                "google-past-vanishing-half",
+                "The Vanishing Half",
+                "Brit Bennett",
+                352,
+            ),
+        ),
+    )
+    val updatedSnapshot = snapshot.copy(
+        books = listOf(snapshot.books.first()) + pastBooks,
+        bookPolicy = ClubBookPolicy(maxAvailableClubBooks = 4, availableClubBooks = 1),
+    )
+    return product.copy(
+        clubs = product.clubs.copy(
+            snapshots = product.clubs.snapshots + (AFTER_HOURS_ID to updatedSnapshot),
+        ),
+    )
+}
+
+private fun pastReadPickerProduct(): ProductUiState {
+    val product = pastReadsProduct()
+    val snapshot = product.clubs.snapshots.getValue(AFTER_HOURS_ID)
+    val searchResults = listOf(
+        SearchBook(
+            bookId = "00000000-0000-4000-8000-000000000701",
+            source = "google_books",
+            externalId = "google-past-search-1",
+            title = "Piranesi",
+            authors = listOf("Susanna Clarke"),
+            pageCount = 272,
+            publisher = "Bloomsbury",
+            publishedDate = "2020",
+            language = "en",
+        ),
+        SearchBook(
+            bookId = "00000000-0000-4000-8000-000000000702",
+            source = "google_books",
+            externalId = "google-past-search-2",
+            title = "A Gentleman in Moscow",
+            authors = listOf("Amor Towles"),
+            pageCount = 462,
+            publisher = "Viking",
+            publishedDate = "2016",
+            language = "en",
+        ),
+        SearchBook(
+            bookId = "00000000-0000-4000-8000-000000000703",
+            source = "google_books",
+            externalId = "google-past-search-3",
+            title = "Sea of Tranquility",
+            authors = listOf("Emily St. John Mandel"),
+            pageCount = 272,
+            publisher = "Knopf",
+            publishedDate = "2022",
+            language = "en",
+        ),
+    )
+    return product.copy(
+        clubs = product.clubs.copy(
+            snapshots = product.clubs.snapshots + (
+                AFTER_HOURS_ID to snapshot.copy(
+                    bookPolicy = ClubBookPolicy(maxAvailableClubBooks = 4, availableClubBooks = 4),
+                )
+            ),
+            bookPickerTerm = "book",
+            bookPickerResults = searchResults,
+            bookPickerHasSearched = true,
         ),
     )
 }

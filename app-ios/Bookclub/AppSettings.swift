@@ -1469,6 +1469,11 @@ struct BookclubCopy {
     var clubBookAdded: String { localized("Added", "Adicionado") }
     var clubBookAlreadyAdded: String { localized("Already in club", "Já está no clube") }
     var clubBookNotAddable: String { localized("Can't add this title", "Não é possível adicionar este título") }
+    var clubAddBookMode: String { localized("Current books", "Livros atuais") }
+    var clubAddToClubAction: String { localized("Add to club", "Adicionar ao clube") }
+    var clubAddPastReadAction: String { localized("Add to Past Reads", "Adicionar às leituras anteriores") }
+    var clubAddPastReadTitle: String { localized("Add a past read", "Adicionar leitura anterior") }
+    var clubPastReadsTitle: String { localized("Past Reads", "Leituras anteriores") }
     var clubNoBooksTitle: String { localized("No books here yet", "Nenhum livro por aqui ainda") }
     var clubNoBooks: String {
         localized(
@@ -1491,6 +1496,18 @@ struct BookclubCopy {
     var clubBookDeleteAction: String { localized("Delete", "Excluir") }
     var clubBookArchiveConfirm: String { localized("Archive book", "Arquivar livro") }
     var clubBookDeleteConfirm: String { localized("Delete book", "Excluir livro") }
+    func clubPastReadDeleteTitle(_ bookTitle: String, _ clubName: String) -> String {
+        localized(
+            "Remove “\(bookTitle)” from “\(clubName)” Past Reads?",
+            "Remover “\(bookTitle)” das Leituras anteriores de “\(clubName)”?"
+        )
+    }
+    func clubPastReadDeleteBody(_ clubName: String) -> String {
+        localized(
+            "This removes the club's Past Read entry and keeps your personal progress, notes, ratings, and reading history unchanged.",
+            "Isso remove a entrada de Leituras anteriores do clube e mantém seu progresso, notas, avaliações e histórico pessoal de leitura."
+        )
+    }
     var clubBookArchiveProgress: String { localized("Archiving book", "Arquivando livro") }
     var clubBookUnarchiveProgress: String { localized("Making book available", "Tornando livro disponível") }
     var clubBookDeleteProgress: String { localized("Deleting book", "Excluindo livro") }
@@ -1499,6 +1516,25 @@ struct BookclubCopy {
     var clubBookRefreshAction: String { localized("Refresh club", "Atualizar clube") }
     var clubBookArchiveAlternative: String { localized("Archive book instead", "Arquivar livro em vez disso") }
     var clubBookStateUnavailable: String { localized("Book state unavailable", "Estado do livro indisponível") }
+    var clubBookFinishAction: String { localized("Finish club book", "Finalizar livro do clube") }
+    var clubBookGraceAction: String { localized("Give 7 more days", "Dar mais 7 dias") }
+    var clubBookFinishConfirm: String { localized("Move book to Past Reads", "Mover livro para Leituras anteriores") }
+    var clubBookFinishProgress: String { localized("Finishing club book", "Finalizando livro do clube") }
+    var clubBookGraceProgress: String { localized("Adding 7 days", "Adicionando 7 dias") }
+    var clubBookFinishBody: String {
+        localized(
+            "This ends the club's current reading and moves the book to Past Reads. Unresolved club readings become Not read; personal reading progress and notes stay unchanged.",
+            "Isso encerra a leitura atual do clube e move o livro para Leituras anteriores. Leituras do clube sem resolução viram Não lido; o progresso e as notas pessoais permanecem iguais."
+        )
+    }
+    var clubBookGraceBody: String {
+        localized(
+            "Readers who are still reading get seven more days. You can finish the book after everyone resolves or the grace ends.",
+            "Quem ainda estiver lendo terá mais sete dias. Você poderá finalizar o livro quando todos resolverem ou quando o prazo acabar."
+        )
+    }
+    var clubBookFinishedToast: String { localized("Book moved to Past Reads", "Livro movido para Leituras anteriores") }
+    var clubBookGraceToast: String { localized("Seven days added", "Sete dias adicionados") }
 
     func clubBookManagementTitle(
         _ bookTitle: String,
@@ -1539,8 +1575,8 @@ struct BookclubCopy {
             )
         case .delete:
             return localized(
-                "This permanently removes only the ClubBook from \(clubName). Your personal book, ReadingRecord, pages, notes, ratings, and personal status stay unchanged. Delete is available only when this ClubBook has no ClubReading history.",
-                "Isso remove permanentemente apenas o ClubBook de \(clubName). Seu livro pessoal, ReadingRecord, páginas, notas, avaliações e status pessoal permanecem iguais. A exclusão só está disponível quando este ClubBook não tem histórico de ClubReading."
+                "This removes the ClubBook from \(clubName). Your personal book, ReadingRecord, pages, notes, ratings, and personal status stay unchanged.",
+                "Isso remove o ClubBook de \(clubName). Seu livro pessoal, ReadingRecord, páginas, notas, avaliações e status pessoal permanecem iguais."
             )
         case .unarchive:
             return localized(
@@ -1611,6 +1647,8 @@ struct BookclubCopy {
             return localized("available", "disponível")
         case .archived:
             return clubArchivedBook.lowercased()
+        case .pastRead:
+            return clubPastRead.lowercased()
         case .unknown:
             return clubBookStateUnavailable.lowercased()
         }
@@ -1973,6 +2011,7 @@ struct BookclubCopy {
     }
     var clubReadingFinished: String { localized("Finished", "Concluído") }
     var clubBookFinished: String { localized("Book finished", "Livro concluído") }
+    var clubPastRead: String { localized("Past Read", "Leitura anterior") }
     var clubArchivedBook: String { localized("Archived", "Arquivado") }
     func clubPagesLeft(_ pages: Int) -> String {
         localized("\(pages) pages left", "Faltam \(pages) páginas")
@@ -3423,6 +3462,9 @@ struct BookclubCopy {
         case "CLUB_BOOK_LIMIT_REACHED": return clubBookFull
         case "CLUB_BOOK_NOT_AVAILABLE": return clubBookNotAddable
         case "CLUB_BOOK_NOT_FOUND": return apiErrorClubBookNotFound
+        case "CLUB_BOOK_PAST_READ": return clubPastRead
+        case "CLUB_BOOK_GRACE_ACTIVE": return clubBookGraceBody
+        case "CLUB_BOOK_NOT_CURRENT", "CLUB_BOOK_NOT_FREE_CHOICE", "CLUB_BOOK_STATE_CONFLICT": return clubBookFinishBody
         case "CLUB_CAPACITY_REACHED": return apiErrorClubCapacity
         case "CLUB_CLOSED": return clubClosedNotice
         case "CLUB_NOT_CLOSED": return apiErrorClubAlreadyOpen
@@ -3652,7 +3694,7 @@ struct BookclubCopy {
     var bookClubReactionsAction: String { localized("Club reactions", "Reações do clube") }
     var reactionsSeeAll: String { localized("See all", "Ver todas") }
     var reactionsAdd: String { localized("Add reaction", "Adicionar reação") }
-    var reactionsComposerTitle: String { localized("Add a reaction", "Adicionar uma reação") }
+    var reactionsComposerTitle: String { localized("Capture the moment", "Guarde o momento") }
     var reactionsAudienceStep: String { localized("Who can see this?", "Quem pode ver isso?") }
     var reactionsAudienceOnlyYou: String { localized("Only you", "Somente você") }
     var reactionsAudienceEveryone: String { localized("Everyone", "Todos") }
@@ -3674,7 +3716,7 @@ struct BookclubCopy {
     }
     var reactionsAudienceRetry: String { localized("Retry loading clubs", "Tentar carregar clubes") }
     var reactionsAudienceLoadFailed: String { localized("Your clubs couldn't load. You can still keep this reaction private.", "Seus clubes não carregaram. Você ainda pode manter esta reação privada.") }
-    var reactionsPagesStep: String { localized("Where in the book?", "Onde no livro?") }
+    var reactionsPagesStep: String { localized("Where did this happen?", "Onde isso aconteceu?") }
     var reactionsSinglePage: String { localized("Single page", "Uma página") }
     var reactionsPageRange: String { localized("Page range", "Intervalo de páginas") }
     func reactionsPageRange(_ start: Int, _ end: Int) -> String {
@@ -3685,7 +3727,7 @@ struct BookclubCopy {
     }
     var reactionsStartPage: String { localized("Start page", "Página inicial") }
     var reactionsEndPage: String { localized("End page", "Página final") }
-    var reactionsComposeStep: String { localized("What do you want to say?", "O que você quer dizer?") }
+    var reactionsComposeStep: String { localized("What did this moment make you feel?", "O que esse momento fez você sentir?") }
     var reactionsComposePlaceholder: String { localized("Write a reaction…", "Escreva uma reação…") }
     var reactionsAddImage: String { localized("Add image", "Adicionar imagem") }
     var reactionsAddGIF: String { localized("Add GIF", "Adicionar GIF") }

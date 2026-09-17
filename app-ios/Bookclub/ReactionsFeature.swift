@@ -250,42 +250,41 @@ struct PageReactionFeedKey: Hashable {
     }
 }
 
-/// A single ordered feed preserves the legacy annotation projection alongside the
-/// lossless PageReaction projection. Keeping these heterogeneous at the feed boundary
-/// prevents a newly saved PageReaction from hiding older annotated reactions or making
-/// the page/sort controls apply to only one source.
-enum ReactionsFeedSection: Identifiable {
-    case legacy(ReactionGroup)
-    case pageReaction(start: Int, end: Int?, rows: [APIPageReaction])
+/// One accordion section can contain both the legacy annotation projection and the
+/// lossless PageReaction projection. Exact-page rows use the same key regardless of
+/// their source; ranges remain one immutable section and whole-book rows stay last.
+struct ReactionsFeedSection: Identifiable, Hashable {
+    let page: Int?
+    let pageEnd: Int?
+    let legacyRows: [ReactionProjection]
+    let pageRows: [APIPageReaction]
 
-    var id: String {
-        switch self {
-        case let .legacy(group): "legacy:\(group.id)"
-        case let .pageReaction(start, end, _): "page:\(start):\(end ?? start)"
-        }
-    }
-
-    var startPage: Int {
-        switch self {
-        case let .legacy(group): group.page ?? Int.max
-        case let .pageReaction(start, _, _): start
-        }
-    }
-
-    var endPage: Int {
-        switch self {
-        case let .legacy(group): group.page ?? Int.max
-        case let .pageReaction(start, end, _): end ?? start
-        }
-    }
-
+    var id: String { "\(page.map(String.init) ?? "whole")-\(pageEnd.map(String.init) ?? "single")" }
+    var count: Int { legacyRows.count + pageRows.count }
+    var startPage: Int { page ?? Int.max }
+    var endPage: Int { pageEnd ?? page ?? Int.max }
     var newestDate: Date {
-        switch self {
-        case let .legacy(group): group.newestDate
-        case let .pageReaction(_, _, rows):
-            rows.compactMap { APITimestamp.parse($0.createdAt) }.max() ?? .distantPast
-        }
+        (legacyRows.compactMap { APITimestamp.parse($0.createdAt) } +
+            pageRows.compactMap { APITimestamp.parse($0.createdAt) }).max() ?? .distantPast
     }
+
+    func contains(page requestedPage: Int) -> Bool {
+        guard let page else { return false }
+        return page...(pageEnd ?? page) ~= requestedPage
+    }
+}
+
+private struct ReactionsFeedSectionKey: Hashable {
+    let page: Int?
+    let end: Int?
+}
+
+func reactionFeedSectionRows(
+    _ section: ReactionsFeedSection,
+    isExpanded: Bool
+) -> (legacyRows: [ReactionProjection], pageRows: [APIPageReaction]) {
+    guard isExpanded else { return ([], []) }
+    return (section.legacyRows, section.pageRows)
 }
 
 func orderedReactionsFeedSections(
@@ -309,24 +308,41 @@ func orderedReactionsFeedSections(
         let end = reaction.bookPageEnd ?? reaction.bookPage
         return reaction.bookPage...end ~= exactPage
     }
-    let pageSections = Dictionary(
-        grouping: filteredPageReactions,
-        by: { PageReactionFeedKey(start: $0.bookPage, end: $0.bookPageEnd) }
-    ).map { key, values in
-        ReactionsFeedSection.pageReaction(
-            start: key.start,
-            end: key.end,
-            rows: values.sorted {
-                let leftDate = APITimestamp.parse($0.createdAt) ?? .distantPast
-                let rightDate = APITimestamp.parse($1.createdAt) ?? .distantPast
-                if leftDate != rightDate {
-                    return sort == .bookOrder ? leftDate < rightDate : leftDate > rightDate
-                }
-                return sort == .bookOrder ? $0.reactionId < $1.reactionId : $0.reactionId > $1.reactionId
-            }
+    var sectionsByKey: [ReactionsFeedSectionKey: ReactionsFeedSection] = [:]
+    for group in legacy {
+        let key = ReactionsFeedSectionKey(page: group.page, end: nil)
+        sectionsByKey[key] = ReactionsFeedSection(
+            page: group.page,
+            pageEnd: nil,
+            legacyRows: group.rows,
+            pageRows: sectionsByKey[key]?.pageRows ?? []
         )
     }
-    let sections = legacy.map(ReactionsFeedSection.legacy) + pageSections
+
+    let sortedPageReactions = Dictionary(
+        grouping: filteredPageReactions,
+        by: { ReactionsFeedSectionKey(page: $0.bookPage, end: $0.bookPageEnd == $0.bookPage ? nil : $0.bookPageEnd) }
+    ).mapValues { values in
+        values.sorted {
+            let leftDate = APITimestamp.parse($0.createdAt) ?? .distantPast
+            let rightDate = APITimestamp.parse($1.createdAt) ?? .distantPast
+            if leftDate != rightDate {
+                return sort == .bookOrder ? leftDate < rightDate : leftDate > rightDate
+            }
+            return sort == .bookOrder ? $0.reactionId < $1.reactionId : $0.reactionId > $1.reactionId
+        }
+    }
+    for (key, rows) in sortedPageReactions {
+        let existing = sectionsByKey[key]
+        sectionsByKey[key] = ReactionsFeedSection(
+            page: key.page,
+            pageEnd: key.end,
+            legacyRows: existing?.legacyRows ?? [],
+            pageRows: rows
+        )
+    }
+
+    let sections = Array(sectionsByKey.values)
     switch sort {
     case .bookOrder:
         return sections.sorted {
@@ -561,7 +577,6 @@ struct ReactionsView: View {
     @State private var loadError: String?
     @State private var ownerActionsLoadFailed = false
     @State private var expandedGroups = Set<String>()
-    @State private var collapsedGroups = Set<String>()
     @State private var exactPage: Int?
     @State private var isShowingJump = false
     @State private var isShowingClubPicker = false
@@ -569,6 +584,7 @@ struct ReactionsView: View {
     @State private var isShowingSortPopover = false
     @State private var isShowingAudiencePicker = false
     @State private var isShowingReactionComposer = false
+    @State private var reactionComposerDetent: PresentationDetent = .large
     @State private var pageReactionSaveError: String?
     @State private var isAudienceOptionsLoaded = false
     @State private var audienceOptionsError: String?
@@ -595,6 +611,8 @@ struct ReactionsView: View {
         service: ClubService,
         initialClubSnapshot: ClubSnapshot? = nil,
         initialClubAnnotations: [APIClubBookAnnotation] = [],
+        initialClubPageReactions: [APIPageReaction] = [],
+        initialExpandedSectionIDs: Set<String> = [],
         loadInitialClubData: Bool = true
     ) {
         self.route = route
@@ -615,6 +633,8 @@ struct ReactionsView: View {
         _scope = State(initialValue: resolvedScope)
         _clubSnapshot = State(initialValue: initialClubSnapshot)
         _clubAnnotations = State(initialValue: initialClubAnnotations)
+        _clubPageReactions = State(initialValue: initialClubPageReactions)
+        _expandedGroups = State(initialValue: initialExpandedSectionIDs)
     }
 
     private var copy: BookclubCopy { BookclubCopy(language: settings.language) }
@@ -801,6 +821,7 @@ struct ReactionsView: View {
             guard !isAvailable, scope == .club, hasPersonalScope else { return }
             scope = .yours
             exactPage = nil
+            expandedGroups.removeAll()
         }
         .sheet(isPresented: $isShowingJump) {
             ReactionsJumpPageSheet(copy: copy, totalPages: totalPages, initialPage: exactPage) { page in
@@ -817,6 +838,7 @@ struct ReactionsView: View {
                 clubPageReactions = []
                 isShowingClubPicker = false
                 scope = .club
+                expandedGroups.removeAll()
                 Task { await loadClub(option: option) }
             }
             .bookclubSheet([.medium, .large])
@@ -886,7 +908,6 @@ struct ReactionsView: View {
                 PageReactionComposerSheet(
                     copy: copy,
                     audienceOptions: clubOptions,
-                    allClubs: store.clubs,
                     audienceOptionsLoading: isLoadingAudienceOptions,
                     audienceOptionsLoaded: isAudienceOptionsLoaded,
                     audienceOptionsError: audienceOptionsError,
@@ -894,7 +915,7 @@ struct ReactionsView: View {
                     isSaving: isWorking,
                     errorMessage: pageReactionSaveError,
                     pageCount: sourceBook.pageCount
-                ) { page, pageEnd, content, visibility, clubBookIDs in
+                ) { page, content, visibility, clubBookIDs in
                     pageReactionSaveError = nil
                     isWorking = true
                     Task { @MainActor in
@@ -904,7 +925,6 @@ struct ReactionsView: View {
                                 reaction = try await store.addPageReaction(
                                     content: content,
                                     page: page,
-                                    pageEnd: pageEnd,
                                     visibility: visibility,
                                     clubBookIDs: clubBookIDs,
                                     for: userBookID
@@ -918,7 +938,6 @@ struct ReactionsView: View {
                                 reaction = try await store.addClubPageReaction(
                                     content: content,
                                     page: page,
-                                    pageEnd: pageEnd,
                                     visibility: visibility,
                                     clubBookIDs: clubBookIDs,
                                     clubID: clubID,
@@ -945,7 +964,6 @@ struct ReactionsView: View {
                             privacyFilter = .all
                             exactPage = nil
                             expandedGroups.removeAll()
-                            collapsedGroups.removeAll()
                             toasts.show(copy.reactionsSaved)
                         } catch {
                             isWorking = false
@@ -958,7 +976,7 @@ struct ReactionsView: View {
                         }
                     }
                 }
-                .bookclubSheet([.medium, .large])
+                .bookclubSheet([.medium, .large], selection: $reactionComposerDetent)
             }
         }
         .sheet(isPresented: $isShowingReport) {
@@ -1078,11 +1096,12 @@ struct ReactionsView: View {
             scopeButton(.yours, label: copy.reactionsYours)
             scopeButton(.club, label: copy.reactionsClub)
         }
-        .frame(maxWidth: .infinity)
         .padding(BookclubSpace.micro)
         .background(BookclubColor.surfaceContainerLowest)
         .overlay { Capsule().stroke(BookclubColor.outlineVariant, lineWidth: BookclubRadius.hairline) }
         .clipShape(Capsule())
+        .fixedSize(horizontal: true, vertical: false)
+        .frame(maxWidth: .infinity, alignment: .center)
         .accessibilityElement(children: .contain)
     }
 
@@ -1091,11 +1110,10 @@ struct ReactionsView: View {
             selectScope(value)
         } label: {
             Text(label)
-                .bookclubText(.bodyMd)
-                .fontWeight(.medium)
+                .bookclubText(.labelBold)
                 .foregroundStyle(scope == value ? BookclubColor.onPrimary : BookclubColor.onSurface)
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: BookclubSpace.controlHeight - BookclubSpace.micro)
+                .padding(.horizontal, BookclubSpace.s2)
+                .frame(minHeight: BookclubSpace.tapTarget)
                 .background(scope == value ? BookclubColor.primary : BookclubColor.surfaceContainerLowest)
                 .clipShape(Capsule())
         }
@@ -1124,6 +1142,7 @@ struct ReactionsView: View {
             Button {
                 guard book != nil else { return }
                 pageReactionSaveError = nil
+                reactionComposerDetent = .large
                 isShowingReactionComposer = true
                 loadAudienceOptions()
             } label: {
@@ -1214,7 +1233,6 @@ struct ReactionsView: View {
                 Button {
                     sort = .bookOrder
                     expandedGroups.removeAll()
-                    collapsedGroups.removeAll()
                     isShowingSortPopover = false
                 } label: {
                     Label(copy.reactionsBookOrder, systemImage: "list.number")
@@ -1224,7 +1242,6 @@ struct ReactionsView: View {
                 Button {
                     sort = .latestFirst
                     expandedGroups.removeAll()
-                    collapsedGroups.removeAll()
                     isShowingSortPopover = false
                 } label: {
                     Label(copy.reactionsLatestFirst, systemImage: "clock")
@@ -1259,7 +1276,7 @@ struct ReactionsView: View {
                 .bookclubIcon(BookclubIcon.md)
                 .padding(.trailing, BookclubSpace.stackSm)
             Text(title)
-                .bookclubText(.bodyMd)
+                .bookclubText(.labelSm)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: BookclubSpace.zero)
@@ -1269,13 +1286,13 @@ struct ReactionsView: View {
         }
         .foregroundStyle(BookclubColor.onSurface)
         .padding(.horizontal, BookclubSpace.s2)
-        .frame(minHeight: BookclubReactionsPageMetric.rowActionBox)
+        .frame(minHeight: BookclubSpace.tapTarget)
         .background(BookclubColor.surfaceContainerLowest)
         .overlay {
-            RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
+            Capsule()
                 .stroke(BookclubColor.outlineVariant, lineWidth: BookclubRadius.hairline)
         }
-        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+        .clipShape(Capsule())
     }
 
     @ViewBuilder
@@ -1288,7 +1305,6 @@ struct ReactionsView: View {
                 copy: copy,
                 scope: scope,
                 expandedGroups: expandedGroups,
-                collapsedGroups: collapsedGroups,
                 loadMedia: { reaction in
                     if scope == .yours, let userBookID = route.userBookID {
                         return try await store.pageReactionMedia(reaction, for: userBookID).value
@@ -1305,11 +1321,7 @@ struct ReactionsView: View {
                     }
                     throw BookNoteDeletionError.unavailable
                 },
-                onToggleLegacy: toggle,
-                onViewMoreLegacy: { group in
-                    collapsedGroups.remove(group.id)
-                    expandedGroups.insert(group.id)
-                },
+                onToggleSection: toggle,
                 onAudienceLegacy: beginAudienceEdit,
                 onDeleteLegacy: beginDelete,
                 onHideLegacy: hide,
@@ -1368,6 +1380,7 @@ struct ReactionsView: View {
                 clubAnnotations = []
                 clubPageReactions = []
                 scope = .club
+                expandedGroups.removeAll()
                 Task { await loadClub(option: clubOptions[0]) }
             default:
                 isShowingClubPicker = true
@@ -1375,15 +1388,15 @@ struct ReactionsView: View {
         } else {
             scope = value
             exactPage = nil
+            expandedGroups.removeAll()
         }
     }
 
-    private func toggle(_ group: ReactionGroup) {
-        expandedGroups.remove(group.id)
-        if collapsedGroups.contains(group.id) {
-            collapsedGroups.remove(group.id)
+    private func toggle(_ section: ReactionsFeedSection) {
+        if expandedGroups.contains(section.id) {
+            expandedGroups.remove(section.id)
         } else {
-            collapsedGroups.insert(group.id)
+            expandedGroups.insert(section.id)
         }
     }
 
@@ -1437,22 +1450,35 @@ struct ReactionsView: View {
     }
 
     private func deletePageReaction(_ reaction: APIPageReaction) {
-        guard route.userBookID != nil else { return }
+        let ownsClubReaction = scope == .club
+            && clubSnapshot?.club.viewerMembership?.id != nil
+            && reaction.author?.membershipId == clubSnapshot?.club.viewerMembership?.id
+        guard !isWorking, (route.userBookID != nil || ownsClubReaction) else { return }
         pendingPageReactionDelete = reaction
         isConfirmingPageReactionDelete = true
     }
 
     private func confirmPageReactionDelete(_ reaction: APIPageReaction) {
-        guard let userBookID = route.userBookID else { return }
+        let ownsClubReaction = scope == .club
+            && clubSnapshot?.club.viewerMembership?.id != nil
+            && reaction.author?.membershipId == clubSnapshot?.club.viewerMembership?.id
+        guard !isWorking, (route.userBookID != nil || ownsClubReaction) else { return }
         isWorking = true
         Task { @MainActor in
             do {
-                try await store.deletePageReaction(reaction, for: userBookID)
+                let owner: (userBookID: String, reaction: APIPageReaction)?
+                if let userBookID = route.userBookID {
+                    owner = (userBookID, reaction)
+                } else {
+                    owner = try await resolveOwnedPageReaction(reaction)
+                }
+                guard let owner else { throw BookNoteDeletionError.unavailable }
+                try await store.deletePageReaction(owner.reaction, for: owner.userBookID)
                 ownerLoadGeneration += 1
-                pageReactions.removeAll { $0.reactionId == reaction.reactionId }
+                pageReactions.removeAll { $0.reactionId == owner.reaction.reactionId }
                 clubLoadGeneration += 1
-                clubPageReactions.removeAll { $0.reactionId == reaction.reactionId }
-                if route.hasClubScope {
+                clubPageReactions.removeAll { $0.reactionId == owner.reaction.reactionId }
+                if scope == .club || route.hasClubScope {
                     Task { await loadClub() }
                 }
                 isWorking = false
@@ -1901,6 +1927,8 @@ private struct PageReactionRowView: View {
     let reaction: APIPageReaction
     let copy: BookclubCopy
     let scope: ReactionsScope
+    let isViewer: Bool
+    let canMutateViewer: Bool
     let loadMedia: ((APIPageReaction) async throws -> Data)?
     let onDelete: () -> Void
     let onAudience: (() -> Void)?
@@ -1908,6 +1936,7 @@ private struct PageReactionRowView: View {
     let onReport: (() -> Void)?
     @State private var mediaData: Data?
     @State private var mediaLoadFailed = false
+    @State private var isShowingOwnerActions = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var author: String {
@@ -1918,71 +1947,71 @@ private struct PageReactionRowView: View {
         return reaction.author?.profile?.displayName ?? copy.clubMemberFallback
     }
 
+    private var isOwned: Bool { scope == .yours || isViewer }
+    private var canManage: Bool { canMutateViewer && isOwned }
+    private var canOpenOwnerActions: Bool {
+        canManage && reaction.content != nil && !reaction.contentRestricted && (scope == .yours || !reaction.profileRestricted)
+    }
+
+    private var pageAccessibility: String {
+        if let end = reaction.bookPageEnd {
+            return copy.reactionsPageRange(reaction.bookPage, end)
+        }
+        return copy.reactionsPage(reaction.bookPage)
+    }
+
     var body: some View {
-        HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
+        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
             if scope == .club {
-                Circle()
-                    .fill(BookclubColor.surfaceContainerHigh)
-                    .frame(width: BookclubSpace.avatarDefault, height: BookclubSpace.avatarDefault)
-                    .accessibilityHidden(true)
+                if isOwned {
+                    ownerStrip
+                } else {
+                    otherAuthorStrip
+                }
             }
-            VStack(alignment: .leading, spacing: BookclubSpace.micro) {
-                HStack(spacing: BookclubSpace.stackSm) {
-                    Text(author)
-                        .bookclubText(.labelBold)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    Text(copy.reactionsPage(reaction.bookPage))
-                        .bookclubText(.labelSm)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+            HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
+                if isOwned { Spacer(minLength: BookclubSpace.zero) }
+                VStack(alignment: isOwned ? .trailing : .leading, spacing: BookclubSpace.micro) {
+                    contentView
                 }
-                contentView
+                .frame(maxWidth: BookclubSpace.s6 * 12, alignment: isOwned ? .trailing : .leading)
+                .padding(.horizontal, isOwned ? BookclubSpace.s2 : BookclubSpace.zero)
+                .padding(.vertical, isOwned ? BookclubSpace.s1 : BookclubSpace.zero)
+                .background(isOwned ? BookclubColor.surfaceContainerLow : .clear)
+                .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.squircle, style: .continuous))
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if scope == .club, let onHide {
-                Button(action: onHide) {
-                    Image(systemName: "eye.slash")
-                        .bookclubIcon(BookclubIcon.md)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        .frame(width: BookclubReactionsPageMetric.rowActionBox, height: BookclubReactionsPageMetric.rowActionBox)
-                }
-                .buttonStyle(BookclubPressStyle(scale: 0.9))
-                .accessibilityLabel(copy.reactionsHide)
-            } else if scope == .club, let onReport {
-                Button(action: onReport) {
-                    Image(systemName: "flag")
-                        .bookclubIcon(BookclubIcon.md)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        .frame(width: BookclubReactionsPageMetric.rowActionBox, height: BookclubReactionsPageMetric.rowActionBox)
-                }
-                .buttonStyle(BookclubPressStyle(scale: 0.9))
-                .accessibilityLabel(copy.reactionsReport)
-            } else if scope == .yours {
-                if let onAudience {
-                    Button(action: onAudience) {
-                        Image(systemName: "slider.horizontal.3")
-                            .bookclubIcon(BookclubIcon.md)
-                            .foregroundStyle(BookclubColor.onSurfaceVariant)
-                            .frame(width: BookclubReactionsPageMetric.rowActionBox, height: BookclubReactionsPageMetric.rowActionBox)
-                    }
-                    .buttonStyle(BookclubPressStyle(scale: 0.9))
-                    .accessibilityLabel(copy.reactionsChangePrivacy)
-                }
-                Button(role: .destructive, action: onDelete) {
-                    Image(systemName: "trash")
-                        .bookclubIcon(BookclubIcon.md)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        .frame(width: BookclubReactionsPageMetric.rowActionBox, height: BookclubReactionsPageMetric.rowActionBox)
-                }
-                .buttonStyle(BookclubPressStyle(scale: 0.9))
-                .accessibilityLabel(copy.reactionsDeleteAction)
-            }
+            .frame(maxWidth: .infinity, alignment: isOwned ? .trailing : .leading)
         }
         .padding(.vertical, BookclubSpace.s2)
         .overlay(alignment: .bottom) {
             Rectangle().fill(BookclubColor.outlineVariant).frame(height: BookclubRadius.hairline)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(copy.reactionsPageReactionAccessibility(author: author, page: reaction.bookPage))
+        .contentShape(Rectangle())
+        .onTapGesture {
+            guard canOpenOwnerActions else { return }
+            isShowingOwnerActions = true
+        }
+        .accessibilityLabel("\(author), \(pageAccessibility)")
+        .accessibilityActions {
+            if canOpenOwnerActions {
+                Button(copy.reactionsMoreActions) { isShowingOwnerActions = true }
+            }
+        }
+        .confirmationDialog(
+            copy.reactionsMoreActions,
+            isPresented: $isShowingOwnerActions,
+            titleVisibility: .visible
+        ) {
+            if let onAudience {
+                Button(copy.reactionsChangePrivacy, action: onAudience)
+            }
+            if scope == .club, let onHide {
+                Button(copy.reactionsHide, action: onHide)
+            }
+            Button(copy.reactionsDeleteAction, role: .destructive, action: onDelete)
+            Button(copy.bookCancel, role: .cancel) { }
+        }
         .task(id: reaction.reactionId) {
             guard isMedia, let loadMedia else { return }
             do {
@@ -1991,6 +2020,51 @@ private struct PageReactionRowView: View {
                 return
             } catch {
                 mediaLoadFailed = true
+            }
+        }
+    }
+
+    private var ownerStrip: some View {
+        HStack(spacing: BookclubSpace.stackSm) {
+            Spacer(minLength: BookclubSpace.zero)
+            Text(author)
+                .bookclubText(.labelBold)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .fixedSize(horizontal: false, vertical: true)
+            BookclubAvatar(
+                remoteImage: reaction.profileRestricted ? nil : reaction.author?.profile?.image?.bookclubImage,
+                remoteURL: reaction.profileRestricted ? nil : reaction.author?.profile?.image?.bookclubImageURL,
+                name: author,
+                size: BookclubSpace.avatarDefault
+            )
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+    }
+
+    private var otherAuthorStrip: some View {
+        HStack(spacing: BookclubSpace.stackSm) {
+            BookclubAvatar(
+                remoteImage: reaction.profileRestricted ? nil : reaction.author?.profile?.image?.bookclubImage,
+                remoteURL: reaction.profileRestricted ? nil : reaction.author?.profile?.image?.bookclubImageURL,
+                name: author,
+                size: BookclubSpace.avatarDefault
+            )
+            Text(author)
+                .bookclubText(.labelBold)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let onReport {
+                Button(action: onReport) {
+                    Image(systemName: "flag")
+                        .bookclubIcon(BookclubIcon.md)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .frame(width: BookclubReactionsPageMetric.rowActionPaint, height: BookclubReactionsPageMetric.rowActionPaint)
+                        .background(BookclubColor.surfaceContainer)
+                        .clipShape(Circle())
+                        .frame(width: BookclubReactionsPageMetric.rowActionBox, height: BookclubReactionsPageMetric.rowActionBox)
+                }
+                .buttonStyle(BookclubPressStyle(scale: 0.9))
+                .accessibilityLabel(copy.reactionsReport)
             }
         }
     }
@@ -2008,6 +2082,7 @@ private struct PageReactionRowView: View {
             Text(text)
                 .bookclubText(.bodyLg)
                 .foregroundStyle(BookclubColor.onSurface)
+                .multilineTextAlignment(isOwned ? .trailing : .leading)
         case let .emoji(emoji):
             Text(emoji)
                 .font(.system(size: BookclubIcon.lg))
@@ -2020,15 +2095,16 @@ private struct PageReactionRowView: View {
             Text(copy.reactionsContentRestricted)
                 .bookclubText(.bodyMd)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .multilineTextAlignment(isOwned ? .trailing : .leading)
         }
     }
 
     @ViewBuilder
     private func mediaContent(altText: String, caption: String?, animated: Bool) -> some View {
-        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+        VStack(alignment: isOwned ? .trailing : .leading, spacing: BookclubSpace.s1) {
             if let mediaData {
                 PageReactionMediaView(data: mediaData, animated: animated)
-                    .frame(maxWidth: .infinity, minHeight: 80, maxHeight: BookclubSpace.s6 * 8, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: 80, maxHeight: BookclubSpace.s6 * 8, alignment: isOwned ? .trailing : .leading)
                     .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
                     .accessibilityLabel(altText)
             } else if mediaLoadFailed {
@@ -2043,6 +2119,7 @@ private struct PageReactionRowView: View {
                 Text(caption)
                     .bookclubText(.bodyMd)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .multilineTextAlignment(isOwned ? .trailing : .leading)
             }
         }
     }
@@ -2054,10 +2131,8 @@ private struct ReactionsFeedView: View {
     let copy: BookclubCopy
     let scope: ReactionsScope
     let expandedGroups: Set<String>
-    let collapsedGroups: Set<String>
     let loadMedia: ((APIPageReaction) async throws -> Data)?
-    let onToggleLegacy: (ReactionGroup) -> Void
-    let onViewMoreLegacy: (ReactionGroup) -> Void
+    let onToggleSection: (ReactionsFeedSection) -> Void
     let onAudienceLegacy: (ReactionProjection) -> Void
     let onDeleteLegacy: (ReactionProjection) -> Void
     let onHideLegacy: (ReactionProjection) -> Void
@@ -2073,58 +2148,85 @@ private struct ReactionsFeedView: View {
     var body: some View {
         LazyVStack(alignment: .leading, spacing: BookclubSpace.zero) {
             ForEach(sections) { section in
-                switch section {
-                case let .legacy(group):
-                    ReactionsGroupView(
-                        group: group,
-                        scope: scope,
-                        isExpanded: expandedGroups.contains(group.id),
-                        isCollapsed: collapsedGroups.contains(group.id),
-                        copy: copy,
-                        onToggle: { onToggleLegacy(group) },
-                        onViewMore: { onViewMoreLegacy(group) },
-                        onAudience: onAudienceLegacy,
-                        onDelete: onDeleteLegacy,
-                        onHide: onHideLegacy,
-                        onReport: onReportLegacy,
-                        canMutateViewer: canMutateViewer
-                )
-                case let .pageReaction(start, end, rows):
-                    pageReactionSection(start: start, end: end, rows: rows)
+                let isExpanded = expandedGroups.contains(section.id)
+                let visibleRows = reactionFeedSectionRows(section, isExpanded: isExpanded)
+                VStack(alignment: .leading, spacing: BookclubSpace.zero) {
+                    Rectangle()
+                        .fill(BookclubColor.outlineVariant)
+                        .frame(height: BookclubRadius.hairline)
+                    Button { onToggleSection(section) } label: {
+                        HStack(alignment: .center, spacing: BookclubSpace.stackSm) {
+                            VStack(alignment: .leading, spacing: BookclubSpace.tightGap) {
+                                Text(sectionTitle(section))
+                                    .bookclubText(.headlineLg)
+                                    .foregroundStyle(BookclubColor.onSurface)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Text(copy.reactionsCount(section.count))
+                                    .bookclubText(.bodyMd)
+                                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                                .bookclubIcon(BookclubIcon.md)
+                                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                .frame(width: BookclubReactionsPageMetric.rowActionBox, height: BookclubReactionsPageMetric.rowActionBox)
+                        }
+                        .padding(.vertical, BookclubSpace.stackSm)
+                    }
+                    .buttonStyle(BookclubPressStyle())
+                    .frame(minHeight: BookclubReactionsPageMetric.groupHeaderMinHeight)
+                    .accessibilityLabel(sectionTitle(section))
+                    .accessibilityValue(copy.reactionsGroupAccessibility(section.count, isExpanded: isExpanded))
+                    .accessibilityAddTraits(.isHeader)
+
+                    if isExpanded {
+                        ForEach(visibleRows.legacyRows) { row in
+                            ReactionsRowView(
+                                row: row,
+                                scope: scope,
+                                copy: copy,
+                                onAudience: { onAudienceLegacy(row) },
+                                onDelete: { onDeleteLegacy(row) },
+                                onHide: { onHideLegacy(row) },
+                                onReport: { onReportLegacy(row) },
+                                canMutateViewer: canMutateViewer
+                            )
+                        }
+                        ForEach(visibleRows.pageRows, id: \.reactionId) { reaction in
+                            let isViewer = scope == .club &&
+                                viewerMembershipID != nil &&
+                                reaction.author?.membershipId == viewerMembershipID
+                            PageReactionRowView(
+                                reaction: reaction,
+                                copy: copy,
+                                scope: scope,
+                                isViewer: isViewer,
+                                canMutateViewer: scope == .yours ? canMutateViewer : canMutatePageReaction,
+                                loadMedia: loadMedia,
+                                onDelete: { onDeletePageReaction(reaction) },
+                                onAudience: scope == .yours && canMutateViewer ? { onAudiencePageReaction(reaction) } : nil,
+                                onHide: scope == .club && isViewer ? { onHidePageReaction(reaction) } : nil,
+                                onReport: scope == .club &&
+                                    viewerMembershipID != nil &&
+                                    reaction.author?.membershipId != nil &&
+                                    !reaction.profileRestricted &&
+                                    !reaction.contentRestricted &&
+                                    reaction.content != nil &&
+                                    !isViewer ? { onReportPageReaction(reaction) } : nil
+                            )
+                        }
+                    }
                 }
             }
         }
     }
 
-    @ViewBuilder
-    private func pageReactionSection(
-        start: Int,
-        end: Int?,
-            rows: [APIPageReaction]
-        ) -> some View {
-        VStack(alignment: .leading, spacing: BookclubSpace.zero) {
-            Rectangle()
-                .fill(BookclubColor.outlineVariant)
-                .frame(height: BookclubRadius.hairline)
-            Text(end.map { copy.reactionsPageRange(start, $0) } ?? copy.reactionsPage(start))
-                .bookclubText(.headlineLg)
-                .foregroundStyle(BookclubColor.onSurface)
-                .padding(.vertical, BookclubSpace.stackSm)
-            ForEach(rows, id: \.reactionId) { reaction in
-                let isViewer = scope == .club && canMutatePageReaction
-                    && reaction.author?.membershipId == viewerMembershipID
-                PageReactionRowView(
-                    reaction: reaction,
-                    copy: copy,
-                    scope: scope,
-                    loadMedia: loadMedia,
-                    onDelete: { onDeletePageReaction(reaction) },
-                    onAudience: scope == .yours && canMutateViewer ? { onAudiencePageReaction(reaction) } : nil,
-                    onHide: scope == .club && isViewer ? { onHidePageReaction(reaction) } : nil,
-                    onReport: scope == .club && !isViewer ? { onReportPageReaction(reaction) } : nil
-                )
-            }
+    private func sectionTitle(_ section: ReactionsFeedSection) -> String {
+        if let page = section.page {
+            if let end = section.pageEnd { return copy.reactionsPageRange(page, end) }
+            return copy.reactionsPage(page)
         }
+        return copy.reactionsWholeBook
     }
 }
 
@@ -2199,95 +2301,6 @@ private struct ReactionsUtilityLayout: Layout {
     }
 }
 
-private struct ReactionsGroupView: View {
-    let group: ReactionGroup
-    let scope: ReactionsScope
-    let isExpanded: Bool
-    let isCollapsed: Bool
-    let copy: BookclubCopy
-    let onToggle: () -> Void
-    let onViewMore: () -> Void
-    let onAudience: (ReactionProjection) -> Void
-    let onDelete: (ReactionProjection) -> Void
-    let onHide: (ReactionProjection) -> Void
-    let onReport: (ReactionProjection) -> Void
-    let canMutateViewer: Bool
-
-    private var visibleRows: [ReactionProjection] {
-        reactionPreview(group, isExpanded: isExpanded, isCollapsed: isCollapsed)
-    }
-    private var remaining: Int {
-        reactionRemainingCount(group, isExpanded: isExpanded, isCollapsed: isCollapsed)
-    }
-
-    var body: some View {
-        LazyVStack(alignment: .leading, spacing: BookclubSpace.zero) {
-            Rectangle()
-                .fill(BookclubColor.outlineVariant)
-                .frame(height: BookclubRadius.hairline)
-
-            Button(action: onToggle) {
-                HStack(alignment: .center, spacing: BookclubSpace.stackSm) {
-                    VStack(alignment: .leading, spacing: BookclubSpace.tightGap) {
-                        Text(groupTitle)
-                            .bookclubText(.headlineLg)
-                            .foregroundStyle(BookclubColor.onSurface)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(copy.reactionsCount(group.count))
-                            .bookclubText(.bodyMd)
-                            .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                    Image(systemName: isCollapsed ? "chevron.down" : "chevron.up")
-                        .bookclubIcon(BookclubIcon.md)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        .frame(width: BookclubReactionsPageMetric.rowActionBox, height: BookclubReactionsPageMetric.rowActionBox)
-                }
-                .padding(.vertical, BookclubSpace.stackSm)
-            }
-            .buttonStyle(BookclubPressStyle())
-            .frame(minHeight: BookclubReactionsPageMetric.groupHeaderMinHeight)
-            .accessibilityLabel(groupTitle)
-            .accessibilityValue(copy.reactionsGroupAccessibility(group.count, isExpanded: !isCollapsed))
-
-            if !isCollapsed && !visibleRows.isEmpty {
-                ForEach(visibleRows) { row in
-                    ReactionsRowView(
-                        row: row,
-                        scope: scope,
-                        copy: copy,
-                        onAudience: { onAudience(row) },
-                        onDelete: { onDelete(row) },
-                        onHide: { onHide(row) },
-                        onReport: { onReport(row) },
-                        canMutateViewer: canMutateViewer
-                    )
-                }
-
-                if remaining > 0 {
-                    Button(action: onViewMore) {
-                        Text(copy.reactionsViewMore(remaining))
-                            .bookclubText(.bodyMd)
-                            .fontWeight(.medium)
-                            .foregroundStyle(BookclubColor.primary)
-                            .frame(minHeight: BookclubReactionsPageMetric.rowActionBox, alignment: .leading)
-                    }
-                    .buttonStyle(.plain)
-                    .contentShape(Rectangle())
-                    .padding(.leading, BookclubReactionsPageMetric.reactionGlyphBox + BookclubSpace.stackSm)
-                    .padding(.vertical, BookclubSpace.s1)
-                }
-            }
-        }
-    }
-
-    private var groupTitle: String {
-        if let page = group.page { return copy.reactionsPage(page) }
-        return copy.reactionsWholeBook
-    }
-}
-
 private struct ReactionsRowView: View {
     let row: ReactionProjection
     let scope: ReactionsScope
@@ -2297,11 +2310,17 @@ private struct ReactionsRowView: View {
     let onHide: () -> Void
     let onReport: () -> Void
     let canMutateViewer: Bool
+    @State private var isShowingOwnerActions = false
 
     private var viewerCanMutate: Bool {
         guard canMutateViewer else { return false }
         guard scope == .club else { return true }
         return row.isViewer && row.viewerIdentityKnown && row.audience != nil
+    }
+
+    private var isOwned: Bool { scope == .yours || row.isViewer }
+    private var canOpenOwnerActions: Bool {
+        viewerCanMutate && isOwned && !row.profileRestricted && !row.notesRestricted
     }
 
     private var displayedAuthorName: String {
@@ -2332,12 +2351,9 @@ private struct ReactionsRowView: View {
                 authorStrip
             }
             ViewThatFits(in: .horizontal) {
-                reactionBody(includeActions: true)
+                reactionBody()
                 VStack(alignment: .trailing, spacing: BookclubSpace.s1) {
-                    reactionBody(includeActions: false)
-                    if scope == .yours && viewerCanMutate {
-                        actionCluster
-                    }
+                    reactionBody()
                 }
             }
         }
@@ -2349,141 +2365,114 @@ private struct ReactionsRowView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(rowAccessibilityLabel)
         .accessibilityValue(rowAccessibilityValue)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            guard canOpenOwnerActions else { return }
+            isShowingOwnerActions = true
+        }
         .accessibilityActions {
-            if viewerCanMutate {
-                if row.audience != nil {
-                    Button(copy.reactionsChangePrivacy, action: onAudience)
-                }
-                if scope == .club, row.isViewer {
-                    Button(copy.reactionsHide, action: onHide)
-                }
-                Button(copy.reactionsDeleteAction, action: onDelete)
-            } else if scope == .club, !row.isViewer, row.viewerIdentityKnown {
+            if canOpenOwnerActions {
+                Button(copy.reactionsMoreActions) { isShowingOwnerActions = true }
+            }
+        }
+        .confirmationDialog(
+            copy.reactionsMoreActions,
+            isPresented: $isShowingOwnerActions,
+            titleVisibility: .visible
+        ) {
+            if row.audience != nil {
+                Button(copy.reactionsChangePrivacy, action: onAudience)
+            }
+            if scope == .club, row.isViewer {
+                Button(copy.reactionsHide, action: onHide)
+            }
+            Button(copy.reactionsDeleteAction, role: .destructive, action: onDelete)
+            Button(copy.bookCancel, role: .cancel) { }
+        }
+        .accessibilityActions {
+            if canOpenOwnerActions {
+                Button(copy.reactionsMoreActions) { isShowingOwnerActions = true }
+            } else if scope == .club, !row.isViewer, row.viewerIdentityKnown, row.membershipID != nil {
                 Button(copy.reactionsReport, action: onReport)
             }
         }
     }
 
     @ViewBuilder
-    private func reactionBody(includeActions: Bool) -> some View {
+    private func reactionBody() -> some View {
         HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
-            ReactionGlyph(kind: row.reaction)
-            VStack(alignment: .leading, spacing: BookclubSpace.micro) {
-                Text(row.reaction.displayName(copy: copy))
-                    .bookclubText(.headlineSm)
+            if isOwned { Spacer(minLength: BookclubSpace.zero) }
+            HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
+                ReactionGlyph(kind: row.reaction)
+                VStack(alignment: isOwned ? .trailing : .leading, spacing: BookclubSpace.micro) {
+                    Text(row.reaction.displayName(copy: copy))
+                        .bookclubText(.headlineSm)
+                        .foregroundStyle(BookclubColor.onSurface)
+                        .multilineTextAlignment(isOwned ? .trailing : .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let text = row.text, !text.isEmpty {
+                        Text(text)
+                            .bookclubText(.bodyMd)
+                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+                            .multilineTextAlignment(isOwned ? .trailing : .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(minWidth: BookclubReactionsPageMetric.minimumTextColumn, maxWidth: .infinity, alignment: isOwned ? .trailing : .leading)
+            }
+            .padding(.horizontal, isOwned ? BookclubSpace.s2 : BookclubSpace.zero)
+            .padding(.vertical, isOwned ? BookclubSpace.s1 : BookclubSpace.zero)
+            .background(isOwned ? BookclubColor.surfaceContainerLow : .clear)
+            .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.squircle, style: .continuous))
+        }
+    }
+
+    @ViewBuilder
+    private var authorStrip: some View {
+        if row.isViewer {
+            HStack(spacing: BookclubSpace.stackSm) {
+                Spacer(minLength: BookclubSpace.zero)
+                Text(displayedAuthorName)
+                    .bookclubText(.bodyMd)
                     .foregroundStyle(BookclubColor.onSurface)
                     .fixedSize(horizontal: false, vertical: true)
-                if let text = row.text, !text.isEmpty {
-                    Text(text)
-                        .bookclubText(.bodyMd)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                    .multilineTextAlignment(.trailing)
+                BookclubAvatar(
+                    remoteImage: row.profileRestricted ? nil : row.authorImage?.bookclubImage,
+                    remoteURL: row.profileRestricted ? nil : row.authorImage?.bookclubImageURL,
+                    name: displayedAuthorName,
+                    size: BookclubSpace.avatarDefault
+                )
             }
-            .frame(minWidth: BookclubReactionsPageMetric.minimumTextColumn, maxWidth: .infinity, alignment: .leading)
-
-            if includeActions && scope == .yours && viewerCanMutate {
-                actionCluster
-            }
-        }
-    }
-
-    private var authorStrip: some View {
-        HStack(spacing: BookclubSpace.stackSm) {
-                    BookclubAvatar(
-                        remoteImage: row.profileRestricted ? nil : row.authorImage?.bookclubImage,
-                        remoteURL: row.profileRestricted ? nil : row.authorImage?.bookclubImageURL,
-                        name: displayedAuthorName,
-                        size: BookclubSpace.avatarDefault
-                    )
-            Text(displayedAuthorName)
-                .bookclubText(.bodyMd)
-                .foregroundStyle(BookclubColor.onSurface)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            if row.isViewer && viewerCanMutate {
-                actionCluster
-            } else if !row.isViewer && row.viewerIdentityKnown {
-                Button(action: onReport) {
-                    Image(systemName: "flag")
-                        .bookclubIcon(BookclubIcon.md)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        .frame(width: BookclubReactionsPageMetric.rowActionPaint, height: BookclubReactionsPageMetric.rowActionPaint)
-                        .background(BookclubColor.surfaceContainer)
-                        .clipShape(Circle())
-                        .frame(width: BookclubReactionsPageMetric.rowActionBox, height: BookclubReactionsPageMetric.rowActionBox)
-                }
-                .buttonStyle(BookclubPressStyle(scale: 0.9))
-                .accessibilityLabel(copy.reactionsReport)
-            }
-        }
-    }
-
-    private var actionCluster: some View {
-        HStack(spacing: BookclubSpace.s1) {
-            if let audience = row.audience {
-                Button(action: onAudience) {
-                    Image(systemName: audienceSymbol(audience))
-                        .bookclubIcon(BookclubIcon.md)
-                        .foregroundStyle(audienceAccent(audience).ink)
-                        .frame(width: BookclubReactionsPageMetric.rowActionPaint, height: BookclubReactionsPageMetric.rowActionPaint)
-                        .background(audienceAccent(audience).fill)
-                        .clipShape(Circle())
-                        .frame(width: BookclubReactionsPageMetric.rowActionBox, height: BookclubReactionsPageMetric.rowActionBox)
-                }
-                .buttonStyle(BookclubPressStyle(scale: 0.9))
-                .accessibilityLabel(copy.reactionsChangePrivacy)
-                .accessibilityValue(audienceLabel(audience))
-            }
-
-            if scope == .club, row.isViewer {
-                Menu {
-                    Button(action: onHide) {
-                        Label(copy.reactionsHide, systemImage: "eye.slash")
+            .frame(maxWidth: .infinity, alignment: .trailing)
+        } else {
+            HStack(spacing: BookclubSpace.stackSm) {
+                BookclubAvatar(
+                    remoteImage: row.profileRestricted ? nil : row.authorImage?.bookclubImage,
+                    remoteURL: row.profileRestricted ? nil : row.authorImage?.bookclubImageURL,
+                    name: displayedAuthorName,
+                    size: BookclubSpace.avatarDefault
+                )
+                Text(displayedAuthorName)
+                    .bookclubText(.bodyMd)
+                    .foregroundStyle(BookclubColor.onSurface)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if row.viewerIdentityKnown && row.membershipID != nil {
+                    Button(action: onReport) {
+                        Image(systemName: "flag")
+                            .bookclubIcon(BookclubIcon.md)
+                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+                            .frame(width: BookclubReactionsPageMetric.rowActionPaint, height: BookclubReactionsPageMetric.rowActionPaint)
+                            .background(BookclubColor.surfaceContainer)
+                            .clipShape(Circle())
+                            .frame(width: BookclubReactionsPageMetric.rowActionBox, height: BookclubReactionsPageMetric.rowActionBox)
                     }
-                    Button(role: .destructive, action: onDelete) {
-                        Label(copy.reactionsDeleteAction, systemImage: "trash")
-                    }
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .bookclubIcon(BookclubIcon.md)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        .frame(width: BookclubReactionsPageMetric.rowActionPaint, height: BookclubReactionsPageMetric.rowActionPaint)
-                        .background(BookclubColor.surfaceContainer)
-                        .clipShape(Circle())
-                        .frame(width: BookclubReactionsPageMetric.rowActionBox, height: BookclubReactionsPageMetric.rowActionBox)
+                    .buttonStyle(BookclubPressStyle(scale: 0.9))
+                    .accessibilityLabel(copy.reactionsReport)
                 }
-                .accessibilityLabel(copy.reactionsMoreActions)
-            } else if scope == .yours {
-                Button(role: .destructive, action: onDelete) {
-                    Image(systemName: "trash")
-                        .bookclubIcon(BookclubIcon.md)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        .frame(width: BookclubReactionsPageMetric.rowActionPaint, height: BookclubReactionsPageMetric.rowActionPaint)
-                        .background(BookclubColor.surfaceContainer)
-                        .clipShape(Circle())
-                        .frame(width: BookclubReactionsPageMetric.rowActionBox, height: BookclubReactionsPageMetric.rowActionBox)
-                }
-                .buttonStyle(BookclubPressStyle(scale: 0.9))
-                .accessibilityLabel(copy.reactionsDeleteAction)
             }
-        }
-    }
-
-    private func audienceSymbol(_ audience: UserBookAnnotationAudience) -> String {
-        switch audience.visibility {
-        case .allClubs: "globe"
-        case .private, .unknown: "lock.fill"
-        case .club: "person.2.fill"
-        }
-    }
-
-    private func audienceAccent(_ audience: UserBookAnnotationAudience) -> BookclubAccent {
-        switch audience.visibility {
-        case .allClubs: .moss
-        case .private, .unknown: .cobalt
-        case .club: .amber
         }
     }
 
@@ -2595,9 +2584,10 @@ private struct ReactionsJumpPageSheet: View {
             Text(copy.reactionsJumpBody(totalPages))
                 .bookclubText(.bodyMd)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
-            TextField(copy.reactionsPagePlaceholder, text: $value)
+            TextField("", text: $value)
                 .keyboardType(.numberPad)
                 .textFieldStyle(.roundedBorder)
+                .accessibilityLabel(copy.reactionsPagePlaceholder)
             HStack(spacing: BookclubSpace.stackSm) {
                 Button(copy.bookCancel) { dismiss() }
                     .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
@@ -2757,9 +2747,7 @@ struct PageReactionComposerSeed: Sendable {
     var step: PageReactionComposerStep = .audience
     var audience: PageReactionComposerAudience = .onlyYou
     var selectedClubBookIDs: Set<String> = []
-    var isRange = false
-    var startPage = "1"
-    var endPage = ""
+    var startPage = ""
     var text = ""
     var mediaData: Data?
     var mediaKind: PageReactionComposerMediaKind?
@@ -2770,9 +2758,7 @@ struct PageReactionComposerSeed: Sendable {
         step: PageReactionComposerStep = .audience,
         audience: PageReactionComposerAudience = .onlyYou,
         selectedClubBookIDs: Set<String> = [],
-        isRange: Bool = false,
-        startPage: String = "1",
-        endPage: String = "",
+        startPage: String = "",
         text: String = "",
         mediaData: Data? = nil,
         mediaKind: PageReactionComposerMediaKind? = nil,
@@ -2782,9 +2768,7 @@ struct PageReactionComposerSeed: Sendable {
         self.step = step
         self.audience = audience
         self.selectedClubBookIDs = selectedClubBookIDs
-        self.isRange = isRange
         self.startPage = startPage
-        self.endPage = endPage
         self.text = text
         self.mediaData = mediaData
         self.mediaKind = mediaKind
@@ -2794,12 +2778,11 @@ struct PageReactionComposerSeed: Sendable {
 }
 
 /// Native, content-driven PageReaction composer. The order is intentionally fixed: audience,
-/// page or range, content, then review/publish. The final callback receives one lossless union
-/// value and one range; it never synthesizes a mood or fans a range out into page rows.
+/// page, content, then review/publish. Historical ranges remain readable in the feed, while new
+/// creation always submits one page and omits `bookPageEnd`.
 struct PageReactionComposerSheet: View {
   let copy: BookclubCopy
   let audienceOptions: [ClubBookAudienceOption]
-  let allClubs: [ClubSummary]
     let audienceOptionsLoading: Bool
     let audienceOptionsLoaded: Bool
     let audienceOptionsError: String?
@@ -2807,16 +2790,14 @@ struct PageReactionComposerSheet: View {
     let isSaving: Bool
     let errorMessage: String?
     let pageCount: Int
-    let onPublish: (Int, Int?, PageReactionContent, PageReactionVisibility, [String]) -> Void
+    let onPublish: (Int, PageReactionContent, PageReactionVisibility, [String]) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var step: PageReactionComposerStep
     @State private var audience: PageReactionComposerAudience
     @State private var selectedClubBookIDs = Set<String>()
-    @State private var isRange = false
-    @State private var startPage = "1"
-    @State private var endPage = ""
+    @State private var startPage = ""
     @State private var text = ""
     @State private var mediaData: Data?
     @State private var mediaKind: PageReactionComposerMediaKind?
@@ -2828,26 +2809,20 @@ struct PageReactionComposerSheet: View {
     @State private var mediaLoadGeneration = 0
     @State private var mediaError: String?
     @State private var didSubmit = false
-    @State private var isShowingEmojiPicker = false
+    @State private var isShowingPersonalizedClubPicker = false
+    @State private var personalizedClubPickerDetent: PresentationDetent = .large
+    @State private var personalizedClubDraft = Set<String>()
     @FocusState private var focusedField: Field?
 
     private enum Field { case text, altText }
     private typealias Step = PageReactionComposerStep
     private typealias AudienceChoice = PageReactionComposerAudience
     private typealias MediaKind = PageReactionComposerMediaKind
-    private struct AudienceClubRow: Identifiable {
-        let summary: ClubSummary
-        let option: ClubBookAudienceOption?
-
-        var id: String { summary.id }
-        var isEligible: Bool { option != nil }
-    }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
         copy: BookclubCopy,
         audienceOptions: [ClubBookAudienceOption],
-        allClubs: [ClubSummary] = [],
         audienceOptionsLoading: Bool,
         audienceOptionsLoaded: Bool,
         audienceOptionsError: String?,
@@ -2856,11 +2831,10 @@ struct PageReactionComposerSheet: View {
         errorMessage: String?,
         pageCount: Int,
         seed: PageReactionComposerSeed = PageReactionComposerSeed(),
-        onPublish: @escaping (Int, Int?, PageReactionContent, PageReactionVisibility, [String]) -> Void
+        onPublish: @escaping (Int, PageReactionContent, PageReactionVisibility, [String]) -> Void
     ) {
         self.copy = copy
         self.audienceOptions = audienceOptions
-        self.allClubs = allClubs
         self.audienceOptionsLoading = audienceOptionsLoading
         self.audienceOptionsLoaded = audienceOptionsLoaded
         self.audienceOptionsError = audienceOptionsError
@@ -2872,9 +2846,7 @@ struct PageReactionComposerSheet: View {
         _step = State(initialValue: seed.step)
         _audience = State(initialValue: seed.audience == .personalized && audienceOptionsLoaded && audienceOptions.isEmpty ? .onlyYou : seed.audience)
         _selectedClubBookIDs = State(initialValue: seed.selectedClubBookIDs)
-        _isRange = State(initialValue: seed.isRange)
         _startPage = State(initialValue: seed.startPage)
-        _endPage = State(initialValue: seed.endPage)
         _text = State(initialValue: seed.text)
         _mediaData = State(initialValue: seed.mediaData)
         _mediaKind = State(initialValue: seed.mediaKind)
@@ -2883,7 +2855,6 @@ struct PageReactionComposerSheet: View {
     }
 
     private var parsedStartPage: Int? { Int(startPage.trimmingCharacters(in: .whitespacesAndNewlines)) }
-    private var parsedEndPage: Int? { Int(endPage.trimmingCharacters(in: .whitespacesAndNewlines)) }
     private func limitedToUnicodeScalars(_ value: String, limit: Int) -> String {
         var result = ""
         var count = 0
@@ -2963,22 +2934,33 @@ struct PageReactionComposerSheet: View {
         case .personalized: .club
         }
     }
-    private var selectedClubIDs: [String] { audience == .personalized ? selectedClubBookIDs.sorted() : [] }
-    private var audienceClubRows: [AudienceClubRow] {
-        allClubs
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-            .map { summary in
-                AudienceClubRow(
-                    summary: summary,
-                    option: audienceOptions.first(where: { $0.clubID == summary.id })
-                )
-            }
+    private var eligibleClubBookIDs: Set<String> { Set(audienceOptions.map(\.clubBookID)) }
+    private var validSelectedClubBookIDs: Set<String> {
+        selectedClubBookIDs.intersection(eligibleClubBookIDs)
+    }
+    private var selectedClubNames: String {
+        audienceOptions
+            .filter { validSelectedClubBookIDs.contains($0.clubBookID) }
+            .map(\.clubName)
+            .joined(separator: ", ")
+    }
+    private var selectedClubIDs: [String] {
+        audience == .personalized ? validSelectedClubBookIDs.sorted() : []
+    }
+    private var audienceIsValid: Bool {
+        switch audience {
+        case .onlyYou, .everyone:
+            return true
+        case .personalized:
+            return audienceOptionsLoaded &&
+                !audienceOptionsLoading &&
+                audienceOptionsError == nil &&
+                !validSelectedClubBookIDs.isEmpty
+        }
     }
     private var pageIsValid: Bool {
         guard let start = parsedStartPage, start > 0, start <= pageCount else { return false }
-        guard isRange else { return true }
-        guard let end = parsedEndPage else { return false }
-        return end >= start && end <= pageCount
+        return true
     }
     private var content: PageReactionContent? {
         if let mediaData, let mediaKind {
@@ -2999,17 +2981,25 @@ struct PageReactionComposerSheet: View {
     private var canContinue: Bool {
         switch step {
         case .audience:
-            audience != .personalized || !selectedClubBookIDs.isEmpty
+            audienceIsValid
         case .pages: pageIsValid
         case .compose: content != nil && !isLoadingMedia
-        case .review: content != nil && pageIsValid && !isSaving && !didSubmit && !isLoadingMedia
+        case .review: audienceIsValid && content != nil && pageIsValid && !isSaving && !didSubmit && !isLoadingMedia
         }
     }
     private var progressLabel: String { "\(step.rawValue + 1) / \(Step.allCases.count)" }
 
     var body: some View {
-        BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.stackMd) {
+        BookclubPage(
+            flow: .form,
+            backdrop: .none,
+            topPadding: BookclubSpace.stackMd,
+            showsTopScrim: false
+        ) {
             composerHeader
+            if !dynamicTypeSize.isAccessibilitySize {
+                composerArtwork
+            }
 
             if let errorMessage { BookclubNotice(text: errorMessage, isError: true) }
             if let mediaError { BookclubNotice(text: mediaError, isError: true) }
@@ -3042,6 +3032,14 @@ struct PageReactionComposerSheet: View {
                 audience = .onlyYou
                 selectedClubBookIDs.removeAll()
             }
+            if loaded {
+                selectedClubBookIDs = validSelectedClubBookIDs
+                personalizedClubDraft = validSelectedClubBookIDs
+            }
+        }
+        .onChange(of: audienceOptions) { _, _ in
+            selectedClubBookIDs = validSelectedClubBookIDs
+            personalizedClubDraft = validSelectedClubBookIDs
         }
         .fileImporter(isPresented: $isImportingGIF, allowedContentTypes: [.gif], allowsMultipleSelection: false) { result in
             guard case let .success(urls) = result, let url = urls.first else {
@@ -3105,13 +3103,20 @@ struct PageReactionComposerSheet: View {
                 mediaError = nil
             }
         }
-        .sheet(isPresented: $isShowingEmojiPicker) {
-            PageReactionEmojiPicker(copy: copy) { emoji in
-                text = limitedToUnicodeScalars(text + emoji, limit: 280)
-                isShowingEmojiPicker = false
-                focusedField = .text
+        .sheet(isPresented: $isShowingPersonalizedClubPicker) {
+            PageReactionPersonalizedClubPicker(
+                copy: copy,
+                options: audienceOptions,
+                initialSelection: personalizedClubDraft,
+                isLoading: audienceOptionsLoading,
+                loaded: audienceOptionsLoaded,
+                errorMessage: audienceOptionsError,
+                onRetry: onRetryAudience
+            ) { selection in
+                selectedClubBookIDs = selection.intersection(eligibleClubBookIDs)
+                audience = .personalized
             }
-            .bookclubSheet([.medium])
+            .bookclubSheet([.medium, .large], selection: $personalizedClubPickerDetent)
         }
     }
 
@@ -3119,9 +3124,9 @@ struct PageReactionComposerSheet: View {
     private var actionBar: some View {
         Button {
             if step == .review {
-                guard let page = parsedStartPage, let content else { return }
+                guard canContinue, let page = parsedStartPage, let content else { return }
                 didSubmit = true
-                onPublish(page, isRange ? parsedEndPage : nil, content, selectedVisibility, selectedClubIDs)
+                onPublish(page, content, selectedVisibility, selectedClubIDs)
             } else {
                 step = Step(rawValue: step.rawValue + 1) ?? .review
             }
@@ -3130,6 +3135,53 @@ struct PageReactionComposerSheet: View {
         }
         .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg, isLoading: isSaving))
         .disabled(!canContinue)
+    }
+
+    @ViewBuilder
+    private var composerArtwork: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    BookclubAccent.amber.fill,
+                    BookclubAccent.sunset.fill,
+                    BookclubAccent.moss.fill
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            Circle()
+                .fill(BookclubAccent.amber.fill)
+                .frame(width: BookclubSpace.s6 * 2, height: BookclubSpace.s6 * 2)
+                .blur(radius: BookclubSpace.s1)
+                .offset(x: -BookclubSpace.s6 * 2, y: -BookclubSpace.s1)
+            Circle()
+                .fill(BookclubAccent.moss.fill)
+                .frame(width: BookclubSpace.s6 * 2, height: BookclubSpace.s6 * 2)
+                .blur(radius: BookclubSpace.s1)
+                .offset(x: BookclubSpace.s6 * 2, y: BookclubSpace.s1)
+
+            let artwork: [(symbol: String, accent: BookclubAccent)] = [
+                ("sparkles", .amber),
+                ("hands.clap.fill", .clay),
+                ("exclamationmark", .sunset),
+                ("questionmark", .moss)
+            ]
+            HStack(spacing: BookclubSpace.s3) {
+                ForEach(Array(artwork.enumerated()), id: \.offset) { item in
+                    Image(systemName: item.element.symbol)
+                        .bookclubIcon(BookclubIcon.lg)
+                        .foregroundStyle(item.element.accent.ink)
+                        .frame(width: BookclubSpace.s6, height: BookclubSpace.s6)
+                        .background(.ultraThinMaterial, in: Circle())
+                        .overlay(Circle().stroke(BookclubColor.outlineVariant, lineWidth: BookclubRadius.hairline))
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: BookclubSpace.s6 * 2)
+        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
+        .accessibilityHidden(true)
     }
 
     @ViewBuilder
@@ -3191,10 +3243,16 @@ struct PageReactionComposerSheet: View {
     private var audienceStep: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
             Text(copy.reactionsAudienceStep).bookclubText(.headlineSm).foregroundStyle(BookclubColor.onSurface)
-            audienceOption(.onlyYou, title: copy.reactionsAudienceOnlyYou, body: copy.reactionsAudienceOnlyYouBody, icon: "lock.fill")
-            audienceOption(.everyone, title: copy.reactionsAudienceEveryone, body: copy.reactionsAudienceEveryoneBody, icon: "globe")
+            audienceOption(.onlyYou, title: copy.reactionsAudienceOnlyYou, body: copy.reactionsAudienceOnlyYouBody, icon: "lock.fill", accent: .clay)
+            audienceOption(.everyone, title: copy.reactionsAudienceEveryone, body: copy.reactionsAudienceEveryoneBody, icon: "globe", accent: .moss)
             if !audienceOptionsLoaded || !audienceOptions.isEmpty {
-                audienceOption(.personalized, title: copy.reactionsAudiencePersonalized, body: copy.reactionsAudiencePersonalizedBody, icon: "person.2.fill")
+                audienceOption(
+                    .personalized,
+                    title: copy.reactionsAudiencePersonalized,
+                    body: copy.reactionsAudiencePersonalizedBody,
+                    icon: "person.2.fill",
+                    accent: .amber
+                )
             }
             if audienceOptionsLoading {
                 BookclubNotice(text: copy.bookNoteAudienceLoading, leading: .progress)
@@ -3205,59 +3263,58 @@ struct PageReactionComposerSheet: View {
             } else if audienceOptionsLoaded && audienceOptions.isEmpty {
                 BookclubNotice(text: copy.reactionsAudienceNoEligibleClubs)
             }
-            if audience == .personalized {
-                if audienceOptionsLoading {
-                    BookclubNotice(text: copy.bookNoteAudienceLoading, leading: .progress)
-                } else {
-                    ForEach(audienceClubRows) { row in
-                        if let option = row.option {
-                            Toggle(option.clubName, isOn: Binding(
-                                get: { selectedClubBookIDs.contains(option.clubBookID) },
-                                set: { enabled in
-                                    if enabled {
-                                        selectedClubBookIDs.insert(option.clubBookID)
-                                    } else {
-                                        selectedClubBookIDs.remove(option.clubBookID)
-                                    }
-                                }
-                            ))
-                            .frame(minHeight: BookclubSpace.controlHeight)
-                        } else {
-                            VStack(alignment: .leading, spacing: BookclubSpace.micro) {
-                                Text(row.summary.isRestricted ? copy.clubRestrictedFallback : row.summary.name)
-                                    .bookclubText(.bodyMd)
-                                Text(copy.reactionsAudienceUnavailable)
-                                    .bookclubText(.labelSm)
-                                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-                            }
-                            .frame(minHeight: BookclubSpace.controlHeight, alignment: .center)
-                        }
-                    }
-                }
+            if audience == .personalized, !selectedClubNames.isEmpty {
+                Text(selectedClubNames)
+                    .bookclubText(.labelSm)
+                    .foregroundStyle(BookclubAccent.amber.ink)
+                    .lineLimit(2)
+                    .accessibilityLabel(selectedClubNames)
             }
         }
     }
 
-    private func audienceOption(_ choice: AudienceChoice, title: String, body: String, icon: String) -> some View {
+    private func audienceOption(
+        _ choice: AudienceChoice,
+        title: String,
+        body: String,
+        icon: String,
+        accent: BookclubAccent
+    ) -> some View {
         Button {
-            audience = choice
-            if choice != .personalized { selectedClubBookIDs.removeAll() }
+            if choice == .personalized {
+                personalizedClubDraft = validSelectedClubBookIDs
+                personalizedClubPickerDetent = .large
+                isShowingPersonalizedClubPicker = true
+            } else {
+                audience = choice
+                selectedClubBookIDs.removeAll()
+            }
         } label: {
-            HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
-                Image(systemName: icon).bookclubIcon(BookclubIcon.md)
+            HStack(alignment: .center, spacing: BookclubSpace.stackSm) {
+                Image(systemName: icon)
+                    .bookclubIcon(BookclubIcon.md)
+                    .frame(width: BookclubIcon.md, height: BookclubIcon.md)
                 VStack(alignment: .leading, spacing: BookclubSpace.micro) {
                     Text(title).bookclubText(.bodyMd).fontWeight(.medium)
                     Text(body).bookclubText(.labelSm).foregroundStyle(BookclubColor.onSurfaceVariant)
                 }
                 Spacer()
-                if audience == choice { Image(systemName: "checkmark").bookclubIcon(BookclubIcon.sm) }
+                Image(systemName: audience == choice ? "checkmark.circle.fill" : "circle")
+                    .bookclubIcon(BookclubIcon.md)
+                    .frame(width: BookclubIcon.md, height: BookclubIcon.md)
+                    .foregroundStyle(audience == choice ? accent.ink : BookclubColor.outline)
             }
             .foregroundStyle(BookclubColor.onSurface)
             .padding(BookclubSpace.s2)
-            .background(audience == choice ? BookclubColor.surfaceContainer : BookclubColor.surfaceContainerLowest)
+            .background(audience == choice ? accent.fill : BookclubColor.surfaceContainerLowest)
+            .overlay {
+                RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
+                    .stroke(audience == choice ? accent.ink : BookclubColor.outlineVariant, lineWidth: BookclubRadius.hairline)
+            }
             .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
         }
         .buttonStyle(BookclubPressStyle())
+        .accessibilityAddTraits(audience == choice ? .isSelected : [])
     }
 
     @ViewBuilder
@@ -3267,27 +3324,21 @@ struct PageReactionComposerSheet: View {
             Text(copy.reactionsPageBounds(pageCount))
                 .bookclubText(.bodyMd)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
-            pageModePicker
-            VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                Text(copy.reactionsStartPage).bookclubText(.labelBold).foregroundStyle(BookclubColor.onSurface)
-                TextField(copy.reactionsStartPage, text: $startPage).keyboardType(.numberPad).textFieldStyle(.roundedBorder)
+            pageField(label: copy.reactionsPagePlaceholder, text: $startPage, accent: .amber, prominent: true)
+            if !startPage.isEmpty && !pageIsValid {
+                Text(copy.reactionsPageInvalid).bookclubText(.labelSm).foregroundStyle(BookclubColor.error)
             }
-            if isRange {
-                VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                    Text(copy.reactionsEndPage).bookclubText(.labelBold).foregroundStyle(BookclubColor.onSurface)
-                    TextField(copy.reactionsEndPage, text: $endPage).keyboardType(.numberPad).textFieldStyle(.roundedBorder)
-                }
-            }
-            if !pageIsValid { Text(copy.reactionsPageInvalid).bookclubText(.labelSm).foregroundStyle(BookclubColor.error) }
         }
     }
 
-    private var pageModePicker: some View {
-        Picker(copy.reactionsPagesStep, selection: $isRange) {
-            Text(copy.reactionsSinglePage).tag(false)
-            Text(copy.reactionsPageRange).tag(true)
-        }
-        .pickerStyle(.segmented)
+    private func pageField(
+        label: String,
+        text: Binding<String>,
+        accent: BookclubAccent,
+        prominent: Bool = false
+    ) -> some View {
+        ReactionPageNumberField(label: label, accent: accent, prominent: prominent, text: text)
+            .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder
@@ -3302,6 +3353,7 @@ struct PageReactionComposerSheet: View {
                 )
                 .lineLimit(3...8)
                 .textFieldStyle(.plain)
+                .bookclubText(.bodyLg)
                 .focused($focusedField, equals: .text)
                 Divider()
                 HStack(spacing: BookclubSpace.s1) {
@@ -3334,7 +3386,7 @@ struct PageReactionComposerSheet: View {
     @ViewBuilder
     private var mediaPreview: some View {
         if let mediaData {
-            HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
+            HStack(alignment: .center, spacing: BookclubSpace.stackSm) {
                 PageReactionMediaView(data: mediaData, animated: mediaKind == .gif && !reduceMotion)
                     .frame(maxWidth: .infinity, minHeight: 80, maxHeight: BookclubSpace.s6 * 5, alignment: .leading)
                     .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
@@ -3358,27 +3410,54 @@ struct PageReactionComposerSheet: View {
 
     @ViewBuilder
     private var composerToolButtons: some View {
-        PhotosPicker(selection: $photoItem, matching: .images) {
-            Image(systemName: "photo")
-                .font(.system(size: BookclubIcon.md))
-                .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: BookclubSpace.s1) {
+                imageTool
+                gifTool
+            }
+            VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                imageTool
+                gifTool
+            }
         }
+    }
+
+    private var imageTool: some View {
+        PhotosPicker(selection: $photoItem, matching: .images) {
+            Label {
+                Text(copy.reactionsAddImage).lineLimit(1)
+            } icon: {
+                Image(systemName: "photo")
+                    .font(.system(size: BookclubIcon.md, weight: .medium))
+            }
+            .frame(minHeight: BookclubSpace.tapTarget)
+            .padding(.horizontal, BookclubSpace.s2)
+            .foregroundStyle(BookclubAccent.lagoon.ink)
+            .background(BookclubAccent.lagoon.fill, in: Capsule())
+            .contentShape(Capsule())
+        }
+        .bookclubText(.labelSm)
         .buttonStyle(BookclubPressStyle())
         .accessibilityLabel(copy.reactionsAddImage)
+    }
+
+    private var gifTool: some View {
         Button { isImportingGIF = true } label: {
-            Image(systemName: "play.rectangle")
-                .font(.system(size: BookclubIcon.md))
-                .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+            Label {
+                Text(copy.reactionsAddGIF).lineLimit(1)
+            } icon: {
+                Image(systemName: "play.rectangle")
+                    .font(.system(size: BookclubIcon.md, weight: .medium))
+            }
+            .frame(minHeight: BookclubSpace.tapTarget)
+            .padding(.horizontal, BookclubSpace.s2)
+            .foregroundStyle(BookclubAccent.sunset.ink)
+            .background(BookclubAccent.sunset.fill, in: Capsule())
+            .contentShape(Capsule())
         }
+        .bookclubText(.labelSm)
         .buttonStyle(BookclubPressStyle())
         .accessibilityLabel(copy.reactionsAddGIF)
-        Button { isShowingEmojiPicker = true } label: {
-            Image(systemName: "face.smiling")
-                .font(.system(size: BookclubIcon.md))
-                .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
-        }
-        .buttonStyle(BookclubPressStyle())
-        .accessibilityLabel(copy.reactionsAddEmoji)
     }
 
     @ViewBuilder
@@ -3388,7 +3467,7 @@ struct PageReactionComposerSheet: View {
             reviewSection(title: copy.reactionsAudienceStep, value: audienceSummary, step: .audience)
             reviewSection(
                 title: copy.reactionsPagesStep,
-                value: parsedStartPage.map { isRange ? copy.reactionsPageRange($0, parsedEndPage ?? $0) : copy.reactionsPage($0) } ?? copy.reactionsPagesStep,
+                value: parsedStartPage.map(copy.reactionsPage) ?? copy.reactionsPagesStep,
                 step: .pages
             )
             if let content {
@@ -3398,7 +3477,7 @@ struct PageReactionComposerSheet: View {
     }
 
     private func reviewSection(title: String, value: String, step: Step) -> some View {
-        HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
+        HStack(alignment: .center, spacing: BookclubSpace.stackSm) {
             VStack(alignment: .leading, spacing: BookclubSpace.micro) {
                 Text(title).bookclubText(.labelBold).foregroundStyle(BookclubColor.onSurfaceVariant)
                 Text(value).bookclubText(.bodyMd).foregroundStyle(BookclubColor.onSurface)
@@ -3415,7 +3494,7 @@ struct PageReactionComposerSheet: View {
 
     private func reviewContentSection(_ content: PageReactionContent) -> some View {
         VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-            HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
+            HStack(alignment: .center, spacing: BookclubSpace.stackSm) {
                 Text(copy.reactionsComposeStep)
                     .bookclubText(.labelBold)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
@@ -3443,7 +3522,10 @@ struct PageReactionComposerSheet: View {
         switch audience {
         case .onlyYou: copy.reactionsAudienceOnlyYou
         case .everyone: copy.reactionsAudienceEveryone
-        case .personalized: "\(copy.reactionsAudiencePersonalized): \(audienceOptions.filter { selectedClubBookIDs.contains($0.clubBookID) }.map(\.clubName).joined(separator: ", "))"
+        case .personalized:
+            selectedClubNames.isEmpty
+                ? copy.reactionsAudiencePersonalized
+                : "\(copy.reactionsAudiencePersonalized): \(selectedClubNames)"
         }
     }
 
@@ -3481,45 +3563,166 @@ struct PageReactionComposerSheet: View {
     }
 }
 
-/// A native sheet around a Unicode emoji grid. Selecting a glyph appends it to the
-/// same free text field used for captions and reactions; no mood presets or default
-/// reaction value are introduced.
-private struct PageReactionEmojiPicker: View {
-    let copy: BookclubCopy
-    let onSelect: (String) -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    private let emojis = [
-        "😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣", "🙂", "🙃", "😉", "😊",
-        "🥰", "😍", "🤩", "😘", "😎", "🤔", "🤗", "🤫", "🤭", "😮", "😲", "😴",
-        "😌", "😢", "😭", "😤", "😡", "🤯", "🥳", "👏", "🙌", "👍", "👎",
-        "❤️", "🧡", "💛", "💚", "💙", "💜", "🖤", "🤍", "✨", "⭐", "🔥", "💡",
-        "📚", "📖", "✍️", "📝", "🌿", "🌸", "☕", "🎉", "✅", "❗", "❓", "💬"
-    ]
+private struct ReactionPageNumberField: View {
+    let label: String
+    let accent: BookclubAccent
+    let prominent: Bool
+    @Binding var text: String
+    @FocusState private var isFocused: Bool
 
     var body: some View {
-        BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.stackMd) {
-            HStack {
-                Text(copy.reactionsAddEmoji)
-                    .bookclubText(.headlineMd)
-                    .foregroundStyle(BookclubColor.onSurface)
-                Spacer()
-                Button { dismiss() } label: {
-                    Image(systemName: "xmark")
-                        .bookclubIcon(BookclubIcon.md)
-                        .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
-                }
-                .buttonStyle(BookclubPressStyle())
-                .accessibilityLabel(copy.bookCancel)
+        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+            HStack(alignment: .center, spacing: BookclubSpace.micro) {
+                Image(systemName: prominent ? "book.closed.fill" : "book.closed")
+                    .bookclubIcon(BookclubIcon.sm)
+                    .foregroundStyle(accent.ink)
+                Text(label)
+                    .bookclubText(.labelBold)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: BookclubSpace.tapTarget), spacing: BookclubSpace.s1)], spacing: BookclubSpace.s1) {
-                ForEach(emojis, id: \.self) { emoji in
-                    Button(emoji) { onSelect(emoji) }
-                        .font(.system(size: BookclubIcon.lg))
-                        .frame(minWidth: BookclubSpace.tapTarget, minHeight: BookclubSpace.tapTarget)
-                        .accessibilityLabel(emoji)
+            TextField("", text: $text)
+            .bookclubText(prominent ? .displayLg : .headlineLg)
+            .foregroundStyle(BookclubColor.onSurface)
+            .keyboardType(.numberPad)
+            .textContentType(.none)
+            .focused($isFocused)
+            .accessibilityLabel(label)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, minHeight: prominent ? BookclubSpace.s6 * 2 : BookclubSpace.s6 + BookclubSpace.s2, alignment: .leading)
+            .padding(.horizontal, BookclubSpace.s2)
+            .submitLabel(.next)
+        }
+        .padding(BookclubSpace.s2)
+        .background(accent.fill)
+        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
+        .bookclubShadow(BookclubShadow.clubReactionCard)
+    }
+}
+
+struct PageReactionPersonalizedClubPicker: View {
+    let copy: BookclubCopy
+    let options: [ClubBookAudienceOption]
+    let isLoading: Bool
+    let loaded: Bool
+    let errorMessage: String?
+    let onRetry: () -> Void
+    let onDone: (Set<String>) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var selection: Set<String>
+
+    init(
+        copy: BookclubCopy,
+        options: [ClubBookAudienceOption],
+        initialSelection: Set<String>,
+        isLoading: Bool,
+        loaded: Bool,
+        errorMessage: String?,
+        onRetry: @escaping () -> Void,
+        onDone: @escaping (Set<String>) -> Void
+    ) {
+        self.copy = copy
+        self.options = options
+        self.isLoading = isLoading
+        self.loaded = loaded
+        self.errorMessage = errorMessage
+        self.onRetry = onRetry
+        self.onDone = onDone
+        _selection = State(initialValue: initialSelection.intersection(Set(options.map(\.clubBookID))))
+    }
+
+    private var validSelection: Set<String> {
+        selection.intersection(Set(options.map(\.clubBookID)))
+    }
+
+    private var canApply: Bool {
+        loaded && !isLoading && errorMessage == nil && !validSelection.isEmpty
+    }
+
+    var body: some View {
+        BookclubPage(
+            flow: .form,
+            backdrop: .none,
+            topPadding: BookclubSpace.stackMd,
+            showsTopScrim: false
+        ) {
+            Text(copy.reactionsAudiencePersonalized)
+                .bookclubText(.headlineMd)
+                .foregroundStyle(BookclubColor.onSurface)
+            Text(copy.reactionsAudiencePersonalizedBody)
+                .bookclubText(.bodyMd)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+
+            if isLoading {
+                BookclubNotice(text: copy.bookNoteAudienceLoading, leading: .progress)
+            } else if let errorMessage {
+                BookclubNotice(text: errorMessage, isError: true)
+                Button(copy.reactionsAudienceRetry, action: onRetry)
+                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .md, fullWidth: false))
+            } else if loaded && options.isEmpty {
+                BookclubNotice(text: copy.reactionsAudienceNoEligibleClubs)
+            } else {
+                ForEach(options.sorted { $0.clubName.localizedCaseInsensitiveCompare($1.clubName) == .orderedAscending }) { option in
+                    clubOption(option)
                 }
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: BookclubSpace.zero) {
+            HStack(spacing: BookclubSpace.stackSm) {
+                Button(copy.bookCancel) { dismiss() }
+                    .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
+                Button(copy.bookNoteAudienceDone) {
+                    guard canApply else { return }
+                    onDone(validSelection)
+                    dismiss()
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
+                .disabled(!canApply)
+            }
+            .padding(.horizontal, BookclubSpace.pageHorizontalInset)
+            .padding(.top, BookclubSpace.s1)
+            .padding(.bottom, BookclubSpace.s2)
+            .background(BookclubColor.surface)
+            .overlay(alignment: .top) {
+                Rectangle().fill(BookclubColor.outlineVariant).frame(height: BookclubRadius.hairline)
+            }
+        }
+        .onChange(of: options) { _, currentOptions in
+            selection.formIntersection(Set(currentOptions.map(\.clubBookID)))
+        }
+    }
+
+    private func clubOption(_ option: ClubBookAudienceOption) -> some View {
+        let isSelected = selection.contains(option.clubBookID)
+        return Button {
+            if isSelected {
+                selection.remove(option.clubBookID)
+            } else {
+                selection.insert(option.clubBookID)
+            }
+        } label: {
+            HStack(alignment: .center, spacing: BookclubSpace.stackSm) {
+                Image(systemName: "person.2.fill")
+                    .bookclubIcon(BookclubIcon.md)
+                    .frame(width: BookclubIcon.md, height: BookclubIcon.md)
+                Text(option.clubName)
+                    .bookclubText(.bodyMd)
+                    .foregroundStyle(BookclubColor.onSurface)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .bookclubIcon(BookclubIcon.md)
+                    .foregroundStyle(isSelected ? BookclubAccent.amber.ink : BookclubColor.outline)
+                    .frame(width: BookclubIcon.md, height: BookclubIcon.md)
+            }
+            .padding(BookclubSpace.s2)
+            .background(isSelected ? BookclubAccent.amber.fill : BookclubColor.surfaceContainerLowest)
+            .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
+                    .stroke(isSelected ? BookclubAccent.amber.ink : BookclubColor.outlineVariant, lineWidth: BookclubRadius.hairline)
+            }
+        }
+        .buttonStyle(BookclubPressStyle())
+        .accessibilityLabel(option.clubName)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

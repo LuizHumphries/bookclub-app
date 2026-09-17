@@ -497,6 +497,10 @@ final class BookclubTests: XCTestCase {
             .archived
         )
         XCTAssertEqual(
+            try decoder.decode(ClubBookState.self, from: Data(#""past_read""#.utf8)),
+            .pastRead
+        )
+        XCTAssertEqual(
             try decoder.decode(ClubBookState.self, from: Data(#""future_state""#.utf8)),
             .unknown("future_state")
         )
@@ -1683,6 +1687,33 @@ final class BookclubTests: XCTestCase {
             ).books.isEmpty
         )
         XCTAssertTrue(service.snapshot(for: club.id)?.books.isEmpty == true)
+    }
+
+    func testAdoptingFinishedClubBookReleasesCapacityBeforeAFailedRefresh() throws {
+        let service = ClubService(client: try makeAuthService().apiClient)
+        let owner = makeTestMembership(role: "owner")
+        let available = makeTestClubBook(state: "available")
+        let finished = makeTestClubBook(id: available.id, state: "past_read")
+        let club = makeTestClub(viewerMembership: owner)
+        let snapshot = ClubSnapshot(
+            club: club,
+            memberships: [owner],
+            membershipPolicy: nil,
+            clubBookPolicy: ClubBookPolicy(maxAvailableClubBooks: 4, availableClubBooks: 4),
+            books: [available],
+            readings: []
+        )
+
+        _ = service.store(snapshot)
+        let adopted = try XCTUnwrap(service.adoptReturnedClubBook(finished, clubID: club.id))
+
+        XCTAssertEqual(adopted.books.first?.typedState, .pastRead)
+        XCTAssertEqual(adopted.clubBookPolicy?.availableClubBooks, 3)
+        XCTAssertTrue(adopted.clubBookPolicy?.isAtCapacity == false)
+        // A failed follow-up collection must leave the accepted terminal projection
+        // available for the next render and retry path.
+        XCTAssertEqual(service.snapshot(for: club.id)?.books.first?.typedState, .pastRead)
+        XCTAssertEqual(service.snapshot(for: club.id)?.clubBookPolicy?.availableClubBooks, 3)
     }
 
     func testDirectUnarchiveKeepsMutationIDAcrossAmbiguousRetryAndBlocksDismissal() async {
@@ -11459,6 +11490,12 @@ final class BookclubTests: XCTestCase {
         ]))
         let reactions = try [
             makePageReactionFixture(
+                id: "page-1",
+                page: 1,
+                visibility: "all_clubs",
+                createdAt: "2026-09-01T00:00:01Z"
+            ),
+            makePageReactionFixture(
                 id: "page-100",
                 page: 100,
                 visibility: "all_clubs",
@@ -11507,11 +11544,20 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(latest.map(\.startPage), [100, 4, 2, 1])
 
         let normalizedSingleAndRange = latest.compactMap { section -> [APIPageReaction]? in
-            guard case let .pageReaction(start, _, rows) = section, start == 4 else { return nil }
-            return rows
+            guard section.page == 4 else { return nil }
+            return section.pageRows
         }
         XCTAssertEqual(normalizedSingleAndRange.count, 1)
         XCTAssertEqual(normalizedSingleAndRange[0].map(\.reactionId), ["page-single"])
+        XCTAssertEqual(latest.first(where: { $0.page == 100 })?.count, 1)
+
+        let exactPageSection = bookOrder.first { $0.page == 1 }
+        XCTAssertEqual(exactPageSection?.count, 2)
+        if let exactPageSection {
+            XCTAssertTrue(reactionFeedSectionRows(exactPageSection, isExpanded: false).legacyRows.isEmpty)
+            XCTAssertEqual(reactionFeedSectionRows(exactPageSection, isExpanded: true).legacyRows.map(\.annotationID), ["legacy-page-1"])
+            XCTAssertEqual(reactionFeedSectionRows(exactPageSection, isExpanded: true).pageRows.map(\.reactionId), ["page-1"])
+        }
     }
 
     func testPageReactionGIFTimelineUsesPerFrameDelays() {

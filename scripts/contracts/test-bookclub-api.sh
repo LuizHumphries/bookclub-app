@@ -39,6 +39,18 @@ expect_failure() {
 expect_failure "operation-binding" \
   '.paths["/v1/clubs/{clubId}/close"].post.operationId = "wrongOperation"'
 
+expect_failure "past-read-operation-binding" \
+  '.paths["/v1/clubs/{clubId}/past-reads"].post.operationId = "wrongOperation"'
+
+expect_failure "finish-operation-binding" \
+  '.paths["/v1/clubs/{clubId}/club-books/{clubBookId}/finish"].post.operationId = "wrongOperation"'
+
+expect_failure "grace-operation-binding" \
+  '.paths["/v1/clubs/{clubId}/club-books/{clubBookId}/grace"].post.operationId = "wrongOperation"'
+
+expect_failure "club-book-terminal-state" \
+  '.paths["/v1/clubs/{clubId}/past-reads"].post.responses["201"].content["application/json"].schema.properties.state.enum = ["available", "archived"]'
+
 expect_failure "club-available-actions" \
   '.paths["/v1/clubs/{clubId}"].get.responses["200"].content["application/json"].schema.properties.availableActions.items.enum = ["edit_club"]'
 

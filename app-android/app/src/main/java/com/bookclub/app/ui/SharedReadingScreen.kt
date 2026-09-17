@@ -176,13 +176,8 @@ fun SharedReadingScreen(
                         SharedReadingHistoryRow(
                             round = round,
                             books = snapshot?.books.orEmpty(),
-                            canReopen = canManage && currentRound == null,
-                            isMutating = isMutating,
                             copy = copy,
                             language = language,
-                            onReopen = {
-                                actions.sharedReadingRoundAction(clubId, round.id, "reopen", null)
-                            },
                         )
                     }
                 }
@@ -466,11 +461,8 @@ private fun PendingReadingSelection(
 private fun SharedReadingHistoryRow(
     round: SharedReadingRound,
     books: List<ClubBook>,
-    canReopen: Boolean,
-    isMutating: Boolean,
     copy: ProductCopy,
     language: ProductLanguage,
-    onReopen: () -> Unit,
 ) {
     BookclubCard {
         Text(
@@ -487,11 +479,6 @@ private fun SharedReadingHistoryRow(
             ),
             color = BookclubThemeValues.colors.onSurfaceVariant,
         )
-        if (canReopen) {
-            OutlinedButton(onClick = onReopen, enabled = !isMutating) {
-                Text(copy.text("sharedReadingReopen", language))
-            }
-        }
     }
 }
 
