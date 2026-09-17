@@ -248,6 +248,82 @@ internal fun ClubCreationLimitSheet(
     }
 }
 
+/**
+ * The Add to Club explanation shown when the available-book limit is reached.
+ * The artwork is decorative; the localized tag and copy stay native for font scaling
+ * and TalkBack.
+ */
+@Composable
+private fun ClubBookLimitExplanation(
+    language: ProductLanguage,
+    copy: ProductCopy,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(BookclubSpace.relatedSiblings),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1.5f),
+        ) {
+            Image(
+                painter = painterResource(R.drawable.club_limit_coming_soon),
+                contentDescription = null,
+                contentScale = ContentScale.FillWidth,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clearAndSetSemantics { },
+            )
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(BookclubSpace.s1)
+                    .semantics(mergeDescendants = true) { },
+                color = BookclubThemeValues.colors.primaryFixed,
+                shape = RoundedCornerShape(BookclubRadius.pill),
+            ) {
+                Row(
+                    modifier = Modifier.padding(
+                        horizontal = BookclubSpace.s1,
+                        vertical = BookclubSpace.tightGap,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.AutoAwesome,
+                        contentDescription = null,
+                        modifier = Modifier.size(BookclubIconSize.extraSmall),
+                        tint = BookclubThemeValues.colors.onPrimaryFixedVariant,
+                    )
+                    Text(
+                        copy.text("clubLimitSheetTag", language),
+                        style = BookclubThemeValues.type.labelSmall,
+                        color = BookclubThemeValues.colors.onPrimaryFixedVariant,
+                    )
+                }
+            }
+        }
+        Text(
+            copy.text("clubBookLimitTitle", language),
+            modifier = Modifier.semantics { heading() },
+            style = BookclubThemeValues.type.headlineMedium,
+            color = BookclubThemeValues.colors.onSurface,
+        )
+        Text(
+            copy.text("clubBookLimitBody", language),
+            style = BookclubThemeValues.type.bodyMedium,
+            color = BookclubThemeValues.colors.onSurfaceVariant,
+        )
+        Text(
+            copy.text("clubBookLimitTiming", language),
+            style = BookclubThemeValues.type.bodyMedium,
+            color = BookclubThemeValues.colors.onSurfaceVariant,
+        )
+    }
+}
+
 @Composable
 private fun SafetyReportSheet(
     sheet: ProductSheet.SafetyReport,
@@ -1169,7 +1245,7 @@ private fun ClubBookPickerSheet(
     val canAdd = snapshot?.let(::clubCapabilities)?.canAddBook == true
     val canAddPastRead = snapshot?.let(::clubCapabilities)?.canAddPastRead == true
     val isFull = snapshot?.bookPolicy?.isAtCapacity == true
-    var addingPastRead by remember(clubId) { mutableStateOf(isFull) }
+    var addingPastRead by remember(clubId) { mutableStateOf(isFull && canAddPastRead) }
     var memberCompletionSelection by remember(clubId) { mutableStateOf("all_read") }
     var notReadMembershipIds by remember(clubId) { mutableStateOf<Set<String>>(emptySet()) }
     var readOn by remember(clubId) { mutableStateOf("") }
@@ -1199,12 +1275,20 @@ private fun ClubBookPickerSheet(
                 )
             }
         }
+        if (isFull) {
+            ClubBookLimitExplanation(language, copy)
+        } else {
+            clubs.bookPickerError?.let { BookclubNotice(it, true) }
+        }
         if (!addingPastRead && isFull) {
-            BookclubNotice(copy.text("clubBookFull", language), true)
+            BookclubNotice(
+                clubs.bookPickerError ?: copy.text("clubBookFull", language),
+                true,
+            )
         } else if (addingPastRead || canAdd) {
             if (addingPastRead && snapshot != null) {
-                    Text(
-                        copy.text("clubPastReadMemberCompletionLabel", language),
+                Text(
+                    copy.text("clubPastReadMemberCompletionLabel", language),
                     style = BookclubThemeValues.type.bodyMedium,
                     color = BookclubThemeValues.colors.onSurfaceVariant,
                 )

@@ -498,8 +498,9 @@
       "area": "club-detail",
       "given": ["the viewer is an active Owner or Admin", "the Club is open", "the ClubBook policy may be available, full, or stale"],
       "action": "derive Add Book visibility and handle a raced createClubBook conflict",
-      "expect": ["hide every Add Book entry point when available ClubBooks reaches the returned maximum", "keep archive and delete management available so capacity can be freed", "keep Add Book available when a complete policy reports space", "show explicit Club-full guidance for CLUB_BOOK_LIMIT_REACHED instead of a generic add failure"],
-      "iosEvidence": ["ClubBookPolicy.isAtCapacity", "ClubDetailSurfaceCapabilities", "clubBookAddErrorMessage", "BookclubTests.testClubDetailSurfaceHidesAddAtCapacityButKeepsBookManagement", "BookclubTests.testClubBookAddConflictUsesExplicitFullMessage"]
+      "expect": ["hide every Add Book entry point when available ClubBooks reaches the returned maximum", "keep archive and delete management available so capacity can be freed", "keep Add Book available when a complete policy reports space", "show a native Coming soon explanation with localized membership copy and paid-membership access to more books when the picker is full", "keep the operational Archive a book before adding another guidance as the final error when CLUB_BOOK_LIMIT_REACHED wins a raced add", "show explicit Club-full guidance for CLUB_BOOK_LIMIT_REACHED instead of a generic add failure"],
+      "iosEvidence": ["ClubBookPolicy.isAtCapacity", "ClubDetailSurfaceCapabilities", "ClubBookLimitExplanation", "BookclubCopy.clubBookLimitTitle", "clubBookAddErrorMessage", "BookclubTests.testClubDetailSurfaceHidesAddAtCapacityButKeepsBookManagement", "BookclubTests.testClubBookAddConflictUsesExplicitFullMessage", "BookclubTests.testClubBookLimitCopyIsBilingualAndKeepsOperationalGuidanceSeparate"],
+      "androidEvidence": ["ClubCapabilities.canAddBook", "ClubBookLimitExplanation", "ProductCopy", "ClubBookAddFailureTest.capacityConflictUsesFullMessage", "CopyCatalogTest.clubBookLimitExplanationCopyIsPresentAndBilingual"]
     },
     {
       "id": "club.active-reader-one-book",

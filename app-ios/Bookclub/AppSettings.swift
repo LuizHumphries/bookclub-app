@@ -1460,6 +1460,21 @@ struct BookclubCopy {
     var clubBookAddFailed: String {
         localized("That book could not be added. Try again.", "Não foi possível adicionar esse livro. Tente de novo.")
     }
+    var clubBookLimitTitle: String {
+        localized("More books, soon", "Mais livros, em breve")
+    }
+    var clubBookLimitBody: String {
+        localized(
+            "This club has reached its free limit for available books. A paid membership will let you add more books.",
+            "Este clube atingiu o limite gratuito de livros disponíveis. Uma assinatura paga permitirá adicionar mais livros."
+        )
+    }
+    var clubBookLimitTiming: String {
+        localized(
+            "Memberships are coming soon. As a thank-you for helping test Bookclub, testers will get this power too.",
+            "As assinaturas chegam em breve. Como agradecimento por ajudar a testar o Bookclub, quem participa dos testes também vai ganhar esse poder."
+        )
+    }
     var clubBookFull: String {
         localized(
             "This club is full. Archive a book before adding another.",
