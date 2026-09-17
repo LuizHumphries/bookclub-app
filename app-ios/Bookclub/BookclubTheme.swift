@@ -344,6 +344,8 @@ enum BookclubSpace {
 enum BookclubSize {
     /// Compact Library list progress width; wider than the base spacing scale for readable progress.
     static let libraryCompactProgressWidth: CGFloat = 56
+    /// Optional empty-state illustration frame, centered above the title.
+    static let emptyIllustration: CGFloat = 160
 }
 
 /// `components.bookCover` — a cover's slot owns geometry before any image resolves.
@@ -3049,6 +3051,8 @@ struct BookclubEmptyState<Actions: View>: View {
     let message: String
     /// SF Symbol naming what the screen will hold once it holds something.
     let glyph: String?
+    /// Optional artwork replacing the glyph tile when a screen has a dedicated illustration.
+    let illustration: Image?
     let tone: BookclubEmptyStateTone
     @ViewBuilder var actions: () -> Actions
 
@@ -3056,6 +3060,7 @@ struct BookclubEmptyState<Actions: View>: View {
         title: String,
         message: String,
         glyph: String? = nil,
+        illustration: Image? = nil,
         accent: BookclubAccent = .cobalt,
         @ViewBuilder actions: @escaping () -> Actions
     ) {
@@ -3063,6 +3068,7 @@ struct BookclubEmptyState<Actions: View>: View {
             title: title,
             message: message,
             glyph: glyph,
+            illustration: illustration,
             tone: .accent(accent),
             actions: actions
         )
@@ -3072,12 +3078,14 @@ struct BookclubEmptyState<Actions: View>: View {
         title: String,
         message: String,
         glyph: String? = nil,
+        illustration: Image? = nil,
         tone: BookclubEmptyStateTone,
         @ViewBuilder actions: @escaping () -> Actions
     ) {
         self.title = title
         self.message = message
         self.glyph = glyph
+        self.illustration = illustration
         self.tone = tone
         self.actions = actions
     }
@@ -3085,7 +3093,15 @@ struct BookclubEmptyState<Actions: View>: View {
     var body: some View {
         BookclubCard(padding: BookclubSpace.cardPaddingLg) {
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                if let glyph {
+                if let illustration {
+                    illustration
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: BookclubSize.emptyIllustration, height: BookclubSize.emptyIllustration)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.bottom, BookclubSpace.s3 - BookclubSpace.stackSm)
+                        .accessibilityHidden(true)
+                } else if let glyph {
                     Image(systemName: glyph)
                         .font(.system(size: 22, weight: .medium))
                         .foregroundStyle(tone.ink)

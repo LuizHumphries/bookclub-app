@@ -345,6 +345,8 @@ object BookclubSpace {
 object BookclubSize {
     /** Compact Library list progress width; wider than the base spacing scale for readable progress. */
     val libraryCompactProgressWidth = 56.dp
+    /** Optional empty-state illustration frame, centered above the title. */
+    val emptyIllustration = 160.dp
 }
 
 /** `components.clubReactionCard`: crop, geometry, capsule, and shadow measurements. */

@@ -208,6 +208,7 @@ Two families, both variable, both bundled from `/assets/fonts`:
 | `tab-indicator` | 56 × 36 | Android selected-tab pill. |
 | `hero-height` | 340–520 | Android auth hero clamp across compact and tall screens. |
 | `empty-artwork` | 48 | Shared empty-state artwork frame. |
+| `empty-illustration` | 160 | Optional centered empty-state illustration frame. |
 | `empty-icon` | 22 | Shared empty-state symbol. |
 
 Button heights are 56 / 48 / 40. Card padding never goes below 16. A screen breathes at `stack-lg`

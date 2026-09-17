@@ -1,5 +1,6 @@
 package com.bookclub.app.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -113,6 +114,7 @@ import com.bookclub.app.ui.theme.PageBackdrop
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubShadow
 import com.bookclub.app.ui.theme.BookclubShadows
+import com.bookclub.app.ui.theme.BookclubSize
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import kotlinx.coroutines.Job
@@ -1175,6 +1177,7 @@ fun BookclubEmptyState(
     tone: BookclubEmptyStateTone? = null,
     action: String? = null,
     onAction: (() -> Unit)? = null,
+    @DrawableRes illustration: Int? = null,
 ) {
     val colors = BookclubThemeValues.colors
     val resolvedTone = tone ?: BookclubEmptyStateTone.Accent(
@@ -1199,18 +1202,30 @@ fun BookclubEmptyState(
             horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(BookclubSpace.emptyArtwork)
-                    .background(artworkFill, RoundedCornerShape(BookclubRadius.small)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
+            if (illustration != null) {
+                Image(
+                    painter = painterResource(illustration),
                     contentDescription = null,
-                    modifier = Modifier.size(BookclubSpace.emptyIcon),
-                    tint = artworkInk,
+                    modifier = Modifier
+                        .size(BookclubSize.emptyIllustration)
+                        .align(Alignment.CenterHorizontally)
+                        .padding(bottom = BookclubSpace.s3 - BookclubSpace.stackSm),
+                    contentScale = ContentScale.Fit,
                 )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(BookclubSpace.emptyArtwork)
+                        .background(artworkFill, RoundedCornerShape(BookclubRadius.small)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(BookclubSpace.emptyIcon),
+                        tint = artworkInk,
+                    )
+                }
             }
             Text(
                 title,
