@@ -2725,6 +2725,56 @@ private struct ClubCreationLimitSheetContentHeightKey: PreferenceKey {
     }
 }
 
+/// The in-picker explanation shown when a Club has reached its available-book limit.
+/// The artwork is decorative; the localized tag and copy remain native and readable
+/// with Dynamic Type and VoiceOver.
+private struct ClubBookLimitExplanation: View {
+    let copy: BookclubCopy
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.relatedSiblings) {
+            ZStack(alignment: .topTrailing) {
+                Image("ClubLimitComingSoon")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity)
+                    .accessibilityHidden(true)
+
+                HStack(spacing: BookclubSpace.micro) {
+                    Image(systemName: "sparkles")
+                        .bookclubIcon(BookclubIcon.xs)
+                        .accessibilityHidden(true)
+                    Text(copy.clubLimitSheetTag)
+                        .bookclubText(.labelSm)
+                }
+                .foregroundStyle(BookclubColor.onPrimaryFixedVariant)
+                .padding(.horizontal, BookclubSpace.s1)
+                .padding(.vertical, BookclubSpace.tightGap)
+                .background(BookclubColor.primaryFixed, in: Capsule())
+                .padding(BookclubSpace.s1)
+                .accessibilityElement(children: .combine)
+            }
+
+            Text(copy.clubBookLimitTitle)
+                .bookclubText(.headlineMd)
+                .foregroundStyle(BookclubColor.onSurface)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+
+            Text(copy.clubBookLimitBody)
+                .bookclubText(.bodyMd)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text(copy.clubBookLimitTiming)
+                .bookclubText(.bodyMd)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 /// Clubs the reader belongs to. There is no public directory: this is the reader's own
 /// small reading room, with creation and invite-driven membership handled separately.
 struct ClubsView: View {
@@ -8613,7 +8663,8 @@ struct ClubBookPickerView: View {
                     .bookclubText(.headlineLg)
                     .foregroundStyle(BookclubColor.onSurface)
 
-                if let errorMessage {
+                if let errorMessage,
+                   clubBookPolicy?.isAtCapacity != true {
                     BookclubNotice(text: errorMessage, isError: true)
                 }
 
@@ -8639,10 +8690,15 @@ struct ClubBookPickerView: View {
                 }
 
                 if !addingPastRead && clubBookPolicy?.isAtCapacity == true {
-                    if errorMessage == nil {
-                        BookclubNotice(text: copy.clubBookFull, isError: true)
-                    }
+                    BookclubNotice(
+                        text: errorMessage ?? copy.clubBookFull,
+                        isError: true
+                    )
                 } else if addingPastRead || canAddClubBook {
+                    if clubBookPolicy?.isAtCapacity == true, let errorMessage {
+                        BookclubNotice(text: errorMessage, isError: true)
+                    }
+
                     BookclubSearchField(
                         placeholder: addingPastRead ? copy.clubAddPastReadTitle : copy.clubBookSearchPlaceholder,
                         text: $term,
@@ -8713,7 +8769,7 @@ struct ClubBookPickerView: View {
             )
         }
         .onAppear {
-            if clubBookPolicy?.isAtCapacity == true {
+            if clubBookPolicy?.isAtCapacity == true, canAddPastRead {
                 addingPastRead = true
             }
             if let previewPastRead {

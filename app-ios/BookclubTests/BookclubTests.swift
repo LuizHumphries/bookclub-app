@@ -1549,6 +1549,20 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(clubBookAddErrorMessage(for: otherConflict, copy: copy), copy.apiErrorRequestAlreadyUsed)
     }
 
+    func testClubBookLimitCopyIsBilingualAndKeepsOperationalGuidanceSeparate() {
+        let english = BookclubCopy(language: .englishUS)
+        let portuguese = BookclubCopy(language: .portugueseBR)
+
+        XCTAssertEqual(english.clubBookLimitTitle, "More books, soon")
+        XCTAssertEqual(portuguese.clubBookLimitTitle, "Mais livros, em breve")
+        XCTAssertTrue(english.clubBookLimitBody.contains("paid membership"))
+        XCTAssertTrue(portuguese.clubBookLimitBody.contains("assinatura paga"))
+        XCTAssertTrue(english.clubBookLimitTiming.contains("Memberships are coming soon"))
+        XCTAssertTrue(portuguese.clubBookLimitTiming.contains("As assinaturas chegam em breve"))
+        XCTAssertEqual(english.clubBookFull, "This club is full. Archive a book before adding another.")
+        XCTAssertEqual(portuguese.clubBookFull, "Este clube está cheio. Arquive um livro antes de adicionar outro.")
+    }
+
     func testClubCreateLimitAndOtherFailuresUseLocalizedCodeCopy() {
         let english = BookclubCopy(language: .englishUS)
         let portuguese = BookclubCopy(language: .portugueseBR)
