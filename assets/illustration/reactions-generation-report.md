@@ -1,9 +1,11 @@
 # Reactions artwork — 2026-09-16
 
 The shared Reactions card master was replaced in place with the accepted built-in image-generation
-output. It is a wide 2:1, text-free gouache illustration with a calm light negative-space area at
-left for the real localized `See all` action. The accepted output is `club-reactions-card.png`, a
-1774 × 887 RGB PNG. Its SHA-256 is `62f429c8d87248946e2451e7a7058652d68cb5bfc3a56baf94ff023bf1b5a427`.
+output. It is a single cohesive 2:1, text-free gouache illustration with a calm light
+negative-space area at left for the real localized `See all` action. It intentionally contains no
+discrete reaction chips, avatars, symbols, or controls. The accepted output is
+`club-reactions-card.png`, a 1774 × 887 RGB PNG. Its SHA-256 is
+`62f429c8d87248946e2451e7a7058652d68cb5bfc3a56baf94ff023bf1b5a427`.
 
 ## Tool provenance
 
