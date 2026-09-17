@@ -18,6 +18,7 @@ enum AppRoute: Hashable {
     /// id as well as the club book's, because the shared read is scoped to the club and a
     /// club book id alone cannot address it.
     case clubBook(club: String, book: String)
+    case reactions(ReactionsRoute)
     case clubInvitations(String)
     case sharedReading(String)
     case badges
@@ -71,6 +72,8 @@ struct AppShellNavigationState: Equatable {
                 return clubID == id
             case let .sharedReading(clubID):
                 return clubID == id
+            case let .reactions(route):
+                return route.clubID == id
             case .book, .searchBook, .createClub, .badges:
                 return false
             }
@@ -545,6 +548,9 @@ struct AppShellView: View {
                 bookSearchService: bookSearchService
             )
             .bookclubTabBarInset(tabBarHeight)
+        case let .reactions(route):
+            ReactionsView(route: route, store: store, service: clubService)
+                .bookclubTabBarInset(tabBarHeight)
         case let .clubInvitations(id):
             ClubInvitationsView(
                 clubID: id,

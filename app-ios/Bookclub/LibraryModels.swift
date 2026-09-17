@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Observation
 
@@ -5,7 +6,12 @@ import Observation
 //
 // What the screens draw. The API keeps a reader's copy of a book (rating, annotations) apart
 // from their progress through it (status, page); every screen here wants one thing. The
-// join happens once, in the store, and `LibraryBook` is the result.
+// join happens once, in the store, and LibraryBook is the result.
+
+private func pageReactionFingerprint(_ content: PageReactionContent?) -> String {
+    guard let content, let data = try? JSONEncoder().encode(content) else { return "none" }
+    return Data(SHA256.hash(data: data)).map { String(format: "%02x", $0) }.joined()
+}
 
 struct BookSummary: Identifiable, Hashable, Sendable {
     let id: String
@@ -763,6 +769,37 @@ final class LibraryStore {
                 continue
             }
 
+            options.append(
+                ClubBookAudienceOption(
+                    clubID: summary.id,
+                    clubName: summary.name,
+                    clubBookID: clubBook.id,
+                    bookID: clubBook.book.id
+                )
+            )
+        }
+        return options.sorted {
+            $0.clubName.localizedCaseInsensitiveCompare($1.clubName) == .orderedAscending
+        }
+    }
+
+    /// PageReaction composer eligibility keeps load failures distinct from a successful empty
+    /// result. The legacy note picker intentionally fails closed to an array; reaction creation
+    /// needs a retry affordance so it never hides Personalized after an unavailable Club request.
+    func pageReactionAudienceOptions(for book: APIBook) async throws -> [ClubBookAudienceOption] {
+        guard let clubService else { return [] }
+        var options: [ClubBookAudienceOption] = []
+        for summary in clubs where !summary.isRestricted {
+            guard summary.bookConnections.contains(where: { $0.matches(book) }) else { continue }
+            let snapshot = try await clubService.fetchSnapshot(for: summary.id)
+            guard snapshot.club.state == .open,
+                  snapshot.club.viewerMembership?.state == "active" else { continue }
+            guard let clubBook = snapshot.books.first(where: {
+                $0.book.id == book.id ||
+                    ($0.book.source == book.source &&
+                        $0.book.externalId?.isEmpty == false &&
+                        $0.book.externalId == book.externalId)
+            }), clubBook.typedState == .available else { continue }
             options.append(
                 ClubBookAudienceOption(
                     clubID: summary.id,
@@ -1693,6 +1730,243 @@ final class LibraryStore {
         return applied
     }
 
+    /// Loads the complete UserBook-owned PageReaction feed. It is independent of legacy
+    /// annotations and reading passes.
+    @discardableResult
+    func listPageReactions(for id: String) async throws -> [APIPageReaction] {
+        guard let service else { throw BookNoteDeletionError.unavailable }
+        return try await service.listUserBookReactions(userBookId: id)
+    }
+
+    /// Creates one owned PageReaction. The mutation key includes every submitted field so a
+    /// retry can reuse the same UUID and an edited draft receives a fresh identity.
+    @discardableResult
+    func addPageReaction(
+        content: PageReactionContent,
+        page: Int,
+        pageEnd: Int? = nil,
+        visibility: PageReactionVisibility,
+        clubBookIDs: [String] = [],
+        for id: String
+    ) async throws -> APIPageReaction {
+        guard let service else { throw BookNoteDeletionError.unavailable }
+        let key = "user-book-page-reaction-create:\(id):\(page):\(pageEnd.map(String.init) ?? ""):\(visibility.rawValue):\(clubBookIDs.sorted().joined(separator: ",")):\(pageReactionFingerprint(content))"
+        let mutationID = try mutationID(for: key)
+        do {
+            let reaction = try await service.createUserBookPageReaction(
+                userBookId: id,
+                page: page,
+                pageEnd: pageEnd,
+                content: content,
+                visibility: visibility,
+                clubBookIDs: clubBookIDs,
+                mutationID: mutationID
+            )
+            completeMutation(key)
+            return reaction
+        } catch {
+            settleFailedMutation(key, error: error)
+            throw error
+        }
+    }
+
+    @discardableResult
+    func addClubPageReaction(
+        content: PageReactionContent,
+        page: Int,
+        pageEnd: Int? = nil,
+        visibility: PageReactionVisibility,
+        clubBookIDs: [String] = [],
+        clubID: String,
+        clubBookID: String
+    ) async throws -> APIPageReaction {
+        guard let clubService else { throw BookNoteDeletionError.unavailable }
+        let key = "club-page-reaction-create:\(clubID):\(clubBookID):\(page):\(pageEnd.map(String.init) ?? ""):\(visibility.rawValue):\(clubBookIDs.sorted().joined(separator: ",")):\(pageReactionFingerprint(content))"
+        let mutationID = try mutationID(for: key)
+        do {
+            let reaction = try await clubService.createClubBookPageReaction(
+                clubID: clubID,
+                clubBookID: clubBookID,
+                page: page,
+                pageEnd: pageEnd,
+                content: content,
+                visibility: visibility,
+                clubBookIDs: clubBookIDs,
+                mutationID: mutationID
+            )
+            completeMutation(key)
+            return reaction
+        } catch {
+            settleFailedMutation(key, error: error)
+            throw error
+        }
+    }
+
+    /// Updates a Club-scoped PageReaction while retaining the same durable mutation
+    /// identity semantics as owner mutations. This is used for the viewer's own Club
+    /// row when they hide it from the current Club.
+    @discardableResult
+    func updateClubPageReaction(
+        _ reaction: APIPageReaction,
+        content: PageReactionContent? = nil,
+        visibility: PageReactionVisibility? = nil,
+        clubBookIDs: [String]? = nil,
+        clubID: String,
+        clubBookID: String
+    ) async throws -> APIPageReaction {
+        guard let clubService else { throw BookNoteDeletionError.unavailable }
+        let key = "club-page-reaction-update:\(clubID):\(clubBookID):\(reaction.reactionId):\(pageReactionFingerprint(content)):\(visibility?.rawValue ?? ""):\(clubBookIDs?.sorted().joined(separator: ",") ?? "")"
+        let mutationID = try mutationID(for: key)
+        do {
+            let updated = try await clubService.updateClubBookPageReaction(
+                clubID: clubID,
+                clubBookID: clubBookID,
+                page: reaction.bookPage,
+                reactionID: reaction.reactionId,
+                content: content,
+                visibility: visibility,
+                clubBookIDs: clubBookIDs,
+                mutationID: mutationID
+            )
+            completeMutation(key)
+            return updated
+        } catch {
+            settleFailedMutation(key, error: error)
+            throw error
+        }
+    }
+
+    @discardableResult
+    func updatePageReaction(
+        _ reaction: APIPageReaction,
+        content: PageReactionContent? = nil,
+        visibility: PageReactionVisibility? = nil,
+        clubBookIDs: [String]? = nil,
+        for id: String
+    ) async throws -> APIPageReaction {
+        guard let service else { throw BookNoteDeletionError.unavailable }
+        let key = "user-book-page-reaction-update:\(id):\(reaction.reactionId):\(pageReactionFingerprint(content)):\(visibility?.rawValue ?? ""):\(clubBookIDs?.sorted().joined(separator: ",") ?? "")"
+        let mutationID = try mutationID(for: key)
+        do {
+            let updated = try await service.updateUserBookPageReaction(
+                userBookId: id,
+                page: reaction.bookPage,
+                reactionID: reaction.reactionId,
+                content: content,
+                visibility: visibility,
+                clubBookIDs: clubBookIDs,
+                mutationID: mutationID
+            )
+            completeMutation(key)
+            return updated
+        } catch {
+            settleFailedMutation(key, error: error)
+            throw error
+        }
+    }
+
+    func deletePageReaction(_ reaction: APIPageReaction, for id: String) async throws {
+        guard let service else { throw BookNoteDeletionError.unavailable }
+        let key = "user-book-page-reaction-delete:\(id):\(reaction.reactionId)"
+        let mutationID = try mutationID(for: key)
+        do {
+            try await service.deleteUserBookPageReaction(
+                userBookId: id,
+                page: reaction.bookPage,
+                reactionID: reaction.reactionId,
+                mutationID: mutationID
+            )
+            completeMutation(key)
+        } catch {
+            settleFailedMutation(key, error: error)
+            throw error
+        }
+    }
+
+    /// A PageReaction media request is authenticated and starts at the immutable range start.
+    func pageReactionMedia(_ reaction: APIPageReaction, for id: String) async throws -> APIResponse<Data> {
+        guard let service else { throw BookNoteDeletionError.unavailable }
+        return try await service.getUserBookPageReactionMedia(
+            userBookId: id,
+            page: reaction.bookPage,
+            reactionID: reaction.reactionId
+        )
+    }
+
+    @discardableResult
+    func addReaction(
+        _ reaction: ReactionKind,
+        page: Int? = nil,
+        readingRecordID: String? = nil,
+        commentary: String? = nil,
+        audience: UserBookAnnotationAudience = .private,
+        for id: String
+    ) async throws -> LibraryBook? {
+        guard let current = book(id: id),
+              current.userBook.annotations != nil,
+              let service,
+              audience.isValid else {
+            throw BookNoteDeletionError.unavailable
+        }
+
+        switch reaction {
+        case .unknown:
+            throw BookNoteDeletionError.unavailable
+        case .excited, .moved, .surprised, .confused, .sad:
+            break
+        }
+
+        let selectedRecord: APIReadingRecord?
+        if let page {
+            guard page >= 0, let readingRecordID else {
+                throw BookNoteDeletionError.unavailable
+            }
+            selectedRecord = ([current.record] + current.history)
+                .compactMap { $0 }
+                .first { $0.id == readingRecordID }
+            guard let selectedRecord, page <= selectedRecord.pageCount else {
+                throw BookNoteDeletionError.unavailable
+            }
+        } else {
+            selectedRecord = nil
+        }
+
+        let normalizedCommentary = commentary?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedCommentary: String?
+        if let normalizedCommentary, !normalizedCommentary.isEmpty {
+            trimmedCommentary = normalizedCommentary
+        } else {
+            trimmedCommentary = nil
+        }
+        let pageKey = page.map(String.init) ?? "whole"
+        let recordKey = readingRecordID ?? ""
+        let commentaryKey = trimmedCommentary ?? ""
+        let key = "user-book-annotation-create:\(id):\(audience.mutationKey)|reaction:\(reaction.rawValue)|page:\(pageKey)|record:\(recordKey)|commentary:\(commentaryKey)"
+        let mutationID = try mutationID(for: key)
+        let annotation: APIUserBookAnnotation
+        do {
+            annotation = try await service.createReaction(
+                userBookId: id,
+                reaction: reaction.rawValue,
+                page: page,
+                readingRecordID: selectedRecord?.id,
+                commentary: trimmedCommentary,
+                audience: audience,
+                mutationID: mutationID
+            )
+        } catch {
+            settleFailedMutation(key, error: error)
+            throw error
+        }
+        completeMutation(key)
+        let acceptedGeneration = acceptPersonalMutationBoundary()
+        let applied = apply(annotation: annotation, for: id)
+        if let applied {
+            await refreshClubProjectionsAfterLibraryMutation(for: applied.book, generation: acceptedGeneration)
+        }
+        return applied
+    }
+
     /// Replaces one saved note's audience without changing its text. The server
     /// revalidates every selected ClubBook at mutation time, so a stale picker
     /// cannot grant access to a Club the reader can no longer write to.
@@ -1704,18 +1978,26 @@ final class LibraryStore {
     ) async throws -> LibraryBook? {
         guard audience.isValid,
               let current = book(id: id),
-              let annotation = current.noteAnnotations.first(where: { $0.annotationId == annotationID }),
+              current.noteAnnotations.contains(where: { $0.annotationId == annotationID }),
               let service else {
             throw BookNoteDeletionError.unavailable
         }
         let key = "user-book-annotation-update:\(id):\(annotationID):\(audience.mutationKey)"
-        let updated = try await service.updateAnnotation(
-            userBookId: id,
-            annotationID: annotationID,
-            text: annotation.text ?? "",
-            mutationID: try mutationID(for: key),
-            audience: audience
-        )
+        let mutationID = try mutationID(for: key)
+        let updated: APIUserBookAnnotation
+        do {
+            updated = try await service.updateAnnotation(
+                userBookId: id,
+                annotationID: annotationID,
+                text: .omit,
+                reaction: .omit,
+                mutationID: mutationID,
+                audience: audience
+            )
+        } catch {
+            settleFailedMutation(key, error: error)
+            throw error
+        }
         completeMutation(key)
         let acceptedGeneration = acceptPersonalMutationBoundary()
         let applied = apply(annotation: updated, for: id)
@@ -1723,6 +2005,111 @@ final class LibraryStore {
             await refreshClubProjectionsAfterLibraryMutation(for: applied.book, generation: acceptedGeneration)
         }
         return applied
+    }
+
+    /// Removes only an annotation's reaction. Commentary is part of the same
+    /// audience-scoped annotation and must survive a reaction deletion, so a
+    /// reaction-bearing note is PATCHed with `reaction: null`; reaction-only
+    /// annotations can be removed by their stable annotation ID.
+    @discardableResult
+    func deleteReaction(annotationID: String, for id: String) async throws -> LibraryBook? {
+        guard let current = book(id: id),
+              let annotation = current.noteAnnotations.first(where: { $0.annotationId == annotationID }),
+              let service else {
+            throw BookNoteDeletionError.unavailable
+        }
+
+        let applied: LibraryBook?
+        if let text = annotation.text,
+           !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let key = "user-book-annotation-update:\(id):reaction:\(annotationID)"
+            let mutationID = try mutationID(for: key)
+            let updated: APIUserBookAnnotation
+            do {
+                updated = try await service.updateAnnotation(
+                    userBookId: id,
+                    annotationID: annotationID,
+                    reaction: .null,
+                    mutationID: mutationID
+                )
+            } catch {
+                settleFailedMutation(key, error: error)
+                throw error
+            }
+            completeMutation(key)
+            let acceptedGeneration = acceptPersonalMutationBoundary()
+            applied = apply(annotation: updated, for: id)
+            if let applied {
+                await refreshClubProjectionsAfterLibraryMutation(
+                    for: applied.book,
+                    generation: acceptedGeneration
+                )
+            }
+        } else {
+            let key = "user-book-annotation-delete:\(id):\(annotationID)"
+            let mutationID = try mutationID(for: key)
+            do {
+                try await service.deleteAnnotation(
+                    userBookId: id,
+                    annotationID: annotationID,
+                    mutationID: mutationID
+                )
+            } catch {
+                settleFailedMutation(key, error: error)
+                throw error
+            }
+            completeMutation(key)
+            let acceptedGeneration = acceptPersonalMutationBoundary()
+            applied = apply(
+                annotations: current.noteAnnotations.filter { $0.annotationId != annotationID },
+                for: id
+            )
+            if let applied {
+                await refreshClubProjectionsAfterLibraryMutation(
+                    for: applied.book,
+                    generation: acceptedGeneration
+                )
+            }
+        }
+        return applied
+    }
+
+    /// Computes and applies the contract-safe audience for hiding one annotation
+    /// from a ClubBook. The all-clubs audience is converted to explicit selected
+    /// Clubs because the API cannot represent "all except this Club". Unknown or
+    /// incomplete audiences fail closed rather than guessing.
+    @discardableResult
+    func hideReactionFromClub(
+        annotationID: String,
+        clubBookID: String,
+        for id: String
+    ) async throws -> LibraryBook? {
+        guard let current = book(id: id),
+              let annotation = current.noteAnnotations.first(where: { $0.annotationId == annotationID }) else {
+            throw BookNoteDeletionError.unavailable
+        }
+
+        let audience: UserBookAnnotationAudience
+        switch annotation.audience.visibility {
+        case .club:
+            guard annotation.audience.clubBookIDs.contains(clubBookID) else {
+                throw BookNoteDeletionError.unavailable
+            }
+            let remaining = annotation.audience.clubBookIDs.filter { $0 != clubBookID }
+            audience = remaining.isEmpty ? .private : .selectedClubs(remaining)
+        case .allClubs:
+            let options = await annotationAudienceOptions(for: current.book)
+            let eligibleIDs = Set(options.map(\.clubBookID))
+            guard eligibleIDs.contains(clubBookID) else {
+                throw BookNoteDeletionError.unavailable
+            }
+            let remaining = eligibleIDs.subtracting([clubBookID]).sorted()
+            audience = remaining.isEmpty ? .private : .selectedClubs(remaining)
+        case .private, .unknown:
+            throw BookNoteDeletionError.unavailable
+        }
+
+        return try await updateNoteAudience(audience, annotationID: annotationID, for: id)
     }
 
     /// Compatibility entry point for callers that still provide the visible note array.
@@ -1952,6 +2339,33 @@ final class LibraryStore {
         let mutationID = pendingMutationIDs.removeValue(forKey: key)
         guard let intent = PendingMutationIntentDescriptor.library(key: key), let mutationID else { return }
         markMutation(mutationID, intent: intent, accountID: activeAccountID, phase: .completed)
+    }
+
+    /// A response-less transport failure has no authoritative outcome, so the same
+    /// idempotency key remains available for an explicit retry. HTTP, decoding,
+    /// validation, and other deterministic failures abandon the key immediately; a
+    /// subsequent tap must get a fresh identifier.
+    private func settleFailedMutation(_ key: String, error: Error) {
+        guard let mutationID = pendingMutationIDs[key],
+              let intent = PendingMutationIntentDescriptor.library(key: key) else {
+            return
+        }
+        let retryable = isAmbiguousMutationError(error)
+        markMutation(
+            mutationID,
+            intent: intent,
+            accountID: activeAccountID,
+            phase: retryable ? .retryable : .abandoned
+        )
+        if !retryable {
+            pendingMutationIDs.removeValue(forKey: key)
+        }
+    }
+
+    private func isAmbiguousMutationError(_ error: Error) -> Bool {
+        if error is URLError { return true }
+        if case APIClientError.transport = error { return true }
+        return false
     }
 
     /// A successful personal response becomes the new local authority before any GET is

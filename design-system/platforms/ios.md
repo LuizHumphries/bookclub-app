@@ -57,15 +57,15 @@ For a deliberate visual change, update the contract and `BookclubTheme.swift` to
 update this mirror, foundations/components, baselines, and Android's one theme file. For a product
 behavior change, iOS remains the first implementation and behavior authority.
 
-`PageBackdrop` has exactly `none`, `home`, `clubDetail`, `literary`, and `achievements` modes. It is top-aligned,
+`PageBackdrop` has exactly `none`, `home`, `clubDetail`, `literary`, `achievements`, and `reactions` modes. It is top-aligned,
 aspect-filled, clipped, noninteractive, hidden from VoiceOver, limited to the upper 30% of the
 viewport, fully faded by 40%, and capped at 8% perceived opacity. The semantic page surface remains
 terminal and cards remain opaque. The approved masters in `assets/illustration/page-backdrop-*.png`
 emit as `PageBackdropHomeLight/Dark`, `PageBackdropClubDetailLight/Dark`,
-`PageBackdropLiteraryLight/Dark`, and `PageBackdropAchievementsLight/Dark`; an iOS-led
+`PageBackdropLiteraryLight/Dark`, `PageBackdropAchievementsLight/Dark`, and `PageBackdropReactionsLight/Dark`; an iOS-led
 implementation opts into a mode per screen and verifies real compositing before release. Home uses
 `home`, Club detail uses `clubDetail`, Account plus Shared Reading detail use `literary`, and the
-pushed Badges destination uses `achievements`.
+pushed Badges destination uses `achievements`, and Reactions uses `reactions`.
 
 Form composition uses the existing 8pt label/control and 24pt field-group tokens. Empty validation
 rows do not reserve space. Club create/settings use the same label style for image, name,
@@ -105,6 +105,24 @@ explicit-club audiences to moss/cobalt/amber fill and ink, keep actions at the 4
 expose the audience through the privacy control's VoiceOver value instead of a second text row.
 New notes use all_clubs under All clubs and private under Everything private or Per club until
 explicit targets exist. Audience edits use the shared toast center for both success and failure.
+
+`ClubVaultView` places the `ClubReactionsCard` artwork once in its own `Reactions` section,
+immediately after the Club book's complete Notes/Annotations feed. It uses the shared page-section
+spacing, section heading, and heading-to-content gap. The artwork and localized `See all` / `Ver
+todas` capsule form one accessible navigation target to the typed `ReactionsRoute`; the destination
+loads the complete ClubBook annotation chain and groups sparse page records. The image is decorative,
+uses the approved 30% focal crop and neutral fades, and the capsule becomes opaque for Increase
+Contrast or Reduce Transparency. The personal-book Reactions section uses this same card and
+capsule, with a visible Add reaction action below it that opens the private-default composer.
+
+`ReactionsFeature.swift` is the iOS behavior authority for the page: typed reaction values with an
+unknown fallback, Yours privacy filters, ClubBook selection, page-zero jump, preview/expand groups,
+restriction suppression, stable annotation-ID joins, viewer-membership fencing, hide/delete/report
+actions, the owned-book private-default composer, and omission-versus-null PATCH fields. The composer
+uses only the documented optional text/reaction/page/readingRecordId/audience fields plus a UUID
+clientMutationId, validates commentary and selected reading-record pages locally, and preserves its
+draft on failure. Club reporting uses the existing `shared_note` identifiers; no undocumented
+server-side filtering query is introduced.
 
 ## Navigation
 

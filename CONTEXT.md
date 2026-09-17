@@ -19,6 +19,10 @@ follow the nested platform guidance. Use these routes as a starting point:
 - Authentication, persistence, or mutation state: `Authentication and secrets`,
   `Idempotency, retry, and mutation state`, `Client state and offline boundary`,
   and the affected platform files.
+- PageReaction or reactions product/transport work: `PageReaction and reactions`,
+  `API surface > Page reactions`, `docs/product/screen-matrix.md` rows
+  `book.personal`, `club.vault`, and `book.reactions`, the current iOS reactions
+  views/services and tests, then the Android parity files.
 - Release or signing: `Backend environments`, `Authentication app links`,
   `Decisions still required`, and the platform release guidance.
 
@@ -79,13 +83,18 @@ its diff, update every affected client or record why one is unaffected, and
 land the contract and client adaptations together.
 
 
-For this app revision, the snapshot is pinned to the explicitly synchronized
-backend commit `fc8203837e509315b2c3a7b4a3121c72a6ecadbe` (snapshot SHA-256
-`e987019915ec7c3cdad0092eb3b8b080b18796992e8e9e7d87caa76a5d1cb7e4`). No
-deployment provenance was supplied by this synchronization run; backend ref
-names such as `dev` are informational and are not application branches or
-contract selectors. See `contracts/README.md` for the refresh command and
-deployment record.
+For this app revision, the snapshot is a surgical PageReaction extension based
+on backend commit `5d38ecf84d5562ec2e67ccce0b1daba83774b5cc` (snapshot SHA-256
+`4ee5ccdf3ad26719efa169e014774844ab554dcf9f20fc3ea35f96fdbf238118`). Its
+source is the local backend working tree at
+`/Users/lgfrota/Projects/Personal/bookclub-api/openapi/v1/openapi.json`; it has
+no deployment provenance and makes no deployed or committed-source claim. Only
+the PageReaction operations, its `page_reaction` safety target, and the existing
+local authentication extension were synchronized; unrelated backend additions
+remain out of this client snapshot. The corresponding backend implementation
+was integrated and checked in a tested clone: 20 of 21 affected API tests pass,
+with one existing provider `502` failure. See `contracts/README.md` for the
+complete provenance record and offline check.
 
 Do not generate client code from the protected runtime documentation endpoint.
 The application repository consumes the checked-in upstream artifact. The runtime
@@ -204,6 +213,14 @@ Transport behavior must cover these cases:
 - honor a documented `Retry-After` response header for rate-limited resend
   requests, using the existing safe cooldown fallback only when the header is absent;
 - never branch on a human-readable error `message`.
+- keep PageReaction content as a lossless tagged union: request media uses a
+  base64 data URL and response media uses its managed `mediaUrl`, MIME type,
+  byte size, alt text, and optional caption;
+- send PageReaction media only through the authenticated, operation-bound binary
+  GET helper, validating its relative route, supported MIME type, 1 MB body
+  bound, and the session again after the body is read;
+- follow every PageReaction list page, reject page echo/duplicate/non-progressing
+  responses, and use the exact operation success statuses from OpenAPI.
 
 The shared API error shape is:
 
@@ -403,6 +420,29 @@ Book search results are provider projections and may have optional metadata.
 search results than in persisted Book responses. Follow the OpenAPI union
 exactly instead of assuming one numeric JSON type.
 
+### PageReaction and reactions
+
+A `PageReaction` is a typed, page-attached reaction owned by a UserBook or shown
+through a ClubBook projection. It is independent of `ReadingRecord`: a reaction
+stores its starting `bookPage` and optional immutable `bookPageEnd`, and an
+update/delete/media request keeps using that original starting page even when a
+range covers several pages. A single-page request omits or sends `null` for
+`bookPageEnd`; a range remains one value rather than expanding into rows.
+
+Content is a tagged union of text, one emoji value, image, and GIF. Text and
+optional media captions are limited to 280 Unicode code points. Image/GIF input
+requires a base64 data URL, required alt text of at most 300 code points, one of
+JPEG/PNG/WebP/GIF, and at most 1,000,000 decoded bytes; a GIF uses `image/gif`.
+Response media carries a protected managed URL plus MIME type and byte size.
+`all_clubs` means every eligible joined Club containing this Book edition, not public visibility;
+`private` is owner-only and `club` requires explicit nonempty `clubBookIds`.
+
+Owner and Club feeds expose complete page chains with stable reaction IDs. Unknown
+content kinds and `contentRestricted`/`profileRestricted` projections fail closed
+for presentation and mutation while preserving the restriction flags. Legacy
+annotation reads remain available for Notes and their existing filters/sort/jump
+behavior; they are not a PageReaction relationship.
+
 ### ReadingRecord and ProgressEntry
 
 A `ReadingRecord` is one reading or rereading cycle of one UserBook. Its status
@@ -520,8 +560,9 @@ the reader explicitly edits the masked field.
 ### Safety reports
 
 `createSafetyReport` accepts one of the typed targets `shared_note` (Club ID,
-ClubBook ID, Membership ID, and annotation ID), `member_profile` (Club ID and Membership ID),
-or `club_details` (Club ID). It accepts one of the contract reasons
+ClubBook ID, Membership ID, and annotation ID), `page_reaction` (Club ID,
+ClubBook ID, Membership ID, and reaction ID), `member_profile` (Club ID and
+Membership ID), or `club_details` (Club ID). It accepts one of the contract reasons
 `harassment`, `hate`, `sexual_content`, `threats`, `privacy`, `spam`, or
 `other`, plus an optional explanation of at most 1,000 characters and a
 `clientMutationId`. The client sends only these identifiers; the server
@@ -529,7 +570,7 @@ captures evidence, so clients never copy note text or private UserBook IDs into
 the request.
 
 The native report sheet is shared by Club overflow, member actions, and visible
-shared-note entry points. It requires a reason, prevents duplicate submission,
+shared-note/PageReaction entry points. It requires a reason, prevents duplicate submission,
 keeps the draft on failure, and retries an ambiguous connectivity attempt with
 the same ID and unchanged payload. Editing a failed draft creates a new ID.
 Success keeps the receipt in memory for its reference, copy, support, and Done
@@ -585,6 +626,27 @@ formats, responses, and errors come from OpenAPI.
 
 Page responses use `items`, one-based `page`, requested `limit`, and
 `hasNextPage`. Book search follows the same shape with a smaller limit.
+
+### Page reactions
+
+| Operation ID | Request | Key response behavior |
+|---|---|---|
+| `listUserBookReactions` | `GET /v1/user-books/{userBookId}/reactions?page=1&limit=100` | Complete owner PageReaction chain |
+| `listUserBookPageReactions` | `GET /v1/user-books/{userBookId}/pages/{bookPage}/reactions?page=1&limit=100` | Complete owner chain for reactions whose range contains the requested page |
+| `createUserBookPageReaction` | `POST .../pages/{bookPage}/reactions` with content, optional range end, visibility, ClubBook IDs, and mutation ID | `200` replay or `201` created owner projection |
+| `updateUserBookPageReaction` | `PATCH .../pages/{bookPage}/reactions/{reactionId}` with supplied fields and mutation ID | `200`; original start page remains part of the route |
+| `deleteUserBookPageReaction` | `DELETE .../pages/{bookPage}/reactions/{reactionId}` with mutation ID body | `204`, empty |
+| `getUserBookPageReactionMedia` | `GET .../pages/{bookPage}/reactions/{reactionId}/media` | `200` protected JPEG/PNG/WebP/GIF bytes |
+| `listClubBookReactions` | `GET /v1/clubs/{clubId}/club-books/{clubBookId}/reactions?page=1&limit=100` | Complete public ClubBook chain with author/restriction projection |
+| `listClubBookPageReactions` | `GET .../club-books/{clubBookId}/pages/{bookPage}/reactions?page=1&limit=100` | Complete public chain for reactions whose range contains the requested page |
+| `createClubBookPageReaction` | `POST .../club-books/{clubBookId}/pages/{bookPage}/reactions` with the same audience/content body | `200` replay or `201` Club-shaped reaction DTO; authoritative shared-feed reload determines public eligibility |
+| `updateClubBookPageReaction` | `PATCH .../club-books/{clubBookId}/pages/{bookPage}/reactions/{reactionId}` with supplied fields and mutation ID | `200`; original start page remains part of the route |
+| `deleteClubBookPageReaction` | `DELETE .../club-books/{clubBookId}/pages/{bookPage}/reactions/{reactionId}` with mutation ID body | `204`, empty |
+| `getClubBookPageReactionMedia` | `GET .../club-books/{clubBookId}/pages/{bookPage}/reactions/{reactionId}/media` | `200` protected JPEG/PNG/WebP/GIF bytes |
+
+All PageReaction list calls use the complete `items`/`page`/`limit`/`hasNextPage`
+chain. Client media loaders must not receive the managed URL directly; the
+authenticated API transport owns the request and session-generation fence.
 
 ### Reading records
 

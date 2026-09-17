@@ -58,6 +58,9 @@
 		A10000000000000000000060 /* PushNotificationsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000057 /* PushNotificationsTests.swift */; };
 		A10000000000000000000061 /* PushPayloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000058 /* PushPayloadTests.swift */; };
 		A10000000000000000000062 /* WhatIsNew.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000060 /* WhatIsNew.swift */; };
+		A10000000000000000000063 /* ReactionsFeature.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000063 /* ReactionsFeature.swift */; };
+		A10000000000000000000064 /* PageReactionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000064 /* PageReactionService.swift */; };
+		A10000000000000000000065 /* PageReactionTransportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000065 /* PageReactionTransportTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -79,6 +82,7 @@
 		A20000000000000000000004 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A20000000000000000000005 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A20000000000000000000006 /* BookclubTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookclubTests.swift; sourceTree = "<group>"; };
+		A20000000000000000000065 /* PageReactionTransportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageReactionTransportTests.swift; sourceTree = "<group>"; };
 		A20000000000000000000007 /* XCTest.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = XCTest.framework; path = System/Library/Frameworks/XCTest.framework; sourceTree = SDKROOT; };
 		A20000000000000000000008 /* Bookclub.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Bookclub.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A20000000000000000000009 /* BookclubTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BookclubTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -123,6 +127,8 @@
 		A20000000000000000000052 /* BadgesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BadgesView.swift; sourceTree = "<group>"; };
 		A20000000000000000000053 /* LibraryClubRefreshTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryClubRefreshTests.swift; sourceTree = "<group>"; };
 		A20000000000000000000054 /* PushNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushNotifications.swift; sourceTree = "<group>"; };
+		A20000000000000000000063 /* ReactionsFeature.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReactionsFeature.swift; sourceTree = "<group>"; };
+		A20000000000000000000064 /* PageReactionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageReactionService.swift; sourceTree = "<group>"; };
 		A20000000000000000000055 /* PushPayload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushPayload.swift; sourceTree = "<group>"; };
 		A20000000000000000000056 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Firebase/Staging/GoogleService-Info.plist; sourceTree = "<group>"; };
 		A20000000000000000000059 /* Bookclub-Staging.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Bookclub-Staging.entitlements; sourceTree = "<group>"; };
@@ -215,6 +221,8 @@
 				A20000000000000000000023 /* AccountTabView.swift */,
 				A20000000000000000000022 /* AppShellView.swift */,
 				A20000000000000000000060 /* WhatIsNew.swift */,
+				A20000000000000000000063 /* ReactionsFeature.swift */,
+				A20000000000000000000064 /* PageReactionService.swift */,
 			);
 			path = Bookclub;
 			sourceTree = "<group>";
@@ -223,6 +231,7 @@
 			isa = PBXGroup;
 			children = (
 				A20000000000000000000006 /* BookclubTests.swift */,
+				A20000000000000000000065 /* PageReactionTransportTests.swift */,
 				A20000000000000000000040 /* BookclubContractTests.swift */,
 				A20000000000000000000048 /* ParityGoldenTests.swift */,
 				A20000000000000000000053 /* LibraryClubRefreshTests.swift */,
@@ -431,6 +440,8 @@
 				A10000000000000000000017 /* AccountTabView.swift in Sources */,
 				A10000000000000000000016 /* AppShellView.swift in Sources */,
 				A10000000000000000000062 /* WhatIsNew.swift in Sources */,
+				A10000000000000000000063 /* ReactionsFeature.swift in Sources */,
+				A10000000000000000000064 /* PageReactionService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -439,6 +450,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000006 /* BookclubTests.swift in Sources */,
+				A10000000000000000000065 /* PageReactionTransportTests.swift in Sources */,
 				A10000000000000000000040 /* BookclubContractTests.swift in Sources */,
 				A10000000000000000000048 /* ParityGoldenTests.swift in Sources */,
 				A10000000000000000000053 /* LibraryClubRefreshTests.swift in Sources */,

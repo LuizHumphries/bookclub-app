@@ -63,6 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
@@ -552,6 +553,29 @@ fun PersonalBookScreen(
             }
         }
 
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+            BookclubSectionTitle(title = copy.text("reactionsTitle", language))
+            BookclubCard(
+                onClick = {
+                    actions.openDetail(
+                        AppRoute.Reactions(
+                            com.bookclub.app.core.product.ReactionsRoute(
+                                userBookId = entry.id,
+                                initialScope = com.bookclub.app.core.product.ReactionsScope.Yours,
+                            ),
+                        ),
+                    )
+                },
+                onClickLabel = copy.text("reactionsSeeAll", language),
+                contentPadding = BookclubSpace.zero,
+            ) {
+                ClubReactionsCard(
+                    label = copy.text("reactionsSeeAll", language),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+
         state.product.library.operationErrors[entry.id]?.let { BookclubNotice(it, true) }
     }
 
@@ -628,6 +652,7 @@ fun PersonalBookScreen(
             },
         )
     }
+
 }
 
 internal fun perClubSelection(audience: UserBookAnnotationAudience): Set<String> =

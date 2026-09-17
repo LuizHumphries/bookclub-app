@@ -1,0 +1,666 @@
+<!doctype html>
+<!--
+  PROTOTYPE / THROWAWAY — not production UI.
+  Plan: compare three Club reaction-card overlay/button treatments in the personal-book Annotations context via ?variant=A|B|C.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bookclub — Club reaction card prototype</title>
+  <style>
+    @font-face {
+      font-family: Fraunces;
+      src: url("/assets/fonts/Fraunces-Variable.ttf") format("truetype");
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: Jakarta;
+      src: url("/assets/fonts/PlusJakartaSans-Variable.ttf") format("truetype");
+      font-weight: 200 800;
+      font-display: swap;
+    }
+    :root {
+      color-scheme: light;
+      --cobalt: #2447E0;
+      --cobalt-ink: #1636B8;
+      --cobalt-soft: #DDE3FF;
+      --cobalt-fixed: #DDE1FF;
+      --ink: #191C1D;
+      --muted: #414755;
+      --outline: #C6CAD8;
+      --surface: #F8F9FA;
+      --surface-low: #F3F4F5;
+      --card: #FFFFFF;
+      --moss: #DCECC4;
+      --moss-ink: #3E5A1E;
+      --amber: #FFE5B3;
+      --amber-ink: #744C00;
+      --clay: #FFD9DE;
+      --clay-ink: #9D2F48;
+      --sunset-fill: #FFDCD0;
+      --sunset-ink: #9C3418;
+      --display: Fraunces, Georgia, serif;
+      --body: Jakarta, ui-sans-serif, system-ui, sans-serif;
+      --card-shadow: 0 10px 26px rgba(36, 71, 224, .10);
+      --soft-shadow: 0 5px 14px rgba(36, 71, 224, .11);
+      --card-radius: 24px;
+      --small-radius: 12px;
+      --target: 44px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { min-width: 320px; min-height: 100%; background: #E9ECF3; }
+    body {
+      min-width: 320px;
+      min-height: 100dvh;
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      color: var(--ink);
+      background: #E9ECF3;
+      font: 15px/1.45 var(--body);
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--cobalt); outline-offset: 3px; }
+    .device {
+      position: relative;
+      width: min(100%, 390px);
+      min-height: 100dvh;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .screen-scroll {
+      height: 100%;
+      min-height: 100dvh;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+    }
+    .screen-scroll::-webkit-scrollbar { display: none; }
+    .statusbar {
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 25px;
+      color: #252934;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .01em;
+    }
+    .status-icons { display: flex; align-items: center; gap: 6px; }
+    .signal { display: flex; align-items: end; gap: 2px; height: 13px; }
+    .signal i { display: block; width: 3px; background: var(--ink); border-radius: 2px; }
+    .signal i:nth-child(1) { height: 5px; }
+    .signal i:nth-child(2) { height: 8px; }
+    .signal i:nth-child(3) { height: 11px; }
+    .signal i:nth-child(4) { height: 13px; }
+    .wifi { font-size: 13px; line-height: 1; transform: rotate(180deg); }
+    .battery {
+      position: relative;
+      width: 22px;
+      height: 11px;
+      border: 1.4px solid var(--ink);
+      border-radius: 3px;
+    }
+    .battery::before { content: ""; position: absolute; inset: 2px 4px 2px 2px; background: var(--ink); border-radius: 1px; }
+    .battery::after { content: ""; position: absolute; top: 3px; right: -4px; width: 2px; height: 4px; background: var(--ink); border-radius: 0 2px 2px 0; }
+    .app-content { padding: 0 20px calc(116px + env(safe-area-inset-bottom)); }
+    .nav-row { display: flex; align-items: center; justify-content: space-between; min-height: 42px; margin-bottom: 9px; }
+    .back-button, .more-button {
+      min-width: var(--target);
+      min-height: var(--target);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 0 4px;
+      color: var(--cobalt-ink);
+      background: transparent;
+      border: 0;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .back-chevron { font-size: 24px; font-family: Arial, sans-serif; font-weight: 400; line-height: 1; }
+    .more-button { min-width: 44px; justify-content: center; color: var(--muted); font-size: 22px; letter-spacing: 2px; }
+    .book-header { display: flex; align-items: center; gap: 13px; min-height: 76px; }
+    .mini-cover {
+      position: relative;
+      flex: 0 0 54px;
+      width: 54px;
+      height: 68px;
+      overflow: hidden;
+      display: flex;
+      align-items: end;
+      padding: 6px;
+      color: #F2EADB;
+      background: #29395E;
+      border-radius: 5px 9px 9px 5px;
+      box-shadow: 2px 3px 7px rgba(25, 28, 29, .18), inset 4px 0 rgba(7, 17, 39, .35);
+    }
+    .mini-cover::before {
+      content: "";
+      position: absolute;
+      width: 37px;
+      height: 37px;
+      top: -13px;
+      right: -12px;
+      border: 1px solid rgba(242, 234, 219, .56);
+      border-radius: 50%;
+      box-shadow: 0 0 0 5px rgba(242, 234, 219, .1), 0 0 0 10px rgba(242, 234, 219, .08);
+    }
+    .mini-cover span { position: relative; z-index: 1; font: 700 8px/1.05 var(--display); letter-spacing: .04em; }
+    .book-meta { min-width: 0; flex: 1; }
+    .book-meta .eyebrow { display: block; margin-bottom: 1px; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+    .book-meta h2 { overflow: hidden; margin: 0; font: 700 18px/1.13 var(--display); letter-spacing: -.02em; text-overflow: ellipsis; }
+    .book-meta p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+    .reading-card {
+      margin: 15px 0 25px;
+      padding: 12px 14px 13px;
+      background: #E7F0D8;
+      border-radius: 16px;
+    }
+    .reading-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .reading-top span:first-child { color: var(--moss-ink); font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .reading-top span:last-child { color: #334A1D; font-size: 12px; font-weight: 700; }
+    .progress-track { height: 5px; margin-top: 8px; overflow: hidden; background: rgba(62, 90, 30, .14); border-radius: 99px; }
+    .progress-track span { display: block; width: 47%; height: 100%; background: #5B7B37; border-radius: inherit; }
+    .annotations-title {
+      margin: 0 0 10px;
+      font: 700 29px/1.08 var(--display);
+      letter-spacing: -.03em;
+    }
+    .notes-card {
+      padding: 13px;
+      background: var(--card);
+      border: 1px solid rgba(198, 202, 216, .6);
+      border-radius: 20px;
+      box-shadow: 0 5px 16px rgba(36, 71, 224, .055);
+    }
+    .saved-note {
+      min-height: 76px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 11px 9px 10px 12px;
+      background: var(--moss);
+      border: 1px solid rgba(62, 90, 30, .28);
+      border-radius: var(--small-radius);
+    }
+    .saved-note blockquote { flex: 1; margin: 0; color: var(--moss-ink); font-size: 13px; font-weight: 500; line-height: 1.42; }
+    .note-actions { display: flex; align-items: center; gap: 1px; margin: -5px -4px 0 0; }
+    .note-audience, .note-delete {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      color: var(--moss-ink);
+      background: rgba(62, 90, 30, .09);
+      border: 0;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    .note-audience { font-size: 15px; }
+    .notes-divider { height: 1px; margin: 12px 1px 9px; background: #E5E7EC; }
+    .note-compose { display: flex; align-items: center; gap: 8px; }
+    .note-compose textarea {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      max-height: 80px;
+      resize: vertical;
+      padding: 11px 10px;
+      color: var(--ink);
+      background: transparent;
+      border: 0;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .note-compose textarea::placeholder { color: #717787; opacity: 1; }
+    .note-send {
+      width: var(--target);
+      height: var(--target);
+      flex: 0 0 var(--target);
+      display: grid;
+      place-items: center;
+      padding: 0;
+      color: #FFFFFF;
+      background: var(--cobalt);
+      border: 0;
+      border-radius: 50%;
+      font-size: 19px;
+      box-shadow: var(--soft-shadow);
+    }
+    .prototype-note { margin: 6px 4px 0; color: #687082; font-size: 10px; line-height: 1.35; }
+    .club-card-slot { margin-top: 14px; }
+    .club-card {
+      width: 100%;
+      overflow: hidden;
+      border-radius: var(--card-radius);
+      box-shadow: 0 6px 16px rgba(24, 22, 20, .12);
+    }
+    .pill-button {
+      min-height: 48px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 0 21px;
+      color: #FFFFFF;
+      background: var(--cobalt);
+      border: 0;
+      border-radius: 999px;
+      box-shadow: var(--soft-shadow);
+      font-size: 14px;
+      line-height: 20px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    /* All variants keep one compact 168px full-bleed card geometry. */
+    .fullbleed-card { position: relative; height: 168px; background: #242321; }
+    .fullbleed-image { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; }
+    .fullbleed-veil, .fullbleed-fade { position: absolute; z-index: 1; inset: 0; pointer-events: none; }
+    .fullbleed-fade { z-index: 2; }
+    .variant-a .fullbleed-veil { background: rgba(24, 22, 20, .10); }
+    .variant-a .fullbleed-fade { background: linear-gradient(180deg, rgba(24, 22, 20, 0) 20%, rgba(24, 22, 20, .68) 100%); }
+    .variant-b .fullbleed-veil { background: rgba(9, 20, 43, .40); }
+    .variant-b .fullbleed-fade { background: linear-gradient(180deg, rgba(9, 20, 43, .08) 12%, rgba(9, 20, 43, .66) 100%); }
+    .variant-c .fullbleed-veil { background: rgba(9, 22, 49, .18); }
+    .variant-c .fullbleed-fade { background: linear-gradient(180deg, rgba(9, 22, 49, .02) 18%, rgba(9, 22, 49, .72) 100%); }
+    .fullbleed-content { position: absolute; z-index: 3; right: 14px; bottom: 14px; }
+    .variant-a .pill-button { color: #242321; background: rgba(248, 249, 250, .96); box-shadow: 0 4px 12px rgba(24, 22, 20, .22); }
+    .variant-b .pill-button { color: #FFFFFF; background: rgba(20, 34, 65, .86); box-shadow: 0 4px 12px rgba(7, 16, 36, .28); }
+    .variant-c .pill-button { color: #172342; background: rgba(248, 249, 250, .94); box-shadow: 0 4px 12px rgba(7, 20, 47, .22); }
+
+    /* Shared prototype switcher and state inspector. */
+    .prototype-bar {
+      position: fixed;
+      z-index: 40;
+      left: 50%;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      width: min(calc(100vw - 24px), 348px);
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 5px;
+      color: #FFFFFF;
+      background: #202A46;
+      border: 1px solid #111A31;
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(18, 25, 44, .28);
+      transform: translateX(-50%);
+    }
+    .switch-arrow {
+      width: 44px;
+      height: 44px;
+      flex: 0 0 44px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      color: #FFFFFF;
+      background: rgba(255, 255, 255, .1);
+      border: 0;
+      border-radius: 50%;
+      font: 22px/1 Arial, sans-serif;
+    }
+    .switch-label {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      color: #E8EBF4;
+      font-size: 10px;
+      font-weight: 800;
+      text-align: center;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .switch-label strong { color: #B7C8FF; }
+    .switcher-tag { display: block; margin-bottom: 1px; color: #B7C8FF; font-size: 7px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    .state-details { position: relative; flex: 0 0 auto; }
+    .state-details summary {
+      min-width: 48px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      padding: 0 8px;
+      color: #FFFFFF;
+      background: #40517A;
+      border: 1px solid rgba(225, 230, 247, .24);
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 9px;
+      font-weight: 800;
+      list-style: none;
+    }
+    .state-details summary::-webkit-details-marker { display: none; }
+    .state-panel {
+      position: absolute;
+      right: -5px;
+      bottom: calc(100% + 10px);
+      width: min(320px, calc(100vw - 28px));
+      padding: 14px;
+      color: #EDF0F7;
+      background: #202A46;
+      border: 1px solid #53648C;
+      border-radius: 18px;
+      box-shadow: 0 12px 30px rgba(18, 25, 44, .28);
+    }
+    .state-panel h2 { margin: 0; font: 700 19px/1.1 var(--display); }
+    .state-panel p { margin: 4px 0 9px; color: #CED4E4; font-size: 10px; }
+    .state-panel pre { max-height: min(52vh, 390px); overflow: auto; margin: 0; color: #E6EAF4; font: 10px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+    /* Lightweight, read-only fixture sheet shared by all three variants. */
+    .sheet-scrim {
+      position: fixed;
+      z-index: 60;
+      inset: 0;
+      display: grid;
+      align-items: end;
+      background: rgba(25, 28, 29, .34);
+    }
+    .reaction-sheet {
+      width: min(100%, 390px);
+      max-height: min(88dvh, 740px);
+      overflow: auto;
+      margin: 0 auto;
+      padding: 9px 20px calc(22px + env(safe-area-inset-bottom));
+      background: var(--surface);
+      border-radius: 25px 25px 0 0;
+      box-shadow: 0 -12px 34px rgba(25, 28, 29, .16);
+    }
+    .sheet-handle { width: 36px; height: 4px; margin: 0 auto 14px; background: #B5BAC8; border-radius: 99px; }
+    .sheet-header { display: flex; align-items: start; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+    .sheet-header h2 { margin: 0; font: 700 25px/1.05 var(--display); letter-spacing: -.02em; }
+    .sheet-header p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+    .sheet-close {
+      width: var(--target);
+      height: var(--target);
+      flex: 0 0 var(--target);
+      display: grid;
+      place-items: center;
+      padding: 0;
+      color: var(--muted);
+      background: var(--card);
+      border: 1px solid var(--outline);
+      border-radius: 50%;
+      font-size: 22px;
+    }
+    .reaction-list { display: grid; gap: 9px; }
+    .reaction-row { display: flex; align-items: center; gap: 12px; min-height: 74px; padding: 10px; background: var(--card); border: 1px solid #E5E7ED; border-radius: 15px; }
+    .sheet-swatch { position: relative; width: 54px; height: 54px; flex: 0 0 54px; overflow: hidden; display: grid; place-items: center; border-radius: 12px; }
+    .sheet-swatch.emoji { color: var(--amber-ink); background: var(--amber); font-size: 28px; }
+    .sheet-swatch.media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .sheet-swatch.media.gif img { object-position: center 42%; }
+    .sheet-swatch.media.image img { object-position: center 70%; }
+    .sheet-swatch.text { color: var(--moss-ink); background: var(--moss); font: 700 28px/1 var(--display); }
+    .reaction-row-copy { min-width: 0; flex: 1; }
+    .reaction-row-copy strong { display: block; font-size: 11px; font-weight: 800; }
+    .reaction-row-copy p { margin: 3px 0 0; color: var(--muted); font-size: 12px; line-height: 1.35; }
+    .reaction-row-count { flex: 0 0 auto; align-self: start; color: var(--muted); font-size: 10px; font-weight: 800; }
+    .sheet-disclaimer { margin: 14px 2px 0; color: #626A79; font-size: 10px; line-height: 1.4; }
+
+    @media (min-width: 430px) {
+      body { align-items: center; padding: 20px 0; }
+      .device { height: min(844px, calc(100dvh - 40px)); min-height: 620px; border: 1px solid rgba(117, 122, 138, .24); border-radius: 32px; box-shadow: 0 22px 70px rgba(25, 28, 29, .16); }
+      .screen-scroll { min-height: 0; }
+    }
+    @media (max-width: 360px) {
+      .app-content { padding-right: 16px; padding-left: 16px; }
+      .fullbleed-content { right: 14px; bottom: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="device" aria-label="Bookclub personal book screen preview">
+    <div class="screen-scroll" id="screenScroll">
+      <div class="statusbar" aria-hidden="true">
+        <span>9:41</span>
+        <div class="status-icons"><span class="signal"><i></i><i></i><i></i><i></i></span><span class="wifi">◖</span><span class="battery"></span></div>
+      </div>
+      <main class="app-content">
+        <nav class="nav-row" aria-label="Book navigation preview">
+          <button class="back-button" type="button" aria-label="Back to library preview"><span class="back-chevron" aria-hidden="true">‹</span><span>Library</span></button>
+          <button class="more-button" type="button" aria-label="More book options preview">···</button>
+        </nav>
+        <section class="book-header" aria-label="Personal book">
+          <div class="mini-cover" aria-hidden="true"><span>THE LEFT<br>HAND OF<br>DARKNESS</span></div>
+          <div class="book-meta">
+            <span class="eyebrow">Personal book</span>
+            <h2>The Left Hand of Darkness</h2>
+            <p>Ursula K. Le Guin</p>
+          </div>
+        </section>
+        <section class="reading-card" aria-label="Reading progress preview">
+          <div class="reading-top"><span>Reading</span><span>144 of 304 pages</span></div>
+          <div class="progress-track" aria-hidden="true"><span></span></div>
+        </section>
+
+        <section aria-labelledby="annotationsHeading">
+          <h1 class="annotations-title" id="annotationsHeading">Annotations</h1>
+          <div class="notes-card">
+            <div class="saved-note">
+              <blockquote>The cold makes every certainty feel borrowed.</blockquote>
+              <div class="note-actions" aria-label="Saved note controls shown for context only">
+                <span class="note-audience" aria-hidden="true" title="Shared with all clubs">◎</span>
+                <span class="note-delete" aria-hidden="true" title="Note action shown for context only">×</span>
+              </div>
+            </div>
+            <div class="notes-divider" aria-hidden="true"></div>
+            <div class="note-compose">
+              <textarea rows="1" aria-label="Annotation draft preview" placeholder="Add an annotation…"></textarea>
+              <button class="note-send" type="button" disabled aria-label="Save annotation is not part of this prototype">↑</button>
+            </div>
+            <p class="prototype-note">Annotation controls are context only; no note is saved here.</p>
+          </div>
+        </section>
+
+        <section class="club-card-slot" id="clubCardSlot" aria-label="Proposed Club reaction card"></section>
+      </main>
+    </div>
+  </div>
+
+  <template id="variant-a">
+    <article class="club-card fullbleed-card variant-a" aria-label="Variant A: Soft fade">
+      <img class="fullbleed-image" src="./club-reaction-background.png" alt="">
+      <div class="fullbleed-veil" aria-hidden="true"></div>
+      <div class="fullbleed-fade" aria-hidden="true"></div>
+      <div class="fullbleed-content">
+        <button class="pill-button" type="button" data-open-reactions>Club reactions</button>
+      </div>
+    </article>
+  </template>
+
+  <template id="variant-b">
+    <article class="club-card fullbleed-card variant-b" aria-label="Variant B: Smoked glass">
+      <img class="fullbleed-image" src="./club-reaction-background.png" alt="">
+      <div class="fullbleed-veil" aria-hidden="true"></div>
+      <div class="fullbleed-fade" aria-hidden="true"></div>
+      <div class="fullbleed-content">
+        <button class="pill-button" type="button" data-open-reactions>Club reactions</button>
+      </div>
+    </article>
+  </template>
+
+  <template id="variant-c">
+    <article class="club-card fullbleed-card variant-c" aria-label="Variant C: Soft white">
+      <img class="fullbleed-image" src="./club-reaction-background.png" alt="">
+      <div class="fullbleed-veil" aria-hidden="true"></div>
+      <div class="fullbleed-fade" aria-hidden="true"></div>
+      <div class="fullbleed-content">
+        <button class="pill-button" type="button" data-open-reactions>Club reactions</button>
+      </div>
+    </article>
+  </template>
+
+  <div class="prototype-bar" aria-label="Prototype variant controls">
+    <button class="switch-arrow" id="previousVariant" type="button" aria-label="Previous variant">‹</button>
+    <div class="switch-label" id="variantLabel" aria-live="polite"></div>
+    <button class="switch-arrow" id="nextVariant" type="button" aria-label="Next variant">›</button>
+    <details class="state-details" id="stateDetails">
+      <summary aria-label="Show prototype state">State</summary>
+      <div class="state-panel">
+        <h2>Prototype state</h2>
+        <p>Fixture and interaction intent for the selected layout.</p>
+        <pre id="stateOutput"></pre>
+      </div>
+    </details>
+  </div>
+
+  <div class="sheet-scrim" id="reactionScrim" hidden>
+    <section class="reaction-sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" aria-describedby="sheetDescription">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <header class="sheet-header">
+        <div><h2 id="sheetTitle">Reactions around the crossing</h2><p id="sheetDescription">Moonlight Club · 14 reactions from 6 of 8 readers</p></div>
+        <button class="sheet-close" id="closeSheet" type="button" aria-label="Close reaction preview">×</button>
+      </header>
+      <div class="reaction-list">
+        <article class="reaction-row">
+          <span class="sheet-swatch emoji" aria-hidden="true">❄️</span>
+          <span class="reaction-row-copy"><strong>Emoji · 5</strong><p>“That last stretch made me feel cold too.”</p></span>
+          <span class="reaction-row-count">JL +4</span>
+        </article>
+        <article class="reaction-row">
+          <span class="sheet-swatch media gif" aria-hidden="true"><img src="./club-reaction-background.png" alt=""></span>
+          <span class="reaction-row-copy"><strong>GIF · 4</strong><p>Bookish reactions gathered around a shared read.</p></span>
+          <span class="reaction-row-count">MS +3</span>
+        </article>
+        <article class="reaction-row">
+          <span class="sheet-swatch media image" aria-hidden="true"><img src="./club-reaction-background.png" alt=""></span>
+          <span class="reaction-row-copy"><strong>Image · 3</strong><p>Open-book artwork with four ways readers responded.</p></span>
+          <span class="reaction-row-count">EP +2</span>
+        </article>
+        <article class="reaction-row">
+          <span class="sheet-swatch text" aria-hidden="true">“</span>
+          <span class="reaction-row-copy"><strong>Text · 2</strong><p>“The crossing changed how I read their silence.”</p></span>
+          <span class="reaction-row-count">2 readers</span>
+        </article>
+      </div>
+      <p class="sheet-disclaimer">Sample content only. This read-only preview does not add, edit, or save reactions.</p>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const variants = [
+        { key: "A", name: "Soft fade" },
+        { key: "B", name: "Smoked glass" },
+        { key: "C", name: "Soft white" }
+      ];
+      const fixture = {
+        book: { title: "The Left Hand of Darkness", author: "Ursula K. Le Guin" },
+        club: { name: "Moonlight Club", readers: 8 },
+        illustrationAsset: { file: "club-reaction-background.png", dimensions: "1024 × 1536", placement: "Visible in all three card variants." },
+        reactions: {
+          total: 14,
+          readersReacted: 6,
+          byType: { emoji: 5, gif: 4, image: 3, text: 2 },
+          sampleThreads: [
+            "That last stretch made me feel cold too.",
+            "Snow moving over a dark ridge.",
+            "A blue-white sketch of the long crossing.",
+            "The crossing changed how I read their silence."
+          ]
+        },
+        annotationsContext: {
+          savedNoteAudience: "all clubs (moss surface)",
+          savedNote: "The cold makes every certainty feel borrowed.",
+          proposedPlacement: "Immediately beneath the existing Annotations content on the personal-book screen."
+        },
+        cardTreatments: {
+          A: "Subtle neutral charcoal veil, stronger bottom fade, soft near-white pill with dark neutral text.",
+          B: "Smokier full-image navy treatment and translucent navy pill with white text.",
+          C: "Controlled full-image navy veil, stronger bottom fade, soft near-white pill with navy text."
+        },
+        cardCopy: "Club reactions",
+        interactionIntent: "The sole card action opens one shared, local, read-only sample reaction sheet. No network, upload, auth, persistence, annotation save, or reaction mutation."
+      };
+      const slot = document.getElementById("clubCardSlot");
+      const label = document.getElementById("variantLabel");
+      const stateOutput = document.getElementById("stateOutput");
+      const order = variants.map(function (variant) { return variant.key; });
+      let currentKey = "A";
+      let returnFocus = null;
+
+      function readKey() {
+        const candidate = new URLSearchParams(window.location.search).get("variant");
+        return order.includes(candidate) ? candidate : "A";
+      }
+
+      function renderState() {
+        const active = variants.find(function (variant) { return variant.key === currentKey; });
+        stateOutput.textContent = JSON.stringify({
+          prototype: "Throwaway UI exploration; not production.",
+          route: window.location.pathname + "?variant=" + currentKey,
+          currentVariant: { key: active.key, name: active.name },
+          currentTreatment: fixture.cardTreatments[currentKey],
+          fixture: fixture,
+          cardPlacement: fixture.annotationsContext.proposedPlacement,
+          interactionIntent: fixture.interactionIntent
+        }, null, 2);
+      }
+
+      function renderVariant(key, updateUrl) {
+        currentKey = order.includes(key) ? key : "A";
+        const selected = variants.find(function (variant) { return variant.key === currentKey; });
+        const template = document.getElementById("variant-" + currentKey.toLowerCase());
+        slot.replaceChildren(template.content.cloneNode(true));
+        label.innerHTML = "<span class=\"switcher-tag\">PROTOTYPE · VARIANT</span><strong>" + selected.key + "</strong> · " + selected.name;
+        if (updateUrl) {
+          const url = new URL(window.location.href);
+          url.searchParams.set("variant", currentKey);
+          window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+        }
+        renderState();
+      }
+
+      function moveVariant(delta) {
+        const index = order.indexOf(currentKey);
+        const nextIndex = (index + delta + order.length) % order.length;
+        renderVariant(order[nextIndex], true);
+      }
+
+      document.getElementById("previousVariant").addEventListener("click", function () { moveVariant(-1); });
+      document.getElementById("nextVariant").addEventListener("click", function () { moveVariant(1); });
+      document.addEventListener("keydown", function (event) {
+        const target = event.target;
+        const typing = target && target.closest && target.closest("input, textarea, [contenteditable='true']");
+        if (typing || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === "ArrowLeft") { event.preventDefault(); moveVariant(-1); }
+        if (event.key === "ArrowRight") { event.preventDefault(); moveVariant(1); }
+        if (event.key === "Escape" && !document.getElementById("reactionScrim").hidden) closeSheet();
+      });
+      window.addEventListener("popstate", function () { renderVariant(readKey(), false); });
+
+      const scrim = document.getElementById("reactionScrim");
+      const closeButton = document.getElementById("closeSheet");
+      function openSheet(trigger) {
+        returnFocus = trigger;
+        scrim.hidden = false;
+        document.body.style.overflow = "hidden";
+        closeButton.focus();
+      }
+      function closeSheet() {
+        scrim.hidden = true;
+        document.body.style.overflow = "";
+        if (returnFocus && returnFocus.isConnected) returnFocus.focus();
+      }
+      document.addEventListener("click", function (event) {
+        const trigger = event.target.closest && event.target.closest("[data-open-reactions]");
+        if (trigger) openSheet(trigger);
+      });
+      closeButton.addEventListener("click", closeSheet);
+      scrim.addEventListener("click", function (event) { if (event.target === scrim) closeSheet(); });
+
+      renderVariant(readKey(), true);
+    }());
+  </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "images" : [
+    {
+      "filename" : "PageBackdropReactionsLight.png",
+      "idiom" : "universal",
+      "scale" : "2x"
+    }
+  ],
+  "info" : {
+    "author" : "assets/scripts/build-app-assets.swift",
+    "version" : 1
+  }
+}

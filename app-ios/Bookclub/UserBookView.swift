@@ -142,6 +142,8 @@ struct UserBookView: View {
 
             notesSection(entry)
 
+            reactionsSection(entry)
+
             if let errorMessage {
                 BookclubNotice(text: errorMessage, isError: true)
             }
@@ -773,6 +775,22 @@ struct UserBookView: View {
             } message: {
                 Text(copy.bookDeleteNoteBody)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func reactionsSection(_ entry: LibraryBook) -> some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            BookclubSectionHeader(title: copy.reactionsTitle)
+
+            NavigationLink(value: AppRoute.reactions(
+                ReactionsRoute(userBookID: entry.id, initialScope: .yours)
+            )) {
+                ClubReactionsCard(label: copy.reactionsSeeAll)
+            }
+            .buttonStyle(BookclubPressStyle())
+            .accessibilityLabel(copy.reactionsSeeAll)
+
         }
     }
 

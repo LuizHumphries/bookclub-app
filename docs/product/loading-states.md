@@ -1,6 +1,6 @@
 # Loading-state audit
 
-Reviewed against iOS and Android on 2026-09-03. iOS remains the product authority.
+Reviewed against the current iOS authority and Android mirror on 2026-09-16. iOS remains the product authority.
 The initial placeholder represents the structure of the content still being fetched. A completed
 load, including an empty collection, does not become an initial skeleton again during refresh.
 Available rows stay visible when another domain is still loading or a refresh fails.
@@ -20,6 +20,7 @@ Available rows stay visible when another domain is still loading or a refresh fa
 | Club vault | 116pt book cover, title/author, verdict block, member avatars/reading metadata and notes. | A known book header stays visible while shared data loads. Do not present an unrated verdict before the response. Preserve valid entries after a refresh error. |
 | Invitations | One divided card with status badge, created/expiry lines and action slot per invitation. | Keep rows during refresh and place revoke progress in the affected row. |
 | Personal book | 136pt cover, title/author/metadata, progress dial, rating targets and notes/input. | Show this only while the initial Library projection is unresolved; missing data resolves to the existing error. Back stays available. |
+| Reactions | Preserve the book/Club header, scope controls, Add reaction action, and the grouped-feed geometry while the initial legacy annotation and PageReaction requests resolve. Use skeleton rows for both projections, including restricted/empty-content slots; a cancelled request returns to the last valid state. | Refresh keeps the last valid mixed feed visible. A failed owner or Club feed shows an inline retry without clearing rows; audience eligibility has a separate loading/error/retry state, and Personalized is hidden only after a successful empty response. Composer media shows a loading slot while normalization/import runs, disables Continue/Publish until the current selection settles, and keeps visible errors for unsupported or oversized files. |
 | Shared Reading detail | Status, large book-title block, deadline and manager-control slots when applicable. | Keep rounds and resolved empty state during refresh; do not flash setup/empty content before the first response. |
 | Ownership transfer | iOS enters with its candidate projection already available. Android cold entry reserves candidate avatars, names, role/state and selection controls under the actual headings. | Candidate preview and transfer keep the candidate list; Android cold-load failure exposes retry rather than an endless skeleton. |
 

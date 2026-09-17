@@ -39,6 +39,7 @@ let appIconMasters: [AppIconMaster] = (1...6).map { index in
 let readingRoom = assets.appendingPathComponent("illustration/reading-room.png")
 let clubReadingBook = assets.appendingPathComponent("illustration/club-reading-book.png")
 let clubLimitComingSoon = assets.appendingPathComponent("illustration/club-limit-coming-soon.png")
+let clubReactionsCard = assets.appendingPathComponent("illustration/club-reactions-card.png")
 let pageBackdrops: [(source: String, iosName: String, androidName: String)] = [
     (
         "illustration/page-backdrop-home-light.png",
@@ -79,6 +80,16 @@ let pageBackdrops: [(source: String, iosName: String, androidName: String)] = [
         "illustration/page-backdrop-achievements-dark.png",
         "PageBackdropAchievementsDark",
         "page_backdrop_achievements_dark"
+    ),
+    (
+        "illustration/page-backdrop-reactions-light.png",
+        "PageBackdropReactionsLight",
+        "page_backdrop_reactions_light"
+    ),
+    (
+        "illustration/page-backdrop-reactions-dark.png",
+        "PageBackdropReactionsDark",
+        "page_backdrop_reactions_dark"
     )
 ]
 /// The four reading scenes, in the order the app names them. Each is a hexagonal room on
@@ -149,6 +160,88 @@ func render(_ image: NSImage, size: CGSize, opaque: Bool = true) -> Data {
         fraction: 1
     )
 
+    NSGraphicsContext.restoreGraphicsState()
+    return bitmap.representation(using: .png, properties: [:])!
+}
+
+/// Derive the quiet Reactions page compositions from the shared card master. Keeping this
+/// in the asset builder prevents platform-specific hand edits while retaining the same
+/// illustration language on the card and the destination backdrop.
+func renderReactionBackdrop(_ image: NSImage, surface: NSColor) -> Data {
+    let size = CGSize(width: 853, height: 1844)
+    let bitmap = NSBitmapImageRep(
+        bitmapDataPlanes: nil,
+        pixelsWide: Int(size.width),
+        pixelsHigh: Int(size.height),
+        bitsPerSample: 8,
+        samplesPerPixel: 4,
+        hasAlpha: true,
+        isPlanar: false,
+        colorSpaceName: .deviceRGB,
+        bytesPerRow: 0,
+        bitsPerPixel: 0
+    )!
+
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+    surface.setFill()
+    CGRect(origin: .zero, size: size).fill()
+
+    // Keep the complete landscape artwork in the title-safe upper region and use a
+    // restrained fraction so dense reaction rows remain readable in both appearances.
+    // The 2:1 source is aspect-fit here: cropping it to the old portrait frame would
+    // remove the book, window, and mug that establish the shared Reactions language.
+    let artFrame = CGRect(x: 0, y: size.height * 0.60, width: size.width, height: size.height * 0.40)
+    let source = image.size
+    let scale = min(artFrame.width / source.width, artFrame.height / source.height)
+    let scaled = CGSize(width: source.width * scale, height: source.height * scale)
+    let drawRect = CGRect(
+        x: artFrame.midX - scaled.width / 2,
+        y: artFrame.midY - scaled.height / 2,
+        width: scaled.width,
+        height: scaled.height
+    )
+    image.draw(
+        in: drawRect,
+        from: .zero,
+        operation: .sourceOver,
+        fraction: 0.08
+    )
+
+    // The contained landscape image is shorter than the title-safe frame. Feather its
+    // actual top and bottom edges so the low-opacity art dissolves into the surface at
+    // both boundaries; fading only the frame boundary leaves a visible horizontal seam.
+    let edgeFeather: CGFloat = min(80, drawRect.height * 0.20)
+    let stripHeight: CGFloat = 2
+    var y = drawRect.minY
+    while y < drawRect.minY + edgeFeather {
+        let progress = min(1, max(0, (y - drawRect.minY) / edgeFeather))
+        surface.withAlphaComponent(1 - progress).setFill()
+        CGRect(x: 0, y: y, width: size.width, height: stripHeight).fill()
+        y += stripHeight
+    }
+    y = drawRect.maxY - edgeFeather
+    while y < drawRect.maxY {
+        let progress = min(1, max(0, (y - (drawRect.maxY - edgeFeather)) / edgeFeather))
+        surface.withAlphaComponent(progress).setFill()
+        CGRect(x: 0, y: y, width: size.width, height: stripHeight).fill()
+        y += stripHeight
+    }
+
+    // AppKit's origin is bottom-left while the runtime displays the top 40% of this
+    // phone composition. Paint the terminal surface at that boundary and feather it
+    // upward, so the clipped edge cannot expose a seam.
+    let fadeStart = size.height * 0.60
+    let fadeEnd = size.height * 0.72
+    surface.setFill()
+    CGRect(x: 0, y: 0, width: size.width, height: fadeStart).fill()
+    y = fadeStart
+    while y < fadeEnd {
+        let progress = min(1, max(0, (y - fadeStart) / (fadeEnd - fadeStart)))
+        surface.withAlphaComponent(1 - progress).setFill()
+        CGRect(x: 0, y: y, width: size.width, height: stripHeight).fill()
+        y += stripHeight
+    }
     NSGraphicsContext.restoreGraphicsState()
     return bitmap.representation(using: .png, properties: [:])!
 }
@@ -448,6 +541,37 @@ iosImageSet(
     clubLimitArt,
     base: CGSize(width: 360, height: 360 * clubLimitArt.size.height / clubLimitArt.size.width)
 )
+iosOriginalImageSet("ClubReactionsCard", source: clubReactionsCard)
+
+// The Reactions destination intentionally has its own backdrop: the card master is
+// transformed into quiet, paired phone compositions rather than borrowing Literary art
+// from Account or Shared Reading.
+let reactionBackdropLight = assets.appendingPathComponent("illustration/page-backdrop-reactions-light.png")
+let reactionBackdropDark = assets.appendingPathComponent("illustration/page-backdrop-reactions-dark.png")
+write(
+    renderReactionBackdrop(
+        load(clubReactionsCard),
+        surface: NSColor(
+            calibratedRed: 248.0 / 255.0,
+            green: 249.0 / 255.0,
+            blue: 250.0 / 255.0,
+            alpha: 1
+        )
+    ),
+    to: reactionBackdropLight
+)
+write(
+    renderReactionBackdrop(
+        load(clubReactionsCard),
+        surface: NSColor(
+            calibratedRed: 18.0 / 255.0,
+            green: 20.0 / 255.0,
+            blue: 22.0 / 255.0,
+            alpha: 1
+        )
+    ),
+    to: reactionBackdropDark
+)
 
 // Page backdrops are approved shared masters. Keep the generated names stable so a
 // PageBackdrop mode can select a light/dark variant without embedding a path in either app.
@@ -495,6 +619,7 @@ if FileManager.default.fileExists(atPath: androidRes.deletingLastPathComponent()
         clubLimitArt,
         pixels: CGSize(width: 1080, height: 1080 * clubLimitArt.size.height / clubLimitArt.size.width)
     )
+    androidOriginalDrawable("club_reactions_card", source: clubReactionsCard, directory: "drawable-nodpi")
     for backdrop in pageBackdrops {
         androidOriginalDrawable(
             backdrop.androidName,

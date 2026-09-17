@@ -1,6 +1,7 @@
 package com.bookclub.app.core.product
 
 import com.bookclub.app.core.network.ApiClient
+import com.bookclub.app.core.network.ApiBinaryResponse
 import com.bookclub.app.core.network.OperationId
 import com.bookclub.app.core.network.executeDecoded
 import com.bookclub.app.core.network.executeEmpty
@@ -24,6 +25,8 @@ import kotlinx.serialization.json.put
 class ProductPaginationException(message: String) : IllegalStateException(message)
 
 class ProductRepository(private val client: ApiClient) {
+    /** PageReaction transport stays typed in one service while the session owns UI projection. */
+    private val pageReactionService: PageReactionService by lazy { PageReactionService(client) }
     /*
      * Club image references contain the server's updatedAt revision. Keeping a small
      * revision-keyed cache avoids downloading the same original for Home and Club detail,
@@ -158,21 +161,151 @@ class ProductRepository(private val client: ApiClient) {
         itemIdentity = UserBookAnnotation::annotationId,
     )
 
+    suspend fun listUserBookPageReactions(
+        userBookId: String,
+        pageLimit: Int = MAX_PAGES,
+    ): List<APIUserBookPageReaction> = pageReactionService.listUserBookReactions(userBookId, pageLimit)
+
+    suspend fun listClubBookPageReactions(
+        clubId: String,
+        clubBookId: String,
+        pageLimit: Int = MAX_PAGES,
+    ): List<APIClubBookPageReaction> = pageReactionService.listClubBookReactions(clubId, clubBookId, pageLimit)
+
+    suspend fun getUserBookPageReactionMedia(
+        userBookId: String,
+        bookPage: Int,
+        reactionId: String,
+    ): ApiBinaryResponse = pageReactionService.getMedia(userBookId, bookPage, reactionId)
+
+    suspend fun getClubBookPageReactionMedia(
+        clubId: String,
+        clubBookId: String,
+        bookPage: Int,
+        reactionId: String,
+    ): ApiBinaryResponse = pageReactionService.getMedia(clubId, clubBookId, bookPage, reactionId)
+
+    suspend fun createUserBookPageReaction(
+        userBookId: String,
+        bookPage: Int,
+        bookPageEnd: Int? = null,
+        content: PageReactionContentInput,
+        visibility: PageReactionVisibility,
+        clubBookIds: List<String> = emptyList(),
+        mutationId: String,
+    ): APIUserBookPageReaction = pageReactionService.createOwner(
+        userBookId = userBookId,
+        bookPage = bookPage,
+        bookPageEnd = bookPageEnd,
+        content = content,
+        visibility = visibility,
+        clubBookIds = clubBookIds,
+        clientMutationId = mutationId,
+    )
+
+    suspend fun createClubBookPageReaction(
+        clubId: String,
+        clubBookId: String,
+        bookPage: Int,
+        bookPageEnd: Int? = null,
+        content: PageReactionContentInput,
+        visibility: PageReactionVisibility = PageReactionVisibility.Club,
+        clubBookIds: List<String>? = null,
+        mutationId: String,
+    ): APIClubBookPageReaction = pageReactionService.createClub(
+        clubId = clubId,
+        clubBookId = clubBookId,
+        bookPage = bookPage,
+        bookPageEnd = bookPageEnd,
+        content = content,
+        visibility = visibility,
+        clubBookIds = clubBookIds,
+        clientMutationId = mutationId,
+    )
+
+    suspend fun updateUserBookPageReactionAudience(
+        userBookId: String,
+        bookPage: Int,
+        reactionId: String,
+        visibility: PageReactionVisibility,
+        clubBookIds: List<String> = emptyList(),
+        mutationId: String,
+    ): APIUserBookPageReaction = pageReactionService.updateOwner(
+        userBookId = userBookId,
+        bookPage = bookPage,
+        reactionId = reactionId,
+        visibility = visibility,
+        clubBookIds = clubBookIds,
+        clientMutationId = mutationId,
+    )
+
+    suspend fun updateClubBookPageReactionAudience(
+        clubId: String,
+        clubBookId: String,
+        bookPage: Int,
+        reactionId: String,
+        visibility: PageReactionVisibility,
+        clubBookIds: List<String> = emptyList(),
+        mutationId: String,
+    ): APIClubBookPageReaction = pageReactionService.updateClub(
+        clubId = clubId,
+        clubBookId = clubBookId,
+        bookPage = bookPage,
+        reactionId = reactionId,
+        visibility = visibility,
+        clubBookIds = clubBookIds,
+        clientMutationId = mutationId,
+    )
+
+    suspend fun deleteUserBookPageReaction(
+        userBookId: String,
+        bookPage: Int,
+        reactionId: String,
+        mutationId: String,
+    ) = pageReactionService.deleteOwner(userBookId, bookPage, reactionId, mutationId)
+
+    suspend fun deleteClubBookPageReaction(
+        clubId: String,
+        clubBookId: String,
+        bookPage: Int,
+        reactionId: String,
+        mutationId: String,
+    ) = pageReactionService.deleteClub(clubId, clubBookId, bookPage, reactionId, mutationId)
+
     suspend fun createUserBookAnnotation(
         userBookId: String,
-        text: String,
+        text: String? = null,
+        reaction: String? = null,
         audience: UserBookAnnotationAudience = UserBookAnnotationAudience.AllClubs,
+        page: Int? = null,
+        readingRecordId: String? = null,
         mutationId: String = mutationId(),
-    ): UserBookAnnotation = client.executeDecoded(
-        operation = OperationId.CREATE_USER_BOOK_ANNOTATION,
-        pathParameters = mapOf("userBookId" to userBookId),
-        jsonBody = buildJsonObject {
-            put("text", text)
-            put("visibility", audience.visibility.wireValue)
-            put("clubBookIds", JsonArray(audience.canonicalClubBookIds.map(::JsonPrimitive)))
-            put("clientMutationId", mutationId)
-        }.toString(),
-    )
+    ): UserBookAnnotation {
+        val trimmedText = text?.trim()?.takeIf(String::isNotEmpty)
+        val normalizedReaction = reaction?.trim()?.takeIf(String::isNotEmpty)
+        require(trimmedText != null || normalizedReaction != null) { "annotation needs text or reaction" }
+        require(trimmedText == null || trimmedText.hasAtMostCodePoints(2_000)) { "annotation text is too long" }
+        require(normalizedReaction == null || normalizedReaction in setOf("excited", "moved", "surprised", "confused", "sad")) {
+            "annotation reaction is not supported"
+        }
+        require(audience.visibility != UserBookAnnotationVisibility.Unknown) { "annotation audience is unknown" }
+        require(page == null || page >= 0) { "annotation page must be non-negative" }
+        require(page != null || readingRecordId == null) { "whole-book annotation cannot include a reading record" }
+        require(page == null || !readingRecordId.isNullOrBlank()) { "page annotation needs a reading record" }
+        return client.executeDecoded(
+            operation = OperationId.CREATE_USER_BOOK_ANNOTATION,
+            pathParameters = mapOf("userBookId" to userBookId),
+            jsonBody = buildJsonObject {
+                trimmedText?.let { put("text", it) }
+                normalizedReaction?.let { put("reaction", it) }
+                put("visibility", audience.visibility.wireValue)
+                put("clubBookIds", JsonArray(audience.canonicalClubBookIds.map(::JsonPrimitive)))
+                page?.let { put("page", it) }
+                readingRecordId?.let { put("readingRecordId", it) }
+                put("clientMutationId", mutationId)
+            }.toString(),
+        )
+    }
 
     suspend fun createPrivateUserBookAnnotation(
         userBookId: String,
@@ -191,11 +324,40 @@ class ProductRepository(private val client: ApiClient) {
         text: String,
         audience: UserBookAnnotationAudience? = null,
         mutationId: String = mutationId(),
+    ): UserBookAnnotation = updateUserBookAnnotation(
+        userBookId = userBookId,
+        annotationId = annotationId,
+        text = AnnotationPatch.Value(text),
+        audience = audience,
+        mutationId = mutationId,
+    )
+
+    /**
+     * PATCH accepts omission, an explicit null, or a replacement for both optional
+     * annotation fields. Keeping this at the repository boundary avoids placeholder
+     * text and lets reaction deletion preserve attached commentary.
+     */
+    suspend fun updateUserBookAnnotation(
+        userBookId: String,
+        annotationId: String,
+        text: AnnotationPatch = AnnotationPatch.Omit,
+        reaction: AnnotationPatch = AnnotationPatch.Omit,
+        audience: UserBookAnnotationAudience? = null,
+        mutationId: String = mutationId(),
     ): UserBookAnnotation = client.executeDecoded(
         operation = OperationId.UPDATE_USER_BOOK_ANNOTATION,
         pathParameters = mapOf("userBookId" to userBookId, "annotationId" to annotationId),
         jsonBody = buildJsonObject {
-            put("text", text)
+            when (text) {
+                AnnotationPatch.Omit -> Unit
+                AnnotationPatch.Null -> put("text", JsonNull)
+                is AnnotationPatch.Value -> put("text", text.value)
+            }
+            when (reaction) {
+                AnnotationPatch.Omit -> Unit
+                AnnotationPatch.Null -> put("reaction", JsonNull)
+                is AnnotationPatch.Value -> put("reaction", reaction.value)
+            }
             audience?.let {
                 put("visibility", it.visibility.wireValue)
                 put("clubBookIds", JsonArray(it.canonicalClubBookIds.map(::JsonPrimitive)))
@@ -349,6 +511,11 @@ class ProductRepository(private val client: ApiClient) {
                             put("clubBookId", target.clubBookId)
                             put("membershipId", target.membershipId)
                             put("annotationId", target.annotationId)
+                        }
+                        is SafetyReportTarget.PageReaction -> {
+                            put("clubBookId", target.clubBookId)
+                            put("membershipId", target.membershipId)
+                            put("reactionId", target.reactionId)
                         }
                         is SafetyReportTarget.MemberProfile -> put("membershipId", target.membershipId)
                         is SafetyReportTarget.ClubDetails -> Unit

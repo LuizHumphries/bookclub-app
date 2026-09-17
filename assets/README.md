@@ -56,6 +56,9 @@ plate. The picker previews continue to use the same square masters.
 | `illustration/page-backdrop-achievements-light.png` | concept master | Approved achievements page backdrop for light appearance; emits as `PageBackdropAchievementsLight` / `page_backdrop_achievements_light`. |
 | `illustration/page-backdrop-literary-dark.png` | concept master | Approved literary page backdrop for dark appearance; emits as `PageBackdropLiteraryDark` / `page_backdrop_literary_dark`. |
 | `illustration/page-backdrop-achievements-dark.png` | concept master | Approved achievements page backdrop for dark appearance; emits as `PageBackdropAchievementsDark` / `page_backdrop_achievements_dark`. |
+| [`illustration/club-reactions-card.png`](illustration/reactions-generation-report.md) | 1774 × 887 | Shared text-free 2:1 Reactions card artwork; emits as `ClubReactionsCard` / `club_reactions_card`. |
+| `illustration/page-backdrop-reactions-light.png` | 853 × 1844 | Deterministic light Reactions page composition derived from the shared card master; emits as `PageBackdropReactionsLight` / `page_backdrop_reactions_light`. |
+| `illustration/page-backdrop-reactions-dark.png` | 853 × 1844 | Deterministic dark Reactions page composition derived from the shared card master; emits as `PageBackdropReactionsDark` / `page_backdrop_reactions_dark`. |
 | `illustration/badges/*.png` | 36 × 1254² | Achievement medallion masters keyed by the backend badge IDs; see [`illustration/badges/README.md`](illustration/badges/README.md). |
 | `fonts/Fraunces-Variable.ttf` | — | Display and headlines. Variable: `wght` 100–900, `opsz` 9–144, `SOFT` 0–100, `WONK` 0–1. OFL, licence beside it. |
 | `fonts/PlusJakartaSans-Variable.ttf` | — | Body, labels and controls. Variable: `wght` 200–800. OFL, licence beside it. |
@@ -66,9 +69,11 @@ chrome such as pre-rounded corners or drop shadows.
 
 Page-backdrop masters are shared, decorative assets owned by
 [`design-system/design-tokens.json`](../design-system/design-tokens.json). The asset generator
-emits stable named iOS and Android mirrors for all eight light/dark mode variants so the runtime can
+emits stable named iOS and Android mirrors for all ten light/dark mode variants so the runtime can
 select them without embedding paths. Adoption remains opt-in per screen: keep their top-30%-art /
-40%-fade / 8%-perceived-opacity contract intact and keep them hidden from accessibility. Every light
+40%-fade / 8%-perceived-opacity contract intact and keep them hidden from accessibility. The
+Reactions backdrop aspect-fits its landscape source and feathers both actual image edges before
+the terminal-surface fade. Every light
 master additionally reserves the upper 22% as a title-safe zone, with recognizable lines at the
 outer edges rather than behind leading or centered headings.
 They are already phone-sized, include the terminal surface, and carry the approved fade, so the

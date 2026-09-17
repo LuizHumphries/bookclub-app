@@ -16,7 +16,7 @@ the implementation status; it cannot redefine an iOS decision.
 | Product copy | generated `fixtures/product/copy-catalog.json`, loaded by `ProductCopy.kt` |
 | Theme values | `app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt` |
 | Shared Compose primitives | `app-android/app/src/main/java/com/bookclub/app/ui/components/` |
-| Current app surfaces | `app-android/app/src/main/java/com/bookclub/app/ui/BookclubApp.kt`, `SharedReadingScreen.kt`, `SharedReadingSelection.kt` |
+| Current app surfaces | `app-android/app/src/main/java/com/bookclub/app/ui/BookclubApp.kt`, `SharedReadingScreen.kt`, `SharedReadingSelection.kt`, `ReactionsScreen.kt` |
 | Safety reports and restricted projections | `app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt`, `ClubSheets.kt`, `core/product/ProductModels.kt` |
 | HTTP registry/client | `app-android/app/src/main/java/com/bookclub/app/core/network/` |
 | Protected credentials | `app-android/app/src/main/java/com/bookclub/app/core/security/` |
@@ -78,6 +78,24 @@ The Clubs-tab Free-tier limit uses the same native Material modal bottom sheet a
 surfaces. Its generated `club_limit_coming_soon` drawable is decorative and TalkBack-hidden; the
 localized Coming soon tag keeps the iOS `sparkles` meaning with Material `AutoAwesome`, while the
 limit/timing copy and solid cobalt Got it action remain native Compose content.
+
+Reactions uses a native Compose page with the shared `PageBackdrop.Literary` layer and the typed
+`ReactionsRoute`. `ReactionsModels.kt` is the pure projection/grouping boundary: it consumes every
+paginated annotation already loaded by `ProductRepository`, suppresses restricted content before
+grouping, joins viewer rows only by annotation ID, and fences viewer actions with the current Club
+snapshot's `viewerMembership.id`. Compose keeps the exact sparse page groups, page-zero jump,
+preview/expand controls, Yours privacy filter, ClubBook picker, and existing safety-report sheet.
+The artwork card in a Club vault is therefore a native navigation target; it never makes an
+undocumented transport request. `AnnotationPatch` keeps PATCH omission separate from explicit null
+for reaction deletion and text-preserving audience edits. Android's native 48dp action minimum is
+used around the 44dp painted control in the cross-platform token contract.
+
+The Reactions glyph map is stable and native rather than text-character based: excited uses
+`Icons.Outlined.AutoAwesome`, moved `VolunteerActivism`, surprised `PriorityHigh`, confused
+`QuestionMark`, sad `Cloud`, and unknown values `ChatBubbleOutline`. Group expansion uses
+`KeyboardArrowDown`/`KeyboardArrowUp`; owner actions use `Delete` or `MoreHoriz`, Club hide uses
+`VisibilityOff`, and shared-note reporting uses `Flag`. Decorative reaction marks clear their
+content description while merged row semantics announce the localized meaning.
 
 Badge detail maps its title to `headlineSmall` in `onSurface`, state to `labelBold`, and
 description/criterion to `bodyMedium`. In-progress state text uses `onSurfaceVariant`, while earned
@@ -167,6 +185,24 @@ earned medallions retain the shared highlight and locked medallions remain grays
   expose the localized audience through TalkBack. New notes use private as the safe default under
   Per club until explicit targets exist. Audience edits use the shared snackbar for success and
   failure, matching iOS's toast center.
+- `ClubVaultScreen` places the `ClubReactionsCard` artwork once in its own localized `Reactions`
+  section after the complete Club-book Notes/Annotations feed. It uses the shared page-section
+  spacing, section heading, and heading-to-content gap. The localized capsule is static text inside
+  one accessible clickable surface; the containing vault resolves the typed route and the card adds
+  no card-specific request. Compose uses the same 30% crop with its focal point at 0.30, decorative image semantics, and neutral
+  overlays. High-contrast text on Android 16+ makes the capsule opaque, and the label grows rather
+  than clipping at larger text sizes. Native elevation approximates the shared CSS blur; Android
+  supplies its own shadow offset. The personal-book Reactions section uses this exact card with the
+  localized `reactionsSeeAll` label and a separate `reactionsAdd` action that opens the shared composer.
+  The Reactions destination uses `PageBackdrop.Reactions`, a compact content-driven header, stable
+  scope/utility controls, and a read-only `Shared` privacy row while browsing Club reactions.
+- The shared reaction composer defaults to one known reaction and private audience. It can attach the
+  reaction to the whole book (without a reading record) or to a selected reading pass/page snapshot,
+  with optional trimmed commentary capped at 2,000 characters. Audience choices are private, all
+  clubs, or one or more loaded eligible ClubBooks. Inputs and dismissal stay disabled while saving;
+  a failure keeps the draft and exposes a retry, while a successful response replaces the local
+  annotation immediately before affected Club projections refresh. Requests contain only the
+  OpenAPI annotation fields plus the stable UUID client mutation ID.
 - Club detail mirrors the iOS zero/single/deck book-collection states. Compose uses one cover-led
   button with bottom-anchored covers, a progressive blurred lower blend, and a Material modal bottom
   sheet containing the unchanged rows. No inline list or layout interpolation remains.

@@ -2,8 +2,8 @@
 
 Visual parity starts from deterministic iOS renderings, never screenshots of a real account. Visual
 values come from the canonical [`design-system/design-tokens.json`](../../design-system/design-tokens.json)
-contract; platform themes are runtime mirrors. The approved concept screens are review evidence,
-not screenshot-test goldens. The
+contract; platform themes are runtime mirrors. The approved concept screens remain review evidence;
+the reviewed native Reactions references below are screenshot-test goldens. The
 goldens render current SwiftUI views with synthetic books, reading records, Clubs, and account data
 on a 393×852 canvas at 1× unless a tall or accessibility case is named below. Typography resolves the fixture’s Dynamic Type environment through `UIFontMetrics`. The off-window
 renderer captures a stable frame without advancing appearance-driven loops; Reduce Motion outcomes remain covered by state tests because SwiftUI's
@@ -19,6 +19,7 @@ The optional `PageBackdrop` modes use the shared masters in `assets/illustration
 | `clubDetail` | `page-backdrop-club-detail-light.png` / `PageBackdropClubDetailLight` | `page-backdrop-club-detail-dark.png` / `PageBackdropClubDetailDark` |
 | `literary` | `page-backdrop-literary-light.png` / `PageBackdropLiteraryLight` | `page-backdrop-literary-dark.png` / `PageBackdropLiteraryDark` |
 | `achievements` (Badges) | `page-backdrop-achievements-light.png` / `PageBackdropAchievementsLight` | `page-backdrop-achievements-dark.png` / `PageBackdropAchievementsDark` |
+| `reactions` | `page-backdrop-reactions-light.png` / `PageBackdropReactionsLight` | `page-backdrop-reactions-dark.png` / `PageBackdropReactionsDark` |
 
 `assets/scripts/build-app-assets.swift` emits Android `page_backdrop_*` mirrors as well. These
 images are decorative and optional: verify top-30%-art, 40%-fade, 8%-perceived-opacity, every light
@@ -42,6 +43,25 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `home-multi-card-en-light.png` | Deterministic Home fixture with two current readings and two Clubs, showing the initial complete cards and both section counters. |
 | `home-multi-card-pt-large-text-dark.png` | Portuguese/dark Accessibility 2 Home fixture with two current readings and two Clubs, checking counter wrapping, full-card height, and readable section actions. |
 | `personal-book-club-tape-en-light.png` | Connected-book tape, cover, progress, rating, notes, and history. |
+| `club-vault-reactions-en-light.png` | Tall Club-book view showing the complete Notes/Annotations feed followed by a standard-spaced, titled Reactions section with the navigable artwork card. |
+| `reactions-yours-en-light.png` | Typed Yours Reactions destination with the dedicated Reactions backdrop, page-zero and sparse page groups, two-row preview, visible privacy filter, and delete action. |
+| `reactions-club-en-light.png` | Typed ClubBook Reactions destination with viewer/other-member rows, stable page grouping, report/hide action surfaces, and restriction-safe projection. |
+| `reactions-yours-narrow-en-light.png` | Narrow 320pt Yours destination with the privacy row plus stacked Sort/Jump controls, wrapped commentary, and unchanged sparse-group order. |
+| `reactions-club-narrow-en-light.png` | Narrow 320pt ClubBook destination with the privacy row plus stacked Sort/Jump controls, viewer/other-member rows, and the visible View-more affordance. |
+| `reactions-yours-accessibility-en-light.png` | Yours destination at Accessibility 2 Dynamic Type with a visible privacy row, stacked Sort/Jump controls, multiline commentary, and intact 48pt actions. |
+| `reactions-club-accessibility-en-light.png` | ClubBook destination at Accessibility 2 Dynamic Type with readable identity/commentary wrapping and restriction-safe actions. |
+| `reactions-card-candidate.png` | Approved landscape Reactions artwork card with the left-aligned See all action. |
+| `reactions-composer-candidate-audience.png` | Audience-first composer step with Only you, Everyone, and Personalized choices. |
+| `reactions-composer-candidate-audience-personalized.png` | Personalized audience step showing an eligible club selected and an ineligible club disabled with an explanation. |
+| `reactions-composer-candidate-personalized-empty.png` | Successful no-eligible-clubs state with Personalized hidden and a safe Only you selection. |
+| `reactions-composer-candidate-pages.png` | Single-page selection with explicit page bounds and labeled start input. |
+| `reactions-composer-candidate-pages-range.png` | Page-range selection with labeled start/end inputs and inclusive bounds. |
+| `reactions-composer-candidate-compose-empty.png` | Blank Slack-like composer surface with compact image, GIF, and emoji affordances. |
+| `reactions-composer-candidate-compose-media.png` | Image composer with preview, shared caption, removal control, and required alt-text field. |
+| `reactions-composer-candidate-compose-narrow.png` | Narrow 320pt composer with intact toolbar and full-width Continue action. |
+| `reactions-composer-candidate-compose-large-text.png` | Accessibility 2 composer with stacked header controls, readable title, and reachable footer action. |
+| `reactions-composer-candidate-review.png` | Review step with editable Audience, Page, and Content cards for a page range. |
+| `reactions-composer-candidate-review-media.png` | Media review with image preview, caption, and persistent alt-text description. |
 | `personal-book-club-tape-pt-large-text.png` | Portuguese connected-book tape at Accessibility 2 on a 393×1200 canvas, including the multiline note and top-aligned dismiss target. |
 | `account-pt-dark.png` | Identity and grouped Account settings in Portuguese/dark mode. |
 | `account-long-name-accessibility-en-light.png` | Long reader identity and settings values at Accessibility 2, with stacked identity and non-ellipsized rows. |
@@ -143,7 +163,8 @@ rendering, and icons may differ. Compare these invariant layers:
 Android preview definitions live under `app-android/app/src/screenshotTest/`; their reviewed
 references live under `app-android/app/src/screenshotTestDebug/reference/`. They mirror the full
 iOS set above with the same populated synthetic Library, Clubs, connected personal-book, and
-Account states, plus the two auth states, shared component contracts, Home multi-card paging, Club creation, reading feedback,
+Account states, plus the tall Club-book Notes/Club reactions case, two auth states, shared component
+contracts, Home multi-card paging, Club creation, reading feedback,
 completed personal book, the isolated app-icon picker, all eleven shared-reading book-selection variants, and twelve loading
 layouts documented in `loading-states.md`. CI runs
 `validateDebugScreenshotTest` and fails on pixel drift. Any intentional native substitution is recorded in
@@ -154,6 +175,32 @@ The Club vault action catalog is defined by `ClubVaultPendingEnglishLightPreview
 `app-android/app/src/screenshotTest/kotlin/com/bookclub/app/ParityScreenshotPreviews.kt`. Their
 reviewed references use the generated `ClubVault*Preview_<case>_<hash>_0.png` paths in
 `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/`.
+
+The grouped Reactions catalog is defined by the standard, narrow, and accessibility
+`ReactionsYours*Preview` and `ReactionsClub*Preview` cases in the same Android preview file, with
+matching six `reactions-*` iOS cases in `app-ios/BookclubTests/ParityGoldenTests.swift`. Both
+fixtures use the same sparse page groups, page-zero/whole-book handling, and viewer/other-member
+projection data. Their Android references are generated under
+`app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/`.
+
+The Android Reactions references are:
+
+- `ReactionsYoursEnglishLightPreview_reactions-yours-en-light_7c6115b4_0.png`
+- `ReactionsClubEnglishLightPreview_reactions-club-en-light_3ef5de55_0.png`
+- `ReactionsYoursNarrowEnglishLightPreview_reactions-yours-narrow-en-light_1c59342f_0.png`
+- `ReactionsClubNarrowEnglishLightPreview_reactions-club-narrow-en-light_4f877a7a_0.png`
+- `ReactionsYoursAccessibilityEnglishLightPreview_reactions-yours-accessibility-en-light_5430173c_0.png`
+- `ReactionsClubAccessibilityEnglishLightPreview_reactions-club-accessibility-en-light_adfe5af8_0.png`
+
+The Android Reactions dark, composer, and focused composer-stage references are:
+
+- `ReactionsYoursEnglishDarkPreview_reactions-yours-dark_3332bc75_0.png`
+- `ReactionsComposerEnglishLightPreview_reactions-composer-en-light_e2358ba1_0.png`
+- `ReactionsComposerAudienceEnglishLightPreview_reactions-composer-audience-en-light_a6365c33_0.png`
+- `ReactionsComposerEnglishLightPreview_reactions-composer-narrow-en-light_87d1ea09_0.png`
+- `ReactionsComposerEnglishLightPreview_reactions-composer-large-text-en-light_0cbb4514_0.png`
+- `ReactionsComposerPagesRangeEnglishLightPreview_reactions-composer-pages-range-en-light_8aee3ea2_0.png`
+- `ReactionsComposerMediaReviewEnglishLightPreview_reactions-composer-media-review-en-light_bf7cf420_0.png`
 
 The Android references currently present for the new safety and restriction states are:
 

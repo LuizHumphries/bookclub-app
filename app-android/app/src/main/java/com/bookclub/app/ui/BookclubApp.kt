@@ -50,6 +50,12 @@ import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.ClubBookMutation
 import com.bookclub.app.core.product.BookNoteDeletion
+import com.bookclub.app.core.product.ReactionKind
+import com.bookclub.app.core.product.PageReactionAudienceUpdateRequest
+import com.bookclub.app.core.product.PageReactionCreateRequest
+import com.bookclub.app.core.product.PageReactionHideRequest
+import com.bookclub.app.core.product.PageReactionMediaRequest
+import com.bookclub.app.core.product.PageReactionMutationRequest
 import com.bookclub.app.core.product.UserBookAnnotationAudience
 import com.bookclub.app.core.product.LibraryFilter
 import com.bookclub.app.core.product.MembershipMutation
@@ -119,7 +125,19 @@ data class BookclubActions(
     val setBookNotesAudience: (String, List<String>, UserBookAnnotationAudience) -> Unit = { _, _, _ -> },
     val updateBookNoteAudience: (String, String, UserBookAnnotationAudience) -> Unit = { _, _, _ -> },
     val loadAnnotationAudienceOptions: (String, Boolean) -> Unit = { _, _ -> },
+    val clearBookOperationError: (String) -> Unit = {},
     val deleteBookNote: (String, BookNoteDeletion) -> Unit = { _, _ -> },
+    val saveBookReaction: (String, ReactionKind, Int?, String?, String?, UserBookAnnotationAudience) -> Unit =
+        { _, _, _, _, _, _ -> },
+    val deleteBookReaction: (String, String) -> Unit = { _, _ -> },
+    val hideBookReactionFromClub: (String, String, String, String) -> Unit = { _, _, _, _ -> },
+    val loadUserBookReactions: (String, Boolean) -> Unit = { _, _ -> },
+    val loadClubBookReactions: (String, String, Boolean) -> Unit = { _, _, _ -> },
+    val savePageReaction: (PageReactionCreateRequest) -> Unit = {},
+    val deletePageReaction: (PageReactionMutationRequest) -> Unit = {},
+    val updatePageReactionAudience: (PageReactionAudienceUpdateRequest) -> Unit = {},
+    val hidePageReactionFromClub: (PageReactionHideRequest) -> Unit = {},
+    val loadPageReactionMedia: suspend (PageReactionMediaRequest) -> ByteArray? = { null },
     val removeBook: (String) -> Unit = {},
     val addClubBookToLibrary: (String, String) -> Unit = { _, _ -> },
     val deleteReading: (String, String) -> Unit = { _, _ -> },

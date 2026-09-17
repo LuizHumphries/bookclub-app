@@ -660,6 +660,15 @@ sealed interface SafetyReportTarget {
         override val type: String = "shared_note"
     }
 
+    data class PageReaction(
+        override val clubId: String,
+        val clubBookId: String,
+        val membershipId: String,
+        val reactionId: String,
+    ) : SafetyReportTarget {
+        override val type: String = "page_reaction"
+    }
+
     data class MemberProfile(
         override val clubId: String,
         val membershipId: String,

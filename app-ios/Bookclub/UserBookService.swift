@@ -238,6 +238,9 @@ struct APIReadingRecord: Decodable, Hashable, Sendable, Identifiable {
 struct APIPage<Item: Decodable & Sendable>: Decodable, Sendable {
     let items: [Item]
     let page: Int
+    /// The server echoes the requested page size. Older list fixtures omitted it,
+    /// so the client keeps this optional while still retaining the transport field.
+    let limit: Int?
     let hasNextPage: Bool
 }
 
@@ -274,17 +277,82 @@ private struct MutationRequest: Encodable {
 }
 
 private struct CreateAnnotationRequest: Encodable {
-    let text: String
+    let text: String?
+    let reaction: String?
     let visibility: String
     let clubBookIds: [String]
+    let page: Int?
+    let readingRecordId: String?
     let clientMutationId: String
+
+    private enum CodingKeys: String, CodingKey {
+        case text, reaction, visibility, clubBookIds, page, readingRecordId, clientMutationId
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(text, forKey: .text)
+        try container.encodeIfPresent(reaction, forKey: .reaction)
+        try container.encode(visibility, forKey: .visibility)
+        try container.encode(clubBookIds, forKey: .clubBookIds)
+        try container.encodeIfPresent(page, forKey: .page)
+        try container.encodeIfPresent(readingRecordId, forKey: .readingRecordId)
+        try container.encode(clientMutationId, forKey: .clientMutationId)
+    }
+}
+
+/// A PATCH field has three meanings in the annotation contract. `omit` leaves the
+/// server value untouched, `null` clears it, and `value` replaces it. Keeping this
+/// distinction in the typed service prevents reaction management from smuggling a
+/// sentinel string (or accidentally clearing commentary while changing audience).
+enum AnnotationPatch<Value: Encodable>: Encodable {
+    case omit
+    case null
+    case value(Value)
+
+    func encode(to encoder: any Encoder) throws {
+        switch self {
+        case .omit:
+            // The enclosing request owns the keyed container and intentionally does
+            // not call this case. Encoding it directly is a programmer error.
+            var container = encoder.singleValueContainer()
+            try container.encodeNil()
+        case .null:
+            var container = encoder.singleValueContainer()
+            try container.encodeNil()
+        case let .value(value):
+            try value.encode(to: encoder)
+        }
+    }
 }
 
 private struct UpdateAnnotationRequest: Encodable {
-    let text: String?
+    let text: AnnotationPatch<String>
+    let reaction: AnnotationPatch<String>
     let visibility: String?
     let clubBookIds: [String]?
     let clientMutationId: String
+
+    private enum CodingKeys: String, CodingKey {
+        case text, reaction, visibility, clubBookIds, clientMutationId
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(clientMutationId, forKey: .clientMutationId)
+        switch text {
+        case .omit: break
+        case .null: try container.encodeNil(forKey: .text)
+        case let .value(value): try container.encode(value, forKey: .text)
+        }
+        switch reaction {
+        case .omit: break
+        case .null: try container.encodeNil(forKey: .reaction)
+        case let .value(value): try container.encode(value, forKey: .reaction)
+        }
+        try container.encodeIfPresent(visibility, forKey: .visibility)
+        try container.encodeIfPresent(clubBookIds, forKey: .clubBookIds)
+    }
 }
 
 private struct ProgressRequest: Encodable {
@@ -320,6 +388,161 @@ private struct StartReadingRequest: Encodable {
     let entryMode = "live"
     let clientMutationId: String
 }
+
+// MARK: PageReaction transport
+
+/// PageReaction is separate from the legacy annotation projection. Its content is a tagged
+/// union so a free text/emoji/media value can never be silently coerced into an old mood.
+enum PageReactionVisibility: String, Codable, Hashable, Sendable {
+    case allClubs = "all_clubs"
+    case `private`
+    case club
+}
+
+enum PageReactionContent: Codable, Hashable, Sendable {
+    case text(String)
+    case emoji(String)
+    case image(dataURL: String, altText: String, caption: String?)
+    case gif(dataURL: String, altText: String, caption: String?)
+
+    private enum CodingKeys: String, CodingKey {
+        case kind, text, emoji, dataUrl, mediaUrl, mimeType, byteSize, altText
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        switch try container.decode(String.self, forKey: .kind) {
+        case "text": self = .text(try container.decode(String.self, forKey: .text))
+        case "emoji": self = .emoji(try container.decode(String.self, forKey: .emoji))
+        case "image":
+            self = .image(
+                // Requests use dataUrl; responses deliberately return a protected
+                // mediaUrl. Decode both into the same presentation value so a
+                // response can never be mistaken for an upload payload.
+                dataURL: try container.decodeIfPresent(String.self, forKey: .mediaUrl)
+                    ?? (try container.decodeIfPresent(String.self, forKey: .dataUrl)) ?? "",
+                altText: try container.decode(String.self, forKey: .altText),
+                caption: try container.decodeIfPresent(String.self, forKey: .text)
+            )
+        case "gif":
+            self = .gif(
+                dataURL: try container.decodeIfPresent(String.self, forKey: .mediaUrl)
+                    ?? (try container.decodeIfPresent(String.self, forKey: .dataUrl)) ?? "",
+                altText: try container.decode(String.self, forKey: .altText),
+                caption: try container.decodeIfPresent(String.self, forKey: .text)
+            )
+        default:
+            throw DecodingError.dataCorruptedError(
+                forKey: .kind,
+                in: container,
+                debugDescription: "Unknown PageReaction content kind"
+            )
+        }
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case let .text(value):
+            try container.encode("text", forKey: .kind)
+            try container.encode(value, forKey: .text)
+        case let .emoji(value):
+            try container.encode("emoji", forKey: .kind)
+            try container.encode(value, forKey: .emoji)
+        case let .image(dataURL, altText, caption):
+            try encodeMedia(kind: "image", dataURL: dataURL, altText: altText, caption: caption, into: &container)
+        case let .gif(dataURL, altText, caption):
+            try encodeMedia(kind: "gif", dataURL: dataURL, altText: altText, caption: caption, into: &container)
+        }
+    }
+
+    private func encodeMedia(
+        kind: String,
+        dataURL: String,
+        altText: String,
+        caption: String?,
+        into container: inout KeyedEncodingContainer<CodingKeys>
+    ) throws {
+        try container.encode(kind, forKey: .kind)
+        try container.encode(dataURL, forKey: .dataUrl)
+        try container.encode(altText, forKey: .altText)
+        try container.encodeIfPresent(caption, forKey: .text)
+    }
+
+    var caption: String? {
+        switch self {
+        case .image(_, _, let value), .gif(_, _, let value): value
+        default: nil
+        }
+    }
+}
+
+struct APIPageReaction: Decodable, Hashable, Sendable, Identifiable {
+    let reactionId: String
+    let ownerUserBookId: String?
+    let bookPage: Int
+    let bookPageEnd: Int?
+    let content: PageReactionContent?
+    let visibility: PageReactionVisibility
+    let clubBookIds: [String]
+    let author: APIPageReactionAuthor?
+    let createdAt: String
+    let updatedAt: String
+    let contentRestricted: Bool
+    let profileRestricted: Bool
+
+    var id: String { reactionId }
+    var isRange: Bool { bookPageEnd != nil && bookPageEnd != bookPage }
+
+    private enum CodingKeys: String, CodingKey {
+        case reactionId, ownerUserBookId, bookPage, bookPageEnd, content, visibility, clubBookIds
+        case author, createdAt, updatedAt, contentRestricted, profileRestricted
+    }
+
+    init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        reactionId = try values.decode(String.self, forKey: .reactionId)
+        ownerUserBookId = try values.decodeIfPresent(String.self, forKey: .ownerUserBookId)
+        bookPage = try values.decode(Int.self, forKey: .bookPage)
+        bookPageEnd = try values.decodeIfPresent(Int.self, forKey: .bookPageEnd)
+        content = try values.decodeIfPresent(PageReactionContent.self, forKey: .content)
+        visibility = try values.decode(PageReactionVisibility.self, forKey: .visibility)
+        clubBookIds = try values.decodeIfPresent([String].self, forKey: .clubBookIds) ?? []
+        author = try values.decodeIfPresent(APIPageReactionAuthor.self, forKey: .author)
+        createdAt = try values.decode(String.self, forKey: .createdAt)
+        updatedAt = try values.decode(String.self, forKey: .updatedAt)
+        contentRestricted = try values.decodeIfPresent(Bool.self, forKey: .contentRestricted) ?? false
+        profileRestricted = try values.decodeIfPresent(Bool.self, forKey: .profileRestricted) ?? false
+    }
+}
+
+struct APIPageReactionAuthor: Decodable, Hashable, Sendable {
+    let membershipId: String
+    let profile: APIPageReactionProfile?
+}
+
+struct APIPageReactionProfile: Decodable, Hashable, Sendable {
+    let userId: String
+    let displayName: String
+    let image: String?
+}
+
+struct CreatePageReactionRequest: Encodable {
+    let content: PageReactionContent
+    let bookPageEnd: Int?
+    let visibility: PageReactionVisibility
+    let clubBookIds: [String]
+    let clientMutationId: String
+}
+
+struct UpdatePageReactionRequest: Encodable {
+    let content: PageReactionContent?
+    let visibility: PageReactionVisibility?
+    let clubBookIds: [String]?
+    let clientMutationId: String
+}
+
+struct PageReactionDeleteRequest: Encodable { let clientMutationId: String }
 
 // MARK: - Service
 
@@ -420,26 +643,201 @@ final class UserBookService {
         )
     }
 
+    // MARK: PageReaction
+
+    func listUserBookReactions(userBookId: String, pageLimit: Int = 1_000) async throws -> [APIPageReaction] {
+        try await allPageReactions(path: "v1/user-books/\(userBookId)/reactions", pageLimit: pageLimit)
+    }
+
+    func listUserBookPageReactions(userBookId: String, page: Int, pageLimit: Int = 100) async throws -> [APIPageReaction] {
+        guard page > 0 else { throw UserBookAnnotationServiceError.invalidContent }
+        return try await allPageReactions(
+            path: "v1/user-books/\(userBookId)/pages/\(page)/reactions",
+            pageLimit: pageLimit
+        )
+    }
+
+    private func allPageReactions(
+        path: String,
+        pageLimit: Int
+    ) async throws -> [APIPageReaction] {
+        guard pageLimit > 0 else { throw APIPaginationError.invalidPageLimit }
+        let maximumPages = min(pageLimit, 1_000)
+        var page = 1
+        var collected: [APIPageReaction] = []
+        var seenIDs = Set<String>()
+        while page <= maximumPages {
+            let pageResponse = try await client.get(
+                path: path,
+                query: [
+                    URLQueryItem(name: "page", value: String(page)),
+                    URLQueryItem(name: "limit", value: "100")
+                ],
+                response: APIPage<APIPageReaction>.self,
+                authenticated: true
+            )
+            guard pageResponse.response.statusCode == 200 else {
+                throw APIClientError.invalidResponse
+            }
+            let response = pageResponse.value
+            guard response.page == page else {
+                throw APIPaginationError.malformedPage(expected: page, received: response.page)
+            }
+            let ids = response.items.map(\.reactionId)
+            guard ids.allSatisfy({ !$0.isEmpty }),
+                  Set(ids).count == ids.count,
+                  ids.allSatisfy({ seenIDs.insert($0).inserted }) else {
+                throw APIPaginationError.nonProgressingPage
+            }
+            collected.append(contentsOf: response.items)
+            guard response.hasNextPage else { return collected }
+            guard !response.items.isEmpty else { throw APIPaginationError.nonProgressingPage }
+            guard page < maximumPages else { throw APIPaginationError.safetyLimitExceeded }
+            page += 1
+        }
+        throw APIPaginationError.safetyLimitExceeded
+    }
+
+    func createUserBookPageReaction(
+        userBookId: String,
+        page: Int,
+        pageEnd: Int? = nil,
+        content: PageReactionContent,
+        visibility: PageReactionVisibility,
+        clubBookIDs: [String] = [],
+        mutationID: String
+    ) async throws -> APIPageReaction {
+        try validatePageReactionInput(
+            page: page,
+            pageEnd: pageEnd,
+            content: content,
+            visibility: visibility,
+            clubBookIDs: clubBookIDs
+        )
+        let response = try await client.post(
+            path: "v1/user-books/\(userBookId)/pages/\(page)/reactions",
+            body: CreatePageReactionRequest(
+                content: content,
+                bookPageEnd: pageEnd,
+                visibility: visibility,
+                clubBookIds: clubBookIDs,
+                clientMutationId: mutationID
+            ),
+            response: APIPageReaction.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 || response.response.statusCode == 201 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
+    }
+
+    func updateUserBookPageReaction(
+        userBookId: String,
+        page: Int,
+        reactionID: String,
+        content: PageReactionContent? = nil,
+        visibility: PageReactionVisibility? = nil,
+        clubBookIDs: [String]? = nil,
+        mutationID: String
+    ) async throws -> APIPageReaction {
+        guard page > 0 else { throw UserBookAnnotationServiceError.invalidContent }
+        guard content != nil || visibility != nil || clubBookIDs != nil else {
+            throw UserBookAnnotationServiceError.invalidContent
+        }
+        try validatePageReactionPatch(
+            content: content,
+            visibility: visibility,
+            clubBookIDs: clubBookIDs
+        )
+        let response = try await client.patch(
+            path: "v1/user-books/\(userBookId)/pages/\(page)/reactions/\(reactionID)",
+            body: UpdatePageReactionRequest(
+                content: content,
+                visibility: visibility,
+                clubBookIds: clubBookIDs,
+                clientMutationId: mutationID
+            ),
+            response: APIPageReaction.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else { throw APIClientError.invalidResponse }
+        return response.value
+    }
+
+    func deleteUserBookPageReaction(userBookId: String, page: Int, reactionID: String, mutationID: String) async throws {
+        guard page > 0 else { throw UserBookAnnotationServiceError.invalidContent }
+        let response = try await client.delete(
+            path: "v1/user-books/\(userBookId)/pages/\(page)/reactions/\(reactionID)",
+            body: PageReactionDeleteRequest(clientMutationId: mutationID),
+            authenticated: true
+        )
+        guard response.statusCode == 204 else { throw APIClientError.invalidResponse }
+    }
+
+    func getUserBookPageReactionMedia(userBookId: String, page: Int, reactionID: String) async throws -> APIResponse<Data> {
+        guard page > 0 else { throw UserBookAnnotationServiceError.invalidContent }
+        return try await client.getData(
+            path: "v1/user-books/\(userBookId)/pages/\(page)/reactions/\(reactionID)/media",
+            authenticated: true
+        )
+    }
+
     /// Creates a text annotation. New notes are visible in every currently
     /// eligible Club for this book unless the caller chooses another audience.
     func createAnnotation(
         userBookId: String,
-        text: String,
+        text: String? = nil,
+        reaction: String? = nil,
         mutationID: String,
-        audience: UserBookAnnotationAudience = .allClubs
+        audience: UserBookAnnotationAudience = .allClubs,
+        page: Int? = nil,
+        readingRecordID: String? = nil
     ) async throws -> APIUserBookAnnotation {
-        guard audience.isValid else { throw UserBookAnnotationServiceError.invalidAudience }
+        guard audience.isValid else {
+            throw UserBookAnnotationServiceError.invalidAudience
+        }
+        let trimmedText = text?.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmedText?.isEmpty == false || reaction != nil else {
+            throw UserBookAnnotationServiceError.invalidContent
+        }
+        guard (trimmedText?.unicodeScalars.count ?? 0) <= 2_000 else {
+            throw UserBookAnnotationServiceError.invalidContent
+        }
         return try await client.post(
             path: "v1/user-books/\(userBookId)/annotations",
             body: CreateAnnotationRequest(
-                text: text,
+                text: trimmedText,
+                reaction: reaction,
                 visibility: audience.visibility.rawValue,
                 clubBookIds: audience.clubBookIDs,
+                page: page,
+                readingRecordId: readingRecordID,
                 clientMutationId: mutationID
             ),
             response: APIUserBookAnnotation.self,
             authenticated: true
         ).value
+    }
+
+    func createReaction(
+        userBookId: String,
+        reaction: String,
+        page: Int? = nil,
+        readingRecordID: String? = nil,
+        commentary: String? = nil,
+        audience: UserBookAnnotationAudience = .private,
+        mutationID: String
+    ) async throws -> APIUserBookAnnotation {
+        try await createAnnotation(
+            userBookId: userBookId,
+            text: commentary,
+            reaction: reaction,
+            mutationID: mutationID,
+            audience: audience,
+            page: page,
+            readingRecordID: readingRecordID
+        )
     }
 
     /// Compatibility seam for callers that intentionally create a private note.
@@ -463,6 +861,26 @@ final class UserBookService {
         mutationID: String,
         audience: UserBookAnnotationAudience? = nil
     ) async throws -> APIUserBookAnnotation {
+        try await updateAnnotation(
+            userBookId: userBookId,
+            annotationID: annotationID,
+            text: .value(text),
+            reaction: .omit,
+            mutationID: mutationID,
+            audience: audience
+        )
+    }
+
+    /// PATCHes only the fields the caller owns. In particular, reaction-only changes
+    /// leave text omitted, while removing a reaction sends an explicit JSON null.
+    func updateAnnotation(
+        userBookId: String,
+        annotationID: String,
+        text: AnnotationPatch<String> = .omit,
+        reaction: AnnotationPatch<String> = .omit,
+        mutationID: String,
+        audience: UserBookAnnotationAudience? = nil
+    ) async throws -> APIUserBookAnnotation {
         if let audience, !audience.isValid {
             throw UserBookAnnotationServiceError.invalidAudience
         }
@@ -470,6 +888,7 @@ final class UserBookService {
             path: "v1/user-books/\(userBookId)/annotations/\(annotationID)",
             body: UpdateAnnotationRequest(
                 text: text,
+                reaction: reaction,
                 visibility: audience?.visibility.rawValue,
                 clubBookIds: audience?.clubBookIDs,
                 clientMutationId: mutationID
@@ -566,6 +985,7 @@ final class UserBookService {
 
 enum UserBookAnnotationServiceError: Error, Equatable {
     case invalidAudience
+    case invalidContent
 }
 
 enum ReadingTransition: String, Hashable, Sendable {

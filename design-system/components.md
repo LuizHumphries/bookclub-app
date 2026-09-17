@@ -82,6 +82,39 @@ privacy and delete actions each keep the native 44pt/48dp target and use the aud
 audience value to VoiceOver/TalkBack. The note body never exposes a separate textual audience row;
 the privacy control is the single edit affordance when the per-club policy is active.
 
+### Club reactions card
+
+Each eligible personal book and Club book gives this full-bleed artwork card its own `Reactions`
+section immediately after the complete Notes/Annotations feed. The section uses the shared
+page-section spacing and section-title style; the card follows its title at the shared
+section-content gap. The card uses the neutral 24pt shape, 168pt/dp minimum height, 2:3 artwork crop
+at focal point `.50/.30`, a 10% veil, and the shared bottom fade. The artwork and bottom-trailing
+localized `See all` / `Ver todas` capsule are one accessible navigation target to the typed Reactions
+route for that personal book or ClubBook context. Its 48pt/dp minimum height grows with text; high
+contrast or reduced transparency makes the capsule opaque. Artwork is decorative and hidden from
+accessibility.
+
+### Reactions page
+
+`ReactionsPage` is a dedicated Reactions-backdrop destination with typed personal and ClubBook context.
+The header and controls are content-driven, so switching Yours/Club does not expose a fixed hero gap.
+The page groups the complete annotation chain into sparse page sections: numeric page order
+puts page zero first and whole-book rows last, while Latest first orders groups by newest timestamp
+and uses the stable annotation ID as its tie-break. A group previews two rows, expands/collapses,
+and exposes a localized View N more action. Jump-to-page accepts 0 through the recorded page total
+and an exact page with no rows has a clear-and-show-all action.
+
+Reaction rows use the 56pt/dp glyph box (32pt/dp mark), 96pt/dp Yours height, 140pt/dp Club height,
+48pt/dp action boxes with 44pt/dp painted controls, and a 120pt/dp minimum text column. On Yours,
+the All/Shared/Private privacy control is a full-width row above the peer Sort and Jump controls;
+the Add reaction action follows those controls. Sort and Jump keep two columns on regular phones and
+stack at narrow/accessibility sizes. Club shows a read-only Shared privacy row. Restriction flags
+suppress content before grouping; Club rows
+join the viewer's personal row only by annotation ID and derive viewer actions from the current
+Club snapshot membership. Yours offers privacy and delete, the viewer's Club row offers hide/delete,
+and other Club rows report through the existing `shared_note` safety target. All labels, page names,
+counts, and empty states come from the copy catalog.
+
 ### Home Club card
 
 The Home Club card has three mutually exclusive content states. An open Club with a current
@@ -117,8 +150,8 @@ and a field label sits `label-control` (8pt/dp) above its control. The mobile ho
 actions. The scaffold always claims the full available width and height before applying those
 insets. Sparse content must never reveal a navigation-host gutter at either side.
 
-`PageBackdrop` is an optional, noninteractive top layer with exactly five modes: `none`, `home`,
-`clubDetail`, `literary`, and `achievements`. It uses the named light/dark masters from
+`PageBackdrop` is an optional, noninteractive top layer with exactly six modes: `none`, `home`,
+`clubDetail`, `literary`, `achievements`, and `reactions`. It uses the named light/dark masters from
 `assets/illustration/page-backdrop-*.png` (emitted as stable native asset names by
 `assets/scripts/build-app-assets.swift`). Art is aspect-filled and clipped, occupies at most the
 upper 30% of the viewport, and is fully faded by 40%; perceived line/glow opacity is capped at 8%
@@ -126,7 +159,7 @@ against the semantic page surface. Only one backdrop appears per viewport, it ne
 opaque card surface, and it is hidden from VoiceOver/TalkBack. iOS uses solid navigation/control
 chrome under Increase Contrast/Reduce Transparency; Android uses a normal image layer rather than
 emulated glass. Suggested modes are home on Home, clubDetail on Club detail, literary on Account
-and Shared Reading detail, achievements on Badges, and none on forms/Library/Search/long
+and Shared Reading detail, achievements on Badges, reactions on Reactions, and none on forms/Library/Search/long
 lists until reviewed. In light
 appearance, the upper 22% is additionally a title-safe zone: the leading and center regions stay
 near `surface`, with recognizable linework held to the outer edges under the same 8% ceiling.

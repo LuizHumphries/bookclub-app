@@ -211,10 +211,11 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLU
       and ($report_body.properties.explanation.type == "string")
       and ($report_body.properties.explanation.maxLength == 1000)
       and (($report_body.properties.reason.enum | sort) == (["harassment", "hate", "sexual_content", "threats", "privacy", "spam", "other"] | sort))
-      and (($report_body.properties.target.oneOf | map(.properties.type.enum[0]) | sort) == (["shared_note", "member_profile", "club_details"] | sort))
+      and (($report_body.properties.target.oneOf | map(.properties.type.enum[0]) | sort) == (["shared_note", "page_reaction", "member_profile", "club_details"] | sort))
       and (($report_body.properties.target.oneOf | map({type: .properties.type.enum[0], required: (.required | sort), properties: (.properties | keys | sort)}) | sort_by(.type)) == [
         {type:"club_details", required:["clubId","type"], properties:["clubId","type"]},
         {type:"member_profile", required:["clubId","membershipId","type"], properties:["clubId","membershipId","type"]},
+        {type:"page_reaction", required:["clubBookId","clubId","membershipId","reactionId","type"], properties:["clubBookId","clubId","membershipId","reactionId","type"]},
         {type:"shared_note", required:["annotationId","clubBookId","clubId","membershipId","type"], properties:["annotationId","clubBookId","clubId","membershipId","type"]}
       ])
       and (($report_body.properties.target.oneOf | map(.additionalProperties) | unique) == [false])

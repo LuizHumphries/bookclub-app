@@ -106,6 +106,22 @@ enum BookclubEmphasis {
     static let disabledOpacity = 0.38
 }
 
+/// The approved neutral artwork and localized label treatment for the Club-book
+/// Club reactions card. These colors intentionally do not use Hype or cobalt.
+enum BookclubClubReactionCardColor {
+    static let fallback = Color(hex: 0xf8f9fa)
+    static let overlay = Color(hex: 0x181614)
+    static let veilOpacity: Double = 0
+    static let fadeStartOpacity: Double = 0
+    static let fadeEndOpacity: Double = 0
+    static let labelFill = Color(hex: 0xf8f9fa)
+    static let labelInk = Color(hex: 0x242321)
+    static let labelOpacity: Double = 0.96
+    static let opaqueLabelOpacity: Double = 1
+    static let cardShadowOpacity: Double = 0.12
+    static let labelShadowOpacity: Double = 0.22
+}
+
 /// Reading milestones reuse the existing palette in both appearances.
 enum BookclubReadingProgress {
     static func color(for fraction: Double) -> Color {
@@ -384,6 +400,37 @@ enum BookclubRadius {
     static let avatarRing: CGFloat = 2
 }
 
+/// `components.clubReactionCard` — image crop, card geometry, and capsule metrics.
+enum BookclubClubReactionCardMetric {
+    static let minimumHeight: CGFloat = 168
+    static let artworkWidthToHeight: CGFloat = 2.0
+    static let artworkFocalX: CGFloat = 0.50
+    static let artworkFocalY: CGFloat = 0.50
+    static let fadeStartLocation: CGFloat = 0.20
+    static let fadeEndLocation: CGFloat = 1
+    static let labelHorizontalPadding: CGFloat = 21
+    static let labelMinimumHeight: CGFloat = 48
+    static let labelInset: CGFloat = 14
+    static let cardShadowRadius: CGFloat = 8
+    static let cardShadowY: CGFloat = 6
+    static let labelShadowRadius: CGFloat = 6
+    static let labelShadowY: CGFloat = 4
+}
+
+/// `components.reactionsPage` — page-grouped reaction geometry. These are minimums;
+/// Dynamic Type and localized copy may grow them, but feature code never substitutes
+/// a near-match screen literal.
+enum BookclubReactionsPageMetric {
+    static let groupHeaderMinHeight: CGFloat = 84
+    static let reactionGlyphBox: CGFloat = 56
+    static let reactionGlyphMark: CGFloat = 32
+    static let yoursRowMinHeight: CGFloat = 96
+    static let clubRowMinHeight: CGFloat = 140
+    static let rowActionBox: CGFloat = 48
+    static let rowActionPaint: CGFloat = 44
+    static let minimumTextColumn: CGFloat = 120
+}
+
 /// `components.changelogModal` — a compact, raised release-note surface. The shell owns
 /// the scrim and presentation gate; this metric set owns the card's shared geometry.
 enum BookclubChangelogMetric {
@@ -483,6 +530,17 @@ struct BookclubShadow {
     static let cta = BookclubShadow(color: cobalt(0.32), radius: 14, y: 12)
     /// Pressed — blur *reduces* while the element scales down. A tactile push.
     static let press = BookclubShadow(color: cobalt(0.10), radius: 6, y: 4)
+    /// The Club reactions artwork uses the handoff's neutral, tighter card elevation.
+    static let clubReactionCard = BookclubShadow(
+        color: BookclubClubReactionCardColor.overlay.opacity(BookclubClubReactionCardColor.cardShadowOpacity),
+        radius: BookclubClubReactionCardMetric.cardShadowRadius,
+        y: BookclubClubReactionCardMetric.cardShadowY
+    )
+    static let clubReactionLabel = BookclubShadow(
+        color: BookclubClubReactionCardColor.overlay.opacity(BookclubClubReactionCardColor.labelShadowOpacity),
+        radius: BookclubClubReactionCardMetric.labelShadowRadius,
+        y: BookclubClubReactionCardMetric.labelShadowY
+    )
 }
 
 extension View {
@@ -1092,6 +1150,11 @@ struct BookclubTextStyle {
     /// label-bold 14/20, Plus Jakarta Sans 700 — labels are always 700.
     static let labelBold = BookclubTextStyle(
         family: BookclubFontFamily.body, size: 14, weight: 700,
+        lineHeight: 20, tracking: 0, relativeTo: .subheadline
+    )
+    /// `components.clubReactionCard` — Plus Jakarta Sans 14/20 at the supplied 650 weight.
+    static let clubReactionAction = BookclubTextStyle(
+        family: BookclubFontFamily.body, size: 14, weight: 650,
         lineHeight: 20, tracking: 0, relativeTo: .subheadline
     )
     /// label-sm 12/16, Plus Jakarta Sans 500
@@ -2431,6 +2494,7 @@ enum PageBackdrop: Equatable {
     case clubDetail
     case literary
     case achievements
+    case reactions
 
     fileprivate func assetName(for colorScheme: ColorScheme) -> String? {
         switch (self, colorScheme) {
@@ -2443,6 +2507,8 @@ enum PageBackdrop: Equatable {
         case (.literary, .dark): "PageBackdropLiteraryDark"
         case (.achievements, .light): "PageBackdropAchievementsLight"
         case (.achievements, .dark): "PageBackdropAchievementsDark"
+        case (.reactions, .light): "PageBackdropReactionsLight"
+        case (.reactions, .dark): "PageBackdropReactionsDark"
         @unknown default: nil
         }
     }

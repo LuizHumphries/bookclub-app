@@ -121,6 +121,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -3021,6 +3022,32 @@ fun ClubVaultScreen(
                             }
                         }
                     }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                BookclubSectionTitle(copy.text("reactionsTitle", language))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .bookclubPress {
+                            actions.openDetail(
+                                AppRoute.Reactions(
+                                    com.bookclub.app.core.product.ReactionsRoute(
+                                        userBookId = local?.id,
+                                        clubId = clubId,
+                                        clubBookId = clubBookId,
+                                        initialScope = com.bookclub.app.core.product.ReactionsScope.Club,
+                                    ),
+                                ),
+                            )
+                        }
+                        .semantics {
+                            this.role = Role.Button
+                            contentDescription = copy.text("reactionsSeeAll", language)
+                        },
+                ) {
+                    ClubReactionsCard(label = copy.text("reactionsSeeAll", language))
                 }
             }
         }

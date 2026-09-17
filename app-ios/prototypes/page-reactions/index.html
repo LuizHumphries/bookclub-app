@@ -1,0 +1,1653 @@
+<!doctype html>
+<!--
+  PROTOTYPE / THROWAWAY. Do not add this file to the Xcode target.
+  Question: how should readers scan reactions by page and enter a page conversation?
+  Plan: compare a reading timeline, page index, and conversation digest via ?variant=A|B|C.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bookclub · Page reactions prototype</title>
+  <style>
+    @font-face {
+      font-family: Fraunces;
+      src: url("/assets/fonts/Fraunces-Variable.ttf") format("truetype");
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: Jakarta;
+      src: url("/assets/fonts/PlusJakartaSans-Variable.ttf") format("truetype");
+      font-weight: 200 800;
+      font-display: swap;
+    }
+    :root {
+      color-scheme: light;
+      --cobalt: #2447e0;
+      --cobalt-ink: #1636b8;
+      --cobalt-soft: #dde3ff;
+      --ink: #191c1d;
+      --muted: #414755;
+      --outline: #c6cad8;
+      --outline-strong: #757a8a;
+      --surface: #f8f9fa;
+      --surface-low: #f3f4f5;
+      --surface-container: #edeef0;
+      --card: #fff;
+      --sunset-soft: #ffdcd0;
+      --sunset-ink: #9c3418;
+      --amber-soft: #ffe5b3;
+      --amber-ink: #744c00;
+      --lagoon-soft: #c9e7f5;
+      --lagoon-ink: #0d4f6c;
+      --moss-soft: #dcecC4;
+      --moss-ink: #3e5a1e;
+      --danger: #ba1a1a;
+      --display: Fraunces, Georgia, serif;
+      --body: Jakarta, ui-sans-serif, system-ui, sans-serif;
+      --shadow: 0 14px 40px rgba(36, 71, 224, .12);
+      --soft-shadow: 0 8px 24px rgba(25, 28, 29, .07);
+      --radius-card: 24px;
+      --radius-control: 12px;
+      --radius-sheet: 28px;
+      --space-1: 8px;
+      --space-2: 16px;
+      --space-3: 24px;
+      --space-4: 32px;
+      --target: 48px;
+    }
+    * { box-sizing: border-box; }
+    html { min-height: 100%; background: var(--surface); scroll-behavior: smooth; }
+    body {
+      min-width: 320px;
+      min-height: 100dvh;
+      margin: 0;
+      padding-bottom: calc(92px + env(safe-area-inset-bottom));
+      color: var(--ink);
+      background: var(--surface);
+      font: 15px/1.48 var(--body);
+    }
+    button, input, select, textarea { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 3px solid var(--cobalt);
+      outline-offset: 3px;
+    }
+    button:disabled { cursor: not-allowed; opacity: .5; }
+    [hidden] { display: none !important; }
+    .visually-hidden {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+    }
+    .page-shell { width: min(100%, 780px); margin: 0 auto; padding: 26px 20px 48px; }
+    .hero { padding: 4px 0 22px; }
+    .prototype-flag, .eyebrow {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .prototype-flag { color: var(--cobalt-ink); }
+    .hero h1 {
+      max-width: 590px;
+      margin: 7px 0 8px;
+      font: 700 clamp(34px, 9vw, 48px)/1.02 var(--display);
+      letter-spacing: -.02em;
+      text-wrap: balance;
+    }
+    .hero-intro { max-width: 510px; margin: 0; color: var(--muted); font-size: 16px; }
+    .hero-bottom { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 18px; }
+    .book-context { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 180px; }
+    .book-cover {
+      display: grid;
+      flex: 0 0 40px;
+      place-items: center;
+      width: 40px;
+      height: 54px;
+      color: #fff;
+      background: var(--cobalt);
+      border-radius: 4px;
+      font: 800 10px/1.05 var(--display);
+      text-align: center;
+    }
+    .book-meta { min-width: 0; }
+    .book-meta strong { display: block; overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+    .book-meta span { display: block; color: var(--muted); font-size: 12px; }
+    .primary-action, .dialog-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 48px;
+      padding: 0 16px;
+      color: #fff;
+      background: var(--cobalt);
+      border: 0;
+      border-radius: 16px;
+      font-size: 14px;
+      font-weight: 800;
+      box-shadow: 0 8px 20px rgba(36, 71, 224, .18);
+      transition: background-color 160ms ease, transform 160ms ease;
+      white-space: nowrap;
+    }
+    .primary-action:hover, .dialog-primary:hover { background: var(--cobalt-ink); }
+    .primary-action:active, .dialog-primary:active { transform: translateY(1px); }
+    .plus-sign { font-size: 22px; font-weight: 500; line-height: 1; }
+    .filters {
+      padding: 17px;
+      background: var(--card);
+      border: 1px solid rgba(117, 122, 138, .24);
+      border-radius: var(--radius-card);
+      box-shadow: var(--soft-shadow);
+    }
+    .filters-head, .filters-foot, .results-head, .card-topline, .index-summary, .digest-divider {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .filters-head { align-items: baseline; margin-bottom: 13px; }
+    .filters-head h2, .results-head h2 { margin: 0; font: 700 20px/1.1 var(--display); }
+    .reset-button {
+      min-width: 48px;
+      min-height: 40px;
+      padding: 0 8px;
+      color: var(--cobalt-ink);
+      background: transparent;
+      border: 0;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .reset-button:hover { background: var(--cobalt-soft); }
+    .filters-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+    .filter-field { display: grid; min-width: 0; gap: 5px; color: var(--muted); font-size: 14px; font-weight: 800; }
+    .filter-field input, .filter-field select, .page-number-input, .composer textarea {
+      width: 100%;
+      min-width: 0;
+      min-height: 46px;
+      padding: 0 10px;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--outline);
+      border-radius: var(--radius-control);
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .filter-field input::placeholder { color: var(--muted); font-weight: 500; opacity: .72; }
+    .filter-field select { padding-right: 20px; }
+    .interval-inputs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+    .interval-inputs input { padding: 0 8px; }
+    .filters-foot { align-items: flex-start; margin-top: 10px; }
+    .filter-hint { min-height: 18px; margin: 0; color: var(--muted); font-size: 12px; }
+    .filter-hint.is-error { color: var(--danger); font-weight: 700; }
+    .results { padding-top: 26px; }
+    .results-head { align-items: end; margin: 0 0 14px; }
+    .results-head p { margin: 4px 0 0; color: var(--muted); font-size: 16px; }
+    .result-count { flex: 0 0 auto; color: var(--cobalt-ink); font-size: 12px; font-weight: 800; text-align: right; }
+    .notice {
+      margin: 0 0 12px;
+      padding: 10px 12px;
+      color: var(--cobalt-ink);
+      background: var(--cobalt-soft);
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .empty-state {
+      padding: 25px 18px;
+      background: var(--surface-low);
+      border-radius: var(--radius-card);
+      text-align: center;
+    }
+    .empty-state h3 { margin: 0; font: 700 22px/1.1 var(--display); }
+    .empty-state p { max-width: 350px; margin: 8px auto 14px; color: var(--muted); font-size: 16px; }
+    .empty-state .reset-button { border: 1px solid var(--outline); }
+    .timeline-list { display: grid; gap: 10px; }
+    .timeline-entry { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 10px; align-items: stretch; }
+    .timeline-marker {
+      position: relative;
+      display: grid;
+      place-items: start center;
+      padding-top: 15px;
+      color: var(--cobalt-ink);
+      font: 700 17px/1 var(--display);
+    }
+    .timeline-entry:not(:last-child) .timeline-marker::after {
+      position: absolute;
+      top: 40px;
+      bottom: -14px;
+      left: 50%;
+      width: 1px;
+      background: var(--outline);
+      content: "";
+    }
+    .timeline-card, .index-row, .digest-card {
+      width: 100%;
+      min-width: 0;
+      text-align: left;
+    }
+    .timeline-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 24px;
+      gap: 10px;
+      align-items: center;
+      min-height: 112px;
+      padding: 13px 13px 13px 15px;
+      background: var(--card);
+      border: 1px solid rgba(117, 122, 138, .22);
+      border-radius: 18px;
+      box-shadow: 0 3px 12px rgba(25, 28, 29, .035);
+      transition: border-color 160ms ease, transform 160ms ease;
+    }
+    .timeline-card:hover { border-color: var(--cobalt); transform: translateY(-1px); }
+    .card-main { display: grid; min-width: 0; gap: 7px; }
+    .card-topline { justify-content: flex-start; gap: 8px; color: var(--muted); font-size: 12px; font-weight: 800; }
+    .card-topline .reaction-count { color: var(--cobalt-ink); }
+    .card-excerpt { display: -webkit-box; overflow: hidden; color: var(--ink); font: 600 16px/1.18 var(--display); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .card-latest { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+    .card-open { color: var(--cobalt-ink); font-size: 22px; }
+    .reader-stack { display: flex; align-items: center; }
+    .reader-initial {
+      display: grid;
+      flex: 0 0 25px;
+      place-items: center;
+      width: 25px;
+      height: 25px;
+      margin-left: -5px;
+      color: var(--ink);
+      border: 2px solid var(--card);
+      border-radius: 50%;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .reader-initial:first-child { margin-left: 0; }
+    .tint-0 { background: var(--cobalt-soft); }
+    .tint-1 { background: var(--amber-soft); }
+    .tint-2 { background: var(--lagoon-soft); }
+    .tint-3 { background: var(--sunset-soft); }
+    .tint-4 { background: var(--moss-soft); }
+    .index-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--outline); }
+    .index-row {
+      display: grid;
+      grid-template-columns: 80px minmax(0, 1fr) 24px;
+      gap: 14px;
+      align-items: center;
+      min-height: 112px;
+      padding: 13px 4px;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--outline);
+      transition: background-color 160ms ease;
+    }
+    .index-row:hover { background: rgba(221, 227, 255, .44); }
+    .index-number {
+      display: grid;
+      align-content: center;
+      min-height: 78px;
+      padding: 8px;
+      color: var(--cobalt-ink);
+      background: var(--cobalt-soft);
+      border-radius: 14px;
+      font: 700 31px/.95 var(--display);
+      text-align: center;
+    }
+    .index-number small { display: block; margin-top: 6px; color: var(--muted); font: 700 12px/1 var(--body); }
+    .index-detail { display: grid; min-width: 0; gap: 6px; }
+    .index-title { font: 700 18px/1.05 var(--display); }
+    .index-preview { display: -webkit-box; overflow: hidden; color: var(--muted); font-size: 16px; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .index-summary { justify-content: flex-start; flex-wrap: wrap; color: var(--muted); font-size: 12px; font-weight: 700; }
+    .index-arrow { color: var(--cobalt-ink); font-size: 21px; }
+    .digest-list { display: grid; gap: 17px; }
+    .digest-card {
+      display: grid;
+      gap: 8px;
+      padding: 0 0 16px;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--outline);
+    }
+    .digest-divider { justify-content: flex-start; gap: 10px; color: var(--muted); font-size: 12px; font-weight: 800; }
+    .digest-page { color: var(--cobalt-ink); font: 700 18px/1 var(--display); letter-spacing: 0; }
+    .digest-spacer { width: 1px; height: 15px; background: var(--outline); }
+    .preview-thread { display: grid; gap: 6px; padding: 1px 0; }
+    .preview-message { display: flex; justify-content: flex-start; }
+    .preview-message.own { justify-content: flex-end; }
+    .preview-bubble {
+      max-width: 84%;
+      padding: 8px 11px;
+      color: var(--ink);
+      background: var(--card);
+      border: 1px solid rgba(117, 122, 138, .2);
+      border-radius: 15px 15px 15px 5px;
+      box-shadow: 0 2px 8px rgba(25, 28, 29, .035);
+      font-size: 16px;
+    }
+    .preview-message.own .preview-bubble { background: var(--cobalt-soft); border-color: transparent; border-radius: 15px 15px 5px 15px; }
+    .preview-author { display: block; margin-bottom: 2px; color: var(--muted); font-size: 12px; font-weight: 800; }
+    .preview-type { color: var(--cobalt-ink); font-size: 12px; font-weight: 800; }
+    .digest-open-line { display: flex; justify-content: flex-end; color: var(--cobalt-ink); font-size: 14px; font-weight: 800; }
+    .variant-switcher {
+      position: fixed;
+      z-index: 30;
+      right: 50%;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      max-width: calc(100vw - 16px);
+      padding: 5px;
+      color: #fff;
+      background: #191c1d;
+      border: 1px solid rgba(255, 255, 255, .16);
+      border-radius: 18px;
+      box-shadow: 0 14px 34px rgba(25, 28, 29, .24);
+      transform: translateX(50%);
+    }
+    .switcher-button, .switcher-state {
+      display: grid;
+      flex: 0 0 40px;
+      place-items: center;
+      min-width: 40px;
+      min-height: 40px;
+      padding: 0 7px;
+      color: #fff;
+      background: transparent;
+      border: 0;
+      border-radius: 12px;
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .switcher-button:hover, .switcher-state:hover { background: rgba(255, 255, 255, .14); }
+    .switcher-label { min-width: 0; max-width: 148px; overflow: hidden; padding: 0 5px; font-size: 14px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+    .switcher-state { flex-basis: 58px; min-width: 58px; font-size: 14px; }
+    .state-panel {
+      position: fixed;
+      z-index: 29;
+      right: 50%;
+      bottom: calc(65px + env(safe-area-inset-bottom));
+      width: min(420px, calc(100vw - 24px));
+      max-height: min(48dvh, 380px);
+      overflow: auto;
+      padding: 14px;
+      background: #fff;
+      border: 1px solid var(--outline);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      transform: translateX(50%);
+    }
+    .state-panel h2 { margin: 0 0 7px; font: 700 17px/1.1 var(--display); }
+    .state-panel p { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+    .state-panel pre { overflow-wrap: anywhere; margin: 0; color: var(--ink); font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; }
+    .announcement { position: fixed; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    .dialog-scrim {
+      position: fixed;
+      z-index: 50;
+      inset: 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px 12px max(12px, env(safe-area-inset-bottom));
+      background: rgba(25, 28, 29, .34);
+      animation: scrim-in 140ms ease-out;
+    }
+    .dialog-panel {
+      display: flex;
+      flex-direction: column;
+      width: min(100%, 560px);
+      max-height: min(88dvh, 780px);
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, .7);
+      border-radius: var(--radius-sheet);
+      box-shadow: 0 20px 56px rgba(25, 28, 29, .25);
+      animation: sheet-in 200ms ease-out;
+    }
+    .dialog-handle { flex: 0 0 auto; width: 36px; height: 4px; margin: 9px auto 2px; background: var(--outline); border-radius: 99px; }
+    .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 13px 17px 12px; border-bottom: 1px solid rgba(117, 122, 138, .2); }
+    .dialog-head h2 { margin: 0; font: 700 25px/1 var(--display); }
+    .dialog-head p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .close-button {
+      flex: 0 0 44px;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      color: var(--muted);
+      background: var(--surface-container);
+      border: 0;
+      border-radius: 50%;
+      font-size: 23px;
+      line-height: 1;
+    }
+    .chat-log { display: grid; align-content: start; gap: 13px; min-height: 120px; overflow: auto; padding: 16px 14px; overscroll-behavior: contain; }
+    .message-row { display: flex; align-items: flex-end; justify-content: flex-start; gap: 7px; }
+    .message-row.own { justify-content: flex-end; }
+    .message-avatar { display: grid; flex: 0 0 30px; place-items: center; width: 30px; height: 30px; margin-bottom: 17px; color: var(--ink); border-radius: 50%; font-size: 12px; font-weight: 800; }
+    .message-row.own .message-avatar { display: none; }
+    .message-content { display: grid; min-width: 0; max-width: min(83%, 380px); gap: 3px; }
+    .message-row.own .message-content { justify-items: end; }
+    .message-author { padding: 0 4px; color: var(--muted); font-size: 12px; font-weight: 800; }
+    .message-bubble { min-width: 65px; padding: 10px 12px; background: var(--card); border: 1px solid rgba(117, 122, 138, .2); border-radius: 17px 17px 17px 5px; box-shadow: 0 3px 9px rgba(25, 28, 29, .035); }
+    .message-row.own .message-bubble { background: var(--cobalt-soft); border-color: transparent; border-radius: 17px 17px 5px 17px; }
+    .message-text { margin: 0; overflow-wrap: anywhere; font-size: 16px; line-height: 1.4; white-space: pre-wrap; }
+    .message-type-cue { display: block; margin-bottom: 4px; color: var(--cobalt-ink); font-size: 12px; font-weight: 800; }
+    .message-attachment { display: grid; gap: 6px; margin-bottom: 6px; }
+    .attachment-image, .attachment-gif img { display: block; width: min(100%, 245px); max-height: 170px; object-fit: cover; border-radius: 11px; }
+    .attachment-gif { position: relative; width: fit-content; max-width: 100%; }
+    .attachment-gif span { position: absolute; top: 7px; left: 7px; padding: 3px 6px; color: #fff; background: rgba(25, 28, 29, .68); border-radius: 6px; font-size: 12px; font-weight: 800; }
+    .emoji-attachment { display: block; font-size: 42px; line-height: 1.1; }
+    .custom-text-attachment { padding: 13px; color: var(--amber-ink); background: var(--amber-soft); border-radius: 11px; font: 600 18px/1.15 var(--display); }
+    .message-meta { display: flex; align-items: center; gap: 6px; padding: 0 4px; color: var(--muted); font-size: 12px; }
+    .message-row.own .message-meta { justify-content: flex-end; }
+    .message-meta .dot-separator { color: var(--outline-strong); }
+    .chat-footer { padding: 11px 14px 14px; background: var(--card); border-top: 1px solid rgba(117, 122, 138, .2); }
+    .chat-footer .dialog-primary { width: 100%; }
+    .composer-scroll { overflow: auto; padding: 14px 17px 18px; overscroll-behavior: contain; }
+    .composer { display: grid; gap: 14px; }
+    .composer-page { display: grid; grid-template-columns: minmax(0, 1fr) 105px; gap: 10px; align-items: end; }
+    .composer-page label, .composer-label, .attachment-label { display: grid; gap: 6px; color: var(--muted); font-size: 14px; font-weight: 800; }
+    .attachment-fieldset { padding: 0; margin: 0; border: 0; }
+    .attachment-label { margin-bottom: 7px; }
+    .composer-page p { margin: 0; color: var(--muted); font-size: 16px; }
+    .composer textarea { min-height: 102px; padding: 11px 12px; resize: vertical; font-size: 16px; font-weight: 500; line-height: 1.45; }
+    .composer textarea::placeholder { color: var(--muted); opacity: .75; }
+    .attachment-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+    .attachment-option {
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: 4px;
+      min-height: 62px;
+      padding: 5px 3px;
+      color: var(--muted);
+      background: var(--card);
+      border: 1px solid var(--outline);
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .attachment-option span:first-child { color: var(--cobalt-ink); font-size: 18px; }
+    .attachment-option[aria-pressed="true"] { color: var(--cobalt-ink); background: var(--cobalt-soft); border-color: var(--cobalt); }
+    .attachment-preview {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 66px;
+      padding: 8px 10px;
+      background: var(--surface-low);
+      border-radius: 12px;
+    }
+    .attachment-preview img { width: 55px; height: 48px; object-fit: cover; border-radius: 8px; }
+    .attachment-preview .preview-emoji { font-size: 30px; }
+    .attachment-preview strong { display: block; font-size: 14px; }
+    .attachment-preview small { display: block; color: var(--muted); font-size: 12px; }
+    .emoji-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+    .emoji-choice { min-width: 44px; min-height: 44px; background: var(--card); border: 1px solid var(--outline); border-radius: 12px; font-size: 19px; }
+    .emoji-choice[aria-pressed="true"] { background: var(--cobalt-soft); border-color: var(--cobalt); }
+    .form-error { min-height: 18px; margin: -4px 0 0; color: var(--danger); font-size: 14px; font-weight: 700; }
+    .composer-actions { display: grid; grid-template-columns: 1fr 1.5fr; gap: 8px; }
+    .secondary-action {
+      min-height: 48px;
+      padding: 0 14px;
+      color: var(--cobalt-ink);
+      background: var(--card);
+      border: 1px solid var(--outline);
+      border-radius: 15px;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .composer-actions .dialog-primary { width: 100%; }
+    @keyframes scrim-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes sheet-in { from { opacity: .7; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    @media (min-width: 640px) {
+      .page-shell { padding-top: 38px; }
+      .hero { padding-bottom: 26px; }
+      .hero-bottom { margin-top: 21px; }
+      .dialog-scrim { align-items: center; padding: 24px; }
+      .dialog-panel { max-height: min(84dvh, 780px); }
+      .dialog-handle { display: none; }
+    }
+    @media (max-width: 560px) {
+      .filters-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 380px) {
+      .page-shell { padding-right: 14px; padding-left: 14px; }
+      .filters { padding: 14px; }
+      .hero h1 { font-size: 35px; }
+      .index-row { grid-template-columns: 68px minmax(0, 1fr) 18px; gap: 9px; }
+      .index-number { min-height: 72px; font-size: 27px; }
+      .timeline-entry { grid-template-columns: 40px minmax(0, 1fr); gap: 7px; }
+      .timeline-card { padding-right: 9px; padding-left: 11px; }
+      .switcher-label { max-width: 118px; }
+    }
+    @media (max-width: 350px) {
+      .hero-bottom { align-items: stretch; }
+      .book-context { flex-basis: 100%; }
+      .primary-action { width: 100%; }
+      .attachment-options { gap: 4px; }
+      .attachment-option { font-size: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+    /* Native phone-screen redesign. The older study styles above remain unused scaffolding. */
+    :root {
+      --phone-width: 390px;
+      --ink: #191c1d;
+      --muted: #414755;
+      --outline: #c6cad8;
+      --surface: #f8f9fa;
+      --surface-low: #f3f4f5;
+      --surface-container: #edeef0;
+      --card: #fff;
+      --cobalt: #2447e0;
+      --cobalt-ink: #1636b8;
+      --cobalt-soft: #dde1ff;
+      --radius-card: 24px;
+      --radius-sheet: 28px;
+    }
+    html { min-height: 100%; background: #e7e9ee; scroll-behavior: auto; }
+    body {
+      display: flex;
+      justify-content: center;
+      min-width: 320px;
+      min-height: 100dvh;
+      padding: 0;
+      color: var(--ink);
+      background: #e7e9ee;
+      font: 16px/1.42 var(--body);
+    }
+    #app {
+      position: relative;
+      display: grid;
+      grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+      width: min(100%, var(--phone-width));
+      height: 100dvh;
+      min-height: 0;
+      overflow: hidden;
+      background: var(--surface);
+      box-shadow: 0 0 0 1px rgba(25, 28, 29, .08), 0 12px 42px rgba(30, 38, 58, .13);
+    }
+    .app-bar {
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr) 40px;
+      align-items: center;
+      gap: 8px;
+      padding: max(12px, env(safe-area-inset-top)) 16px 12px;
+    }
+    .nav-back, .nav-bookmark {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      color: var(--ink);
+      background: transparent;
+      border: 0;
+      border-radius: 50%;
+      font-size: 27px;
+      line-height: 1;
+    }
+    .nav-title { min-width: 0; }
+    .nav-title h1 { margin: 0; font: 700 27px/1 var(--display); }
+    .nav-book { display: flex; align-items: center; min-width: 0; gap: 9px; margin-top: 6px; }
+    .mini-cover {
+      display: grid;
+      flex: 0 0 25px;
+      place-items: center;
+      width: 25px;
+      height: 32px;
+      color: #fff;
+      background: #283b72;
+      border-radius: 3px;
+      font: 700 5px/1.05 var(--display);
+      text-align: center;
+    }
+    .nav-book-label { overflow: hidden; color: var(--muted); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+    .filter-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 6px 16px 12px;
+      scrollbar-width: none;
+      overscroll-behavior-inline: contain;
+    }
+    .filter-strip::-webkit-scrollbar { display: none; }
+    .filter-chip {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 7px;
+      min-height: 44px;
+      padding: 0 12px;
+      color: var(--ink);
+      background: var(--card);
+      border: 1px solid var(--outline);
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    .filter-chip::after { color: var(--muted); content: '⌄'; font-size: 14px; }
+    .filter-chip[aria-pressed="true"] { color: var(--cobalt-ink); background: var(--cobalt-soft); border-color: var(--cobalt); }
+    .filter-chip[aria-pressed="false"] .filter-value { display: none; }
+    .filter-chip[aria-pressed="true"] .filter-value::after { color: var(--cobalt-ink); content: ' ×'; }
+    .filter-value { max-width: 96px; overflow: hidden; color: var(--cobalt-ink); font-size: 14px; text-overflow: ellipsis; }
+    .phone-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 42px;
+      padding: 0 20px 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .phone-summary strong { color: var(--ink); font-size: 14px; font-weight: 650; }
+    .reset-inline { min-height: 40px; padding: 0 4px 0 10px; color: var(--cobalt-ink); background: transparent; border: 0; border-radius: 10px; font-size: 14px; font-weight: 700; }
+    .filter-hint { margin: 0; color: var(--muted); font-size: 12px; }
+    .filter-hint:empty { display: none; }
+    #results {
+      min-height: 0;
+      overflow-y: auto;
+      padding: 2px 20px 12px;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+    }
+    #results::-webkit-scrollbar { display: none; }
+    .notice { margin: 4px 0 12px; padding: 10px 12px; color: var(--cobalt-ink); background: var(--cobalt-soft); border-radius: 14px; font-size: 14px; }
+    .page-list { display: grid; gap: 10px; }
+    .page-card {
+      position: relative;
+      display: grid;
+      width: 100%;
+      min-width: 0;
+      padding: 13px 14px;
+      color: var(--ink);
+      background: var(--card);
+      border: 0;
+      border-radius: var(--radius-card);
+      box-shadow: 0 4px 18px rgba(36, 71, 224, .075);
+      text-align: left;
+    }
+    .page-card:active { background: #fbfbff; }
+    .page-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .page-number { color: var(--cobalt); font: 700 29px/.95 var(--display); }
+    .page-count { color: var(--muted); font-size: 12px; }
+    .page-previews { display: grid; gap: 3px; min-width: 0; margin-top: 8px; }
+    .page-preview { display: block; overflow: hidden; color: var(--ink); font-size: 16px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+    .page-preview + .page-preview { color: var(--muted); }
+    .page-card-foot { display: flex; align-items: center; justify-content: space-between; min-height: 30px; margin-top: 8px; }
+    .reader-stack { display: flex; align-items: center; }
+    .reader-initial { display: grid; flex: 0 0 26px; place-items: center; width: 26px; height: 26px; margin-left: -6px; color: var(--ink); border: 2px solid var(--card); border-radius: 50%; font-size: 12px; font-weight: 700; }
+    .reader-initial:first-child { margin-left: 0; }
+    .tint-0 { background: #dde1ff; }
+    .tint-1 { background: #ffe5b3; }
+    .tint-2 { background: #c9e7f5; }
+    .tint-3 { background: #ffdcd0; }
+    .tint-4 { background: #dcecc4; }
+    .page-open { color: var(--cobalt-ink); font-size: 22px; }
+    .timeline-list { position: relative; display: grid; gap: 8px; padding-left: 34px; }
+    .timeline-list::before { position: absolute; top: 18px; bottom: 18px; left: 12px; width: 1px; background: var(--outline); content: ''; }
+    .timeline-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: 10px; width: 100%; min-height: 92px; padding: 10px 8px 10px 12px; color: var(--ink); background: transparent; border: 0; border-bottom: 1px solid rgba(117, 122, 138, .22); text-align: left; }
+    .timeline-row::before { position: absolute; top: 17px; left: -27px; width: 12px; height: 12px; background: var(--cobalt); border: 3px solid var(--surface); border-radius: 50%; content: ''; }
+    .timeline-page { display: block; color: var(--cobalt-ink); font: 700 24px/1 var(--display); }
+    .timeline-preview { display: block; overflow: hidden; margin-top: 6px; color: var(--muted); font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
+    .timeline-count { color: var(--muted); font-size: 12px; text-align: right; }
+    .digest-list { display: grid; }
+    .digest-card { display: grid; gap: 7px; width: 100%; padding: 12px 0 14px; color: var(--ink); background: transparent; border: 0; border-bottom: 1px solid rgba(117, 122, 138, .3); text-align: left; }
+    .digest-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .digest-page { color: var(--cobalt-ink); font: 700 22px/1 var(--display); }
+    .digest-count { color: var(--muted); font-size: 12px; }
+    .preview-thread { display: grid; gap: 5px; }
+    .preview-message { display: flex; justify-content: flex-start; }
+    .preview-message.own { justify-content: flex-end; }
+    .preview-bubble { max-width: 86%; padding: 7px 10px; color: var(--ink); background: var(--card); border-radius: 14px 14px 14px 4px; font-size: 16px; line-height: 1.3; }
+    .preview-message.own .preview-bubble { background: var(--cobalt-soft); border-radius: 14px 14px 4px 14px; }
+    .preview-author { display: block; margin-bottom: 2px; color: var(--muted); font-size: 12px; }
+    .preview-type { display: inline-block; margin-left: 4px; color: var(--cobalt-ink); font-weight: 700; }
+    .empty-state { padding: 28px 8px; color: var(--muted); text-align: center; }
+    .empty-state h3 { margin: 0; color: var(--ink); font: 700 22px/1.1 var(--display); }
+    .empty-state p { margin: 8px 0 16px; font-size: 16px; }
+    .empty-state .reset-button { min-height: 48px; padding: 0 16px; color: var(--cobalt-ink); background: var(--card); border: 1px solid var(--outline); border-radius: 14px; font-size: 14px; }
+    .add-dock { position: relative; z-index: 20; width: auto; margin: 10px 16px calc(58px + env(safe-area-inset-bottom)); }
+    .add-dock-button, .sheet-primary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      width: 100%;
+      min-height: 52px;
+      padding: 0 18px;
+      color: #fff;
+      background: var(--cobalt);
+      border: 0;
+      border-radius: 17px;
+      font-size: 16px;
+      font-weight: 700;
+      box-shadow: 0 6px 16px rgba(36, 71, 224, .16);
+    }
+    .add-dock-button .plus-sign { font-size: 24px; }
+    .variant-switcher { z-index: 70; right: 50%; bottom: max(8px, env(safe-area-inset-bottom)); gap: 2px; padding: 2px; color: #fff; background: #17191c; border-radius: 99px; box-shadow: 0 5px 16px rgba(25, 28, 29, .2); }
+    .switcher-button, .switcher-state { flex-basis: 36px; min-width: 36px; min-height: 40px; width: 36px; height: 40px; padding: 0; border-radius: 99px; font-size: 17px; }
+    .switcher-label { min-width: 24px; max-width: 24px; padding: 0; color: #fff; font-size: 14px; text-align: center; }
+    .switcher-state { flex-basis: 48px; min-width: 48px; font-size: 12px; }
+    .state-panel { z-index: 69; right: 50%; bottom: calc(114px + env(safe-area-inset-bottom)); width: min(390px, calc(100vw - 24px)); max-height: min(48dvh, 370px); border-radius: 20px; }
+    .dialog-scrim { z-index: 50; align-items: flex-end; justify-content: center; padding: 0; background: rgba(25, 28, 29, .34); }
+    .dialog-panel { width: min(100%, var(--phone-width)); max-height: calc(92dvh + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; box-shadow: 0 -6px 30px rgba(36, 71, 224, .13); }
+    .dialog-panel.page-dialog, .dialog-panel.composer-dialog { height: min(92dvh, 860px); }
+    .dialog-panel.filter-dialog { height: min(72dvh, 660px); }
+    .dialog-handle { display: block; margin-top: 9px; }
+    .dialog-head { align-items: center; padding: 9px 20px 14px; }
+    .dialog-head h2 { font-size: 24px; }
+    .dialog-head p { font-size: 14px; }
+    .eyebrow { color: var(--muted); font-size: 12px; }
+    .close-button { flex-basis: 44px; width: 44px; height: 44px; background: transparent; border-radius: 50%; }
+    .sheet-content { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px 20px 20px; overscroll-behavior: contain; }
+    .sheet-footer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 8px; padding: 12px 20px calc(14px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid rgba(117, 122, 138, .2); }
+    .filter-footer.has-clear { grid-template-columns: .8fr 1fr 1.4fr; }
+    .sheet-secondary { min-height: 48px; padding: 0 12px; color: var(--cobalt-ink); background: var(--card); border: 1px solid var(--outline); border-radius: 15px; font-size: 14px; font-weight: 700; }
+    .filter-intro { margin: 0 0 16px; color: var(--muted); font-size: 16px; }
+    .quick-pages { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .quick-page { min-width: 52px; min-height: 48px; padding: 0 10px; color: var(--ink); background: var(--card); border: 1px solid var(--outline); border-radius: 14px; font-size: 16px; }
+    .quick-page[aria-pressed="true"] { color: var(--cobalt-ink); background: var(--cobalt-soft); border-color: var(--cobalt); }
+    .sheet-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .sheet-field { display: grid; gap: 7px; color: var(--muted); font-size: 14px; font-weight: 700; }
+    .sheet-field input, .composer textarea { width: 100%; min-width: 0; min-height: 52px; padding: 10px 12px; color: var(--ink); background: var(--card); border: 1px solid var(--outline); border-radius: 14px; font-size: 16px; }
+    .sheet-error { min-height: 21px; margin: 12px 0 0; color: #9d1c1c; font-size: 14px; }
+    .choice-list { display: grid; }
+    .choice-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 6px 4px; color: var(--ink); background: transparent; border: 0; border-bottom: 1px solid rgba(117, 122, 138, .22); text-align: left; font-size: 16px; }
+    .choice-mark { display: grid; flex: 0 0 24px; place-items: center; width: 24px; height: 24px; color: transparent; border: 1px solid var(--outline); border-radius: 50%; font-size: 14px; }
+    .choice-row[aria-checked="true"] .choice-mark { color: #fff; background: var(--cobalt); border-color: var(--cobalt); }
+    .choice-icon { display: grid; flex: 0 0 36px; place-items: center; width: 36px; height: 36px; color: var(--cobalt-ink); background: var(--cobalt-soft); border-radius: 11px; font-size: 17px; font-weight: 700; }
+    .chat-log { flex: 1 1 auto; min-height: 120px; align-content: start; gap: 14px; padding: 16px 16px 20px; }
+    .conversation-count { color: var(--muted); font-size: 12px !important; }
+    .message-row { gap: 8px; }
+    .message-avatar { flex-basis: 32px; width: 32px; height: 32px; margin-bottom: 18px; }
+    .message-content { max-width: min(82%, 320px); }
+    .message-author { font-size: 14px; }
+    .message-bubble { padding: 10px 12px; border-radius: 17px 17px 17px 5px; }
+    .message-type-cue { margin-bottom: 4px; color: var(--cobalt-ink); font-size: 12px; }
+    .message-text { font-size: 16px; }
+    .chat-footer { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
+    .composer-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 14px 20px 20px; }
+    .composer { display: grid; gap: 16px; }
+    .composer-page { display: grid; grid-template-columns: minmax(0, 1fr) 100px; gap: 12px; align-items: end; padding: 12px; background: var(--surface-low); border-radius: 16px; }
+    .composer-page p { margin: 0; color: var(--muted); font-size: 16px; }
+    .composer-page label, .composer-label, .attachment-label { display: grid; gap: 6px; color: var(--muted); font-size: 14px; font-weight: 700; }
+    .composer-page input { min-height: 48px; padding: 0 9px; background: var(--card); border: 1px solid var(--outline); border-radius: 12px; font-size: 16px; }
+    .composer textarea { min-height: 116px; resize: vertical; line-height: 1.42; }
+    .composer textarea::placeholder { color: var(--muted); opacity: .72; }
+    .attachment-fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
+    .attachment-label { margin-bottom: 8px; }
+    .attachment-options { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+    .attachment-option { display: grid; flex: 0 0 76px; align-content: center; justify-items: center; gap: 4px; min-height: 68px; color: var(--muted); background: var(--card); border: 1px solid var(--outline); border-radius: 14px; font-size: 14px; font-weight: 700; }
+    .attachment-option span:first-child { color: var(--cobalt-ink); font-size: 18px; }
+    .attachment-option[aria-pressed="true"] { color: var(--cobalt-ink); background: var(--cobalt-soft); border-color: var(--cobalt); }
+    .attachment-preview { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 7px 10px; background: var(--surface-low); border-radius: 14px; }
+    .attachment-preview img { width: 54px; height: 46px; object-fit: cover; border-radius: 9px; }
+    .attachment-preview .preview-emoji { font-size: 28px; }
+    .attachment-preview strong { display: block; font-size: 14px; }
+    .attachment-preview small { display: block; color: var(--muted); font-size: 12px; }
+    .emoji-picker { display: flex; gap: 8px; overflow-x: auto; }
+    .emoji-choice { flex: 0 0 48px; min-width: 48px; min-height: 48px; background: var(--card); border: 1px solid var(--outline); border-radius: 14px; font-size: 20px; }
+    .emoji-choice[aria-pressed="true"] { background: var(--cobalt-soft); border-color: var(--cobalt); }
+    .form-error { min-height: 20px; margin: 0; color: #9d1c1c; font-size: 14px; }
+    .composer-footer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 8px; padding: 12px 20px calc(14px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid rgba(117, 122, 138, .2); }
+    .composer-shell { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+    .message-meta { font-size: 12px; }
+    @media (min-width: 431px) {
+      body { padding: 0; }
+      #app { border-radius: 0; }
+      .dialog-panel { margin: 0 auto; }
+    }
+    @media (max-width: 430px) {
+      html, body { background: var(--surface); }
+      #app { box-shadow: none; }
+    }
+    @media (max-width: 350px) {
+      .app-bar { padding-right: 12px; padding-left: 12px; }
+      #results { padding-right: 16px; padding-left: 16px; }
+      .filter-strip { padding-right: 12px; padding-left: 12px; }
+      .page-card { padding-right: 12px; padding-left: 12px; }
+      .page-preview { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header class="app-bar">
+      <button class="nav-back" type="button" data-action="back" aria-label="Back">‹</button>
+      <div class="nav-title">
+        <h1>Reactions</h1>
+        <div class="nav-book"><span class="mini-cover" aria-hidden="true">THE<br>NIGHT<br>CIRCUS</span><span class="nav-book-label">The Night Circus</span></div>
+      </div>
+      <span aria-hidden="true"></span>
+    </header>
+    <nav class="filter-strip" aria-label="Filter page reactions">
+      <button class="filter-chip" type="button" data-action="open-filter" data-filter-key="exact" aria-pressed="false"><span>Page</span><span id="filter-chip-page" class="filter-value">Any</span></button>
+      <button class="filter-chip" type="button" data-action="open-filter" data-filter-key="interval" aria-pressed="false"><span>Interval</span><span id="filter-chip-interval" class="filter-value">Any</span></button>
+      <button class="filter-chip" type="button" data-action="open-filter" data-filter-key="user" aria-pressed="false"><span>Reader</span><span id="filter-chip-user" class="filter-value">Any</span></button>
+      <button class="filter-chip" type="button" data-action="open-filter" data-filter-key="type" aria-pressed="false"><span>Type</span><span id="filter-chip-type" class="filter-value">Any</span></button>
+    </nav>
+    <div class="phone-summary"><span id="result-summary">21 reactions across 8 pages</span><button id="reset-filters" class="reset-inline" type="button" data-action="clear-filters" hidden>Reset</button></div>
+    <main id="results" aria-label="Pages with reactions"></main>
+    <div class="add-dock"><button class="add-dock-button" type="button" data-action="add-global"><span class="plus-sign" aria-hidden="true">+</span><span>Add reaction</span></button></div>
+  </div>
+
+  <p id="announcement" class="announcement" role="status" aria-live="polite"></p>
+
+  <aside id="state-panel" class="state-panel" aria-labelledby="state-title" hidden>
+    <h2 id="state-title">Prototype state</h2>
+    <p>All reactions and filters live only in this page session.</p>
+    <pre id="state-output"></pre>
+  </aside>
+
+  <nav id="variant-switcher" class="variant-switcher" aria-label="Prototype variants">
+    <button class="switcher-button" type="button" data-action="step-variant" data-step="-1" aria-label="Previous variant">←</button>
+    <span id="variant-label" class="switcher-label">A · Margin trail</span>
+    <button class="switcher-button" type="button" data-action="step-variant" data-step="1" aria-label="Next variant">→</button>
+    <button id="state-toggle" class="switcher-state" type="button" data-action="toggle-state" aria-expanded="false" aria-controls="state-panel">State</button>
+  </nav>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const TOTAL_PAGES = 88;
+      const IMAGE_SRC = '/assets/illustration/reading-room.png';
+      const GIF_SRC = '/app-web/public/email/bookclub-update-hero.gif';
+      const VARIANTS = {
+        A: 'Page cards',
+        B: 'Reading timeline',
+        C: 'Conversation previews'
+      };
+      const initialReactions = [
+        { id: 'r-001', page: 1, createdAt: '2026-09-12T18:43:00-03:00', author: 'Asha Patel', initials: 'AP', kind: 'text', text: 'That first sentence feels like somebody opening a door very quietly.' },
+        { id: 'r-002', page: 1, createdAt: '2026-09-12T19:02:00-03:00', author: 'You', initials: 'Y', kind: 'emoji', emoji: '😮', text: 'Already suspicious of the circus.' },
+        { id: 'r-003', page: 1, createdAt: '2026-09-12T19:26:00-03:00', author: 'Luca Mendes', initials: 'LM', kind: 'image', imageLabel: 'Warm reading lamp beside an open book', text: 'This is exactly the light I pictured.' },
+        { id: 'r-004', page: 3, createdAt: '2026-09-12T20:11:00-03:00', author: 'Samira Shah', initials: 'SS', kind: 'text', text: 'The announcement sounds like a promise and a warning at once.' },
+        { id: 'r-005', page: 3, createdAt: '2026-09-12T20:38:00-03:00', author: 'Eli Park', initials: 'EP', kind: 'gif', gifLabel: 'A short moonlit loop', text: 'The vibe in my head right now.' },
+        { id: 'r-006', page: 3, createdAt: '2026-09-12T21:04:00-03:00', author: 'You', initials: 'Y', kind: 'text', text: 'I thought it was a traveling show until that last bit.' },
+        { id: 'r-007', page: 10, createdAt: '2026-09-13T16:17:00-03:00', author: 'Noor Haddad', initials: 'NH', kind: 'text', text: 'Marco makes every room sound like he has already memorized it.' },
+        { id: 'r-008', page: 10, createdAt: '2026-09-13T17:05:00-03:00', author: 'You', initials: 'Y', kind: 'image', imageLabel: 'A soft, striped tent interior', text: 'The stripe pattern would be so good on a cover.' },
+        { id: 'r-009', page: 10, createdAt: '2026-09-13T17:19:00-03:00', author: 'Cal Reed', initials: 'CR', kind: 'emoji', emoji: '🧐', text: 'He knows more than he is saying.' },
+        { id: 'r-010', page: 14, createdAt: '2026-09-13T20:46:00-03:00', author: 'Nia Brooks', initials: 'NB', kind: 'text', text: 'I would absolutely get lost in that garden.' },
+        { id: 'r-011', page: 14, createdAt: '2026-09-13T21:03:00-03:00', author: 'Mara Okafor', initials: 'MO', kind: 'gif', gifLabel: 'A tiny lantern swinging in the dark', text: 'Not me picking a favorite tent already.' },
+        { id: 'r-012', page: 22, createdAt: '2026-09-14T09:18:00-03:00', author: 'Mateo Ruiz', initials: 'MR', kind: 'text', text: 'The clockmaker detail is doing a lot of work here.' },
+        { id: 'r-013', page: 22, createdAt: '2026-09-14T10:07:00-03:00', author: 'You', initials: 'Y', kind: 'emoji', emoji: '🥀', text: 'A little ominous, a little romantic.' },
+        { id: 'r-014', page: 22, createdAt: '2026-09-14T12:51:00-03:00', author: 'Asha Patel', initials: 'AP', kind: 'image', imageLabel: 'A brass clock face in warm light', text: 'The gears feel like their own character.' },
+        { id: 'r-015', page: 22, createdAt: '2026-09-14T13:02:00-03:00', author: 'Jules Martin', initials: 'JM', kind: 'text', text: 'Wait, is the clock actually keeping time?' },
+        { id: 'r-016', page: 29, createdAt: '2026-09-14T18:14:00-03:00', author: 'Luca Mendes', initials: 'LM', kind: 'text', text: 'The rules keep changing every time someone explains them.' },
+        { id: 'r-017', page: 29, createdAt: '2026-09-14T18:26:00-03:00', author: 'Noor Haddad', initials: 'NH', kind: 'emoji', emoji: '🤨', text: 'I am keeping notes now.' },
+        { id: 'r-018', page: 41, createdAt: '2026-09-15T07:42:00-03:00', author: 'Cal Reed', initials: 'CR', kind: 'text', text: 'The two of them are playing a different game than everyone else.' },
+        { id: 'r-019', page: 41, createdAt: '2026-09-15T08:16:00-03:00', author: 'You', initials: 'Y', kind: 'gif', gifLabel: 'A slow curtain opening', text: 'That reveal landed.' },
+        { id: 'r-020', page: 68, createdAt: '2026-09-15T12:29:00-03:00', author: 'Samira Shah', initials: 'SS', kind: 'text', text: 'This chapter made me want to go back three pages.' },
+        { id: 'r-021', page: 68, createdAt: '2026-09-15T12:47:00-03:00', author: 'Mara Okafor', initials: 'MO', kind: 'emoji', emoji: '🫶', text: 'same, honestly' }
+      ];
+
+      const state = {
+        variant: ['A', 'B', 'C'].includes(new URLSearchParams(location.search).get('variant')) ? new URLSearchParams(location.search).get('variant') : 'A',
+        filters: { exact: '', from: '', to: '', user: '', type: '' },
+        filterDraft: null,
+        activeFilterKey: null,
+        reactions: initialReactions.slice(),
+        activeOverlay: null,
+        activePage: null,
+        pageCardTrigger: null,
+        composerReturnPage: null,
+        draft: { page: 1, text: '', attachment: '', emoji: '🫶' },
+        notice: '',
+        inspectorVisible: false
+      };
+
+      const app = document.getElementById('app');
+      const results = document.getElementById('results');
+      const resultSummary = document.getElementById('result-summary');
+      const resetFiltersButton = document.getElementById('reset-filters');
+      const statePanel = document.getElementById('state-panel');
+      const stateOutput = document.getElementById('state-output');
+      const stateToggle = document.getElementById('state-toggle');
+      const announcement = document.getElementById('announcement');
+      let overlay = null;
+      let overlayKeyHandler = null;
+
+      function escapeHTML(value) {
+        return String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+      }
+
+      function pageNumber(value) {
+        if (value === '' || value === null || value === undefined) return null;
+        const number = Number(value);
+        return Number.isInteger(number) && number >= 1 && number <= TOTAL_PAGES ? number : NaN;
+      }
+
+      function activeFilterMode() {
+        const exact = pageNumber(state.filters.exact);
+        if (state.filters.exact !== '') {
+          if (Number.isNaN(exact)) return { error: 'Enter an exact page from 1 to 88.' };
+          return { mode: 'exact', exact };
+        }
+        const from = pageNumber(state.filters.from);
+        const to = pageNumber(state.filters.to);
+        if (Number.isNaN(from) || Number.isNaN(to)) return { error: 'Use page numbers from 1 to 88.' };
+        if (from !== null && to !== null && from > to) return { error: 'The interval start must be before its end.' };
+        return { mode: 'interval', from, to };
+      }
+
+      function filteredReactions() {
+        const filter = activeFilterMode();
+        if (filter.error) return [];
+        return state.reactions.filter(reaction => {
+          if (filter.mode === 'exact' && reaction.page !== filter.exact) return false;
+          if (filter.mode === 'interval' && filter.from !== null && reaction.page < filter.from) return false;
+          if (filter.mode === 'interval' && filter.to !== null && reaction.page > filter.to) return false;
+          if (state.filters.user && reaction.author !== state.filters.user) return false;
+          if (state.filters.type && reaction.kind !== state.filters.type) return false;
+          return true;
+        });
+      }
+
+      function groupedReactions() {
+        const groups = new Map();
+        filteredReactions().forEach(reaction => {
+          if (!groups.has(reaction.page)) groups.set(reaction.page, []);
+          groups.get(reaction.page).push(reaction);
+        });
+        return [...groups.entries()]
+          .sort(([left], [right]) => left - right)
+          .map(([page, reactions]) => ({
+            page,
+            reactions: reactions.slice().sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt))
+          }));
+      }
+
+      function variantName() { return `${state.variant} ${VARIANTS[state.variant]}`; }
+      function formatTime(dateString) {
+        return new Date(dateString).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' });
+      }
+      function formatTimestamp(dateString) {
+        return new Date(dateString).toLocaleString('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      }
+      function initialsFor(name) {
+        return name.split(/\s+/).map(part => part[0] || '').slice(0, 2).join('').toUpperCase();
+      }
+      function tintClass(name) {
+        const score = [...name].reduce((sum, character) => sum + character.charCodeAt(0), 0);
+        return `tint-${score % 5}`;
+      }
+      function typeLabel(kind) {
+        return ({ text: 'Text', image: 'Image', gif: 'GIF', emoji: 'Emoji' })[kind] || 'Reaction';
+      }
+      function typeMark(kind) {
+        return ({ text: 'Aa', image: '▧', gif: 'GIF', emoji: '☺' })[kind] || '·';
+      }
+      function latestText(reactions) {
+        const latest = reactions[reactions.length - 1];
+        if (!latest) return 'No reactions yet';
+        if (latest.text) return latest.text;
+        if (latest.kind === 'emoji') return latest.emoji || 'Emoji reaction';
+        return `${typeLabel(latest.kind)} reaction`;
+      }
+      function readerStack(reactions) {
+        const names = [...new Set(reactions.map(reaction => reaction.author))].slice(0, 4);
+        return `<span class="reader-stack" aria-label="${names.length} readers">${names.map(name => `<span class="reader-initial ${tintClass(name)}" aria-hidden="true">${escapeHTML(initialsFor(name))}</span>`).join('')}</span>`;
+      }
+
+      function previewCopy(reaction) {
+        return reaction.text || reaction.emoji || `${typeLabel(reaction.kind)} reaction`;
+      }
+
+      function renderPagePreview(reaction) {
+        const own = reaction.author === 'You' ? 'You' : reaction.author;
+        return `<span class="page-preview"><strong>${escapeHTML(own)}</strong>: ${escapeHTML(previewCopy(reaction))}</span>`;
+      }
+
+      function renderPageCard(group) {
+        const previews = group.reactions.slice(-2).map(renderPagePreview).join('');
+        return `<button class="page-card" type="button" data-action="open-page" data-page="${group.page}" aria-label="Open page ${group.page}, ${group.reactions.length} reactions">
+          <span class="page-card-head"><span class="page-number">Page ${group.page}</span><span class="page-count">${group.reactions.length} ${group.reactions.length === 1 ? 'reaction' : 'reactions'}</span></span>
+          <span class="page-previews">${previews}</span>
+          <span class="page-card-foot">${readerStack(group.reactions)}<span class="page-open" aria-hidden="true">›</span></span>
+        </button>`;
+      }
+
+      function renderTimelineRow(group) {
+        const latest = group.reactions[group.reactions.length - 1];
+        return `<button class="timeline-row" type="button" data-action="open-page" data-page="${group.page}" aria-label="Open page ${group.page}, ${group.reactions.length} reactions">
+          <span><span class="timeline-page">Page ${group.page}</span><span class="timeline-preview">${escapeHTML(previewCopy(latest))}</span></span>
+          <span class="timeline-count">${group.reactions.length} ${group.reactions.length === 1 ? 'reaction' : 'reactions'}</span>
+        </button>`;
+      }
+
+      function renderPreviewMessage(reaction) {
+        const own = reaction.author === 'You';
+        return `<span class="preview-message${own ? ' own' : ''}"><span class="preview-bubble"><span class="preview-author">${escapeHTML(own ? 'You' : reaction.author)}<span class="preview-type">${escapeHTML(typeMark(reaction.kind))}</span></span>${escapeHTML(previewCopy(reaction))}</span></span>`;
+      }
+
+      function renderDigestGroup(group) {
+        return `<button class="digest-card" type="button" data-action="open-page" data-page="${group.page}" aria-label="Open page ${group.page} conversation, ${group.reactions.length} reactions">
+          <span class="digest-head"><span class="digest-page">Page ${group.page}</span><span class="digest-count">${group.reactions.length} ${group.reactions.length === 1 ? 'reaction' : 'reactions'}</span></span>
+          <span class="preview-thread">${group.reactions.slice(-2).map(renderPreviewMessage).join('')}</span>
+        </button>`;
+      }
+
+      function renderEmpty() {
+        return `<div class="empty-state"><h3>No reactions here yet</h3><p>Try another page or clear a filter to see more of your reading group.</p><button class="reset-button" type="button" data-action="clear-filters">Reset filters</button></div>`;
+      }
+
+      function syncFilterChips() {
+        const intervalActive = Boolean(state.filters.from || state.filters.to);
+        const values = {
+          exact: state.filters.exact ? String(state.filters.exact) : 'Any',
+          interval: intervalActive ? `${state.filters.from || '1'} to ${state.filters.to || TOTAL_PAGES}` : 'Any',
+          user: state.filters.user || 'Any',
+          type: state.filters.type ? typeLabel(state.filters.type) : 'Any'
+        };
+        const active = {
+          exact: Boolean(state.filters.exact),
+          interval: intervalActive,
+          user: Boolean(state.filters.user),
+          type: Boolean(state.filters.type)
+        };
+        Object.entries(values).forEach(([key, value]) => {
+          const chipKey = key === 'exact' ? 'page' : key;
+          const valueNode = document.getElementById(`filter-chip-${chipKey}`);
+          const chip = document.querySelector(`[data-action="open-filter"][data-filter-key="${key}"]`);
+          valueNode.textContent = value;
+          chip.setAttribute('aria-pressed', String(active[key]));
+          const selectedValue = value === 'Any' ? 'Any value selected' : `${value} selected`;
+          chip.setAttribute('aria-label', `${key === 'exact' ? 'Page' : key === 'interval' ? 'Interval' : key === 'user' ? 'Reader' : 'Type'} filter, ${selectedValue}. Open to change or clear.`);
+        });
+        resetFiltersButton.hidden = !Object.values(active).some(Boolean);
+      }
+
+      function renderResults() {
+        const groups = groupedReactions();
+        const reactionCount = groups.reduce((sum, group) => sum + group.reactions.length, 0);
+        resultSummary.textContent = `${reactionCount} ${reactionCount === 1 ? 'reaction' : 'reactions'} across ${groups.length} ${groups.length === 1 ? 'page' : 'pages'}`;
+        syncFilterChips();
+        const notice = state.notice ? `<p class="notice" role="status">${escapeHTML(state.notice)}</p>` : '';
+        let body = renderEmpty();
+        if (groups.length) {
+          if (state.variant === 'A') body = `<div class="page-list">${groups.map(renderPageCard).join('')}</div>`;
+          if (state.variant === 'B') body = `<div class="timeline-list">${groups.map(renderTimelineRow).join('')}</div>`;
+          if (state.variant === 'C') body = `<div class="digest-list">${groups.map(renderDigestGroup).join('')}</div>`;
+        }
+        results.innerHTML = `${notice}${body}`;
+        if (state.pageCardTrigger && !state.pageCardTrigger.isConnected) {
+          const previousPage = state.pageCardTrigger.dataset.page;
+          state.pageCardTrigger = results.querySelector(`[data-action="open-page"][data-page="${previousPage}"]`);
+        }
+        syncInspector();
+      }
+
+      function syncVariantSwitcher() {
+        document.getElementById('variant-label').textContent = state.variant;
+      }
+
+      function writeVariantToUrl() {
+        const params = new URLSearchParams(location.search);
+        params.set('variant', state.variant);
+        const suffix = params.toString();
+        history.replaceState(history.state, '', `${location.pathname}${suffix ? `?${suffix}` : ''}${location.hash}`);
+      }
+
+      function setVariant(variant) {
+        if (!Object.prototype.hasOwnProperty.call(VARIANTS, variant)) return;
+        state.variant = variant;
+        writeVariantToUrl();
+        syncVariantSwitcher();
+        renderResults();
+        announce(`Variant ${variantName()} selected`);
+      }
+
+      function syncInspector() {
+        const groups = groupedReactions();
+        const output = {
+          variant: state.variant,
+          filters: {
+            exactPage: state.filters.exact || null,
+            interval: { from: state.filters.from || null, to: state.filters.to || null },
+            user: state.filters.user || 'Any reader',
+            type: state.filters.type || 'All types',
+            precedence: state.filters.exact ? 'exact page overrides interval' : 'inclusive interval'
+          },
+          visiblePageIDs: groups.map(group => group.page),
+          visiblePageCount: groups.length,
+          visibleReactionCount: groups.reduce((sum, group) => sum + group.reactions.length, 0),
+          activeModal: state.activeOverlay === 'page' ? `page conversation ${state.activePage}` : state.activeOverlay === 'composer' ? 'reaction composer' : state.activeOverlay === 'filter' ? `${state.activeFilterKey} filter sheet` : null,
+          filterDraft: state.filterDraft ? { ...state.filterDraft } : null,
+          composerDraft: {
+            page: state.draft.page,
+            text: state.draft.text,
+            attachment: state.draft.attachment || null,
+            emoji: state.draft.attachment === 'emoji' ? state.draft.emoji : null
+          },
+          reactionCount: state.reactions.length
+        };
+        stateOutput.textContent = JSON.stringify(output, null, 2);
+        statePanel.hidden = !state.inspectorVisible;
+        stateToggle.setAttribute('aria-expanded', String(state.inspectorVisible));
+      }
+
+      function announce(message) {
+        announcement.textContent = '';
+        window.setTimeout(() => { announcement.textContent = message; }, 20);
+      }
+
+      function reactionAttachment(reaction) {
+        if (reaction.kind === 'image') {
+          return `<span class="message-attachment"><img class="attachment-image" src="${IMAGE_SRC}" alt="${escapeHTML(reaction.imageLabel || 'Image reaction')}"></span>`;
+        }
+        if (reaction.kind === 'gif') {
+          return `<span class="message-attachment"><span class="attachment-gif"><img src="${GIF_SRC}" alt="${escapeHTML(reaction.gifLabel || 'GIF reaction')}"><span>GIF</span></span></span>`;
+        }
+        if (reaction.kind === 'emoji') {
+          return `<span class="message-attachment"><span class="emoji-attachment" role="img" aria-label="${escapeHTML(reaction.emoji || 'Emoji')}">${escapeHTML(reaction.emoji || '💭')}</span></span>`;
+        }
+        return '';
+      }
+
+      function renderMessage(reaction) {
+        const own = reaction.author === 'You';
+        const text = reaction.text ? `<p class="message-text">${escapeHTML(reaction.text)}</p>` : '';
+        return `<div class="message-row${own ? ' own' : ''}" data-reaction-id="${escapeHTML(reaction.id)}">
+          ${own ? '' : `<span class="message-avatar ${tintClass(reaction.author)}" aria-hidden="true">${escapeHTML(reaction.initials || initialsFor(reaction.author))}</span>`}
+          <div class="message-content">
+            ${own ? '' : `<span class="message-author">${escapeHTML(reaction.author)}</span>`}
+            <div class="message-bubble"><span class="message-type-cue">${escapeHTML(typeMark(reaction.kind))} ${escapeHTML(typeLabel(reaction.kind))}</span>${reactionAttachment(reaction)}${text}</div>
+            <span class="message-meta">${escapeHTML(formatTimestamp(reaction.createdAt))}</span>
+          </div>
+        </div>`;
+      }
+
+      function setBackgroundInert(inert) {
+        app.inert = inert;
+        document.getElementById('variant-switcher').inert = inert;
+        statePanel.inert = inert;
+      }
+
+      function openOverlay(type, markup, initialFocusSelector, returnFocusTarget) {
+        if (overlay) closeActiveOverlay(false);
+        const scrim = document.createElement('div');
+        scrim.className = 'dialog-scrim';
+        scrim.innerHTML = markup;
+        document.body.appendChild(scrim);
+        overlay = { scrim, type, returnFocusTarget };
+        state.activeOverlay = type;
+        setBackgroundInert(true);
+        syncInspector();
+        scrim.addEventListener('click', event => {
+          if (event.target === scrim) {
+            if (type === 'composer') cancelComposer();
+            else closeActiveOverlay(true);
+          }
+        });
+        overlayKeyHandler = event => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            if (type === 'composer') cancelComposer();
+            else closeActiveOverlay(true);
+            return;
+          }
+          if (event.key !== 'Tab') return;
+          const focusable = [...scrim.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+            .filter(element => element.getClientRects().length > 0);
+          if (!focusable.length) return;
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (event.shiftKey && (document.activeElement === first || !scrim.contains(document.activeElement))) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && (document.activeElement === last || !scrim.contains(document.activeElement))) {
+            event.preventDefault();
+            first.focus();
+          }
+        };
+        document.addEventListener('keydown', overlayKeyHandler, true);
+        window.requestAnimationFrame(() => scrim.querySelector(initialFocusSelector)?.focus());
+      }
+
+      function closeActiveOverlay(restoreFocus) {
+        if (!overlay) return null;
+        const closed = overlay;
+        if (overlayKeyHandler) document.removeEventListener('keydown', overlayKeyHandler, true);
+        overlayKeyHandler = null;
+        closed.scrim.remove();
+        overlay = null;
+        state.activeOverlay = null;
+        state.activePage = null;
+        state.activeFilterKey = null;
+        state.filterDraft = null;
+        setBackgroundInert(false);
+        syncInspector();
+        if (restoreFocus && closed.returnFocusTarget?.isConnected) closed.returnFocusTarget.focus();
+        return closed;
+      }
+
+      function scrollChatToReaction(chatLog, reactionId) {
+        const scrollToReaction = () => {
+          const row = [...chatLog.children].find(item => item.dataset.reactionId === reactionId) || chatLog.lastElementChild;
+          if (row) row.scrollIntoView({ block: 'nearest' });
+        };
+        window.requestAnimationFrame(() => {
+          scrollToReaction();
+          chatLog.querySelectorAll('img').forEach(image => {
+            if (image.complete) return;
+            image.addEventListener('load', scrollToReaction, { once: true });
+            image.addEventListener('error', scrollToReaction, { once: true });
+          });
+        });
+      }
+
+      function openPageDialog(page, trigger, focusAdd, scrollReactionId = null) {
+        const reactions = filteredReactions()
+          .filter(reaction => reaction.page === page)
+          .sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt));
+        const allPageCount = state.reactions.filter(reaction => reaction.page === page).length;
+        const filteredCopy = reactions.length === allPageCount
+          ? `${reactions.length} reactions, oldest first`
+          : `Showing ${reactions.length} of ${allPageCount} reactions matching filters`;
+        state.pageCardTrigger = trigger || state.pageCardTrigger;
+        state.activePage = page;
+        const markup = `<section class="dialog-panel page-dialog" role="dialog" aria-modal="true" aria-labelledby="page-dialog-title">
+          <div class="dialog-handle" aria-hidden="true"></div>
+          <header class="dialog-head"><div><h2 id="page-dialog-title">Page ${page}</h2><p>The Night Circus</p><p class="conversation-count">${escapeHTML(filteredCopy)}</p></div><button class="close-button" type="button" data-action="close-dialog" aria-label="Close page ${page} conversation">×</button></header>
+          <div class="chat-log" tabindex="0" aria-label="Reactions in chronological order">${reactions.map(renderMessage).join('')}</div>
+          <footer class="chat-footer"><button class="sheet-primary page-dialog-add" type="button" data-action="add-from-page"><span class="plus-sign" aria-hidden="true">+</span><span>Add a reaction</span></button></footer>
+        </section>`;
+        openOverlay('page', markup, focusAdd ? '.page-dialog-add' : '.close-button', trigger);
+        if (scrollReactionId) scrollChatToReaction(overlay.scrim.querySelector('.chat-log'), scrollReactionId);
+      }
+
+      function hasFilterValue(key) {
+        if (key === 'interval') return Boolean(state.filterDraft?.from || state.filterDraft?.to);
+        return Boolean(state.filterDraft?.[key]);
+      }
+
+      function filterChoiceRow(key, value, label, icon = '') {
+        const selected = state.filterDraft[key] === value;
+        return `<button class="choice-row" type="button" role="radio" aria-checked="${selected}" data-action="choose-filter-option" data-filter-key="${key}" data-value="${escapeHTML(value)}">
+          ${icon ? `<span class="choice-icon" aria-hidden="true">${escapeHTML(icon)}</span>` : ''}<span class="choice-mark" aria-hidden="true">✓</span><span>${escapeHTML(label)}</span>
+        </button>`;
+      }
+
+      function filterSheetMarkup(key) {
+        const names = [...new Set(state.reactions.map(reaction => reaction.author))].filter(name => name !== 'You').sort((left, right) => left.localeCompare(right));
+        let content = '';
+        let focusTarget = '.close-button';
+        if (key === 'exact') {
+          focusTarget = '#filter-exact';
+          content = `<p class="filter-intro">Choose one page. This takes precedence over an interval.</p>
+            <label class="sheet-field" for="filter-exact">Exact page<input id="filter-exact" class="filter-sheet-input" data-filter-draft="exact" type="number" inputmode="numeric" min="1" max="${TOTAL_PAGES}" step="1" value="${escapeHTML(state.filterDraft.exact)}" placeholder="Any page"></label>
+            <div class="quick-pages" role="group" aria-label="Popular pages">${[1, 3, 10, 22, 68].map(page => `<button class="quick-page" type="button" data-action="quick-page" data-page="${page}" aria-pressed="${String(state.filterDraft.exact === String(page))}">${page}</button>`).join('')}</div>
+            <p class="filter-hint">Clear this page to use the interval filter.</p>`;
+        } else if (key === 'interval') {
+          focusTarget = '#filter-from';
+          content = `<p class="filter-intro">Only reactions between these pages are included. Both ends are inclusive.</p>
+            <div class="sheet-fields">
+              <label class="sheet-field" for="filter-from">From page<input id="filter-from" data-filter-draft="from" type="number" inputmode="numeric" min="1" max="${TOTAL_PAGES}" step="1" value="${escapeHTML(state.filterDraft.from)}" placeholder="1"></label>
+              <label class="sheet-field" for="filter-to">To page<input id="filter-to" data-filter-draft="to" type="number" inputmode="numeric" min="1" max="${TOTAL_PAGES}" step="1" value="${escapeHTML(state.filterDraft.to)}" placeholder="${TOTAL_PAGES}"></label>
+            </div><p class="filter-hint">A selected exact page takes precedence until it is cleared.</p>`;
+        } else if (key === 'user') {
+          focusTarget = '[data-action="choose-filter-option"]';
+          content = `<p class="filter-intro">Show reactions from one reader.</p><div class="choice-list" role="radiogroup" aria-label="Choose a reader">${filterChoiceRow('user', '', 'Any reader')}${names.map(name => filterChoiceRow('user', name, name)).join('')}${filterChoiceRow('user', 'You', 'You')}</div>`;
+        } else {
+          focusTarget = '[data-action="choose-filter-option"]';
+          const types = [['text', 'Text', 'Aa'], ['image', 'Image', '▧'], ['gif', 'GIF', 'GIF'], ['emoji', 'Emoji', '☺']];
+          content = `<p class="filter-intro">Choose the kind of reaction to show.</p><div class="choice-list" role="radiogroup" aria-label="Choose a reaction type">${filterChoiceRow('type', '', 'All types')}${types.map(([value, label, icon]) => filterChoiceRow('type', value, label, icon)).join('')}</div>`;
+        }
+        const title = key === 'exact' ? 'Page' : key === 'interval' ? 'Page interval' : key === 'user' ? 'Reader' : 'Reaction type';
+        const clearVisible = hasFilterValue(key);
+        return { focusTarget, markup: `<section class="dialog-panel filter-dialog" role="dialog" aria-modal="true" aria-labelledby="filter-dialog-title">
+          <div class="dialog-handle" aria-hidden="true"></div>
+          <header class="dialog-head"><div><h2 id="filter-dialog-title">${title}</h2><p>Filter reactions in The Night Circus</p></div><button class="close-button" type="button" data-action="cancel-filter" aria-label="Close ${title} filter">×</button></header>
+          <div class="sheet-content" id="filter-sheet-content">${content}<p id="filter-sheet-error" class="sheet-error" role="alert"></p></div>
+          <footer class="sheet-footer filter-footer"><button class="sheet-secondary filter-clear" type="button" data-action="clear-filter-draft"${clearVisible ? '' : ' hidden'}>Clear</button><button class="sheet-secondary" type="button" data-action="cancel-filter">Cancel</button><button class="sheet-primary" type="button" data-action="apply-filter">Apply</button></footer>
+        </section>` };
+      }
+
+      function openFilterSheet(key, trigger) {
+        state.filterDraft = { ...state.filters };
+        state.activeFilterKey = key;
+        const sheet = filterSheetMarkup(key);
+        openOverlay('filter', sheet.markup, sheet.focusTarget, trigger);
+        updateFilterClearButton();
+      }
+
+      function updateFilterClearButton() {
+        const button = overlay?.scrim.querySelector('.filter-clear');
+        const footer = overlay?.scrim.querySelector('.filter-footer');
+        if (!button || !footer) return;
+        const visible = hasFilterValue(state.activeFilterKey);
+        button.hidden = !visible;
+        footer.classList.toggle('has-clear', visible);
+      }
+
+      function updateFilterChoiceRows() {
+        overlay?.scrim.querySelectorAll('.choice-row').forEach(row => {
+          row.setAttribute('aria-checked', String(state.filterDraft[row.dataset.filterKey] === row.dataset.value));
+        });
+        overlay?.scrim.querySelectorAll('.quick-page').forEach(button => {
+          button.setAttribute('aria-pressed', String(state.filterDraft.exact === button.dataset.page));
+        });
+        updateFilterClearButton();
+        syncInspector();
+      }
+
+      function clearFilterDraft() {
+        const key = state.activeFilterKey;
+        if (key === 'interval') {
+          state.filterDraft.from = '';
+          state.filterDraft.to = '';
+        } else {
+          state.filterDraft[key] = '';
+        }
+        overlay?.scrim.querySelectorAll('[data-filter-draft]').forEach(input => { input.value = state.filterDraft[input.dataset.filterDraft]; });
+        updateFilterChoiceRows();
+      }
+
+      function applyFilterDraft() {
+        const key = state.activeFilterKey;
+        const errorNode = overlay?.scrim.querySelector('#filter-sheet-error');
+        let error = '';
+        if (key === 'exact' && state.filterDraft.exact && Number.isNaN(pageNumber(state.filterDraft.exact))) error = `Choose a page from 1 to ${TOTAL_PAGES}.`;
+        if (key === 'interval') {
+          const from = pageNumber(state.filterDraft.from);
+          const to = pageNumber(state.filterDraft.to);
+          if (Number.isNaN(from) || Number.isNaN(to)) error = `Use page numbers from 1 to ${TOTAL_PAGES}.`;
+          else if (from !== null && to !== null && from > to) error = 'The start page must be before the end page.';
+        }
+        if (error) {
+          errorNode.textContent = error;
+          return;
+        }
+        state.filters = { ...state.filterDraft };
+        state.notice = '';
+        closeActiveOverlay(true);
+        renderResults();
+        const groups = groupedReactions();
+        announce(`${groups.length} pages match these filters`);
+      }
+
+      function defaultComposerPage() {
+        const filter = activeFilterMode();
+        if (filter.mode === 'exact') return filter.exact;
+        const firstGroup = groupedReactions()[0];
+        if (firstGroup) return firstGroup.page;
+        if (filter.mode === 'interval' && filter.from !== null) return filter.from;
+        return 1;
+      }
+
+      function newDraft(page) {
+        return { page: page || 1, text: '', attachment: '', emoji: '🫶' };
+      }
+
+      function attachmentPreview() {
+        const attachment = state.draft.attachment;
+        if (attachment === 'image') return `<img src="${IMAGE_SRC}" alt=""><span><strong>Image selected</strong><small>Warm reading-room illustration</small></span>`;
+        if (attachment === 'gif') return `<img src="${GIF_SRC}" alt=""><span><strong>GIF selected</strong><small>Short loop for this page</small></span>`;
+        if (attachment === 'emoji') return `<span class="preview-emoji" aria-hidden="true">${escapeHTML(state.draft.emoji)}</span><span><strong>Emoji selected</strong><small>Choose a feeling below</small></span>`;
+        return `<span class="preview-emoji" aria-hidden="true">Aa</span><span><strong>Text only</strong><small>You can also add one attachment</small></span>`;
+      }
+
+      function updateComposerPreview() {
+        const dialog = document.querySelector('.composer-dialog');
+        if (!dialog) return;
+        dialog.querySelectorAll('.attachment-option').forEach(button => {
+          button.setAttribute('aria-pressed', String(button.dataset.attachment === state.draft.attachment));
+        });
+        dialog.querySelector('#attachment-preview').innerHTML = attachmentPreview();
+        dialog.querySelector('#emoji-picker').hidden = state.draft.attachment !== 'emoji';
+        dialog.querySelectorAll('.emoji-choice').forEach(button => {
+          button.setAttribute('aria-pressed', String(button.dataset.emoji === state.draft.emoji));
+        });
+        syncInspector();
+      }
+
+      function renderComposerDialog(returnFocusTarget) {
+        const markup = `<section class="dialog-panel composer-dialog" role="dialog" aria-modal="true" aria-labelledby="composer-title">
+          <div class="dialog-handle" aria-hidden="true"></div>
+          <header class="dialog-head"><div><h2 id="composer-title">Add a reaction</h2><p>To The Night Circus</p></div><button class="close-button" type="button" data-action="cancel-composer" aria-label="Close reaction composer">×</button></header>
+          <form class="composer-shell" id="reaction-composer-form">
+            <div class="composer-scroll" tabindex="0" aria-label="Reaction composer fields"><div class="composer">
+              <div class="composer-page"><p>For page</p><label for="draft-page"><span class="visually-hidden">Page number</span><input id="draft-page" data-draft="page" type="number" inputmode="numeric" min="1" max="${TOTAL_PAGES}" step="1" value="${escapeHTML(state.draft.page)}"></label></div>
+              <label class="composer-label" for="draft-text">Your thought<textarea id="draft-text" data-draft="text" maxlength="180" placeholder="What caught your attention?">${escapeHTML(state.draft.text)}</textarea></label>
+              <fieldset class="attachment-fieldset">
+                <legend class="attachment-label">Add one attachment</legend>
+                <div class="attachment-options" role="group" aria-label="Choose one attachment">
+                  <button class="attachment-option" type="button" data-action="choose-attachment" data-attachment="image" aria-pressed="${state.draft.attachment === 'image'}"><span aria-hidden="true">▧</span><span>Image</span></button>
+                  <button class="attachment-option" type="button" data-action="choose-attachment" data-attachment="gif" aria-pressed="${state.draft.attachment === 'gif'}"><span aria-hidden="true">GIF</span><span>GIF</span></button>
+                  <button class="attachment-option" type="button" data-action="choose-attachment" data-attachment="emoji" aria-pressed="${state.draft.attachment === 'emoji'}"><span aria-hidden="true">☺</span><span>Emoji</span></button>
+                  <button class="attachment-option" type="button" data-action="choose-attachment" data-attachment="" aria-pressed="${state.draft.attachment === ''}"><span aria-hidden="true">Aa</span><span>Text</span></button>
+                </div>
+              </fieldset>
+              <div id="attachment-preview" class="attachment-preview" aria-live="polite">${attachmentPreview()}</div>
+              <div id="emoji-picker" class="emoji-picker" role="group" aria-label="Choose an emoji"${state.draft.attachment === 'emoji' ? '' : ' hidden'}>
+                ${['🫶', '😮', '🥀', '🤨', '✨', '📚'].map(emoji => `<button class="emoji-choice" type="button" data-action="choose-emoji" data-emoji="${emoji}" aria-label="Use ${emoji}" aria-pressed="${emoji === state.draft.emoji}">${emoji}</button>`).join('')}
+              </div>
+              <p id="composer-error" class="form-error" role="alert"></p>
+            </div></div>
+            <footer class="composer-footer"><button class="sheet-secondary" type="button" data-action="cancel-composer">Cancel</button><button class="sheet-primary" type="submit">Save reaction</button></footer>
+          </form>
+        </section>`;
+        openOverlay('composer', markup, '#draft-text', returnFocusTarget);
+        updateComposerPreview();
+      }
+
+      function openGlobalComposer(trigger) {
+        state.draft = newDraft(defaultComposerPage());
+        state.composerReturnPage = null;
+        renderComposerDialog(trigger);
+      }
+
+      function openPageComposer(trigger) {
+        const page = state.activePage;
+        state.composerReturnPage = page;
+        state.draft = newDraft(page);
+        closeActiveOverlay(false);
+        renderComposerDialog(null);
+      }
+
+      function cancelComposer() {
+        const returnPage = state.composerReturnPage;
+        const returnTarget = overlay?.returnFocusTarget;
+        state.composerReturnPage = null;
+        closeActiveOverlay(false);
+        if (returnPage !== null && returnPage !== undefined) {
+          openPageDialog(returnPage, state.pageCardTrigger, true);
+        } else if (returnTarget?.isConnected) {
+          returnTarget.focus();
+        }
+      }
+
+      function makeReactionVisible(reaction) {
+        const changed = [];
+        const exact = pageNumber(state.filters.exact);
+        if (state.filters.exact && exact !== reaction.page) {
+          state.filters.exact = '';
+          changed.push('exact page');
+        }
+        const from = pageNumber(state.filters.from);
+        const to = pageNumber(state.filters.to);
+        const start = from === null || Number.isNaN(from) ? 1 : from;
+        const end = to === null || Number.isNaN(to) ? TOTAL_PAGES : to;
+        if (reaction.page < start || reaction.page > end) {
+          state.filters.from = '';
+          state.filters.to = '';
+          changed.push('page interval');
+        }
+        if (state.filters.user && state.filters.user !== 'You') {
+          state.filters.user = '';
+          changed.push('reader');
+        }
+        if (state.filters.type && state.filters.type !== reaction.kind) {
+          state.filters.type = '';
+          changed.push('reaction type');
+        }
+        return changed;
+      }
+
+      function saveReaction() {
+        const page = pageNumber(state.draft.page);
+        const text = state.draft.text.trim();
+        const attachment = state.draft.attachment;
+        const error = document.getElementById('composer-error');
+        if (page === null || Number.isNaN(page)) {
+          error.textContent = 'Choose a page from 1 to 88.';
+          document.getElementById('draft-page').focus();
+          return;
+        }
+        if (!text && !attachment) {
+          error.textContent = 'Write a thought or choose an attachment.';
+          document.getElementById('draft-text').focus();
+          return;
+        }
+        const kind = attachment || 'text';
+        const reaction = {
+          id: `local-${Date.now()}`,
+          page,
+          createdAt: new Date().toISOString(),
+          author: 'You',
+          initials: 'Y',
+          kind,
+          text,
+          emoji: kind === 'emoji' ? state.draft.emoji : undefined,
+          imageLabel: kind === 'image' ? 'Warm reading-room illustration' : undefined,
+          gifLabel: kind === 'gif' ? 'A short loop from the reaction composer' : undefined
+        };
+        state.reactions.push(reaction);
+        const returnPage = state.composerReturnPage;
+        const filtersChanged = makeReactionVisible(reaction);
+        state.notice = filtersChanged.length
+          ? `Saved to page ${page}. Cleared ${filtersChanged.join(', ')} filter${filtersChanged.length > 1 ? 's' : ''} so it is visible.`
+          : `Saved to page ${page}. Your reaction is in the page list now.`;
+        state.draft = newDraft(page);
+        state.composerReturnPage = null;
+        const closed = closeActiveOverlay(false);
+        renderResults();
+        announce(state.notice);
+        if (returnPage !== null && returnPage !== undefined) {
+          openPageDialog(returnPage, state.pageCardTrigger, true, reaction.id);
+        } else if (closed?.returnFocusTarget?.isConnected) {
+          closed.returnFocusTarget.focus();
+        }
+      }
+
+      function clearFilters() {
+        state.filters = { exact: '', from: '', to: '', user: '', type: '' };
+        state.notice = '';
+        renderResults();
+        announce('Filters cleared');
+      }
+
+      function stepVariant(step) {
+        const keys = Object.keys(VARIANTS);
+        const index = keys.indexOf(state.variant);
+        setVariant(keys[(index + step + keys.length) % keys.length]);
+      }
+
+      document.addEventListener('input', event => {
+        const filterDraftName = event.target.dataset.filterDraft;
+        if (filterDraftName) {
+          state.filterDraft[filterDraftName] = event.target.value;
+          const errorNode = overlay?.scrim.querySelector('#filter-sheet-error');
+          if (errorNode) errorNode.textContent = '';
+          updateFilterChoiceRows();
+          return;
+        }
+        const draftName = event.target.dataset.draft;
+        if (draftName === 'page') {
+          state.draft.page = event.target.value;
+          syncInspector();
+        }
+        if (draftName === 'text') {
+          state.draft.text = event.target.value;
+          syncInspector();
+        }
+      });
+
+      document.addEventListener('submit', event => {
+        if (event.target.id !== 'reaction-composer-form') return;
+        event.preventDefault();
+        saveReaction();
+      });
+
+      document.addEventListener('click', event => {
+        const target = event.target.closest('[data-action]');
+        if (!target) return;
+        const action = target.dataset.action;
+        if (action === 'open-page') openPageDialog(Number(target.dataset.page), target, false);
+        if (action === 'open-filter') openFilterSheet(target.dataset.filterKey, target);
+        if (action === 'cancel-filter') closeActiveOverlay(true);
+        if (action === 'apply-filter') applyFilterDraft();
+        if (action === 'clear-filter-draft') clearFilterDraft();
+        if (action === 'quick-page') {
+          state.filterDraft.exact = target.dataset.page;
+          const input = overlay?.scrim.querySelector('#filter-exact');
+          if (input) input.value = target.dataset.page;
+          updateFilterChoiceRows();
+        }
+        if (action === 'choose-filter-option') {
+          state.filterDraft[target.dataset.filterKey] = target.dataset.value;
+          updateFilterChoiceRows();
+        }
+        if (action === 'clear-filters') clearFilters();
+        if (action === 'add-global') openGlobalComposer(target);
+        if (action === 'close-dialog') closeActiveOverlay(true);
+        if (action === 'add-from-page') openPageComposer(target);
+        if (action === 'cancel-composer') cancelComposer();
+        if (action === 'back') {
+          if (history.length > 1) history.back();
+          else announce('The book screen is outside this prototype.');
+        }
+        if (action === 'step-variant') stepVariant(Number(target.dataset.step));
+        if (action === 'toggle-state') {
+          state.inspectorVisible = !state.inspectorVisible;
+          syncInspector();
+        }
+        if (action === 'choose-attachment') {
+          state.draft.attachment = target.dataset.attachment;
+          updateComposerPreview();
+        }
+        if (action === 'choose-emoji') {
+          state.draft.emoji = target.dataset.emoji;
+          updateComposerPreview();
+        }
+      });
+
+      document.addEventListener('keydown', event => {
+        const active = document.activeElement;
+        const editing = active && (['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName) || active.isContentEditable);
+        if (editing || state.activeOverlay) return;
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+          event.preventDefault();
+          stepVariant(event.key === 'ArrowRight' ? 1 : -1);
+        }
+      });
+
+      window.addEventListener('popstate', () => {
+        const fromUrl = new URLSearchParams(location.search).get('variant');
+        if (Object.prototype.hasOwnProperty.call(VARIANTS, fromUrl)) {
+          state.variant = fromUrl;
+          syncVariantSwitcher();
+          renderResults();
+        }
+      });
+
+      writeVariantToUrl();
+      syncVariantSwitcher();
+      renderResults();
+    })();
+  </script>
+</body>
+</html>
