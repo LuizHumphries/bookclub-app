@@ -450,6 +450,71 @@ class ProductRepositoryTest {
     }
 
     @Test
+    fun pastReadCreateIncludesCompletionDateAndRereadSelections() = runBlocking {
+        server.enqueue(MockResponse.Builder().code(201).body(pastReadClubBookJson()).build())
+
+        repository.createPastReadClubBook(
+            clubId = "club-1",
+            externalId = "external-1",
+            mutationId = "past-read-selection",
+            memberCompletionSelection = "some_not_read",
+            notReadMembershipIds = listOf("member-2"),
+            readOn = "2026-08-15",
+            rereadMembershipIds = listOf("member-1"),
+        )
+
+        val body = Json.parseToJsonElement(requireNotNull(server.takeRequest().body).utf8()).jsonObject
+        assertEquals("some_not_read", body["memberCompletion"]?.jsonObject?.get("selection")?.toString()?.trim('"'))
+        assertEquals(
+            "member-2",
+            body["memberCompletion"]?.jsonObject?.get("notReadMembershipIds")?.toString()
+                ?.trim('[', ']', '"'),
+        )
+        assertEquals("2026-08-15", body["readOn"]?.toString()?.trim('"'))
+        assertEquals("[\"member-1\"]", body["rereadMembershipIds"]?.toString())
+    }
+
+    @Test
+    fun pastReadReviewsFollowPaginationAndConfirmImportUsesTheRecordId() = runBlocking {
+        server.enqueue(MockResponse.Builder().code(200).body(pastReadReviewPage(1, true, "club-book-1", true)).build())
+        server.enqueue(MockResponse.Builder().code(200).body(pastReadReviewPage(2, false, "club-book-2", false)).build())
+        server.enqueue(MockResponse.Builder().code(200).body(readingRecordJson("record-1")).build())
+
+        val reviews = repository.listPastReadReviews("club-1")
+        val confirmed = repository.confirmImportedReadingRecord("record-1", "confirm-1")
+
+        assertEquals(listOf("club-book-1", "club-book-2"), reviews.map(PastReadReview::clubBookId))
+        assertTrue(reviews.first().pendingReview)
+        assertEquals("record-1", confirmed.id)
+        assertEquals("page=1&limit=100", server.takeRequest().url.query)
+        assertEquals("page=2&limit=100", server.takeRequest().url.query)
+        val confirmRequest = server.takeRequest()
+        assertEquals("/v1/reading-records/record-1/confirm-import", confirmRequest.url.encodedPath)
+        assertEquals(
+            "confirm-1",
+            Json.parseToJsonElement(requireNotNull(confirmRequest.body).utf8()).jsonObject["clientMutationId"]
+                ?.toString()?.trim('"'),
+        )
+    }
+
+    @Test
+    fun pastReadReviewResolutionSupportsRejectionAndReusesTheSameMutationId() = runBlocking {
+        server.enqueue(MockResponse.Builder().code(200).body(pastReadReviewJson(false)).build())
+        server.enqueue(MockResponse.Builder().code(200).body(pastReadReviewJson(false)).build())
+
+        repository.resolvePastReadReview("club-1", "club-book-1", "not_read", "review-retry-1")
+        repository.resolvePastReadReview("club-1", "club-book-1", "not_read", "review-retry-1")
+
+        repeat(2) {
+            val request = server.takeRequest()
+            assertEquals("/v1/clubs/club-1/past-read-reviews/club-book-1", request.url.encodedPath)
+            val body = Json.parseToJsonElement(requireNotNull(request.body).utf8()).jsonObject
+            assertEquals("not_read", body["outcome"]?.toString()?.trim('"'))
+            assertEquals("review-retry-1", body["clientMutationId"]?.toString()?.trim('"'))
+        }
+    }
+
+    @Test
     fun finishAndGraceUseTerminalClubBookOperationsAndMutationIds() = runBlocking {
         server.enqueue(MockResponse.Builder().code(200).body(pastReadClubBookJson()).build())
         server.enqueue(MockResponse.Builder().code(200).body(graceClubBookJson()).build())
@@ -789,6 +854,17 @@ class ProductRepositoryTest {
 
     private fun pastReadClubBookJson() =
         """{"id":"book-1","clubId":"club-1","state":"past_read","registeredAt":"2026-01-01T00:00:00Z","archivedAt":null,"pastReadAt":"2026-01-02T00:00:00Z","shelfGraceEndsAt":null,"book":{"id":"book-1","source":"google_books","externalId":"external-1","title":"A book"}}"""
+
+    private fun pastReadReviewPage(page: Int, hasNext: Boolean, clubBookId: String, pending: Boolean) =
+        """{"page":$page,"limit":100,"hasNextPage":$hasNext,"reviews":[{"clubBookId":"$clubBookId","membershipId":"membership-1","outcome":"${if (pending) "read" else "not_read"}","pendingReview":$pending,"readingRecordId":${if (pending) "\"record-1\"" else "null"},"readOn":"2026-08-15","pastReadAt":"2026-08-16T00:00:00Z","book":{"id":"book-1","source":"google_books","title":"A book"}}]}"""
+
+    private fun pastReadReviewJson(pending: Boolean) =
+        pastReadReviewPage(1, false, "club-book-1", pending)
+            .substringAfter("\"reviews\":[")
+            .removeSuffix("]}")
+
+    private fun readingRecordJson(id: String) =
+        """{"id":"$id","userBookId":"user-book-1","status":"completed","confirmationPending":false,"book":{"id":"book-1","source":"google_books","title":"A book"}}"""
 
     private fun graceClubBookJson() =
         """{"id":"book-1","clubId":"club-1","state":"available","registeredAt":"2026-01-01T00:00:00Z","archivedAt":null,"pastReadAt":null,"shelfGraceEndsAt":"2026-01-08T00:00:00Z","book":{"id":"book-1","source":"google_books","externalId":"external-1","title":"A book"}}"""

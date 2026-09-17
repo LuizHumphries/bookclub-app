@@ -11,6 +11,7 @@ import com.bookclub.app.core.product.IssuedClubInvitation
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.LibraryFilter
 import com.bookclub.app.core.product.OwnershipTransferPreview
+import com.bookclub.app.core.product.PastReadReview
 import com.bookclub.app.core.product.SearchBook
 import com.bookclub.app.core.product.SharedClubBookEntry
 import com.bookclub.app.core.product.SharedReadingPoll
@@ -20,6 +21,8 @@ import com.bookclub.app.core.product.SafetyReportReason
 import com.bookclub.app.core.product.SafetyReportTarget
 
 enum class BadgesLoadState { Idle, Loading, Loaded, Refreshing, Failed, SessionLost }
+
+enum class PastReadReviewsLoadState { Idle, Loading, Loaded, Refreshing, Failed }
 
 /** Tracks badge awards already presented during the current authenticated session. */
 internal class BadgeAwardTracker {
@@ -182,6 +185,10 @@ data class ClubsUiState(
     val sharedReadingPolls: Map<String, List<SharedReadingPoll>> = emptyMap(),
     val sharedReadingLoadingClubIds: Set<String> = emptySet(),
     val sharedReadingErrors: Map<String, String> = emptyMap(),
+    val pastReadReviews: Map<String, List<PastReadReview>> = emptyMap(),
+    val pastReadReviewStates: Map<String, PastReadReviewsLoadState> = emptyMap(),
+    val pastReadReviewErrors: Map<String, String> = emptyMap(),
+    val pastReadReviewMutatingKeys: Set<String> = emptySet(),
     val transferPreviews: Map<String, OwnershipTransferPreview> = emptyMap(),
     val selectedTransferCandidate: String? = null,
     val safetyReportIsSubmitting: Boolean = false,
@@ -205,6 +212,7 @@ sealed interface ProductSheet {
     data class AuthorBooks(val author: String) : ProductSheet
     data object ClubRulesInfo : ProductSheet
     data class ClubBooks(val clubId: String) : ProductSheet
+    data class PastReadReviews(val clubId: String) : ProductSheet
     data class ClubReadingSetup(val clubId: String, val clubBookId: String) : ProductSheet
     data class ClubSettings(val clubId: String) : ProductSheet
     data class ClubDelete(val clubId: String) : ProductSheet

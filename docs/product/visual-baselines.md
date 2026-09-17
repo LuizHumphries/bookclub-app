@@ -37,8 +37,8 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `library-all-pt-large-text.png` | Portuguese UI at Accessibility 2 Dynamic Type with exact scaled metadata rows and one uniformly scaled status slot. |
 | `clubs-populated-en-dark.png` | Club cards and the stacked Enter/Create floating actions in dark mode. |
 | `club-book-deck-en-light.png` | Four/five-cover drawer buttons, the four-cover `82° / 86° / 94° / 98°` fan with its equally raised inner pair, even/odd emphasis progression, bottom anchoring, and launch-style lower blend. |
-| `club-past-reads-collection-en-light.png` | Current and Past Reads shelves rendered by the production club-book collection, including the neutral Past Read status row. |
-| `club-past-read-picker-pt-large-text.png` | Portuguese Accessibility 2 Past Read picker with readable mode controls, search result, and the mode-specific Add to club action. |
+| `club-past-reads-collection-en-light.png` | To read and Read sections rendered by the production club-book collection, including the mint Read status row. |
+| `club-past-read-picker-pt-large-text.png` | Portuguese Accessibility 2 Read picker with readable mode controls, search result, and the mode-specific Add to club action. |
 | `home-closed-owner-en-light.png` | Closed Home Club state with lock and owner-only reopen action, even when stale reading data exists. |
 | `home-open-no-book-en-light.png` | Open Home Club state with the text-only no-book message and no cover placeholder; the reviewed fixture uses a 393×1200 canvas so the wrapped empty state remains visible. |
 | `home-long-name-accessibility-en-light.png` | Long reader identity at Accessibility 2, including the required two-by-two metric reflow and untruncated name. |
@@ -47,13 +47,13 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `personal-book-club-tape-en-light.png` | Connected-book tape, cover, progress, rating, notes, and history. |
 | `club-vault-reactions-en-light.png` | Tall Club-book view showing the complete Notes/Annotations feed followed by a standard-spaced, titled Reactions section with the navigable artwork card. |
 | `reactions-yours-en-light.png` | Typed Yours Reactions destination with the dedicated Reactions backdrop, centered scope tabs, page-zero and sparse collapsed accordion groups, visible privacy filter, and delete action. |
-| `reactions-club-en-light.png` | Typed ClubBook Reactions destination with viewer/other-member rows, stable page grouping, report/hide action surfaces, and restriction-safe projection. |
+| `reactions-club-en-light.png` | Typed ClubBook Reactions destination with lighter per-member message cards containing identity/actions/content, stable page grouping, report/hide action surfaces, and restriction-safe projection. |
 | `reactions-yours-narrow-en-light.png` | Narrow 320pt Yours destination with the privacy row plus stacked Sort/Jump controls, wrapped commentary, and unchanged sparse-group order. |
 | `reactions-club-narrow-en-light.png` | Narrow 320pt ClubBook destination with the privacy row plus stacked Sort/Jump controls, collapsed page accordions, and viewer/other-member row alignment. |
 | `reactions-yours-accessibility-en-light.png` | Yours destination at Accessibility 2 Dynamic Type with a visible privacy row, stacked Sort/Jump controls, multiline commentary, and intact 48pt actions. |
 | `reactions-club-accessibility-en-light.png` | ClubBook destination at Accessibility 2 Dynamic Type with readable identity/commentary wrapping and restriction-safe actions. |
-| `reactions-club-typed-en-light.png` | Production ClubBook feed with owned and other-member typed reactions, right/left content alignment, and a single page heading without repeated row labels. |
-| `reactions-club-typed-expanded-en-light.png` | Expanded typed ClubBook accordion candidate showing Avery's owned message in the neutral continuous squircle and Jo Rivera's message flat, with both rows under one page header. |
+| `reactions-club-typed-en-light.png` | Production ClubBook feed with owned and other-member typed reactions in 12pt/dp lighter per-member message cards, right/left content alignment, and a single page heading without repeated row labels or row borders. |
+| `reactions-club-typed-expanded-en-light.png` | Expanded typed ClubBook accordion showing Avery's and Jo Rivera's messages in their lighter stable per-member message cards under one page header with top/bottom separators. |
 | `reactions-card-candidate.png` | Approved landscape Reactions artwork card with the left-aligned See all action. |
 | `reactions-composer-candidate-audience.png` | Audience-first composer step with Only you, Everyone, and Personalized choices. |
 | `reactions-composer-candidate-audience-personalized.png` | Personalized audience step with a concise selected-club summary; the separate picker candidate shows the eligible club list. |
@@ -191,13 +191,14 @@ The Android Reactions references are:
 
 - `ReactionsYoursEnglishLightPreview_reactions-yours-en-light_7c6115b4_0.png`
 - `ReactionsClubEnglishLightPreview_reactions-club-en-light_3ef5de55_0.png`
+- `ReactionsClubTypedExpandedEnglishLightPreview_reactions-club-typed-expanded-en-light_7145f2a3_0.png`
 - `ReactionsYoursNarrowEnglishLightPreview_reactions-yours-narrow-en-light_1c59342f_0.png`
 - `ReactionsClubNarrowEnglishLightPreview_reactions-club-narrow-en-light_4f877a7a_0.png`
 - `ReactionsYoursAccessibilityEnglishLightPreview_reactions-yours-accessibility-en-light_5430173c_0.png`
 - `ReactionsClubAccessibilityEnglishLightPreview_reactions-club-accessibility-en-light_adfe5af8_0.png`
 
-The expanded typed candidate is defined by `ReactionsClubTypedExpandedEnglishLightPreview` and
-`reactions-club-typed-expanded-en-light`; record its generated reference only after visual review.
+The expanded typed reference is defined by `ReactionsClubTypedExpandedEnglishLightPreview` and
+is retained after visual review alongside the collapsed feed references.
 
 The Android Reactions dark, composer, and focused composer-stage references are:
 

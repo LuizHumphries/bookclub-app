@@ -423,7 +423,7 @@
       "area": "reactions",
       "given": ["a personal book or ClubBook has complete paginated legacy annotation and PageReaction feeds", "annotations may be sparse across page zero, numbered pages, and whole-book rows", "PageReactions may be text, one emoji, image/GIF media, or a single page range", "some Club rows are restricted"],
       "action": "open the typed Reactions route",
-      "expect": ["center the Yours and Club scope tabs", "show Yours for personal annotations and Club for the selected ClubBook", "allow a personal-only route to choose an eligible ClubBook", "suppress restricted or reaction-less legacy rows while preserving valid PageReaction rows", "merge same-page legacy and PageReaction rows under one page/count accordion header while preserving page zero, ranges, and whole-book last", "start every section collapsed with no row preview, then reveal every row on tap and collapse on the next tap", "sort Book order or Latest first across both projections with stable IDs and range tie breaks", "jumping to a page includes a PageReaction range containing that page", "apply a subtle neutral continuous-squircle fill to viewer-owned message content only while keeping other-member rows flat and trailing alignment intact"],
+      "expect": ["center the Yours and Club scope tabs", "show Yours for personal annotations and Club for the selected ClubBook", "allow a personal-only route to choose an eligible ClubBook", "suppress restricted or reaction-less legacy rows while preserving valid PageReaction rows", "merge same-page legacy and PageReaction rows under one page/count accordion header while preserving page zero, ranges, and whole-book last", "start every section collapsed with no row preview, then reveal every row on tap and collapse on the next tap", "sort Book order or Latest first across both projections with stable IDs and range tie breaks", "jumping to a page includes a PageReaction range containing that page", "offer the localized Show all reactions action after exact-page results and after an exact-page no-result state", "when an exact page is selected, offer Show all reactions from the native jump sheet", "render every legacy and typed row as a stable per-member accent message card, including the viewer, with page header separators and no row borders while preserving trailing alignment"],
       "iosEvidence": ["ReactionsRoute", "ReactionsView", "ReactionsFeedSection", "reactionFeedSectionRows", "BookclubTests.testPageReactionFeedMergesLegacyRangesAndAppliesPagePrivacyAndSort"],
       "androidEvidence": ["ReactionsRoute", "ReactionsModels.kt", "ReactionsModelsTest", "ReactionsScreen"]
     },
@@ -441,7 +441,7 @@
       "area": "reactions",
       "given": ["the viewer owns a legacy reaction annotation or PageReaction", "the Club snapshot contains the current viewer membership ID"],
       "action": "tap an eligible owned row or use the Yours privacy filter",
-      "expect": ["filter Yours by All, Shared, or Private with compact control typography", "align owned legacy and typed content to the trailing edge and keep the owned Club identity trailing", "open a compact native options surface on an eligible owned row for privacy, hide, or remove without a persistent hide icon", "do not offer owned options for another member or unknown/restricted content", "delete a legacy reaction with reaction:null while preserving nonempty text, otherwise delete the annotation", "delete an owned PageReaction with an explicit confirmation and retain a failed mutation for retry", "hide a legacy Club reaction through an explicit audience transform that fails closed for missing or ineligible targets", "report another member through createSafetyReport shared_note or page_reaction with Club, ClubBook, Membership, and stable IDs", "identify viewer actions only from the current membership snapshot"],
+      "expect": ["filter Yours by All, Shared, or Private with compact control typography", "align owned legacy and typed content to the trailing edge and keep the owned Club identity trailing", "open a compact native options surface by tapping an eligible owned card for privacy, hide, or remove without a persistent owner menu", "do not offer owned options for another member or unknown/restricted content", "delete a legacy reaction with reaction:null while preserving nonempty text, otherwise delete the annotation", "delete an owned PageReaction with an explicit confirmation and retain a failed mutation for retry", "hide a legacy Club reaction through an explicit audience transform that fails closed for missing or ineligible targets", "report another member through createSafetyReport shared_note or page_reaction with Club, ClubBook, Membership, and stable IDs", "identify viewer actions only from the current membership snapshot"],
       "iosEvidence": ["LibraryStore.deleteReaction", "audienceAfterHidingFromClub", "SafetyReportSheet", "BookclubTests.testReactionAudienceHideBranchesAreExplicitAndFailClosed"],
       "androidEvidence": ["SessionViewModel.deleteBookReaction", "SessionViewModel.hideBookReactionFromClub", "ProductSheet.SafetyReport", "ReactionsScreen"]
     },
@@ -774,6 +774,15 @@
       "iosEvidence": ["ClubBookManagementCoordinator", "BookclubTests.testArchivePreservesClubReadingsAndUsesOneMutationIDOnAmbiguousRetry", "BookclubTests.testNewClubBookActionGetsADifferentMutationID"]
     },
     {
+      "id": "club.past-read-picker-batch-add",
+      "area": "club-book",
+      "given": ["the native Club book picker is in Read mode", "the manager can add Read books"],
+      "action": "successfully add a search result",
+      "expect": ["keep the native picker open for another addition", "mark the returned catalogue/provider identity as already added immediately", "dismiss the picker after a normal To read addition", "show Read sections and badges in the localized copy with the mint success tone"],
+      "iosEvidence": ["ClubBookPickerView", "ClubBooks", "ClubVaultView"],
+      "androidEvidence": ["ClubBookPickerSheet", "ClubBooksSection", "ClubVaultScreen"]
+    },
+    {
       "id": "club.invitation-list-preserves-rows-on-error",
       "area": "club-invitations",
       "given": ["invitation rows were loaded", "a later refresh fails"],
@@ -975,7 +984,7 @@
       "area": "reactions",
       "given": ["a Reactions route has complete legacy annotation and typed PageReaction rows", "the same page can contain both sources", "the Club projection contains the viewer and another member"],
       "action": "open the route and tap a page header",
-      "expect": ["center the Yours and Club scope tabs", "merge same-page legacy and typed rows under one page/count header", "start sections collapsed with no row preview, then reveal every row on tap and collapse on the next tap", "preserve ranges as one section and keep whole-book rows last", "show a subtle neutral continuous-squircle fill behind the viewer's message content only while preserving trailing alignment", "keep another member's message content flat and preserve report/restriction permissions"],
+      "expect": ["center the Yours and Club scope tabs", "merge same-page legacy and typed rows under one page/count header", "start sections collapsed with no row preview, then reveal every row on tap and collapse on the next tap", "preserve ranges as one section and keep whole-book rows last", "show stable per-member accent message cards for the viewer and other members with page header separators and no row borders while preserving trailing alignment", "keep another member's card on that member's stable accent and preserve report/restriction permissions"],
       "iosEvidence": ["ReactionsFeedSection", "reactionFeedSectionRows", "ReactionsView"],
       "androidEvidence": ["MergedReactionsSection", "mergedReactionSectionRows", "ReactionsScreen"]
     }

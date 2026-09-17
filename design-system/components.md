@@ -103,10 +103,16 @@ sections: exact page keys merge both sources, numeric page order puts page zero 
 rows last, ranges remain one section, and Latest first orders sections by newest timestamp with stable
 IDs. Every section starts list-only and tapping its localized page/count header expands or collapses
 all rows; there is no two-row preview or View N more action. Jump-to-page accepts 0 through the
-recorded page total and an exact page with no rows has a clear-and-show-all action.
+recorded page total; when an exact page is selected, the native jump sheet and the filtered result
+both offer the localized Show all reactions reset, including when that page has no rows.
 
 Reaction rows use the 56pt/dp glyph box (32pt/dp mark), 96pt/dp Yours height, 140pt/dp Club height,
-48pt/dp action boxes with 44pt/dp painted controls, and a 120pt/dp minimum text column. Scope tabs
+48pt/dp action boxes with 44pt/dp painted controls, and a 120pt/dp minimum text column. Each
+reaction is one WhatsApp-like member message card: the avatar, display name, report action,
+reaction glyph, and text/media share the member's stable light message fill and ink, with at least 8pt/dp
+inset and an exact 12pt/dp radius. The viewer uses the same identity-derived accent as their
+annotation member card. Page-group headers own the top and bottom separators; individual messages
+have no row borders. Scope tabs
 use content-sized label controls inside native hit targets, while privacy, Sort, and Jump use compact
 control typography and warm/neutral pills. Yours/Club scope tabs are centered beneath the book
 identity. On Yours,
@@ -116,9 +122,9 @@ stack at narrow/accessibility sizes. Club shows a read-only Shared privacy row. 
 suppress content before grouping; Club rows
 join the viewer's personal row only by annotation ID and derive viewer actions from the current
 Club snapshot membership. Owned legacy and typed content aligns to the trailing edge, with the Club
-author identity trailing the viewer's rows; only the viewer's message content gets the neutral
-`surface-container-low` continuous squircle fill. Tapping an eligible owned row opens a compact native
-options surface for privacy, hide, or delete; controls are not rendered persistently. Yours offers
+author identity trailing the viewer's rows; every message uses its author's stable light message fill.
+Tapping an eligible owned row opens a compact native
+options surface for privacy, hide, or delete; tapping the card opens that native action surface. Yours offers
 privacy and delete, the viewer's Club row offers hide/delete, and other Club rows report through the
 existing `shared_note` safety target for legacy annotations and `page_reaction` for typed reactions. All labels, page names,
 counts, and empty states come from the copy catalog.

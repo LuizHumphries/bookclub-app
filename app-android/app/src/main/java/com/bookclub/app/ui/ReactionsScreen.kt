@@ -54,7 +54,6 @@ import androidx.compose.material.icons.outlined.VolunteerActivism
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Search
@@ -112,6 +111,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Brush
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.AppRoute
+import com.bookclub.app.app.SessionState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.ClubBookAudienceOption
@@ -186,6 +186,9 @@ fun ReactionsScreen(
     initialExpandedSectionIds: Set<String> = emptySet(),
 ) {
     val language = state.language
+    val viewer = state.session as? SessionState.Authenticated
+    val viewerName = viewer?.user?.displayName
+    val viewerImage = viewer?.user?.image
     val entry = route.userBookId?.let { id -> state.product.library.entries.firstOrNull { it.id == id } }
     val routeClubId = route.clubId
     val routeClubBookId = route.clubBookId
@@ -739,9 +742,10 @@ fun ReactionsScreen(
                             copy.text("reactionsNoPage", language, parameters = mapOf("page" to exactPage.toString())),
                             style = BookclubThemeValues.type.headlineSmall,
                         )
-                        BookclubTextButton(
+                        ReactionsShowAllAction(
                             label = copy.text("reactionsShowAll", language),
                             onClick = { exactPage = null },
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
@@ -818,6 +822,8 @@ fun ReactionsScreen(
                                 },
                                 canMutateViewer = route.userBookId != null,
                                 viewerIdentityKnown = viewerMembershipId != null,
+                                viewerName = viewerName,
+                                viewerImage = viewerImage,
                             )
                         }
                         items(visibleRows.pageRows, key = { row -> "page-reaction-row-${row.reactionId}" }) { row ->
@@ -869,8 +875,21 @@ fun ReactionsScreen(
                                 canMutateViewer = pageReactionTarget.isOwner ||
                                     (scope == ReactionsScope.Club && viewerMembershipId != null && row.isViewer && row.membershipId != null),
                                 viewerIdentityKnown = viewerMembershipId != null,
+                                viewerName = viewerName,
+                                viewerImage = viewerImage,
                             )
                         }
+                    }
+                }
+                if (exactPage != null) {
+                    item(key = "reactions-show-all") {
+                        ReactionsShowAllAction(
+                            label = copy.text("reactionsShowAll", language),
+                            onClick = { exactPage = null },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = BookclubSpace.stackSm),
+                        )
                     }
                 }
             }
@@ -1042,12 +1061,24 @@ fun ReactionsScreen(
             onDismissRequest = { jumpDialogOpen = false },
             title = { Text(copy.text("reactionsJumpToPage", language)) },
             text = {
-                OutlinedTextField(
-                    value = jumpValue,
-                    onValueChange = { value -> jumpValue = value.filter(Char::isDigit).take(6) },
-                    label = { Text(copy.text("reactionsPagePlaceholder", language)) },
-                    singleLine = true,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                    OutlinedTextField(
+                        value = jumpValue,
+                        onValueChange = { value -> jumpValue = value.filter(Char::isDigit).take(6) },
+                        label = { Text(copy.text("reactionsPagePlaceholder", language)) },
+                        singleLine = true,
+                    )
+                    if (exactPage != null) {
+                        ReactionsShowAllAction(
+                            label = copy.text("reactionsShowAll", language),
+                            onClick = {
+                                exactPage = null
+                                jumpDialogOpen = false
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
             },
             confirmButton = {
                 TextButton(
@@ -1065,6 +1096,19 @@ fun ReactionsScreen(
             },
         )
     }
+}
+
+@Composable
+private fun ReactionsShowAllAction(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BookclubTextButton(
+        label = label,
+        onClick = onClick,
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -1289,6 +1333,7 @@ private fun MergedReactionSectionHeader(
                 )
             }
         }
+        HorizontalDivider(color = BookclubThemeValues.colors.outlineVariant)
     }
 }
 
@@ -1313,14 +1358,26 @@ private fun ReactionRow(
     onReport: () -> Unit,
     canMutateViewer: Boolean,
     viewerIdentityKnown: Boolean,
+    viewerName: String?,
+    viewerImage: String?,
 ) {
     var menuOpen by remember(row.annotationId, scope) { mutableStateOf(false) }
     val viewerCanMutate = canMutateViewer &&
         (scope != ReactionsScope.Club || (row.isViewer && row.viewerIdentityKnown && row.audience != null))
-    val authorName = if (row.isViewer) copy.text("reactionsYou", language)
-    else if (row.profileRestricted) copy.text("clubMemberRestrictedFallback", language)
-    else row.authorName ?: copy.text("clubMemberFallback", language)
+    val authorName = when {
+        scope == ReactionsScope.Yours -> copy.text("reactionsYou", language)
+        row.profileRestricted -> copy.text("clubMemberRestrictedFallback", language)
+        row.isViewer -> copy.text("reactionsYou", language)
+        else -> row.authorName ?: copy.text("clubMemberFallback", language)
+    }
     val isOwned = scope == ReactionsScope.Yours || row.isViewer
+    val memberIdentityName = when {
+        scope == ReactionsScope.Yours -> viewerName ?: authorName
+        scope == ReactionsScope.Club && row.isViewer && !row.profileRestricted -> row.authorName ?: viewerName ?: authorName
+        scope == ReactionsScope.Club && row.isViewer -> authorName
+        else -> authorName
+    }
+    val accent = BookclubThemeValues.accents.forKey(memberIdentityName)
     val rowMinHeight = if (scope == ReactionsScope.Club) {
         BookclubReactionsPageMetric.clubRowMinHeight
     } else {
@@ -1330,6 +1387,7 @@ private fun ReactionRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = rowMinHeight)
+            .padding(vertical = BookclubSpace.s1)
             .then(if (viewerCanMutate) Modifier.clickable { menuOpen = true } else Modifier)
             .semantics(mergeDescendants = true) {
                 contentDescription = reactionRowAccessibilityLabel(row, scope, authorName, copy, language)
@@ -1339,48 +1397,58 @@ private fun ReactionRow(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = BookclubSpace.s2),
+                .background(accent.messageFill, RoundedCornerShape(BookclubRadius.reactionMessage))
+                .padding(BookclubReactionsPageMetric.messageCardInset),
             verticalArrangement = Arrangement.spacedBy(
                 if (scope == ReactionsScope.Club) BookclubSpace.s1 else BookclubSpace.stackSm,
             ),
         ) {
-            if (scope == ReactionsScope.Club) {
-                if (row.isViewer) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
-                    ) {
-                        Spacer(Modifier.weight(1f))
-                        Text(authorName, style = BookclubThemeValues.type.bodyMedium)
-                        BookclubAvatar(
-                            name = authorName,
-                            localPath = null,
-                            remoteReference = row.authorImage,
-                            size = BookclubSpace.avatarDefault,
+            if (row.isViewer || scope == ReactionsScope.Yours) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                ) {
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        authorName,
+                        modifier = Modifier.weight(1f),
+                        style = BookclubThemeValues.type.bodyMedium,
+                        color = accent.ink,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                    )
+                    BookclubAvatar(
+                        name = memberIdentityName,
+                        localPath = null,
+                        remoteReference = if (row.profileRestricted) null else if (row.isViewer || scope == ReactionsScope.Yours) viewerImage ?: row.authorImage else row.authorImage,
+                        size = BookclubSpace.avatarDefault,
+                    )
+                }
+            } else if (scope == ReactionsScope.Club) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BookclubAvatar(
+                        name = memberIdentityName,
+                        localPath = null,
+                        remoteReference = row.authorImage,
+                        size = BookclubSpace.avatarDefault,
+                    )
+                    Text(
+                        authorName,
+                        modifier = Modifier.weight(1f).padding(start = BookclubSpace.stackSm),
+                        style = BookclubThemeValues.type.bodyMedium,
+                        color = accent.ink,
+                    )
+                    if (viewerIdentityKnown && row.membershipId != null) {
+                        ReactionActionButton(
+                            icon = Icons.Outlined.Flag,
+                            contentDescription = copy.text("reactionsReport", language),
+                            onClick = onReport,
+                            tint = accent.ink,
+                            background = accent.messageFill,
                         )
-                    }
-                } else {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        BookclubAvatar(
-                            name = authorName,
-                            localPath = null,
-                            remoteReference = row.authorImage,
-                            size = BookclubSpace.avatarDefault,
-                        )
-                        Text(
-                            authorName,
-                            modifier = Modifier.weight(1f).padding(start = BookclubSpace.stackSm),
-                            style = BookclubThemeValues.type.bodyMedium,
-                        )
-                        if (viewerIdentityKnown && row.membershipId != null) {
-                            ReactionActionButton(
-                                icon = Icons.Outlined.Flag,
-                                contentDescription = copy.text("reactionsReport", language),
-                                onClick = onReport,
-                                background = BookclubThemeValues.colors.surfaceContainer,
-                            )
-                        }
                     }
                 }
             }
@@ -1393,18 +1461,7 @@ private fun ReactionRow(
             ) {
                 if (isOwned) Spacer(Modifier.weight(1f))
                 Row(
-                    modifier = Modifier
-                        .then(if (isOwned) Modifier.wrapContentWidth(Alignment.End) else Modifier.weight(1f))
-                        .then(
-                            if (isOwned) {
-                                Modifier.background(
-                                    BookclubThemeValues.colors.surfaceContainerLow,
-                                    RoundedCornerShape(BookclubRadius.squircle),
-                                ).padding(horizontal = BookclubSpace.s2, vertical = BookclubSpace.s1)
-                            } else {
-                                Modifier
-                            },
-                        ),
+                    modifier = if (isOwned) Modifier.wrapContentWidth(Alignment.End) else Modifier.weight(1f),
                     verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
                 ) {
@@ -1416,13 +1473,14 @@ private fun ReactionRow(
                         Text(
                             reactionName(row.reaction, copy, language),
                             style = BookclubThemeValues.type.headlineSmall,
+                            color = accent.ink,
                             textAlign = if (isOwned) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start,
                         )
                         row.text?.takeIf(String::isNotBlank)?.let {
                             Text(
                                 it,
                                 style = BookclubThemeValues.type.bodyMedium,
-                                color = BookclubThemeValues.colors.onSurfaceVariant,
+                                color = accent.ink,
                                 textAlign = if (isOwned) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start,
                             )
                         }
@@ -1457,10 +1515,6 @@ private fun ReactionRow(
                 )
             }
         }
-        HorizontalDivider(
-            modifier = Modifier.align(Alignment.BottomCenter),
-            color = BookclubThemeValues.colors.outlineVariant,
-        )
     }
 }
 
@@ -1800,15 +1854,23 @@ private fun PageReactionRowView(
     onReport: () -> Unit,
     canMutateViewer: Boolean,
     viewerIdentityKnown: Boolean,
+    viewerName: String?,
+    viewerImage: String?,
 ) {
-    val authorName = if (row.isViewer) {
-        copy.text("reactionsYou", language)
-    } else if (row.profileRestricted || row.authorName.isNullOrBlank()) {
-        copy.text("clubMemberRestrictedFallback", language)
-    } else {
-        row.authorName
+    val authorName = when {
+        scope == ReactionsScope.Yours -> copy.text("reactionsYou", language)
+        row.profileRestricted || row.authorName.isNullOrBlank() -> copy.text("clubMemberRestrictedFallback", language)
+        row.isViewer -> copy.text("reactionsYou", language)
+        else -> row.authorName
     }
     val isOwned = scope == ReactionsScope.Yours || row.isViewer
+    val memberIdentityName = when {
+        scope == ReactionsScope.Yours -> viewerName ?: authorName
+        scope == ReactionsScope.Club && row.isViewer && !row.profileRestricted -> row.authorName ?: viewerName ?: authorName
+        scope == ReactionsScope.Club && row.isViewer -> authorName
+        else -> authorName
+    }
+    val accent = BookclubThemeValues.accents.forKey(memberIdentityName)
     val canManage = canMutateViewer && isOwned && row.content != null && !row.contentRestricted &&
         (scope != ReactionsScope.Club || !row.profileRestricted)
     var menuOpen by remember(row.reactionId, scope) { mutableStateOf(false) }
@@ -1830,6 +1892,7 @@ private fun PageReactionRowView(
             } else {
                 BookclubReactionsPageMetric.yoursRowMinHeight
             })
+            .padding(vertical = BookclubSpace.s1)
             .then(if (canManage) Modifier.clickable { menuOpen = true } else Modifier)
             .semantics(mergeDescendants = true) {
                 contentDescription = listOf(authorName, pageLabel).joinToString(", ")
@@ -1843,48 +1906,53 @@ private fun PageReactionRowView(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = BookclubSpace.s2),
+                .background(accent.messageFill, RoundedCornerShape(BookclubRadius.reactionMessage))
+                .padding(BookclubReactionsPageMetric.messageCardInset),
             verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
         ) {
-            if (scope == ReactionsScope.Club) {
-                if (row.isViewer) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
-                    ) {
-                        Spacer(Modifier.weight(1f))
-                        Text(authorName, style = BookclubThemeValues.type.bodyMedium)
-                        BookclubAvatar(
-                            name = authorName,
-                            localPath = null,
-                            remoteReference = row.authorImage,
-                            size = BookclubSpace.avatarDefault,
+            if (row.isViewer || scope == ReactionsScope.Yours) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                ) {
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        authorName,
+                        modifier = Modifier.weight(1f),
+                        style = BookclubThemeValues.type.bodyMedium,
+                        color = accent.ink,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                    )
+                    BookclubAvatar(
+                        name = memberIdentityName,
+                        localPath = null,
+                        remoteReference = if (row.profileRestricted) null else if (row.isViewer || scope == ReactionsScope.Yours) viewerImage ?: row.authorImage else row.authorImage,
+                        size = BookclubSpace.avatarDefault,
+                    )
+                }
+            } else if (scope == ReactionsScope.Club) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    BookclubAvatar(
+                        name = memberIdentityName,
+                        localPath = null,
+                        remoteReference = row.authorImage,
+                        size = BookclubSpace.avatarDefault,
+                    )
+                    Text(
+                        authorName,
+                        modifier = Modifier.weight(1f).padding(start = BookclubSpace.stackSm),
+                        style = BookclubThemeValues.type.bodyMedium,
+                        color = accent.ink,
+                    )
+                    if (viewerIdentityKnown && row.membershipId != null && !row.profileRestricted && !row.contentRestricted && row.content != null) {
+                        ReactionActionButton(
+                            icon = Icons.Outlined.Flag,
+                            contentDescription = copy.text("reactionsReport", language),
+                            onClick = onReport,
+                            tint = accent.ink,
+                            background = accent.messageFill,
                         )
-                    }
-                } else {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        BookclubAvatar(
-                            name = authorName,
-                            localPath = null,
-                            remoteReference = row.authorImage,
-                            size = BookclubSpace.avatarDefault,
-                        )
-                        Text(
-                            authorName,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = BookclubSpace.stackSm),
-                            style = BookclubThemeValues.type.bodyMedium,
-                        )
-                        if (viewerIdentityKnown && row.membershipId != null && !row.profileRestricted && !row.contentRestricted && row.content != null) {
-                            ReactionActionButton(
-                                icon = Icons.Outlined.Flag,
-                                contentDescription = copy.text("reactionsReport", language),
-                                onClick = onReport,
-                                background = BookclubThemeValues.colors.surfaceContainer,
-                            )
-                        }
                     }
                 }
             }
@@ -1897,17 +1965,7 @@ private fun PageReactionRowView(
             ) {
                 if (isOwned) Spacer(Modifier.weight(1f))
                 Column(
-                    modifier = if (isOwned) {
-                        Modifier
-                            .wrapContentWidth(Alignment.End)
-                            .background(
-                                BookclubThemeValues.colors.surfaceContainerLow,
-                                RoundedCornerShape(BookclubRadius.squircle),
-                            )
-                            .padding(horizontal = BookclubSpace.s2, vertical = BookclubSpace.s1)
-                    } else {
-                        Modifier.weight(1f)
-                    },
+                    modifier = if (isOwned) Modifier.wrapContentWidth(Alignment.End) else Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
                     horizontalAlignment = if (isOwned) Alignment.End else Alignment.Start,
                 ) {
@@ -1949,10 +2007,6 @@ private fun PageReactionRowView(
                 )
             }
         }
-        HorizontalDivider(
-            modifier = Modifier.align(Alignment.BottomCenter),
-            color = BookclubThemeValues.colors.outlineVariant,
-        )
     }
 }
 
@@ -2294,11 +2348,18 @@ internal fun PageReactionComposerDialog(
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val textFocusRequester = remember { FocusRequester() }
+    val pageFocusRequester = remember { FocusRequester() }
     val coroutineScope = rememberCoroutineScope()
     var step by remember(seed) { mutableStateOf(seed.step) }
     var audience by remember(seed) { mutableStateOf(seed.audience) }
     var selectedClubBookIDs by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var startPage by remember(seed) { mutableStateOf(seed.startPage) }
+    var startPage by remember(seed) {
+        mutableStateOf(
+            seed.startPage.ifEmpty {
+                if (seed.step == PageReactionComposerStep.Pages) "1" else ""
+            },
+        )
+    }
     var text by remember(seed) { mutableStateOf(seed.text) }
     var altText by remember(seed) { mutableStateOf(seed.altText) }
     var media by remember(seed) {
@@ -2428,6 +2489,10 @@ internal fun PageReactionComposerDialog(
     }
     LaunchedEffect(step) {
         composerScrollState.scrollTo(0)
+        if (step == PageReactionComposerStep.Pages) {
+            if (startPage.isEmpty()) startPage = "1"
+            pageFocusRequester.requestFocus()
+        }
     }
 
     Dialog(
@@ -2648,6 +2713,7 @@ internal fun PageReactionComposerDialog(
                             enabled = !isSaving,
                             accent = BookclubThemeValues.accents.amber,
                             prominent = true,
+                            focusRequester = pageFocusRequester,
                         )
                         if (startPage.isNotBlank() && !pagesValid) {
                             Text(copy.text("reactionsPageInvalid", language), color = BookclubThemeValues.colors.error)
@@ -3181,6 +3247,7 @@ private fun PageReactionNumberField(
     enabled: Boolean,
     accent: BookclubAccent,
     prominent: Boolean = false,
+    focusRequester: FocusRequester,
     modifier: Modifier = Modifier,
 ) {
     var isFocused by remember { mutableStateOf(false) }
@@ -3224,6 +3291,7 @@ private fun PageReactionNumberField(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = if (prominent) BookclubSpace.s6 * 2 else BookclubSpace.s6 + BookclubSpace.s2)
+                .focusRequester(focusRequester)
                 .onFocusChanged { isFocused = it.isFocused }
                 .padding(horizontal = BookclubSpace.s3, vertical = BookclubSpace.s2)
                 .semantics { contentDescription = label },

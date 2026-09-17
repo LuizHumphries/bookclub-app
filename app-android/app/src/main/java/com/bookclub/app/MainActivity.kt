@@ -125,6 +125,7 @@ class MainActivity : ComponentActivity() {
                         removeBook = sessionViewModel::removeBook,
                         addClubBookToLibrary = sessionViewModel::addClubBookToLibrary,
                         deleteReading = sessionViewModel::deleteReading,
+                        confirmImportedReadingRecord = sessionViewModel::confirmImportedReadingRecord,
                         startNameEdit = sessionViewModel::startNameEdit,
                         updateDraftName = sessionViewModel::updateDraftName,
                         saveName = sessionViewModel::saveName,
@@ -190,6 +191,10 @@ class MainActivity : ComponentActivity() {
                         deleteClub = sessionViewModel::deleteClub,
                         addClubBook = sessionViewModel::addClubBook,
                         addPastReadClubBook = sessionViewModel::addPastReadClubBook,
+                        addPastReadClubBookWithDraft = sessionViewModel::addPastReadClubBookWithDraft,
+                        loadPastReadReviews = sessionViewModel::loadPastReadReviews,
+                        resolvePastReadReview = sessionViewModel::resolvePastReadReview,
+                        confirmPastReadImport = sessionViewModel::confirmPastReadImport,
                         updateClubBookSearchTerm = sessionViewModel::updateClubBookSearchTerm,
                         submitClubBookSearch = sessionViewModel::submitClubBookSearch,
                         mutateClubBook = { clubId, clubBookId, mutation ->

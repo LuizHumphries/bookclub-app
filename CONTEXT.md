@@ -83,14 +83,16 @@ its diff, update every affected client or record why one is unaffected, and
 land the contract and client adaptations together.
 
 
-For this app revision, the snapshot is a surgical Past Reads extension based
-on backend commit `fe3b653d2e398c003ced8c6f82bb6aa5fafe6979` (snapshot SHA-256
-`407fa2652ee953dcc730335e62061796442ab7274843ded0a3e433ccec758fb1`). Its
+For this app revision, the snapshot is a surgical Past Reads and personal
+import-review extension based on backend commit
+`89c24fe0cd4f5c4dd8f16eac6a8af9cb55eead22` (snapshot SHA-256
+`b4d7ccb4c11562d143ccbc557eb26266e83afda041644875eaca0c09119b41c6`). Its
 source is the committed backend artifact at
 `/Users/lgfrota/Projects/Personal/bookclub-api/openapi/v1/openapi.json`; it
 preserves the existing PageReaction and local authentication extensions and
-synchronizes the Past Reads operations, ClubBook projections, and affected
-error catalog. Unrelated backend additions remain out of this client snapshot.
+synchronizes the Past Reads operations, ClubBook projections, imported-reading
+fields, and affected error catalog. Unrelated backend additions remain out of
+this client snapshot.
 See `contracts/README.md` for the complete provenance record and offline check.
 
 Do not generate client code from the protected runtime documentation endpoint.
@@ -504,6 +506,23 @@ displayed from server policy values where available:
 These are backend policies, not client validation constants. The server remains
 authoritative.
 
+Adding a Past Read is a manager-owned historical event. The request records
+whether all active members read the book or which active memberships did not;
+an optional `readOn` is the historical completion date and remains unknown when
+omitted. Existing completed personal history is reused by default, while
+explicit `rereadMembershipIds` starts a new cycle for those members. The
+backend, not either native client, creates personal completed records.
+
+Joining a Club may create completed personal imports for its Past Reads. A new
+import has `confirmationPending: true`: it counts as completed immediately but
+does not count toward completion badges until the signed-in owner confirms it.
+Existing confirmed completions are reused without a review. Pending entries are
+reviewed through the Club's self-scoped `past-read-reviews` projection or, after
+the Club shelf entry is gone, through owner-only reading-record confirmation;
+rejecting a review keeps the UserBook, existing personal history, and Club shelf
+intact. `pastReadAt` is the shelf-entry timestamp, never the historical
+completion date.
+
 ### Club images
 
 Club artwork is selected as an original JPEG, PNG, GIF, WebP, HEIC, or HEIF
@@ -663,6 +682,7 @@ authenticated API transport owns the request and session-generation fence.
 | `abandonReadingRecord` | `POST .../{readingRecordId}/abandon` with mutation ID | Abandoned record |
 | `resetReadingRecord` | `POST .../{readingRecordId}/reset` with mutation ID | Fresh replacement record |
 | `deleteReadingRecord` | `DELETE /v1/reading-records/{readingRecordId}` with mutation ID body | `204` |
+| `confirmImportedReadingRecord` | `POST /v1/reading-records/{readingRecordId}/confirm-import` with mutation ID | Confirmed imported record |
 
 For `listReadingRecords`, `source` and `externalId` must either both be present
 or both be absent. Current client source is `google_books`.
@@ -681,7 +701,9 @@ or both be absent. Current client source is `google_books`.
 | `deleteClub` | `DELETE /v1/clubs/{clubId}` with mutation ID body | `204`, permanent |
 | `listClubBooks` | `GET /v1/clubs/{clubId}/club-books` | Available, archived, and Past Read entries plus capacity and shelf timestamps |
 | `createClubBook` | `POST /v1/clubs/{clubId}/club-books` with Google identity and mutation ID | `201` created or `200` reused; consumes available capacity |
-| `createPastReadClubBook` | `POST /v1/clubs/{clubId}/past-reads` with Google identity and mutation ID | `201` created or `200` reused; adds a terminal Past Read without consuming capacity |
+| `createPastReadClubBook` | `POST /v1/clubs/{clubId}/past-reads` with Google identity, member completion, optional historical `readOn`, optional reread memberships, and mutation ID | `201` created or `200` reused; adds a terminal Past Read without consuming capacity and creates/reuses personal completions server-side |
+| `listPastReadReviews` | `GET /v1/clubs/{clubId}/past-read-reviews?page=1&limit=100` | Signed-in member's paginated pending-import reviews; exposes only that member's `readingRecordId` |
+| `resolvePastReadReview` | `POST /v1/clubs/{clubId}/past-read-reviews/{clubBookId}` with `outcome` (`read` or `not_read`) and mutation ID | Confirms or rejects that member's automatic completion |
 | `finishClubBook` | `POST .../club-books/{clubBookId}/finish` with mutation ID | `200` terminal Past Read; unresolved club readings become `not_read` |
 | `extendClubBookGrace` | `POST .../club-books/{clubBookId}/grace` with mutation ID | `200` current Free Choice entry with a seven-day grace deadline |
 | `archiveClubBook` | `POST .../club-books/{clubBookId}/archive` with mutation ID | Archived entry |

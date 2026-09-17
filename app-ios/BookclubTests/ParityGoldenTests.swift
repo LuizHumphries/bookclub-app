@@ -563,7 +563,8 @@ final class ParityGoldenTests: XCTestCase {
             "reactions-club-narrow-en-light",
             "reactions-yours-accessibility-en-light",
             "reactions-club-accessibility-en-light",
-            "reactions-club-typed-en-light"
+            "reactions-club-typed-en-light",
+            "reactions-club-typed-expanded-en-light"
         ])
         try assertGoldens(makeCases().filter { names.contains($0.name) })
     }

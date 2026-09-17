@@ -296,7 +296,19 @@ fun PersonalBookScreen(
         }
 
         if (entry.isFinished) {
-            FinishedPanel(entry, copy, language, isWorking, actions) { correctConfirmation = true }
+            FinishedPanel(
+                entry = entry,
+                copy = copy,
+                language = language,
+                isWorking = isWorking,
+                actions = actions,
+                onCorrect = { correctConfirmation = true },
+                onDeletePending = {
+                    entry.currentRecord?.let { record ->
+                        actions.showSheet(ProductSheet.DeleteReading(entry.id, record.id))
+                    }
+                },
+            )
         } else {
             BookclubCard(
                 enabled = !isWorking,
@@ -340,9 +352,17 @@ fun PersonalBookScreen(
                 BookclubSectionTitle(copy.text("bookReadingHistoryTitle", language))
                 BookclubCard(contentPadding = BookclubSpace.zero, contentSpacing = BookclubSpace.zero) {
                     entry.previousReadings.forEachIndexed { index, record ->
-                        ReadingHistoryRow(entry, record, index, copy, language) {
-                            actions.showSheet(ProductSheet.DeleteReading(entry.id, record.id))
-                        }
+                        ReadingHistoryRow(
+                            entry,
+                            record,
+                            index,
+                            copy,
+                            language,
+                            onDelete = { actions.showSheet(ProductSheet.DeleteReading(entry.id, record.id)) },
+                            onConfirm = if (record.confirmationPending) {
+                                { actions.confirmImportedReadingRecord(record.id) }
+                            } else null,
+                        )
                         if (index != entry.previousReadings.lastIndex) {
                             HorizontalDivider(
                                 modifier = Modifier.padding(start = BookclubSpace.cardPadding),
@@ -835,6 +855,7 @@ private fun FinishedPanel(
     isWorking: Boolean,
     actions: BookclubActions,
     onCorrect: () -> Unit,
+    onDeletePending: () -> Unit,
 ) {
     BookclubCard(
         contentPadding = BookclubSpace.cardPadding,
@@ -864,6 +885,24 @@ private fun FinishedPanel(
             color = BookclubThemeValues.colors.onSurfaceVariant,
         )
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+            if (entry.currentRecord?.confirmationPending == true) {
+                BookclubButton(
+                    copy.text("bookConfirmImportedReading", language),
+                    onClick = {
+                        entry.currentRecord.let { actions.confirmImportedReadingRecord(it.id) }
+                    },
+                    variant = BookclubButtonVariant.Tonal,
+                    size = BookclubButtonSize.Medium,
+                    enabled = !isWorking,
+                )
+                BookclubButton(
+                    copy.text("bookRejectImportedReading", language),
+                    onClick = onDeletePending,
+                    variant = BookclubButtonVariant.Ghost,
+                    size = BookclubButtonSize.Medium,
+                    enabled = !isWorking,
+                )
+            }
             BookclubButton(
                 copy.text("bookReadAgain", language),
                 onClick = { actions.startOrResumeReading(entry.id) },
@@ -892,6 +931,7 @@ private fun ReadingHistoryRow(
     copy: ProductCopy,
     language: ProductLanguage,
     onDelete: () -> Unit,
+    onConfirm: (() -> Unit)?,
 ) {
     val period = readingPeriod(record, index + 1, copy, language)
     Row(
@@ -909,6 +949,16 @@ private fun ReadingHistoryRow(
                 color = BookclubThemeValues.colors.onSurfaceVariant,
                 maxLines = 2,
             )
+            if (record.confirmationPending && onConfirm != null) {
+                BookclubButton(
+                    copy.text("bookConfirmImportedReading", language),
+                    onClick = onConfirm,
+                    variant = BookclubButtonVariant.Text,
+                    size = BookclubButtonSize.Small,
+                    fullWidth = false,
+                    modifier = Modifier.heightIn(min = BookclubSpace.minimumTouchTarget),
+                )
+            }
         }
         BookclubIconButton(
             icon = Icons.Outlined.Close,

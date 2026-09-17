@@ -7,6 +7,7 @@ import com.bookclub.app.core.network.executeDecoded
 import com.bookclub.app.core.network.executeEmpty
 import java.util.UUID
 import java.util.LinkedHashMap
+import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -81,6 +82,43 @@ class ProductRepository(private val client: ApiClient) {
         pageLimit = pageLimit,
         itemIdentity = ReadingRecord::id,
     )
+
+    suspend fun listPastReadReviews(
+        clubId: String,
+        pageLimit: Int = MAX_PAGES,
+    ): List<PastReadReview> {
+        require(pageLimit > 0) { "pageLimit must be positive" }
+        val maximumPages = pageLimit.coerceAtMost(MAX_PAGES)
+        val reviews = mutableListOf<PastReadReview>()
+        val seenItemIdentities = mutableSetOf<String>()
+        var page = 1
+        var response: PastReadReviewsResponse
+        do {
+            response = client.executeDecoded(
+                OperationId.LIST_PAST_READ_REVIEWS,
+                pathParameters = mapOf("clubId" to clubId),
+                queryParameters = listOf("page" to page.toString(), "limit" to "100"),
+            )
+            if (response.page != page) {
+                throw ProductPaginationException("listPastReadReviews returned page ${response.page}; expected $page")
+            }
+            validatePageProgress(
+                "listPastReadReviews",
+                page,
+                response.reviews,
+                seenItemIdentities,
+            ) { review -> "${review.clubBookId}:${review.membershipId}" }
+            reviews += response.reviews
+            if (response.hasNextPage && response.reviews.isEmpty()) {
+                throw ProductPaginationException("listPastReadReviews returned an empty page with hasNextPage=true")
+            }
+            if (response.hasNextPage && page == maximumPages) {
+                throw ProductPaginationException("listPastReadReviews exceeded the $MAX_PAGES page safety limit")
+            }
+            page += 1
+        } while (response.hasNextPage && page <= maximumPages)
+        return reviews
+    }
 
     private suspend inline fun <reified T> allPages(
         operation: OperationId,
@@ -459,6 +497,15 @@ class ProductRepository(private val client: ApiClient) {
             jsonBody = mutationBody(mutationId),
         )
 
+    suspend fun confirmImportedReadingRecord(
+        readingRecordId: String,
+        mutationId: String = mutationId(),
+    ): ReadingRecord = client.executeDecoded(
+        OperationId.CONFIRM_IMPORTED_READING_RECORD,
+        pathParameters = mapOf("readingRecordId" to readingRecordId),
+        jsonBody = mutationBody(mutationId),
+    )
+
     suspend fun listClubSummaries(): List<ClubSummary> {
         val summaries = client
             .executeDecoded<List<ClubListItemResponse>>(OperationId.LIST_CLUBS)
@@ -731,14 +778,52 @@ class ProductRepository(private val client: ApiClient) {
         clubId: String,
         externalId: String,
         mutationId: String = mutationId(),
+        memberCompletionSelection: String = "all_read",
+        notReadMembershipIds: List<String> = emptyList(),
+        readOn: String? = null,
+        rereadMembershipIds: List<String> = emptyList(),
     ): ClubBook = client.executeDecoded(
         OperationId.CREATE_PAST_READ_CLUB_BOOK,
         pathParameters = mapOf("clubId" to clubId),
-        jsonBody = body(
-            "source" to JsonPrimitive("google_books"),
-            "externalId" to JsonPrimitive(externalId),
-            "clientMutationId" to JsonPrimitive(mutationId),
-        ),
+        jsonBody = buildJsonObject {
+            require(memberCompletionSelection in setOf("all_read", "some_not_read")) {
+                "unsupported member completion selection"
+            }
+            if (memberCompletionSelection == "some_not_read") {
+                require(notReadMembershipIds.isNotEmpty()) { "some_not_read requires members" }
+            }
+            readOn?.let {
+                LocalDate.parse(it)
+                put("readOn", it)
+            }
+            put("source", "google_books")
+            put("externalId", externalId)
+            put("memberCompletion", buildJsonObject {
+                put("selection", memberCompletionSelection)
+                if (memberCompletionSelection == "some_not_read") {
+                    put("notReadMembershipIds", JsonArray(notReadMembershipIds.distinct().map(::JsonPrimitive)))
+                }
+            })
+            if (rereadMembershipIds.isNotEmpty()) {
+                put("rereadMembershipIds", JsonArray(rereadMembershipIds.distinct().map(::JsonPrimitive)))
+            }
+            put("clientMutationId", mutationId)
+        }.toString(),
+    )
+
+    suspend fun resolvePastReadReview(
+        clubId: String,
+        clubBookId: String,
+        outcome: String,
+        mutationId: String = mutationId(),
+    ): PastReadReview = client.executeDecoded(
+        OperationId.RESOLVE_PAST_READ_REVIEW,
+        pathParameters = mapOf("clubId" to clubId, "clubBookId" to clubBookId),
+        jsonBody = buildJsonObject {
+            require(outcome in setOf("read", "not_read")) { "unsupported Past Read outcome" }
+            put("outcome", outcome)
+            put("clientMutationId", mutationId)
+        }.toString(),
     )
 
     suspend fun finishClubBook(

@@ -55,26 +55,32 @@
     "accent": {
       "cobalt": {
         "fill": { "light": "#DDE3FF", "dark": "#1D2C62" },
+        "messageFill": { "light": "#EEF1FF", "dark": "#1D2C62" },
         "ink": { "light": "#1636B8", "dark": "#C7D3FF" }
       },
       "sunset": {
         "fill": { "light": "#FFDCD0", "dark": "#5B2416" },
+        "messageFill": { "light": "#FFEEE8", "dark": "#5B2416" },
         "ink": { "light": "#9C3418", "dark": "#FFCBB8" }
       },
       "amber": {
         "fill": { "light": "#FFE5B3", "dark": "#4D3200" },
+        "messageFill": { "light": "#FFF2D9", "dark": "#4D3200" },
         "ink": { "light": "#744C00", "dark": "#FFD591" }
       },
       "clay": {
         "fill": { "light": "#FFD9DE", "dark": "#5C1F2C" },
+        "messageFill": { "light": "#FFEDEF", "dark": "#5C1F2C" },
         "ink": { "light": "#9D2F48", "dark": "#FFC9D1" }
       },
       "lagoon": {
         "fill": { "light": "#C9E7F5", "dark": "#0D3C51" },
+        "messageFill": { "light": "#E4F3FA", "dark": "#0D3C51" },
         "ink": { "light": "#0D4F6C", "dark": "#B6DFF2" }
       },
       "moss": {
         "fill": { "light": "#DCECC4", "dark": "#2C3D16" },
+        "messageFill": { "light": "#EDF6E2", "dark": "#2C3D16" },
         "ink": { "light": "#3E5A1E", "dark": "#CFE3B3" }
       }
     },
@@ -218,6 +224,7 @@
       "pill": 999,
       "card": 24,
       "input": 32,
+      "reactionMessage": 12,
       "floatingAction": 20,
       "cover": 4,
       "small": 8,
@@ -390,6 +397,7 @@
       "card": { "ref": "primitives.shape.card" },
       "input": { "ref": "primitives.shape.input" },
       "floatingAction": { "ref": "primitives.shape.floatingAction" },
+      "reactionMessage": { "ref": "primitives.shape.reactionMessage" },
       "cover": { "ref": "primitives.shape.cover" },
       "small": { "ref": "primitives.shape.small" },
       "hairline": { "ref": "primitives.shape.hairline" },
@@ -553,10 +561,17 @@
       "rowActionBox": 48,
       "rowActionPaint": 44,
       "minimumTextColumn": 120,
+      "messageCard": {
+        "minimumInset": { "ref": "primitives.space.s1" },
+        "shape": { "ref": "semantic.shape.reactionMessage" },
+        "background": "stable per-member messageFill from the existing annotation member-card identity key",
+        "ink": "the same stable per-member accent ink",
+        "rule": "The avatar, display name, report action, reaction glyph, and text/media are one continuous card; owned options open from the card tap and accessibility actions."
+      },
       "scopeRule": "Show Yours and Club only when each scope is valid. A personal-only route may open an eligible ClubBook picker before loading Club annotations.",
       "groupRule": "Build sparse accordion sections from the complete paginated legacy and PageReaction chains. Exact page keys merge both sources; ranges remain one immutable section and whole-book rows stay last. Book order is numeric pages ascending; latest-first sorts sections and rows by newest timestamp with stable IDs. Page zero is valid. Sections start collapsed and tapping the localized page/count header reveals every row; there is no two-row preview or View more action.",
       "privacyRule": "Apply notesRestricted/reaction omission before grouping. Join Club rows to personal annotations only by stable annotation ID and identify viewer actions from the current Club snapshot viewerMembership.id.",
-      "actionRule": "The Reactions destination keeps a content-driven header and skeleton. Add reaction opens a large-first native Audience → single Page → compose → review and publish sheet. Audience offers Only you, Everyone (all_clubs), and Personalized when eligible ClubBooks exist; Personalized opens a separate picker containing only those eligible options, with temporary Done/Cancel selection and fail-closed loading, error, empty, or stale-ID states. New reactions use one blank numeric page field with a small external purpose label, book/page icon, and warm shadowed card; historical ranges remain readable in feed sections. Text and Unicode emoji are entered through the system keyboard; no preset emotion or automatic content is selected. Failed drafts retain their payload and mutation identity for retry. Compact content-sized scope tabs are centered while retaining native hit targets. Eligible owned legacy and typed rows align content and Club identity to the trailing edge, use the neutral surface-container-low squircle only behind the viewer's own message content, and open native privacy/hide/remove options on tap; other rows remain flat and expose only authorized safety reporting.",
+      "actionRule": "The Reactions destination keeps a content-driven header and skeleton. Add reaction opens a large-first native Audience → single Page → compose → review and publish sheet. Audience offers Only you, Everyone (all_clubs), and Personalized when eligible ClubBooks exist; Personalized opens a separate picker containing only those eligible options, with temporary Done/Cancel selection and fail-closed loading, error, empty, or stale-ID states. New reactions use one blank numeric page field with a small external purpose label, book/page icon, and warm shadowed card; historical ranges remain readable in feed sections. Text and Unicode emoji are entered through the system keyboard; no preset emotion or automatic content is selected. Failed drafts retain their payload and mutation identity for retry. Compact content-sized scope tabs are centered while retaining native hit targets. Every legacy and typed row is one stable per-member messageFill card containing the avatar, name, report action, glyph, and text/media; owned rows align to the trailing edge and open native privacy/hide/remove options on tap, while other rows expose only authorized safety reporting.",
       "accessibility": "Rows retain 48pt/dp action boxes, 44pt paint, heading semantics for page groups, localized counts, and no page literals outside BookclubCopy/ProductCopy."
     },
     "noteSurface": {

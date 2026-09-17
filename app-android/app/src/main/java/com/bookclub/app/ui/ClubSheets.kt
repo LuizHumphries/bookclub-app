@@ -80,6 +80,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import com.bookclub.app.R
 import com.bookclub.app.app.BookclubUiState
+import com.bookclub.app.app.PastReadReviewsLoadState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
@@ -87,6 +88,8 @@ import com.bookclub.app.core.product.ClubBookMutation
 import com.bookclub.app.core.product.ClubMembership
 import com.bookclub.app.core.product.ClubSnapshot
 import com.bookclub.app.core.product.MembershipMutation
+import com.bookclub.app.core.product.PastReadImportDraft
+import com.bookclub.app.core.product.PastReadReview
 import com.bookclub.app.core.product.ReadingRecord
 import com.bookclub.app.core.product.ReadingStatus
 import com.bookclub.app.core.product.SafetyReportDraft
@@ -141,6 +144,7 @@ fun ClubSheet(
         }
         ProductSheet.ClubRulesInfo -> ClubRulesInfoSheet(state.language, copy, actions)
         is ProductSheet.ClubBooks -> ClubBooksDrawer(sheet.clubId, state, copy, actions)
+        is ProductSheet.PastReadReviews -> PastReadReviewsSheet(sheet.clubId, state, copy, actions)
         is ProductSheet.ClubReadingSetup -> ClubReadingSetupSheet(sheet, state, copy, actions)
         is ProductSheet.ClubSettings -> ClubSettingsSheet(sheet.clubId, state, copy, actions)
         is ProductSheet.ClubBookPicker -> ClubBookPickerSheet(sheet.clubId, state, copy, actions)
@@ -478,7 +482,7 @@ private fun ClubBooksDrawer(
                 )
             }
             if (currentBooks.isNotEmpty()) {
-                BookclubSectionTitle(copy.text("clubBooksTitle", language))
+                BookclubSectionTitle(copy.text("clubAddBookMode", language))
                 currentBooks.forEach { book ->
                     ClubBookRowCard(
                         snapshot = snapshot, book = book, library = state.product.library.entries,
@@ -505,6 +509,134 @@ private fun ClubBooksDrawer(
                             actions.openDetail(com.bookclub.app.app.AppRoute.ClubBook(clubId, book.id))
                         },
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PastReadReviewsSheet(
+    clubId: String,
+    state: BookclubUiState,
+    copy: ProductCopy,
+    actions: BookclubActions,
+) {
+    val language = state.language
+    val reviews = state.product.clubs.pastReadReviews[clubId].orEmpty()
+        .filter(PastReadReview::pendingReview)
+    val loadState = state.product.clubs.pastReadReviewStates[clubId] ?: PastReadReviewsLoadState.Idle
+    val error = state.product.clubs.pastReadReviewErrors[clubId]
+    val isMutating = state.product.clubs.isMutating
+    LaunchedEffect(clubId) { actions.loadPastReadReviews(clubId, false) }
+
+    ClubSheetColumn {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                copy.text("clubPastReadReviewTitle", language),
+                modifier = Modifier.weight(1f),
+                style = BookclubThemeValues.type.headlineMedium,
+            )
+            BookclubIconButton(
+                icon = Icons.Outlined.Close,
+                contentDescription = copy.text("closeAction", language),
+                onClick = actions.dismissSheet,
+            )
+        }
+        Text(
+            copy.text("clubPastReadReviewSubtitle", language),
+            style = BookclubThemeValues.type.bodyMedium,
+            color = BookclubThemeValues.colors.onSurfaceVariant,
+        )
+        if (loadState == PastReadReviewsLoadState.Loading && reviews.isEmpty()) {
+            CircularProgressIndicator(color = BookclubThemeValues.colors.primary)
+        } else if (error != null && reviews.isEmpty()) {
+            BookclubNotice(error, true)
+            BookclubButton(
+                copy.text("clubRetry", language),
+                onClick = { actions.loadPastReadReviews(clubId, true) },
+                variant = BookclubButtonVariant.Text,
+            )
+        } else if (loadState == PastReadReviewsLoadState.Loaded && reviews.isEmpty()) {
+            BookclubEmptyState(
+                title = copy.text("clubPastReadReviewEmpty", language),
+                body = copy.text("clubPastReadReviewSubtitle", language),
+                icon = Icons.Outlined.AutoStories,
+                accent = BookclubThemeValues.accents.cobalt,
+            )
+        } else {
+            if (loadState == PastReadReviewsLoadState.Refreshing) {
+                BookclubNotice(copy.text("clubLoading", language), leading = com.bookclub.app.ui.components.BookclubNoticeLeading.Progress)
+            }
+            reviews.forEach { review ->
+                PastReadReviewCard(review, language, copy, actions, clubId, isMutating)
+            }
+            error?.let {
+                BookclubNotice(it, true)
+                BookclubButton(
+                    copy.text("clubPastReadReviewRetry", language),
+                    onClick = { actions.loadPastReadReviews(clubId, true) },
+                    variant = BookclubButtonVariant.Text,
+                )
+            }
+        }
+        CancelSheet(language, copy, actions, enabled = !isMutating)
+    }
+}
+
+@Composable
+private fun PastReadReviewCard(
+    review: PastReadReview,
+    language: ProductLanguage,
+    copy: ProductCopy,
+    actions: BookclubActions,
+    clubId: String,
+    isMutating: Boolean,
+) {
+    BookclubCard(contentPadding = BookclubSpace.cardPadding) {
+        Row(
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter),
+        ) {
+            BookclubCover(
+                review.book.title,
+                review.book.normalizedCoverUrl,
+                width = BookclubCoverMetric.smallWidth,
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+            ) {
+                Text(review.book.title, style = BookclubThemeValues.type.headlineSmall)
+                Text(
+                    review.book.authorLine,
+                    style = BookclubThemeValues.type.labelSmall,
+                    color = BookclubThemeValues.colors.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (review.pendingReview) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+                        BookclubButton(
+                            copy.text("clubPastReadReviewRead", language),
+                            onClick = { actions.resolvePastReadReview(clubId, review.clubBookId, "read") },
+                            variant = BookclubButtonVariant.Tonal,
+                            size = BookclubButtonSize.Small,
+                            fullWidth = false,
+                            enabled = !isMutating,
+                        )
+                        BookclubButton(
+                            copy.text("clubPastReadReviewNotRead", language),
+                            onClick = { actions.resolvePastReadReview(clubId, review.clubBookId, "not_read") },
+                            variant = BookclubButtonVariant.Text,
+                            size = BookclubButtonSize.Small,
+                            fullWidth = false,
+                            enabled = !isMutating,
+                        )
+                    }
                 }
             }
         }
@@ -1038,6 +1170,9 @@ private fun ClubBookPickerSheet(
     val canAddPastRead = snapshot?.let(::clubCapabilities)?.canAddPastRead == true
     val isFull = snapshot?.bookPolicy?.isAtCapacity == true
     var addingPastRead by remember(clubId) { mutableStateOf(isFull) }
+    var memberCompletionSelection by remember(clubId) { mutableStateOf("all_read") }
+    var notReadMembershipIds by remember(clubId) { mutableStateOf<Set<String>>(emptySet()) }
+    var readOn by remember(clubId) { mutableStateOf("") }
     val clubs = state.product.clubs
     ClubSheetColumn {
         Text(
@@ -1067,6 +1202,67 @@ private fun ClubBookPickerSheet(
         if (!addingPastRead && isFull) {
             BookclubNotice(copy.text("clubBookFull", language), true)
         } else if (addingPastRead || canAdd) {
+            if (addingPastRead && snapshot != null) {
+                    Text(
+                        copy.text("clubPastReadMemberCompletionLabel", language),
+                    style = BookclubThemeValues.type.bodyMedium,
+                    color = BookclubThemeValues.colors.onSurfaceVariant,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                    BookclubChip(
+                        label = copy.text("clubPastReadAllRead", language),
+                        selected = memberCompletionSelection == "all_read",
+                        onClick = {
+                            memberCompletionSelection = "all_read"
+                            notReadMembershipIds = emptySet()
+                        },
+                    )
+                    BookclubChip(
+                        label = copy.text("clubPastReadSomeNotRead", language),
+                        selected = memberCompletionSelection == "some_not_read",
+                        onClick = { memberCompletionSelection = "some_not_read" },
+                    )
+                }
+                if (memberCompletionSelection == "some_not_read") {
+                    Text(
+                        copy.text("clubPastReadMemberSelectionLabel", language),
+                        style = BookclubThemeValues.type.labelBold,
+                    )
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+                    ) {
+                        snapshot.memberships
+                            .filter { it.state == "active" }
+                            .forEach { membership ->
+                                val memberId = membership.id
+                                BookclubChip(
+                                    label = membership.user?.displayName(copy, language)
+                                        ?: copy.text("clubMemberFallback", language),
+                                    selected = memberId in notReadMembershipIds,
+                                    onClick = {
+                                        val wasSelected = memberId in notReadMembershipIds
+                                        notReadMembershipIds = if (wasSelected) {
+                                            notReadMembershipIds - memberId
+                                        } else {
+                                            notReadMembershipIds + memberId
+                                        }
+                                    },
+                                )
+                            }
+                    }
+                    if (notReadMembershipIds.isEmpty()) {
+                        BookclubNotice(copy.text("clubRuleImportNotAllowedInfoExplanation", language), true)
+                    }
+                }
+                BookclubField(
+                    label = copy.text("clubPastReadDateLabel", language),
+                    value = readOn,
+                    onValueChange = { readOn = it.take(10) },
+                    placeholder = copy.text("clubPastReadDateUnknown", language),
+                    enabled = clubs.bookPickerAddingId == null,
+                )
+            }
             BookclubSearchField(
                 placeholder = copy.text(if (addingPastRead) "clubAddPastReadTitle" else "clubBookSearchPlaceholder", language),
                 value = clubs.bookPickerTerm,
@@ -1091,7 +1287,20 @@ private fun ClubBookPickerSheet(
                 )
                 else -> Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
                     clubs.bookPickerResults.forEach { item ->
-                        ClubBookSearchRow(item, snapshot, true, addingPastRead, state, copy, language, actions, clubId)
+                        ClubBookSearchRow(
+                            item,
+                            snapshot,
+                            true,
+                            addingPastRead,
+                            memberCompletionSelection,
+                            notReadMembershipIds,
+                            readOn,
+                            state,
+                            copy,
+                            language,
+                            actions,
+                            clubId,
+                        )
                     }
                 }
             }
@@ -1108,6 +1317,9 @@ private fun ClubBookSearchRow(
     snapshot: ClubSnapshot?,
     canAdd: Boolean,
     addingPastRead: Boolean,
+    memberCompletionSelection: String,
+    notReadMembershipIds: Set<String>,
+    readOn: String,
     state: BookclubUiState,
     copy: ProductCopy,
     language: ProductLanguage,
@@ -1160,16 +1372,35 @@ private fun ClubBookSearchRow(
                         color = BookclubThemeValues.colors.onSurfaceVariant,
                     )
                     else -> BookclubButton(
-                        copy.text(if (addingPastRead) "clubAddToClubAction" else "clubAddBookAction", language),
+                        copy.text(if (addingPastRead) "clubPastReadSave" else "clubAddBookAction", language),
                         onClick = {
-                            if (addingPastRead) actions.addPastReadClubBook(clubId, item.id)
+                            if (addingPastRead) {
+                                if (memberCompletionSelection == "some_not_read" &&
+                                    notReadMembershipIds.isEmpty()
+                                ) {
+                                    Unit
+                                } else {
+                                    actions.addPastReadClubBookWithDraft(
+                                        clubId,
+                                        item.id,
+                                        PastReadImportDraft(
+                                            memberCompletionSelection = memberCompletionSelection,
+                                            notReadMembershipIds = notReadMembershipIds.toList(),
+                                            readOn = readOn.trim().ifBlank { null },
+                                        ),
+                                    )
+                                }
+                            }
                             else actions.addClubBook(clubId, item.id)
                         },
                         modifier = Modifier.padding(top = BookclubSpace.s1),
                         variant = BookclubButtonVariant.Tonal,
                         size = BookclubButtonSize.Small,
                         fullWidth = false,
-                        enabled = (addingPastRead || canAdd) && state.product.clubs.bookPickerAddingId == null,
+                        enabled = (addingPastRead || canAdd) &&
+                            state.product.clubs.bookPickerAddingId == null &&
+                            !(addingPastRead && memberCompletionSelection == "some_not_read" &&
+                                notReadMembershipIds.isEmpty()),
                     )
                 }
             }

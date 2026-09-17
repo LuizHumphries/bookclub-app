@@ -93,12 +93,14 @@ used around the 44dp painted control in the cross-platform token contract.
 The Reactions glyph map is stable and native rather than text-character based: excited uses
 `Icons.Outlined.AutoAwesome`, moved `VolunteerActivism`, surprised `PriorityHigh`, confused
 `QuestionMark`, sad `Cloud`, and unknown values `ChatBubbleOutline`. Group expansion uses
-`KeyboardArrowDown`/`KeyboardArrowUp`; owner actions use `Delete` or `MoreHoriz`, Club hide uses
+`KeyboardArrowDown`/`KeyboardArrowUp`; owner options use `Delete`, Club hide uses
 `VisibilityOff`, and shared-note reporting uses `Flag`. Decorative reaction marks clear their
 content description while merged row semantics announce the localized meaning. Reactions sections
 are collapsed by default and merge exact-page legacy/PageReaction rows behind one tappable header;
-scope tabs are centered, and only the viewer's own message content uses the neutral
-surface-container-low continuous squircle fill while other-member rows remain flat.
+scope tabs are centered. Each reaction is one 12dp continuous member message card containing the
+avatar, name, report action, glyph, and text/media. Its lighter message fill and ink use the same stable
+`BookclubThemeValues.accents.forKey(name)` mapping as shared-vault member annotations, including
+the viewer. Page-group headers carry both separators and individual reaction rows have no borders.
 
 Badge detail maps its title to `headlineSmall` in `onSurface`, state to `labelBold`, and
 description/criterion to `bodyMedium`. In-progress state text uses `onSurfaceVariant`, while earned
