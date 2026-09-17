@@ -1288,7 +1288,7 @@ final class ParityGoldenTests: XCTestCase {
                             onAdded: { _ in },
                             previewResults: [searchBook],
                             previewTerm: "Ursula",
-                            previewPastRead: true
+                            previewPastRead: false
                         )
                     )
                 }

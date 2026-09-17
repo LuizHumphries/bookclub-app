@@ -38,7 +38,7 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `clubs-populated-en-dark.png` | Club cards and the stacked Enter/Create floating actions in dark mode. |
 | `club-book-deck-en-light.png` | Four/five-cover drawer buttons, the four-cover `82° / 86° / 94° / 98°` fan with its equally raised inner pair, even/odd emphasis progression, bottom anchoring, and launch-style lower blend. |
 | `club-past-reads-collection-en-light.png` | To read and Read categories in the production Club-books collection, including the all-books drawer's category treatment and mint completion status. |
-| `club-past-read-picker-pt-large-text.png` | Portuguese Accessibility 2 full-capacity Read picker with readable mode controls, the Coming soon membership explanation, search result, and the mode-specific Add to club action. |
+| `club-past-read-picker-pt-large-text.png` | Portuguese Accessibility 2 full-capacity “Para ler” picker with the dedicated future-books illustration, readable mode controls, the 4-book explanation, search result, and the mode-specific Add to club action. “Lidos” is verified by the picker state logic to omit the capacity explanation. |
 | `home-closed-owner-en-light.png` | Closed Home Club state with lock and owner-only reopen action, even when stale reading data exists. |
 | `home-open-no-book-en-light.png` | Open Home Club state with the text-only no-book message and no cover placeholder; the reviewed fixture uses a 393×1200 canvas so the wrapped empty state remains visible. |
 | `home-long-name-accessibility-en-light.png` | Long reader identity at Accessibility 2, including the required two-by-two metric reflow and untruncated name. |

@@ -1569,10 +1569,14 @@ final class BookclubTests: XCTestCase {
 
         XCTAssertEqual(english.clubBookLimitTitle, "More books, soon")
         XCTAssertEqual(portuguese.clubBookLimitTitle, "Mais livros, em breve")
-        XCTAssertTrue(english.clubBookLimitBody.contains("paid membership"))
-        XCTAssertTrue(portuguese.clubBookLimitBody.contains("assinatura paga"))
-        XCTAssertTrue(english.clubBookLimitTiming.contains("Memberships are coming soon"))
-        XCTAssertTrue(portuguese.clubBookLimitTiming.contains("As assinaturas chegam em breve"))
+        XCTAssertTrue(english.clubBookLimitBody.contains("up to 4"))
+        XCTAssertTrue(english.clubBookLimitBody.contains("already finished"))
+        XCTAssertTrue(portuguese.clubBookLimitBody.contains("4 livros"))
+        XCTAssertTrue(portuguese.clubBookLimitBody.contains("já terminou"))
+        XCTAssertTrue(english.clubBookLimitTiming.contains("Finish the current reading"))
+        XCTAssertTrue(portuguese.clubBookLimitTiming.contains("Termine a leitura atual"))
+        XCTAssertTrue(english.clubBookLimitTiming.contains("Paid memberships are coming soon"))
+        XCTAssertTrue(portuguese.clubBookLimitTiming.contains("Assinaturas pagas chegam em breve"))
         XCTAssertEqual(english.clubBookFull, "This club is full. Archive a book before adding another.")
         XCTAssertEqual(portuguese.clubBookFull, "Este clube está cheio. Arquive um livro antes de adicionar outro.")
     }

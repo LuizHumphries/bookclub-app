@@ -271,7 +271,7 @@ private fun ClubBookLimitExplanation(
                 .aspectRatio(1.5f),
         ) {
             Image(
-                painter = painterResource(R.drawable.club_limit_coming_soon),
+                painter = painterResource(R.drawable.club_book_limit_coming_soon),
                 contentDescription = null,
                 contentScale = ContentScale.FillWidth,
                 modifier = Modifier
@@ -1376,7 +1376,8 @@ private fun ClubBookPickerSheet(
     val canAdd = snapshot?.let(::clubCapabilities)?.canAddBook == true
     val canAddPastRead = snapshot?.let(::clubCapabilities)?.canAddPastRead == true
     val isFull = snapshot?.bookPolicy?.isAtCapacity == true
-    var addingPastRead by remember(clubId) { mutableStateOf(isFull && canAddPastRead) }
+    // Every Add Book entry point starts in Para ler; capacity does not apply to Lidos.
+    var addingPastRead by remember(clubId) { mutableStateOf(false) }
     var memberCompletionSelection by remember(clubId) { mutableStateOf("all_read") }
     var notReadMembershipIds by remember(clubId) { mutableStateOf<Set<String>>(emptySet()) }
     var readOn by remember(clubId) { mutableStateOf("") }
@@ -1406,10 +1407,9 @@ private fun ClubBookPickerSheet(
                 )
             }
         }
-        if (isFull) {
+        // Capacity applies only to future books. Lidos stays available without the promo.
+        if (isFull && !addingPastRead) {
             ClubBookLimitExplanation(language, copy)
-        } else {
-            clubs.bookPickerError?.let { BookclubNotice(it, true) }
         }
         if (!addingPastRead && isFull) {
             BookclubNotice(

@@ -70,11 +70,12 @@ class CopyCatalogTest {
             "Mais livros, em breve",
             entries.getValue("clubBookLimitTitle").jsonObject.getValue("ptBR").jsonPrimitive.content,
         )
-        listOf("clubBookLimitBody", "clubBookLimitTiming").forEach { key ->
-            assertTrue(entries.containsKey(key))
-            assertTrue(entries.getValue(key).jsonObject.getValue("enUS").jsonPrimitive.content.isNotEmpty())
-            assertTrue(entries.getValue(key).jsonObject.getValue("ptBR").jsonPrimitive.content.isNotEmpty())
-        }
+        assertTrue(entries.getValue("clubBookLimitBody").jsonObject.getValue("enUS").jsonPrimitive.content.contains("up to 4"))
+        assertTrue(entries.getValue("clubBookLimitBody").jsonObject.getValue("enUS").jsonPrimitive.content.contains("already finished"))
+        assertTrue(entries.getValue("clubBookLimitBody").jsonObject.getValue("ptBR").jsonPrimitive.content.contains("4 livros"))
+        assertTrue(entries.getValue("clubBookLimitBody").jsonObject.getValue("ptBR").jsonPrimitive.content.contains("já terminou"))
+        assertTrue(entries.getValue("clubBookLimitTiming").jsonObject.getValue("enUS").jsonPrimitive.content.contains("Finish the current reading"))
+        assertTrue(entries.getValue("clubBookLimitTiming").jsonObject.getValue("ptBR").jsonPrimitive.content.contains("Termine a leitura atual"))
         assertEquals(
             "This club is full. Archive a book before adding another.",
             entries.getValue("clubBookFull").jsonObject.getValue("enUS").jsonPrimitive.content,
