@@ -1436,7 +1436,7 @@ struct ClubReactionsCard: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 Image(systemName: "chevron.forward")
-                    .font(.system(size: 14, weight: .semibold))
+                    .bookclubIcon(BookclubIcon.sm)
                     .foregroundStyle(BookclubClubReactionCardColor.labelInk)
             }
             .padding(.horizontal, BookclubClubReactionCardMetric.labelHorizontalPadding)

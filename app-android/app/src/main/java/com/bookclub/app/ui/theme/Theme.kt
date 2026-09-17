@@ -645,6 +645,13 @@ object BookclubBookDeck {
     val cardHeight = 214.dp
     val blendHeight = 132.dp
     val blendBlurRadius = 12.dp
+    // Where the drawer's covers dissolve into the card. The mask ramp fades the
+    // scrim (DstIn alpha); the surface ramp lands the labels on an opaque base.
+    const val blendMaskMidStop = 0.52f
+    const val blendMaskMidAlpha = 0.72f
+    const val blendSurfaceSoftStop = 0.55f
+    const val blendSurfaceSoftAlpha = 0.9f
+    const val blendSurfaceSolidStop = 0.8f
     val collectionSpread = 108.dp
     val threeCoverSpread = 88.dp
     val twoCoverSpread = 64.dp

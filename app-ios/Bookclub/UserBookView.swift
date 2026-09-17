@@ -647,7 +647,7 @@ struct UserBookView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
+                        .bookclubIcon(BookclubIcon.sm)
                         .foregroundStyle(BookclubColor.tertiary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -782,9 +782,9 @@ struct UserBookView: View {
                             // Waiting for text, the button goes neutral rather than faint:
                             // cobalt at a low opacity turns violet over the card.
                             Image(systemName: "arrow.up")
-                                .font(.system(size: 15, weight: .bold))
+                                .bookclubIcon(BookclubIcon.sm)
                                 .foregroundStyle(ready ? BookclubColor.onPrimary : BookclubColor.onSurfaceVariant)
-                                .frame(width: 36, height: 36)
+                                .frame(width: BookclubNoteComposerMetric.sendDiameter, height: BookclubNoteComposerMetric.sendDiameter)
                                 .background(ready ? BookclubColor.primary : BookclubColor.surfaceContainerHigh)
                                 .clipShape(Circle())
                                 .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)

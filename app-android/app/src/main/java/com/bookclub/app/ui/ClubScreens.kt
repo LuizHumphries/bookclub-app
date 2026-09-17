@@ -2195,7 +2195,8 @@ internal fun ClubBookDeckCard(
                         drawRect(
                             brush = Brush.verticalGradient(
                                 0f to Color.Transparent,
-                                0.52f to Color.Black.copy(alpha = 0.72f),
+                                BookclubBookDeck.blendMaskMidStop to
+                                    Color.Black.copy(alpha = BookclubBookDeck.blendMaskMidAlpha),
                                 1f to Color.Black,
                             ),
                             blendMode = BlendMode.DstIn,
@@ -2212,8 +2213,12 @@ internal fun ClubBookDeckCard(
                     .background(
                         Brush.verticalGradient(
                             0f to BookclubThemeValues.colors.surfaceContainerLowest.copy(alpha = 0f),
-                            0.55f to BookclubThemeValues.colors.surfaceContainerLowest.copy(alpha = 0.9f),
-                            0.8f to BookclubThemeValues.colors.surfaceContainerLowest,
+                            BookclubBookDeck.blendSurfaceSoftStop to
+                                BookclubThemeValues.colors.surfaceContainerLowest.copy(
+                                    alpha = BookclubBookDeck.blendSurfaceSoftAlpha
+                                ),
+                            BookclubBookDeck.blendSurfaceSolidStop to
+                                BookclubThemeValues.colors.surfaceContainerLowest,
                             1f to BookclubThemeValues.colors.surfaceContainerLowest,
                         )
                     ),

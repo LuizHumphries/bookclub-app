@@ -182,7 +182,7 @@ private struct TrailingGlyph: View {
         Image(systemName: name)
             .bookclubIcon(BookclubIcon.sm)
             .frame(width: BookclubChangelogMetric.trailingIconWell, height: BookclubChangelogMetric.trailingIconWell)
-            .background(Color.white.opacity(BookclubChangelogMetric.trailingIconWellOpacity), in: Circle())
+            .background(BookclubColor.onPrimary.opacity(BookclubChangelogMetric.trailingIconWellOpacity), in: Circle())
             .accessibilityHidden(true)
     }
 }

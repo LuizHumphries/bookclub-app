@@ -28,10 +28,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.bookclub.app.R
 import com.bookclub.app.ui.theme.BookclubClubReactionCardColor
 import com.bookclub.app.ui.theme.BookclubClubReactionCardMetric
+import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubShadows
@@ -166,7 +166,7 @@ private fun StaticClubReactionLabel(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
                 tint = BookclubClubReactionCardColor.labelInk,
-                modifier = Modifier.size(14.dp),
+                modifier = Modifier.size(BookclubIconSize.small),
             )
         }
     }

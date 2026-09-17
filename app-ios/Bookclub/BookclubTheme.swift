@@ -512,6 +512,12 @@ enum BookclubTypeScale {
     static let leaderboardRank: CGFloat = 1.20
 }
 
+enum BookclubNoteComposerMetric {
+    /// The circular send affordance. The visible disc sits inside the standard
+    /// `tapTarget`, so the fill can be compact without shrinking the touch area.
+    static let sendDiameter: CGFloat = 36
+}
+
 extension View {
     /// Icons are outline-only and inherit their colour, so weight is the only other
     /// axis and it is fixed globally — `foundations.md` pins stroke width for the set.
@@ -798,6 +804,13 @@ enum BookclubSelectedBook {
 enum BookclubBookDeck {
     static let cardHeight: CGFloat = 214
     static let blendHeight: CGFloat = 132
+    /// Where the drawer's covers dissolve into the card. The mask ramp fades the
+    /// material scrim; the surface ramp lands the labels on an opaque base.
+    static let blendMaskMidStop: CGFloat = 0.52
+    static let blendMaskMidAlpha: Double = 0.72
+    static let blendSurfaceSoftStop: CGFloat = 0.55
+    static let blendSurfaceSoftAlpha: Double = 0.9
+    static let blendSurfaceSolidStop: CGFloat = 0.8
     static let collectionSpread: CGFloat = 108
     static let threeCoverSpread: CGFloat = 88
     static let twoCoverSpread: CGFloat = 64
