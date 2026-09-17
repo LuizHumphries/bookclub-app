@@ -9,12 +9,14 @@ import SwiftUI
 enum ClubBookState: Hashable, Sendable, Codable {
     case available
     case archived
+    case pastRead
     case unknown(String)
 
     init(rawValue: String) {
         switch rawValue {
         case "available": self = .available
         case "archived": self = .archived
+        case "past_read": self = .pastRead
         default: self = .unknown(rawValue)
         }
     }
@@ -23,6 +25,7 @@ enum ClubBookState: Hashable, Sendable, Codable {
         switch self {
         case .available: return "available"
         case .archived: return "archived"
+        case .pastRead: return "past_read"
         case let .unknown(raw): return raw
         }
     }
@@ -38,7 +41,7 @@ enum ClubBookState: Hashable, Sendable, Codable {
 
     var isKnown: Bool {
         switch self {
-        case .available, .archived: return true
+        case .available, .archived, .pastRead: return true
         case .unknown: return false
         }
     }
@@ -56,6 +59,48 @@ extension APIClubBook {
 /// request while a different action remains independent.
 @MainActor
 extension ClubService {
+    func createPastReadClubBook(
+        clubID: String,
+        externalID: String,
+        mutationID: String
+    ) async throws -> APIClubBook {
+        try await command("createPastReadClubBook:\(clubID):\(externalID)") {
+            try await self.contractService.createPastReadClubBook(
+                clubID: clubID,
+                externalID: externalID,
+                clientMutationId: mutationID
+            )
+        }
+    }
+
+    func finishClubBook(
+        clubID: String,
+        clubBookID: String,
+        mutationID: String
+    ) async throws -> APIClubBook {
+        try await command("finishClubBook:\(clubID):\(clubBookID)") {
+            try await self.contractService.finishClubBook(
+                clubID: clubID,
+                clubBookID: clubBookID,
+                clientMutationId: mutationID
+            )
+        }
+    }
+
+    func extendClubBookGrace(
+        clubID: String,
+        clubBookID: String,
+        mutationID: String
+    ) async throws -> APIClubBook {
+        try await command("extendClubBookGrace:\(clubID):\(clubBookID)") {
+            try await self.contractService.extendClubBookGrace(
+                clubID: clubID,
+                clubBookID: clubBookID,
+                clientMutationId: mutationID
+            )
+        }
+    }
+
     func archiveClubBook(
         clubID: String,
         clubBookID: String,
@@ -834,6 +879,7 @@ struct ClubBookManagementSheet: View {
     let retryTarget: ClubBookManagementRetryTarget
     let canDismiss: Bool
     let policy: ClubBookPolicy?
+    var isPastRead: Bool = false
     let canOfferArchiveAlternative: Bool
     let onConfirm: () async -> Void
     let onRetry: () async -> Void
@@ -848,6 +894,9 @@ struct ClubBookManagementSheet: View {
     }
 
     private var title: String {
+        if isPastRead, intent == .delete {
+            return copy.clubPastReadDeleteTitle(bookTitle, clubName)
+        }
         switch failure {
         case .inUse: return copy.clubBookInUseTitle(bookTitle)
         default:
@@ -856,6 +905,9 @@ struct ClubBookManagementSheet: View {
     }
 
     private var bodyText: String {
+        if isPastRead, intent == .delete {
+            return copy.clubPastReadDeleteBody(clubName)
+        }
         switch failure {
         case .inUse:
             return copy.clubBookInUseBody
@@ -913,7 +965,7 @@ struct ClubBookManagementSheet: View {
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
                 .fixedSize(horizontal: false, vertical: true)
 
-            if failure == nil || failure == .inUse {
+            if (failure == nil || failure == .inUse) && !(isPastRead && intent == .delete) {
                 VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                     ForEach(
                         Array(copy.clubBookManagementFacts(bookTitle, clubName, intent).enumerated()),

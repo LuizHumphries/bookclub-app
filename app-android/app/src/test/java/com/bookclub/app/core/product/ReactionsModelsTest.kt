@@ -317,6 +317,19 @@ class ReactionsModelsTest {
         assertEquals(listOf("page-range"), mergedReactionSectionsOnPage(13, sections)
             .flatMap { it.pageRows }
             .map { it.reactionId })
+        val mergedPage = sections.first { it.page == 42 }
+        assertTrue(mergedReactionSectionRows(mergedPage, expanded = false).legacyRows.isEmpty())
+        assertTrue(mergedReactionSectionRows(mergedPage, expanded = false).pageRows.isEmpty())
+        assertEquals(listOf("legacy-42"), mergedReactionSectionRows(mergedPage, expanded = true).legacyRows.map { it.annotationId })
+        assertEquals(listOf("page-42"), mergedReactionSectionRows(mergedPage, expanded = true).pageRows.map { it.reactionId })
+
+        val explicitSingleSections = mergedReactionSections(
+            legacyGroups = listOf(legacy),
+            pageRows = listOf(pageRow("page-42-explicit-single", page = 42, endPage = 42)),
+            sort = ReactionsSort.BookOrder,
+        )
+        assertEquals(1, explicitSingleSections.size)
+        assertNull(explicitSingleSections.single().pageEnd)
     }
 
     @Test

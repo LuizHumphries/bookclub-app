@@ -658,6 +658,133 @@ final class BookclubContractTests: XCTestCase {
         XCTAssertEqual(book.state, "archived")
     }
 
+    func testCreatePastReadClubBookAcceptsCreationAndReplayStatusesWithTheSameMutationPayload() async throws {
+        var mutationIDs: [String] = []
+        let service = try makeService { request in
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(
+                request.url?.path,
+                "/v1/clubs/00000000-0000-4000-8000-000000000001/past-reads"
+            )
+            let body = try Self.body(request)
+            XCTAssertEqual(Set(body.keys), Set(["source", "externalId", "clientMutationId"]))
+            XCTAssertEqual(body["source"] as? String, "google_books")
+            XCTAssertEqual(body["externalId"] as? String, "external-replay")
+            mutationIDs.append(try XCTUnwrap(body["clientMutationId"] as? String))
+            return (201, Self.pastReadClubBookFixture)
+        } next: { request in
+            XCTAssertEqual(request.url?.path, "/v1/clubs/00000000-0000-4000-8000-000000000001/past-reads")
+            let body = try Self.body(request)
+            mutationIDs.append(try XCTUnwrap(body["clientMutationId"] as? String))
+            return (200, Self.pastReadClubBookFixture)
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let created = try await service.createPastReadClubBook(
+            clubID: "00000000-0000-4000-8000-000000000001",
+            externalID: "external-replay",
+            clientMutationId: mutationID
+        )
+        let replayed = try await service.createPastReadClubBook(
+            clubID: "00000000-0000-4000-8000-000000000001",
+            externalID: "external-replay",
+            clientMutationId: mutationID
+        )
+
+        XCTAssertEqual(created.typedState, .pastRead)
+        XCTAssertEqual(replayed.id, created.id)
+        XCTAssertEqual(mutationIDs, [mutationID, mutationID])
+    }
+
+    func testFinishClubBookEncodesMutationAndAcceptsOnlyDocumented200() async throws {
+        let service = try makeService(status: 200, data: Self.pastReadClubBookFixture) { request in
+            try Self.assertClubMutation(
+                request,
+                path: "/v1/clubs/00000000-0000-4000-8000-000000000001/club-books/00000000-0000-4000-8000-000000000005/finish",
+                mutationID: self.mutationID
+            )
+        }
+        let finished = try await service.finishClubBook(
+            clubID: "00000000-0000-4000-8000-000000000001",
+            clubBookID: "00000000-0000-4000-8000-000000000005",
+            clientMutationId: mutationID
+        )
+        XCTAssertEqual(finished.typedState, .pastRead)
+
+        let wrongStatus = try makeService(status: 201, data: Self.pastReadClubBookFixture) { request in
+            try Self.assertClubMutation(
+                request,
+                path: "/v1/clubs/00000000-0000-4000-8000-000000000001/club-books/00000000-0000-4000-8000-000000000005/finish",
+                mutationID: self.mutationID
+            )
+        }
+        do {
+            _ = try await wrongStatus.finishClubBook(
+                clubID: "00000000-0000-4000-8000-000000000001",
+                clubBookID: "00000000-0000-4000-8000-000000000005",
+                clientMutationId: mutationID
+            )
+            XCTFail("Finish must accept only the documented 200 response.")
+        } catch APIClientError.invalidResponse {}
+    }
+
+    func testExtendClubBookGraceEncodesMutationAndAcceptsOnlyDocumented200() async throws {
+        let service = try makeService(status: 200, data: Self.graceClubBookFixture) { request in
+            try Self.assertClubMutation(
+                request,
+                path: "/v1/clubs/00000000-0000-4000-8000-000000000001/club-books/00000000-0000-4000-8000-000000000005/grace",
+                mutationID: self.mutationID
+            )
+        }
+        let extended = try await service.extendClubBookGrace(
+            clubID: "00000000-0000-4000-8000-000000000001",
+            clubBookID: "00000000-0000-4000-8000-000000000005",
+            clientMutationId: mutationID
+        )
+        XCTAssertEqual(extended.typedState, .available)
+        XCTAssertEqual(extended.shelfGraceEndsAt, "2026-09-01T00:00:00Z")
+
+        let wrongStatus = try makeService(status: 201, data: Self.graceClubBookFixture) { request in
+            try Self.assertClubMutation(
+                request,
+                path: "/v1/clubs/00000000-0000-4000-8000-000000000001/club-books/00000000-0000-4000-8000-000000000005/grace",
+                mutationID: self.mutationID
+            )
+        }
+        do {
+            _ = try await wrongStatus.extendClubBookGrace(
+                clubID: "00000000-0000-4000-8000-000000000001",
+                clubBookID: "00000000-0000-4000-8000-000000000005",
+                clientMutationId: mutationID
+            )
+            XCTFail("Grace must accept only the documented 200 response.")
+        } catch APIClientError.invalidResponse {}
+    }
+
+    func testClubBookCollectionPreservesPastReadProjectionAndFullAvailableCapacity() async throws {
+        let service = try makeClubService(
+            status: 200,
+            data: Data(#"""
+            {
+                "page":1,"limit":100,"hasNextPage":false,
+                "clubBooks":[\#(String(decoding: Self.pastReadClubBookFixture, as: UTF8.self))],
+                "policy":{"maxAvailableClubBooks":4,"availableClubBooks":4}
+            }
+            """#.utf8)
+        )
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let result = try await service.clubBooksResult(
+            clubID: "00000000-0000-4000-8000-000000000001"
+        )
+
+        XCTAssertEqual(result.clubBooks.map(\.typedState), [.pastRead])
+        XCTAssertEqual(result.clubBooks.first?.pastReadAt, "2026-08-25T00:00:00Z")
+        XCTAssertNil(result.clubBooks.first?.archivedAt)
+        XCTAssertTrue(result.policy?.isAtCapacity == true)
+        XCTAssertEqual(result.policy?.maxAvailableClubBooks, 4)
+    }
+
     func testDeleteClubBookEncodesMutationAndAcceptsEmpty204() async throws {
         let service = try makeService(status: 204, data: Data()) { request in
             try Self.assertClubMutation(
@@ -1066,6 +1193,18 @@ final class BookclubContractTests: XCTestCase {
     private static let clubBookFixture = Data(#"""
         {
         "id":"00000000-0000-4000-8000-000000000005","clubId":"00000000-0000-4000-8000-000000000001","state":"archived","registeredAt":"2026-08-23T00:00:00Z","archivedAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z","book":{"id":"00000000-0000-4000-8000-000000000005","source":"google_books","externalId":"external-1","title":"A book","subtitle":null,"description":null,"authors":["An author"],"pageCount":100,"publisher":"Publisher","publishedDate":null,"mainCategory":null,"categories":[],"isbn10":null,"isbn13":null,"coverImageUrl":null,"language":null,"averageRating":null,"ratingsCount":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z"}
+        }
+        """#.utf8)
+
+    private static let pastReadClubBookFixture = Data(#"""
+        {
+        "id":"00000000-0000-4000-8000-000000000005","clubId":"00000000-0000-4000-8000-000000000001","state":"past_read","registeredAt":"2026-08-23T00:00:00Z","archivedAt":null,"pastReadAt":"2026-08-25T00:00:00Z","shelfGraceEndsAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-25T00:00:00Z","book":{"id":"00000000-0000-4000-8000-000000000005","source":"google_books","externalId":"external-replay","title":"A book","subtitle":null,"description":null,"authors":["An author"],"pageCount":100,"publisher":"Publisher","publishedDate":null,"mainCategory":null,"categories":[],"isbn10":null,"isbn13":null,"coverImageUrl":null,"language":null,"averageRating":null,"ratingsCount":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z"}
+        }
+        """#.utf8)
+
+    private static let graceClubBookFixture = Data(#"""
+        {
+        "id":"00000000-0000-4000-8000-000000000005","clubId":"00000000-0000-4000-8000-000000000001","state":"available","registeredAt":"2026-08-23T00:00:00Z","archivedAt":null,"pastReadAt":null,"shelfGraceEndsAt":"2026-09-01T00:00:00Z","createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-25T00:00:00Z","book":{"id":"00000000-0000-4000-8000-000000000005","source":"google_books","externalId":"external-replay","title":"A book","subtitle":null,"description":null,"authors":["An author"],"pageCount":100,"publisher":"Publisher","publishedDate":null,"mainCategory":null,"categories":[],"isbn10":null,"isbn13":null,"coverImageUrl":null,"language":null,"averageRating":null,"ratingsCount":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z"}
         }
         """#.utf8)
 

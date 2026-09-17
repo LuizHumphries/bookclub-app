@@ -76,6 +76,19 @@ class ClubBookParticipationPresentationTest {
     }
 
     @Test
+    fun pastReadIsTerminalAndNeverOffersClubParticipation() {
+        val presentation = clubBookParticipationPresentation(
+            bookState = "past_read",
+            activeReading = reading(id = "stale-active"),
+            latestReading = reading(id = "latest"),
+            personalStatus = ReadingStatus.Reading,
+        )
+
+        assertEquals(ClubBookParticipationStatus.PastRead, presentation.status)
+        assertNull(presentation.action)
+    }
+
+    @Test
     fun activityProjectionKeepsOnlyEachMembersLatestOpenReading() {
         val older = reading(id = "older", bookId = "book-1", startedAt = "2026-08-24T00:00:00Z")
         val newer = reading(id = "newer", bookId = "book-2", startedAt = "2026-08-25T00:00:00Z")

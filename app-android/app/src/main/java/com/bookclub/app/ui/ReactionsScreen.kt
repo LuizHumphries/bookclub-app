@@ -14,9 +14,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -32,6 +29,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
@@ -40,10 +38,12 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.PriorityHigh
@@ -56,12 +56,12 @@ import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Image as ImageIcon
 import androidx.compose.material.icons.outlined.Movie as MovieIcon
-import androidx.compose.material.icons.outlined.EmojiEmotions as EmojiIcon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -86,10 +86,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -103,10 +104,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Brush
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.AppRoute
 import com.bookclub.app.core.copy.ProductCopy
@@ -131,12 +134,14 @@ import com.bookclub.app.core.product.ReactionsPrivacyFilter
 import com.bookclub.app.core.product.ReactionsRoute
 import com.bookclub.app.core.product.ReactionsScope
 import com.bookclub.app.core.product.ReactionsSort
+import com.bookclub.app.core.product.MergedReactionsSection
 import com.bookclub.app.core.product.SafetyReportTarget
 import com.bookclub.app.core.product.UserBookAnnotationAudience
 import com.bookclub.app.core.product.UserBookAnnotationVisibility
 import com.bookclub.app.core.product.hasClubReactionsChoice
 import com.bookclub.app.core.product.mergedReactionSections
 import com.bookclub.app.core.product.mergedReactionSectionsOnPage
+import com.bookclub.app.core.product.mergedReactionSectionRows
 import com.bookclub.app.core.product.pageReactionRowsForPrivacy
 import com.bookclub.app.core.product.toPageReactionRow
 import com.bookclub.app.core.product.takeCodePoints
@@ -159,6 +164,7 @@ import com.bookclub.app.ui.theme.BookclubPageFlow
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubReactionsPageMetric
 import com.bookclub.app.ui.theme.BookclubSpace
+import com.bookclub.app.ui.theme.BookclubShadows
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import com.bookclub.app.ui.theme.PageBackdrop
 import kotlinx.coroutines.Dispatchers
@@ -177,6 +183,7 @@ fun ReactionsScreen(
     state: BookclubUiState,
     copy: ProductCopy,
     actions: BookclubActions,
+    initialExpandedSectionIds: Set<String> = emptySet(),
 ) {
     val language = state.language
     val entry = route.userBookId?.let { id -> state.product.library.entries.firstOrNull { it.id == id } }
@@ -212,8 +219,9 @@ fun ReactionsScreen(
     var sort by remember(route) { mutableStateOf(ReactionsSort.BookOrder) }
     var privacyFilter by remember(route) { mutableStateOf(ReactionsPrivacyFilter.All) }
     var exactPage by remember(route) { mutableStateOf<Int?>(null) }
-    var expandedGroups by remember(route) { mutableStateOf<Set<String>>(emptySet()) }
-    var collapsedGroups by remember(route) { mutableStateOf<Set<String>>(emptySet()) }
+    var expandedGroups by remember(route, initialExpandedSectionIds) {
+        mutableStateOf(initialExpandedSectionIds)
+    }
     var filterMenuOpen by remember(route) { mutableStateOf(false) }
     var sortMenuOpen by remember(route) { mutableStateOf(false) }
     var jumpDialogOpen by remember(route) { mutableStateOf(false) }
@@ -238,6 +246,7 @@ fun ReactionsScreen(
         null
     }
     val clubSnapshot = activeClubId?.let { state.product.clubs.snapshots[it] }
+    val viewerMembershipId = clubSnapshot?.club?.viewerMembership?.id
     val sharedEntries = clubKey?.let { state.product.clubs.sharedEntries[it] }
     val sharedError = clubKey?.let { state.product.clubs.sharedErrors[it] }
     val sharedAnnotations = sharedEntries.orEmpty().flatMap { it.annotations }
@@ -246,7 +255,7 @@ fun ReactionsScreen(
     }.orEmpty()
     val pageClubRows = clubKey?.let { key ->
         state.reactions.clubRows[key].orEmpty().map {
-            it.toPageReactionRow(clubSnapshot?.club?.viewerMembership?.id)
+            it.toPageReactionRow(viewerMembershipId)
         }
     }.orEmpty()
     val explicitClubBook = clubSnapshot?.books?.firstOrNull { it.id == routeClubBookId }
@@ -448,7 +457,6 @@ fun ReactionsScreen(
     fun chooseScope(next: ReactionsScope) {
         exactPage = null
         expandedGroups = emptySet()
-        collapsedGroups = emptySet()
         if (next == ReactionsScope.Club && !route.hasClubScope) {
             when (audienceOptions.size) {
                 0 -> Unit
@@ -516,10 +524,15 @@ fun ReactionsScreen(
                     )
                 }
                 if (hasBothScopes) {
-                    Column(Modifier.fillMaxWidth().padding(top = BookclubSpace.stackSm)) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = BookclubSpace.stackSm),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Surface(
                             modifier = Modifier
-                                .fillMaxWidth()
+                                .wrapContentWidth(Alignment.CenterHorizontally)
                                 .border(
                                     BorderStroke(BookclubRadius.hairline, BookclubThemeValues.colors.outlineVariant),
                                     RoundedCornerShape(BookclubRadius.pill),
@@ -529,7 +542,6 @@ fun ReactionsScreen(
                         ) {
                             Row(
                                 modifier = Modifier
-                                    .fillMaxWidth()
                                     .padding(BookclubSpace.micro),
                                 horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
                             ) {
@@ -537,13 +549,11 @@ fun ReactionsScreen(
                                     label = copy.text("reactionsYours", language),
                                     selected = scope == ReactionsScope.Yours,
                                     onClick = { chooseScope(ReactionsScope.Yours) },
-                                    modifier = Modifier.weight(1f),
                                 )
                                 ReactionScopeTab(
                                     label = copy.text("reactionsClub", language),
                                     selected = scope == ReactionsScope.Club,
                                     onClick = { chooseScope(ReactionsScope.Club) },
-                                    modifier = Modifier.weight(1f),
                                 )
                             }
                         }
@@ -585,7 +595,6 @@ fun ReactionsScreen(
                             onSort = {
                                 sort = it
                                 expandedGroups = emptySet()
-                                collapsedGroups = emptySet()
                             },
                         )
                         ReactionsJumpControl(
@@ -612,7 +621,6 @@ fun ReactionsScreen(
                                 onSort = {
                                     sort = it
                                     expandedGroups = emptySet()
-                                    collapsedGroups = emptySet()
                                 },
                             )
                             }
@@ -752,35 +760,31 @@ fun ReactionsScreen(
             }
             else -> {
                 // Keep legacy annotations and PageReactions in one canonical section order. A
-                // page range remains a single section, while an exact-page PageReaction can sit
-                // beside the legacy group for that page without either source disappearing.
+                // page range remains a single section, while an exact-page PageReaction shares
+                // one collapsed accordion with the legacy group for that page.
                 displayedSections.forEachIndexed { sectionIndex, section ->
-                    if (section.legacyRows.isNotEmpty()) {
-                        val group = ReactionGroup(section.page, section.legacyRows)
-                        val expanded = group.id in expandedGroups
-                        val collapsed = group.id in collapsedGroups
-                        val visible = com.bookclub.app.core.product.reactionPreview(group, expanded, collapsed)
-                        val remaining = com.bookclub.app.core.product.reactionRemainingCount(group, expanded, collapsed)
-                        item(key = "reactions-header-${group.id}") {
-                            ReactionGroupHeader(
-                                group = group,
-                                collapsed = collapsed,
-                                copy = copy,
-                                language = language,
-                                modifier = Modifier.padding(
-                                    top = if (sectionIndex == 0) BookclubSpace.fieldGroup else BookclubSpace.zero,
-                                ),
-                                onToggle = {
-                                    expandedGroups = expandedGroups - group.id
-                                    collapsedGroups = if (group.id in collapsedGroups) {
-                                        collapsedGroups - group.id
-                                    } else {
-                                        collapsedGroups + group.id
-                                    }
-                                },
-                            )
-                        }
-                        items(visible, key = { row -> "reactions-row-${group.id}-${row.annotationId}" }) { row ->
+                    val expanded = section.id in expandedGroups
+                    val visibleRows = mergedReactionSectionRows(section, expanded)
+                    item(key = "reactions-header-${section.id}") {
+                        MergedReactionSectionHeader(
+                            section = section,
+                            expanded = expanded,
+                            copy = copy,
+                            language = language,
+                            modifier = Modifier.padding(
+                                top = if (sectionIndex == 0) BookclubSpace.fieldGroup else BookclubSpace.zero,
+                            ),
+                            onToggle = {
+                                expandedGroups = if (expanded) {
+                                    expandedGroups - section.id
+                                } else {
+                                    expandedGroups + section.id
+                                }
+                            },
+                        )
+                    }
+                    if (expanded) {
+                        items(visibleRows.legacyRows, key = { row -> "reactions-row-${section.id}-${row.annotationId}" }) { row ->
                             ReactionRow(
                                 row = row,
                                 scope = scope,
@@ -813,54 +817,10 @@ fun ReactionsScreen(
                                     }
                                 },
                                 canMutateViewer = route.userBookId != null,
+                                viewerIdentityKnown = viewerMembershipId != null,
                             )
                         }
-                        if (remaining > 0) {
-                            item(key = "reactions-more-${group.id}") {
-                                TextButton(
-                                    onClick = {
-                                        collapsedGroups = collapsedGroups - group.id
-                                        expandedGroups = expandedGroups + group.id
-                                    },
-                                    modifier = Modifier.padding(
-                                        start = BookclubReactionsPageMetric.reactionGlyphBox + BookclubSpace.stackSm,
-                                        top = BookclubSpace.s1,
-                                        bottom = BookclubSpace.s1,
-                                    ),
-                                    contentPadding = PaddingValues(horizontal = BookclubSpace.zero, vertical = BookclubSpace.zero),
-                                ) {
-                                    Text(
-                                        copy.text("reactionsViewMore", language, parameters = mapOf("count" to remaining.toString())),
-                                        modifier = Modifier.heightIn(min = BookclubSpace.minimumTouchTarget),
-                                        style = BookclubThemeValues.type.bodyMedium,
-                                        fontWeight = FontWeight.Medium,
-                                        color = BookclubThemeValues.colors.primary,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    if (section.pageRows.isNotEmpty()) {
-                        item(key = "page-reactions-header-${section.id}") {
-                            PageReactionSectionHeader(
-                                page = section.page ?: section.startPage,
-                                endPage = section.pageEnd,
-                                count = section.pageRows.size,
-                                copy = copy,
-                                language = language,
-                                modifier = Modifier.padding(
-                                    top = if (sectionIndex == 0 && section.legacyRows.isEmpty()) {
-                                        BookclubSpace.fieldGroup
-                                    } else {
-                                        BookclubSpace.zero
-                                    },
-                                ),
-                            )
-                        }
-                        items(
-                            section.pageRows,
-                            key = { row -> "page-reaction-row-${row.reactionId}" },
-                        ) { row ->
+                        items(visibleRows.pageRows, key = { row -> "page-reaction-row-${row.reactionId}" }) { row ->
                             PageReactionRowView(
                                 row = row,
                                 scope = scope,
@@ -890,20 +850,25 @@ fun ReactionsScreen(
                                     null
                                 },
                                 onReport = {
-                                    if (activeClubId != null && activeClubBookId != null && !row.isViewer) {
-                                        row.membershipId?.let { membershipId ->
-                                            actions.reportSafetyConcern(
-                                                SafetyReportTarget.PageReaction(
-                                                    clubId = activeClubId,
-                                                    clubBookId = activeClubBookId,
-                                                    membershipId = membershipId,
-                                                    reactionId = row.reactionId,
-                                                ),
-                                            )
-                                        }
+                                    val clubId = activeClubId ?: return@PageReactionRowView
+                                    val clubBookId = activeClubBookId ?: return@PageReactionRowView
+                                    val membershipId = row.membershipId ?: return@PageReactionRowView
+                                    if (viewerMembershipId != null && !row.isViewer && !row.profileRestricted &&
+                                        !row.contentRestricted && row.content != null
+                                    ) {
+                                        actions.reportSafetyConcern(
+                                            SafetyReportTarget.PageReaction(
+                                                clubId = clubId,
+                                                clubBookId = clubBookId,
+                                                membershipId = membershipId,
+                                                reactionId = row.reactionId,
+                                            ),
+                                        )
                                     }
                                 },
-                                canMutateViewer = pageReactionTarget.isOwner,
+                                canMutateViewer = pageReactionTarget.isOwner ||
+                                    (scope == ReactionsScope.Club && viewerMembershipId != null && row.isViewer && row.membershipId != null),
+                                viewerIdentityKnown = viewerMembershipId != null,
                             )
                         }
                     }
@@ -916,7 +881,6 @@ fun ReactionsScreen(
         PageReactionComposerDialog(
             pageCount = reactionBookPageCount,
             audienceOptions = audienceOptions,
-            allClubs = allClubSummaries,
             audienceOptionsLoading = audienceOptionsLoading,
             audienceOptionsLoaded = audienceOptionsLoaded,
             audienceOptionsError = audienceOptionsError,
@@ -933,14 +897,14 @@ fun ReactionsScreen(
                     pageComposerOpen = false
                 }
             },
-            onPublish = { page, end, content, visibility, clubBookIds ->
+            onPublish = { page, content, visibility, clubBookIds ->
                 pageComposerSubmissionStarted = true
                 pageComposerObservedSaving = false
                 actions.savePageReaction(
                     PageReactionCreateRequest(
                         target = pageReactionTarget,
                         bookPage = page,
-                        bookPageEnd = end,
+                        bookPageEnd = null,
                         content = content,
                         visibility = visibility,
                         clubBookIds = clubBookIds,
@@ -965,6 +929,7 @@ fun ReactionsScreen(
                                     selectedClub = option
                                     scope = ReactionsScope.Club
                                     exactPage = null
+                                    expandedGroups = emptySet()
                                     clubPickerOpen = false
                                 },
                             verticalAlignment = Alignment.CenterVertically,
@@ -1116,6 +1081,7 @@ private fun ReactionsPrivacyControl(
         ReactionsUtilityControl(
             label = privacyLabel(filter, copy, language),
             icon = privacyIcon(filter),
+            accent = privacyAccent(filter),
             enabled = enabled,
             readOnly = !enabled,
             onClick = { onMenuChange(true) },
@@ -1192,10 +1158,14 @@ private fun ReactionsJumpControl(
 private fun ReactionsUtilityControl(
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
+    accent: BookclubAccent? = null,
     enabled: Boolean = true,
     readOnly: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val containerColor = accent?.fill ?: BookclubThemeValues.colors.surfaceContainerLow
+    val contentColor = accent?.ink ?: BookclubThemeValues.colors.onSurfaceVariant
+    val outlineColor = accent?.ink ?: BookclubThemeValues.colors.outlineVariant
     OutlinedButton(
         onClick = { if (!readOnly) onClick() },
         // Material's disabled OutlinedButton makes the entire row nearly disappear. A
@@ -1203,14 +1173,14 @@ private fun ReactionsUtilityControl(
         enabled = enabled || readOnly,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = BookclubReactionsPageMetric.rowActionBox)
+            .heightIn(min = BookclubSpace.minimumTouchTarget)
             .then(if (readOnly) Modifier.semantics { disabled() } else Modifier),
-        shape = RoundedCornerShape(BookclubRadius.small),
-        border = BorderStroke(BookclubRadius.hairline, BookclubThemeValues.colors.outlineVariant),
+        shape = RoundedCornerShape(BookclubRadius.pill),
+        border = BorderStroke(BookclubRadius.hairline, outlineColor),
         contentPadding = PaddingValues(horizontal = BookclubSpace.s2),
         colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-            containerColor = BookclubThemeValues.colors.surfaceContainerLowest,
-            contentColor = BookclubThemeValues.colors.onSurface,
+            containerColor = containerColor,
+            contentColor = contentColor,
         ),
     ) {
         Icon(
@@ -1223,7 +1193,7 @@ private fun ReactionsUtilityControl(
             modifier = Modifier.weight(1f),
             maxLines = 2,
             overflow = TextOverflow.Clip,
-            style = BookclubThemeValues.type.bodyMedium,
+            style = BookclubThemeValues.type.labelSmall,
         )
         if (!readOnly) {
             Icon(
@@ -1251,51 +1221,58 @@ private fun ReactionScopeTab(
         color = if (selected) BookclubThemeValues.colors.primary else BookclubThemeValues.colors.surfaceContainerLowest,
         contentColor = if (selected) BookclubThemeValues.colors.onPrimary else BookclubThemeValues.colors.onSurface,
     ) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text(
-                label,
-                style = BookclubThemeValues.type.bodyMedium,
-                fontWeight = FontWeight.Medium,
-            )
-        }
+        Text(
+            label,
+            modifier = Modifier.padding(horizontal = BookclubSpace.s2),
+            style = BookclubThemeValues.type.labelBold,
+        )
     }
 }
 
 @Composable
-private fun ReactionGroupHeader(
-    group: ReactionGroup,
-    collapsed: Boolean,
+private fun MergedReactionSectionHeader(
+    section: MergedReactionsSection,
+    expanded: Boolean,
     copy: ProductCopy,
     language: ProductLanguage,
     modifier: Modifier = Modifier,
     onToggle: () -> Unit,
 ) {
+    val title = when {
+        section.page == null -> copy.text("reactionsWholeBook", language)
+        section.pageEnd == null -> copy.text("reactionsPage", language, parameters = mapOf("page" to section.page.toString()))
+        else -> copy.text(
+            "reactionsPageRange",
+            language,
+            variant = 2,
+            parameters = mapOf("start" to section.page.toString(), "end" to section.pageEnd.toString()),
+        )
+    }
     Column(modifier = modifier) {
         HorizontalDivider(color = BookclubThemeValues.colors.outlineVariant)
         Row(
-                modifier = Modifier
+            modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = BookclubReactionsPageMetric.groupHeaderMinHeight)
                 .bookclubPress(role = Role.Button, onClick = onToggle)
                 .semantics {
                     this.role = Role.Button
-                    stateDescription = copy.text(
-                        "reactionsGroupAccessibility",
-                        language,
-                        variant = if (!collapsed) 1 else 2,
-                    )
+                    stateDescription = listOf(
+                        reactionsCountLabel(section.count, copy, language),
+                        copy.text("reactionsGroupAccessibility", language, variant = if (expanded) 1 else 2),
+                    ).joinToString(", ")
                 }
                 .padding(vertical = BookclubSpace.stackSm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (group.page == null) copy.text("reactionsWholeBook", language)
-                    else copy.text("reactionsPage", language, parameters = mapOf("page" to group.page.toString())),
+                    title,
+                    modifier = Modifier.semantics { heading() },
                     style = BookclubThemeValues.type.headlineLarge,
                 )
                 Text(
-                    reactionsCountLabel(group.count, copy, language),
+                    reactionsCountLabel(section.count, copy, language),
                     style = BookclubThemeValues.type.bodyMedium,
                     color = BookclubThemeValues.colors.onSurfaceVariant,
                 )
@@ -1305,7 +1282,7 @@ private fun ReactionGroupHeader(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    if (collapsed) Icons.Outlined.KeyboardArrowDown else Icons.Outlined.KeyboardArrowUp,
+                    if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
                     contentDescription = null,
                     modifier = Modifier.size(BookclubIconSize.medium),
                     tint = BookclubThemeValues.colors.onSurfaceVariant,
@@ -1335,6 +1312,7 @@ private fun ReactionRow(
     onHide: () -> Unit,
     onReport: () -> Unit,
     canMutateViewer: Boolean,
+    viewerIdentityKnown: Boolean,
 ) {
     var menuOpen by remember(row.annotationId, scope) { mutableStateOf(false) }
     val viewerCanMutate = canMutateViewer &&
@@ -1342,6 +1320,7 @@ private fun ReactionRow(
     val authorName = if (row.isViewer) copy.text("reactionsYou", language)
     else if (row.profileRestricted) copy.text("clubMemberRestrictedFallback", language)
     else row.authorName ?: copy.text("clubMemberFallback", language)
+    val isOwned = scope == ReactionsScope.Yours || row.isViewer
     val rowMinHeight = if (scope == ReactionsScope.Club) {
         BookclubReactionsPageMetric.clubRowMinHeight
     } else {
@@ -1351,6 +1330,7 @@ private fun ReactionRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = rowMinHeight)
+            .then(if (viewerCanMutate) Modifier.clickable { menuOpen = true } else Modifier)
             .semantics(mergeDescendants = true) {
                 contentDescription = reactionRowAccessibilityLabel(row, scope, authorName, copy, language)
                 stateDescription = reactionRowAccessibilityValue(row, scope, copy, language)
@@ -1365,161 +1345,122 @@ private fun ReactionRow(
             ),
         ) {
             if (scope == ReactionsScope.Club) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    BookclubAvatar(
-                        name = authorName,
-                        localPath = null,
-                        remoteReference = row.authorImage,
-                        size = BookclubSpace.avatarDefault,
-                    )
-                    Text(
-                        authorName,
-                        modifier = Modifier.weight(1f).padding(start = BookclubSpace.stackSm),
-                        style = BookclubThemeValues.type.bodyMedium,
-                    )
-                    if (row.isViewer && viewerCanMutate) {
-                        ReactionActions(
-                            row = row,
-                            copy = copy,
-                            language = language,
-                            onAudience = onAudience,
-                            onDelete = onDelete,
-                            onHide = onHide,
-                            menuOpen = menuOpen,
-                            onMenuChange = { menuOpen = it },
+                if (row.isViewer) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                    ) {
+                        Spacer(Modifier.weight(1f))
+                        Text(authorName, style = BookclubThemeValues.type.bodyMedium)
+                        BookclubAvatar(
+                            name = authorName,
+                            localPath = null,
+                            remoteReference = row.authorImage,
+                            size = BookclubSpace.avatarDefault,
                         )
-                    } else if (!row.isViewer && row.viewerIdentityKnown) {
-                        ReactionActionButton(
-                            icon = Icons.Outlined.Flag,
-                            contentDescription = copy.text("reactionsReport", language),
-                            onClick = onReport,
-                            background = BookclubThemeValues.colors.surfaceContainer,
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        BookclubAvatar(
+                            name = authorName,
+                            localPath = null,
+                            remoteReference = row.authorImage,
+                            size = BookclubSpace.avatarDefault,
                         )
+                        Text(
+                            authorName,
+                            modifier = Modifier.weight(1f).padding(start = BookclubSpace.stackSm),
+                            style = BookclubThemeValues.type.bodyMedium,
+                        )
+                        if (viewerIdentityKnown && row.membershipId != null) {
+                            ReactionActionButton(
+                                icon = Icons.Outlined.Flag,
+                                contentDescription = copy.text("reactionsReport", language),
+                                onClick = onReport,
+                                background = BookclubThemeValues.colors.surfaceContainer,
+                            )
+                        }
                     }
                 }
             }
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val inlineActionWidth = BookclubReactionsPageMetric.minimumTextColumn +
-                    BookclubReactionsPageMetric.reactionGlyphBox +
-                    BookclubSpace.stackSm * 2 +
-                    BookclubReactionsPageMetric.rowActionBox * 2 +
-                    BookclubSpace.stackSm * 2
-                val canFitInlineActions = maxWidth >= inlineActionWidth
-                Column {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = BookclubReactionsPageMetric.reactionGlyphBox),
-                        verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = BookclubReactionsPageMetric.reactionGlyphBox),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+            ) {
+                if (isOwned) Spacer(Modifier.weight(1f))
+                Row(
+                    modifier = Modifier
+                        .then(if (isOwned) Modifier.wrapContentWidth(Alignment.End) else Modifier.weight(1f))
+                        .then(
+                            if (isOwned) {
+                                Modifier.background(
+                                    BookclubThemeValues.colors.surfaceContainerLow,
+                                    RoundedCornerShape(BookclubRadius.squircle),
+                                ).padding(horizontal = BookclubSpace.s2, vertical = BookclubSpace.s1)
+                            } else {
+                                Modifier
+                            },
+                        ),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                ) {
+                    ReactionGlyph(row.reaction)
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
+                        horizontalAlignment = if (isOwned) Alignment.End else Alignment.Start,
                     ) {
-                        ReactionGlyph(row.reaction)
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .then(
-                                    if (canFitInlineActions) {
-                                        Modifier.widthIn(min = BookclubReactionsPageMetric.minimumTextColumn)
-                                    } else {
-                                        Modifier
-                                    },
-                                ),
-                            verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
-                        ) {
-                            Text(reactionName(row.reaction, copy, language), style = BookclubThemeValues.type.headlineSmall)
-                            row.text?.takeIf(String::isNotBlank)?.let {
-                                Text(it, style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant)
-                            }
-                        }
-                        if (scope == ReactionsScope.Yours && viewerCanMutate && canFitInlineActions) {
-                            ReactionActions(
-                                row = row,
-                                copy = copy,
-                                language = language,
-                                onAudience = onAudience,
-                                onDelete = onDelete,
-                                onHide = onHide,
-                                menuOpen = menuOpen,
-                                onMenuChange = { menuOpen = it },
-                            )
-                        }
-                    }
-                    if (scope == ReactionsScope.Yours && viewerCanMutate && !canFitInlineActions) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
-                        ) {
-                            ReactionActions(
-                                row = row,
-                                copy = copy,
-                                language = language,
-                                onAudience = onAudience,
-                                onDelete = onDelete,
-                                onHide = onHide,
-                                menuOpen = menuOpen,
-                                onMenuChange = { menuOpen = it },
+                        Text(
+                            reactionName(row.reaction, copy, language),
+                            style = BookclubThemeValues.type.headlineSmall,
+                            textAlign = if (isOwned) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start,
+                        )
+                        row.text?.takeIf(String::isNotBlank)?.let {
+                            Text(
+                                it,
+                                style = BookclubThemeValues.type.bodyMedium,
+                                color = BookclubThemeValues.colors.onSurfaceVariant,
+                                textAlign = if (isOwned) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start,
                             )
                         }
                     }
                 }
+            }
+        }
+        if (menuOpen) {
+            DropdownMenu(
+                expanded = true,
+                onDismissRequest = { menuOpen = false },
+            ) {
+                if (scope == ReactionsScope.Yours && row.audience != null) {
+                    BookclubDropdownMenuItem(
+                        label = copy.text("reactionsChangePrivacy", language),
+                        icon = audienceIcon(row.audience),
+                        onClick = { menuOpen = false; onAudience() },
+                    )
+                }
+                if (scope == ReactionsScope.Club && row.isViewer) {
+                    BookclubDropdownMenuItem(
+                        label = copy.text("reactionsHide", language),
+                        icon = Icons.Outlined.VisibilityOff,
+                        onClick = { menuOpen = false; onHide() },
+                    )
+                }
+                BookclubDropdownMenuItem(
+                    label = copy.text("reactionsDeleteAction", language),
+                    icon = Icons.Outlined.Delete,
+                    destructive = true,
+                    onClick = { menuOpen = false; onDelete() },
+                )
             }
         }
         HorizontalDivider(
             modifier = Modifier.align(Alignment.BottomCenter),
             color = BookclubThemeValues.colors.outlineVariant,
         )
-    }
-}
-
-@Composable
-private fun ReactionActions(
-    row: ReactionProjection,
-    copy: ProductCopy,
-    language: ProductLanguage,
-    onAudience: () -> Unit,
-    onDelete: () -> Unit,
-    onHide: () -> Unit,
-    menuOpen: Boolean,
-    onMenuChange: (Boolean) -> Unit,
-) {
-    val isClubOverflow = row.isViewer && row.membershipId != null
-    Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
-        row.audience?.let { audience ->
-            ReactionActionButton(
-                icon = audienceIcon(audience),
-                contentDescription = copy.text("reactionsChangePrivacy", language),
-                onClick = onAudience,
-                tint = audienceAccent(audience).ink,
-                background = audienceAccent(audience).fill,
-            )
-        }
-        Box {
-            ReactionActionButton(
-                icon = if (isClubOverflow) Icons.Outlined.MoreHoriz else Icons.Outlined.Delete,
-                contentDescription = if (isClubOverflow) copy.text("reactionsMoreActions", language) else copy.text("reactionsDeleteAction", language),
-                onClick = {
-                    if (isClubOverflow) onMenuChange(true) else onDelete()
-                },
-                background = BookclubThemeValues.colors.surfaceContainer,
-            )
-            if (menuOpen) {
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuChange(false) }) {
-                    if (row.isViewer) {
-                        BookclubDropdownMenuItem(
-                            label = copy.text("reactionsHide", language),
-                            icon = Icons.Outlined.VisibilityOff,
-                            onClick = { onMenuChange(false); onHide() },
-                        )
-                    }
-                    BookclubDropdownMenuItem(
-                        label = copy.text("reactionsDeleteAction", language),
-                        icon = Icons.Outlined.Delete,
-                        destructive = true,
-                        onClick = { onMenuChange(false); onDelete() },
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -1662,6 +1603,13 @@ private fun privacyIcon(filter: ReactionsPrivacyFilter) = when (filter) {
     ReactionsPrivacyFilter.All -> Icons.Outlined.Public
     ReactionsPrivacyFilter.Shared -> Icons.Outlined.Groups
     ReactionsPrivacyFilter.Private -> Icons.Outlined.Lock
+}
+
+@Composable
+private fun privacyAccent(filter: ReactionsPrivacyFilter): BookclubAccent? = when (filter) {
+    ReactionsPrivacyFilter.All -> BookclubThemeValues.accents.amber
+    ReactionsPrivacyFilter.Shared -> BookclubThemeValues.accents.moss
+    ReactionsPrivacyFilter.Private -> BookclubThemeValues.accents.cobalt
 }
 
 private fun privacyLabel(filter: ReactionsPrivacyFilter, copy: ProductCopy, language: ProductLanguage): String = when (filter) {
@@ -1840,45 +1788,6 @@ private fun ReactionsLoadingState(
 }
 
 @Composable
-private fun PageReactionSectionHeader(
-    page: Int,
-    endPage: Int?,
-    count: Int,
-    copy: ProductCopy,
-    language: ProductLanguage,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        HorizontalDivider(color = BookclubThemeValues.colors.outlineVariant)
-        Text(
-            if (endPage == null) {
-                copy.text("reactionsPage", language, parameters = mapOf("page" to page.toString()))
-            } else {
-                copy.text(
-                    "reactionsPageRange",
-                    language,
-                    variant = 2,
-                    parameters = mapOf("start" to page.toString(), "end" to endPage.toString()),
-                )
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = BookclubSpace.stackSm)
-                .semantics { heading() },
-            style = BookclubThemeValues.type.headlineLarge,
-        )
-        Text(
-            reactionsCountLabel(count, copy, language),
-            modifier = Modifier.padding(bottom = BookclubSpace.stackSm),
-            style = BookclubThemeValues.type.bodyMedium,
-            color = BookclubThemeValues.colors.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
 private fun PageReactionRowView(
     row: PageReactionRow,
     scope: ReactionsScope,
@@ -1890,6 +1799,7 @@ private fun PageReactionRowView(
     onHide: (() -> Unit)?,
     onReport: () -> Unit,
     canMutateViewer: Boolean,
+    viewerIdentityKnown: Boolean,
 ) {
     val authorName = if (row.isViewer) {
         copy.text("reactionsYou", language)
@@ -1898,7 +1808,9 @@ private fun PageReactionRowView(
     } else {
         row.authorName
     }
-    val canManage = canMutateViewer && scope == ReactionsScope.Yours && row.isViewer
+    val isOwned = scope == ReactionsScope.Yours || row.isViewer
+    val canManage = canMutateViewer && isOwned && row.content != null && !row.contentRestricted &&
+        (scope != ReactionsScope.Club || !row.profileRestricted)
     var menuOpen by remember(row.reactionId, scope) { mutableStateOf(false) }
     val pageLabel = if (row.bookPageEnd == null) {
         copy.text("reactionsPage", language, parameters = mapOf("page" to row.bookPage.toString()))
@@ -1918,6 +1830,7 @@ private fun PageReactionRowView(
             } else {
                 BookclubReactionsPageMetric.yoursRowMinHeight
             })
+            .then(if (canManage) Modifier.clickable { menuOpen = true } else Modifier)
             .semantics(mergeDescendants = true) {
                 contentDescription = listOf(authorName, pageLabel).joinToString(", ")
                 stateDescription = when {
@@ -1934,44 +1847,44 @@ private fun PageReactionRowView(
             verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
         ) {
             if (scope == ReactionsScope.Club) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    BookclubAvatar(
-                        name = authorName,
-                        localPath = null,
-                        remoteReference = row.authorImage,
-                        size = BookclubSpace.avatarDefault,
-                    )
-                    Text(
-                        authorName,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = BookclubSpace.stackSm),
-                        style = BookclubThemeValues.type.bodyMedium,
-                    )
-                    if (onHide != null) {
-                        ReactionActionButton(
-                            icon = Icons.Outlined.VisibilityOff,
-                            contentDescription = copy.text("reactionsHide", language),
-                            onClick = onHide,
-                            background = BookclubThemeValues.colors.surfaceContainer,
+                if (row.isViewer) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                    ) {
+                        Spacer(Modifier.weight(1f))
+                        Text(authorName, style = BookclubThemeValues.type.bodyMedium)
+                        BookclubAvatar(
+                            name = authorName,
+                            localPath = null,
+                            remoteReference = row.authorImage,
+                            size = BookclubSpace.avatarDefault,
                         )
-                    } else if (canManage) {
-                        PageReactionActions(
-                            row = row,
-                            copy = copy,
-                            language = language,
-                            menuOpen = menuOpen,
-                            onMenuChange = { menuOpen = it },
-                            onAudience = onAudience,
-                            onDelete = onDelete,
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        BookclubAvatar(
+                            name = authorName,
+                            localPath = null,
+                            remoteReference = row.authorImage,
+                            size = BookclubSpace.avatarDefault,
                         )
-                    } else if (!row.isViewer && row.membershipId != null) {
-                        ReactionActionButton(
-                            icon = Icons.Outlined.Flag,
-                            contentDescription = copy.text("reactionsReport", language),
-                            onClick = onReport,
-                            background = BookclubThemeValues.colors.surfaceContainer,
+                        Text(
+                            authorName,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = BookclubSpace.stackSm),
+                            style = BookclubThemeValues.type.bodyMedium,
                         )
+                        if (viewerIdentityKnown && row.membershipId != null && !row.profileRestricted && !row.contentRestricted && row.content != null) {
+                            ReactionActionButton(
+                                icon = Icons.Outlined.Flag,
+                                contentDescription = copy.text("reactionsReport", language),
+                                onClick = onReport,
+                                background = BookclubThemeValues.colors.surfaceContainer,
+                            )
+                        }
                     }
                 }
             }
@@ -1982,10 +1895,21 @@ private fun PageReactionRowView(
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
             ) {
-                PageReactionContentGlyph(row.content, row.contentRestricted)
+                if (isOwned) Spacer(Modifier.weight(1f))
                 Column(
-                    modifier = Modifier.weight(1f),
+                    modifier = if (isOwned) {
+                        Modifier
+                            .wrapContentWidth(Alignment.End)
+                            .background(
+                                BookclubThemeValues.colors.surfaceContainerLow,
+                                RoundedCornerShape(BookclubRadius.squircle),
+                            )
+                            .padding(horizontal = BookclubSpace.s2, vertical = BookclubSpace.s1)
+                    } else {
+                        Modifier.weight(1f)
+                    },
                     verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
+                    horizontalAlignment = if (isOwned) Alignment.End else Alignment.Start,
                 ) {
                     PageReactionContentView(
                         content = row.content,
@@ -1993,24 +1917,36 @@ private fun PageReactionRowView(
                         mediaSource = mediaSource,
                         copy = copy,
                         language = language,
+                        owned = isOwned,
                     )
-                    if (scope == ReactionsScope.Yours && canManage) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
-                        ) {
-                            PageReactionActions(
-                                row = row,
-                                copy = copy,
-                                language = language,
-                                menuOpen = menuOpen,
-                                onMenuChange = { menuOpen = it },
-                                onAudience = onAudience,
-                                onDelete = onDelete,
-                            )
-                        }
-                    }
                 }
+            }
+        }
+        if (menuOpen) {
+            DropdownMenu(
+                expanded = true,
+                onDismissRequest = { menuOpen = false },
+            ) {
+                if (scope == ReactionsScope.Yours) {
+                    BookclubDropdownMenuItem(
+                        label = copy.text("reactionsChangePrivacy", language),
+                        icon = pageReactionAudienceIcon(row.visibility),
+                        onClick = { menuOpen = false; onAudience() },
+                    )
+                }
+                if (scope == ReactionsScope.Club && onHide != null) {
+                    BookclubDropdownMenuItem(
+                        label = copy.text("reactionsHide", language),
+                        icon = Icons.Outlined.VisibilityOff,
+                        onClick = { menuOpen = false; onHide() },
+                    )
+                }
+                BookclubDropdownMenuItem(
+                    label = copy.text("reactionsDeleteAction", language),
+                    icon = Icons.Outlined.Delete,
+                    destructive = true,
+                    onClick = { menuOpen = false; onDelete() },
+                )
             }
         }
         HorizontalDivider(
@@ -2044,45 +1980,6 @@ private fun pageReactionMediaSource(
     )
 }
 
-@Composable
-private fun PageReactionActions(
-    row: PageReactionRow,
-    copy: ProductCopy,
-    language: ProductLanguage,
-    menuOpen: Boolean,
-    onMenuChange: (Boolean) -> Unit,
-    onAudience: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
-        ReactionActionButton(
-            icon = pageReactionAudienceIcon(row.visibility),
-            contentDescription = copy.text("reactionsChangePrivacy", language),
-            onClick = onAudience,
-            tint = pageReactionAudienceAccent(row.visibility).ink,
-            background = pageReactionAudienceAccent(row.visibility).fill,
-        )
-        Box {
-            ReactionActionButton(
-                icon = Icons.Outlined.Delete,
-                contentDescription = copy.text("reactionsDeleteAction", language),
-                onClick = onDelete,
-                background = BookclubThemeValues.colors.surfaceContainer,
-            )
-            if (menuOpen) {
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuChange(false) }) {
-                    BookclubDropdownMenuItem(
-                        label = copy.text("reactionsDeleteAction", language),
-                        icon = Icons.Outlined.Delete,
-                        destructive = true,
-                        onClick = { onMenuChange(false); onDelete() },
-                    )
-                }
-            }
-        }
-    }
-}
-
 private fun pageReactionAudienceIcon(visibility: PageReactionVisibility): ImageVector = when (visibility) {
     PageReactionVisibility.AllClubs -> Icons.Outlined.Public
     PageReactionVisibility.Private -> Icons.Outlined.Lock
@@ -2097,55 +1994,43 @@ private fun pageReactionAudienceAccent(visibility: PageReactionVisibility): Book
 }
 
 @Composable
-private fun PageReactionContentGlyph(content: com.bookclub.app.core.product.PageReactionContent?, restricted: Boolean) {
-    val icon = when {
-        restricted || content == null -> Icons.Outlined.VisibilityOff
-        content is com.bookclub.app.core.product.PageReactionContent.Emoji -> Icons.Outlined.EmojiIcon
-        content is com.bookclub.app.core.product.PageReactionContent.Media &&
-            content.kind == com.bookclub.app.core.product.PageReactionContent.Media.Kind.Gif -> Icons.Outlined.MovieIcon
-        content is com.bookclub.app.core.product.PageReactionContent.Media -> Icons.Outlined.ImageIcon
-        else -> Icons.Outlined.ChatBubbleOutline
-    }
-    Box(
-        modifier = Modifier
-            .size(BookclubReactionsPageMetric.reactionGlyphBox)
-            .clearAndSetSemantics { },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(BookclubReactionsPageMetric.reactionGlyphMark),
-            tint = BookclubThemeValues.colors.primary,
-        )
-    }
-}
-
-@Composable
 private fun PageReactionContentView(
     content: com.bookclub.app.core.product.PageReactionContent?,
     restricted: Boolean,
     mediaSource: PageReactionMediaSource?,
     copy: ProductCopy,
     language: ProductLanguage,
+    owned: Boolean,
 ) {
     if (restricted || content == null) {
         Text(
             copy.text("reactionsContentRestricted", language),
             style = BookclubThemeValues.type.bodyMedium,
             color = BookclubThemeValues.colors.onSurfaceVariant,
+            textAlign = if (owned) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start,
         )
         return
     }
     when (content) {
         is com.bookclub.app.core.product.PageReactionContent.Text -> {
-            Text(content.value, style = BookclubThemeValues.type.bodyLarge)
+            Text(
+                content.value,
+                style = BookclubThemeValues.type.bodyLarge,
+                textAlign = if (owned) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start,
+            )
         }
         is com.bookclub.app.core.product.PageReactionContent.Emoji -> {
-            Text(content.value, style = BookclubThemeValues.type.headlineLarge)
+            Text(
+                content.value,
+                style = BookclubThemeValues.type.headlineLarge,
+                textAlign = if (owned) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start,
+            )
         }
         is com.bookclub.app.core.product.PageReactionContent.Media -> {
-            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
+                horizontalAlignment = if (owned) Alignment.End else Alignment.Start,
+            ) {
                 if (mediaSource != null) {
                     PageReactionMediaView(
                         source = mediaSource,
@@ -2185,12 +2070,17 @@ private fun PageReactionContentView(
                                 content.altText,
                                 style = BookclubThemeValues.type.bodyMedium,
                                 color = BookclubThemeValues.colors.onSurfaceVariant,
+                                textAlign = if (owned) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start,
                             )
                         }
                     }
                 }
                 content.text?.takeIf(String::isNotBlank)?.let {
-                    Text(it, style = BookclubThemeValues.type.bodyMedium)
+                    Text(
+                        it,
+                        style = BookclubThemeValues.type.bodyMedium,
+                        textAlign = if (owned) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start,
+                    )
                 }
             }
         }
@@ -2360,14 +2250,6 @@ internal enum class PageReactionComposerStep { Audience, Pages, Compose, Review 
 internal enum class PageReactionComposerAudience { OnlyYou, Everyone, Personalized }
 private enum class PageReactionMediaKind { Image, Gif }
 
-private val pageReactionEmojiChoices = listOf(
-    "😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣", "🙂", "🙃", "😉", "😊",
-    "🥰", "😍", "🤩", "😘", "😎", "🤔", "🤗", "🤫", "🤭", "😮", "😲", "😴",
-    "😌", "😢", "😭", "😤", "😡", "🤯", "🥳", "👏", "🙌", "👍", "👎", "❤️",
-    "🧡", "💛", "💚", "💙", "💜", "🖤", "🤍", "✨", "⭐", "🔥", "💡", "📚",
-    "📖", "✍️", "📝", "🌿", "🌸", "☕", "🎉", "✅", "❗", "❓", "💬",
-)
-
 /**
  * Stable preview and test seed for the production composer surface. Activity-result launchers are
  * disabled by screenshot previews, while the runtime uses the same surface with real pickers.
@@ -2375,11 +2257,8 @@ private val pageReactionEmojiChoices = listOf(
 internal data class PageReactionComposerSeed(
     val step: PageReactionComposerStep = PageReactionComposerStep.Audience,
     val audience: PageReactionComposerAudience = PageReactionComposerAudience.OnlyYou,
-    val startPage: String = "1",
-    val endPage: String = "",
-    val isRange: Boolean = false,
+    val startPage: String = "",
     val text: String = "",
-    val emojiMode: Boolean = false,
     val altText: String = "",
     val mediaBytes: ByteArray? = null,
     val mediaMimeType: String = "image/jpeg",
@@ -2399,7 +2278,6 @@ private class PageReactionMediaTooLargeException : IllegalArgumentException()
 internal fun PageReactionComposerDialog(
     pageCount: Int,
     audienceOptions: List<ClubBookAudienceOption>,
-    allClubs: List<ClubSummary>,
     audienceOptionsLoading: Boolean,
     audienceOptionsLoaded: Boolean,
     audienceOptionsError: String?,
@@ -2409,24 +2287,19 @@ internal fun PageReactionComposerDialog(
     copy: ProductCopy,
     language: ProductLanguage,
     onDismiss: () -> Unit,
-    onPublish: (Int, Int?, PageReactionContentInput, PageReactionVisibility, List<String>) -> Unit,
+    onPublish: (Int, PageReactionContentInput, PageReactionVisibility, List<String>) -> Unit,
     seed: PageReactionComposerSeed = PageReactionComposerSeed(),
     enableMediaPickers: Boolean = true,
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
-    val keyboardController = LocalSoftwareKeyboardController.current
     val textFocusRequester = remember { FocusRequester() }
     val coroutineScope = rememberCoroutineScope()
     var step by remember(seed) { mutableStateOf(seed.step) }
     var audience by remember(seed) { mutableStateOf(seed.audience) }
     var selectedClubBookIDs by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var isRange by remember(seed) { mutableStateOf(seed.isRange) }
     var startPage by remember(seed) { mutableStateOf(seed.startPage) }
-    var endPage by remember(seed) { mutableStateOf(seed.endPage) }
     var text by remember(seed) { mutableStateOf(seed.text) }
-    var emojiMode by remember(seed) { mutableStateOf(seed.emojiMode) }
-    var emojiPickerOpen by remember { mutableStateOf(false) }
     var altText by remember(seed) { mutableStateOf(seed.altText) }
     var media by remember(seed) {
         mutableStateOf(
@@ -2445,6 +2318,8 @@ internal fun PageReactionComposerDialog(
     var importGeneration by remember { mutableIntStateOf(0) }
     var importJob by remember { mutableStateOf<Job?>(null) }
     var didSubmit by remember { mutableStateOf(false) }
+    var personalizedPickerOpen by remember { mutableStateOf(false) }
+    var personalizedDraft by remember { mutableStateOf<Set<String>>(emptySet()) }
     val composerScrollState = rememberScrollState()
 
     val imagePicker = if (enableMediaPickers) {
@@ -2464,7 +2339,7 @@ internal fun PageReactionComposerDialog(
                 setMedia = { media = it },
                 setError = { mediaError = it },
                 setLoading = { isImportingMedia = it },
-                clearText = { emojiMode = false },
+                clearText = {},
             ) }
         }
     } else {
@@ -2487,7 +2362,7 @@ internal fun PageReactionComposerDialog(
                 setMedia = { media = it },
                 setError = { mediaError = it },
                 setLoading = { isImportingMedia = it },
-                clearText = { emojiMode = false },
+                clearText = {},
             ) }
         }
     } else {
@@ -2511,21 +2386,21 @@ internal fun PageReactionComposerDialog(
     }
 
     val parsedStart = startPage.toIntOrNull()
-    val parsedEnd = endPage.toIntOrNull()
-    val pagesValid = parsedStart != null && parsedStart > 0 && parsedStart <= pageCount &&
-        (!isRange || (parsedEnd != null && parsedEnd >= parsedStart && parsedEnd <= pageCount))
+    val pagesValid = parsedStart != null && parsedStart > 0 && parsedStart <= pageCount
     // A failed audience load keeps Personalized visible so the user can retry and still choose
     // the private path. Hide that branch only after a successful empty result.
     val personalizedAvailable = !audienceOptionsLoaded || audienceOptions.isNotEmpty() || audienceOptionsError != null
-    val audienceRows = pageReactionAudienceRows(allClubs, audienceOptions)
+    val eligibleClubBookIDs = audienceOptions.map { it.clubBookId }.toSet()
+    val validSelectedClubBookIDs = selectedClubBookIDs.intersect(eligibleClubBookIDs)
+    val audienceIsValid = audience != PageReactionComposerAudience.Personalized ||
+        (audienceOptionsLoaded && !audienceOptionsLoading && audienceOptionsError == null && validSelectedClubBookIDs.isNotEmpty())
     val content = pageReactionDraftContent(media, text, altText)
     val contentValid = content != null && !isImportingMedia
     val canContinue = when (step) {
-        PageReactionComposerStep.Audience -> audience != PageReactionComposerAudience.Personalized ||
-            selectedClubBookIDs.isNotEmpty()
+        PageReactionComposerStep.Audience -> audienceIsValid
         PageReactionComposerStep.Pages -> pagesValid
         PageReactionComposerStep.Compose -> contentValid
-        PageReactionComposerStep.Review -> pagesValid && contentValid && !isSaving && !didSubmit
+        PageReactionComposerStep.Review -> audienceIsValid && pagesValid && contentValid && !isSaving && !didSubmit
     }
     val visibility = when (audience) {
         PageReactionComposerAudience.OnlyYou -> PageReactionVisibility.Private
@@ -2533,7 +2408,7 @@ internal fun PageReactionComposerDialog(
         PageReactionComposerAudience.Personalized -> PageReactionVisibility.Club
     }
     val clubBookIDs = if (audience == PageReactionComposerAudience.Personalized) {
-        selectedClubBookIDs.sorted()
+        validSelectedClubBookIDs.sorted()
     } else {
         emptyList()
     }
@@ -2548,6 +2423,8 @@ internal fun PageReactionComposerDialog(
             audience = PageReactionComposerAudience.OnlyYou
             selectedClubBookIDs = emptySet()
         }
+        selectedClubBookIDs = selectedClubBookIDs.intersect(audienceOptions.map { it.clubBookId }.toSet())
+        personalizedDraft = personalizedDraft.intersect(audienceOptions.map { it.clubBookId }.toSet())
     }
     LaunchedEffect(step) {
         composerScrollState.scrollTo(0)
@@ -2664,6 +2541,14 @@ internal fun PageReactionComposerDialog(
                         }
                     }
                 }
+                if (LocalDensity.current.fontScale <= 1f) {
+                    PageReactionComposerArtwork(
+                        modifier = Modifier
+                            .padding(horizontal = BookclubSpace.pageHorizontalInset)
+                            .padding(top = BookclubSpace.s1)
+                            .clearAndSetSemantics { },
+                    )
+                }
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -2684,6 +2569,7 @@ internal fun PageReactionComposerDialog(
                             icon = Icons.Outlined.Lock,
                             selected = audience == PageReactionComposerAudience.OnlyYou,
                             enabled = !isSaving,
+                            accent = BookclubThemeValues.accents.clay,
                             onClick = {
                                 audience = PageReactionComposerAudience.OnlyYou
                                 selectedClubBookIDs = emptySet()
@@ -2695,6 +2581,7 @@ internal fun PageReactionComposerDialog(
                             icon = Icons.Outlined.Public,
                             selected = audience == PageReactionComposerAudience.Everyone,
                             enabled = !isSaving,
+                            accent = BookclubThemeValues.accents.moss,
                             onClick = {
                                 audience = PageReactionComposerAudience.Everyone
                                 selectedClubBookIDs = emptySet()
@@ -2707,7 +2594,11 @@ internal fun PageReactionComposerDialog(
                                 icon = Icons.Outlined.Groups,
                                 selected = audience == PageReactionComposerAudience.Personalized,
                                 enabled = !isSaving,
-                                onClick = { audience = PageReactionComposerAudience.Personalized },
+                                accent = BookclubThemeValues.accents.amber,
+                                onClick = {
+                                    personalizedDraft = validSelectedClubBookIDs
+                                    personalizedPickerOpen = true
+                                },
                             )
                         }
                         when {
@@ -2727,99 +2618,38 @@ internal fun PageReactionComposerDialog(
                                 isError = false,
                             )
                         }
-                        if (audience == PageReactionComposerAudience.Personalized) {
-                            audienceRows.forEach { audienceRow ->
-                                val option = audienceRow.option
-                                if (option != null) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(min = BookclubSpace.minimumTouchTarget)
-                                            .clickable(enabled = !isSaving) {
-                                                selectedClubBookIDs = if (option.clubBookId in selectedClubBookIDs) {
-                                                    selectedClubBookIDs - option.clubBookId
-                                                } else {
-                                                    selectedClubBookIDs + option.clubBookId
-                                                }
-                                            },
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(option.clubName, modifier = Modifier.weight(1f), style = BookclubThemeValues.type.bodyMedium)
-                                        Checkbox(
-                                            checked = option.clubBookId in selectedClubBookIDs,
-                                            onCheckedChange = if (isSaving) null else { checked ->
-                                                selectedClubBookIDs = if (checked) selectedClubBookIDs + option.clubBookId
-                                                else selectedClubBookIDs - option.clubBookId
-                                            },
-                                        )
-                                    }
-                                } else {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(min = BookclubSpace.minimumTouchTarget)
-                                            .padding(vertical = BookclubSpace.micro),
-                                        verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
-                                    ) {
-                                        Text(
-                                            if (audienceRow.isRestricted) copy.text("clubRestrictedFallback", language)
-                                            else audienceRow.name,
-                                            style = BookclubThemeValues.type.bodyMedium,
-                                        )
-                                        Text(
-                                            copy.text("reactionsAudienceUnavailable", language),
-                                            style = BookclubThemeValues.type.labelSmall,
-                                            color = BookclubThemeValues.colors.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            }
+                        if (audience == PageReactionComposerAudience.Personalized && validSelectedClubBookIDs.isNotEmpty()) {
+                            Text(
+                                audienceOptions.filter { it.clubBookId in validSelectedClubBookIDs }
+                                    .joinToString { it.clubName },
+                                style = BookclubThemeValues.type.labelSmall,
+                                color = BookclubThemeValues.accents.amber.ink,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                     PageReactionComposerStep.Pages -> {
                         Text(copy.text("reactionsPagesStep", language), style = BookclubThemeValues.type.headlineSmall)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
-                        ) {
-                            PageReactionComposerMode(
-                                label = copy.text("reactionsSinglePage", language),
-                                selected = !isRange,
-                                enabled = !isSaving,
-                                onClick = { isRange = false; endPage = "" },
-                                modifier = Modifier.weight(1f),
-                            )
-                            PageReactionComposerMode(
-                                label = copy.text("reactionsPageRange", language),
-                                selected = isRange,
-                                enabled = !isSaving,
-                                onClick = { isRange = true },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        OutlinedTextField(
+                        Text(
+                            copy.text(
+                                "reactionsPageBounds",
+                                language,
+                                parameters = mapOf("count" to pageCount.toString()),
+                            ),
+                            style = BookclubThemeValues.type.bodyMedium,
+                            color = BookclubThemeValues.colors.onSurfaceVariant,
+                        )
+                        PageReactionNumberField(
+                            label = copy.text("reactionsPagePlaceholder", language),
                             value = startPage,
                             onValueChange = { startPage = it.filter(Char::isDigit).take(8) },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text(copy.text("reactionsStartPage", language)) },
-                            enabled = !isSaving,
-                            singleLine = true,
                             isError = startPage.isNotBlank() && (parsedStart == null || parsedStart !in 1..pageCount),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            enabled = !isSaving,
+                            accent = BookclubThemeValues.accents.amber,
+                            prominent = true,
                         )
-                        if (isRange) {
-                            OutlinedTextField(
-                                value = endPage,
-                                onValueChange = { endPage = it.filter(Char::isDigit).take(8) },
-                                modifier = Modifier.fillMaxWidth(),
-                                label = { Text(copy.text("reactionsEndPage", language)) },
-                                enabled = !isSaving,
-                                singleLine = true,
-                                isError = endPage.isNotBlank() && (parsedEnd == null || parsedStart == null || parsedEnd < parsedStart || parsedEnd > pageCount),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            )
-                        }
-                        if (!pagesValid) {
+                        if (startPage.isNotBlank() && !pagesValid) {
                             Text(copy.text("reactionsPageInvalid", language), color = BookclubThemeValues.colors.error)
                         }
                     }
@@ -2854,11 +2684,8 @@ internal fun PageReactionComposerDialog(
                                         ) {
                                             if (text.isEmpty()) {
                                                 Text(
-                                                    when {
-                                                        media != null -> copy.text("reactionsMediaCaption", language)
-                                                        emojiMode -> copy.text("reactionsEmojiPlaceholder", language)
-                                                        else -> copy.text("reactionsComposePlaceholder", language)
-                                                    },
+                                                    if (media != null) copy.text("reactionsMediaCaption", language)
+                                                    else copy.text("reactionsComposePlaceholder", language),
                                                     style = BookclubThemeValues.type.bodyLarge,
                                                     color = BookclubThemeValues.colors.outline,
                                                 )
@@ -2874,41 +2701,75 @@ internal fun PageReactionComposerDialog(
                                         .padding(horizontal = BookclubSpace.s1, vertical = BookclubSpace.micro),
                                     horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
                                 ) {
-                                    IconButton(
-                                        enabled = !isSaving && !isImportingMedia,
-                                        onClick = { imagePicker?.launch("image/*") },
+                                    Surface(
                                         modifier = Modifier
-                                            .size(BookclubSpace.minimumTouchTarget)
+                                            .weight(1f)
+                                            .heightIn(min = BookclubSpace.minimumTouchTarget)
+                                            .clickable(
+                                                enabled = !isSaving && !isImportingMedia,
+                                                role = Role.Button,
+                                                onClick = { imagePicker?.launch("image/*") },
+                                            )
                                             .semantics {
                                                 contentDescription = copy.text("reactionsAddImage", language)
                                             },
+                                        shape = RoundedCornerShape(BookclubRadius.pill),
+                                        color = BookclubThemeValues.accents.lagoon.fill,
                                     ) {
-                                        Icon(Icons.Outlined.ImageIcon, contentDescription = null)
+                                        Row(
+                                            modifier = Modifier.fillMaxSize().padding(horizontal = BookclubSpace.s1),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.Center,
+                                        ) {
+                                            Icon(
+                                                Icons.Outlined.ImageIcon,
+                                                contentDescription = null,
+                                                tint = BookclubThemeValues.accents.lagoon.ink,
+                                            )
+                                            Text(
+                                                copy.text("reactionsAddImage", language),
+                                                modifier = Modifier.padding(start = BookclubSpace.micro),
+                                                style = BookclubThemeValues.type.labelSmall,
+                                                color = BookclubThemeValues.accents.lagoon.ink,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
                                     }
-                                    IconButton(
-                                        enabled = !isSaving && !isImportingMedia,
-                                        onClick = { gifPicker?.launch("image/gif") },
+                                    Surface(
                                         modifier = Modifier
-                                            .size(BookclubSpace.minimumTouchTarget)
+                                            .weight(1f)
+                                            .heightIn(min = BookclubSpace.minimumTouchTarget)
+                                            .clickable(
+                                                enabled = !isSaving && !isImportingMedia,
+                                                role = Role.Button,
+                                                onClick = { gifPicker?.launch("image/gif") },
+                                            )
                                             .semantics {
                                                 contentDescription = copy.text("reactionsAddGIF", language)
                                             },
+                                        shape = RoundedCornerShape(BookclubRadius.pill),
+                                        color = BookclubThemeValues.accents.sunset.fill,
                                     ) {
-                                        Icon(Icons.Outlined.MovieIcon, contentDescription = null)
-                                    }
-                                    IconButton(
-                                        enabled = !isSaving && !isImportingMedia,
-                                        onClick = {
-                                            emojiMode = true
-                                            emojiPickerOpen = true
-                                        },
-                                        modifier = Modifier
-                                            .size(BookclubSpace.minimumTouchTarget)
-                                            .semantics {
-                                                contentDescription = copy.text("reactionsAddEmoji", language)
-                                            },
-                                    ) {
-                                        Icon(Icons.Outlined.EmojiIcon, contentDescription = null)
+                                        Row(
+                                            modifier = Modifier.fillMaxSize().padding(horizontal = BookclubSpace.s1),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.Center,
+                                        ) {
+                                            Icon(
+                                                Icons.Outlined.MovieIcon,
+                                                contentDescription = null,
+                                                tint = BookclubThemeValues.accents.sunset.ink,
+                                            )
+                                            Text(
+                                                copy.text("reactionsAddGIF", language),
+                                                modifier = Modifier.padding(start = BookclubSpace.micro),
+                                                style = BookclubThemeValues.type.labelSmall,
+                                                color = BookclubThemeValues.accents.sunset.ink,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -2951,6 +2812,7 @@ internal fun PageReactionComposerDialog(
                             label = copy.text("reactionsAudienceStep", language),
                             editLabel = copy.text("reactionsEdit", language),
                             enabled = !isSaving,
+                            centerEditWithSummary = true,
                             onEdit = { step = PageReactionComposerStep.Audience },
                         ) {
                             Text(
@@ -2962,23 +2824,12 @@ internal fun PageReactionComposerDialog(
                             label = copy.text("reactionsPagesStep", language),
                             editLabel = copy.text("reactionsEdit", language),
                             enabled = !isSaving,
+                            centerEditWithSummary = true,
                             onEdit = { step = PageReactionComposerStep.Pages },
                         ) {
                             parsedStart?.let { start ->
                                 Text(
-                                    if (isRange) {
-                                        copy.text(
-                                            "reactionsPageRange",
-                                            language,
-                                            variant = 2,
-                                            parameters = mapOf(
-                                                "start" to start.toString(),
-                                                "end" to (parsedEnd ?: start).toString(),
-                                            ),
-                                        )
-                                    } else {
-                                        copy.text("reactionsPage", language, parameters = mapOf("page" to start.toString()))
-                                    },
+                                    copy.text("reactionsPage", language, parameters = mapOf("page" to start.toString())),
                                     style = BookclubThemeValues.type.bodyLarge,
                                 )
                             }
@@ -3011,9 +2862,9 @@ internal fun PageReactionComposerDialog(
                         if (step == PageReactionComposerStep.Review) {
                             val start = parsedStart
                             val draft = content
-                            if (start != null && draft != null && !didSubmit) {
+                            if (canContinue && start != null && draft != null && !didSubmit) {
                                 didSubmit = true
-                                onPublish(start, if (isRange) parsedEnd else null, draft, visibility, clubBookIDs)
+                                onPublish(start, draft, visibility, clubBookIDs)
                             }
                         } else {
                             step = PageReactionComposerStep.entries[step.ordinal + 1]
@@ -3033,75 +2884,236 @@ internal fun PageReactionComposerDialog(
     }
     }
 
-    if (emojiPickerOpen) {
-        // Keep emoji as authored text: this picker appends a Unicode glyph to the same field
-        // used for text and media captions, so it never introduces a preset reaction value.
-        Dialog(
-            onDismissRequest = { emojiPickerOpen = false },
-            properties = DialogProperties(
-                dismissOnBackPress = true,
-                dismissOnClickOutside = true,
-                usePlatformDefaultWidth = false,
-                decorFitsSystemWindows = false,
+    if (personalizedPickerOpen) {
+        PageReactionPersonalizedClubPickerDialog(
+            options = audienceOptions,
+            initialSelection = personalizedDraft,
+            isLoading = audienceOptionsLoading,
+            loaded = audienceOptionsLoaded,
+            errorMessage = audienceOptionsError,
+            onRetry = onRetryAudience,
+            copy = copy,
+            language = language,
+            onDismiss = { personalizedPickerOpen = false },
+            onDone = { selected ->
+                selectedClubBookIDs = selected.intersect(audienceOptions.map { it.clubBookId }.toSet())
+                audience = PageReactionComposerAudience.Personalized
+                personalizedPickerOpen = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun PageReactionComposerArtwork(modifier: Modifier = Modifier) {
+    val colors = BookclubThemeValues.colors
+    val accents = BookclubThemeValues.accents
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = BookclubSpace.s6 * 2, max = BookclubSpace.s6 * 2)
+            .clip(RoundedCornerShape(BookclubRadius.card))
+            .background(
+                Brush.linearGradient(
+                    listOf(accents.amber.fill, accents.sunset.fill, accents.moss.fill),
+                ),
             ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .safeDrawingPadding(),
-                contentAlignment = Alignment.BottomCenter,
-            ) {
+                Modifier
+                    .size(BookclubSpace.s6 * 2)
+                    .blur(BookclubSpace.s1)
+                    .background(accents.amber.fill, CircleShape),
+            )
+            Box(
+                Modifier
+                    .size(BookclubSpace.s6 * 2)
+                    .blur(BookclubSpace.s1)
+                    .background(accents.moss.fill, CircleShape),
+            )
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s3),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf(
+                Icons.Outlined.AutoAwesome to accents.amber.ink,
+                Icons.Outlined.VolunteerActivism to accents.clay.ink,
+                Icons.Outlined.PriorityHigh to accents.sunset.ink,
+                Icons.Outlined.QuestionMark to accents.lagoon.ink,
+            ).forEach { (icon, tint) ->
                 Surface(
+                    shape = CircleShape,
+                    color = colors.surfaceContainerLowest,
+                    border = BorderStroke(BookclubRadius.hairline, colors.outlineVariant),
+                ) {
+                    Icon(
+                        icon,
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.padding(BookclubSpace.s1).size(BookclubIconSize.medium),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PageReactionPersonalizedClubPickerDialog(
+    options: List<ClubBookAudienceOption>,
+    initialSelection: Set<String>,
+    isLoading: Boolean,
+    loaded: Boolean,
+    errorMessage: String?,
+    onRetry: () -> Unit,
+    copy: ProductCopy,
+    language: ProductLanguage,
+    onDismiss: () -> Unit,
+    onDone: (Set<String>) -> Unit,
+) {
+    var selection by remember(initialSelection) {
+        mutableStateOf(initialSelection.intersect(options.map { it.clubBookId }.toSet()))
+    }
+    val validSelection = selection.intersect(options.map { it.clubBookId }.toSet())
+    val canApply = loaded && !isLoading && errorMessage == null && validSelection.isNotEmpty()
+
+    LaunchedEffect(options) {
+        selection = selection.intersect(options.map { it.clubBookId }.toSet())
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            dismissOnBackPress = true,
+            dismissOnClickOutside = true,
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize().safeDrawingPadding(),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = BookclubSpace.s6 * 8, max = BookclubSpace.s6 * 14)
+                    .imePadding(),
+                shape = RoundedCornerShape(topStart = BookclubRadius.card, topEnd = BookclubRadius.card),
+                color = BookclubThemeValues.colors.surface,
+            ) {
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = BookclubSpace.s6 * 8, max = BookclubSpace.s6 * 14)
-                        .imePadding(),
-                    shape = RoundedCornerShape(topStart = BookclubRadius.input, topEnd = BookclubRadius.input),
-                    color = BookclubThemeValues.colors.surfaceContainerLowest,
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = BookclubSpace.pageHorizontalInset, vertical = BookclubSpace.stackMd),
+                    verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = BookclubSpace.pageHorizontalInset, vertical = BookclubSpace.s1),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
                             Text(
-                                copy.text("reactionsAddEmoji", language),
-                                modifier = Modifier.weight(1f),
-                                style = BookclubThemeValues.type.headlineSmall,
+                                copy.text("reactionsAudiencePersonalized", language),
+                                style = BookclubThemeValues.type.headlineMedium,
                             )
-                            TextButton(onClick = { emojiPickerOpen = false }) {
-                                Text(copy.text("bookCancel", language))
-                            }
+                            Text(
+                                copy.text("reactionsAudiencePersonalizedBody", language),
+                                style = BookclubThemeValues.type.bodyMedium,
+                                color = BookclubThemeValues.colors.onSurfaceVariant,
+                            )
                         }
-                        LazyVerticalGrid(
-                            columns = GridCells.Adaptive(minSize = BookclubSpace.minimumTouchTarget),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
-                            verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
-                        ) {
-                            items(pageReactionEmojiChoices, key = { it }) { emoji ->
-                                TextButton(
-                                    onClick = {
-                                        text = (text + emoji).takeCodePoints(280)
-                                        emojiPickerOpen = false
-                                        textFocusRequester.requestFocus()
-                                        keyboardController?.show()
-                                    },
-                                    modifier = Modifier
-                                        .size(BookclubSpace.minimumTouchTarget)
-                                        .semantics { contentDescription = emoji },
-                                    contentPadding = PaddingValues(BookclubSpace.zero),
+                        IconButton(onClick = onDismiss) {
+                            Icon(Icons.Outlined.Close, contentDescription = copy.text("bookCancel", language))
+                        }
+                    }
+                    when {
+                        isLoading -> Text(
+                            copy.text("bookNoteAudienceLoading", language),
+                            style = BookclubThemeValues.type.bodyMedium,
+                        )
+                        errorMessage != null -> {
+                            BookclubNotice(text = errorMessage, isError = true)
+                            BookclubTextButton(
+                                label = copy.text("reactionsAudienceRetry", language),
+                                onClick = onRetry,
+                            )
+                        }
+                        loaded && options.isEmpty() -> BookclubNotice(
+                            text = copy.text("reactionsAudienceNoEligibleClubs", language),
+                        )
+                        else -> options.sortedBy { it.clubName.lowercase() }.forEach { option ->
+                            val isSelected = option.clubBookId in validSelection
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = BookclubSpace.minimumTouchTarget)
+                                    .bookclubSelectable(
+                                        selected = isSelected,
+                                        enabled = true,
+                                        role = Role.Checkbox,
+                                        onClick = {
+                                            selection = if (isSelected) validSelection - option.clubBookId
+                                            else validSelection + option.clubBookId
+                                        },
+                                    ),
+                                shape = RoundedCornerShape(BookclubRadius.small),
+                                color = if (isSelected) BookclubThemeValues.accents.amber.fill else BookclubThemeValues.colors.surfaceContainerLowest,
+                                border = BorderStroke(
+                                    BookclubRadius.hairline,
+                                    if (isSelected) BookclubThemeValues.accents.amber.ink else BookclubThemeValues.colors.outlineVariant,
+                                ),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(BookclubSpace.s2),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
                                 ) {
-                                    Text(emoji, style = BookclubThemeValues.type.headlineLarge)
+                                    Icon(
+                                        Icons.Outlined.Groups,
+                                        contentDescription = null,
+                                        tint = if (isSelected) BookclubThemeValues.accents.amber.ink else BookclubThemeValues.colors.onSurfaceVariant,
+                                        modifier = Modifier.size(BookclubIconSize.medium),
+                                    )
+                                    Text(
+                                        option.clubName,
+                                        modifier = Modifier.weight(1f),
+                                        style = BookclubThemeValues.type.bodyMedium,
+                                    )
+                                    Icon(
+                                        if (isSelected) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                                        contentDescription = null,
+                                        tint = if (isSelected) BookclubThemeValues.accents.amber.ink else BookclubThemeValues.colors.outline,
+                                        modifier = Modifier.size(BookclubIconSize.medium),
+                                    )
                                 }
                             }
                         }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                    ) {
+                        BookclubButton(
+                            label = copy.text("bookCancel", language),
+                            onClick = onDismiss,
+                            modifier = Modifier.weight(1f),
+                            variant = BookclubButtonVariant.Ghost,
+                            size = BookclubButtonSize.Medium,
+                        )
+                        BookclubButton(
+                            label = copy.text("bookNoteAudienceDone", language),
+                            onClick = { if (canApply) onDone(validSelection) },
+                            modifier = Modifier.weight(1f),
+                            variant = BookclubButtonVariant.Solid,
+                            size = BookclubButtonSize.Medium,
+                            enabled = canApply,
+                        )
                     }
                 }
             }
@@ -3116,6 +3128,7 @@ private fun PageReactionComposerAudienceChoice(
     icon: ImageVector,
     selected: Boolean,
     enabled: Boolean,
+    accent: BookclubAccent,
     onClick: () -> Unit,
 ) {
     Surface(
@@ -3124,23 +3137,97 @@ private fun PageReactionComposerAudienceChoice(
             .heightIn(min = BookclubSpace.minimumTouchTarget)
             .bookclubSelectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick),
         shape = RoundedCornerShape(BookclubRadius.small),
-        color = if (selected) BookclubThemeValues.colors.surfaceContainer else BookclubThemeValues.colors.surfaceContainerLowest,
+        color = if (selected) accent.fill else BookclubThemeValues.colors.surfaceContainerLowest,
         contentColor = BookclubThemeValues.colors.onSurface,
+        border = BorderStroke(
+            BookclubRadius.hairline,
+            if (selected) accent.ink else BookclubThemeValues.colors.outlineVariant,
+        ),
+        tonalElevation = if (selected) BookclubSpace.micro else BookclubSpace.zero,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(BookclubSpace.s2),
-            verticalAlignment = Alignment.Top,
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(BookclubIconSize.medium))
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = if (selected) accent.ink else BookclubThemeValues.colors.onSurfaceVariant,
+                modifier = Modifier.size(BookclubIconSize.medium),
+            )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
                 Text(label, style = BookclubThemeValues.type.bodyMedium, fontWeight = FontWeight.Medium)
                 Text(body, style = BookclubThemeValues.type.labelSmall, color = BookclubThemeValues.colors.onSurfaceVariant)
             }
-            RadioButton(selected = selected, onClick = null, enabled = enabled)
+            Icon(
+                if (selected) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                contentDescription = null,
+                tint = if (selected) accent.ink else BookclubThemeValues.colors.outline,
+                modifier = Modifier.size(BookclubIconSize.medium),
+            )
         }
+    }
+}
+
+@Composable
+private fun PageReactionNumberField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    isError: Boolean,
+    enabled: Boolean,
+    accent: BookclubAccent,
+    prominent: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val colors = BookclubThemeValues.colors
+    val cardShape = RoundedCornerShape(BookclubRadius.card)
+    val cardShadow = BookclubShadows.clubReactionCard()
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                shadowElevation = cardShadow.elevation.toPx()
+                ambientShadowColor = cardShadow.color
+                spotShadowColor = cardShadow.color
+                shape = cardShape
+            }
+            .clip(cardShape)
+            .background(accent.fill)
+            .padding(BookclubSpace.s2),
+        verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
+        ) {
+            Icon(
+                Icons.AutoMirrored.Outlined.MenuBook,
+                contentDescription = null,
+                modifier = Modifier.size(BookclubIconSize.small),
+                tint = accent.ink,
+            )
+            Text(label, style = BookclubThemeValues.type.labelBold, color = accent.ink)
+        }
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            enabled = enabled,
+            singleLine = true,
+            textStyle = (if (prominent) BookclubThemeValues.type.displayLarge else BookclubThemeValues.type.headlineLarge)
+                .copy(color = colors.onSurface),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = if (prominent) BookclubSpace.s6 * 2 else BookclubSpace.s6 + BookclubSpace.s2)
+                .onFocusChanged { isFocused = it.isFocused }
+                .padding(horizontal = BookclubSpace.s3, vertical = BookclubSpace.s2)
+                .semantics { contentDescription = label },
+        )
     }
 }
 
@@ -3149,6 +3236,7 @@ private fun PageReactionReviewCard(
     label: String,
     editLabel: String,
     enabled: Boolean,
+    centerEditWithSummary: Boolean = false,
     onEdit: () -> Unit,
     content: @Composable () -> Unit,
 ) {
@@ -3161,48 +3249,53 @@ private fun PageReactionReviewCard(
             modifier = Modifier.padding(BookclubSpace.s2),
             verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    label,
-                    modifier = Modifier.weight(1f),
-                    style = BookclubThemeValues.type.labelBold,
-                    color = BookclubThemeValues.colors.onSurfaceVariant,
-                )
-                TextButton(
-                    enabled = enabled,
-                    onClick = onEdit,
-                    modifier = Modifier.heightIn(min = BookclubSpace.minimumTouchTarget),
-                    contentPadding = PaddingValues(horizontal = BookclubSpace.stackSm),
+            if (centerEditWithSummary) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(editLabel)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+                    ) {
+                        Text(
+                            label,
+                            style = BookclubThemeValues.type.labelBold,
+                            color = BookclubThemeValues.colors.onSurfaceVariant,
+                        )
+                        content()
+                    }
+                    TextButton(
+                        enabled = enabled,
+                        onClick = onEdit,
+                        modifier = Modifier.heightIn(min = BookclubSpace.minimumTouchTarget),
+                        contentPadding = PaddingValues(horizontal = BookclubSpace.stackSm),
+                    ) {
+                        Text(editLabel)
+                    }
                 }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        label,
+                        modifier = Modifier.weight(1f),
+                        style = BookclubThemeValues.type.labelBold,
+                        color = BookclubThemeValues.colors.onSurfaceVariant,
+                    )
+                    TextButton(
+                        enabled = enabled,
+                        onClick = onEdit,
+                        modifier = Modifier.heightIn(min = BookclubSpace.minimumTouchTarget),
+                        contentPadding = PaddingValues(horizontal = BookclubSpace.stackSm),
+                    ) {
+                        Text(editLabel)
+                    }
+                }
+                content()
             }
-            content()
-        }
-    }
-}
-
-@Composable
-private fun PageReactionComposerMode(
-    label: String,
-    selected: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier
-            .heightIn(min = BookclubSpace.minimumTouchTarget)
-            .bookclubSelectable(selected = selected, enabled = enabled, role = Role.Tab, onClick = onClick),
-        shape = RoundedCornerShape(BookclubRadius.small),
-        color = if (selected) BookclubThemeValues.colors.primary else BookclubThemeValues.colors.surfaceContainer,
-        contentColor = if (selected) BookclubThemeValues.colors.onPrimary else BookclubThemeValues.colors.onSurface,
-    ) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text(label, style = BookclubThemeValues.type.bodyMedium, modifier = Modifier.padding(BookclubSpace.stackSm))
         }
     }
 }

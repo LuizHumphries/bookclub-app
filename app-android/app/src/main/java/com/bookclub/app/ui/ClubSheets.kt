@@ -107,6 +107,7 @@ import com.bookclub.app.ui.components.BookclubField
 import com.bookclub.app.ui.components.BookclubIconButton
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubSearchField
+import com.bookclub.app.ui.components.BookclubSectionTitle
 import com.bookclub.app.ui.components.BookclubTextButton
 import com.bookclub.app.ui.components.bookclubPress
 import com.bookclub.app.ui.theme.BookclubIconSize
@@ -454,8 +455,10 @@ private fun ClubBooksDrawer(
             BookclubNotice(copy.text("clubLoadFailed", language), true)
         } else {
             val orderedBooks = snapshot.books.sortedBy {
-                if (it.state == "available") 0 else if (it.state == "archived") 2 else 1
+                if (it.state == "available") 0 else if (it.state == "archived") 2 else if (it.state == "past_read") 3 else 1
             }
+            val currentBooks = orderedBooks.filter { it.state != "past_read" }
+            val pastBooks = orderedBooks.filter { it.state == "past_read" }
             val counts = latestOpenReadings(snapshot.readings)
                 .values
                 .groupingBy { it.clubBookId }
@@ -474,23 +477,35 @@ private fun ClubBooksDrawer(
                     accent = BookclubThemeValues.accents.cobalt,
                 )
             }
-            orderedBooks.forEach { book ->
-                ClubBookRowCard(
-                    snapshot = snapshot,
-                    book = book,
-                    library = state.product.library.entries,
-                    capabilities = capabilities,
-                    isMutating = state.product.clubs.isMutating,
-                    counts = counts,
-                    leaderId = leaderId,
-                    copy = copy,
-                    language = language,
-                    actions = actions,
-                    onOpen = {
-                        actions.dismissSheet()
-                        actions.openDetail(com.bookclub.app.app.AppRoute.ClubBook(clubId, book.id))
-                    },
-                )
+            if (currentBooks.isNotEmpty()) {
+                BookclubSectionTitle(copy.text("clubBooksTitle", language))
+                currentBooks.forEach { book ->
+                    ClubBookRowCard(
+                        snapshot = snapshot, book = book, library = state.product.library.entries,
+                        capabilities = capabilities, isMutating = state.product.clubs.isMutating,
+                        counts = counts, leaderId = leaderId, copy = copy, language = language,
+                        actions = actions,
+                        onOpen = {
+                            actions.dismissSheet()
+                            actions.openDetail(com.bookclub.app.app.AppRoute.ClubBook(clubId, book.id))
+                        },
+                    )
+                }
+            }
+            if (pastBooks.isNotEmpty()) {
+                BookclubSectionTitle(copy.text("clubPastReadsTitle", language))
+                pastBooks.forEach { book ->
+                    ClubBookRowCard(
+                        snapshot = snapshot, book = book, library = state.product.library.entries,
+                        capabilities = capabilities, isMutating = state.product.clubs.isMutating,
+                        counts = counts, leaderId = leaderId, copy = copy, language = language,
+                        actions = actions,
+                        onOpen = {
+                            actions.dismissSheet()
+                            actions.openDetail(com.bookclub.app.app.AppRoute.ClubBook(clubId, book.id))
+                        },
+                    )
+                }
             }
         }
     }
@@ -1020,15 +1035,40 @@ private fun ClubBookPickerSheet(
     val language = state.language
     val snapshot = state.product.clubs.snapshots[clubId]
     val canAdd = snapshot?.let(::clubCapabilities)?.canAddBook == true
+    val canAddPastRead = snapshot?.let(::clubCapabilities)?.canAddPastRead == true
     val isFull = snapshot?.bookPolicy?.isAtCapacity == true
+    var addingPastRead by remember(clubId) { mutableStateOf(isFull) }
     val clubs = state.product.clubs
     ClubSheetColumn {
-        Text(copy.text("clubAddBookTitle", language), style = BookclubThemeValues.type.headlineLarge)
-        if (isFull) {
+        Text(
+            copy.text(if (addingPastRead) "clubAddPastReadTitle" else "clubAddBookTitle", language),
+            style = BookclubThemeValues.type.headlineLarge,
+        )
+        if (canAddPastRead) {
+            Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                BookclubButton(
+                    copy.text("clubAddBookMode", language),
+                    onClick = { addingPastRead = false },
+                    variant = if (addingPastRead) BookclubButtonVariant.Tonal else BookclubButtonVariant.Solid,
+                    size = BookclubButtonSize.Small,
+                    fullWidth = false,
+                    enabled = clubs.bookPickerAddingId == null,
+                )
+                BookclubButton(
+                    copy.text("clubPastReadsTitle", language),
+                    onClick = { addingPastRead = true },
+                    variant = if (addingPastRead) BookclubButtonVariant.Solid else BookclubButtonVariant.Tonal,
+                    size = BookclubButtonSize.Small,
+                    fullWidth = false,
+                    enabled = clubs.bookPickerAddingId == null,
+                )
+            }
+        }
+        if (!addingPastRead && isFull) {
             BookclubNotice(copy.text("clubBookFull", language), true)
-        } else if (canAdd) {
+        } else if (addingPastRead || canAdd) {
             BookclubSearchField(
-                placeholder = copy.text("clubBookSearchPlaceholder", language),
+                placeholder = copy.text(if (addingPastRead) "clubAddPastReadTitle" else "clubBookSearchPlaceholder", language),
                 value = clubs.bookPickerTerm,
                 onValueChange = actions.updateClubBookSearchTerm,
                 clearLabel = copy.text("searchClear", language),
@@ -1051,7 +1091,7 @@ private fun ClubBookPickerSheet(
                 )
                 else -> Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
                     clubs.bookPickerResults.forEach { item ->
-                        ClubBookSearchRow(item, snapshot, true, state, copy, language, actions, clubId)
+                        ClubBookSearchRow(item, snapshot, true, addingPastRead, state, copy, language, actions, clubId)
                     }
                 }
             }
@@ -1067,6 +1107,7 @@ private fun ClubBookSearchRow(
     item: SearchBook,
     snapshot: ClubSnapshot?,
     canAdd: Boolean,
+    addingPastRead: Boolean,
     state: BookclubUiState,
     copy: ProductCopy,
     language: ProductLanguage,
@@ -1119,13 +1160,16 @@ private fun ClubBookSearchRow(
                         color = BookclubThemeValues.colors.onSurfaceVariant,
                     )
                     else -> BookclubButton(
-                        copy.text("clubAddBookAction", language),
-                        onClick = { actions.addClubBook(clubId, item.id) },
+                        copy.text(if (addingPastRead) "clubAddToClubAction" else "clubAddBookAction", language),
+                        onClick = {
+                            if (addingPastRead) actions.addPastReadClubBook(clubId, item.id)
+                            else actions.addClubBook(clubId, item.id)
+                        },
                         modifier = Modifier.padding(top = BookclubSpace.s1),
                         variant = BookclubButtonVariant.Tonal,
                         size = BookclubButtonSize.Small,
                         fullWidth = false,
-                        enabled = canAdd && state.product.clubs.bookPickerAddingId == null,
+                        enabled = (addingPastRead || canAdd) && state.product.clubs.bookPickerAddingId == null,
                     )
                 }
             }
@@ -1528,11 +1572,18 @@ private fun ClubBookManagementSheet(
     val language = state.language
     val snapshot = state.product.clubs.snapshots[sheet.clubId] ?: return
     val book = snapshot.books.firstOrNull { it.id == sheet.clubBookId } ?: return
-    val variant = when (sheet.intent) { "archive" -> 1; "delete" -> 2; "unarchive" -> 3; else -> 4 }
+    val variant = when (sheet.intent) { "archive" -> 1; "delete" -> 2; "unarchive" -> 3; else -> 1 }
     val isInUse = state.product.clubs.mutationErrorCode == "CLUB_BOOK_IN_USE"
+    val isPastReadDelete = sheet.intent == "delete" && book.state == "past_read"
     ClubSheetColumn {
         Text(
-            if (isInUse) {
+            if (isPastReadDelete) {
+                copy.text("clubPastReadDeleteTitle", language, parameters = mapOf("bookTitle" to book.book.title, "clubName" to snapshot.club.displayName(copy, language)))
+            } else if (sheet.intent == "finish") {
+                copy.text("clubBookFinishConfirm", language)
+            } else if (sheet.intent == "grace") {
+                copy.text("clubBookGraceAction", language)
+            } else if (isInUse) {
                 copy.text("clubBookInUseTitle", language, parameters = mapOf("bookTitle" to book.book.title))
             } else copy.text(
                     "clubBookManagementTitle",
@@ -1543,7 +1594,13 @@ private fun ClubBookManagementSheet(
             style = BookclubThemeValues.type.headlineMedium,
         )
         Text(
-            if (isInUse) copy.text("clubBookInUseBody", language) else copy.text(
+            if (isPastReadDelete) {
+                copy.text("clubPastReadDeleteBody", language, parameters = mapOf("clubName" to snapshot.club.displayName(copy, language)))
+            } else if (sheet.intent == "finish") {
+                copy.text("clubBookFinishBody", language)
+            } else if (sheet.intent == "grace") {
+                copy.text("clubBookGraceBody", language)
+            } else if (isInUse) copy.text("clubBookInUseBody", language) else copy.text(
                 "clubBookManagementBody",
                 language,
                 variant = variant,
@@ -1561,7 +1618,7 @@ private fun ClubBookManagementSheet(
                     )
                 }
             }
-        } else if (sheet.intent == "delete") {
+        } else if (sheet.intent == "delete" && !isPastReadDelete) {
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
                 (3..4).forEach { fact ->
                     Text(
@@ -1601,6 +1658,8 @@ private fun ClubBookManagementSheet(
                     when (sheet.intent) {
                         "archive" -> "clubBookArchiveConfirm"
                         "delete" -> "clubBookDeleteConfirm"
+                        "finish" -> "clubBookFinishConfirm"
+                        "grace" -> "clubBookGraceAction"
                         else -> "clubBookUnarchiveAction"
                     },
                     language,
@@ -1609,6 +1668,8 @@ private fun ClubBookManagementSheet(
                     when (sheet.intent) {
                         "archive" -> actions.mutateClubBook(sheet.clubId, sheet.clubBookId, ClubBookMutation.Archive)
                         "unarchive" -> actions.mutateClubBook(sheet.clubId, sheet.clubBookId, ClubBookMutation.Unarchive)
+                        "finish" -> actions.finishClubBook(sheet.clubId, sheet.clubBookId)
+                        "grace" -> actions.extendClubBookGrace(sheet.clubId, sheet.clubBookId)
                         "delete" -> actions.deleteClubBook(sheet.clubId, sheet.clubBookId)
                     }
                 },

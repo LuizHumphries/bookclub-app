@@ -112,6 +112,37 @@ private struct BadgeAwardPresentationRegressionHarness: View {
 }
 
 @MainActor
+private final class ReactionComposerPresentationModel: ObservableObject {
+    @Published var isPresented = false
+    @Published var detent: PresentationDetent = .large
+}
+
+@MainActor
+private struct ReactionComposerPresentationHarness: View {
+    @ObservedObject var model: ReactionComposerPresentationModel
+    let option: ClubBookAudienceOption
+
+    var body: some View {
+        Color.clear
+            .sheet(isPresented: $model.isPresented) {
+                PageReactionComposerSheet(
+                    copy: BookclubCopy(language: .englishUS),
+                    audienceOptions: [option],
+                    audienceOptionsLoading: false,
+                    audienceOptionsLoaded: true,
+                    audienceOptionsError: nil,
+                    onRetryAudience: {},
+                    isSaving: false,
+                    errorMessage: nil,
+                    pageCount: 448,
+                    onPublish: { _, _, _, _ in }
+                )
+                .bookclubSheet([.medium, .large], selection: $model.detent)
+            }
+    }
+}
+
+@MainActor
 final class ParityGoldenTests: XCTestCase {
     private let canvas = CGSize(width: 393, height: 852)
 
@@ -436,6 +467,51 @@ final class ParityGoldenTests: XCTestCase {
         }
     }
 
+    func testIOSReactionsComposerGoldensMatchCurrentViews() throws {
+        try assertGoldens(makeComposerCases())
+    }
+
+    func testIOSReactionComposerSheetPresentsLargeAndCanReopen() async throws {
+        let model = ReactionComposerPresentationModel()
+        let option = ClubBookAudienceOption(
+            clubID: "composer-presentation-club",
+            clubName: "After Hours",
+            clubBookID: "composer-presentation-club-book",
+            bookID: "composer-presentation-book"
+        )
+        let host = UIHostingController(
+            rootView: ReactionComposerPresentationHarness(model: model, option: option)
+                .frame(width: canvas.width, height: canvas.height)
+        )
+        host.view.frame = CGRect(origin: .zero, size: canvas)
+        host.view.backgroundColor = UIColor(BookclubColor.surface)
+        let window = UIWindow(frame: CGRect(origin: .zero, size: canvas))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer {
+            host.dismiss(animated: false)
+            window.isHidden = true
+        }
+
+        model.isPresented = true
+        let firstSheet = try await waitForPresentedViewController(from: host)
+        let firstPresentation = try XCTUnwrap(firstSheet.sheetPresentationController)
+        XCTAssertTrue(firstPresentation.detents.map(\.identifier).contains(.large))
+        XCTAssertEqual(firstPresentation.selectedDetentIdentifier, .large)
+        XCTAssertGreaterThan(firstSheet.view.frame.height, canvas.height * 0.7)
+
+        model.isPresented = false
+        firstSheet.dismiss(animated: false)
+        try await Task.sleep(for: .milliseconds(80))
+        XCTAssertNil(presentedViewController(from: host))
+
+        model.detent = .large
+        model.isPresented = true
+        let reopenedSheet = try await waitForPresentedViewController(from: host)
+        let reopenedPresentation = try XCTUnwrap(reopenedSheet.sheetPresentationController)
+        XCTAssertEqual(reopenedPresentation.selectedDetentIdentifier, .large)
+    }
+
     /// Export the two production ClubBook art contexts before an intentional baseline update.
     /// Both renders use the same fixture closures as the committed product goldens.
     func testIOSReactionArtCurrentViewCandidates() throws {
@@ -464,7 +540,9 @@ final class ParityGoldenTests: XCTestCase {
             "reactions-yours-narrow-en-light",
             "reactions-club-narrow-en-light",
             "reactions-yours-accessibility-en-light",
-            "reactions-club-accessibility-en-light"
+            "reactions-club-accessibility-en-light",
+            "reactions-club-typed-en-light",
+            "reactions-club-typed-expanded-en-light"
         ])
         for golden in makeCases() where names.contains(golden.name) {
             let image = try render(golden)
@@ -484,7 +562,8 @@ final class ParityGoldenTests: XCTestCase {
             "reactions-yours-narrow-en-light",
             "reactions-club-narrow-en-light",
             "reactions-yours-accessibility-en-light",
-            "reactions-club-accessibility-en-light"
+            "reactions-club-accessibility-en-light",
+            "reactions-club-typed-en-light"
         ])
         try assertGoldens(makeCases().filter { names.contains($0.name) })
     }
@@ -546,6 +625,10 @@ final class ParityGoldenTests: XCTestCase {
 
     func testIOSLoadingGoldensMatchCurrentViews() throws {
         try assertGoldens(makeLoadingCases())
+    }
+
+    func testIOSPastReadsGoldensMatchCurrentViews() throws {
+        try assertGoldens(makePastReadsVisualCases())
     }
 
     func testIOSBadgeGoldensMatchCurrentViews() async throws {
@@ -1121,6 +1204,97 @@ final class ParityGoldenTests: XCTestCase {
         ]
     }
 
+    private func makePastReadsVisualCases() -> [GoldenCase] {
+        let presentation = makeClubVaultPresentation(action: .unowned)
+        let snapshot = presentation.service.snapshot(for: presentation.clubID)!
+        let pastBook = APIClubBook(
+            id: "00000000-0000-4000-8000-000000000733",
+            clubId: presentation.clubID,
+            state: "past_read",
+            registeredAt: "2026-08-01T12:00:00Z",
+            archivedAt: nil,
+            pastReadAt: "2026-09-05T12:00:00Z",
+            shelfGraceEndsAt: nil,
+            createdAt: "2026-08-01T12:00:00Z",
+            updatedAt: "2026-09-05T12:00:00Z",
+            book: makeBook(
+                id: "00000000-0000-4000-8000-000000000734",
+                externalID: "past-reads-past",
+                title: "The Dispossessed",
+                author: "Ursula K. Le Guin",
+                pages: 387
+            )
+        )
+        let collectionSnapshot = ClubSnapshot(
+            club: snapshot.club,
+            memberships: snapshot.memberships,
+            membershipPolicy: snapshot.membershipPolicy,
+            clubBookPolicy: snapshot.clubBookPolicy,
+            books: snapshot.books + [pastBook],
+            readings: snapshot.readings
+        )
+        let collectionStore = presentation.store
+        let searchBook = try! JSONDecoder().decode(
+            BookSearchItem.self,
+            from: Data(#"{"source":"google_books","externalId":"past-reads-search","title":"The Left Hand of Darkness","subtitle":null,"authors":["Ursula K. Le Guin"],"pageCount":304,"publisher":"Ace","coverImageUrl":null,"averageRating":null,"ratingsCount":null,"description":null,"publishedDate":"1969","mainCategory":null,"categories":[],"language":"en","isbn10":null,"isbn13":null}"#.utf8)
+        )
+        let pickerService = ClubService(client: APIClient(baseURL: URL(string: "https://bookclub.invalid")!))
+        let pickerSearchService = BookSearchService(client: APIClient(baseURL: URL(string: "https://bookclub.invalid")!))
+        let pickerPolicy = ClubBookPolicy(maxAvailableClubBooks: 4, availableClubBooks: 4)
+        return [
+            GoldenCase(
+                name: "club-past-reads-collection-en-light",
+                language: .englishUS,
+                theme: .light,
+                canvasSize: CGSize(width: 393, height: 1000),
+                content: {
+                    AnyView(
+                        BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
+                            BookclubSectionHeader(title: BookclubCopy(language: .englishUS).clubBooksTitle)
+                            ClubBooks(
+                                club: collectionSnapshot.club,
+                                books: collectionSnapshot.books,
+                                readings: collectionSnapshot.readings,
+                                store: collectionStore,
+                                copy: BookclubCopy(language: .englishUS),
+                                canStartReading: true,
+                                onOpenBook: { _ in },
+                                onStartReading: { _ in },
+                                onResumeReading: { _ in },
+                                isShowingBookDrawer: .constant(false)
+                            )
+                        }
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "club-past-read-picker-pt-large-text",
+                language: .portugueseBR,
+                theme: .light,
+                dynamicType: .accessibility2,
+                canvasSize: CGSize(width: 393, height: 1200),
+                content: {
+                    AnyView(
+                        ClubBookPickerView(
+                            clubID: presentation.clubID,
+                            service: pickerService,
+                            searchService: pickerSearchService,
+                            existingBookIDs: [],
+                            clubBookPolicy: pickerPolicy,
+                            canAddClubBook: false,
+                            canAddPastRead: true,
+                            onCapacityReached: {},
+                            onAdded: { _ in },
+                            previewResults: [searchBook],
+                            previewTerm: "Ursula",
+                            previewPastRead: true
+                        )
+                    )
+                }
+            )
+        ]
+    }
+
     private func assertGoldens(_ cases: [GoldenCase]) throws {
         XCTAssertFalse(cases.isEmpty)
 
@@ -1388,6 +1562,85 @@ final class ParityGoldenTests: XCTestCase {
                 }
             ),
             GoldenCase(
+                name: "reactions-club-typed-en-light",
+                language: .englishUS,
+                theme: .light,
+                canvasSize: CGSize(width: 393, height: 1200),
+                content: {
+                    let reactionsVault = self.makeClubVaultPresentation(action: .owned)
+                    let typed = [
+                        self.makePageReactionFixture(
+                            id: "00000000-0000-4000-8000-000000000611",
+                            page: 42,
+                            text: "This sentence felt like a memory I had forgotten.",
+                            membershipID: "00000000-0000-4000-8000-000000000401",
+                            displayName: "Avery"
+                        ),
+                        self.makePageReactionFixture(
+                            id: "00000000-0000-4000-8000-000000000612",
+                            page: 42,
+                            text: "I read this scene twice. I still cannot decide whether she was right.",
+                            membershipID: "00000000-0000-4000-8000-000000000402",
+                            displayName: "Jo Rivera"
+                        )
+                    ]
+                    return AnyView(
+                        ReactionsView(
+                            route: ReactionsRoute(
+                                clubID: reactionsVault.clubID,
+                                clubBookID: reactionsVault.clubBookID,
+                                initialScope: .club
+                            ),
+                            store: reactionsVault.store,
+                            service: reactionsVault.service,
+                            initialClubSnapshot: reactionsVault.service.snapshot(for: reactionsVault.clubID),
+                            initialClubPageReactions: typed,
+                            loadInitialClubData: false
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "reactions-club-typed-expanded-en-light",
+                language: .englishUS,
+                theme: .light,
+                canvasSize: CGSize(width: 393, height: 1600),
+                content: {
+                    let reactionsVault = self.makeClubVaultPresentation(action: .owned)
+                    let typed = [
+                        self.makePageReactionFixture(
+                            id: "00000000-0000-4000-8000-000000000611",
+                            page: 42,
+                            text: "This sentence felt like a memory I had forgotten.",
+                            membershipID: "00000000-0000-4000-8000-000000000401",
+                            displayName: "Avery"
+                        ),
+                        self.makePageReactionFixture(
+                            id: "00000000-0000-4000-8000-000000000612",
+                            page: 42,
+                            text: "I read this scene twice. I still cannot decide whether she was right.",
+                            membershipID: "00000000-0000-4000-8000-000000000402",
+                            displayName: "Jo Rivera"
+                        )
+                    ]
+                    return AnyView(
+                        ReactionsView(
+                            route: ReactionsRoute(
+                                clubID: reactionsVault.clubID,
+                                clubBookID: reactionsVault.clubBookID,
+                                initialScope: .club
+                            ),
+                            store: reactionsVault.store,
+                            service: reactionsVault.service,
+                            initialClubSnapshot: reactionsVault.service.snapshot(for: reactionsVault.clubID),
+                            initialClubPageReactions: typed,
+                            initialExpandedSectionIDs: ["42-single"],
+                            loadInitialClubData: false
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
                 name: "reactions-yours-narrow-en-light",
                 language: .englishUS,
                 theme: .light,
@@ -1594,23 +1847,21 @@ final class ParityGoldenTests: XCTestCase {
         let store = makeStore()
         let book = store.books.first(where: { $0.id == Self.readingUserBookID })?.book
         let pageCount = book?.pageCount ?? 300
-        let firstClub = store.clubs.first
-        let option = firstClub.map {
+        let eligible = Array(store.clubs.prefix(2)).enumerated().map { index, club in
             ClubBookAudienceOption(
-                clubID: $0.id,
-                clubName: $0.name,
-                clubBookID: "composer-club-book",
+                clubID: club.id,
+                clubName: club.name,
+                clubBookID: "composer-club-book-\(index)",
                 bookID: book?.id ?? "book-1"
             )
         }
-        let eligible = option.map { [$0] } ?? []
+        let option = eligible.first
         let media = solidImage(color: UIColor.systemBlue, size: CGSize(width: 320, height: 220)).pngData()
         let common: (PageReactionComposerSeed) -> AnyView = { seed in
             AnyView(
                 PageReactionComposerSheet(
                     copy: BookclubCopy(language: .englishUS),
                     audienceOptions: eligible,
-                    allClubs: store.clubs,
                     audienceOptionsLoading: false,
                     audienceOptionsLoaded: true,
                     audienceOptionsError: nil,
@@ -1619,7 +1870,7 @@ final class ParityGoldenTests: XCTestCase {
                     errorMessage: nil,
                     pageCount: pageCount,
                     seed: seed,
-                    onPublish: { _, _, _, _, _ in }
+                    onPublish: { _, _, _, _ in }
                 )
             )
         }
@@ -1639,13 +1890,6 @@ final class ParityGoldenTests: XCTestCase {
                 content: { common(PageReactionComposerSeed(step: .pages)) }
             ),
             GoldenCase(
-                name: "reactions-composer-candidate-pages-range",
-                language: .englishUS,
-                theme: .light,
-                canvasSize: CGSize(width: 393, height: 852),
-                content: { common(PageReactionComposerSeed(step: .pages, isRange: true, startPage: "12", endPage: "18")) }
-            ),
-            GoldenCase(
                 name: "reactions-composer-candidate-audience-personalized",
                 language: .englishUS,
                 theme: .light,
@@ -1655,6 +1899,26 @@ final class ParityGoldenTests: XCTestCase {
                         audience: .personalized,
                         selectedClubBookIDs: Set(option.map { [$0.clubBookID] } ?? [])
                     ))
+                }
+            ),
+            GoldenCase(
+                name: "reactions-composer-candidate-personalized-picker",
+                language: .englishUS,
+                theme: .light,
+                canvasSize: CGSize(width: 393, height: 852),
+                content: {
+                    AnyView(
+                        PageReactionPersonalizedClubPicker(
+                            copy: BookclubCopy(language: .englishUS),
+                            options: eligible,
+                            initialSelection: Set(eligible.prefix(1).map(\.clubBookID)),
+                            isLoading: false,
+                            loaded: true,
+                            errorMessage: nil,
+                            onRetry: {},
+                            onDone: { _ in }
+                        )
+                    )
                 }
             ),
             GoldenCase(
@@ -1705,9 +1969,7 @@ final class ParityGoldenTests: XCTestCase {
                         step: .review,
                         audience: .personalized,
                         selectedClubBookIDs: Set(option.map { [$0.clubBookID] } ?? []),
-                        isRange: true,
                         startPage: "12",
-                        endPage: "18",
                         text: "A quiet detail worth keeping."
                     ))
                 }
@@ -1722,7 +1984,6 @@ final class ParityGoldenTests: XCTestCase {
                         PageReactionComposerSheet(
                             copy: BookclubCopy(language: .englishUS),
                             audienceOptions: [],
-                            allClubs: store.clubs,
                             audienceOptionsLoading: false,
                             audienceOptionsLoaded: true,
                             audienceOptionsError: nil,
@@ -1731,7 +1992,7 @@ final class ParityGoldenTests: XCTestCase {
                             errorMessage: nil,
                             pageCount: pageCount,
                             seed: PageReactionComposerSeed(audience: .personalized),
-                            onPublish: { _, _, _, _, _ in }
+                            onPublish: { _, _, _, _ in }
                         )
                     )
                 }
@@ -1744,9 +2005,7 @@ final class ParityGoldenTests: XCTestCase {
                 content: {
                     common(PageReactionComposerSeed(
                         step: .review,
-                        isRange: true,
                         startPage: "12",
-                        endPage: "18",
                         text: "A quiet detail worth keeping.",
                         mediaData: media,
                         mediaKind: .image,
@@ -2974,6 +3233,34 @@ final class ParityGoldenTests: XCTestCase {
             "{\"reportId\":\"report-2026-0001\",\"status\":\"open\",\"submittedAt\":\"2026-09-06T12:00:00Z\",\"closedAt\":null,\"expiresAt\":\"2026-10-06T12:00:00Z\"}".utf8
         )
         return try! JSONDecoder().decode(APISafetyReportReceipt.self, from: data)
+    }
+
+    private func makePageReactionFixture(
+        id: String,
+        page: Int,
+        text: String,
+        membershipID: String,
+        displayName: String
+    ) -> APIPageReaction {
+        let object: [String: Any] = [
+            "reactionId": id,
+            "ownerUserBookId": NSNull(),
+            "bookPage": page,
+            "bookPageEnd": NSNull(),
+            "content": ["kind": "text", "text": text],
+            "visibility": "club",
+            "clubBookIds": ["00000000-0000-4000-8000-000000000501"],
+            "author": [
+                "membershipId": membershipID,
+                "profile": ["userId": membershipID, "displayName": displayName, "image": NSNull()]
+            ],
+            "createdAt": "2026-09-10T12:00:00Z",
+            "updatedAt": "2026-09-10T12:00:00Z",
+            "contentRestricted": false,
+            "profileRestricted": false
+        ]
+        let data = try! JSONSerialization.data(withJSONObject: object)
+        return try! JSONDecoder().decode(APIPageReaction.self, from: data)
     }
 }
 

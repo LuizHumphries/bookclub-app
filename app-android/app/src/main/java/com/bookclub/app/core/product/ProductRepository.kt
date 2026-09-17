@@ -727,6 +727,40 @@ class ProductRepository(private val client: ApiClient) {
         ),
     )
 
+    suspend fun createPastReadClubBook(
+        clubId: String,
+        externalId: String,
+        mutationId: String = mutationId(),
+    ): ClubBook = client.executeDecoded(
+        OperationId.CREATE_PAST_READ_CLUB_BOOK,
+        pathParameters = mapOf("clubId" to clubId),
+        jsonBody = body(
+            "source" to JsonPrimitive("google_books"),
+            "externalId" to JsonPrimitive(externalId),
+            "clientMutationId" to JsonPrimitive(mutationId),
+        ),
+    )
+
+    suspend fun finishClubBook(
+        clubId: String,
+        clubBookId: String,
+        mutationId: String = mutationId(),
+    ): ClubBook = client.executeDecoded(
+        OperationId.FINISH_CLUB_BOOK,
+        pathParameters = mapOf("clubId" to clubId, "clubBookId" to clubBookId),
+        jsonBody = mutationBody(mutationId),
+    )
+
+    suspend fun extendClubBookGrace(
+        clubId: String,
+        clubBookId: String,
+        mutationId: String = mutationId(),
+    ): ClubBook = client.executeDecoded(
+        OperationId.EXTEND_CLUB_BOOK_GRACE,
+        pathParameters = mapOf("clubId" to clubId, "clubBookId" to clubBookId),
+        jsonBody = mutationBody(mutationId),
+    )
+
     suspend fun mutateClubBook(
         clubId: String,
         clubBookId: String,
@@ -1029,9 +1063,6 @@ class ProductRepository(private val client: ApiClient) {
 
     suspend fun finalizeSharedReadingRound(clubId: String, roundId: String, mutationId: String = mutationId()) =
         mutateSharedReadingRound(clubId, roundId, OperationId.FINALIZE_SHARED_READING_ROUND, mutationId)
-
-    suspend fun reopenSharedReadingRound(clubId: String, roundId: String, mutationId: String = mutationId()) =
-        mutateSharedReadingRound(clubId, roundId, OperationId.REOPEN_SHARED_READING_ROUND, mutationId)
 
     suspend fun extendSharedReadingRound(clubId: String, roundId: String, days: Int, mutationId: String = mutationId()) =
         mutateSharedReadingRoundWithDays(clubId, roundId, OperationId.EXTEND_SHARED_READING_ROUND, days, mutationId)

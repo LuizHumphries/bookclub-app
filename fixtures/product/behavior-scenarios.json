@@ -423,25 +423,25 @@
       "area": "reactions",
       "given": ["a personal book or ClubBook has complete paginated legacy annotation and PageReaction feeds", "annotations may be sparse across page zero, numbered pages, and whole-book rows", "PageReactions may be text, one emoji, image/GIF media, or a single page range", "some Club rows are restricted"],
       "action": "open the typed Reactions route",
-      "expect": ["show Yours for personal annotations and Club for the selected ClubBook", "allow a personal-only route to choose an eligible ClubBook", "suppress restricted or reaction-less legacy rows while preserving valid PageReaction rows", "merge both projections in numeric page order with page zero preserved, ranges keyed by start/end, and whole-book last", "preview two rows, expand/collapse, View N more, and jump exactly to page 0 through the snapshot total", "sort Book order or Latest first across both projections with stable IDs and range tie breaks", "jumping to a page includes a PageReaction range containing that page"],
-      "iosEvidence": ["ReactionsRoute", "ReactionsView", "BookclubTests.testReactionProjectionFiltersTextOnlyAndGroupsSparsePages", "BookclubTests.testReactionPreviewCountsExpansionAndThreeHundredSparsePages"],
+      "expect": ["center the Yours and Club scope tabs", "show Yours for personal annotations and Club for the selected ClubBook", "allow a personal-only route to choose an eligible ClubBook", "suppress restricted or reaction-less legacy rows while preserving valid PageReaction rows", "merge same-page legacy and PageReaction rows under one page/count accordion header while preserving page zero, ranges, and whole-book last", "start every section collapsed with no row preview, then reveal every row on tap and collapse on the next tap", "sort Book order or Latest first across both projections with stable IDs and range tie breaks", "jumping to a page includes a PageReaction range containing that page", "apply a subtle neutral continuous-squircle fill to viewer-owned message content only while keeping other-member rows flat and trailing alignment intact"],
+      "iosEvidence": ["ReactionsRoute", "ReactionsView", "ReactionsFeedSection", "reactionFeedSectionRows", "BookclubTests.testPageReactionFeedMergesLegacyRangesAndAppliesPagePrivacyAndSort"],
       "androidEvidence": ["ReactionsRoute", "ReactionsModels.kt", "ReactionsModelsTest", "ReactionsScreen"]
     },
     {
       "id": "reactions.composer-contract",
       "area": "reactions",
       "given": ["the viewer owns a personal book or has a ClubBook route", "the composer opens from Add reaction"],
-      "action": "choose an audience, page or page range, blank content, and review; submit, including a recoverable failed request",
-      "expect": ["start with Only you, Everyone (all_clubs), or Personalized after successful ClubBook eligibility loading", "show all of the viewer's clubs, with Personalized selection enabled only for clubs that contain this book", "allow a validated single page or page range from the Book page count without a readingRecordID", "compose blank text, one Unicode emoji, image, or animated GIF with required media alt text and optional caption", "cap text and media captions at 280 Unicode scalars and media alt text at 300 without splitting input", "review audience, page/range, and content with per-section edits; publish only from the final step", "retain the draft and exact mutation identity for retry after a failed request, then close and refresh the visible PageReaction projection after success"],
-      "iosEvidence": ["PageReactionComposerSheet", "LibraryStore.addPageReaction", "BookclubTests.testPageReactionComposerUsesAudiencePagesComposeReviewOrder", "BookclubTests.testPageReactionComposerRetainsFailedDraftAndMutationIdentity"],
-      "androidEvidence": ["PageReactionComposerDialog", "ProductRepository.createPageReaction", "ReactionsModelsTest.pageReactionComposerUsesAudiencePagesComposeReviewOrder", "ReactionsModelsTest.pageReactionComposerRetainsFailedDraftAndMutationIdentity"]
+      "action": "choose an audience, single page, blank content, and review; submit, including a recoverable failed request",
+      "expect": ["start with Only you, Everyone (all_clubs), or Personalized after successful ClubBook eligibility loading", "open Personalized in a separate native picker that lists only eligible ClubBooks; apply a temporary selection with Done, discard it with Cancel, and reopen with the last valid selection summary", "keep Personalized unavailable while eligibility is loading or failed, and prevent empty or stale clubBookIds from publishing when options change", "allow one validated single page from the Book page count without a readingRecordID", "compose blank text or Unicode emoji through the system keyboard, image, or animated GIF with required media alt text and optional caption", "cap text and media captions at 280 Unicode scalars and media alt text at 300 without splitting input", "review audience, page, and content with per-section edits; publish only from the final step", "retain the draft and exact mutation identity for retry after a failed request, then close and refresh the visible PageReaction projection after success"],
+      "iosEvidence": ["PageReactionComposerSheet", "PageReactionPersonalizedClubPicker", "LibraryStore.addPageReaction", "ParityGoldenTests.testIOSReactionsComposerCurrentViewCandidates", "ParityGoldenTests.testIOSReactionsComposerGoldensMatchCurrentViews", "ParityGoldenTests.testIOSReactionComposerSheetPresentsLargeAndCanReopen", "PageReactionTransportTests"],
+      "androidEvidence": ["PageReactionComposerDialog", "PageReactionPersonalizedClubPickerDialog", "ProductRepository.createPageReaction", "PageReactionServiceTest", "ParityScreenshotPreviews"]
     },
     {
       "id": "reactions.privacy-and-safety-actions",
       "area": "reactions",
       "given": ["the viewer owns a legacy reaction annotation or PageReaction", "the Club snapshot contains the current viewer membership ID"],
-      "action": "use the row actions",
-      "expect": ["filter Yours by All, Shared, or Private", "delete a legacy reaction with reaction:null while preserving nonempty text, otherwise delete the annotation", "delete an owned PageReaction with an explicit confirmation and retain a failed mutation for retry", "hide a legacy Club reaction through an explicit audience transform that fails closed for missing or ineligible targets", "report another member through createSafetyReport shared_note or page_reaction with Club, ClubBook, Membership, and stable IDs", "identify viewer actions only from the current membership snapshot"],
+      "action": "tap an eligible owned row or use the Yours privacy filter",
+      "expect": ["filter Yours by All, Shared, or Private with compact control typography", "align owned legacy and typed content to the trailing edge and keep the owned Club identity trailing", "open a compact native options surface on an eligible owned row for privacy, hide, or remove without a persistent hide icon", "do not offer owned options for another member or unknown/restricted content", "delete a legacy reaction with reaction:null while preserving nonempty text, otherwise delete the annotation", "delete an owned PageReaction with an explicit confirmation and retain a failed mutation for retry", "hide a legacy Club reaction through an explicit audience transform that fails closed for missing or ineligible targets", "report another member through createSafetyReport shared_note or page_reaction with Club, ClubBook, Membership, and stable IDs", "identify viewer actions only from the current membership snapshot"],
       "iosEvidence": ["LibraryStore.deleteReaction", "audienceAfterHidingFromClub", "SafetyReportSheet", "BookclubTests.testReactionAudienceHideBranchesAreExplicitAndFailClosed"],
       "androidEvidence": ["SessionViewModel.deleteBookReaction", "SessionViewModel.hideBookReactionFromClub", "ProductSheet.SafetyReport", "ReactionsScreen"]
     },
@@ -969,6 +969,15 @@
       "action": "navigate with assistive technology",
       "expect": ["announce one localized rating value", "do not expose five decorative stars as focus stops", "keep five full-width targets only when editing a rating"],
       "iosEvidence": ["BookclubRatingMark", "BookclubRatingStars", "BookclubGradeNumeral"]
+    },
+    {
+      "id": "reactions.merged-collapsed-accordion-and-owned-surface",
+      "area": "reactions",
+      "given": ["a Reactions route has complete legacy annotation and typed PageReaction rows", "the same page can contain both sources", "the Club projection contains the viewer and another member"],
+      "action": "open the route and tap a page header",
+      "expect": ["center the Yours and Club scope tabs", "merge same-page legacy and typed rows under one page/count header", "start sections collapsed with no row preview, then reveal every row on tap and collapse on the next tap", "preserve ranges as one section and keep whole-book rows last", "show a subtle neutral continuous-squircle fill behind the viewer's message content only while preserving trailing alignment", "keep another member's message content flat and preserve report/restriction permissions"],
+      "iosEvidence": ["ReactionsFeedSection", "reactionFeedSectionRows", "ReactionsView"],
+      "androidEvidence": ["MergedReactionsSection", "mergedReactionSectionRows", "ReactionsScreen"]
     }
   ]
 }

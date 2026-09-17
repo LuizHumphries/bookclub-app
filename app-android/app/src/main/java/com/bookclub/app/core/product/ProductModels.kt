@@ -490,6 +490,8 @@ data class ClubBook(
     val state: String = "unknown",
     val registeredAt: String? = null,
     val archivedAt: String? = null,
+    val pastReadAt: String? = null,
+    val shelfGraceEndsAt: String? = null,
     val createdAt: String? = null,
     val updatedAt: String? = null,
     val book: CatalogBook,

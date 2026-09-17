@@ -299,6 +299,12 @@ private struct ContractMutationRequest: Encodable {
     let clientMutationId: String
 }
 
+private struct PastReadClubBookRequest: Encodable {
+    let source: String
+    let externalId: String
+    let clientMutationId: String
+}
+
 private struct ContractOwnershipPreviewRequest: Encodable {
     let candidateMembershipId: String
 }
@@ -1040,6 +1046,54 @@ final class ClubContractService {
         }
     }
 
+    func createPastReadClubBook(
+        clubID: String,
+        externalID: String,
+        clientMutationId: String
+    ) async throws -> APIClubBook {
+        let safeClubID = try Self.pathComponent(clubID)
+        let response = try await client.post(
+            path: "v1/clubs/\(safeClubID)/past-reads",
+            body: PastReadClubBookRequest(
+                source: "google_books",
+                externalId: externalID,
+                clientMutationId: clientMutationId
+            ),
+            response: APIClubBook.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 || response.response.statusCode == 201 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
+    }
+
+    func finishClubBook(
+        clubID: String,
+        clubBookID: String,
+        clientMutationId: String
+    ) async throws -> APIClubBook {
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeBookID = try Self.pathComponent(clubBookID)
+        return try await finishOrExtendClubBook(
+            path: "v1/clubs/\(safeClubID)/club-books/\(safeBookID)/finish",
+            clientMutationId: clientMutationId
+        )
+    }
+
+    func extendClubBookGrace(
+        clubID: String,
+        clubBookID: String,
+        clientMutationId: String
+    ) async throws -> APIClubBook {
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeBookID = try Self.pathComponent(clubBookID)
+        return try await finishOrExtendClubBook(
+            path: "v1/clubs/\(safeClubID)/club-books/\(safeBookID)/grace",
+            clientMutationId: clientMutationId
+        )
+    }
+
     func withdrawClubReading(
         clubID: String,
         readingID: String,
@@ -1073,6 +1127,19 @@ final class ClubContractService {
     }
 
     private func mutateClubBook(path: String, clientMutationId: String) async throws -> APIClubBook {
+        let response = try await client.post(
+            path: path,
+            body: ContractMutationRequest(clientMutationId: clientMutationId),
+            response: APIClubBook.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
+    }
+
+    private func finishOrExtendClubBook(path: String, clientMutationId: String) async throws -> APIClubBook {
         let response = try await client.post(
             path: path,
             body: ContractMutationRequest(clientMutationId: clientMutationId),
@@ -1247,7 +1314,6 @@ private struct SharedReadingExtendRequest: Encodable {
 private enum SharedReadingRoundAction: String {
     case start
     case finalize
-    case reopen
 }
 
 private struct PendingClubReadingSelectionRequest: Encodable {
@@ -1510,19 +1576,6 @@ extension ClubContractService {
             clubID: clubID,
             roundID: roundID,
             action: .finalize,
-            clientMutationID: clientMutationID
-        )
-    }
-
-    func reopenSharedReadingRound(
-        clubID: String,
-        roundID: String,
-        clientMutationID: String
-    ) async throws -> APISharedReadingRound {
-        try await mutateSharedReadingRound(
-            clubID: clubID,
-            roundID: roundID,
-            action: .reopen,
             clientMutationID: clientMutationID
         )
     }

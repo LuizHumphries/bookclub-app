@@ -455,9 +455,54 @@ struct APIClubBook: Decodable, Hashable, Sendable, Identifiable {
     let state: String
     let registeredAt: String?
     let archivedAt: String?
+    let pastReadAt: String?
+    let shelfGraceEndsAt: String?
     let createdAt: String?
     let updatedAt: String?
     let book: APIBook
+
+    init(
+        id: String,
+        clubId: String,
+        state: String,
+        registeredAt: String? = nil,
+        archivedAt: String? = nil,
+        pastReadAt: String? = nil,
+        shelfGraceEndsAt: String? = nil,
+        createdAt: String? = nil,
+        updatedAt: String? = nil,
+        book: APIBook
+    ) {
+        self.id = id
+        self.clubId = clubId
+        self.state = state
+        self.registeredAt = registeredAt
+        self.archivedAt = archivedAt
+        self.pastReadAt = pastReadAt
+        self.shelfGraceEndsAt = shelfGraceEndsAt
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+        self.book = book
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, clubId, state, registeredAt, archivedAt, pastReadAt, shelfGraceEndsAt
+        case createdAt, updatedAt, book
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        clubId = try c.decode(String.self, forKey: .clubId)
+        state = try c.decode(String.self, forKey: .state)
+        registeredAt = try c.decodeIfPresent(String.self, forKey: .registeredAt)
+        archivedAt = try c.decodeIfPresent(String.self, forKey: .archivedAt)
+        pastReadAt = try c.decodeIfPresent(String.self, forKey: .pastReadAt)
+        shelfGraceEndsAt = try c.decodeIfPresent(String.self, forKey: .shelfGraceEndsAt)
+        createdAt = try c.decodeIfPresent(String.self, forKey: .createdAt)
+        updatedAt = try c.decodeIfPresent(String.self, forKey: .updatedAt)
+        book = try c.decode(APIBook.self, forKey: .book)
+    }
 }
 
 struct APIClubBooksResponse: Decodable, Sendable {
@@ -853,12 +898,30 @@ struct ClubSnapshot: Sendable {
         }
 
         var updatedBooks = books
+        let current = updatedBooks[index]
         updatedBooks[index] = returned
+        let updatedPolicy: ClubBookPolicy?
+        if current.state == returned.state {
+            updatedPolicy = clubBookPolicy
+        } else {
+            let wasAvailable = current.state == "available"
+            let isAvailable = returned.state == "available"
+            updatedPolicy = wasAvailable == isAvailable
+                ? clubBookPolicy
+                : clubBookPolicy.map { policy in
+                    guard let available = policy.availableClubBooks else { return policy }
+                    let delta = isAvailable ? 1 : -1
+                    return ClubBookPolicy(
+                        maxAvailableClubBooks: policy.maxAvailableClubBooks,
+                        availableClubBooks: max(0, available + delta)
+                    )
+                }
+        }
         return ClubSnapshot(
             club: club,
             memberships: memberships,
             membershipPolicy: membershipPolicy,
-            clubBookPolicy: clubBookPolicy,
+            clubBookPolicy: updatedPolicy,
             clubBookLoadEpoch: clubBookLoadEpoch,
             clubBookLoadGeneration: clubBookLoadGeneration,
             books: updatedBooks,
@@ -3971,7 +4034,9 @@ struct ClubDetailView: View {
     }
 
     private var hasInlineClubBookCollection: Bool {
-        isSharedReadingMode ? currentSharedReadingRound != nil : books.count > 1
+        isSharedReadingMode
+            ? currentSharedReadingRound != nil
+            : books.filter { $0.typedState != .pastRead }.count > 1
     }
 
     private var eligibleSharedReadingBooks: [APIClubBook] {
@@ -4525,14 +4590,14 @@ struct ClubDetailView: View {
                         )
                     }
 
-                    if surfaceCapabilities.canAddClubBook {
+                    if surfaceCapabilities.canAddClubBook || surfaceCapabilities.canAddPastRead {
                         BookclubFloatingAction(
                             systemImage: "plus",
                             label: copy.clubAddBookAction
                         ) {
                             isShowingBookPicker = true
                         }
-                        .disabled(!surfaceCapabilities.allowsMutation(surfaceCapabilities.canAddClubBook))
+                        .disabled(!surfaceCapabilities.allowsMutation(surfaceCapabilities.canAddClubBook || surfaceCapabilities.canAddPastRead))
                         .accessibilityValue(
                             surfaceCapabilities.isRefreshing
                                 ? copy.clubLifecycleRefreshing
@@ -4693,7 +4758,8 @@ struct ClubDetailView: View {
         ToolbarItem(placement: .topBarTrailing) {
             if club != nil && (!hasInlineClubBookCollection
                 || surfaceCapabilities.hasActionMenuEntry
-                || surfaceCapabilities.canAddClubBook) {
+                || surfaceCapabilities.canAddClubBook
+                || surfaceCapabilities.canAddPastRead) {
                 Menu {
                     if !hasInlineClubBookCollection {
                         Button(copy.sharedReadingViewAllBooks, systemImage: "books.vertical") {
@@ -4727,11 +4793,11 @@ struct ClubDetailView: View {
                         }
                     }
 
-                    if surfaceCapabilities.canAddClubBook {
+                    if surfaceCapabilities.canAddClubBook || surfaceCapabilities.canAddPastRead {
                         Button(copy.clubAddBookAction, systemImage: "plus") {
                             isShowingBookPicker = true
                         }
-                        .disabled(!surfaceCapabilities.allowsMutation(surfaceCapabilities.canAddClubBook))
+                        .disabled(!surfaceCapabilities.allowsMutation(surfaceCapabilities.canAddClubBook || surfaceCapabilities.canAddPastRead))
                     }
 
                     if surfaceCapabilities.canTransferOwnership {
@@ -5056,6 +5122,7 @@ struct ClubDetailView: View {
                 existingBookIDs: Set(books.map { $0.book.id }),
                 clubBookPolicy: projection.clubBookPolicy,
                 canAddClubBook: surfaceCapabilities.allowsMutation(surfaceCapabilities.canAddClubBook),
+                canAddPastRead: surfaceCapabilities.allowsMutation(surfaceCapabilities.canAddPastRead),
                 onCapacityReached: {
                     await lifecycle.refresh()
                 }
@@ -5065,7 +5132,7 @@ struct ClubDetailView: View {
                 } else if !projection.books.contains(where: { $0.id == book.id }) {
                     projection.books.insert(book, at: 0)
                 }
-                toasts.show(copy.clubBookAddedToast)
+                toasts.show(book.typedState == .pastRead ? copy.clubBookFinishedToast : copy.clubBookAddedToast)
             }
         }
         .sheet(item: $sharedReadingSetupEntryMode) { entryMode in
@@ -5499,6 +5566,7 @@ private struct ClubStatsStrip: View {
 struct ClubBookParticipationPresentation: Equatable {
     enum Status: Equatable {
         case archived
+        case pastRead
         case unavailable
         case notStarted
         case reading
@@ -5526,6 +5594,8 @@ struct ClubBookParticipationPresentation: Equatable {
         switch bookState {
         case .archived:
             return ClubBookParticipationPresentation(status: .archived, action: nil)
+        case .pastRead:
+            return ClubBookParticipationPresentation(status: .pastRead, action: nil)
         case .unknown:
             return ClubBookParticipationPresentation(status: .unavailable, action: nil)
         case .available:
@@ -5861,6 +5931,7 @@ private struct SharedReadingClubBooks: View {
         switch book.typedState {
         case .available: return 0
         case .archived: return 2
+        case .pastRead: return 3
         case .unknown: return 1
         }
     }
@@ -6487,7 +6558,7 @@ struct SharedReadingPollSetupSheet: View {
     }
 }
 
-private struct ClubBooks: View {
+struct ClubBooks: View {
     let club: APIClub
     let books: [APIClubBook]
     let readings: [APIClubReading]
@@ -6554,21 +6625,23 @@ private struct ClubBooks: View {
         let leader = leadingBookID(in: counts)
         let statuses = viewerStatuses
         let ordered = orderedBooks
+        let current = ordered.filter { $0.typedState != .pastRead }
+        let past = ordered.filter { $0.typedState == .pastRead }
 
         Group {
-            switch ClubBookCollectionPresentation.resolve(bookCount: ordered.count) {
+            switch ClubBookCollectionPresentation.resolve(bookCount: current.count) {
             case .empty:
-                BookclubEmptyState(
-                    title: copy.clubNoBooksTitle,
-                    message: copy.clubNoBooks,
-                    glyph: "books.vertical",
-                    accent: .cobalt
-                ) {
-                    EmptyView()
+                if past.isEmpty {
+                    BookclubEmptyState(
+                        title: copy.clubNoBooksTitle,
+                        message: copy.clubNoBooks,
+                        glyph: "books.vertical",
+                        accent: .cobalt
+                    ) { EmptyView() }
                 }
 
             case .single:
-                if let book = ordered.first {
+                if let book = current.first {
                     bookRow(
                         book,
                         counts: counts,
@@ -6585,16 +6658,33 @@ private struct ClubBooks: View {
                     isShowingBookDrawer = true
                 } label: {
                     ClubBookDeckCard(
-                        books: ordered,
-                        totalBookCount: ordered.count,
+                        books: current,
+                        totalBookCount: current.count,
                         copy: copy
                     )
                 }
                 .buttonStyle(BookclubPressStyle())
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(copy.clubBooksTitle)
-                .accessibilityValue(copy.clubBookCount(ordered.count))
+                .accessibilityValue(copy.clubBookCount(current.count))
                 .accessibilityHint(copy.clubBookDrawerOpenHint)
+            }
+
+            if !past.isEmpty {
+                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    BookclubSectionHeader(title: copy.clubPastReadsTitle)
+                    ForEach(past) { book in
+                        bookRow(
+                            book,
+                            counts: counts,
+                            leader: leader,
+                            statuses: statuses,
+                            onOpen: { onOpenBook(book.id) },
+                            onStart: onStartReading,
+                            onResume: onResumeReading
+                        )
+                    }
+                }
             }
         }
         .onChange(of: club.id) { _, _ in
@@ -6610,25 +6700,51 @@ private struct ClubBooks: View {
                         BookclubEmptyState(title: copy.clubNoBooksTitle, message: copy.clubNoBooks,
                                            glyph: "books.vertical", accent: .cobalt) { EmptyView() }
                     }
-                    ForEach(ordered) { book in
-                        bookRow(
-                            book,
-                            counts: counts,
-                            leader: leader,
-                            statuses: statuses,
-                            onOpen: {
-                                pendingOpenBookID = book.id
-                                isShowingBookDrawer = false
-                            },
-                            onStart: { selectedBook in
-                                pendingStartBook = selectedBook
-                                isShowingBookDrawer = false
-                            },
-                            onResume: { reading in
-                                pendingResumeReading = reading
-                                isShowingBookDrawer = false
-                            }
-                        )
+                    if !current.isEmpty {
+                        BookclubSectionHeader(title: copy.clubBooksTitle)
+                        ForEach(current) { book in
+                            bookRow(
+                                book,
+                                counts: counts,
+                                leader: leader,
+                                statuses: statuses,
+                                onOpen: {
+                                    pendingOpenBookID = book.id
+                                    isShowingBookDrawer = false
+                                },
+                                onStart: { selectedBook in
+                                    pendingStartBook = selectedBook
+                                    isShowingBookDrawer = false
+                                },
+                                onResume: { reading in
+                                    pendingResumeReading = reading
+                                    isShowingBookDrawer = false
+                                }
+                            )
+                        }
+                    }
+                    if !past.isEmpty {
+                        BookclubSectionHeader(title: copy.clubPastReadsTitle)
+                        ForEach(past) { book in
+                            bookRow(
+                                book,
+                                counts: counts,
+                                leader: leader,
+                                statuses: statuses,
+                                onOpen: {
+                                    pendingOpenBookID = book.id
+                                    isShowingBookDrawer = false
+                                },
+                                onStart: { selectedBook in
+                                    pendingStartBook = selectedBook
+                                    isShowingBookDrawer = false
+                                },
+                                onResume: { reading in
+                                    pendingResumeReading = reading
+                                    isShowingBookDrawer = false
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -6681,6 +6797,7 @@ private struct ClubBooks: View {
         switch book.typedState {
         case .available: return 0
         case .archived: return 2
+        case .pastRead: return 3
         case .unknown: return 1
         }
     }
@@ -6892,6 +7009,8 @@ private struct ClubBookRow: View {
         switch status {
         case .archived:
             return BookclubStatusBadge(label: copy.clubArchivedBook, tone: .neutral)
+        case .pastRead:
+            return BookclubStatusBadge(label: copy.clubPastRead, tone: .neutral)
         case .unavailable:
             return BookclubStatusBadge(label: copy.clubBookStateUnavailable, tone: .neutral)
         case .notStarted:
@@ -7976,15 +8095,19 @@ private struct ClubMetric: View {
     }
 }
 
-private struct ClubBookPickerView: View {
+struct ClubBookPickerView: View {
     let clubID: String
     let service: ClubService
     let searchService: BookSearchService
     let existingBookIDs: Set<String>
     let clubBookPolicy: ClubBookPolicy?
     let canAddClubBook: Bool
+    let canAddPastRead: Bool
     let onCapacityReached: () async -> Void
     let onAdded: (APIClubBook) -> Void
+    let previewResults: [BookSearchItem]
+    let previewTerm: String
+    let previewPastRead: Bool?
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
@@ -7996,15 +8119,60 @@ private struct ClubBookPickerView: View {
     @State private var errorMessage: String?
     @State private var searchTask: Task<Void, Never>?
     @State private var searchGate = ClubBookSearchRequestGate()
+    @State private var addingPastRead = false
+    @State private var addingMutationID: String?
+    @State private var addingMutationKey: String?
+
+    init(
+        clubID: String,
+        service: ClubService,
+        searchService: BookSearchService,
+        existingBookIDs: Set<String>,
+        clubBookPolicy: ClubBookPolicy?,
+        canAddClubBook: Bool,
+        canAddPastRead: Bool,
+        onCapacityReached: @escaping () async -> Void,
+        onAdded: @escaping (APIClubBook) -> Void,
+        previewResults: [BookSearchItem] = [],
+        previewTerm: String = "",
+        previewPastRead: Bool? = nil
+    ) {
+        self.clubID = clubID
+        self.service = service
+        self.searchService = searchService
+        self.existingBookIDs = existingBookIDs
+        self.clubBookPolicy = clubBookPolicy
+        self.canAddClubBook = canAddClubBook
+        self.canAddPastRead = canAddPastRead
+        self.onCapacityReached = onCapacityReached
+        self.onAdded = onAdded
+        self.previewResults = previewResults
+        self.previewTerm = previewTerm
+        self.previewPastRead = previewPastRead
+        _term = State(initialValue: previewTerm)
+    }
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
     }
 
+    @ViewBuilder
+    private func addModeButton(label: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.72)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+            .buttonStyle(BookclubButtonStyle(variant: selected ? .solid : .tonal, size: .md))
+            .disabled(addingID != nil)
+    }
+
     var body: some View {
         NavigationStack {
             BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
-                Text(copy.clubAddBookTitle)
+                Text(addingPastRead ? copy.clubAddPastReadTitle : copy.clubAddBookTitle)
                     .bookclubText(.headlineLg)
                     .foregroundStyle(BookclubColor.onSurface)
 
@@ -8012,13 +8180,34 @@ private struct ClubBookPickerView: View {
                     BookclubNotice(text: errorMessage, isError: true)
                 }
 
-                if clubBookPolicy?.isAtCapacity == true {
+                if canAddPastRead {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: BookclubSpace.stackSm) {
+                            addModeButton(label: copy.clubAddBookMode, selected: !addingPastRead) {
+                                addingPastRead = false
+                            }
+                            addModeButton(label: copy.clubPastReadsTitle, selected: addingPastRead) {
+                                addingPastRead = true
+                            }
+                        }
+                        VStack(spacing: BookclubSpace.stackSm) {
+                            addModeButton(label: copy.clubAddBookMode, selected: !addingPastRead) {
+                                addingPastRead = false
+                            }
+                            addModeButton(label: copy.clubPastReadsTitle, selected: addingPastRead) {
+                                addingPastRead = true
+                            }
+                        }
+                    }
+                }
+
+                if !addingPastRead && clubBookPolicy?.isAtCapacity == true {
                     if errorMessage == nil {
                         BookclubNotice(text: copy.clubBookFull, isError: true)
                     }
-                } else if canAddClubBook {
+                } else if addingPastRead || canAddClubBook {
                     BookclubSearchField(
-                        placeholder: copy.clubBookSearchPlaceholder,
+                        placeholder: addingPastRead ? copy.clubAddPastReadTitle : copy.clubBookSearchPlaceholder,
                         text: $term,
                         clearLabel: copy.searchClear,
                         onSubmit: search
@@ -8034,7 +8223,8 @@ private struct ClubBookPickerView: View {
                                     copy: copy,
                                     isAlreadyAdded: existingBookIDs.contains(item.bookID ?? ""),
                                     isAdding: addingID == item.id,
-                                    isAddInFlight: addingID != nil
+                                    isAddInFlight: addingID != nil,
+                                    addActionLabel: addingPastRead ? copy.clubAddToClubAction : copy.clubAddBookAction
                                 ) {
                                     Task { await add(item) }
                                 }
@@ -8056,7 +8246,7 @@ private struct ClubBookPickerView: View {
                     BookclubNotice(text: copy.clubClosedNotice, tone: .info)
                 }
             }
-            .navigationTitle(copy.clubAddBookTitle)
+            .navigationTitle(addingPastRead ? copy.clubAddPastReadTitle : copy.clubAddBookTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -8067,6 +8257,18 @@ private struct ClubBookPickerView: View {
             }
         }
         .bookclubSheet([.medium, .large])
+        .onAppear {
+            if clubBookPolicy?.isAtCapacity == true {
+                addingPastRead = true
+            }
+            if let previewPastRead {
+                addingPastRead = previewPastRead
+            }
+            if !previewResults.isEmpty {
+                results = previewResults
+                hasSearched = true
+            }
+        }
         .onDisappear { cancelSearch() }
     }
 
@@ -8127,7 +8329,8 @@ private struct ClubBookPickerView: View {
 
     private func add(_ item: BookSearchItem) async {
         guard addingID == nil else { return }
-        guard canAddClubBook, let externalId = item.externalId, item.isAddable else {
+        let canAdd = addingPastRead ? canAddPastRead : canAddClubBook
+        guard canAdd, let externalId = item.externalId, item.isAddable else {
             errorMessage = copy.clubBookNotAddable
             return
         }
@@ -8135,15 +8338,36 @@ private struct ClubBookPickerView: View {
         addingID = item.id
         errorMessage = nil
         defer { addingID = nil }
+        let mutationKey = "\(addingPastRead ? "past" : "available"):\(externalId)"
+        let mutationID = addingMutationKey == mutationKey
+            ? (addingMutationID ?? UUID().uuidString)
+            : UUID().uuidString
+        addingMutationKey = mutationKey
+        addingMutationID = mutationID
 
         do {
-            let clubBook = try await service.createClubBook(
-                clubID: clubID,
-                externalID: externalId
-            )
+            let clubBook: APIClubBook
+            if addingPastRead {
+                clubBook = try await service.createPastReadClubBook(
+                    clubID: clubID,
+                    externalID: externalId,
+                    mutationID: mutationID
+                )
+            } else {
+                clubBook = try await service.createClubBook(
+                    clubID: clubID,
+                    externalID: externalId
+                )
+            }
             onAdded(clubBook)
+            addingMutationKey = nil
+            addingMutationID = nil
             dismiss()
         } catch {
+            if !isRetryableShelfMutationError(error) {
+                addingMutationID = nil
+                addingMutationKey = nil
+            }
             errorMessage = clubBookAddErrorMessage(for: error, copy: copy)
             if isClubBookCapacityError(error) {
                 await onCapacityReached()
@@ -8230,6 +8454,7 @@ private struct ClubBookSearchRow: View {
     let isAlreadyAdded: Bool
     let isAdding: Bool
     let isAddInFlight: Bool
+    let addActionLabel: String?
     let onAdd: () -> Void
 
     var body: some View {
@@ -8262,7 +8487,12 @@ private struct ClubBookSearchRow: View {
                             .tint(BookclubColor.primary)
                             .padding(.top, BookclubSpace.s1)
                     } else if item.isAddable {
-                        Button(copy.clubAddBookAction, action: onAdd)
+                        Button(action: onAdd) {
+                            Text(addActionLabel ?? copy.clubAddBookAction)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                                .allowsTightening(true)
+                        }
                             .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .sm, fullWidth: false))
                             .padding(.top, BookclubSpace.s1)
                             .disabled(isAddInFlight)

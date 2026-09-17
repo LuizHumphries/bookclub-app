@@ -98,22 +98,40 @@ accessibility.
 
 `ReactionsPage` is a dedicated Reactions-backdrop destination with typed personal and ClubBook context.
 The header and controls are content-driven, so switching Yours/Club does not expose a fixed hero gap.
-The page groups the complete annotation chain into sparse page sections: numeric page order
-puts page zero first and whole-book rows last, while Latest first orders groups by newest timestamp
-and uses the stable annotation ID as its tie-break. A group previews two rows, expands/collapses,
-and exposes a localized View N more action. Jump-to-page accepts 0 through the recorded page total
-and an exact page with no rows has a clear-and-show-all action.
+The page groups the complete legacy annotation and PageReaction chains into sparse accordion
+sections: exact page keys merge both sources, numeric page order puts page zero first and whole-book
+rows last, ranges remain one section, and Latest first orders sections by newest timestamp with stable
+IDs. Every section starts list-only and tapping its localized page/count header expands or collapses
+all rows; there is no two-row preview or View N more action. Jump-to-page accepts 0 through the
+recorded page total and an exact page with no rows has a clear-and-show-all action.
 
 Reaction rows use the 56pt/dp glyph box (32pt/dp mark), 96pt/dp Yours height, 140pt/dp Club height,
-48pt/dp action boxes with 44pt/dp painted controls, and a 120pt/dp minimum text column. On Yours,
+48pt/dp action boxes with 44pt/dp painted controls, and a 120pt/dp minimum text column. Scope tabs
+use content-sized label controls inside native hit targets, while privacy, Sort, and Jump use compact
+control typography and warm/neutral pills. Yours/Club scope tabs are centered beneath the book
+identity. On Yours,
 the All/Shared/Private privacy control is a full-width row above the peer Sort and Jump controls;
 the Add reaction action follows those controls. Sort and Jump keep two columns on regular phones and
 stack at narrow/accessibility sizes. Club shows a read-only Shared privacy row. Restriction flags
 suppress content before grouping; Club rows
 join the viewer's personal row only by annotation ID and derive viewer actions from the current
-Club snapshot membership. Yours offers privacy and delete, the viewer's Club row offers hide/delete,
-and other Club rows report through the existing `shared_note` safety target. All labels, page names,
+Club snapshot membership. Owned legacy and typed content aligns to the trailing edge, with the Club
+author identity trailing the viewer's rows; only the viewer's message content gets the neutral
+`surface-container-low` continuous squircle fill. Tapping an eligible owned row opens a compact native
+options surface for privacy, hide, or delete; controls are not rendered persistently. Yours offers
+privacy and delete, the viewer's Club row offers hide/delete, and other Club rows report through the
+existing `shared_note` safety target for legacy annotations and `page_reaction` for typed reactions. All labels, page names,
 counts, and empty states come from the copy catalog.
+
+The Add reaction composer is a large-first native sheet with no top scrim over its title. Its four
+steps are Audience, single Page, Compose, and Review/publish. Audience choices use distinct
+clay, moss, and amber accents with a shared leading-icon/trailing-check alignment; Personalized opens
+an eligible-ClubBook-only native picker with temporary Done/Cancel selection. Page numbers use warm,
+large shadowed number cards with an external purpose label, a book/page icon, and no input placeholder;
+new reactions submit one page while historical ranges remain readable in the feed. Compose starts blank,
+uses the system keyboard for text and Unicode emoji, and offers warm image/GIF tools alongside a
+subtle amber-to-sunset-to-moss gradient artwork strip. Media validation, caption/alt limits, and
+failed-draft retry remain part of the same PageReaction contract.
 
 ### Home Club card
 
