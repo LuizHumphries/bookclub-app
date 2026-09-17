@@ -183,6 +183,7 @@ import com.bookclub.app.ui.components.bookclubPress
 import com.bookclub.app.ui.theme.BookclubBookDeck
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubCoverMetric
+import com.bookclub.app.ui.theme.BookclubLibraryCardMetric
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubPageFlow
 import com.bookclub.app.ui.theme.PageBackdrop
@@ -2284,6 +2285,8 @@ internal fun ClubBookRowCard(
     copy: ProductCopy,
     language: ProductLanguage,
     actions: BookclubActions,
+    modifier: Modifier = Modifier,
+    isGrid: Boolean = false,
     onOpen: (() -> Unit)? = null,
 ) {
     val viewerRows = snapshot.readings.filter {
@@ -2301,7 +2304,7 @@ internal fun ClubBookRowCard(
         ClubBookParticipationStatus.Archived ->
             copy.text("clubArchivedBook", language) to BookclubStatusBadgeTone.Neutral
         ClubBookParticipationStatus.PastRead ->
-            copy.text("clubPastRead", language) to BookclubStatusBadgeTone.Progress
+            copy.text("clubReadingFinished", language) to BookclubStatusBadgeTone.Progress
         ClubBookParticipationStatus.Unavailable ->
             copy.text("clubBookStateUnavailable", language) to BookclubStatusBadgeTone.Neutral
         ClubBookParticipationStatus.NotStarted ->
@@ -2319,8 +2322,9 @@ internal fun ClubBookRowCard(
         ClubBookParticipationStatus.UnknownOutcome ->
             copy.text("clubReadingUnavailable", language) to BookclubStatusBadgeTone.Neutral
     }
+    val readerCount = counts[book.id] ?: 0
     BookclubCard(
-        modifier = if (leaderId == book.id) {
+        modifier = modifier.then(if (leaderId == book.id) {
             Modifier.border(
                 BookclubRadius.ghostBorder,
                 BookclubThemeValues.colors.primary,
@@ -2328,49 +2332,96 @@ internal fun ClubBookRowCard(
             )
         } else {
             Modifier
-        },
+        }),
         onClick = onOpen ?: { actions.openDetail(AppRoute.ClubBook(snapshot.club.id, book.id)) },
-        contentPadding = BookclubSpace.cardPadding,
-        contentSpacing = BookclubSpace.stackMd,
+        contentPadding = if (isGrid) BookclubLibraryCardMetric.cardInset else BookclubSpace.cardPadding,
+        contentSpacing = if (isGrid) BookclubLibraryCardMetric.contentGap else BookclubSpace.stackMd,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter), verticalAlignment = Alignment.Top) {
-            BookclubCover(book.book.title, book.book.normalizedCoverUrl, width = BookclubCoverMetric.mediumWidth)
-            Column(
-                Modifier.weight(1f).heightIn(min = BookclubCoverMetric.mediumWidth),
-                verticalArrangement = Arrangement.SpaceBetween,
+        if (isGrid) {
+            BookclubCover(
+                book.book.title,
+                book.book.normalizedCoverUrl,
+                modifier = Modifier.padding(horizontal = BookclubLibraryCardMetric.coverInlineInset),
+                fillsWidth = true,
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubLibraryCardMetric.metadataGap)) {
+                Text(
+                    book.book.title,
+                    style = BookclubThemeValues.type.labelBold,
+                    maxLines = BookclubLibraryCardMetric.titleLineCount,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    book.book.authorLine,
+                    style = BookclubThemeValues.type.labelSmall,
+                    color = BookclubThemeValues.colors.onSurfaceVariant,
+                    maxLines = BookclubLibraryCardMetric.authorLineCount,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
-                    Text(book.book.title, style = BookclubThemeValues.type.headlineSmall)
+                BookclubStatusBadge(badge.first, tone = badge.second)
+                if (readerCount > 0) {
                     Text(
-                        book.book.authorLine,
+                        copy.text(
+                            "clubReadingNowCount",
+                            language,
+                            variant = if (readerCount == 1) 1 else 2,
+                            parameters = mapOf("count" to readerCount.toString()),
+                        ),
                         style = BookclubThemeValues.type.labelSmall,
                         color = BookclubThemeValues.colors.onSurfaceVariant,
-                        maxLines = 2,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = BookclubSpace.s1),
-                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    BookclubStatusBadge(badge.first, tone = badge.second)
-                    val readerCount = counts[book.id] ?: 0
-                    if (readerCount > 0) {
-                        Text(
-                            copy.text(
-                                "clubReadingNowCount",
-                                language,
-                                variant = if (readerCount == 1) 1 else 2,
-                                parameters = mapOf("count" to readerCount.toString()),
-                            ),
-                            style = BookclubThemeValues.type.labelSmall,
-                            color = BookclubThemeValues.colors.onSurfaceVariant,
-                        )
-                    }
                 }
             }
             if (leaderId == book.id) {
                 BookclubFlameMark(copy.text("clubMostReaders", language))
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter), verticalAlignment = Alignment.Top) {
+                BookclubCover(book.book.title, book.book.normalizedCoverUrl, width = BookclubCoverMetric.mediumWidth)
+                Column(
+                    Modifier.weight(1f).heightIn(min = BookclubCoverMetric.mediumWidth),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+                        Text(book.book.title, style = BookclubThemeValues.type.headlineSmall)
+                        Text(
+                            book.book.authorLine,
+                            style = BookclubThemeValues.type.labelSmall,
+                            color = BookclubThemeValues.colors.onSurfaceVariant,
+                            maxLines = 2,
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = BookclubSpace.s1),
+                        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BookclubStatusBadge(badge.first, tone = badge.second)
+                        if (readerCount > 0) {
+                            Text(
+                                copy.text(
+                                    "clubReadingNowCount",
+                                    language,
+                                    variant = if (readerCount == 1) 1 else 2,
+                                    parameters = mapOf("count" to readerCount.toString()),
+                                ),
+                                style = BookclubThemeValues.type.labelSmall,
+                                color = BookclubThemeValues.colors.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                if (leaderId == book.id) {
+                    BookclubFlameMark(copy.text("clubMostReaders", language))
+                }
             }
         }
         if (
@@ -2929,7 +2980,7 @@ fun ClubVaultScreen(
                     )
                     if (book.state == "archived") BookclubStatusBadge(copy.text("clubArchivedBook", language))
                     else if (book.state == "past_read") BookclubStatusBadge(
-                        copy.text("clubPastRead", language),
+                        copy.text("clubReadingFinished", language),
                         tone = BookclubStatusBadgeTone.Progress,
                     )
                     else if (book.state != "available") BookclubStatusBadge(copy.text("clubBookStateUnavailable", language))

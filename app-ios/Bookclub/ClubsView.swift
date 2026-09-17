@@ -6073,30 +6073,20 @@ private struct SharedReadingClubBooks: View {
         }
         .sheet(isPresented: $isShowingBookDrawer, onDismiss: completePendingDrawerAction) {
             ClubBooksDrawer(title: copy.clubBooksTitle, closeLabel: copy.closeAction) {
-                VStack(spacing: BookclubSpace.gutter) {
-                    if books.isEmpty {
-                        BookclubEmptyState(title: copy.clubNoBooksTitle, message: copy.clubNoBooks,
-                                           glyph: "books.vertical", accent: .cobalt) { EmptyView() }
-                    }
-                    ForEach(orderedBooks) { book in
-                        ClubBookRow(
-                            club: club,
-                            book: book,
-                            readings: readings,
-                            viewerStatus: viewerStatuses[book.id],
-                            copy: copy,
-                            canStartReading: false,
-                            activeReaderCount: activeReaderCounts[book.id] ?? 0,
-                            isMostRead: leadingBookID == book.id,
-                            onOpen: {
-                                pendingOpenBookID = book.id
-                                isShowingBookDrawer = false
-                            },
-                            onStartReading: { _ in },
-                            onResumeReading: { _ in }
-                        )
-                    }
-                }
+                ClubBookCollectionDrawerContent(
+                    club: club,
+                    books: books,
+                    readings: readings,
+                    store: store,
+                    copy: copy,
+                    canStartReading: false,
+                    onOpenBook: { bookID in
+                        pendingOpenBookID = bookID
+                        isShowingBookDrawer = false
+                    },
+                    onStartReading: { _ in },
+                    onResumeReading: { _ in }
+                )
             }
         }
     }
@@ -6893,58 +6883,26 @@ struct ClubBooks: View {
         }
         .sheet(isPresented: $isShowingBookDrawer, onDismiss: completePendingDrawerAction) {
             ClubBooksDrawer(title: copy.clubBooksTitle, closeLabel: copy.closeAction) {
-                VStack(spacing: BookclubSpace.gutter) {
-                    if books.isEmpty {
-                        BookclubEmptyState(title: copy.clubNoBooksTitle, message: copy.clubNoBooks,
-                                           glyph: "books.vertical", accent: .cobalt) { EmptyView() }
+                ClubBookCollectionDrawerContent(
+                    club: club,
+                    books: books,
+                    readings: readings,
+                    store: store,
+                    copy: copy,
+                    canStartReading: canStartReading,
+                    onOpenBook: { bookID in
+                        pendingOpenBookID = bookID
+                        isShowingBookDrawer = false
+                    },
+                    onStartReading: { book in
+                        pendingStartBook = book
+                        isShowingBookDrawer = false
+                    },
+                    onResumeReading: { reading in
+                        pendingResumeReading = reading
+                        isShowingBookDrawer = false
                     }
-                    if !current.isEmpty {
-                        BookclubSectionHeader(title: copy.clubAddBookMode)
-                        ForEach(current) { book in
-                            bookRow(
-                                book,
-                                counts: counts,
-                                leader: leader,
-                                statuses: statuses,
-                                onOpen: {
-                                    pendingOpenBookID = book.id
-                                    isShowingBookDrawer = false
-                                },
-                                onStart: { selectedBook in
-                                    pendingStartBook = selectedBook
-                                    isShowingBookDrawer = false
-                                },
-                                onResume: { reading in
-                                    pendingResumeReading = reading
-                                    isShowingBookDrawer = false
-                                }
-                            )
-                        }
-                    }
-                    if !past.isEmpty {
-                        BookclubSectionHeader(title: copy.clubPastReadsTitle)
-                        ForEach(past) { book in
-                            bookRow(
-                                book,
-                                counts: counts,
-                                leader: leader,
-                                statuses: statuses,
-                                onOpen: {
-                                    pendingOpenBookID = book.id
-                                    isShowingBookDrawer = false
-                                },
-                                onStart: { selectedBook in
-                                    pendingStartBook = selectedBook
-                                    isShowingBookDrawer = false
-                                },
-                                onResume: { reading in
-                                    pendingResumeReading = reading
-                                    isShowingBookDrawer = false
-                                }
-                            )
-                        }
-                    }
-                }
+                )
             }
         }
     }
@@ -7150,6 +7108,231 @@ private struct ClubBookDeckArtwork: View {
     }
 }
 
+private enum ClubBookCollectionTab: Hashable {
+    case toRead
+    case pastRead
+}
+
+private let clubBookGridColumns = Array(
+    repeating: GridItem(.flexible(), spacing: BookclubLibraryCardMetric.gridGap, alignment: .top),
+    count: BookclubLibraryCardMetric.gridColumnCount
+)
+
+/// The all-books drawer has the same two collection modes as the add-book flow.
+/// The category and the book's state are intentionally different pieces of UI:
+/// the former filters the collection, while a past-read card says "Finished".
+private struct ClubBookCollectionTabs: View {
+    let selected: ClubBookCollectionTab
+    let copy: BookclubCopy
+    let onSelect: (ClubBookCollectionTab) -> Void
+
+    var body: some View {
+        HStack(spacing: BookclubRadius.hairline) {
+            tab(
+                .toRead,
+                label: copy.clubAddBookMode,
+                selectedFill: BookclubColor.primaryFixed,
+                selectedInk: BookclubColor.onPrimaryFixedVariant
+            )
+            tab(
+                .pastRead,
+                label: copy.clubPastReadsTitle,
+                selectedFill: BookclubColor.tertiary,
+                selectedInk: BookclubColor.onTertiary
+            )
+        }
+        .padding(BookclubRadius.hairline)
+        .background(BookclubColor.surfaceContainerLow)
+        .clipShape(Capsule())
+        .accessibilityElement(children: .contain)
+    }
+
+    private func tab(
+        _ tab: ClubBookCollectionTab,
+        label: String,
+        selectedFill: Color,
+        selectedInk: Color
+    ) -> some View {
+        Button {
+            onSelect(tab)
+        } label: {
+            Text(label)
+                .bookclubText(.labelBold)
+                .foregroundStyle(selected == tab ? selectedInk : BookclubColor.onSurfaceVariant)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: BookclubSpace.tapTarget)
+                .background(selected == tab ? selectedFill : Color.clear)
+                .clipShape(Capsule())
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(selected == tab ? [.isSelected] : [])
+    }
+}
+
+private struct ClubBookCollectionDrawerContent: View {
+    let club: APIClub
+    let books: [APIClubBook]
+    let readings: [APIClubReading]
+    let store: LibraryStore
+    let copy: BookclubCopy
+    let canStartReading: Bool
+    let onOpenBook: (String) -> Void
+    let onStartReading: (APIClubBook) -> Void
+    let onResumeReading: (APIClubReading) -> Void
+
+    @State private var selectedTab: ClubBookCollectionTab = .toRead
+    @State private var viewMode: BookclubViewMode = .grid
+
+    private var orderedBooks: [APIClubBook] {
+        books.sorted { left, right in
+            bookRank(left) < bookRank(right)
+        }
+    }
+
+    private var viewerStatuses: [String: ReadingStatus] {
+        var byBookID: [String: ReadingStatus] = [:]
+        var byExternalID: [String: ReadingStatus] = [:]
+        for entry in store.books {
+            guard let status = entry.status else { continue }
+            byBookID[entry.book.id] = status
+            if let external = entry.book.externalId, !external.isEmpty {
+                byExternalID[external] = status
+            }
+        }
+
+        var result: [String: ReadingStatus] = [:]
+        for book in books {
+            if let status = byBookID[book.book.id] {
+                result[book.id] = status
+            } else if let external = book.book.externalId,
+                      let status = byExternalID[external] {
+                result[book.id] = status
+            }
+        }
+        return result
+    }
+
+    private var activeReaderCounts: [String: Int] {
+        var counts: [String: Int] = [:]
+        for reading in latestOpenClubReadingsByMembership(readings).values {
+            counts[reading.clubBookId, default: 0] += 1
+        }
+        return counts
+    }
+
+    private var leadingBookID: String? {
+        activeReaderCounts.max {
+            $0.value == $1.value ? $0.key > $1.key : $0.value < $1.value
+        }?.key
+    }
+
+    var body: some View {
+        let ordered = orderedBooks
+        let current = ordered.filter { $0.typedState != .pastRead }
+        let past = ordered.filter { $0.typedState == .pastRead }
+        let hasBothCategories = !current.isEmpty && !past.isEmpty
+        let visibleTab = hasBothCategories
+            ? selectedTab
+            : (current.isEmpty ? .pastRead : .toRead)
+        let visibleBooks = visibleTab == .pastRead ? past : current
+        let counts = activeReaderCounts
+        let leader = leadingBookID
+        let statuses = viewerStatuses
+
+        VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+            if books.isEmpty {
+                BookclubEmptyState(
+                    title: copy.clubNoBooksTitle,
+                    message: copy.clubNoBooks,
+                    glyph: "books.vertical",
+                    accent: .cobalt
+                ) { EmptyView() }
+            } else {
+                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    if hasBothCategories {
+                        ClubBookCollectionTabs(selected: selectedTab, copy: copy) {
+                            selectedTab = $0
+                        }
+                    }
+
+                    HStack {
+                        Spacer(minLength: 0)
+                        BookclubViewModeToggle(
+                            mode: $viewMode,
+                            gridLabel: copy.libraryGridView,
+                            listLabel: copy.libraryListView
+                        )
+                    }
+                }
+
+                if viewMode == .grid {
+                    LazyVGrid(
+                        columns: clubBookGridColumns,
+                        alignment: .leading,
+                        spacing: BookclubLibraryCardMetric.gridGap
+                    ) {
+                        ForEach(visibleBooks) { book in
+                            bookRow(
+                                book,
+                                counts: counts,
+                                leader: leader,
+                                statuses: statuses
+                            )
+                        }
+                    }
+                } else {
+                    VStack(spacing: BookclubSpace.gutter) {
+                        ForEach(visibleBooks) { book in
+                            bookRow(
+                                book,
+                                counts: counts,
+                                leader: leader,
+                                statuses: statuses
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func bookRow(
+        _ book: APIClubBook,
+        counts: [String: Int],
+        leader: String?,
+        statuses: [String: ReadingStatus]
+    ) -> some View {
+        ClubBookRow(
+            club: club,
+            book: book,
+            readings: readings,
+            viewerStatus: statuses[book.id],
+            copy: copy,
+            canStartReading: canStartReading,
+            activeReaderCount: counts[book.id] ?? 0,
+            isMostRead: leader == book.id,
+            layout: viewMode,
+            onOpen: { onOpenBook(book.id) },
+            onStartReading: onStartReading,
+            onResumeReading: onResumeReading
+        )
+    }
+
+    private func bookRank(_ book: APIClubBook) -> Int {
+        switch book.typedState {
+        case .available: return 0
+        case .archived: return 2
+        case .pastRead: return 3
+        case .unknown: return 1
+        }
+    }
+}
+
 private struct ClubBookRow: View {
     let club: APIClub
     let book: APIClubBook
@@ -7160,6 +7343,7 @@ private struct ClubBookRow: View {
     let canStartReading: Bool
     let activeReaderCount: Int
     let isMostRead: Bool
+    var layout: BookclubViewMode = .list
     let onOpen: (() -> Void)?
     let onStartReading: (APIClubBook) -> Void
     let onResumeReading: (APIClubReading) -> Void
@@ -7208,7 +7392,7 @@ private struct ClubBookRow: View {
         case .archived:
             return BookclubStatusBadge(label: copy.clubArchivedBook, tone: .neutral)
         case .pastRead:
-            return BookclubStatusBadge(label: copy.clubPastRead, tone: .progress)
+            return BookclubStatusBadge(label: copy.clubReadingFinished, tone: .progress)
         case .unavailable:
             return BookclubStatusBadge(label: copy.clubBookStateUnavailable, tone: .neutral)
         case .notStarted:
@@ -7276,7 +7460,86 @@ private struct ClubBookRow: View {
         }
     }
 
+    @ViewBuilder
     private func cardContent(
+        _ participation: ClubBookParticipationPresentation,
+        resumableReading: APIClubReading?
+    ) -> some View {
+        if layout == .grid {
+            gridCardContent(participation, resumableReading: resumableReading)
+        } else {
+            listCardContent(participation, resumableReading: resumableReading)
+        }
+    }
+
+    private func gridCardContent(
+        _ participation: ClubBookParticipationPresentation,
+        resumableReading: APIClubReading?
+    ) -> some View {
+        BookclubCard(
+            padding: BookclubLibraryCardMetric.cardInset
+        ) {
+            VStack(alignment: .leading, spacing: BookclubLibraryCardMetric.contentGap) {
+                BookclubCover(
+                    title: book.book.title,
+                    url: book.book.coverURL,
+                    size: .md,
+                    fillsWidth: true
+                )
+                .padding(.horizontal, BookclubLibraryCardMetric.coverInlineInset)
+
+                VStack(alignment: .leading, spacing: BookclubLibraryCardMetric.metadataGap) {
+                    Text(book.book.title)
+                        .bookclubText(.labelBold)
+                        .foregroundStyle(BookclubColor.onSurface)
+                        .lineLimit(BookclubLibraryCardMetric.titleLineCount)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text(book.book.authorLine)
+                        .bookclubText(.labelSm)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .lineLimit(BookclubLibraryCardMetric.authorLineCount)
+                }
+
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: BookclubSpace.stackSm) { inlineSignals(participation) }
+
+                    VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                        inlineSignals(participation)
+                    }
+                }
+
+                if canStartReading, participation.action == .start {
+                    Button {
+                        onStartReading(book)
+                    } label: {
+                        Text(copy.clubStartReading)
+                    }
+                    .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .sm, fullWidth: false))
+                }
+
+                if canStartReading,
+                   participation.action == .resume,
+                   let resumableReading {
+                    Button {
+                        onResumeReading(resumableReading)
+                    } label: {
+                        Text(copy.clubResumeReading)
+                    }
+                    .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .sm, fullWidth: false))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .overlay(alignment: .topTrailing) {
+            if isMostRead {
+                BookclubFlameMark(accessibilityLabel: copy.clubMostReaders)
+                    .padding(BookclubLibraryCardMetric.cardInset)
+            }
+        }
+    }
+
+    private func listCardContent(
         _ participation: ClubBookParticipationPresentation,
         resumableReading: APIClubReading?
     ) -> some View {
@@ -8643,19 +8906,6 @@ struct ClubBookPickerView: View {
         BookclubCopy(language: settings.language)
     }
 
-    @ViewBuilder
-    private func addModeButton(label: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(label)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .minimumScaleFactor(0.72)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-            .buttonStyle(BookclubButtonStyle(variant: selected ? .solid : .tonal, size: .md))
-            .disabled(addingID != nil)
-    }
-
     var body: some View {
         NavigationStack {
             BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
@@ -8669,24 +8919,16 @@ struct ClubBookPickerView: View {
                 }
 
                 if canAddPastRead {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: BookclubSpace.stackSm) {
-                            addModeButton(label: copy.clubAddBookMode, selected: !addingPastRead) {
-                                addingPastRead = false
-                            }
-                            addModeButton(label: copy.clubPastReadsTitle, selected: addingPastRead) {
-                                addingPastRead = true
-                            }
-                        }
-                        VStack(spacing: BookclubSpace.stackSm) {
-                            addModeButton(label: copy.clubAddBookMode, selected: !addingPastRead) {
-                                addingPastRead = false
-                            }
-                            addModeButton(label: copy.clubPastReadsTitle, selected: addingPastRead) {
-                                addingPastRead = true
-                            }
-                        }
-                    }
+                    ClubBookCollectionTabs(
+                        selected: addingPastRead ? .pastRead : .toRead,
+                        copy: copy,
+                        onSelect: { addingPastRead = $0 == .pastRead }
+                    )
+                    .disabled(addingID != nil)
+                }
+
+                if clubBookPolicy?.isAtCapacity == true {
+                    ClubBookLimitExplanation(copy: copy)
                 }
 
                 if !addingPastRead && clubBookPolicy?.isAtCapacity == true {

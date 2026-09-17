@@ -662,7 +662,7 @@ struct ClubVaultView: View {
                 if book.typedState == .archived {
                     BookclubStatusBadge(label: copy.clubArchivedBook, tone: .neutral)
                 } else if book.typedState == .pastRead {
-                    BookclubStatusBadge(label: copy.clubPastRead, tone: .progress)
+                    BookclubStatusBadge(label: copy.clubReadingFinished, tone: .progress)
                 } else if case .unknown = book.typedState {
                     BookclubStatusBadge(label: copy.clubBookStateUnavailable, tone: .neutral)
                 }

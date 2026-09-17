@@ -112,9 +112,12 @@ import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubSearchField
 import com.bookclub.app.ui.components.BookclubSectionTitle
 import com.bookclub.app.ui.components.BookclubTextButton
+import com.bookclub.app.ui.components.BookclubViewModeToggle
+import com.bookclub.app.ui.components.bookclubSelectable
 import com.bookclub.app.ui.components.bookclubPress
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubCoverMetric
+import com.bookclub.app.ui.theme.BookclubLibraryCardMetric
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
@@ -513,6 +516,8 @@ private fun ClubBooksDrawer(
 ) {
     val language = state.language
     val snapshot = state.product.clubs.snapshots[clubId]
+    var showsGrid by remember(clubId) { mutableStateOf(true) }
+    var selectedTab by remember(clubId) { mutableStateOf(ClubBookCollectionTab.ToRead) }
 
     ClubSheetColumn {
         Row(
@@ -556,38 +561,164 @@ private fun ClubBooksDrawer(
                     icon = Icons.Outlined.AutoStories,
                     accent = BookclubThemeValues.accents.cobalt,
                 )
-            }
-            if (currentBooks.isNotEmpty()) {
-                BookclubSectionTitle(copy.text("clubAddBookMode", language))
-                currentBooks.forEach { book ->
-                    ClubBookRowCard(
-                        snapshot = snapshot, book = book, library = state.product.library.entries,
-                        capabilities = capabilities, isMutating = state.product.clubs.isMutating,
-                        counts = counts, leaderId = leaderId, copy = copy, language = language,
-                        actions = actions,
-                        onOpen = {
-                            actions.dismissSheet()
-                            actions.openDetail(com.bookclub.app.app.AppRoute.ClubBook(clubId, book.id))
-                        },
+            } else {
+                val hasBothCategories = currentBooks.isNotEmpty() && pastBooks.isNotEmpty()
+                val visibleTab = if (hasBothCategories) {
+                    selectedTab
+                } else if (currentBooks.isEmpty()) {
+                    ClubBookCollectionTab.PastRead
+                } else {
+                    ClubBookCollectionTab.ToRead
+                }
+                val visibleBooks = if (visibleTab == ClubBookCollectionTab.PastRead) pastBooks else currentBooks
+
+                if (hasBothCategories) {
+                    ClubBookCollectionTabs(
+                        selected = selectedTab,
+                        copy = copy,
+                        language = language,
+                        onSelect = { selectedTab = it },
                     )
                 }
-            }
-            if (pastBooks.isNotEmpty()) {
-                BookclubSectionTitle(copy.text("clubPastReadsTitle", language))
-                pastBooks.forEach { book ->
-                    ClubBookRowCard(
-                        snapshot = snapshot, book = book, library = state.product.library.entries,
-                        capabilities = capabilities, isMutating = state.product.clubs.isMutating,
-                        counts = counts, leaderId = leaderId, copy = copy, language = language,
-                        actions = actions,
-                        onOpen = {
-                            actions.dismissSheet()
-                            actions.openDetail(com.bookclub.app.app.AppRoute.ClubBook(clubId, book.id))
-                        },
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    BookclubViewModeToggle(
+                        showsGrid = showsGrid,
+                        gridLabel = copy.text("libraryGridView", language),
+                        listLabel = copy.text("libraryListView", language),
+                        onGridSelected = { showsGrid = true },
+                        onListSelected = { showsGrid = false },
                     )
+                }
+
+                if (showsGrid) {
+                    Column(verticalArrangement = Arrangement.spacedBy(BookclubLibraryCardMetric.gridGap)) {
+                        visibleBooks.chunked(BookclubLibraryCardMetric.gridColumnCount).forEach { rowBooks ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(BookclubLibraryCardMetric.gridGap),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                rowBooks.forEach { book ->
+                                    ClubBookRowCard(
+                                        modifier = Modifier.weight(1f),
+                                        isGrid = true,
+                                        snapshot = snapshot, book = book, library = state.product.library.entries,
+                                        capabilities = capabilities, isMutating = state.product.clubs.isMutating,
+                                        counts = counts, leaderId = leaderId, copy = copy, language = language,
+                                        actions = actions,
+                                        onOpen = {
+                                            actions.dismissSheet()
+                                            actions.openDetail(com.bookclub.app.app.AppRoute.ClubBook(clubId, book.id))
+                                        },
+                                    )
+                                }
+                                repeat(BookclubLibraryCardMetric.gridColumnCount - rowBooks.size) {
+                                    Spacer(Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
+                        visibleBooks.forEach { book ->
+                            ClubBookRowCard(
+                                isGrid = false,
+                                snapshot = snapshot, book = book, library = state.product.library.entries,
+                                capabilities = capabilities, isMutating = state.product.clubs.isMutating,
+                                counts = counts, leaderId = leaderId, copy = copy, language = language,
+                                actions = actions,
+                                onOpen = {
+                                    actions.dismissSheet()
+                                    actions.openDetail(com.bookclub.app.app.AppRoute.ClubBook(clubId, book.id))
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+private enum class ClubBookCollectionTab {
+    ToRead,
+    PastRead,
+}
+
+@Composable
+private fun ClubBookCollectionTabs(
+    selected: ClubBookCollectionTab,
+    copy: ProductCopy,
+    language: ProductLanguage,
+    onSelect: (ClubBookCollectionTab) -> Unit,
+) {
+    val colors = BookclubThemeValues.colors
+    val shape = RoundedCornerShape(BookclubRadius.pill)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = shape,
+        color = colors.surfaceContainerLow,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(BookclubRadius.hairline),
+        ) {
+            ClubBookCollectionTabButton(
+                label = copy.text("clubAddBookMode", language),
+                selected = selected == ClubBookCollectionTab.ToRead,
+                selectedFill = colors.primaryFixed,
+                selectedInk = colors.onPrimaryFixedVariant,
+                shape = shape,
+                modifier = Modifier.weight(1f),
+                onClick = { onSelect(ClubBookCollectionTab.ToRead) },
+            )
+            ClubBookCollectionTabButton(
+                label = copy.text("clubPastReadsTitle", language),
+                selected = selected == ClubBookCollectionTab.PastRead,
+                selectedFill = colors.tertiary,
+                selectedInk = colors.onTertiary,
+                shape = shape,
+                modifier = Modifier.weight(1f),
+                onClick = { onSelect(ClubBookCollectionTab.PastRead) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ClubBookCollectionTabButton(
+    label: String,
+    selected: Boolean,
+    selectedFill: androidx.compose.ui.graphics.Color,
+    selectedInk: androidx.compose.ui.graphics.Color,
+    shape: RoundedCornerShape,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .heightIn(min = BookclubSpace.minimumTouchTarget)
+            .background(if (selected) selectedFill else androidx.compose.ui.graphics.Color.Transparent, shape)
+            .bookclubSelectable(
+                selected = selected,
+                role = Role.Tab,
+                shape = shape,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            modifier = Modifier.padding(horizontal = BookclubSpace.stackSm),
+            style = BookclubThemeValues.type.labelBold,
+            color = if (selected) selectedInk else BookclubThemeValues.colors.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

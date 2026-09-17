@@ -475,9 +475,12 @@ inside the card.
 
 The button opens a native bottom drawer at medium or large height. The drawer contains the exact
 existing book rows at `gutter` spacing, with stable book IDs and all original navigation and mutation
-behavior. It never expands rows into Club detail, so following sections do not move. Motion is limited
-to press feedback and the platform sheet transition, both of which inherit the system reduced-motion
-setting.
+behavior. When both categories have books, the drawer uses the same To read / Read tabs as the add-book
+flow; the selected Read tab uses the semantic tertiary/mint treatment, while a past-read card's status
+badge says Finished / Concluído. The drawer also uses the Library's grid/list switch and the same
+two-column grid metrics. It never expands rows into Club detail, so following sections do not move.
+Motion is limited to press feedback and the platform sheet transition, both of which inherit the
+system reduced-motion setting.
 
 ## Club reading leaderboard
 
