@@ -7035,7 +7035,10 @@ struct ClubBookDeckCard: View {
                         LinearGradient(
                             stops: [
                                 .init(color: .clear, location: 0),
-                                .init(color: .black.opacity(0.72), location: 0.52),
+                                .init(
+                                    color: .black.opacity(BookclubBookDeck.blendMaskMidAlpha),
+                                    location: BookclubBookDeck.blendMaskMidStop
+                                ),
                                 .init(color: .black, location: 1)
                             ],
                             startPoint: .top,
@@ -7047,8 +7050,11 @@ struct ClubBookDeckCard: View {
                 LinearGradient(
                     stops: [
                         .init(color: BookclubColor.surfaceContainerLowest.opacity(0), location: 0),
-                        .init(color: BookclubColor.surfaceContainerLowest.opacity(0.9), location: 0.55),
-                        .init(color: BookclubColor.surfaceContainerLowest, location: 0.8),
+                        .init(
+                            color: BookclubColor.surfaceContainerLowest.opacity(BookclubBookDeck.blendSurfaceSoftAlpha),
+                            location: BookclubBookDeck.blendSurfaceSoftStop
+                        ),
+                        .init(color: BookclubColor.surfaceContainerLowest, location: BookclubBookDeck.blendSurfaceSolidStop),
                         .init(color: BookclubColor.surfaceContainerLowest, location: 1)
                     ],
                     startPoint: .top,
