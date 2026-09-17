@@ -711,18 +711,20 @@ a toolbar.
 
 ## Empty state
 
-What a surface says when it holds nothing yet: a `Card`, an optional glyph tile, a title at
-`headline-sm`, one or two lines of `body-md` in `on-surface-variant`, and at most two actions —
-one `solid`, one `text`.
+What a surface says when it holds nothing yet: a `Card`, an optional glyph tile or dedicated
+illustration, a title at `headline-sm`, one or two lines of `body-md` in `on-surface-variant`, and
+at most two actions — one `solid`, one `text`.
 
 The glyph tile is 48 square at `radius-sm`, an accent fill with the glyph in that pair's ink at
 22pt. It is the one decorative mark in the system, and it exists because a screen of grey cards
 saying "nothing here yet" is the most joyless thing a reading app can show a teenager. One tile
-per empty state, and the glyph names the missing thing — books for a library, people for a club.
+per empty state, and the glyph names the missing thing — books for a library, people for a club. A
+dedicated illustration is 160 square, centered above the title, and replaces the glyph tile when
+provided; its separation from the title is `s3` (24pt/dp).
 
 The title says what is missing, the body says what the feature is for, the action starts it. No
-illustration, no apology, and never a full-width gradient pill. An empty state that cannot be
-acted on is a Notice instead.
+apology, and never a full-width gradient pill. An empty state that cannot be acted on is a Notice
+instead.
 
 ---
 
