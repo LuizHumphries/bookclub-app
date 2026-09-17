@@ -105,6 +105,20 @@ final class BookclubTests: XCTestCase {
         XCTAssertFalse(portuguese.clubBookInUseBody.localizedCaseInsensitiveContains("ClubReading"))
     }
 
+    func testClubReadCategoryAndCompletedStateCopyStayDistinct() {
+        let english = BookclubCopy(language: .englishUS)
+        let portuguese = BookclubCopy(language: .portugueseBR)
+
+        XCTAssertEqual(english.clubAddBookMode, "To read")
+        XCTAssertEqual(portuguese.clubAddBookMode, "Para ler")
+        XCTAssertEqual(english.clubPastReadsTitle, "Read")
+        XCTAssertEqual(portuguese.clubPastReadsTitle, "Lidos")
+        XCTAssertEqual(english.clubReadingFinished, "Finished")
+        XCTAssertEqual(portuguese.clubReadingFinished, "Concluído")
+        XCTAssertNotEqual(english.clubPastReadsTitle, english.clubReadingFinished)
+        XCTAssertNotEqual(portuguese.clubPastReadsTitle, portuguese.clubReadingFinished)
+    }
+
     func testClubServiceSharedRetainsViewerAnnotationsFromClubProjection() async throws {
         let service = try makeAuthService()
         let clubService = ClubService(client: service.apiClient)

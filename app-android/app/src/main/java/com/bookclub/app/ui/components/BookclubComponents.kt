@@ -47,9 +47,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Search
@@ -319,6 +321,51 @@ fun BookclubIconButton(
             modifier = Modifier.size(iconSize),
             tint = tint,
         )
+    }
+}
+
+/** The library's compact grid/list switch, shared by other book collections. */
+@Composable
+fun BookclubViewModeToggle(
+    showsGrid: Boolean,
+    gridLabel: String,
+    listLabel: String,
+    onGridSelected: () -> Unit,
+    onListSelected: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val pill = RoundedCornerShape(BookclubRadius.pill)
+    Surface(
+        modifier = modifier,
+        shape = pill,
+        color = BookclubThemeValues.colors.surfaceContainerLow,
+    ) {
+        Row {
+            BookclubIconButton(
+                icon = Icons.Outlined.GridView,
+                contentDescription = gridLabel,
+                onClick = onGridSelected,
+                modifier = Modifier.background(
+                    if (showsGrid) BookclubThemeValues.colors.primaryFixed else Color.Transparent,
+                    pill,
+                ),
+                tint = if (showsGrid) BookclubThemeValues.colors.onPrimaryFixedVariant
+                else BookclubThemeValues.colors.onSurfaceVariant,
+                shape = pill,
+            )
+            BookclubIconButton(
+                icon = Icons.AutoMirrored.Outlined.ViewList,
+                contentDescription = listLabel,
+                onClick = onListSelected,
+                modifier = Modifier.background(
+                    if (!showsGrid) BookclubThemeValues.colors.primaryFixed else Color.Transparent,
+                    pill,
+                ),
+                tint = if (!showsGrid) BookclubThemeValues.colors.onPrimaryFixedVariant
+                else BookclubThemeValues.colors.onSurfaceVariant,
+                shape = pill,
+            )
+        }
     }
 }
 

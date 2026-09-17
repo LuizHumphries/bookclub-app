@@ -35,13 +35,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
-import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Clear
-import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
@@ -121,6 +119,7 @@ import com.bookclub.app.ui.components.BookclubSectionTitle
 import com.bookclub.app.ui.components.BookclubSearchField
 import com.bookclub.app.ui.components.BookclubStatusBadge
 import com.bookclub.app.ui.components.BookclubStatusBadgeTone
+import com.bookclub.app.ui.components.BookclubViewModeToggle
 import com.bookclub.app.ui.components.bookclubPress
 import com.bookclub.app.ui.theme.BookclubCoverMetric
 import com.bookclub.app.ui.theme.BookclubIconSize
@@ -972,37 +971,13 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
                 modifier = Modifier.weight(1f),
                 style = BookclubThemeValues.type.headlineLarge,
             )
-            Surface(
-                shape = RoundedCornerShape(BookclubRadius.pill),
-                color = BookclubThemeValues.colors.surfaceContainerLow,
-            ) {
-                Row {
-                    BookclubIconButton(
-                        icon = Icons.Outlined.GridView,
-                        contentDescription = copy.text("libraryGridView", language),
-                        onClick = { actions.setLibraryGrid(true) },
-                        modifier = Modifier.background(
-                            if (library.showsGrid) BookclubThemeValues.colors.primaryFixed else Color.Transparent,
-                            RoundedCornerShape(BookclubRadius.pill),
-                        ),
-                        tint = if (library.showsGrid) BookclubThemeValues.colors.onPrimaryFixedVariant
-                        else BookclubThemeValues.colors.onSurfaceVariant,
-                        shape = RoundedCornerShape(BookclubRadius.pill),
-                    )
-                    BookclubIconButton(
-                        icon = Icons.AutoMirrored.Outlined.ViewList,
-                        contentDescription = copy.text("libraryListView", language),
-                        onClick = { actions.setLibraryGrid(false) },
-                        modifier = Modifier.background(
-                            if (!library.showsGrid) BookclubThemeValues.colors.primaryFixed else Color.Transparent,
-                            RoundedCornerShape(BookclubRadius.pill),
-                        ),
-                        tint = if (!library.showsGrid) BookclubThemeValues.colors.onPrimaryFixedVariant
-                        else BookclubThemeValues.colors.onSurfaceVariant,
-                        shape = RoundedCornerShape(BookclubRadius.pill),
-                    )
-                }
-            }
+            BookclubViewModeToggle(
+                showsGrid = library.showsGrid,
+                gridLabel = copy.text("libraryGridView", language),
+                listLabel = copy.text("libraryListView", language),
+                onGridSelected = { actions.setLibraryGrid(true) },
+                onListSelected = { actions.setLibraryGrid(false) },
+            )
         }
 
         when {
