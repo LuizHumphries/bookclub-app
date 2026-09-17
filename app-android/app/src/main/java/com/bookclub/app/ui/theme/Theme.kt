@@ -349,7 +349,7 @@ object BookclubSize {
 
 /** `components.clubReactionCard`: crop, geometry, capsule, and shadow measurements. */
 object BookclubClubReactionCardMetric {
-    val minimumHeight = 168.dp
+    val minimumHeight = 120.dp
     const val artworkWidthToHeight = 2f
     const val artworkFocalX = 0.5f
     const val artworkFocalY = 0.5f

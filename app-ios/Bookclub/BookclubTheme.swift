@@ -411,7 +411,7 @@ enum BookclubRadius {
 
 /// `components.clubReactionCard` — image crop, card geometry, and capsule metrics.
 enum BookclubClubReactionCardMetric {
-    static let minimumHeight: CGFloat = 168
+    static let minimumHeight: CGFloat = 120
     static let artworkWidthToHeight: CGFloat = 2.0
     static let artworkFocalX: CGFloat = 0.50
     static let artworkFocalY: CGFloat = 0.50

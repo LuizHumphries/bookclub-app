@@ -87,7 +87,7 @@ the privacy control is the single edit affordance when the per-club policy is ac
 Each eligible personal book and Club book gives this full-bleed artwork card its own `Reactions`
 section immediately after the complete Notes/Annotations feed. The section uses the shared
 page-section spacing and section-title style; the card follows its title at the shared
-section-content gap. The card uses the neutral 24pt shape, 168pt/dp minimum height, 2:3 artwork crop
+section-content gap. The card uses the neutral 24pt shape, 120pt/dp minimum height, 2:3 artwork crop
 at focal point `.50/.30`, a 10% veil, and the shared bottom fade. The artwork and bottom-trailing
 localized `See all` / `Ver todas` capsule are one accessible navigation target to the typed Reactions
 route for that personal book or ClubBook context. Its 48pt/dp minimum height grows with text; high
