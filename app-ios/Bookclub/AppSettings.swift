@@ -3738,6 +3738,9 @@ struct BookclubCopy {
     var clubReactionsTitle: String { reactionsTitle }
     var bookClubReactionsAction: String { localized("Club reactions", "Reações do clube") }
     var reactionsSeeAll: String { localized("See all", "Ver todas") }
+    func reactionsSeeAllCount(_ count: Int) -> String {
+        localized("See all · \(count)", "Ver todas · \(count)")
+    }
     var reactionsAdd: String { localized("Add reaction", "Adicionar reação") }
     var reactionsComposerTitle: String { localized("Capture the moment", "Guarde o momento") }
     var reactionsAudienceStep: String { localized("Who can see this?", "Quem pode ver isso?") }

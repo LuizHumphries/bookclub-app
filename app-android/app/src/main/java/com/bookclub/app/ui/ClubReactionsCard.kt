@@ -5,11 +5,17 @@ import android.os.Build
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,6 +33,7 @@ import com.bookclub.app.R
 import com.bookclub.app.ui.theme.BookclubClubReactionCardColor
 import com.bookclub.app.ui.theme.BookclubClubReactionCardMetric
 import com.bookclub.app.ui.theme.BookclubRadius
+import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubShadows
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
@@ -145,11 +152,22 @@ private fun StaticClubReactionLabel(
             .padding(horizontal = BookclubClubReactionCardMetric.labelHorizontalPadding),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = label,
-            style = BookclubThemeValues.type.clubReactionAction,
-            color = BookclubClubReactionCardColor.labelInk,
-            textAlign = TextAlign.Center,
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = label,
+                style = BookclubThemeValues.type.clubReactionAction,
+                color = BookclubClubReactionCardColor.labelInk,
+                textAlign = TextAlign.Center,
+            )
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = BookclubClubReactionCardColor.labelInk,
+                modifier = Modifier.size(14.dp),
+            )
+        }
     }
 }
