@@ -435,7 +435,7 @@ struct ClubVaultView: View {
                 )) {
                     ClubReactionsCard(label: copy.reactionsSeeAll)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(BookclubPressStyle())
                 .accessibilityLabel(copy.reactionsSeeAll)
                 .accessibilityHint(copy.reactionsOpenBody)
             }
@@ -1428,25 +1428,31 @@ struct ClubReactionsCard: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            Text(label)
-                .bookclubText(.clubReactionAction)
-                .foregroundStyle(BookclubClubReactionCardColor.labelInk)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, BookclubClubReactionCardMetric.labelHorizontalPadding)
-                .frame(minHeight: BookclubClubReactionCardMetric.labelMinimumHeight)
-                .background(
-                    BookclubClubReactionCardColor.labelFill.opacity(labelOpacity),
-                    in: Capsule()
-                )
-                .shadow(
-                    color: BookclubShadow.clubReactionLabel.color,
-                    radius: BookclubShadow.clubReactionLabel.radius,
-                    x: 0,
-                    y: BookclubShadow.clubReactionLabel.y
-                )
-                .padding(.leading, BookclubClubReactionCardMetric.labelInset)
-                .padding(.bottom, BookclubClubReactionCardMetric.labelInset)
+            HStack(spacing: BookclubSpace.micro) {
+                Text(label)
+                    .bookclubText(.clubReactionAction)
+                    .foregroundStyle(BookclubClubReactionCardColor.labelInk)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Image(systemName: "chevron.forward")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(BookclubClubReactionCardColor.labelInk)
+            }
+            .padding(.horizontal, BookclubClubReactionCardMetric.labelHorizontalPadding)
+            .frame(minHeight: BookclubClubReactionCardMetric.labelMinimumHeight)
+            .background(
+                BookclubClubReactionCardColor.labelFill.opacity(labelOpacity),
+                in: Capsule()
+            )
+            .shadow(
+                color: BookclubShadow.clubReactionLabel.color,
+                radius: BookclubShadow.clubReactionLabel.radius,
+                x: 0,
+                y: BookclubShadow.clubReactionLabel.y
+            )
+            .padding(.leading, BookclubClubReactionCardMetric.labelInset)
+            .padding(.bottom, BookclubClubReactionCardMetric.labelInset)
         }
         .frame(
             maxWidth: .infinity,
