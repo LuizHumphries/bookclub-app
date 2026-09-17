@@ -1,5 +1,11 @@
 # Reactions artwork generation report
 
+> Superseded concept record. This file describes an earlier reaction-symbol collage and is not the
+> current master. The shipped `assets/illustration/club-reactions-card.png` is the single cohesive
+> still-life documented in `assets/illustration/reactions-generation-report.md`; it has no discrete
+> reaction chips or avatars. The card receives no recent-reaction data, so both native clients use
+> the decorative illustration path and keep the localized `See all` navigation pill.
+
 The shared master at `assets/illustration/club-reactions-card.png` was produced with the
 built-in image editor from the prior reactions illustration. The edit preserved the cozy
 book-room composition (open book, lamp, plants, cat, and navy room) while replacing the

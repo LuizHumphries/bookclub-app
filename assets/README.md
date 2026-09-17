@@ -57,7 +57,7 @@ plate. The picker previews continue to use the same square masters.
 | `illustration/page-backdrop-achievements-light.png` | concept master | Approved achievements page backdrop for light appearance; emits as `PageBackdropAchievementsLight` / `page_backdrop_achievements_light`. |
 | `illustration/page-backdrop-literary-dark.png` | concept master | Approved literary page backdrop for dark appearance; emits as `PageBackdropLiteraryDark` / `page_backdrop_literary_dark`. |
 | `illustration/page-backdrop-achievements-dark.png` | concept master | Approved achievements page backdrop for dark appearance; emits as `PageBackdropAchievementsDark` / `page_backdrop_achievements_dark`. |
-| [`illustration/club-reactions-card.png`](illustration/reactions-generation-report.md) | 1774 × 887 | Shared text-free 2:1 Reactions card artwork; emits as `ClubReactionsCard` / `club_reactions_card`. |
+| [`illustration/club-reactions-card.png`](illustration/reactions-generation-report.md) | 1774 × 887 | Shared cohesive-scene, text-free 2:1 Reactions card artwork with no discrete reaction chips; emits as `ClubReactionsCard` / `club_reactions_card`. |
 | `illustration/page-backdrop-reactions-light.png` | 853 × 1844 | Deterministic light Reactions page composition derived from the shared card master; emits as `PageBackdropReactionsLight` / `page_backdrop_reactions_light`. |
 | `illustration/page-backdrop-reactions-dark.png` | 853 × 1844 | Deterministic dark Reactions page composition derived from the shared card master; emits as `PageBackdropReactionsDark` / `page_backdrop_reactions_dark`. |
 | `illustration/badges/*.png` | 36 × 1254² | Achievement medallion masters keyed by the backend badge IDs; see [`illustration/badges/README.md`](illustration/badges/README.md). |
