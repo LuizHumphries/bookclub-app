@@ -154,30 +154,37 @@ extension LinearGradient {
 /// Neon mint is deliberately absent: `tertiary` means reading progress and nothing else.
 struct BookclubAccent: Hashable, Sendable {
     let fill: Color
+    let messageFill: Color
     let ink: Color
 
     static let cobalt = BookclubAccent(
         fill: .bookclub(light: 0xdde3ff, dark: 0x1d2c62),
+        messageFill: .bookclub(light: 0xeef1ff, dark: 0x1d2c62),
         ink: .bookclub(light: 0x1636b8, dark: 0xc7d3ff)
     )
     static let sunset = BookclubAccent(
         fill: .bookclub(light: 0xffdcd0, dark: 0x5b2416),
+        messageFill: .bookclub(light: 0xffeee8, dark: 0x5b2416),
         ink: .bookclub(light: 0x9c3418, dark: 0xffcbb8)
     )
     static let amber = BookclubAccent(
         fill: .bookclub(light: 0xffe5b3, dark: 0x4d3200),
+        messageFill: .bookclub(light: 0xfff2d9, dark: 0x4d3200),
         ink: .bookclub(light: 0x744c00, dark: 0xffd591)
     )
     static let clay = BookclubAccent(
         fill: .bookclub(light: 0xffd9de, dark: 0x5c1f2c),
+        messageFill: .bookclub(light: 0xffedef, dark: 0x5c1f2c),
         ink: .bookclub(light: 0x9d2f48, dark: 0xffc9d1)
     )
     static let lagoon = BookclubAccent(
         fill: .bookclub(light: 0xc9e7f5, dark: 0x0d3c51),
+        messageFill: .bookclub(light: 0xe4f3fa, dark: 0x0d3c51),
         ink: .bookclub(light: 0x0d4f6c, dark: 0xb6dff2)
     )
     static let moss = BookclubAccent(
         fill: .bookclub(light: 0xdcecc4, dark: 0x2c3d16),
+        messageFill: .bookclub(light: 0xedf6e2, dark: 0x2c3d16),
         ink: .bookclub(light: 0x3e5a1e, dark: 0xcfe3b3)
     )
 
@@ -387,6 +394,8 @@ enum BookclubRadius {
     static let sm: CGFloat = 8
     static let card: CGFloat = 24
     static let input: CGFloat = 32
+    /// Reactions message cards keep the compact 12pt member-card radius.
+    static let reactionMessage: CGFloat = 12
     /// Icon-only floating actions use a continuous squircle rather than a circle.
     static let floatingAction: CGFloat = 20
     /// Book covers stay deliberately sharp to protect cover art integrity.
@@ -429,6 +438,8 @@ enum BookclubReactionsPageMetric {
     static let rowActionBox: CGFloat = 48
     static let rowActionPaint: CGFloat = 44
     static let minimumTextColumn: CGFloat = 120
+    /// The message card uses the existing 8pt compact component inset.
+    static let messageCardInset: CGFloat = BookclubSpace.s1
 }
 
 /// `components.changelogModal` — a compact, raised release-note surface. The shell owns

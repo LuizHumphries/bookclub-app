@@ -35,6 +35,7 @@ import com.bookclub.app.core.product.ClubMembership
 import com.bookclub.app.core.product.ClubReading
 import com.bookclub.app.core.product.ClubSummary
 import com.bookclub.app.core.product.ClubSnapshot
+import com.bookclub.app.core.product.PastReadImportDraft
 import com.bookclub.app.core.product.ChangelogPresentation
 import com.bookclub.app.core.product.ChangelogPresentationState
 import com.bookclub.app.core.product.CatalogBook
@@ -354,6 +355,7 @@ class SessionViewModel(
     private val clubLoadGenerations = mutableMapOf<String, Long>()
     private val invitationLoadGenerations = mutableMapOf<String, Long>()
     private val sharedReadingLoadGenerations = mutableMapOf<String, Long>()
+    private val pastReadReviewLoadGenerations = mutableMapOf<String, Long>()
     private val sharedClubBookLoadGenerations = mutableMapOf<String, Long>()
     private val userBookReactionLoadGenerations = mutableMapOf<String, Long>()
     private val clubBookReactionLoadGenerations = mutableMapOf<String, Long>()
@@ -1519,6 +1521,10 @@ class SessionViewModel(
                     }
                     productHasLoaded = productHasLoaded ||
                         (bookResult.isSuccess && recordResult.isSuccess && clubResult.isSuccess)
+                    clubResult.getOrNull()
+                        ?.map(ClubSummary::club)
+                        ?.filterNot { it.id in mutableState.value.product.clubs.departedClubIds }
+                        ?.forEach { loadPastReadReviews(it.id) }
                     val visibleBook = (mutableState.value.detailRoute as? AppRoute.PersonalBook)?.userBookId
                         ?.let { id -> mutableState.value.product.library.entries.firstOrNull { it.id == id } }
                     if (visibleBook != null && !visibleBook.notesLoadFailed) {
@@ -2904,6 +2910,11 @@ class SessionViewModel(
                             )
                         )
                     }
+                    if (capturedSessionGeneration == sessionGeneration &&
+                        clubLoadGenerations[clubId] == generation
+                    ) {
+                        loadPastReadReviews(clubId)
+                    }
                 }
                 .onFailure { error ->
                     mutableState.update { current ->
@@ -2918,6 +2929,62 @@ class SessionViewModel(
                                         (clubId to clubError(error, current.language, "clubLoadFailed")),
                                 )
                             )
+                        )
+                    }
+                }
+        }
+    }
+
+    fun loadPastReadReviews(clubId: String, force: Boolean = false) {
+        val clubs = mutableState.value.product.clubs
+        if (clubId in clubs.departedClubIds) return
+        val currentState = clubs.pastReadReviewStates[clubId] ?: PastReadReviewsLoadState.Idle
+        if (!force && (currentState == PastReadReviewsLoadState.Loaded ||
+                currentState == PastReadReviewsLoadState.Loading ||
+                currentState == PastReadReviewsLoadState.Refreshing)
+        ) return
+        val generation = (pastReadReviewLoadGenerations[clubId] ?: 0L) + 1L
+        pastReadReviewLoadGenerations[clubId] = generation
+        val capturedSessionGeneration = sessionGeneration
+        val hasExistingReviews = clubs.pastReadReviews[clubId].orEmpty().isNotEmpty()
+        updateClubsState { state ->
+            state.copy(
+                pastReadReviewStates = state.pastReadReviewStates + (
+                    clubId to if (hasExistingReviews) {
+                        PastReadReviewsLoadState.Refreshing
+                    } else {
+                        PastReadReviewsLoadState.Loading
+                    }
+                ),
+                pastReadReviewErrors = state.pastReadReviewErrors - clubId,
+            )
+        }
+        viewModelScope.launch {
+            sessionRunCatching { productRepository.listPastReadReviews(clubId) }
+                .onSuccess { reviews ->
+                    updateClubsState { state ->
+                        if (capturedSessionGeneration != sessionGeneration ||
+                            pastReadReviewLoadGenerations[clubId] != generation ||
+                            clubId in state.departedClubIds
+                        ) state else state.copy(
+                            pastReadReviews = state.pastReadReviews + (clubId to reviews),
+                            pastReadReviewStates = state.pastReadReviewStates +
+                                (clubId to PastReadReviewsLoadState.Loaded),
+                            pastReadReviewErrors = state.pastReadReviewErrors - clubId,
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    updateClubsState { state ->
+                        if (capturedSessionGeneration != sessionGeneration ||
+                            pastReadReviewLoadGenerations[clubId] != generation ||
+                            clubId in state.departedClubIds
+                        ) state else state.copy(
+                            pastReadReviewStates = state.pastReadReviewStates +
+                                (clubId to PastReadReviewsLoadState.Failed),
+                            pastReadReviewErrors = state.pastReadReviewErrors + (
+                                clubId to clubError(error, mutableState.value.language, "clubLoadFailed")
+                            ),
                         )
                     }
                 }
@@ -3582,6 +3649,10 @@ class SessionViewModel(
                             )
                         )
                     }
+                    // Joining triggers backend-owned past-read imports. Refresh the
+                    // personal product as well as the club detail so imported books
+                    // and pending confirmations are visible immediately.
+                    loadProduct(force = true)
                     loadClub(club.id, force = true)
                 }
                 .onFailure { error ->
@@ -4783,11 +4854,19 @@ class SessionViewModel(
     }
 
     fun addPastReadClubBook(clubId: String, searchBookId: String) {
+        addPastReadClubBookWithDraft(clubId, searchBookId, PastReadImportDraft())
+    }
+
+    fun addPastReadClubBookWithDraft(
+        clubId: String,
+        searchBookId: String,
+        draft: PastReadImportDraft,
+    ) {
         val clubs = mutableState.value.product.clubs
         if (clubs.bookPickerAddingId != null) return
         val item = clubs.bookPickerResults.firstOrNull { it.id == searchBookId }
         val externalId = item?.externalId ?: return
-        val intent = clubBookCreateIntent(clubId, externalId, action = "pastRead")
+        val intent = pastReadCreateIntent(clubId, externalId, draft)
         val mutationId = mutationIdOrNull(intent) ?: return
         val mutationGeneration = ++bookPickerMutationGeneration
         bookPickerMutationIntent = intent
@@ -4801,7 +4880,17 @@ class SessionViewModel(
             )
         }
         viewModelScope.launch {
-            sessionRunCatching { productRepository.createPastReadClubBook(clubId, externalId, mutationId) }
+            sessionRunCatching {
+                productRepository.createPastReadClubBook(
+                    clubId = clubId,
+                    externalId = externalId,
+                    mutationId = mutationId,
+                    memberCompletionSelection = draft.memberCompletionSelection,
+                    notReadMembershipIds = draft.notReadMembershipIds,
+                    readOn = draft.readOn,
+                    rereadMembershipIds = draft.rereadMembershipIds,
+                )
+            }
                 .onSuccess { clubBook ->
                     if (mutationGeneration != bookPickerMutationGeneration || bookPickerMutationIntent != intent) return@onSuccess
                     if (clubBook.clubId != clubId || clubBook.state != "past_read") {
@@ -4818,7 +4907,13 @@ class SessionViewModel(
                     mutationIntents.complete(intent)
                     bookPickerMutationIntent = null
                     replaceClubBook(clubId, clubBook, availableBookDelta = 0)
-                    closeAllSheets()
+                    updateClubsState {
+                        it.copy(
+                            bookPickerAddingId = null,
+                            bookPickerError = null,
+                        )
+                    }
+                    // Keep the past-read picker available for consecutive imports.
                     showToast("clubBookFinishedToast")
                 }
                 .onFailure { error ->
@@ -4834,6 +4929,156 @@ class SessionViewModel(
                                 language = mutableState.value.language,
                                 fallback = copy.text("clubBookAddFailed", mutableState.value.language),
                             ),
+                        )
+                    }
+                }
+        }
+    }
+
+    fun resolvePastReadReview(clubId: String, clubBookId: String, outcome: String) {
+        val clubs = mutableState.value.product.clubs
+        val key = pastReadReviewKey(clubId, clubBookId)
+        if (key in clubs.pastReadReviewMutatingKeys || clubs.isMutating) return
+        val intent = pastReadReviewIntent(clubId, clubBookId, outcome)
+        val mutationId = mutationIdOrNull(intent) ?: return
+        updateClubsState { state ->
+            state.copy(
+                isMutating = true,
+                pastReadReviewMutatingKeys = state.pastReadReviewMutatingKeys + key,
+                pastReadReviewErrors = state.pastReadReviewErrors - clubId,
+            )
+        }
+        val capturedSessionGeneration = sessionGeneration
+        viewModelScope.launch {
+            sessionRunCatching {
+                productRepository.resolvePastReadReview(clubId, clubBookId, outcome, mutationId)
+            }
+                .onSuccess { resolved ->
+                    if (capturedSessionGeneration != sessionGeneration) return@onSuccess
+                    mutationIntents.complete(intent)
+                    updateClubsState { state ->
+                        val currentReviews = state.pastReadReviews[clubId].orEmpty()
+                        state.copy(
+                            isMutating = false,
+                            pastReadReviews = state.pastReadReviews + (
+                                clubId to currentReviews.map { review ->
+                                    if (review.clubBookId == clubBookId) resolved else review
+                                }
+                            ),
+                            pastReadReviewMutatingKeys = state.pastReadReviewMutatingKeys - key,
+                            pastReadReviewErrors = state.pastReadReviewErrors - clubId,
+                        )
+                    }
+                    loadPastReadReviews(clubId, force = true)
+                    loadProduct(force = true)
+                    loadBadges(force = true)
+                }
+                .onFailure { error ->
+                    if (capturedSessionGeneration != sessionGeneration) return@onFailure
+                    mutationIntents.fail(intent, error)
+                    updateClubsState { state ->
+                        state.copy(
+                            isMutating = false,
+                            pastReadReviewMutatingKeys = state.pastReadReviewMutatingKeys - key,
+                            pastReadReviewErrors = state.pastReadReviewErrors + (
+                                clubId to clubError(error, mutableState.value.language, "clubBookAddFailed")
+                            ),
+                        )
+                    }
+                }
+        }
+    }
+
+    fun confirmPastReadImport(clubId: String, readingRecordId: String) {
+        val key = pastReadReviewKey(clubId, readingRecordId)
+        val clubs = mutableState.value.product.clubs
+        if (key in clubs.pastReadReviewMutatingKeys || clubs.isMutating) return
+        val intent = confirmPastReadImportIntent(clubId, readingRecordId)
+        val mutationId = mutationIdOrNull(intent) ?: return
+        updateClubsState { state ->
+            state.copy(
+                isMutating = true,
+                pastReadReviewMutatingKeys = state.pastReadReviewMutatingKeys + key,
+                pastReadReviewErrors = state.pastReadReviewErrors - clubId,
+            )
+        }
+        val capturedSessionGeneration = sessionGeneration
+        viewModelScope.launch {
+            sessionRunCatching {
+                productRepository.confirmImportedReadingRecord(readingRecordId, mutationId)
+            }
+                .onSuccess {
+                    if (capturedSessionGeneration != sessionGeneration) return@onSuccess
+                    mutationIntents.complete(intent)
+                    updateClubsState { state ->
+                        state.copy(
+                            isMutating = false,
+                            pastReadReviewMutatingKeys = state.pastReadReviewMutatingKeys - key,
+                            pastReadReviewErrors = state.pastReadReviewErrors - clubId,
+                        )
+                    }
+                    loadPastReadReviews(clubId, force = true)
+                    loadProduct(force = true)
+                    loadBadges(force = true)
+                }
+                .onFailure { error ->
+                    if (capturedSessionGeneration != sessionGeneration) return@onFailure
+                    mutationIntents.fail(intent, error)
+                    updateClubsState { state ->
+                        state.copy(
+                            isMutating = false,
+                            pastReadReviewMutatingKeys = state.pastReadReviewMutatingKeys - key,
+                            pastReadReviewErrors = state.pastReadReviewErrors + (
+                                clubId to clubError(error, mutableState.value.language, "clubBookAddFailed")
+                            ),
+                        )
+                    }
+                }
+        }
+    }
+
+    fun confirmImportedReadingRecord(readingRecordId: String) {
+        val key = pastReadReviewKey("personal", readingRecordId)
+        val clubs = mutableState.value.product.clubs
+        if (key in clubs.pastReadReviewMutatingKeys || clubs.isMutating) return
+        val intent = MutationIntent.safe("reading.confirmImport", readingRecordId)
+        val mutationId = mutationIdOrNull(intent) ?: return
+        updateClubsState { state ->
+            state.copy(
+                isMutating = true,
+                pastReadReviewMutatingKeys = state.pastReadReviewMutatingKeys + key,
+            )
+        }
+        val capturedSessionGeneration = sessionGeneration
+        viewModelScope.launch {
+            sessionRunCatching {
+                productRepository.confirmImportedReadingRecord(readingRecordId, mutationId)
+            }
+                .onSuccess {
+                    if (capturedSessionGeneration != sessionGeneration) return@onSuccess
+                    mutationIntents.complete(intent)
+                    updateClubsState { state ->
+                        state.copy(
+                            isMutating = false,
+                            pastReadReviewMutatingKeys = state.pastReadReviewMutatingKeys - key,
+                        )
+                    }
+                    loadProduct(force = true)
+                    loadBadges(force = true)
+                }
+                .onFailure { error ->
+                    if (capturedSessionGeneration != sessionGeneration) return@onFailure
+                    mutationIntents.fail(intent, error)
+                    updateClubsState { state ->
+                        state.copy(
+                            isMutating = false,
+                            pastReadReviewMutatingKeys = state.pastReadReviewMutatingKeys - key,
+                            mutationMessage = clubError(
+                                error,
+                                mutableState.value.language,
+                                "clubBookAddFailed",
+                            ),
+                            mutationFailed = true,
                         )
                     }
                 }
@@ -5720,6 +5965,7 @@ class SessionViewModel(
         if (result is AuthResult.Authenticated || result is AuthResult.SignedOut) {
             sessionGeneration += 1L
             changelogPresentationState = ChangelogPresentationState()
+            pastReadReviewLoadGenerations.clear()
         }
         if (result is AuthResult.Authenticated) {
             mutationIntents.setAccount(result.user.id)
@@ -6640,6 +6886,30 @@ private val OperationId.affectsBadges: Boolean
 
 private fun badgeSeenIntent(id: String): MutationIntent =
     MutationIntent.safe("badge.seen", id)
+
+private fun pastReadCreateIntent(
+    clubId: String,
+    externalId: String,
+    draft: PastReadImportDraft,
+): MutationIntent = MutationIntent.safe(
+    operation = "club.book.pastRead",
+    target = clubId,
+    payload = listOf(
+        externalId,
+        draft.memberCompletionSelection,
+        draft.notReadMembershipIds.distinct().sorted().joinToString(","),
+        draft.readOn.orEmpty(),
+        draft.rereadMembershipIds.distinct().sorted().joinToString(","),
+    ).joinToString("|"),
+)
+
+private fun pastReadReviewIntent(clubId: String, clubBookId: String, outcome: String): MutationIntent =
+    MutationIntent.safe("club.pastReadReview.resolve", pastReadReviewKey(clubId, clubBookId), outcome)
+
+private fun confirmPastReadImportIntent(clubId: String, readingRecordId: String): MutationIntent =
+    MutationIntent.safe("club.pastReadReview.confirmImport", pastReadReviewKey(clubId, readingRecordId))
+
+private fun pastReadReviewKey(clubId: String, itemId: String): String = "$clubId:$itemId"
 
 private fun AppRoute.clubIdOrNull(): String? = when (this) {
     is AppRoute.Club -> clubId

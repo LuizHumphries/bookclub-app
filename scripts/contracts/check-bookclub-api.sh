@@ -37,6 +37,9 @@ EXPECTED_OPERATIONS='[
   {"id":"unarchiveClubBook","method":"post","path":"/v1/clubs/{clubId}/club-books/{clubBookId}/unarchive","status":"200"},
   {"id":"deleteClubBook","method":"delete","path":"/v1/clubs/{clubId}/club-books/{clubBookId}","status":"204"},
   {"id":"createPastReadClubBook","method":"post","path":"/v1/clubs/{clubId}/past-reads","status":"201"},
+  {"id":"listPastReadReviews","method":"get","path":"/v1/clubs/{clubId}/past-read-reviews","status":"200"},
+  {"id":"resolvePastReadReview","method":"post","path":"/v1/clubs/{clubId}/past-read-reviews/{clubBookId}","status":"200"},
+  {"id":"confirmImportedReadingRecord","method":"post","path":"/v1/reading-records/{readingRecordId}/confirm-import","status":"200"},
   {"id":"finishClubBook","method":"post","path":"/v1/clubs/{clubId}/club-books/{clubBookId}/finish","status":"200"},
   {"id":"extendClubBookGrace","method":"post","path":"/v1/clubs/{clubId}/club-books/{clubBookId}/grace","status":"200"},
   {"id":"withdrawClubReading","method":"post","path":"/v1/clubs/{clubId}/readings/{readingId}/withdraw","status":"200"},
@@ -118,8 +121,8 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLU
   def club_book_terminal($value):
     exact_fields(
       $value;
-      ["id", "clubId", "state", "registeredAt", "archivedAt", "pastReadAt", "shelfGraceEndsAt", "createdAt", "updatedAt", "book"];
-      ["id", "clubId", "state", "registeredAt", "archivedAt", "pastReadAt", "shelfGraceEndsAt", "createdAt", "updatedAt", "book"]
+      ["id", "clubId", "state", "registeredAt", "archivedAt", "pastReadAt", "readOn", "shelfGraceEndsAt", "createdAt", "updatedAt", "book", "pastReadMembers"];
+      ["id", "clubId", "state", "registeredAt", "archivedAt", "pastReadAt", "readOn", "shelfGraceEndsAt", "createdAt", "updatedAt", "book", "pastReadMembers"]
     )
     and ($value.properties.state.type == "string")
     and ($value.properties.state.enum == ["available", "archived", "past_read"]);
@@ -214,6 +217,39 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLU
     ] as $club_book_targets
   | if all($club_book_targets[]; club_book_terminal(.)) then .
     else error("ClubBook terminal projection schema drift") end
+  # Past-read creation is a single idempotent command whose member completion
+  # choice is intentionally closed: the client must not fall back to a legacy
+  # payload that silently marks every member read.
+  | (operation("createPastReadClubBook";"post";"/v1/clubs/{clubId}/past-reads").requestBody.content["application/json"].schema) as $past_read_body
+  | if (($past_read_body.required | sort) == (["source", "externalId", "memberCompletion", "clientMutationId"] | sort)
+      and (($past_read_body.properties | keys | sort) == (["source", "externalId", "readOn", "memberCompletion", "rereadMembershipIds", "clientMutationId"] | sort))
+      and (($past_read_body.properties.memberCompletion.oneOf | length) == 2)
+      and (($past_read_body.properties.memberCompletion.oneOf | map(.properties.selection.enum[0]) | sort) == (["all_read", "some_not_read"] | sort))
+      and (($past_read_body.properties.memberCompletion.oneOf | map(.additionalProperties) | unique) == [false])
+      and (($past_read_body.properties.memberCompletion.oneOf | map(.required | sort) | sort) == ([["selection"], ["notReadMembershipIds", "selection"]] | sort))
+      and ($past_read_body.properties.readOn.anyOf | map(.type) | sort == (["null", "string"] | sort))
+      and ($past_read_body.properties.rereadMembershipIds.type == "array")
+    ) then . else error("past-read creation request schema drift") end
+  # Review projections are self-scoped by the backend. Keep the exact fields in
+  # the contract so a client cannot accidentally surface another member record.
+  | (schema("listPastReadReviews";"get";"/v1/clubs/{clubId}/past-read-reviews";"200")) as $review_page
+  | (schema("resolvePastReadReview";"post";"/v1/clubs/{clubId}/past-read-reviews/{clubBookId}";"200")) as $review
+  | if (($review_page.required | sort) == (["page", "limit", "hasNextPage", "reviews"] | sort)
+      and (($review_page.properties | keys | sort) == (["page", "limit", "hasNextPage", "reviews"] | sort))
+      and (($review_page.properties.reviews.items.required | sort) == (["clubBookId", "membershipId", "outcome", "pendingReview", "readingRecordId", "readOn", "pastReadAt", "book"] | sort))
+      and (($review_page.properties.reviews.items.properties | keys | sort) == (["clubBookId", "membershipId", "outcome", "pendingReview", "readingRecordId", "readOn", "pastReadAt", "book"] | sort))
+      and (($review.required | sort) == (["clubBookId", "membershipId", "outcome", "pendingReview", "readingRecordId", "readOn", "pastReadAt", "book"] | sort))
+    ) then . else error("past-read review projection schema drift") end
+  | (operation("resolvePastReadReview";"post";"/v1/clubs/{clubId}/past-read-reviews/{clubBookId}").requestBody.content["application/json"].schema) as $review_body
+  | if (($review_body.required | sort) == (["outcome", "clientMutationId"] | sort)
+      and (($review_body.properties | keys | sort) == (["outcome", "clientMutationId"] | sort))
+      and (($review_body.properties.outcome.enum | sort) == (["read", "not_read"] | sort))
+    ) then . else error("past-read review request schema drift") end
+  | (operation("confirmImportedReadingRecord";"post";"/v1/reading-records/{readingRecordId}/confirm-import").requestBody.content["application/json"].schema) as $confirm_body
+  | if (($confirm_body.required | sort) == ["clientMutationId"]
+      and (($confirm_body.properties | keys) == ["clientMutationId"])
+      and (schema("confirmImportedReadingRecord";"post";"/v1/reading-records/{readingRecordId}/confirm-import";"200").properties.confirmationPending.type == "boolean")
+    ) then . else error("confirm-import schema drift") end
   | ["200", "201"][] as $status
   | (schema("createClubInvitation";"post";"/v1/clubs/{clubId}/invitations";$status)) as $issued
   | if (($issued.required // []) | sort == (["invitation","token","shareUrl"] | sort)) then .
@@ -266,4 +302,4 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLU
   | true
 ' "${CONTRACT_FILE}" >/dev/null
 
-echo "Bookclub API contract checks passed (operation bindings, response statuses, Club/Membership/Invitation/Safety schemas, restriction flags, shareUrl, and accept projection)."
+echo "Bookclub API contract checks passed (operation bindings, Past Reads/import-review payloads, response statuses, Club/Membership/Invitation/Safety schemas, restriction flags, shareUrl, and accept projection)."

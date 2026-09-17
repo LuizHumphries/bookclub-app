@@ -549,7 +549,13 @@ struct AppShellView: View {
             )
             .bookclubTabBarInset(tabBarHeight)
         case let .reactions(route):
-            ReactionsView(route: route, store: store, service: clubService)
+            ReactionsView(
+                route: route,
+                store: store,
+                service: clubService,
+                viewerName: authService.currentUser?.displayName,
+                viewerImage: authService.currentUser?.image
+            )
                 .bookclubTabBarInset(tabBarHeight)
         case let .clubInvitations(id):
             ClubInvitationsView(

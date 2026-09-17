@@ -295,13 +295,80 @@ extension APIClubReading {
 
 // MARK: - Handwritten scoped facade
 
+struct APIPastReadMember: Decodable, Hashable, Sendable {
+    let membershipId: String
+    let outcome: String
+}
+
+struct APIPastReadReview: Decodable, Hashable, Sendable, Identifiable {
+    let clubBookId: String
+    let membershipId: String
+    let outcome: String
+    let pendingReview: Bool
+    let readingRecordId: String?
+    let readOn: String?
+    let pastReadAt: String
+    let book: APIBook
+
+    var id: String { "\(clubBookId):\(membershipId)" }
+    var isRead: Bool { outcome == "read" }
+}
+
+struct APIPastReadReviewsPage: Decodable, Sendable {
+    let page: Int
+    let limit: Int
+    let hasNextPage: Bool
+    let reviews: [APIPastReadReview]
+}
+
 private struct ContractMutationRequest: Encodable {
     let clientMutationId: String
+}
+
+private struct PastReadMemberCompletionRequest: Encodable {
+    let selection: String
+    let notReadMembershipIds: [String]
+
+    private enum CodingKeys: String, CodingKey {
+        case selection, notReadMembershipIds
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(selection, forKey: .selection)
+        if selection == "some_not_read" {
+            try container.encode(notReadMembershipIds, forKey: .notReadMembershipIds)
+        }
+    }
 }
 
 private struct PastReadClubBookRequest: Encodable {
     let source: String
     let externalId: String
+    let readOn: String?
+    let memberCompletion: PastReadMemberCompletionRequest
+    let rereadMembershipIds: [String]
+    let clientMutationId: String
+
+    private enum CodingKeys: String, CodingKey {
+        case source, externalId, readOn, memberCompletion, rereadMembershipIds, clientMutationId
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(source, forKey: .source)
+        try container.encode(externalId, forKey: .externalId)
+        try container.encodeIfPresent(readOn, forKey: .readOn)
+        try container.encode(memberCompletion, forKey: .memberCompletion)
+        if !rereadMembershipIds.isEmpty {
+            try container.encode(rereadMembershipIds, forKey: .rereadMembershipIds)
+        }
+        try container.encode(clientMutationId, forKey: .clientMutationId)
+    }
+}
+
+private struct ResolvePastReadReviewRequest: Encodable {
+    let outcome: String
     let clientMutationId: String
 }
 
@@ -908,6 +975,11 @@ final class ClubContractService {
         return value
     }
 
+    private static func stableUnique(_ values: [String]) -> [String] {
+        var seen = Set<String>()
+        return values.filter { seen.insert($0).inserted }
+    }
+
     func closeClub(clubID: String, clientMutationId: String) async throws -> APIClub {
         let safeClubID = try Self.pathComponent(clubID)
         return try await mutateClub(
@@ -1049,20 +1121,101 @@ final class ClubContractService {
     func createPastReadClubBook(
         clubID: String,
         externalID: String,
+        memberCompletion: String = "all_read",
+        notReadMembershipIds: [String] = [],
+        readOn: String? = nil,
+        rereadMembershipIds: [String] = [],
         clientMutationId: String
     ) async throws -> APIClubBook {
+        guard memberCompletion == "all_read" || memberCompletion == "some_not_read" else {
+            throw APIClientError.invalidResponse
+        }
+        guard memberCompletion == "all_read" || !notReadMembershipIds.isEmpty else {
+            throw APIClientError.invalidResponse
+        }
         let safeClubID = try Self.pathComponent(clubID)
         let response = try await client.post(
             path: "v1/clubs/\(safeClubID)/past-reads",
             body: PastReadClubBookRequest(
                 source: "google_books",
                 externalId: externalID,
+                readOn: readOn,
+                memberCompletion: PastReadMemberCompletionRequest(
+                    selection: memberCompletion,
+                    notReadMembershipIds: memberCompletion == "some_not_read"
+                        ? Self.stableUnique(notReadMembershipIds)
+                        : []
+                ),
+                rereadMembershipIds: Self.stableUnique(rereadMembershipIds),
                 clientMutationId: clientMutationId
             ),
             response: APIClubBook.self,
             authenticated: true
         )
         guard response.response.statusCode == 200 || response.response.statusCode == 201 else {
+            throw APIClientError.invalidResponse
+        }
+        return response.value
+    }
+
+    func listPastReadReviews(
+        clubID: String,
+        pageLimit: Int = 1_000
+    ) async throws -> [APIPastReadReview] {
+        guard pageLimit > 0 else { throw APIPaginationError.invalidPageLimit }
+        let maximumPages = min(pageLimit, 1_000)
+        let safeClubID = try Self.pathComponent(clubID)
+        var reviews: [APIPastReadReview] = []
+        var page = 1
+
+        while page <= maximumPages {
+            let response = try await client.get(
+                path: "v1/clubs/\(safeClubID)/past-read-reviews",
+                query: [
+                    URLQueryItem(name: "page", value: String(page)),
+                    URLQueryItem(name: "limit", value: "100")
+                ],
+                response: APIPastReadReviewsPage.self,
+                authenticated: true
+            )
+            guard response.response.statusCode == 200 else {
+                throw APIClientError.invalidResponse
+            }
+            let value = response.value
+            guard value.page == page else {
+                throw APIPaginationError.malformedPage(expected: page, received: value.page)
+            }
+            reviews.append(contentsOf: value.reviews)
+            guard value.hasNextPage else { break }
+            guard !value.reviews.isEmpty else { throw APIPaginationError.nonProgressingPage }
+            guard page < maximumPages else { throw APIPaginationError.safetyLimitExceeded }
+            page += 1
+        }
+
+        return reviews
+    }
+
+    func resolvePastReadReview(
+        clubID: String,
+        clubBookID: String,
+        outcome: String,
+        clientMutationId: String
+    ) async throws -> APIPastReadReview {
+        guard outcome == "read" || outcome == "not_read" else {
+            throw APIClientError.invalidResponse
+        }
+        let safeClubID = try Self.pathComponent(clubID)
+        let safeBookID = try Self.pathComponent(clubBookID)
+        let response = try await client.post(
+            path: "v1/clubs/\(safeClubID)/past-read-reviews/\(safeBookID)",
+            body: ResolvePastReadReviewRequest(
+                outcome: outcome,
+                clientMutationId: clientMutationId
+            ),
+            response: APIPastReadReview.self,
+            authenticated: true
+        )
+        guard response.response.statusCode == 200 else {
             throw APIClientError.invalidResponse
         }
         return response.value

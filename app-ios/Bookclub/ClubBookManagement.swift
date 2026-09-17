@@ -62,12 +62,46 @@ extension ClubService {
     func createPastReadClubBook(
         clubID: String,
         externalID: String,
+        memberCompletion: String = "all_read",
+        notReadMembershipIds: [String] = [],
+        readOn: String? = nil,
+        rereadMembershipIds: [String] = [],
         mutationID: String
     ) async throws -> APIClubBook {
-        try await command("createPastReadClubBook:\(clubID):\(externalID)") {
+        let payloadKey = [
+            memberCompletion,
+            notReadMembershipIds.joined(separator: ","),
+            readOn ?? "",
+            rereadMembershipIds.joined(separator: ",")
+        ].joined(separator: "|")
+        return try await command("createPastReadClubBook:\(clubID):\(externalID):\(payloadKey)") {
             try await self.contractService.createPastReadClubBook(
                 clubID: clubID,
                 externalID: externalID,
+                memberCompletion: memberCompletion,
+                notReadMembershipIds: notReadMembershipIds,
+                readOn: readOn,
+                rereadMembershipIds: rereadMembershipIds,
+                clientMutationId: mutationID
+            )
+        }
+    }
+
+    func listPastReadReviews(clubID: String) async throws -> [APIPastReadReview] {
+        try await contractService.listPastReadReviews(clubID: clubID)
+    }
+
+    func resolvePastReadReview(
+        clubID: String,
+        clubBookID: String,
+        outcome: String,
+        mutationID: String
+    ) async throws -> APIPastReadReview {
+        try await command("resolvePastReadReview:\(clubID):\(clubBookID):\(outcome)") {
+            try await self.contractService.resolvePastReadReview(
+                clubID: clubID,
+                clubBookID: clubBookID,
+                outcome: outcome,
                 clientMutationId: mutationID
             )
         }

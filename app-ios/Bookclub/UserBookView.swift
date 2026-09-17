@@ -128,6 +128,8 @@ struct UserBookView: View {
         BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.stackSm) {
             topSection(entry)
 
+            pendingImportedReadingsSection(entry)
+
             if entry.isFinished {
                 finishedPanel(entry)
             } else {
@@ -146,6 +148,74 @@ struct UserBookView: View {
 
             if let errorMessage {
                 BookclubNotice(text: errorMessage, isError: true)
+            }
+        }
+        .confirmationDialog(
+            copy.bookDeleteReadingTitle(pendingReadingPeriod),
+            isPresented: $isConfirmingReadingDelete,
+            titleVisibility: .visible
+        ) {
+            if let record = readingRecordToDelete {
+                Button(copy.bookDeleteReadingConfirm, role: .destructive) {
+                    let recordID = record.id
+                    readingRecordToDelete = nil
+                    run(
+                        confirming: true,
+                        successMessage: copy.bookReadingDeleted,
+                        failureMessage: copy.bookReadingDeleteFailed
+                    ) {
+                        try await store.deleteReadingRecord(recordID: recordID)
+                    }
+                }
+            }
+            Button(copy.bookCancel, role: .cancel) {}
+        } message: {
+            Text(copy.bookDeleteReadingBody)
+        }
+    }
+
+    @ViewBuilder
+    private func pendingImportedReadingsSection(_ entry: LibraryBook) -> some View {
+        let records = entry.record.map { current in
+            [current] + entry.history.filter { $0.id != current.id }
+        } ?? entry.history
+        let pendingRecords = records.filter(\.confirmationPending)
+        if !pendingRecords.isEmpty {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                ForEach(pendingRecords) { record in
+                    BookclubCard(padding: BookclubSpace.cardPadding, fill: BookclubColor.tertiaryTint10) {
+                        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                            Label(copy.bookImportedReadingPendingTitle, systemImage: "arrow.down.doc")
+                                .bookclubText(.headlineSm)
+                                .foregroundStyle(BookclubColor.onSurface)
+
+                            Text(copy.bookImportedReadingPendingBody)
+                                .bookclubText(.bodyMd)
+                                .foregroundStyle(BookclubColor.onSurfaceVariant)
+
+                            Button(copy.bookConfirmImportedReading) {
+                                run(
+                                    confirming: true,
+                                    successMessage: copy.bookImportedReadingConfirmed,
+                                    failureMessage: copy.bookImportedReadingConfirmFailed,
+                                    showsFailureToast: true
+                                ) {
+                                    try await store.confirmImportedReadingRecord(recordID: record.id)
+                                }
+                            }
+                            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
+                            .disabled(isWorking)
+
+                            Button(copy.bookRejectImportedReading, role: .destructive) {
+                                readingRecordToDelete = record
+                                isConfirmingReadingDelete = true
+                            }
+                            .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
+                            .disabled(isWorking)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
             }
         }
     }
@@ -487,28 +557,6 @@ struct UserBookView: View {
                         }
                     }
                 }
-            }
-            .confirmationDialog(
-                copy.bookDeleteReadingTitle(pendingReadingPeriod),
-                isPresented: $isConfirmingReadingDelete,
-                titleVisibility: .visible
-            ) {
-                if let record = readingRecordToDelete {
-                    Button(copy.bookDeleteReadingConfirm, role: .destructive) {
-                        let recordID = record.id
-                        readingRecordToDelete = nil
-                        run(
-                            confirming: true,
-                            successMessage: copy.bookReadingDeleted,
-                            failureMessage: copy.bookReadingDeleteFailed
-                        ) {
-                            try await store.deleteReadingRecord(recordID: recordID)
-                        }
-                    }
-                }
-                Button(copy.bookCancel, role: .cancel) {}
-            } message: {
-                Text(copy.bookDeleteReadingBody)
             }
         }
     }

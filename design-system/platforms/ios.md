@@ -131,7 +131,11 @@ Page fields use a blank numeric input with a small external purpose label, book/
 warm shadowed card; historical ranges remain readable in feed sections. Scope tabs are content-sized
 and centered inside native hit targets, utility pills use compact control typography, and eligible owned rows align
 their content and Club identity to the trailing edge before opening native privacy/hide/remove options.
-Only owned message content receives the neutral surface-container-low continuous squircle fill.
+Each reaction is one 12pt continuous member message card containing the avatar, name, report
+action, glyph, and text/media. Its lighter message fill and ink use the same stable `BookclubAccent.forKey(name)`
+mapping as ClubVault member annotations, including the viewer. Page-group headers carry both
+separators; individual reaction rows have no borders. The compact card inset is at least 4pt and
+uses the approved 8pt runtime value.
 
 ## Navigation
 

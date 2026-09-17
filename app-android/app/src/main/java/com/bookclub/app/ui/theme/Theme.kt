@@ -186,7 +186,7 @@ private val DarkScheme = darkColorScheme(
 )
 
 @Immutable
-data class BookclubAccent(val fill: Color, val ink: Color)
+data class BookclubAccent(val fill: Color, val ink: Color, val messageFill: Color = fill)
 
 @Immutable
 data class BookclubAccents(
@@ -207,12 +207,12 @@ data class BookclubAccents(
 }
 
 private val LightAccents = BookclubAccents(
-    cobalt = BookclubAccent(Color(0xFFDDE3FF), Color(0xFF1636B8)),
-    sunset = BookclubAccent(Color(0xFFFFDCD0), Color(0xFF9C3418)),
-    amber = BookclubAccent(Color(0xFFFFE5B3), Color(0xFF744C00)),
-    clay = BookclubAccent(Color(0xFFFFD9DE), Color(0xFF9D2F48)),
-    lagoon = BookclubAccent(Color(0xFFC9E7F5), Color(0xFF0D4F6C)),
-    moss = BookclubAccent(Color(0xFFDCECC4), Color(0xFF3E5A1E)),
+    cobalt = BookclubAccent(Color(0xFFDDE3FF), Color(0xFF1636B8), Color(0xFFEEF1FF)),
+    sunset = BookclubAccent(Color(0xFFFFDCD0), Color(0xFF9C3418), Color(0xFFFFEEE8)),
+    amber = BookclubAccent(Color(0xFFFFE5B3), Color(0xFF744C00), Color(0xFFFFF2D9)),
+    clay = BookclubAccent(Color(0xFFFFD9DE), Color(0xFF9D2F48), Color(0xFFFFEDEF)),
+    lagoon = BookclubAccent(Color(0xFFC9E7F5), Color(0xFF0D4F6C), Color(0xFFE4F3FA)),
+    moss = BookclubAccent(Color(0xFFDCECC4), Color(0xFF3E5A1E), Color(0xFFEDF6E2)),
 )
 
 private val DarkAccents = BookclubAccents(
@@ -374,6 +374,8 @@ object BookclubReactionsPageMetric {
     val rowActionBox = 48.dp
     val rowActionPaint = 44.dp
     val minimumTextColumn = 120.dp
+    /** The message card uses the existing 8dp compact component inset. */
+    val messageCardInset = BookclubSpace.s1
 }
 
 /** `components.bookCover`: bitmap dimensions never participate in slot measurement. */
@@ -441,6 +443,8 @@ enum class BookclubPageDecoration {
 
 object BookclubRadius {
     val small = 8.dp
+    /** Reactions message cards keep the compact 12dp member-card radius. */
+    val reactionMessage = 12.dp
     val card = 24.dp
     val input = 32.dp
     val floatingAction = 20.dp

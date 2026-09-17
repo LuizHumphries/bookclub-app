@@ -667,9 +667,13 @@ final class BookclubContractTests: XCTestCase {
                 "/v1/clubs/00000000-0000-4000-8000-000000000001/past-reads"
             )
             let body = try Self.body(request)
-            XCTAssertEqual(Set(body.keys), Set(["source", "externalId", "clientMutationId"]))
+            XCTAssertEqual(Set(body.keys), Set(["source", "externalId", "memberCompletion", "clientMutationId"]))
             XCTAssertEqual(body["source"] as? String, "google_books")
             XCTAssertEqual(body["externalId"] as? String, "external-replay")
+            let memberCompletion = try XCTUnwrap(body["memberCompletion"] as? [String: Any])
+            XCTAssertEqual(memberCompletion["selection"] as? String, "all_read")
+            XCTAssertNil(body["readOn"])
+            XCTAssertNil(body["rereadMembershipIds"])
             mutationIDs.append(try XCTUnwrap(body["clientMutationId"] as? String))
             return (201, Self.pastReadClubBookFixture)
         } next: { request in
@@ -694,6 +698,119 @@ final class BookclubContractTests: XCTestCase {
         XCTAssertEqual(created.typedState, .pastRead)
         XCTAssertEqual(replayed.id, created.id)
         XCTAssertEqual(mutationIDs, [mutationID, mutationID])
+    }
+
+    func testCreatePastReadClubBookEncodesSomeNotReadDateAndRereadMembers() async throws {
+        let notReadID = "00000000-0000-4000-8000-000000000003"
+        let rereadID = "00000000-0000-4000-8000-000000000004"
+        let service = try makeService(status: 201, data: Self.pastReadClubBookFixture) { request in
+            let body = try Self.body(request)
+            XCTAssertEqual(Set(body.keys), Set([
+                "source", "externalId", "readOn", "memberCompletion", "rereadMembershipIds", "clientMutationId"
+            ]))
+            XCTAssertEqual(body["readOn"] as? String, "2026-08-25")
+            XCTAssertEqual(body["rereadMembershipIds"] as? [String], [rereadID])
+            let completion = try XCTUnwrap(body["memberCompletion"] as? [String: Any])
+            XCTAssertEqual(completion["selection"] as? String, "some_not_read")
+            XCTAssertEqual(completion["notReadMembershipIds"] as? [String], [notReadID])
+        }
+
+        _ = try await service.createPastReadClubBook(
+            clubID: "00000000-0000-4000-8000-000000000001",
+            externalID: "external-replay",
+            memberCompletion: "some_not_read",
+            notReadMembershipIds: [notReadID],
+            readOn: "2026-08-25",
+            rereadMembershipIds: [rereadID],
+            clientMutationId: mutationID
+        )
+    }
+
+    func testPastReadReviewsFetchEveryPageAndResolveWithMutationID() async throws {
+        let clubID = "00000000-0000-4000-8000-000000000001"
+        let firstPage = Data(
+            (#"{"page":1,"limit":100,"hasNextPage":true,"reviews":["# + String(decoding: Self.pastReadReviewFixture, as: UTF8.self) + #"]}"#).utf8
+        )
+        let secondPage = Data(#"{"page":2,"limit":100,"hasNextPage":false,"reviews":[]}"#.utf8)
+        let service = try makeService { request in
+            XCTAssertEqual(request.httpMethod, "GET")
+            XCTAssertEqual(request.url?.path, "/v1/clubs/\(clubID)/past-read-reviews")
+            XCTAssertEqual(request.url?.query, "page=1&limit=100")
+            return (200, firstPage)
+        } next: { request in
+            XCTAssertEqual(request.url?.query, "page=2&limit=100")
+            return (200, secondPage)
+        }
+
+        let reviews = try await service.listPastReadReviews(clubID: clubID)
+        XCTAssertEqual(reviews.count, 1)
+        XCTAssertTrue(reviews[0].pendingReview)
+        XCTAssertEqual(reviews[0].readOn, "2026-08-25")
+
+        let resolving = try makeService(status: 200, data: Self.pastReadReviewResolvedFixture) { request in
+            try Self.assertClubMutation(
+                request,
+                path: "/v1/clubs/\(clubID)/past-read-reviews/00000000-0000-4000-8000-000000000005",
+                mutationID: self.mutationID
+            )
+            XCTAssertEqual(try Self.body(request)["outcome"] as? String, "read")
+        }
+        let resolved = try await resolving.resolvePastReadReview(
+            clubID: clubID,
+            clubBookID: "00000000-0000-4000-8000-000000000005",
+            outcome: "read",
+            clientMutationId: mutationID
+        )
+        XCTAssertFalse(resolved.pendingReview)
+    }
+
+    func testPastReadCreateRetryReplaysTheSameMutationIDAfterTransportFailure() async throws {
+        var mutationIDs: [String] = []
+        let service = try makeService(
+            { request in
+                mutationIDs.append(try XCTUnwrap(try Self.body(request)["clientMutationId"] as? String))
+                throw URLError(.notConnectedToInternet)
+            },
+            next: { request in
+                mutationIDs.append(try XCTUnwrap(try Self.body(request)["clientMutationId"] as? String))
+                return (201, Self.pastReadClubBookFixture)
+            }
+        )
+        defer { MockURLProtocol.requestHandler = nil }
+
+        do {
+            _ = try await service.createPastReadClubBook(
+                clubID: "00000000-0000-4000-8000-000000000001",
+                externalID: "external-replay",
+                clientMutationId: mutationID
+            )
+            XCTFail("The first request should expose a transport error to the command owner.")
+        } catch APIClientError.transport {
+            // The caller owns the retry and deliberately reuses mutationID.
+        }
+        _ = try await service.createPastReadClubBook(
+            clubID: "00000000-0000-4000-8000-000000000001",
+            externalID: "external-replay",
+            clientMutationId: mutationID
+        )
+        XCTAssertEqual(mutationIDs, [mutationID, mutationID])
+    }
+
+    func testConfirmImportedReadingRecordEncodesMutationID() async throws {
+        let service = try makeUserBookService { request in
+            try Self.assertClubMutation(
+                request,
+                path: "/v1/reading-records/00000000-0000-4000-8000-000000000006/confirm-import",
+                mutationID: self.mutationID
+            )
+        }
+
+        let record = try await service.confirmImportedReadingRecord(
+            recordID: "00000000-0000-4000-8000-000000000006",
+            mutationID: mutationID
+        )
+        XCTAssertFalse(record.confirmationPending)
+        XCTAssertEqual(record.entryMode, "imported")
     }
 
     func testFinishClubBookEncodesMutationAndAcceptsOnlyDocumented200() async throws {
@@ -1104,6 +1221,35 @@ final class BookclubContractTests: XCTestCase {
         )
     }
 
+    private func makeUserBookService(
+        validate: @escaping (URLRequest) throws -> Void
+    ) throws -> UserBookService {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [MockURLProtocol.self]
+        MockURLProtocol.requestHandler = { request in
+            try validate(request)
+            return (
+                try XCTUnwrap(HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 200,
+                    httpVersion: nil,
+                    headerFields: nil
+                )),
+                Self.confirmedImportedReadingRecordFixture
+            )
+        }
+
+        let tokenStore = InMemoryTokenStore()
+        try tokenStore.save("session-token-for-contract-tests")
+        return UserBookService(
+            client: APIClient(
+                baseURL: URL(string: "https://example.com")!,
+                session: URLSession(configuration: configuration),
+                tokenStore: tokenStore
+            )
+        )
+    }
+
     private static func body(_ request: URLRequest) throws -> [String: Any] {
         let data = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
         return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -1199,6 +1345,27 @@ final class BookclubContractTests: XCTestCase {
     private static let pastReadClubBookFixture = Data(#"""
         {
         "id":"00000000-0000-4000-8000-000000000005","clubId":"00000000-0000-4000-8000-000000000001","state":"past_read","registeredAt":"2026-08-23T00:00:00Z","archivedAt":null,"pastReadAt":"2026-08-25T00:00:00Z","shelfGraceEndsAt":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-25T00:00:00Z","book":{"id":"00000000-0000-4000-8000-000000000005","source":"google_books","externalId":"external-replay","title":"A book","subtitle":null,"description":null,"authors":["An author"],"pageCount":100,"publisher":"Publisher","publishedDate":null,"mainCategory":null,"categories":[],"isbn10":null,"isbn13":null,"coverImageUrl":null,"language":null,"averageRating":null,"ratingsCount":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-23T00:00:00Z"}
+        }
+        """#.utf8)
+
+    private static let pastReadReviewFixture = Data(#"""
+        {
+        "clubBookId":"00000000-0000-4000-8000-000000000005","membershipId":"00000000-0000-4000-8000-000000000003","outcome":"read","pendingReview":true,"readingRecordId":"00000000-0000-4000-8000-000000000006","readOn":"2026-08-25","pastReadAt":"2026-08-25T00:00:00Z",
+        "book":{"id":"00000000-0000-4000-8000-000000000005","source":"google_books","externalId":"external-replay","title":"A book","subtitle":null,"description":null,"authors":["An author"],"pageCount":100,"publisher":"Publisher","publishedDate":null,"mainCategory":null,"categories":[],"isbn10":null,"isbn13":null,"coverImageUrl":null,"language":null,"averageRating":null,"ratingsCount":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-25T00:00:00Z"}
+        }
+        """#.utf8)
+
+    private static let pastReadReviewResolvedFixture = Data(#"""
+        {
+        "clubBookId":"00000000-0000-4000-8000-000000000005","membershipId":"00000000-0000-4000-8000-000000000003","outcome":"read","pendingReview":false,"readingRecordId":"00000000-0000-4000-8000-000000000006","readOn":"2026-08-25","pastReadAt":"2026-08-25T00:00:00Z",
+        "book":{"id":"00000000-0000-4000-8000-000000000005","source":"google_books","externalId":"external-replay","title":"A book","subtitle":null,"description":null,"authors":["An author"],"pageCount":100,"publisher":"Publisher","publishedDate":null,"mainCategory":null,"categories":[],"isbn10":null,"isbn13":null,"coverImageUrl":null,"language":null,"averageRating":null,"ratingsCount":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-25T00:00:00Z"}
+        }
+        """#.utf8)
+
+    private static let confirmedImportedReadingRecordFixture = Data(#"""
+        {
+        "id":"00000000-0000-4000-8000-000000000006","userBookId":"00000000-0000-4000-8000-000000000005","entryMode":"imported","origin":"club_past_read","status":"completed","currentPage":100,"totalPagesSnapshot":100,"startedAt":null,"pausedAt":null,"completedAt":"2026-08-25T00:00:00Z","abandonedAt":null,"declaredCompletionDate":"2026-08-25","confirmationPending":false,"createdAt":"2026-08-25T00:00:00Z","updatedAt":"2026-08-25T00:00:00Z",
+        "book":{"id":"00000000-0000-4000-8000-000000000005","source":"google_books","externalId":"external-replay","title":"A book","subtitle":null,"description":null,"authors":["An author"],"pageCount":100,"publisher":"Publisher","publishedDate":null,"mainCategory":null,"categories":[],"isbn10":null,"isbn13":null,"coverImageUrl":null,"language":null,"averageRating":null,"ratingsCount":null,"createdAt":"2026-08-23T00:00:00Z","updatedAt":"2026-08-25T00:00:00Z"}
         }
         """#.utf8)
 

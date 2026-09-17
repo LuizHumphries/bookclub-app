@@ -1469,11 +1469,33 @@ struct BookclubCopy {
     var clubBookAdded: String { localized("Added", "Adicionado") }
     var clubBookAlreadyAdded: String { localized("Already in club", "Já está no clube") }
     var clubBookNotAddable: String { localized("Can't add this title", "Não é possível adicionar este título") }
-    var clubAddBookMode: String { localized("Current books", "Livros atuais") }
+    var clubAddBookMode: String { localized("To read", "Para ler") }
     var clubAddToClubAction: String { localized("Add to club", "Adicionar ao clube") }
     var clubAddPastReadAction: String { localized("Add to Past Reads", "Adicionar às leituras anteriores") }
     var clubAddPastReadTitle: String { localized("Add a past read", "Adicionar leitura anterior") }
-    var clubPastReadsTitle: String { localized("Past Reads", "Leituras anteriores") }
+    var clubPastReadsTitle: String { localized("Read", "Lidos") }
+    var clubPastReadMemberCompletionLabel: String { localized("Who read it?", "Quem leu?") }
+    var clubPastReadAllRead: String { localized("Everyone", "Todos") }
+    var clubPastReadSomeNotRead: String { localized("Not everyone", "Nem todos") }
+    var clubPastReadMemberSelectionLabel: String { localized("Which members?", "Quais membros?") }
+    var clubPastReadDateLabel: String { localized("When did the club read it?", "Quando o clube leu?") }
+    var clubPastReadDateUnknown: String { localized("Date unknown", "Data desconhecida") }
+    var clubPastReadSave: String { localized("Add past read", "Adicionar leitura anterior") }
+    var clubPastReadMembersLoading: String { localized("Loading current members…", "Carregando membros atuais…") }
+    var clubPastReadMembersFailed: String { localized("Members could not be loaded. Try again.", "Não foi possível carregar os membros. Tente de novo.") }
+    var clubPastReadNoMembers: String { localized("There are no current members to select.", "Não há membros atuais para selecionar.") }
+    var clubPastReadReviewNotice: String { localized("Review past readings", "Revisar leituras anteriores") }
+    var clubPastReadReviewAction: String { localized("Review past readings", "Revisar leituras anteriores") }
+    var clubPastReadReviewTitle: String { localized("Review past readings", "Revisar leituras anteriores") }
+    var clubPastReadReviewSubtitle: String { localized("Tell us whether you read each imported book.", "Diga se você leu cada livro importado.") }
+    var clubPastReadReviewLoading: String { localized("Loading reviews…", "Carregando revisões…") }
+    var clubPastReadReviewEmpty: String { localized("Nothing needs your review.", "Nada precisa da sua revisão.") }
+    var clubPastReadReviewError: String { localized("Reviews could not be loaded.", "Não foi possível carregar as revisões.") }
+    var clubPastReadReviewRetry: String { localized("Try again", "Tentar de novo") }
+    var clubPastReadReviewRead: String { localized("I’ve read it", "Eu li") }
+    var clubPastReadReviewNotRead: String { localized("Haven’t read it", "Ainda não li") }
+    var clubPastReadReviewResolved: String { localized("Review saved", "Revisão salva") }
+    var clubPastReadReviewDecisionFailed: String { localized("That review could not be saved. Try again.", "Não foi possível salvar essa revisão. Tente de novo.") }
     var clubNoBooksTitle: String { localized("No books here yet", "Nenhum livro por aqui ainda") }
     var clubNoBooks: String {
         localized(
@@ -2011,7 +2033,7 @@ struct BookclubCopy {
     }
     var clubReadingFinished: String { localized("Finished", "Concluído") }
     var clubBookFinished: String { localized("Book finished", "Livro concluído") }
-    var clubPastRead: String { localized("Past Read", "Leitura anterior") }
+    var clubPastRead: String { localized("Read", "Lidos") }
     var clubArchivedBook: String { localized("Archived", "Arquivado") }
     func clubPagesLeft(_ pages: Int) -> String {
         localized("\(pages) pages left", "Faltam \(pages) páginas")
@@ -2869,6 +2891,12 @@ struct BookclubCopy {
     var bookSavePage: String { localized("Save", "Salvar") }
     var bookFinishAction: String { localized("I finished it", "Terminei") }
     var bookFinishedTitle: String { localized("Reading complete", "Leitura concluída") }
+    var bookImportedReadingPendingTitle: String { localized("Imported reading needs confirmation", "Leitura importada precisa de confirmação") }
+    var bookImportedReadingPendingBody: String { localized("This completion came from a Club past read. Confirm it to keep it in your personal history.", "Esta conclusão veio de uma leitura anterior do clube. Confirme para mantê-la no seu histórico pessoal.") }
+    var bookConfirmImportedReading: String { localized("Confirm imported reading", "Confirmar leitura importada") }
+    var bookRejectImportedReading: String { localized("Remove imported reading", "Remover leitura importada") }
+    var bookImportedReadingConfirmed: String { localized("Imported reading confirmed", "Leitura importada confirmada") }
+    var bookImportedReadingConfirmFailed: String { localized("This imported reading could not be confirmed. Try again.", "Não foi possível confirmar esta leitura importada. Tente de novo.") }
     func bookFinishedIn(_ duration: String) -> String {
         localized("Read in \(duration)", "Lido em \(duration)")
     }
@@ -3465,6 +3493,7 @@ struct BookclubCopy {
         case "CLUB_BOOK_PAST_READ": return clubPastRead
         case "CLUB_BOOK_GRACE_ACTIVE": return clubBookGraceBody
         case "CLUB_BOOK_NOT_CURRENT", "CLUB_BOOK_NOT_FREE_CHOICE", "CLUB_BOOK_STATE_CONFLICT": return clubBookFinishBody
+        case "CLUB_PAST_READ_MEMBER_INVALID": return apiErrorInvalidInput
         case "CLUB_CAPACITY_REACHED": return apiErrorClubCapacity
         case "CLUB_CLOSED": return clubClosedNotice
         case "CLUB_NOT_CLOSED": return apiErrorClubAlreadyOpen
@@ -3496,6 +3525,7 @@ struct BookclubCopy {
         case "NOT_FOUND": return apiErrorNotFound
         case "OWNERSHIP_TRANSFER_REQUIRED": return deleteOwnsClub
         case "PAGE_COUNT_EXCEEDED": return apiErrorPageCountExceeded
+        case "PAGE_REACTION_ALREADY_EXISTS": return apiErrorBadRequest
         case "PAGE_REACTION_LIMIT_REACHED": return apiErrorPageReactionLimit
         case "PAGE_REACTION_MEDIA_QUOTA_EXCEEDED": return apiErrorPageReactionMediaQuota
         case "PASSWORD_TOO_LONG": return apiErrorPasswordTooLong
@@ -3851,7 +3881,7 @@ struct BookclubCopy {
     func reactionsNoPage(_ page: Int) -> String {
         localized("No reactions on page \(page)", "Nenhuma reação na página \(page)")
     }
-    var reactionsShowAll: String { localized("Clear and show all", "Limpar e mostrar todas") }
+    var reactionsShowAll: String { localized("Show all reactions", "Mostrar todas as reações") }
 
     // MARK: Club reactions
 

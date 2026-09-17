@@ -1,0 +1,29 @@
+package com.bookclub.app.ui
+
+import com.bookclub.app.core.product.CatalogBook
+import com.bookclub.app.core.product.PastReadReview
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PastReadReviewFlowTest {
+    @Test
+    fun newMemberPendingReviewShowsTheNotice() {
+        assertTrue(hasPendingPastReadReview(listOf(review(pending = true))))
+    }
+
+    @Test
+    fun resolvedExistingHistoryDoesNotShowTheNotice() {
+        assertFalse(hasPendingPastReadReview(listOf(review(pending = false))))
+    }
+
+    private fun review(pending: Boolean) = PastReadReview(
+        clubBookId = "club-book-1",
+        membershipId = "membership-1",
+        outcome = "read",
+        pendingReview = pending,
+        readingRecordId = "record-1",
+        pastReadAt = "2026-08-16T00:00:00Z",
+        book = CatalogBook(id = "book-1", title = "A book"),
+    )
+}

@@ -2208,6 +2208,31 @@ final class LibraryStore {
         )
     }
 
+    /// Confirms a Club-imported completion and installs the server's returned record
+    /// across the current shelf and history projection. The intent key keeps the same
+    /// mutation ID alive through a transport retry.
+    func confirmImportedReadingRecord(recordID: String) async throws {
+        guard let service else { return }
+        guard let entry = books.first(where: { book in
+            book.record?.id == recordID || book.history.contains { $0.id == recordID }
+        }) else {
+            return
+        }
+
+        let key = "reading-confirm-import:\(recordID)"
+        let updated = try await service.confirmImportedReadingRecord(
+            recordID: recordID,
+            mutationID: try mutationID(for: key)
+        )
+        completeMutation(key)
+        let acceptedGeneration = acceptPersonalMutationBoundary()
+        _ = apply(record: updated)
+        await refreshClubProjectionsAfterLibraryMutation(
+            for: entry.book,
+            generation: acceptedGeneration
+        )
+    }
+
     private func correctionDeletionIntent(
         bookID: String,
         oldRecordID: String

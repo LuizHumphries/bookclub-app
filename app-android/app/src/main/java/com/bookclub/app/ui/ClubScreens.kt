@@ -147,6 +147,7 @@ import com.bookclub.app.core.product.ClubSnapshot
 import com.bookclub.app.core.product.ClubSummary
 import com.bookclub.app.core.product.ClubUser
 import com.bookclub.app.core.product.LibraryEntry
+import com.bookclub.app.core.product.PastReadReview
 import com.bookclub.app.core.product.ReadingStatus
 import com.bookclub.app.core.product.SharedClubBookEntry
 import com.bookclub.app.core.product.SharedReadingPoll
@@ -211,6 +212,9 @@ internal fun Club.displayName(copy: ProductCopy, language: ProductLanguage): Str
 
 internal fun clubNoBookCopyKey(bookCount: Int): String =
     if (bookCount == 0) "clubNoBooksYet" else "clubNoBookYet"
+
+internal fun hasPendingPastReadReview(reviews: List<PastReadReview>): Boolean =
+    reviews.any(PastReadReview::pendingReview)
 
 /** The Clubs-tab create action is gated from the complete list already loaded for the reader. */
 internal fun isClubCreationBlockedByFreeLimit(clubCount: Int): Boolean = clubCount >= 2
@@ -777,7 +781,10 @@ fun ClubDetailScreen(
     val clubsState = state.product.clubs
     val snapshot = clubsState.snapshots[clubId]
     val isLoading = clubId in clubsState.loadingClubIds
-    LaunchedEffect(clubId) { actions.loadClub(clubId, false) }
+    LaunchedEffect(clubId) {
+        actions.loadClub(clubId, false)
+        actions.loadPastReadReviews(clubId, false)
+    }
 
     if (snapshot == null) {
         BookclubPage(
@@ -841,6 +848,7 @@ fun ClubDetailScreen(
             isRefreshing = isLoading,
             onRefresh = {
                 actions.loadClub(clubId, true)
+                actions.loadPastReadReviews(clubId, true)
                 if (snapshot.club.readingMode == "shared_reading") {
                     actions.loadSharedReadingRounds(clubId)
                 }
@@ -882,6 +890,24 @@ fun ClubDetailScreen(
                         BookclubButton(
                             copy.text(if (acceptedRefresh) "clubLifecycleRefresh" else "clubRetry", language),
                             onClick = { actions.loadClub(clubId, true) },
+                            variant = BookclubButtonVariant.Text,
+                        )
+                    }
+                    val pastReadReviews = clubsState.pastReadReviews[clubId].orEmpty()
+                    val pastReadReviewError = clubsState.pastReadReviewErrors[clubId]
+                    if (hasPendingPastReadReview(pastReadReviews)) {
+                        BookclubNotice(copy.text("clubPastReadReviewNotice", language), false)
+                        BookclubButton(
+                            copy.text("clubPastReadReviewAction", language),
+                            onClick = { actions.showSheet(ProductSheet.PastReadReviews(clubId)) },
+                            variant = BookclubButtonVariant.Text,
+                        )
+                    }
+                    if (pastReadReviewError != null) {
+                        BookclubNotice(pastReadReviewError, true)
+                        BookclubButton(
+                            copy.text("clubRetry", language),
+                            onClick = { actions.loadPastReadReviews(clubId, true) },
                             variant = BookclubButtonVariant.Text,
                         )
                     }
@@ -2074,28 +2100,33 @@ private fun ClubBooksSection(
     val leaderId = counts.entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
         .firstOrNull()?.key
 
-    when (presentation) {
-        ClubBookCollectionPresentation.Empty -> Unit
-        ClubBookCollectionPresentation.Single -> ClubBookRowCard(
-            snapshot = snapshot,
-            book = currentBooks.first(),
-            library = library,
-            capabilities = capabilities,
-            isMutating = isMutating,
-            counts = counts,
-            leaderId = leaderId,
-            copy = copy,
-            language = language,
-            actions = actions,
-        )
-        ClubBookCollectionPresentation.Deck -> {
-            ClubBookDeckCard(
-                books = currentBooks,
-                totalBookCount = currentBooks.size,
-                copy = copy,
-                language = language,
-                onOpen = { actions.showSheet(ProductSheet.ClubBooks(snapshot.club.id)) },
-            )
+    if (currentBooks.isNotEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+            BookclubSectionTitle(copy.text("clubAddBookMode", language))
+            when (presentation) {
+                ClubBookCollectionPresentation.Empty -> Unit
+                ClubBookCollectionPresentation.Single -> ClubBookRowCard(
+                    snapshot = snapshot,
+                    book = currentBooks.first(),
+                    library = library,
+                    capabilities = capabilities,
+                    isMutating = isMutating,
+                    counts = counts,
+                    leaderId = leaderId,
+                    copy = copy,
+                    language = language,
+                    actions = actions,
+                )
+                ClubBookCollectionPresentation.Deck -> {
+                    ClubBookDeckCard(
+                        books = currentBooks,
+                        totalBookCount = currentBooks.size,
+                        copy = copy,
+                        language = language,
+                        onOpen = { actions.showSheet(ProductSheet.ClubBooks(snapshot.club.id)) },
+                    )
+                }
+            }
         }
     }
 
@@ -2270,7 +2301,7 @@ internal fun ClubBookRowCard(
         ClubBookParticipationStatus.Archived ->
             copy.text("clubArchivedBook", language) to BookclubStatusBadgeTone.Neutral
         ClubBookParticipationStatus.PastRead ->
-            copy.text("clubPastRead", language) to BookclubStatusBadgeTone.Neutral
+            copy.text("clubPastRead", language) to BookclubStatusBadgeTone.Progress
         ClubBookParticipationStatus.Unavailable ->
             copy.text("clubBookStateUnavailable", language) to BookclubStatusBadgeTone.Neutral
         ClubBookParticipationStatus.NotStarted ->
@@ -2897,7 +2928,10 @@ fun ClubVaultScreen(
                         color = BookclubThemeValues.colors.onSurfaceVariant,
                     )
                     if (book.state == "archived") BookclubStatusBadge(copy.text("clubArchivedBook", language))
-                    else if (book.state == "past_read") BookclubStatusBadge(copy.text("clubPastRead", language))
+                    else if (book.state == "past_read") BookclubStatusBadge(
+                        copy.text("clubPastRead", language),
+                        tone = BookclubStatusBadgeTone.Progress,
+                    )
                     else if (book.state != "available") BookclubStatusBadge(copy.text("clubBookStateUnavailable", language))
                 }
             }
@@ -3325,12 +3359,12 @@ private fun SharedVaultCard(
             BookclubNotice(copy.text("clubVaultNotesRestrictedNotice", language), false)
         }
         if (entry.annotations.isEmpty()) {
-            entry.visibleNotes.forEach { VaultNote(it, accent.fill to accent.ink) }
+            entry.visibleNotes.forEach { VaultNote(it, accent.messageFill to accent.ink) }
         } else {
             entry.visibleAnnotations.forEach { annotation ->
                 VaultNote(
                     text = requireNotNull(annotation.text),
-                    colors = accent.fill to accent.ink,
+                    colors = accent.messageFill to accent.ink,
                     reportKey = annotation.annotationId.takeUnless { isViewer },
                     reportLabel = copy.text("safetyReportNotesAction", language).takeUnless { isViewer },
                     onReport = if (isViewer) {

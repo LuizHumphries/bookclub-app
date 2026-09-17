@@ -59,6 +59,7 @@ import com.bookclub.app.core.product.PageReactionMutationRequest
 import com.bookclub.app.core.product.UserBookAnnotationAudience
 import com.bookclub.app.core.product.LibraryFilter
 import com.bookclub.app.core.product.MembershipMutation
+import com.bookclub.app.core.product.PastReadImportDraft
 import com.bookclub.app.core.product.ReadingTransition
 import com.bookclub.app.core.settings.BookclubAppearance
 import com.bookclub.app.core.settings.BookclubAppIcon
@@ -141,6 +142,7 @@ data class BookclubActions(
     val removeBook: (String) -> Unit = {},
     val addClubBookToLibrary: (String, String) -> Unit = { _, _ -> },
     val deleteReading: (String, String) -> Unit = { _, _ -> },
+    val confirmImportedReadingRecord: (String) -> Unit = {},
     val startNameEdit: () -> Unit = {},
     val updateDraftName: (String) -> Unit = {},
     val saveName: () -> Unit = {},
@@ -203,6 +205,10 @@ data class BookclubActions(
     val deleteClub: (String) -> Unit = {},
     val addClubBook: (String, String) -> Unit = { _, _ -> },
     val addPastReadClubBook: (String, String) -> Unit = { _, _ -> },
+    val addPastReadClubBookWithDraft: (String, String, PastReadImportDraft) -> Unit = { _, _, _ -> },
+    val loadPastReadReviews: (String, Boolean) -> Unit = { _, _ -> },
+    val resolvePastReadReview: (String, String, String) -> Unit = { _, _, _ -> },
+    val confirmPastReadImport: (String, String) -> Unit = { _, _ -> },
     val updateClubBookSearchTerm: (String) -> Unit = {},
     val submitClubBookSearch: () -> Unit = {},
     val mutateClubBook: (String, String, ClubBookMutation) -> Unit = { _, _, _ -> },

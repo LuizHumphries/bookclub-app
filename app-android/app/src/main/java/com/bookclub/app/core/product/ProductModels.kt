@@ -179,6 +179,7 @@ data class ReadingRecord(
     val declaredCompletionDate: String? = null,
     val entryMode: String? = null,
     val origin: String? = null,
+    val confirmationPending: Boolean = false,
     val createdAt: String = "",
     val updatedAt: String = "",
     val book: CatalogBook,
@@ -491,10 +492,56 @@ data class ClubBook(
     val registeredAt: String? = null,
     val archivedAt: String? = null,
     val pastReadAt: String? = null,
+    val readOn: String? = null,
+    val pastReadMembers: List<PastReadMember> = emptyList(),
     val shelfGraceEndsAt: String? = null,
     val createdAt: String? = null,
     val updatedAt: String? = null,
     val book: CatalogBook,
+)
+
+@Serializable
+data class PastReadMember(
+    val membershipId: String,
+    val outcome: String,
+)
+
+/** The explicit member completion choice required when a manager adds a Past Read. */
+data class PastReadImportDraft(
+    val memberCompletionSelection: String = "all_read",
+    val notReadMembershipIds: List<String> = emptyList(),
+    val readOn: String? = null,
+    val rereadMembershipIds: List<String> = emptyList(),
+) {
+    init {
+        require(memberCompletionSelection in setOf("all_read", "some_not_read"))
+        if (memberCompletionSelection == "some_not_read") {
+            require(notReadMembershipIds.isNotEmpty())
+        }
+    }
+}
+
+@Serializable
+data class PastReadReview(
+    val clubBookId: String,
+    val membershipId: String,
+    val outcome: String,
+    val pendingReview: Boolean,
+    val readingRecordId: String? = null,
+    val readOn: String? = null,
+    val pastReadAt: String,
+    val book: CatalogBook,
+) {
+    val isPending: Boolean get() = pendingReview
+    val isRead: Boolean get() = outcome == "read"
+}
+
+@Serializable
+data class PastReadReviewsResponse(
+    val page: Int = 1,
+    val limit: Int = 0,
+    val hasNextPage: Boolean = false,
+    val reviews: List<PastReadReview> = emptyList(),
 )
 
 /** A concrete, currently writable ClubBook target for an annotation audience. */

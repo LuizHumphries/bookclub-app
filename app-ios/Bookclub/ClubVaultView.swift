@@ -662,7 +662,7 @@ struct ClubVaultView: View {
                 if book.typedState == .archived {
                     BookclubStatusBadge(label: copy.clubArchivedBook, tone: .neutral)
                 } else if book.typedState == .pastRead {
-                    BookclubStatusBadge(label: copy.clubPastRead, tone: .neutral)
+                    BookclubStatusBadge(label: copy.clubPastRead, tone: .progress)
                 } else if case .unknown = book.typedState {
                     BookclubStatusBadge(label: copy.clubBookStateUnavailable, tone: .neutral)
                 }
@@ -1401,7 +1401,7 @@ private struct ClubVaultNote: View {
             }
         }
         .padding(BookclubSpace.stackSm)
-        .background(accent?.fill ?? BookclubColor.surfaceContainerHigh)
+        .background(accent?.messageFill ?? BookclubColor.surfaceContainerHigh)
         .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
     }
 }

@@ -456,6 +456,8 @@ struct APIClubBook: Decodable, Hashable, Sendable, Identifiable {
     let registeredAt: String?
     let archivedAt: String?
     let pastReadAt: String?
+    let readOn: String?
+    let pastReadMembers: [APIPastReadMember]
     let shelfGraceEndsAt: String?
     let createdAt: String?
     let updatedAt: String?
@@ -468,6 +470,8 @@ struct APIClubBook: Decodable, Hashable, Sendable, Identifiable {
         registeredAt: String? = nil,
         archivedAt: String? = nil,
         pastReadAt: String? = nil,
+        readOn: String? = nil,
+        pastReadMembers: [APIPastReadMember] = [],
         shelfGraceEndsAt: String? = nil,
         createdAt: String? = nil,
         updatedAt: String? = nil,
@@ -479,6 +483,8 @@ struct APIClubBook: Decodable, Hashable, Sendable, Identifiable {
         self.registeredAt = registeredAt
         self.archivedAt = archivedAt
         self.pastReadAt = pastReadAt
+        self.readOn = readOn
+        self.pastReadMembers = pastReadMembers
         self.shelfGraceEndsAt = shelfGraceEndsAt
         self.createdAt = createdAt
         self.updatedAt = updatedAt
@@ -486,7 +492,7 @@ struct APIClubBook: Decodable, Hashable, Sendable, Identifiable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, clubId, state, registeredAt, archivedAt, pastReadAt, shelfGraceEndsAt
+        case id, clubId, state, registeredAt, archivedAt, pastReadAt, readOn, pastReadMembers, shelfGraceEndsAt
         case createdAt, updatedAt, book
     }
 
@@ -498,6 +504,8 @@ struct APIClubBook: Decodable, Hashable, Sendable, Identifiable {
         registeredAt = try c.decodeIfPresent(String.self, forKey: .registeredAt)
         archivedAt = try c.decodeIfPresent(String.self, forKey: .archivedAt)
         pastReadAt = try c.decodeIfPresent(String.self, forKey: .pastReadAt)
+        readOn = try c.decodeIfPresent(String.self, forKey: .readOn)
+        pastReadMembers = try c.decodeIfPresent([APIPastReadMember].self, forKey: .pastReadMembers) ?? []
         shelfGraceEndsAt = try c.decodeIfPresent(String.self, forKey: .shelfGraceEndsAt)
         createdAt = try c.decodeIfPresent(String.self, forKey: .createdAt)
         updatedAt = try c.decodeIfPresent(String.self, forKey: .updatedAt)
@@ -3118,7 +3126,10 @@ struct EnterClubView: View {
                 )
             },
             reload: { [store] in
-                _ = await store.reloadClubs()
+                // Accepting an invitation also triggers the backend's automatic
+                // past-read imports. Refresh the whole product so the new member's
+                // personal books and reading records are visible immediately.
+                _ = await store.reload()
             },
             onRequiresAuthentication: onRequiresAuthentication,
             onAccepted: { club in
@@ -3902,6 +3913,13 @@ struct ClubDetailView: View {
     /// cannot present a second sheet from the first sheet's action callback reliably.
     @State private var pendingSafetyReportTarget: SafetyReportTarget?
     @State private var lastClubDataRefreshRevision: UInt64 = 0
+    @State private var pastReadReviews: [APIPastReadReview] = []
+    @State private var isLoadingPastReadReviews = false
+    @State private var pastReadReviewErrorMessage: String?
+    @State private var pastReadReviewLoadGeneration: UInt64 = 0
+    @State private var isShowingPastReadReview = false
+    @State private var resolvingPastReadReviewID: String?
+    @State private var pastReadReviewMutationIDs: [String: String] = [:]
 
     init(
         clubID: String,
@@ -4048,6 +4066,10 @@ struct ClubDetailView: View {
 
     private var sharedReadingTaskID: String {
         "\(clubID):\(club?.readingMode ?? "loading")"
+    }
+
+    private var pendingPastReadReviews: [APIPastReadReview] {
+        pastReadReviews.filter(\.pendingReview)
     }
 
     private var errorMessage: String? {
@@ -4343,6 +4365,74 @@ struct ClubDetailView: View {
         }
     }
 
+    private func loadPastReadReviews() async {
+        pastReadReviewLoadGeneration &+= 1
+        let generation = pastReadReviewLoadGeneration
+        isLoadingPastReadReviews = true
+        defer {
+            if pastReadReviewLoadGeneration == generation {
+                isLoadingPastReadReviews = false
+            }
+        }
+
+        do {
+            let reviews = try await service.listPastReadReviews(clubID: clubID)
+            guard pastReadReviewLoadGeneration == generation else { return }
+            pastReadReviews = reviews
+            pastReadReviewErrorMessage = nil
+        } catch is CancellationError {
+            return
+        } catch {
+            guard pastReadReviewLoadGeneration == generation else { return }
+            pastReadReviewErrorMessage = localizedAPIErrorMessage(
+                for: error,
+                copy: copy,
+                fallback: copy.clubPastReadReviewError
+            )
+        }
+    }
+
+    private func resolvePastReadReview(
+        _ review: APIPastReadReview,
+        outcome: String
+    ) async {
+        guard resolvingPastReadReviewID == nil else { return }
+        let key = "\(clubID):\(review.clubBookId):\(review.membershipId):\(outcome)"
+        let mutationID = pastReadReviewMutationIDs[key] ?? UUID().uuidString
+        pastReadReviewMutationIDs[key] = mutationID
+        resolvingPastReadReviewID = review.id
+        defer { resolvingPastReadReviewID = nil }
+
+        do {
+            let updated = try await service.resolvePastReadReview(
+                clubID: clubID,
+                clubBookID: review.clubBookId,
+                outcome: outcome,
+                mutationID: mutationID
+            )
+            pastReadReviewMutationIDs[key] = nil
+            if let index = pastReadReviews.firstIndex(where: { $0.id == updated.id }) {
+                pastReadReviews[index] = updated
+            } else {
+                pastReadReviews.append(updated)
+            }
+            _ = await store.reload()
+            await loadPastReadReviews()
+            toasts.show(copy.clubPastReadReviewResolved)
+        } catch is CancellationError {
+            return
+        } catch {
+            if !isRetryableShelfMutationError(error) {
+                pastReadReviewMutationIDs[key] = nil
+            }
+            pastReadReviewErrorMessage = localizedAPIErrorMessage(
+                for: error,
+                copy: copy,
+                fallback: copy.clubPastReadReviewDecisionFailed
+            )
+        }
+    }
+
     private func showSharedReadingSetup(_ mode: SharedReadingSetupEntryMode) {
         guard canManageSharedReading, !isSubmittingSharedReading else { return }
         sharedReadingSetupEntryMode = mode
@@ -4508,12 +4598,14 @@ struct ClubDetailView: View {
     }
 
     private func refreshClubDetail() async {
+        async let reviewRefresh: Void = loadPastReadReviews()
         if isSharedReadingMode {
             async let detailRefresh: Void = lifecycle.refresh()
             async let sharedReadingRefresh: Void = loadSharedReadingOverview()
-            _ = await (detailRefresh, sharedReadingRefresh)
+            _ = await (detailRefresh, sharedReadingRefresh, reviewRefresh)
         } else {
-            await lifecycle.refresh()
+            async let detailRefresh: Void = lifecycle.refresh()
+            _ = await (detailRefresh, reviewRefresh)
         }
     }
 
@@ -4567,6 +4659,9 @@ struct ClubDetailView: View {
                 resetSharedReadingOverview()
             }
         }
+        .task(id: clubID + ":past-read-reviews") {
+            await loadPastReadReviews()
+        }
         .refreshable { await refreshClubDetail() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             HStack(alignment: .bottom, spacing: BookclubSpace.stackSm) {
@@ -4616,7 +4711,14 @@ struct ClubDetailView: View {
                 hasAppeared = true
                 return
             }
-            Task { await refreshClubDetail() }
+            Task {
+                await refreshClubDetail()
+                await loadPastReadReviews()
+            }
+        }
+        .onChange(of: isShowingPastReadReview) { wasPresented, isPresented in
+            guard wasPresented, !isPresented else { return }
+            Task { await loadPastReadReviews() }
         }
         .onChange(of: projection.lifecycleEventRevision) { _, _ in
             guard let event = projection.lastLifecycleEvent else { return }
@@ -4977,6 +5079,31 @@ struct ClubDetailView: View {
 
                 lifecycleStatus
 
+                if !pendingPastReadReviews.isEmpty {
+                    BookclubCard(padding: BookclubSpace.cardPadding, fill: BookclubColor.tertiaryTint10) {
+                        HStack(alignment: .center, spacing: BookclubSpace.stackSm) {
+                            Label(copy.clubPastReadReviewNotice, systemImage: "checklist")
+                                .bookclubText(.bodyMd)
+                                .foregroundStyle(BookclubColor.onSurface)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+
+                            Button(copy.clubPastReadReviewAction) {
+                                isShowingPastReadReview = true
+                            }
+                            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .sm))
+                        }
+                    }
+                    .accessibilityElement(children: .contain)
+                }
+
+                if let pastReadReviewErrorMessage {
+                    BookclubNotice(text: pastReadReviewErrorMessage, isError: true)
+                    Button(copy.clubPastReadReviewRetry) {
+                        Task { await loadPastReadReviews() }
+                    }
+                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                }
+
                 ClubStatsStrip(
                     memberCount: activeMembers,
                     bookCount: books.count,
@@ -5134,6 +5261,19 @@ struct ClubDetailView: View {
                 }
                 toasts.show(book.typedState == .pastRead ? copy.clubBookFinishedToast : copy.clubBookAddedToast)
             }
+        }
+        .sheet(isPresented: $isShowingPastReadReview) {
+            PastReadReviewSheet(
+                reviews: pendingPastReadReviews,
+                copy: copy,
+                isLoading: isLoadingPastReadReviews,
+                errorMessage: pastReadReviewErrorMessage,
+                resolvingReviewID: resolvingPastReadReviewID,
+                onRetry: { Task { await loadPastReadReviews() } },
+                onResolve: { review, outcome in
+                    await resolvePastReadReview(review, outcome: outcome)
+                }
+            )
         }
         .sheet(item: $sharedReadingSetupEntryMode) { entryMode in
             SharedReadingSetupSheet(
@@ -6629,8 +6769,7 @@ struct ClubBooks: View {
         let past = ordered.filter { $0.typedState == .pastRead }
 
         Group {
-            switch ClubBookCollectionPresentation.resolve(bookCount: current.count) {
-            case .empty:
+            if current.isEmpty {
                 if past.isEmpty {
                     BookclubEmptyState(
                         title: copy.clubNoBooksTitle,
@@ -6639,35 +6778,44 @@ struct ClubBooks: View {
                         accent: .cobalt
                     ) { EmptyView() }
                 }
+            } else {
+                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    BookclubSectionHeader(title: copy.clubAddBookMode)
 
-            case .single:
-                if let book = current.first {
-                    bookRow(
-                        book,
-                        counts: counts,
-                        leader: leader,
-                        statuses: statuses,
-                        onOpen: nil,
-                        onStart: onStartReading,
-                        onResume: onResumeReading
-                    )
-                }
+                    switch ClubBookCollectionPresentation.resolve(bookCount: current.count) {
+                    case .empty:
+                        EmptyView()
 
-            case .deck:
-                Button {
-                    isShowingBookDrawer = true
-                } label: {
-                    ClubBookDeckCard(
-                        books: current,
-                        totalBookCount: current.count,
-                        copy: copy
-                    )
+                    case .single:
+                        if let book = current.first {
+                            bookRow(
+                                book,
+                                counts: counts,
+                                leader: leader,
+                                statuses: statuses,
+                                onOpen: nil,
+                                onStart: onStartReading,
+                                onResume: onResumeReading
+                            )
+                        }
+
+                    case .deck:
+                        Button {
+                            isShowingBookDrawer = true
+                        } label: {
+                            ClubBookDeckCard(
+                                books: current,
+                                totalBookCount: current.count,
+                                copy: copy
+                            )
+                        }
+                        .buttonStyle(BookclubPressStyle())
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(copy.clubAddBookMode)
+                        .accessibilityValue(copy.clubBookCount(current.count))
+                        .accessibilityHint(copy.clubBookDrawerOpenHint)
+                    }
                 }
-                .buttonStyle(BookclubPressStyle())
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(copy.clubBooksTitle)
-                .accessibilityValue(copy.clubBookCount(current.count))
-                .accessibilityHint(copy.clubBookDrawerOpenHint)
             }
 
             if !past.isEmpty {
@@ -6701,7 +6849,7 @@ struct ClubBooks: View {
                                            glyph: "books.vertical", accent: .cobalt) { EmptyView() }
                     }
                     if !current.isEmpty {
-                        BookclubSectionHeader(title: copy.clubBooksTitle)
+                        BookclubSectionHeader(title: copy.clubAddBookMode)
                         ForEach(current) { book in
                             bookRow(
                                 book,
@@ -7010,7 +7158,7 @@ private struct ClubBookRow: View {
         case .archived:
             return BookclubStatusBadge(label: copy.clubArchivedBook, tone: .neutral)
         case .pastRead:
-            return BookclubStatusBadge(label: copy.clubPastRead, tone: .neutral)
+            return BookclubStatusBadge(label: copy.clubPastRead, tone: .progress)
         case .unavailable:
             return BookclubStatusBadge(label: copy.clubBookStateUnavailable, tone: .neutral)
         case .notStarted:
@@ -8095,6 +8243,291 @@ private struct ClubMetric: View {
     }
 }
 
+private struct PastReadReviewSheet: View {
+    let reviews: [APIPastReadReview]
+    let copy: BookclubCopy
+    let isLoading: Bool
+    let errorMessage: String?
+    let resolvingReviewID: String?
+    let onRetry: () -> Void
+    let onResolve: (APIPastReadReview, String) async -> Void
+
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
+                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    Text(copy.clubPastReadReviewTitle)
+                        .bookclubText(.headlineLg)
+                        .foregroundStyle(BookclubColor.onSurface)
+                    Text(copy.clubPastReadReviewSubtitle)
+                        .bookclubText(.bodyMd)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                }
+
+                if isLoading && reviews.isEmpty {
+                    ProgressView(copy.clubPastReadReviewLoading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else if let errorMessage, reviews.isEmpty {
+                    BookclubNotice(text: errorMessage, isError: true)
+                    Button(copy.clubPastReadReviewRetry, action: onRetry)
+                        .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
+                } else if reviews.isEmpty {
+                    BookclubEmptyState(
+                        title: copy.clubPastReadReviewEmpty,
+                        message: copy.clubPastReadReviewSubtitle,
+                        glyph: "checkmark.circle",
+                        accent: .lagoon
+                    ) { EmptyView() }
+                } else {
+                    if let errorMessage {
+                        BookclubNotice(text: errorMessage, isError: true)
+                        Button(copy.clubPastReadReviewRetry, action: onRetry)
+                            .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                    }
+
+                    VStack(spacing: BookclubSpace.stackSm) {
+                        ForEach(reviews) { review in
+                            pastReadReviewRow(review)
+                        }
+                    }
+                }
+            }
+            .navigationTitle(copy.clubPastReadReviewTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(copy.cancelAction) { dismiss() }
+                        .bookclubText(.labelBold)
+                        .foregroundStyle(BookclubColor.primary)
+                }
+            }
+        }
+        .bookclubSheet([.medium, .large])
+    }
+
+    @ViewBuilder
+    private func pastReadReviewRow(_ review: APIPastReadReview) -> some View {
+        BookclubCard(padding: BookclubSpace.cardPadding) {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                HStack(alignment: .top, spacing: BookclubSpace.gutter) {
+                    BookclubCover(title: review.book.title, url: review.book.coverURL, size: .md)
+                    VStack(alignment: .leading, spacing: BookclubSpace.micro) {
+                        Text(review.book.title)
+                            .bookclubText(.headlineSm)
+                            .foregroundStyle(BookclubColor.onSurface)
+                        Text(review.book.authorLine)
+                            .bookclubText(.labelSm)
+                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
+                HStack(spacing: BookclubSpace.stackSm) {
+                    Button(copy.clubPastReadReviewRead) {
+                        Task { await onResolve(review, "read") }
+                    }
+                    .buttonStyle(BookclubButtonStyle(
+                        variant: review.isRead ? .solid : .tonal,
+                        size: .md,
+                        isLoading: resolvingReviewID == review.id
+                    ))
+
+                    Button(copy.clubPastReadReviewNotRead) {
+                        Task { await onResolve(review, "not_read") }
+                    }
+                    .buttonStyle(BookclubButtonStyle(
+                        variant: review.isRead ? .tonal : .solid,
+                        size: .md,
+                        isLoading: resolvingReviewID == review.id
+                    ))
+                }
+                .disabled(resolvingReviewID != nil)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+private struct PastReadSetupSheet: View {
+    let clubID: String
+    let item: BookSearchItem
+    let service: ClubService
+    let copy: BookclubCopy
+    let onSubmit: (String, [String], String?) async -> Bool
+
+    @Environment(\.dismiss) private var dismiss
+    @Binding private var submissionErrorMessage: String?
+    @State private var members: [APIClubMembership] = []
+    @State private var notReadMembershipIDs: Set<String> = []
+    @State private var memberCompletion = "all_read"
+    @State private var hasKnownDate = false
+    @State private var readOn = Date()
+    @State private var isLoadingMembers = true
+    @State private var isSubmitting = false
+    @State private var memberLoadErrorMessage: String?
+
+    init(
+        clubID: String,
+        item: BookSearchItem,
+        service: ClubService,
+        copy: BookclubCopy,
+        submissionErrorMessage: Binding<String?>,
+        onSubmit: @escaping (String, [String], String?) async -> Bool
+    ) {
+        self.clubID = clubID
+        self.item = item
+        self.service = service
+        self.copy = copy
+        self._submissionErrorMessage = submissionErrorMessage
+        self.onSubmit = onSubmit
+    }
+
+    var body: some View {
+        NavigationStack {
+            BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
+                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    Text(item.title)
+                        .bookclubText(.headlineLg)
+                        .foregroundStyle(BookclubColor.onSurface)
+                    Text(item.authorLine)
+                        .bookclubText(.bodyMd)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                }
+
+                if isLoadingMembers {
+                    ProgressView(copy.clubPastReadMembersLoading)
+                } else if let memberLoadErrorMessage {
+                    BookclubNotice(text: memberLoadErrorMessage, isError: true)
+                    Button(copy.clubPastReadReviewRetry) { Task { await loadMembers() } }
+                        .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
+                } else if members.isEmpty {
+                    BookclubNotice(text: copy.clubPastReadNoMembers, isError: true)
+                } else {
+                    if let submissionErrorMessage {
+                        BookclubNotice(text: submissionErrorMessage, isError: true)
+                        Button(copy.clubPastReadReviewRetry) { Task { await submit() } }
+                            .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                    }
+                    completionSection
+                    dateSection
+
+                    Button(copy.clubPastReadSave) {
+                        Task { await submit() }
+                    }
+                    .buttonStyle(BookclubButtonStyle(
+                        variant: .solid,
+                        size: .lg,
+                        isLoading: isSubmitting
+                    ))
+                    .disabled(isSubmitting || (memberCompletion == "some_not_read" && notReadMembershipIDs.isEmpty))
+                }
+            }
+            .navigationTitle(copy.clubAddPastReadTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(copy.cancelAction) { dismiss() }
+                        .bookclubText(.labelBold)
+                        .foregroundStyle(BookclubColor.primary)
+                }
+            }
+        }
+        .bookclubSheet([.medium, .large])
+        .task { await loadMembers() }
+    }
+
+    private var completionSection: some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            Text(copy.clubPastReadMemberCompletionLabel)
+                .bookclubText(.headlineSm)
+                .foregroundStyle(BookclubColor.onSurface)
+
+            Picker(copy.clubPastReadMemberCompletionLabel, selection: $memberCompletion) {
+                Text(copy.clubPastReadAllRead).tag("all_read")
+                Text(copy.clubPastReadSomeNotRead).tag("some_not_read")
+            }
+            .pickerStyle(.segmented)
+
+            if memberCompletion == "some_not_read" {
+                Text(copy.clubPastReadMemberSelectionLabel)
+                    .bookclubText(.labelBold)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                ForEach(members) { member in
+                    Toggle(memberName(member), isOn: binding(for: member.id, in: $notReadMembershipIDs))
+                }
+            }
+        }
+    }
+
+    private var dateSection: some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            Toggle(copy.clubPastReadDateUnknown, isOn: Binding(
+                get: { !hasKnownDate },
+                set: { hasKnownDate = !$0 }
+            ))
+            if hasKnownDate {
+                DatePicker(copy.clubPastReadDateLabel, selection: $readOn, displayedComponents: .date)
+            }
+        }
+    }
+
+    private func binding(for id: String, in set: Binding<Set<String>>) -> Binding<Bool> {
+        Binding(
+            get: { set.wrappedValue.contains(id) },
+            set: { isSelected in
+                if isSelected { set.wrappedValue.insert(id) }
+                else { set.wrappedValue.remove(id) }
+            }
+        )
+    }
+
+    private func memberName(_ member: APIClubMembership) -> String {
+        guard let user = member.user else { return copy.clubMemberFallback }
+        return user.isRestricted ? copy.clubMemberRestrictedFallback : (user.name ?? copy.clubMemberFallback)
+    }
+
+    private func loadMembers() async {
+        isLoadingMembers = true
+        memberLoadErrorMessage = nil
+        submissionErrorMessage = nil
+        do {
+            members = try await service.memberships(clubID: clubID).memberships.filter { $0.state == "active" }
+            isLoadingMembers = false
+        } catch is CancellationError {
+            return
+        } catch {
+            isLoadingMembers = false
+            memberLoadErrorMessage = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.clubPastReadMembersFailed)
+        }
+    }
+
+    private func submit() async {
+        guard !isSubmitting,
+              memberCompletion == "all_read" || !notReadMembershipIDs.isEmpty else { return }
+        isSubmitting = true
+        submissionErrorMessage = nil
+        defer { isSubmitting = false }
+        let date = hasKnownDate ? Self.dateString(readOn) : nil
+        let success = await onSubmit(
+            memberCompletion,
+            Array(notReadMembershipIDs).sorted(),
+            date
+        )
+        if success { dismiss() }
+    }
+
+    private static func dateString(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
+    }
+}
+
 struct ClubBookPickerView: View {
     let clubID: String
     let service: ClubService
@@ -8122,6 +8555,9 @@ struct ClubBookPickerView: View {
     @State private var addingPastRead = false
     @State private var addingMutationID: String?
     @State private var addingMutationKey: String?
+    @State private var pastReadSetupItem: BookSearchItem?
+    @State private var knownBookIDs: Set<String>
+    @State private var knownExternalBookIDs: Set<String> = []
 
     init(
         clubID: String,
@@ -8150,6 +8586,7 @@ struct ClubBookPickerView: View {
         self.previewTerm = previewTerm
         self.previewPastRead = previewPastRead
         _term = State(initialValue: previewTerm)
+        _knownBookIDs = State(initialValue: existingBookIDs)
     }
 
     private var copy: BookclubCopy {
@@ -8221,7 +8658,8 @@ struct ClubBookPickerView: View {
                                 ClubBookSearchRow(
                                     item: item,
                                     copy: copy,
-                                    isAlreadyAdded: existingBookIDs.contains(item.bookID ?? ""),
+                                    isAlreadyAdded: knownBookIDs.contains(item.bookID ?? "") ||
+                                        (item.externalId.map(knownExternalBookIDs.contains) ?? false),
                                     isAdding: addingID == item.id,
                                     isAddInFlight: addingID != nil,
                                     addActionLabel: addingPastRead ? copy.clubAddToClubAction : copy.clubAddBookAction
@@ -8257,6 +8695,23 @@ struct ClubBookPickerView: View {
             }
         }
         .bookclubSheet([.medium, .large])
+        .sheet(item: $pastReadSetupItem) { item in
+            PastReadSetupSheet(
+                clubID: clubID,
+                item: item,
+                service: service,
+                copy: copy,
+                submissionErrorMessage: $errorMessage,
+                onSubmit: { memberCompletion, notReadMembershipIDs, readOn in
+                    await submitPastRead(
+                        item,
+                        memberCompletion: memberCompletion,
+                        notReadMembershipIDs: notReadMembershipIDs,
+                        readOn: readOn
+                    )
+                }
+            )
+        }
         .onAppear {
             if clubBookPolicy?.isAtCapacity == true {
                 addingPastRead = true
@@ -8329,16 +8784,24 @@ struct ClubBookPickerView: View {
 
     private func add(_ item: BookSearchItem) async {
         guard addingID == nil else { return }
-        let canAdd = addingPastRead ? canAddPastRead : canAddClubBook
+        // Capture mode at tap time so completion semantics stay stable while in flight.
+        let requestedPastRead = addingPastRead
+        let canAdd = requestedPastRead ? canAddPastRead : canAddClubBook
         guard canAdd, let externalId = item.externalId, item.isAddable else {
             errorMessage = copy.clubBookNotAddable
+            return
+        }
+
+        if requestedPastRead {
+            errorMessage = nil
+            pastReadSetupItem = item
             return
         }
 
         addingID = item.id
         errorMessage = nil
         defer { addingID = nil }
-        let mutationKey = "\(addingPastRead ? "past" : "available"):\(externalId)"
+        let mutationKey = "\(requestedPastRead ? "past" : "available"):\(externalId)"
         let mutationID = addingMutationKey == mutationKey
             ? (addingMutationID ?? UUID().uuidString)
             : UUID().uuidString
@@ -8347,7 +8810,7 @@ struct ClubBookPickerView: View {
 
         do {
             let clubBook: APIClubBook
-            if addingPastRead {
+            if requestedPastRead {
                 clubBook = try await service.createPastReadClubBook(
                     clubID: clubID,
                     externalID: externalId,
@@ -8359,10 +8822,16 @@ struct ClubBookPickerView: View {
                     externalID: externalId
                 )
             }
+            knownBookIDs.insert(clubBook.book.id)
+            if let externalID = clubBook.book.externalId, !externalID.isEmpty {
+                knownExternalBookIDs.insert(externalID)
+            }
             onAdded(clubBook)
             addingMutationKey = nil
             addingMutationID = nil
-            dismiss()
+            if !requestedPastRead {
+                dismiss()
+            }
         } catch {
             if !isRetryableShelfMutationError(error) {
                 addingMutationID = nil
@@ -8372,6 +8841,63 @@ struct ClubBookPickerView: View {
             if isClubBookCapacityError(error) {
                 await onCapacityReached()
             }
+        }
+    }
+
+    private func submitPastRead(
+        _ item: BookSearchItem,
+        memberCompletion: String,
+        notReadMembershipIDs: [String],
+        readOn: String?
+    ) async -> Bool {
+        guard addingID == nil,
+              canAddPastRead,
+              let externalID = item.externalId,
+              item.isAddable else {
+            errorMessage = copy.clubBookNotAddable
+            return false
+        }
+
+        let mutationKey = [
+            "past", externalID, memberCompletion,
+            notReadMembershipIDs.joined(separator: ","), readOn ?? ""
+        ].joined(separator: ":")
+        let mutationID = addingMutationKey == mutationKey
+            ? (addingMutationID ?? UUID().uuidString)
+            : UUID().uuidString
+        addingMutationKey = mutationKey
+        addingMutationID = mutationID
+        addingID = item.id
+        errorMessage = nil
+        defer { addingID = nil }
+
+        do {
+            let clubBook = try await service.createPastReadClubBook(
+                clubID: clubID,
+                externalID: externalID,
+                memberCompletion: memberCompletion,
+                notReadMembershipIds: notReadMembershipIDs,
+                readOn: readOn,
+                mutationID: mutationID
+            )
+            knownBookIDs.insert(clubBook.book.id)
+            if let externalID = clubBook.book.externalId, !externalID.isEmpty {
+                knownExternalBookIDs.insert(externalID)
+            }
+            onAdded(clubBook)
+            addingMutationKey = nil
+            addingMutationID = nil
+            return true
+        } catch {
+            if !isRetryableShelfMutationError(error) {
+                addingMutationID = nil
+                addingMutationKey = nil
+            }
+            errorMessage = clubBookAddErrorMessage(for: error, copy: copy)
+            if isClubBookCapacityError(error) {
+                await onCapacityReached()
+            }
+            return false
         }
     }
 }
