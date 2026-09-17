@@ -72,6 +72,8 @@ data class ApiErrorCode(
             "NOT_FOUND",
             "OWNERSHIP_TRANSFER_REQUIRED",
             "PAGE_COUNT_EXCEEDED",
+            "PAGE_REACTION_LIMIT_REACHED",
+            "PAGE_REACTION_MEDIA_QUOTA_EXCEEDED",
             "PASSWORD_TOO_LONG",
             "PASSWORD_TOO_SHORT",
             "READING_RECORD_CONNECTED",
@@ -130,6 +132,14 @@ sealed interface ApiResult {
     data class Failure(val failure: ApiFailure) : ApiResult
 }
 
+/** A protected binary response. The bytes are returned only after the same bearer/session
+ * generation checks used by JSON calls have passed. */
+data class ApiBinaryResponse(
+    val bytes: ByteArray,
+    val mimeType: String?,
+    val headers: Map<String, List<String>>,
+)
+
 class ApiClient(
     private val baseUrl: HttpUrl,
     private val httpClient: OkHttpClient,
@@ -180,6 +190,89 @@ class ApiClient(
                 ensureCurrentSession(builtRequest, network.response)
                 consume(operation, builtRequest, network.response)
             }
+        }
+    }
+
+    /**
+     * Executes a contract-bound request without converting a binary body to UTF-8. This is used
+     * for protected PageReaction media; callers cannot bypass [buildRequest] or hand an
+     * unauthenticated media URL to a generic image loader.
+     */
+    suspend fun executeBytes(
+        operation: OperationId,
+        pathParameters: Map<String, String> = emptyMap(),
+        queryParameters: List<Pair<String, String>> = emptyList(),
+        authenticated: Boolean = true,
+    ): ApiBinaryResponse {
+        require(authenticated) { "protected binary responses require authentication" }
+        require(
+            operation == OperationId.GET_USER_BOOK_PAGE_REACTION_MEDIA ||
+                operation == OperationId.GET_CLUB_BOOK_PAGE_REACTION_MEDIA
+        ) { "executeBytes is restricted to protected PageReaction media operations" }
+        val builtRequest = try {
+            buildRequest(operation, pathParameters, queryParameters, null, authenticated)
+        } catch (error: IllegalArgumentException) {
+            throw ApiCallException(ApiFailure.InvalidRequest(error.message ?: "invalid request"))
+        }
+        require(builtRequest.requestToken != null) { "protected binary responses require a session token" }
+
+        val network = httpClient.newCall(builtRequest.request).await()
+        val response = when (network) {
+            is NetworkResult.Failure -> {
+                ensureCurrentSession(builtRequest)
+                throw ApiCallException(ApiFailure.Transport(network.error))
+            }
+            is NetworkResult.Value -> {
+                ensureCurrentSession(builtRequest, network.response)
+                network.response
+            }
+        }
+
+        return response.use { openResponse ->
+            val bytes = openResponse.body.bytes()
+            // Reading the body can outlive a sign-out/replacement login. Fence again after the
+            // potentially blocking read before any bytes are handed to the next screen.
+            ensureCurrentSession(builtRequest)
+            if (openResponse.code !in operation.successStatuses) {
+                if (openResponse.code == 401 && builtRequest.authenticated && builtRequest.requestToken != null &&
+                    credentials.read(CredentialKey.SessionToken) == builtRequest.requestToken
+                ) {
+                    onSessionInvalidated?.invoke(builtRequest.requestToken)
+                }
+                val body = bytes.toString(Charsets.UTF_8)
+                val envelope = runCatching { json.decodeFromString<ApiErrorEnvelope>(body) }.getOrNull()
+                throw ApiCallException(
+                    ApiFailure.UnexpectedStatus(
+                        status = openResponse.code,
+                        code = envelope?.code?.let(::ApiErrorCode),
+                        serverMessage = envelope?.message,
+                        retryAfterSeconds = openResponse.header("Retry-After")?.toLongOrNull(),
+                    )
+                )
+            }
+
+            if (operation.expectsEmptyBody && bytes.isNotEmpty()) {
+                throw ApiCallException(ApiFailure.UnexpectedBody(operation.wireName, openResponse.code))
+            }
+            if (bytes.isEmpty()) {
+                throw ApiCallException(ApiFailure.UnexpectedBody(operation.wireName, openResponse.code))
+            }
+
+            val rotatedToken = openResponse.header("set-auth-token")?.takeIf(String::isNotBlank)
+            if (rotatedToken != null &&
+                (!builtRequest.authenticated || credentials.read(CredentialKey.SessionToken) == builtRequest.requestToken)
+            ) {
+                credentials.write(CredentialKey.SessionToken, rotatedToken)
+            }
+            if (builtRequest.authenticated && operation.method != HttpMethod.GET) {
+                onMutationSucceeded?.invoke(operation)
+            }
+
+            ApiBinaryResponse(
+                bytes = bytes,
+                mimeType = openResponse.header("Content-Type")?.substringBefore(';')?.trim(),
+                headers = openResponse.headers.toMultimap(),
+            )
         }
     }
 

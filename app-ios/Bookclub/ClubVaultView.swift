@@ -385,6 +385,23 @@ struct ClubVaultView: View {
 
                 vault
             }
+
+            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                BookclubSectionHeader(title: copy.clubReactionsTitle)
+                NavigationLink(value: AppRoute.reactions(
+                    ReactionsRoute(
+                        userBookID: localBook?.id,
+                        clubID: clubID,
+                        clubBookID: clubBookID,
+                        initialScope: .club
+                    )
+                )) {
+                    ClubReactionsCard(label: copy.reactionsSeeAll)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(copy.reactionsSeeAll)
+                .accessibilityHint(copy.reactionsOpenBody)
+            }
         }
     }
 
@@ -1248,6 +1265,114 @@ private struct ClubVaultNote: View {
     }
 }
 
+func clubReactionLabelOpacity(reducingTransparency: Bool, highContrast: Bool) -> Double {
+    reducingTransparency || highContrast
+        ? BookclubClubReactionCardColor.opaqueLabelOpacity
+        : BookclubClubReactionCardColor.labelOpacity
+}
+
+/// Decorative artwork and a localized label; the containing NavigationLink owns the action.
+struct ClubReactionsCard: View {
+    let label: String
+
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    private var labelOpacity: Double {
+        clubReactionLabelOpacity(
+            reducingTransparency: reduceTransparency,
+            highContrast: colorSchemeContrast == .increased
+        )
+    }
+
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            Text(label)
+                .bookclubText(.clubReactionAction)
+                .foregroundStyle(BookclubClubReactionCardColor.labelInk)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, BookclubClubReactionCardMetric.labelHorizontalPadding)
+                .frame(minHeight: BookclubClubReactionCardMetric.labelMinimumHeight)
+                .background(
+                    BookclubClubReactionCardColor.labelFill.opacity(labelOpacity),
+                    in: Capsule()
+                )
+                .shadow(
+                    color: BookclubShadow.clubReactionLabel.color,
+                    radius: BookclubShadow.clubReactionLabel.radius,
+                    x: 0,
+                    y: BookclubShadow.clubReactionLabel.y
+                )
+                .padding(.leading, BookclubClubReactionCardMetric.labelInset)
+                .padding(.bottom, BookclubClubReactionCardMetric.labelInset)
+        }
+        .frame(
+            maxWidth: .infinity,
+            minHeight: BookclubClubReactionCardMetric.minimumHeight,
+            alignment: .bottomLeading
+        )
+        .background {
+            GeometryReader { geometry in
+                let size = geometry.size
+                let scaledHeight = max(
+                    size.width / BookclubClubReactionCardMetric.artworkWidthToHeight,
+                    size.height
+                )
+                let scaledWidth = scaledHeight * BookclubClubReactionCardMetric.artworkWidthToHeight
+                let overflow = max(0, scaledHeight - size.height)
+
+                ZStack {
+                    BookclubClubReactionCardColor.fallback
+
+                    Image("ClubReactionsCard")
+                        .resizable()
+                        .frame(width: scaledWidth, height: scaledHeight)
+                        .position(
+                            x: size.width * BookclubClubReactionCardMetric.artworkFocalX,
+                            y: scaledHeight / 2 - overflow * BookclubClubReactionCardMetric.artworkFocalY
+                        )
+                        .accessibilityHidden(true)
+
+                    BookclubClubReactionCardColor.overlay
+                        .opacity(BookclubClubReactionCardColor.veilOpacity)
+                        .accessibilityHidden(true)
+
+                    LinearGradient(
+                        stops: [
+                            .init(
+                                color: BookclubClubReactionCardColor.overlay.opacity(
+                                    BookclubClubReactionCardColor.fadeStartOpacity
+                                ),
+                                location: BookclubClubReactionCardMetric.fadeStartLocation
+                            ),
+                            .init(
+                                color: BookclubClubReactionCardColor.overlay.opacity(
+                                    BookclubClubReactionCardColor.fadeEndOpacity
+                                ),
+                                location: BookclubClubReactionCardMetric.fadeEndLocation
+                            )
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .accessibilityHidden(true)
+                }
+                .frame(width: size.width, height: size.height)
+            }
+            .accessibilityHidden(true)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
+        .shadow(
+            color: BookclubShadow.clubReactionCard.color,
+            radius: BookclubShadow.clubReactionCard.radius,
+            x: 0,
+            y: BookclubShadow.clubReactionCard.y
+        )
+        .accessibilityElement(children: .contain)
+    }
+}
+
 /// A cold entry — a deep link rather than a tap from the club — has no book to draw yet.
 struct ClubVaultLoadingState: View {
     let label: String
@@ -1562,6 +1687,7 @@ struct SafetyReportSheet: View {
         case .clubDetails: copy.safetyReportTargetClub
         case .memberProfile: copy.safetyReportTargetMember
         case .sharedNote: copy.safetyReportTargetNote
+        case .pageReaction: copy.safetyReportTargetPageReaction
         }
     }
 

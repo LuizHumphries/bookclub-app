@@ -46,6 +46,7 @@ import com.bookclub.app.core.product.BadgeFamily
 import com.bookclub.app.core.product.BadgeFamilyProgress
 import com.bookclub.app.core.product.Club
 import com.bookclub.app.core.product.ClubBook
+import com.bookclub.app.core.product.ClubBookAudienceOption
 import com.bookclub.app.core.product.ClubBookPolicy
 import com.bookclub.app.core.product.ClubMembership
 import com.bookclub.app.core.product.ClubMembershipPolicy
@@ -64,7 +65,12 @@ import com.bookclub.app.core.product.SharedReadingPoll
 import com.bookclub.app.core.product.SharedReadingPollOption
 import com.bookclub.app.core.product.SharedReadingRound
 import com.bookclub.app.core.product.SharedClubBookEntry
+import com.bookclub.app.core.product.SharedClubBookAnnotation
+import com.bookclub.app.core.product.SharedClubBookAnnotationAuthor
+import com.bookclub.app.core.product.SharedClubBookAnnotationProfile
 import com.bookclub.app.core.product.UserBook
+import com.bookclub.app.core.product.UserBookAnnotation
+import com.bookclub.app.core.product.UserBookAnnotationAudience
 import com.bookclub.app.core.settings.BookclubAppearance
 import com.bookclub.app.core.settings.BookclubAppIcon
 import com.bookclub.app.ui.HomeLoadingState
@@ -95,6 +101,11 @@ import com.bookclub.app.ui.CreateClubScreen
 import com.bookclub.app.ui.HomeScreen
 import com.bookclub.app.ui.LibraryScreen
 import com.bookclub.app.ui.PersonalBookScreen
+import com.bookclub.app.ui.PageReactionComposerDialog
+import com.bookclub.app.ui.PageReactionComposerAudience
+import com.bookclub.app.ui.PageReactionComposerSeed
+import com.bookclub.app.ui.PageReactionComposerStep
+import com.bookclub.app.ui.ReactionsScreen
 import com.bookclub.app.ui.SharedReadingManualPicker
 import com.bookclub.app.ui.SharedReadingDurationPicker
 import com.bookclub.app.ui.SharedReadingBookOption
@@ -1031,6 +1042,352 @@ fun PersonalBookClubTapeEnglishLightPreview() {
 }
 
 @PreviewTest
+@Preview(name = "club-vault-reactions-en-light", widthDp = 393, heightDp = 1600, locale = "en-rUS")
+@Composable
+fun ClubVaultReactionsEnglishLightPreview() {
+    PreviewScreen(
+        state = BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            selectedTab = AppTab.Clubs,
+            detailRoute = AppRoute.ClubBook(AFTER_HOURS_ID, "00000000-0000-4000-8000-000000000501"),
+            product = clubVaultActionProduct(ClubVaultAction.Owned),
+        ),
+    ) { state, copy ->
+        ClubVaultScreen(AFTER_HOURS_ID, "00000000-0000-4000-8000-000000000501", state, copy, BookclubActions())
+    }
+}
+
+@PreviewTest
+@Preview(name = "reactions-yours-en-light", widthDp = 393, heightDp = 1200, locale = "en-rUS")
+@Composable
+fun ReactionsYoursEnglishLightPreview() {
+    val userBookId = READING_USER_BOOK_ID
+    PreviewScreen(
+        state = BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            selectedTab = AppTab.Library,
+            detailRoute = AppRoute.Reactions(
+                com.bookclub.app.core.product.ReactionsRoute(
+                    userBookId = userBookId,
+                    initialScope = com.bookclub.app.core.product.ReactionsScope.Yours,
+                ),
+            ),
+            product = reactionsProduct(),
+        ),
+    ) { state, copy -> ReactionsScreen((state.detailRoute as AppRoute.Reactions).route, state, copy, BookclubActions()) }
+}
+
+@PreviewTest
+@Preview(name = "reactions-club-en-light", widthDp = 393, heightDp = 1200, locale = "en-rUS")
+@Composable
+fun ReactionsClubEnglishLightPreview() {
+    val clubBookId = "00000000-0000-4000-8000-000000000501"
+    PreviewScreen(
+        state = BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            selectedTab = AppTab.Clubs,
+            detailRoute = AppRoute.Reactions(
+                com.bookclub.app.core.product.ReactionsRoute(
+                    userBookId = READING_USER_BOOK_ID,
+                    clubId = AFTER_HOURS_ID,
+                    clubBookId = clubBookId,
+                    initialScope = com.bookclub.app.core.product.ReactionsScope.Club,
+                ),
+            ),
+            product = reactionsProduct(),
+        ),
+    ) { state, copy -> ReactionsScreen((state.detailRoute as AppRoute.Reactions).route, state, copy, BookclubActions()) }
+}
+
+@PreviewTest
+@Preview(name = "reactions-yours-narrow-en-light", widthDp = 320, heightDp = 1400, locale = "en-rUS")
+@Composable
+fun ReactionsYoursNarrowEnglishLightPreview() {
+    val userBookId = READING_USER_BOOK_ID
+    PreviewScreen(
+        state = BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            selectedTab = AppTab.Library,
+            detailRoute = AppRoute.Reactions(
+                com.bookclub.app.core.product.ReactionsRoute(
+                    userBookId = userBookId,
+                    initialScope = com.bookclub.app.core.product.ReactionsScope.Yours,
+                ),
+            ),
+            product = reactionsProduct(),
+        ),
+    ) { state, copy -> ReactionsScreen((state.detailRoute as AppRoute.Reactions).route, state, copy, BookclubActions()) }
+}
+
+@PreviewTest
+@Preview(name = "reactions-club-narrow-en-light", widthDp = 320, heightDp = 1400, locale = "en-rUS")
+@Composable
+fun ReactionsClubNarrowEnglishLightPreview() {
+    val clubBookId = "00000000-0000-4000-8000-000000000501"
+    PreviewScreen(
+        state = BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            selectedTab = AppTab.Clubs,
+            detailRoute = AppRoute.Reactions(
+                com.bookclub.app.core.product.ReactionsRoute(
+                    userBookId = READING_USER_BOOK_ID,
+                    clubId = AFTER_HOURS_ID,
+                    clubBookId = clubBookId,
+                    initialScope = com.bookclub.app.core.product.ReactionsScope.Club,
+                ),
+            ),
+            product = reactionsProduct(),
+        ),
+    ) { state, copy -> ReactionsScreen((state.detailRoute as AppRoute.Reactions).route, state, copy, BookclubActions()) }
+}
+
+@PreviewTest
+@Preview(
+    name = "reactions-yours-accessibility-en-light",
+    widthDp = 393,
+    heightDp = 1600,
+    locale = "en-rUS",
+    fontScale = 1.5f,
+)
+@Composable
+fun ReactionsYoursAccessibilityEnglishLightPreview() {
+    val userBookId = READING_USER_BOOK_ID
+    PreviewScreen(
+        state = BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            selectedTab = AppTab.Library,
+            detailRoute = AppRoute.Reactions(
+                com.bookclub.app.core.product.ReactionsRoute(
+                    userBookId = userBookId,
+                    initialScope = com.bookclub.app.core.product.ReactionsScope.Yours,
+                ),
+            ),
+            product = reactionsProduct(),
+        ),
+    ) { state, copy -> ReactionsScreen((state.detailRoute as AppRoute.Reactions).route, state, copy, BookclubActions()) }
+}
+
+@PreviewTest
+@Preview(
+    name = "reactions-club-accessibility-en-light",
+    widthDp = 393,
+    heightDp = 1600,
+    locale = "en-rUS",
+    fontScale = 1.5f,
+)
+@Composable
+fun ReactionsClubAccessibilityEnglishLightPreview() {
+    val clubBookId = "00000000-0000-4000-8000-000000000501"
+    PreviewScreen(
+        state = BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            selectedTab = AppTab.Clubs,
+            detailRoute = AppRoute.Reactions(
+                com.bookclub.app.core.product.ReactionsRoute(
+                    userBookId = READING_USER_BOOK_ID,
+                    clubId = AFTER_HOURS_ID,
+                    clubBookId = clubBookId,
+                    initialScope = com.bookclub.app.core.product.ReactionsScope.Club,
+                ),
+            ),
+            product = reactionsProduct(),
+        ),
+    ) { state, copy -> ReactionsScreen((state.detailRoute as AppRoute.Reactions).route, state, copy, BookclubActions()) }
+}
+
+@PreviewTest
+@Preview(
+    name = "reactions-yours-dark",
+    widthDp = 393,
+    heightDp = 1200,
+    locale = "en-rUS",
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+fun ReactionsYoursEnglishDarkPreview() {
+    val userBookId = READING_USER_BOOK_ID
+    PreviewScreen(
+        state = BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            selectedTab = AppTab.Library,
+            appearance = BookclubAppearance.Dark,
+            detailRoute = AppRoute.Reactions(
+                com.bookclub.app.core.product.ReactionsRoute(
+                    userBookId = userBookId,
+                    initialScope = com.bookclub.app.core.product.ReactionsScope.Yours,
+                ),
+            ),
+            product = reactionsProduct(),
+        ),
+    ) { state, copy -> ReactionsScreen((state.detailRoute as AppRoute.Reactions).route, state, copy, BookclubActions()) }
+}
+
+@PreviewTest
+@Preview(name = "reactions-composer-en-light", widthDp = 393, heightDp = 1200, locale = "en-rUS")
+@Preview(name = "reactions-composer-narrow-en-light", widthDp = 320, heightDp = 1400, locale = "en-rUS")
+@Preview(
+    name = "reactions-composer-large-text-en-light",
+    widthDp = 393,
+    heightDp = 1600,
+    locale = "en-rUS",
+    fontScale = 1.5f,
+)
+@Composable
+fun ReactionsComposerEnglishLightPreview() {
+    val product = reactionsProduct()
+    val entry = product.library.entries.first { it.id == READING_USER_BOOK_ID }
+    PreviewScreen(
+        state = BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            selectedTab = AppTab.Library,
+            product = product,
+        ),
+    ) { state, copy ->
+        PageReactionComposerDialog(
+            pageCount = entry.pageCount,
+            audienceOptions = emptyList(),
+            allClubs = state.product.clubs.snapshots.values.map { snapshot ->
+                ClubSummary(
+                    club = snapshot.club,
+                    memberCount = snapshot.memberships.size,
+                    bookCount = snapshot.books.size,
+                )
+            },
+            audienceOptionsLoading = false,
+            audienceOptionsLoaded = true,
+            audienceOptionsError = null,
+            onRetryAudience = {},
+            isSaving = false,
+            errorMessage = null,
+            copy = copy,
+            language = state.language,
+            onDismiss = {},
+            onPublish = { _, _, _, _, _ -> },
+            seed = PageReactionComposerSeed(step = PageReactionComposerStep.Compose),
+            enableMediaPickers = false,
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "reactions-composer-audience-en-light", widthDp = 393, heightDp = 1200, locale = "en-rUS")
+@Composable
+fun ReactionsComposerAudienceEnglishLightPreview() {
+    val product = reactionsProduct()
+    val entry = product.library.entries.first { it.id == READING_USER_BOOK_ID }
+    val options = reactionComposerAudienceOptions(product, entry.book)
+    PreviewScreen(
+        state = BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            selectedTab = AppTab.Library,
+            product = product,
+        ),
+    ) { state, copy ->
+        PageReactionComposerDialog(
+            pageCount = entry.pageCount,
+            audienceOptions = options.take(1),
+            allClubs = reactionComposerClubSummaries(state.product),
+            audienceOptionsLoading = false,
+            audienceOptionsLoaded = true,
+            audienceOptionsError = null,
+            onRetryAudience = {},
+            isSaving = false,
+            errorMessage = null,
+            copy = copy,
+            language = state.language,
+            onDismiss = {},
+            onPublish = { _, _, _, _, _ -> },
+            seed = PageReactionComposerSeed(
+                audience = PageReactionComposerAudience.Personalized,
+                step = PageReactionComposerStep.Audience,
+            ),
+            enableMediaPickers = false,
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "reactions-composer-pages-range-en-light", widthDp = 393, heightDp = 1200, locale = "en-rUS")
+@Composable
+fun ReactionsComposerPagesRangeEnglishLightPreview() {
+    val product = reactionsProduct()
+    val entry = product.library.entries.first { it.id == READING_USER_BOOK_ID }
+    PreviewScreen(
+        state = BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            selectedTab = AppTab.Library,
+            product = product,
+        ),
+    ) { state, copy ->
+        PageReactionComposerDialog(
+            pageCount = entry.pageCount,
+            audienceOptions = emptyList(),
+            allClubs = reactionComposerClubSummaries(state.product),
+            audienceOptionsLoading = false,
+            audienceOptionsLoaded = true,
+            audienceOptionsError = null,
+            onRetryAudience = {},
+            isSaving = false,
+            errorMessage = null,
+            copy = copy,
+            language = state.language,
+            onDismiss = {},
+            onPublish = { _, _, _, _, _ -> },
+            seed = PageReactionComposerSeed(
+                step = PageReactionComposerStep.Pages,
+                startPage = "12",
+                endPage = "18",
+                isRange = true,
+            ),
+            enableMediaPickers = false,
+        )
+    }
+}
+
+@PreviewTest
+@Preview(name = "reactions-composer-media-review-en-light", widthDp = 393, heightDp = 1400, locale = "en-rUS")
+@Composable
+fun ReactionsComposerMediaReviewEnglishLightPreview() {
+    val product = reactionsProduct()
+    val entry = product.library.entries.first { it.id == READING_USER_BOOK_ID }
+    PreviewScreen(
+        state = BookclubUiState(
+            session = SessionState.Authenticated(AuthUser(name = "Avery", email = "avery@example.com")),
+            selectedTab = AppTab.Library,
+            product = product,
+        ),
+    ) { state, copy ->
+        PageReactionComposerDialog(
+            pageCount = entry.pageCount,
+            audienceOptions = emptyList(),
+            allClubs = reactionComposerClubSummaries(state.product),
+            audienceOptionsLoading = false,
+            audienceOptionsLoaded = true,
+            audienceOptionsError = null,
+            onRetryAudience = {},
+            isSaving = false,
+            errorMessage = null,
+            copy = copy,
+            language = state.language,
+            onDismiss = {},
+            onPublish = { _, _, _, _, _ -> },
+            seed = PageReactionComposerSeed(
+                step = PageReactionComposerStep.Review,
+                audience = PageReactionComposerAudience.Everyone,
+                startPage = "12",
+                endPage = "18",
+                isRange = true,
+                text = "A quiet turn in the chapter.",
+                altText = "A highlighted page beside a cup of tea",
+                mediaBytes = reactionComposerPreviewImageBytes,
+                mediaMimeType = "image/png",
+            ),
+            enableMediaPickers = false,
+        )
+    }
+}
+
+@PreviewTest
 @Preview(
     name = "account-pt-dark",
     widthDp = 393,
@@ -1362,6 +1719,47 @@ private const val VIEWER_MEMBERSHIP_ID = "00000000-0000-4000-8000-000000000401"
 private const val AFTER_HOURS_ID = "00000000-0000-4000-8000-000000000201"
 private const val SUNDAY_MARGINS_ID = "00000000-0000-4000-8000-000000000202"
 
+private val reactionComposerPreviewImageBytes = byteArrayOf(
+    0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+    0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+    0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4.toByte(), 0x89.toByte(),
+    0x00, 0x00, 0x00, 0x0D, 0x49, 0x44, 0x41, 0x54,
+    0x78, 0x9C.toByte(), 0x63, 0xF8.toByte(), 0xCF.toByte(), 0xC0.toByte(), 0xF0.toByte(), 0x1F,
+    0x00, 0x05, 0x00, 0x01, 0xFF.toByte(), 0x89.toByte(), 0x99.toByte(), 0x3D,
+    0x1D, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44,
+    0xAE.toByte(), 0x42, 0x60, 0x82.toByte(),
+)
+
+private fun reactionComposerClubSummaries(product: ProductUiState): List<ClubSummary> =
+    product.clubs.snapshots.values.map { snapshot ->
+        ClubSummary(
+            club = snapshot.club,
+            memberCount = snapshot.memberships.size,
+            bookCount = snapshot.books.size,
+        )
+    }
+
+private fun reactionComposerAudienceOptions(
+    product: ProductUiState,
+    personalBook: CatalogBook,
+): List<ClubBookAudienceOption> = product.clubs.snapshots.values.mapNotNull { snapshot ->
+    val clubBook = snapshot.books.firstOrNull { candidate ->
+        candidate.state == "available" &&
+            candidate.book.source.equals(personalBook.source, ignoreCase = true) &&
+            (candidate.book.id == personalBook.id || (
+                !candidate.book.externalId.isNullOrBlank() &&
+                    candidate.book.externalId == personalBook.externalId
+                ))
+    } ?: return@mapNotNull null
+    ClubBookAudienceOption(
+        clubId = snapshot.club.id,
+        clubName = snapshot.club.name,
+        clubBookId = clubBook.id,
+        bookId = clubBook.book.id,
+    )
+}.sortedBy { it.clubName.lowercase() }
+
 private data class BadgeFixtureSpec(
     val id: String,
     val family: BadgeFamily,
@@ -1456,6 +1854,182 @@ private enum class ClubVaultAction {
     Pending,
     Unowned,
     Owned,
+}
+
+private fun reactionsProduct(): ProductUiState {
+    val product = parityProduct()
+    val userBookId = READING_USER_BOOK_ID
+    val clubBookId = "00000000-0000-4000-8000-000000000501"
+    val entry = product.library.entries.first { it.id == userBookId }
+    val annotations = listOf(
+        UserBookAnnotation(
+            annotationId = "00000000-0000-4000-8000-000000000601",
+            ownerUserBookId = userBookId,
+            text = "I underlined this twice.",
+            reaction = "moved",
+            visibility = "all_clubs",
+            page = 0,
+            totalPagesSnapshot = 300,
+            createdAt = "2026-09-01T12:00:00Z",
+            updatedAt = "2026-09-01T12:00:00Z",
+        ),
+        UserBookAnnotation(
+            annotationId = "00000000-0000-4000-8000-000000000602",
+            ownerUserBookId = userBookId,
+            text = "The turn at the end surprised me.",
+            reaction = "surprised",
+            visibility = "private",
+            page = 300,
+            totalPagesSnapshot = 300,
+            createdAt = "2026-09-03T12:00:00Z",
+            updatedAt = "2026-09-03T12:00:00Z",
+        ),
+        UserBookAnnotation(
+            annotationId = "00000000-0000-4000-8000-000000000603",
+            ownerUserBookId = userBookId,
+            reaction = "excited",
+            visibility = "private",
+            page = 300,
+            totalPagesSnapshot = 300,
+            createdAt = "2026-09-04T12:00:00Z",
+            updatedAt = "2026-09-04T12:00:00Z",
+        ),
+        UserBookAnnotation(
+            annotationId = "00000000-0000-4000-8000-000000000604",
+            ownerUserBookId = userBookId,
+            reaction = "confused",
+            visibility = "private",
+            page = 300,
+            totalPagesSnapshot = 300,
+            createdAt = "2026-09-05T12:00:00Z",
+            updatedAt = "2026-09-05T12:00:00Z",
+        ),
+        UserBookAnnotation(
+            annotationId = "00000000-0000-4000-8000-000000000605",
+            ownerUserBookId = userBookId,
+            text = "A whole-book feeling.",
+            reaction = "future_reaction",
+            visibility = "private",
+            page = null,
+            totalPagesSnapshot = 300,
+            createdAt = "2026-09-06T12:00:00Z",
+            updatedAt = "2026-09-06T12:00:00Z",
+        ),
+    )
+    val updatedEntry = entry.copy(userBook = entry.userBook.copy(annotations = annotations, notes = annotations.mapNotNull { it.text }))
+    val clubEntries = listOf(
+        SharedClubBookEntry(
+            membershipId = VIEWER_MEMBERSHIP_ID,
+            user = ClubUser(id = "reader-1", name = "Avery"),
+            annotations = listOf(
+                SharedClubBookAnnotation(
+                    annotationId = annotations[0].annotationId,
+                    author = SharedClubBookAnnotationAuthor(
+                        membershipId = VIEWER_MEMBERSHIP_ID,
+                        profile = SharedClubBookAnnotationProfile("reader-1", "Avery"),
+                    ),
+                    text = annotations[0].text,
+                    reaction = annotations[0].reaction,
+                    page = 0,
+                    totalPagesSnapshot = 300,
+                    createdAt = annotations[0].createdAt,
+                    updatedAt = annotations[0].updatedAt,
+                ),
+            ),
+        ),
+        SharedClubBookEntry(
+            membershipId = "00000000-0000-4000-8000-000000000402",
+            user = ClubUser(id = "reader-2", name = "Jo Rivera"),
+            annotations = listOf(
+                SharedClubBookAnnotation(
+                    annotationId = "00000000-0000-4000-8000-000000000602",
+                    author = SharedClubBookAnnotationAuthor(
+                        membershipId = "00000000-0000-4000-8000-000000000402",
+                        profile = SharedClubBookAnnotationProfile("reader-2", "Jo Rivera"),
+                    ),
+                    text = "A shared club thought 1.",
+                    reaction = "sad",
+                    page = 42,
+                    totalPagesSnapshot = 300,
+                    createdAt = "2026-09-02T12:00:00Z",
+                    updatedAt = "2026-09-02T12:00:00Z",
+                ),
+                SharedClubBookAnnotation(
+                    annotationId = "00000000-0000-4000-8000-000000000603",
+                    author = SharedClubBookAnnotationAuthor(
+                        membershipId = "00000000-0000-4000-8000-000000000402",
+                        profile = SharedClubBookAnnotationProfile("reader-2", "Jo Rivera"),
+                    ),
+                    text = "Another shared club thought.",
+                    reaction = "excited",
+                    page = 42,
+                    totalPagesSnapshot = 300,
+                    createdAt = "2026-09-03T12:00:00Z",
+                    updatedAt = "2026-09-03T12:00:00Z",
+                ),
+                SharedClubBookAnnotation(
+                    annotationId = "00000000-0000-4000-8000-000000000604",
+                    author = SharedClubBookAnnotationAuthor(
+                        membershipId = "00000000-0000-4000-8000-000000000402",
+                        profile = SharedClubBookAnnotationProfile("reader-2", "Jo Rivera"),
+                    ),
+                    text = "A third shared club thought.",
+                    reaction = "confused",
+                    page = 42,
+                    totalPagesSnapshot = 300,
+                    createdAt = "2026-09-04T12:00:00Z",
+                    updatedAt = "2026-09-04T12:00:00Z",
+                ),
+                SharedClubBookAnnotation(
+                    annotationId = "00000000-0000-4000-8000-000000000606",
+                    author = SharedClubBookAnnotationAuthor(
+                        membershipId = "00000000-0000-4000-8000-000000000403",
+                        profile = null,
+                    ),
+                    text = "A member with a restricted profile.",
+                    reaction = "moved",
+                    page = 42,
+                    totalPagesSnapshot = 300,
+                    createdAt = "2026-09-05T12:00:00Z",
+                    updatedAt = "2026-09-05T12:00:00Z",
+                    profileRestricted = true,
+                ),
+                SharedClubBookAnnotation(
+                    annotationId = "00000000-0000-4000-8000-000000000607",
+                    author = SharedClubBookAnnotationAuthor(
+                        membershipId = "00000000-0000-4000-8000-000000000402",
+                        profile = SharedClubBookAnnotationProfile("reader-2", "Jo Rivera"),
+                    ),
+                    text = "Stale restricted note must stay hidden.",
+                    reaction = "surprised",
+                    page = 42,
+                    totalPagesSnapshot = 300,
+                    createdAt = "2026-09-06T12:00:00Z",
+                    updatedAt = "2026-09-06T12:00:00Z",
+                    notesRestricted = true,
+                ),
+                SharedClubBookAnnotation(
+                    annotationId = "00000000-0000-4000-8000-000000000608",
+                    author = SharedClubBookAnnotationAuthor(
+                        membershipId = "00000000-0000-4000-8000-000000000402",
+                        profile = SharedClubBookAnnotationProfile("reader-2", "Jo Rivera"),
+                    ),
+                    text = "A whole-book feeling.",
+                    reaction = "future_reaction",
+                    page = null,
+                    totalPagesSnapshot = 300,
+                    createdAt = "2026-09-07T12:00:00Z",
+                    updatedAt = "2026-09-07T12:00:00Z",
+                ),
+            ),
+        ),
+    )
+    return product.copy(
+        library = product.library.copy(entries = product.library.entries.map { if (it.id == userBookId) updatedEntry else it }),
+        clubs = product.clubs.copy(
+            sharedEntries = product.clubs.sharedEntries + ("$AFTER_HOURS_ID:$clubBookId" to clubEntries),
+        ),
+    )
 }
 
 private fun clubVaultActionProduct(action: ClubVaultAction): ProductUiState {

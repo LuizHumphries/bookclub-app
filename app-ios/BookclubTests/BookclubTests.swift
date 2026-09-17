@@ -38,8 +38,55 @@ private func makeInvitationFixture(
     return try JSONDecoder().decode(APIClubInvitation.self, from: data)
 }
 
+private func makePageReactionFixture(
+    id: String,
+    page: Int,
+    endPage: Int? = nil,
+    visibility: String = "private",
+    createdAt: String,
+    text: String = "A page reaction"
+) throws -> APIPageReaction {
+    let payload: [String: Any] = [
+        "reactionId": id,
+        "ownerUserBookId": "user-book-1",
+        "bookPage": page,
+        "bookPageEnd": endPage ?? NSNull(),
+        "content": ["kind": "text", "text": text],
+        "visibility": visibility,
+        "clubBookIds": [],
+        "author": NSNull(),
+        "createdAt": createdAt,
+        "updatedAt": createdAt,
+        "contentRestricted": false,
+        "profileRestricted": false
+    ]
+    return try JSONDecoder().decode(
+        APIPageReaction.self,
+        from: JSONSerialization.data(withJSONObject: payload, options: [])
+    )
+}
+
 @MainActor
 final class BookclubTests: XCTestCase {
+    func testClubReactionsCardCopyAndStaticLabelContrast() {
+        let english = BookclubCopy(language: .englishUS)
+        let portuguese = BookclubCopy(language: .portugueseBR)
+
+        XCTAssertEqual(english.clubReactionsTitle, "Reactions")
+        XCTAssertEqual(portuguese.clubReactionsTitle, "Reações")
+        XCTAssertEqual(english.bookClubReactionsAction, "Club reactions")
+        XCTAssertEqual(portuguese.bookClubReactionsAction, "Reações do clube")
+        XCTAssertEqual(english.reactionsSeeAll, "See all")
+        XCTAssertEqual(portuguese.reactionsSeeAll, "Ver todas")
+        XCTAssertEqual(english.reactionsPass(1), "Reading pass 1")
+        XCTAssertEqual(english.reactionsPass(2), "Reading pass 2")
+        XCTAssertEqual(portuguese.reactionsPass(1), "Leitura 1")
+        XCTAssertEqual(portuguese.reactionsPass(2), "Leitura 2")
+        XCTAssertEqual(clubReactionLabelOpacity(reducingTransparency: false, highContrast: false), 0.96)
+        XCTAssertEqual(clubReactionLabelOpacity(reducingTransparency: true, highContrast: false), 1)
+        XCTAssertEqual(clubReactionLabelOpacity(reducingTransparency: false, highContrast: true), 1)
+    }
+
     func testClubNotesCopyDoesNotExposeVaultLanguage() {
         let english = BookclubCopy(language: .englishUS)
         let portuguese = BookclubCopy(language: .portugueseBR)
@@ -239,6 +286,16 @@ final class BookclubTests: XCTestCase {
                 ),
                 "shared_note",
                 ["type", "clubId", "clubBookId", "membershipId", "annotationId"]
+            ),
+            (
+                .pageReaction(
+                    clubID: contractFixtureUUID(17),
+                    clubBookID: contractFixtureUUID(18),
+                    membershipID: contractFixtureUUID(19),
+                    reactionID: contractFixtureUUID(20)
+                ),
+                "page_reaction",
+                ["type", "clubId", "clubBookId", "membershipId", "reactionId"]
             ),
             (
                 .memberProfile(
@@ -6774,6 +6831,15 @@ final class BookclubTests: XCTestCase {
                 ["type", "clubId", "clubBookId", "membershipId", "annotationId"]
             ),
             (
+                .pageReaction(
+                    clubID: contractFixtureUUID(27),
+                    clubBookID: contractFixtureUUID(28),
+                    membershipID: contractFixtureUUID(29),
+                    reactionID: contractFixtureUUID(30)
+                ),
+                ["type", "clubId", "clubBookId", "membershipId", "reactionId"]
+            ),
+            (
                 .memberProfile(
                     clubID: contractFixtureUUID(23),
                     membershipID: contractFixtureUUID(24)
@@ -6813,6 +6879,12 @@ final class BookclubTests: XCTestCase {
                     XCTAssertEqual(targetJSON["clubBookId"] as? String, clubBookID)
                     XCTAssertEqual(targetJSON["membershipId"] as? String, membershipID)
                     XCTAssertEqual(targetJSON["annotationId"] as? String, annotationID)
+                case let .pageReaction(clubID, clubBookID, membershipID, reactionID):
+                    XCTAssertEqual(targetJSON["type"] as? String, "page_reaction")
+                    XCTAssertEqual(targetJSON["clubId"] as? String, clubID)
+                    XCTAssertEqual(targetJSON["clubBookId"] as? String, clubBookID)
+                    XCTAssertEqual(targetJSON["membershipId"] as? String, membershipID)
+                    XCTAssertEqual(targetJSON["reactionId"] as? String, reactionID)
                 case let .memberProfile(clubID, membershipID):
                     XCTAssertEqual(targetJSON["type"] as? String, "member_profile")
                     XCTAssertEqual(targetJSON["clubId"] as? String, clubID)
@@ -11333,6 +11405,527 @@ final class BookclubTests: XCTestCase {
         }
     }
 
+    // MARK: Reactions
+
+    func testReactionKindMapsKnownValuesAndKeepsUnknownReadable() throws {
+        XCTAssertEqual(ReactionKind(rawValue: "excited"), .excited)
+        XCTAssertEqual(ReactionKind(rawValue: "future_reaction").rawValue, "future_reaction")
+        XCTAssertEqual(ReactionKind(rawValue: "future_reaction").symbolName, "quote.bubble")
+
+        let encoded = try JSONEncoder().encode(ReactionKind.surprised)
+        XCTAssertEqual(String(decoding: encoded, as: UTF8.self), "\"surprised\"")
+        XCTAssertEqual(try JSONDecoder().decode(ReactionKind.self, from: Data("\"future_reaction\"".utf8)).rawValue, "future_reaction")
+    }
+
+    func testReactionProjectionFiltersTextOnlyAndGroupsSparsePages() {
+        let annotations = [
+            makeReactionAnnotation(id: "text-only", reaction: nil, page: 1, createdAt: "2026-09-01T00:00:00Z", text: "Note"),
+            makeReactionAnnotation(id: "page-zero", reaction: "excited", page: 0, createdAt: "2026-09-01T00:00:01Z"),
+            makeReactionAnnotation(id: "page-two", reaction: "sad", page: 2, createdAt: "2026-09-01T00:00:02Z"),
+            makeReactionAnnotation(id: "whole", reaction: "moved", page: nil, createdAt: "2026-09-01T00:00:03Z"),
+        ]
+
+        let groups = groupedReactions(reactionProjections(from: annotations))
+        XCTAssertEqual(groups.map(\.page), [0, 2, nil])
+        XCTAssertEqual(groups.flatMap(\.rows).map(\.annotationID), ["page-zero", "page-two", "whole"])
+        XCTAssertEqual(reactionGroups(onPage: 1, from: groups), [])
+        XCTAssertEqual(reactionGroups(onPage: 0, from: groups).first?.rows.count, 1)
+    }
+
+    func testReactionGroupingLatestFirstAndStableTieBreaks() {
+        let annotations = [
+            makeReactionAnnotation(id: "z", reaction: "sad", page: 4, createdAt: "2026-09-01T00:00:10Z"),
+            makeReactionAnnotation(id: "a", reaction: "sad", page: 4, createdAt: "2026-09-01T00:00:10Z"),
+            makeReactionAnnotation(id: "page-three", reaction: "moved", page: 3, createdAt: "2026-09-01T00:00:20Z"),
+            makeReactionAnnotation(id: "page-two", reaction: "excited", page: 2, createdAt: "2026-09-01T00:00:20Z"),
+        ]
+        let bookOrder = groupedReactions(reactionProjections(from: annotations), sort: .bookOrder)
+        XCTAssertEqual(bookOrder.map(\.page), [2, 3, 4])
+        XCTAssertEqual(bookOrder.last?.rows.map(\.annotationID), ["a", "z"])
+
+        let latest = groupedReactions(reactionProjections(from: annotations), sort: .latestFirst)
+        XCTAssertEqual(latest.map(\.page), [2, 3, 4])
+        XCTAssertEqual(latest.last?.rows.map(\.annotationID), ["z", "a"])
+    }
+
+    func testPageReactionFeedMergesLegacyRangesAndAppliesPagePrivacyAndSort() throws {
+        let legacy = groupedReactions(reactionProjections(from: [
+            makeReactionAnnotation(
+                id: "legacy-page-1",
+                reaction: "moved",
+                page: 1,
+                createdAt: "2026-09-01T00:00:00Z"
+            )
+        ]))
+        let reactions = try [
+            makePageReactionFixture(
+                id: "page-100",
+                page: 100,
+                visibility: "all_clubs",
+                createdAt: "2026-09-03T00:00:00Z"
+            ),
+            makePageReactionFixture(
+                id: "page-range",
+                page: 2,
+                endPage: 4,
+                visibility: "private",
+                createdAt: "2026-09-02T00:00:00Z"
+            ),
+            makePageReactionFixture(
+                id: "page-single",
+                page: 4,
+                endPage: 4,
+                visibility: "private",
+                createdAt: "2026-09-02T00:00:01Z"
+            )
+        ]
+
+        let bookOrder = orderedReactionsFeedSections(
+            legacy: legacy,
+            pageReactions: reactions,
+            scope: .yours,
+            sort: .bookOrder
+        )
+        XCTAssertEqual(bookOrder.map(\.startPage), [1, 2, 4, 100])
+
+        let exactPage = orderedReactionsFeedSections(
+            legacy: [],
+            pageReactions: reactions,
+            exactPage: 3,
+            privacyFilter: .private,
+            scope: .yours,
+            sort: .bookOrder
+        )
+        XCTAssertEqual(exactPage.map(\.startPage), [2])
+
+        let latest = orderedReactionsFeedSections(
+            legacy: legacy,
+            pageReactions: reactions,
+            scope: .yours,
+            sort: .latestFirst
+        )
+        XCTAssertEqual(latest.map(\.startPage), [100, 4, 2, 1])
+
+        let normalizedSingleAndRange = latest.compactMap { section -> [APIPageReaction]? in
+            guard case let .pageReaction(start, _, rows) = section, start == 4 else { return nil }
+            return rows
+        }
+        XCTAssertEqual(normalizedSingleAndRange.count, 1)
+        XCTAssertEqual(normalizedSingleAndRange[0].map(\.reactionId), ["page-single"])
+    }
+
+    func testPageReactionGIFTimelineUsesPerFrameDelays() {
+        let timeline = PageReactionGIFFrameTimeline(durations: [0.10, 0.40, 0.10])
+
+        XCTAssertEqual(timeline.frameIndex(at: 0.05), 0)
+        XCTAssertEqual(timeline.frameIndex(at: 0.11), 1)
+        XCTAssertEqual(timeline.frameIndex(at: 0.49), 1)
+        XCTAssertEqual(timeline.frameIndex(at: 0.51), 2)
+        XCTAssertEqual(timeline.frameIndex(at: 0.61), 0)
+        XCTAssertEqual(timeline.totalDuration, 0.60, accuracy: 0.001)
+    }
+
+    func testReactionPreviewCountsExpansionAndThreeHundredSparsePages() {
+        let many = (0..<300).map { index in
+            makeReactionAnnotation(
+                id: "reaction-\(index)",
+                reaction: "excited",
+                page: index,
+                createdAt: String(format: "2026-09-01T00:00:%02dZ", index % 60)
+            )
+        }
+        let groups = groupedReactions(reactionProjections(from: many))
+        XCTAssertEqual(groups.count, 300)
+        XCTAssertEqual(groups.first?.page, 0)
+        XCTAssertEqual(groups.last?.page, 299)
+
+        let crowded = ReactionGroup(page: 8, rows: Array(groups.prefix(3).flatMap(\.rows)))
+        XCTAssertEqual(reactionPreview(crowded, isExpanded: false).count, 2)
+        XCTAssertEqual(reactionRemainingCount(crowded, isExpanded: false), 1)
+        XCTAssertEqual(reactionPreview(crowded, isExpanded: true).count, 3)
+        XCTAssertEqual(reactionRemainingCount(crowded, isExpanded: true), 0)
+        XCTAssertTrue(reactionPreview(crowded, isExpanded: false, isCollapsed: true).isEmpty)
+        XCTAssertEqual(reactionRemainingCount(crowded, isExpanded: true, isCollapsed: true), 0)
+    }
+
+    func testReactionAudienceHideBranchesAreExplicitAndFailClosed() {
+        XCTAssertEqual(
+            audienceAfterHidingFromClub(.selectedClubs(["club-a", "club-b"]), clubBookID: "club-a", eligibleClubBookIDs: []),
+            .selectedClubs(["club-b"])
+        )
+        XCTAssertEqual(
+            audienceAfterHidingFromClub(.selectedClubs(["club-a"]), clubBookID: "club-a", eligibleClubBookIDs: []),
+            .private
+        )
+        XCTAssertEqual(
+            audienceAfterHidingFromClub(.allClubs, clubBookID: "club-a", eligibleClubBookIDs: ["club-a", "club-b"]),
+            .selectedClubs(["club-b"])
+        )
+        XCTAssertEqual(
+            audienceAfterHidingFromClub(.allClubs, clubBookID: "club-a", eligibleClubBookIDs: ["club-a"]),
+            .private
+        )
+        XCTAssertNil(audienceAfterHidingFromClub(.private, clubBookID: "club-a", eligibleClubBookIDs: ["club-a"]))
+        XCTAssertNil(
+            audienceAfterHidingFromClub(
+                UserBookAnnotationAudience(visibility: .unknown("future")),
+                clubBookID: "club-a",
+                eligibleClubBookIDs: ["club-a"]
+            )
+        )
+    }
+
+    func testReactionClubProjectionUsesViewerMembershipAndSuppressesRestrictedContent() {
+        let viewerProfile = APIClubBookAnnotation.Author.Profile(userId: "viewer-user", displayName: "Reader", image: nil)
+        let memberProfile = APIClubBookAnnotation.Author.Profile(userId: "member-user", displayName: "Member", image: nil)
+        let annotations = [
+            APIClubBookAnnotation(
+                annotationId: "viewer-reaction",
+                author: .init(membershipId: "viewer-membership", profile: viewerProfile),
+                text: "Viewer note",
+                reaction: "moved",
+                page: 4,
+                totalPagesSnapshot: 100,
+                createdAt: "2026-09-01T00:00:00Z",
+                updatedAt: "2026-09-01T00:00:00Z",
+                visibility: "club",
+                notesRestricted: false,
+                profileRestricted: false
+            ),
+            APIClubBookAnnotation(
+                annotationId: "member-reaction",
+                author: .init(membershipId: "member-membership", profile: memberProfile),
+                text: "Member note",
+                reaction: "excited",
+                page: 4,
+                totalPagesSnapshot: 100,
+                createdAt: "2026-09-01T00:00:01Z",
+                updatedAt: "2026-09-01T00:00:01Z",
+                visibility: "club",
+                notesRestricted: false,
+                profileRestricted: false
+            ),
+            APIClubBookAnnotation(
+                annotationId: "restricted-reaction",
+                author: .init(membershipId: "member-membership", profile: memberProfile),
+                text: "Do not leak",
+                reaction: "sad",
+                page: 5,
+                totalPagesSnapshot: 100,
+                createdAt: "2026-09-01T00:00:02Z",
+                updatedAt: "2026-09-01T00:00:02Z",
+                visibility: "club",
+                notesRestricted: true,
+                profileRestricted: false
+            ),
+        ]
+        let personal = makeReactionAnnotation(id: "viewer-reaction", reaction: "moved", page: 4, createdAt: "2026-09-01T00:00:00Z", text: "Viewer note")
+        let rows = reactionProjections(
+            from: annotations,
+            personalByID: [personal.annotationId: personal],
+            viewerMembershipID: "viewer-membership"
+        )
+        XCTAssertEqual(rows.map(\.annotationID), ["viewer-reaction", "member-reaction"])
+        XCTAssertTrue(rows[0].isViewer)
+        XCTAssertFalse(rows[1].isViewer)
+        XCTAssertEqual(rows[1].authorName, "Member")
+        XCTAssertNil(rows.first(where: { $0.annotationID == "restricted-reaction" }))
+    }
+
+    func testViewerClubReactionVisibilityUsesAcceptedAudienceAndFailsClosed() {
+        let profile = APIClubBookAnnotation.Author.Profile(userId: "viewer-user", displayName: "Reader", image: nil)
+        let shared = APIClubBookAnnotation(
+            annotationId: "viewer-reaction",
+            author: .init(membershipId: "viewer-membership", profile: profile),
+            text: "Viewer note",
+            reaction: "moved",
+            page: 4,
+            totalPagesSnapshot: 100,
+            createdAt: "2026-09-01T00:00:00Z",
+            updatedAt: "2026-09-01T00:00:00Z",
+            visibility: "club",
+            notesRestricted: false,
+            profileRestricted: false
+        )
+        let row = try! XCTUnwrap(
+            ReactionProjection(
+                club: shared,
+                personal: nil,
+                viewerMembershipID: "viewer-membership"
+            )
+        )
+
+        XCTAssertFalse(viewerClubReactionIsVisible(row, personal: nil, clubBookID: "club-book"))
+        XCTAssertFalse(
+            viewerClubReactionIsVisible(
+                row,
+                personal: makeReactionAnnotation(
+                    id: "viewer-reaction",
+                    reaction: "moved",
+                    page: 4,
+                    createdAt: "2026-09-01T00:00:00Z",
+                    visibility: "private"
+                ),
+                clubBookID: "club-book"
+            )
+        )
+        XCTAssertTrue(
+            viewerClubReactionIsVisible(
+                row,
+                personal: makeReactionAnnotation(
+                    id: "viewer-reaction",
+                    reaction: "moved",
+                    page: 4,
+                    createdAt: "2026-09-01T00:00:00Z",
+                    visibility: "club",
+                    clubBookIDs: ["club-book"]
+                ),
+                clubBookID: "club-book"
+            )
+        )
+        XCTAssertFalse(
+            viewerClubReactionIsVisible(
+                row,
+                personal: makeReactionAnnotation(
+                    id: "viewer-reaction",
+                    reaction: "moved",
+                    page: 4,
+                    createdAt: "2026-09-01T00:00:00Z",
+                    visibility: "club",
+                    clubBookIDs: ["another-club-book"]
+                ),
+                clubBookID: "club-book"
+            )
+        )
+    }
+
+    func testReactionsRouteRequiresOnlyTheIdentifiersForItsInitialScope() {
+        XCTAssertTrue(ReactionsRoute(userBookID: "user-book", initialScope: .yours).isValid)
+        XCTAssertTrue(ReactionsRoute(clubID: "club", clubBookID: "club-book", initialScope: .club).isValid)
+        XCTAssertTrue(ReactionsRoute(userBookID: "user-book", clubID: "club", clubBookID: "club-book", initialScope: .club).isValid)
+        XCTAssertFalse(ReactionsRoute(initialScope: .yours).isValid)
+        XCTAssertFalse(ReactionsRoute(clubID: "club", initialScope: .club).isValid)
+    }
+
+    func testReactionClubBookGateRequiresMatchingCatalogueEdition() {
+        let clubBook = makeTestClubBook(state: "available")
+
+        func personalBook(id: String, source: String = "GOOGLE_BOOKS", externalID: String?) -> APIBook {
+            APIBook(
+                id: id,
+                source: source,
+                externalId: externalID,
+                title: "A club book",
+                subtitle: nil,
+                description: nil,
+                authors: ["An author"],
+                pageCount: 100,
+                publisher: "Publisher",
+                publishedDate: nil,
+                mainCategory: nil,
+                categories: [],
+                coverImageUrl: nil,
+                language: "en",
+                averageRating: nil,
+                ratingsCount: nil
+            )
+        }
+
+        XCTAssertTrue(
+            reactionClubBookMatchesPersonalEdition(
+                clubBook,
+                personalBook: personalBook(id: clubBook.book.id, externalID: clubBook.book.externalId)
+            )
+        )
+        XCTAssertTrue(
+            reactionClubBookMatchesPersonalEdition(
+                clubBook,
+                personalBook: personalBook(id: "personal-edition", externalID: clubBook.book.externalId)
+            )
+        )
+        XCTAssertFalse(
+            reactionClubBookMatchesPersonalEdition(
+                clubBook,
+                personalBook: personalBook(id: "other-edition", externalID: "other-external-id")
+            )
+        )
+        XCTAssertFalse(
+            reactionClubBookMatchesPersonalEdition(
+                clubBook,
+                personalBook: personalBook(id: clubBook.book.id, source: "open_library", externalID: clubBook.book.externalId)
+            )
+        )
+        XCTAssertTrue(reactionClubBookMatchesPersonalEdition(clubBook, personalBook: nil))
+    }
+
+    func testCreateReactionEncodesContractFieldsAndWholeBookCanOmitRecord() async throws {
+        let authService = try makeAuthService()
+        let service = UserBookService(client: authService.apiClient)
+        var requestPayload: [String: Any]?
+        MockURLProtocol.requestHandler = { request in
+            requestPayload = try JSONSerialization.jsonObject(
+                with: XCTUnwrap(MockURLProtocol.bodyData(for: request))
+            ) as? [String: Any]
+            return (
+                try Self.emptyResponse(for: request, status: 200),
+                Data(#"{"annotationId":"reaction-1","ownerUserBookId":"book-1","readingRecordId":null,"text":"A warm moment","reaction":"moved","visibility":"private","clubBookIds":[],"page":null,"totalPagesSnapshot":null,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z"}"#.utf8)
+            )
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        _ = try await service.createReaction(
+            userBookId: "book-1",
+            reaction: "moved",
+            commentary: "  A warm moment  ",
+            mutationID: "00000000-0000-0000-0000-000000000001"
+        )
+
+        let payload = try XCTUnwrap(requestPayload)
+        XCTAssertEqual(payload["text"] as? String, "A warm moment")
+        XCTAssertEqual(payload["reaction"] as? String, "moved")
+        XCTAssertEqual(payload["visibility"] as? String, "private")
+        XCTAssertEqual(payload["clubBookIds"] as? [String], [])
+        XCTAssertNil(payload["page"])
+        XCTAssertNil(payload["readingRecordId"])
+        XCTAssertEqual(payload["clientMutationId"] as? String, "00000000-0000-0000-0000-000000000001")
+    }
+
+    func testCreateReactionRejectsEmptyOrOversizedCommentaryBeforeTransport() async throws {
+        let authService = try makeAuthService()
+        let service = UserBookService(client: authService.apiClient)
+        var requestCount = 0
+        MockURLProtocol.requestHandler = { _ in
+            requestCount += 1
+            throw URLError(.cannotConnectToHost)
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        do {
+            _ = try await service.createReaction(
+                userBookId: "book-1",
+                reaction: "moved",
+                commentary: String(repeating: "x", count: 2_001),
+                mutationID: "00000000-0000-0000-0000-000000000002"
+            )
+            XCTFail("Expected oversized commentary to fail validation")
+        } catch UserBookAnnotationServiceError.invalidContent { }
+
+        XCTAssertEqual(requestCount, 0)
+
+        do {
+            _ = try await service.createReaction(
+                userBookId: "book-1",
+                reaction: "moved",
+                commentary: String(repeating: "👩‍👩‍👧‍👦", count: 300),
+                mutationID: "00000000-0000-0000-0000-000000000003"
+            )
+            XCTFail("Expected scalar-count oversized commentary to fail validation")
+        } catch UserBookAnnotationServiceError.invalidContent { }
+
+        XCTAssertEqual(requestCount, 0)
+    }
+
+    func testAnnotationPatchOmitsUnchangedFieldsAndEncodesNullClears() async throws {
+        let authService = try makeAuthService()
+        let service = UserBookService(client: authService.apiClient)
+        var requestCount = 0
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.httpMethod, "PATCH")
+            requestCount += 1
+            let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+            let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+            if requestCount == 1 {
+                XCTAssertNil(payload["text"])
+                XCTAssertTrue(payload.keys.contains("reaction"))
+                XCTAssertTrue(payload["reaction"] is NSNull)
+            } else {
+                XCTAssertEqual(payload["text"] as? String, "Keep this commentary")
+                XCTAssertNil(payload["reaction"])
+            }
+            return (
+                try Self.emptyResponse(for: request, status: 200),
+                Data(#"{"annotationId":"annotation-1","ownerUserBookId":"book-1","readingRecordId":null,"text":"Keep this commentary","reaction":null,"visibility":"private","clubBookIds":[],"page":0,"totalPagesSnapshot":100,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z"}"#.utf8)
+            )
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        _ = try await service.updateAnnotation(
+            userBookId: "book-1",
+            annotationID: "annotation-1",
+            reaction: .null,
+            mutationID: "clear-reaction"
+        )
+        _ = try await service.updateAnnotation(
+            userBookId: "book-1",
+            annotationID: "annotation-1",
+            text: .value("Keep this commentary"),
+            mutationID: "text-only"
+        )
+        XCTAssertEqual(requestCount, 2)
+    }
+
+    func testReactionAudienceMutationReusesOnlyAmbiguousMutationIDs() async throws {
+        let authService = try makeAuthService(tokenStore: InMemoryTokenStore())
+        var entry = makeLibraryEntry(id: "reaction-book", status: .reading)
+        entry.userBook.annotations = [
+            makeReactionAnnotation(
+                id: "reaction-1",
+                reaction: "moved",
+                page: 4,
+                createdAt: "2026-09-01T00:00:00Z",
+                text: "Keep this commentary"
+            )
+        ]
+        let store = LibraryStore(
+            service: UserBookService(client: authService.apiClient),
+            books: [entry]
+        )
+        let responseBody = Data(#"{"annotationId":"reaction-1","ownerUserBookId":"reaction-book","readingRecordId":null,"text":"Keep this commentary","reaction":"moved","visibility":"all_clubs","clubBookIds":[],"page":4,"totalPagesSnapshot":100,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z"}"#.utf8)
+        var mutationIDs: [String] = []
+        MockURLProtocol.requestHandler = { request in
+            let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+            let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+            mutationIDs.append(try XCTUnwrap(payload["clientMutationId"] as? String))
+            if mutationIDs.count == 1 {
+                throw URLError(.timedOut)
+            }
+            return (try Self.emptyResponse(for: request, status: 200), responseBody)
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        do {
+            _ = try await store.updateNoteAudience(.allClubs, annotationID: "reaction-1", for: entry.id)
+            XCTFail("Expected the response-less transport failure")
+        } catch { }
+        _ = try await store.updateNoteAudience(.allClubs, annotationID: "reaction-1", for: entry.id)
+        XCTAssertEqual(mutationIDs.count, 2)
+        XCTAssertEqual(mutationIDs[0], mutationIDs[1])
+
+        mutationIDs.removeAll()
+        MockURLProtocol.requestHandler = { request in
+            let body = try XCTUnwrap(MockURLProtocol.bodyData(for: request))
+            let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+            mutationIDs.append(try XCTUnwrap(payload["clientMutationId"] as? String))
+            if mutationIDs.count == 1 {
+                return (
+                    try Self.emptyResponse(for: request, status: 422),
+                    Data(#"{"code":"INVALID_BODY","message":"Rejected"}"#.utf8)
+                )
+            }
+            return (
+                try Self.emptyResponse(for: request, status: 200),
+                Data(#"{"annotationId":"reaction-1","ownerUserBookId":"reaction-book","readingRecordId":null,"text":"Keep this commentary","reaction":"moved","visibility":"private","clubBookIds":[],"page":4,"totalPagesSnapshot":100,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z"}"#.utf8)
+            )
+        }
+        do {
+            _ = try await store.updateNoteAudience(.private, annotationID: "reaction-1", for: entry.id)
+            XCTFail("Expected the deterministic validation failure")
+        } catch { }
+        _ = try await store.updateNoteAudience(.private, annotationID: "reaction-1", for: entry.id)
+        XCTAssertEqual(mutationIDs.count, 2)
+        XCTAssertNotEqual(mutationIDs[0], mutationIDs[1])
+    }
+
     private func makeAuthService(
         tokenStore: any AuthTokenStore = InMemoryTokenStore()
     ) throws -> AuthService {
@@ -12205,6 +12798,30 @@ private func makeSettings(
                 directory: FileManager.default.temporaryDirectory
                     .appendingPathComponent(UUID().uuidString)
             )
+    )
+}
+
+func makeReactionAnnotation(
+    id: String,
+    reaction: String?,
+    page: Int?,
+    createdAt: String,
+    text: String? = nil,
+    visibility: String = "private",
+    clubBookIDs: [String] = []
+) -> APIUserBookAnnotation {
+    APIUserBookAnnotation(
+        annotationId: id,
+        ownerUserBookId: "reaction-book",
+        readingRecordId: nil,
+        text: text,
+        reaction: reaction,
+        visibility: visibility,
+        clubBookIds: clubBookIDs,
+        page: page,
+        totalPagesSnapshot: 300,
+        createdAt: createdAt,
+        updatedAt: createdAt
     )
 }
 

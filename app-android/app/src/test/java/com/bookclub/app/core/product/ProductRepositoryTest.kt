@@ -590,7 +590,9 @@ class ProductRepositoryTest {
         val targets = listOf(
             SafetyReportTarget.SharedNote("club-1", "book-1", "membership-1", "annotation-1") to
                 setOf("type", "clubId", "clubBookId", "membershipId", "annotationId"),
-            SafetyReportTarget.MemberProfile("club-2", "membership-2") to
+            SafetyReportTarget.PageReaction("club-1", "book-2", "membership-2", "reaction-2") to
+                setOf("type", "clubId", "clubBookId", "membershipId", "reactionId"),
+            SafetyReportTarget.MemberProfile("club-2", "membership-3") to
                 setOf("type", "clubId", "membershipId"),
             SafetyReportTarget.ClubDetails("club-3") to
                 setOf("type", "clubId"),
@@ -619,6 +621,11 @@ class ProductRepositoryTest {
                     assertEquals("book-${index + 1}", targetBody["clubBookId"]?.toString()?.trim('"'))
                     assertEquals("membership-${index + 1}", targetBody["membershipId"]?.toString()?.trim('"'))
                     assertEquals("annotation-${index + 1}", targetBody["annotationId"]?.toString()?.trim('"'))
+                }
+                is SafetyReportTarget.PageReaction -> {
+                    assertEquals("book-2", targetBody["clubBookId"]?.toString()?.trim('"'))
+                    assertEquals("membership-2", targetBody["membershipId"]?.toString()?.trim('"'))
+                    assertEquals("reaction-2", targetBody["reactionId"]?.toString()?.trim('"'))
                 }
                 is SafetyReportTarget.MemberProfile ->
                     assertEquals("membership-${index + 1}", targetBody["membershipId"]?.toString()?.trim('"'))

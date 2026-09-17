@@ -540,11 +540,12 @@ enum SafetyReportReason: String, CaseIterable, Codable, Hashable, Sendable {
 
 enum SafetyReportTarget: Encodable, Hashable, Sendable {
     case sharedNote(clubID: String, clubBookID: String, membershipID: String, annotationID: String)
+    case pageReaction(clubID: String, clubBookID: String, membershipID: String, reactionID: String)
     case memberProfile(clubID: String, membershipID: String)
     case clubDetails(clubID: String)
 
     private enum CodingKeys: String, CodingKey {
-        case type, clubId, clubBookId, membershipId, annotationId
+        case type, clubId, clubBookId, membershipId, annotationId, reactionId
     }
 
     func encode(to encoder: Encoder) throws {
@@ -556,6 +557,12 @@ enum SafetyReportTarget: Encodable, Hashable, Sendable {
             try container.encode(clubBookID, forKey: .clubBookId)
             try container.encode(membershipID, forKey: .membershipId)
             try container.encode(annotationID, forKey: .annotationId)
+        case let .pageReaction(clubID, clubBookID, membershipID, reactionID):
+            try container.encode("page_reaction", forKey: .type)
+            try container.encode(clubID, forKey: .clubId)
+            try container.encode(clubBookID, forKey: .clubBookId)
+            try container.encode(membershipID, forKey: .membershipId)
+            try container.encode(reactionID, forKey: .reactionId)
         case let .memberProfile(clubID, membershipID):
             try container.encode("member_profile", forKey: .type)
             try container.encode(clubID, forKey: .clubId)

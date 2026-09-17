@@ -311,7 +311,9 @@
       "backdropLiteraryLight": "assets/illustration/page-backdrop-literary-light.png",
       "backdropAchievementsLight": "assets/illustration/page-backdrop-achievements-light.png",
       "backdropLiteraryDark": "assets/illustration/page-backdrop-literary-dark.png",
-      "backdropAchievementsDark": "assets/illustration/page-backdrop-achievements-dark.png"
+      "backdropAchievementsDark": "assets/illustration/page-backdrop-achievements-dark.png",
+      "backdropReactionsLight": "assets/illustration/page-backdrop-reactions-light.png",
+      "backdropReactionsDark": "assets/illustration/page-backdrop-reactions-dark.png"
     }
   },
   "semantic": {
@@ -421,7 +423,7 @@
       "reduced": { "ref": "primitives.motion.reduceMotion" }
     },
     "backdrop": {
-      "modes": ["none", "home", "clubDetail", "literary", "achievements"],
+      "modes": ["none", "home", "clubDetail", "literary", "achievements", "reactions"],
       "artMaxViewportFraction": 0.3,
       "fadeCompleteViewportFraction": 0.4,
       "lightTextSafeZoneViewportFraction": 0.22,
@@ -437,17 +439,19 @@
         "home": { "light": { "ref": "primitives.asset.backdropHomeLight" }, "dark": { "ref": "primitives.asset.backdropHomeDark" } },
         "clubDetail": { "light": { "ref": "primitives.asset.backdropClubDetailLight" }, "dark": { "ref": "primitives.asset.backdropClubDetailDark" } },
         "literary": { "light": { "ref": "primitives.asset.backdropLiteraryLight" }, "dark": { "ref": "primitives.asset.backdropLiteraryDark" } },
-        "achievements": { "light": { "ref": "primitives.asset.backdropAchievementsLight" }, "dark": { "ref": "primitives.asset.backdropAchievementsDark" } }
+        "achievements": { "light": { "ref": "primitives.asset.backdropAchievementsLight" }, "dark": { "ref": "primitives.asset.backdropAchievementsDark" } },
+        "reactions": { "light": { "ref": "primitives.asset.backdropReactionsLight" }, "dark": { "ref": "primitives.asset.backdropReactionsDark" } }
       },
       "suggestedUse": {
         "home": ["Home"],
         "clubDetail": ["Club detail"],
         "literary": ["Account", "Shared Reading detail"],
         "achievements": ["Badges pushed destination"],
+        "reactions": ["Reactions detail"],
         "none": ["Forms", "Library", "Search", "long data lists"]
       },
       "platformRules": {
-        "assetEmission": "The eight shared masters emit through assets/scripts/build-app-assets.swift as PageBackdropHomeLight/Dark, PageBackdropClubDetailLight/Dark, PageBackdropLiteraryLight/Dark, and PageBackdropAchievementsLight/Dark on iOS, plus page_backdrop_* on Android.",
+        "assetEmission": "The shared masters emit through assets/scripts/build-app-assets.swift as PageBackdropHomeLight/Dark, PageBackdropClubDetailLight/Dark, PageBackdropLiteraryLight/Dark, PageBackdropAchievementsLight/Dark, and PageBackdropReactionsLight/Dark on iOS, plus page_backdrop_* on Android.",
         "ios": "Use the named static, noninteractive image behind content. Increase Contrast/Reduce Transparency use solid navigation/control chrome without removing backdrop art.",
         "android": "Use the named image as an ordinary image/background layer; do not emulate iOS blur or glass."
       }
@@ -497,6 +501,63 @@
       "shadow": { "ref": "semantic.elevation.card" },
       "border": "none",
       "accentRule": "Only a card that is one book or one Club may use its stable accent pair; an accent never carries status meaning."
+    },
+    "clubReactionCard": {
+      "placement": "A distinct Reactions section immediately after the complete Notes/Annotations feed, inside the same 20pt/dp page insets; use the shared page-section gap before the section and shared section-title/content gap within it.",
+      "sectionTitleCopyKey": "clubReactionsTitle",
+      "minimumHeight": 168,
+      "shape": { "ref": "semantic.shape.card" },
+      "border": "none",
+      "shadow": { "color": "#181614", "opacity": 0.12, "x": 0, "y": 6, "blur": 16 },
+      "artwork": {
+        "asset": "assets/illustration/club-reactions-card.png",
+        "sourceAspectRatio": "2:1",
+        "fit": "aspect-fill",
+        "focalPoint": { "x": 0.5, "y": 0.5 },
+        "fallbackFill": "#F8F9FA",
+        "layers": [
+          { "type": "image", "accessibility": "decorative-hidden" }
+        ]
+      },
+      "label": {
+        "copyKey": "reactionsSeeAll",
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": 14,
+        "lineHeight": 20,
+        "weight": 650,
+        "horizontalPadding": 21,
+        "minimumHeight": { "ref": "semantic.size.buttonMedium" },
+        "bottomLeadingInset": 14,
+        "shape": { "ref": "semantic.shape.pill" },
+        "fill": "rgba(248,249,250,0.96)",
+        "ink": "#242321",
+        "shadow": { "color": "#181614", "opacity": 0.22, "x": 0, "y": 4, "blur": 12 },
+        "interaction": "the artwork card and capsule are one accessible navigation target to the typed Reactions route for the current personal-book or ClubBook context"
+      },
+      "accessibility": {
+        "artwork": "hidden from VoiceOver and TalkBack",
+        "label": "exposed as the localized navigation action label",
+        "dynamicType": "grow card and capsule as needed; never clip the label",
+        "rtl": "keep the capsule bottom-leading using native layout direction",
+        "highContrastOrReduceTransparency": "use an opaque near-white capsule"
+      },
+      "visibility": "Render once after Notes in each eligible Reactions section: the personal book uses the personal route, while ClubBook uses its valid ClubBook route; tapping loads that context's grouped page."
+    },
+    "reactionsPage": {
+      "placement": "Dedicated Reactions-backdrop destination reached from a personal book or ClubBook; preserve the five-tab shell and bottom inset. Header and controls are content-driven so scope changes do not expose a fixed hero gap.",
+      "groupHeaderMinHeight": 84,
+      "reactionGlyphBox": 56,
+      "reactionGlyphMark": 32,
+      "yoursRowMinHeight": 96,
+      "clubRowMinHeight": 140,
+      "rowActionBox": 48,
+      "rowActionPaint": 44,
+      "minimumTextColumn": 120,
+      "scopeRule": "Show Yours and Club only when each scope is valid. A personal-only route may open an eligible ClubBook picker before loading Club annotations.",
+      "groupRule": "Build sparse page groups from the complete paginated chain. Book order is numeric pages ascending with whole-book last; latest-first sorts groups and rows by newest timestamp with annotation ID tie-breaks. Page zero is valid.",
+      "privacyRule": "Apply notesRestricted/reaction omission before grouping. Join Club rows to personal annotations only by stable annotation ID and identify viewer actions from the current Club snapshot viewerMembership.id.",
+      "actionRule": "The Reactions destination keeps a content-driven header and skeleton. Add reaction opens a native Audience → page or page range → compose → review and publish sheet. Audience offers Only you, Everyone (all_clubs), and Personalized when eligible ClubBooks exist; no preset emotion or automatic content is selected. Failed drafts retain their payload and mutation identity for retry. Legacy annotation rows retain their privacy, hide, delete, and safety-report actions.",
+      "accessibility": "Rows retain 48pt/dp action boxes, 44pt paint, heading semantics for page groups, localized counts, and no page literals outside BookclubCopy/ProductCopy."
     },
     "noteSurface": {
       "fillByAudience": {

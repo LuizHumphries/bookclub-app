@@ -407,6 +407,88 @@ final class ParityGoldenTests: XCTestCase {
         try assertGoldens(makeCases())
     }
 
+    func testIOSClubVaultReactionsGoldenMatchesCurrentView() throws {
+        try assertGoldens(makeCases().filter { $0.name == "club-vault-reactions-en-light" })
+    }
+
+    func testIOSClubVaultPendingGoldenMatchesCurrentView() throws {
+        try assertGoldens(makeHomeClubCases().filter { $0.name == "club-vault-pending-en-light" })
+    }
+
+    func testIOSReactionsGoldensMatchCurrentViews() throws {
+        try assertGoldens(makeCases().filter { $0.name.hasPrefix("reactions-") })
+    }
+
+    /// Candidate renders keep a review-friendly export alongside the committed references.
+    /// They exercise the production composer with seeded state so every step can be inspected
+    /// without a second mock implementation.
+    func testIOSReactionsComposerCurrentViewCandidates() throws {
+        let directory = URL(fileURLWithPath: "/private/tmp/bookclub-reactions-composer-candidates", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        for golden in makeComposerCases() {
+            let image = try render(golden)
+            let data = try XCTUnwrap(image.pngData())
+            try data.write(to: directory.appendingPathComponent("\(golden.name).png"), options: .atomic)
+            let attachment = XCTAttachment(image: image)
+            attachment.name = golden.name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+    }
+
+    /// Export the two production ClubBook art contexts before an intentional baseline update.
+    /// Both renders use the same fixture closures as the committed product goldens.
+    func testIOSReactionArtCurrentViewCandidates() throws {
+        let directory = URL(fileURLWithPath: "/private/tmp/bookclub-reactions-art-candidates", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let names = Set(["club-vault-reactions-en-light", "club-vault-pending-en-light"])
+        for golden in (makeCases() + makeHomeClubCases()) where names.contains(golden.name) {
+            let image = try render(golden)
+            let data = try XCTUnwrap(image.pngData())
+            try data.write(to: directory.appendingPathComponent("\(golden.name).png"), options: .atomic)
+            let attachment = XCTAttachment(image: image)
+            attachment.name = golden.name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+    }
+
+    /// Export the current typed Reactions feed renders to inspect visual drift before
+    /// updating their reviewed references.
+    func testIOSReactionFeedCurrentViewCandidates() throws {
+        let directory = URL(fileURLWithPath: "/private/tmp/bookclub-reactions-feed-candidates", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let names = Set([
+            "reactions-yours-en-light",
+            "reactions-club-en-light",
+            "reactions-yours-narrow-en-light",
+            "reactions-club-narrow-en-light",
+            "reactions-yours-accessibility-en-light",
+            "reactions-club-accessibility-en-light"
+        ])
+        for golden in makeCases() where names.contains(golden.name) {
+            let image = try render(golden)
+            let data = try XCTUnwrap(image.pngData())
+            try data.write(to: directory.appendingPathComponent("\(golden.name).png"), options: .atomic)
+            let attachment = XCTAttachment(image: image)
+            attachment.name = golden.name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+    }
+
+    func testIOSReactionFeedGoldensMatchCurrentViews() throws {
+        let names = Set([
+            "reactions-yours-en-light",
+            "reactions-club-en-light",
+            "reactions-yours-narrow-en-light",
+            "reactions-club-narrow-en-light",
+            "reactions-yours-accessibility-en-light",
+            "reactions-club-accessibility-en-light"
+        ])
+        try assertGoldens(makeCases().filter { names.contains($0.name) })
+    }
+
     func testIOSLandingLegalAlignmentGoldens() throws {
         try assertGoldens(makeCases().filter { $0.name.hasPrefix("auth-landing-") })
     }
@@ -1072,7 +1154,7 @@ final class ParityGoldenTests: XCTestCase {
             client: APIClient(baseURL: URL(string: "https://bookclub.invalid")!)
         )
         let safetyReportReceipt = makeSafetyReportReceipt()
-        return [
+        var cases = [
             GoldenCase(
                 name: "auth-landing-en-light",
                 language: .englishUS,
@@ -1242,6 +1324,162 @@ final class ParityGoldenTests: XCTestCase {
                 }
             ),
             GoldenCase(
+                name: "club-vault-reactions-en-light",
+                language: .englishUS,
+                theme: .light,
+                canvasSize: CGSize(width: 393, height: 1600),
+                content: {
+                    let reactionsVault = self.makeClubVaultPresentation(action: .owned)
+                    return AnyView(
+                        ClubVaultView(
+                            clubID: reactionsVault.clubID,
+                            clubBookID: reactionsVault.clubBookID,
+                            store: reactionsVault.store,
+                            service: reactionsVault.service,
+                            bookSearchService: reactionsVault.bookSearchService,
+                            initialSharedEntries: reactionsVault.sharedEntries
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "reactions-yours-en-light",
+                language: .englishUS,
+                theme: .light,
+                canvasSize: CGSize(width: 393, height: 1200),
+                content: {
+                    let reactions = self.makeReactionsStore()
+                    return AnyView(
+                        ReactionsView(
+                            route: ReactionsRoute(
+                                userBookID: Self.readingUserBookID,
+                                initialScope: .yours
+                            ),
+                            store: reactions,
+                            service: ClubService(client: APIClient(baseURL: URL(string: "https://bookclub.invalid")!))
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "reactions-club-en-light",
+                language: .englishUS,
+                theme: .light,
+                canvasSize: CGSize(width: 393, height: 1200),
+                content: {
+                    let reactionsVault = self.makeClubVaultPresentation(action: .owned)
+                    let reactions = self.makeReactionsStore()
+                    let annotations = self.makeReactionClubAnnotations()
+                    return AnyView(
+                        ReactionsView(
+                            route: ReactionsRoute(
+                                userBookID: Self.readingUserBookID,
+                                clubID: reactionsVault.clubID,
+                                clubBookID: reactionsVault.clubBookID,
+                                initialScope: .club
+                            ),
+                            store: reactions,
+                            service: reactionsVault.service,
+                            initialClubSnapshot: reactionsVault.service.snapshot(for: reactionsVault.clubID),
+                            initialClubAnnotations: annotations,
+                            loadInitialClubData: false
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "reactions-yours-narrow-en-light",
+                language: .englishUS,
+                theme: .light,
+                canvasSize: CGSize(width: 320, height: 1400),
+                content: {
+                    let reactions = self.makeReactionsStore()
+                    return AnyView(
+                        ReactionsView(
+                            route: ReactionsRoute(
+                                userBookID: Self.readingUserBookID,
+                                initialScope: .yours
+                            ),
+                            store: reactions,
+                            service: ClubService(client: APIClient(baseURL: URL(string: "https://bookclub.invalid")!))
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "reactions-club-narrow-en-light",
+                language: .englishUS,
+                theme: .light,
+                canvasSize: CGSize(width: 320, height: 1400),
+                content: {
+                    let reactionsVault = self.makeClubVaultPresentation(action: .owned)
+                    let reactions = self.makeReactionsStore()
+                    let annotations = self.makeReactionClubAnnotations()
+                    return AnyView(
+                        ReactionsView(
+                            route: ReactionsRoute(
+                                userBookID: Self.readingUserBookID,
+                                clubID: reactionsVault.clubID,
+                                clubBookID: reactionsVault.clubBookID,
+                                initialScope: .club
+                            ),
+                            store: reactions,
+                            service: reactionsVault.service,
+                            initialClubSnapshot: reactionsVault.service.snapshot(for: reactionsVault.clubID),
+                            initialClubAnnotations: annotations,
+                            loadInitialClubData: false
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "reactions-yours-accessibility-en-light",
+                language: .englishUS,
+                theme: .light,
+                dynamicType: .accessibility2,
+                canvasSize: CGSize(width: 393, height: 1600),
+                content: {
+                    let reactions = self.makeReactionsStore()
+                    return AnyView(
+                        ReactionsView(
+                            route: ReactionsRoute(
+                                userBookID: Self.readingUserBookID,
+                                initialScope: .yours
+                            ),
+                            store: reactions,
+                            service: ClubService(client: APIClient(baseURL: URL(string: "https://bookclub.invalid")!))
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "reactions-club-accessibility-en-light",
+                language: .englishUS,
+                theme: .light,
+                dynamicType: .accessibility2,
+                canvasSize: CGSize(width: 393, height: 1600),
+                content: {
+                    let reactionsVault = self.makeClubVaultPresentation(action: .owned)
+                    let reactions = self.makeReactionsStore()
+                    let annotations = self.makeReactionClubAnnotations()
+                    return AnyView(
+                        ReactionsView(
+                            route: ReactionsRoute(
+                                userBookID: Self.readingUserBookID,
+                                clubID: reactionsVault.clubID,
+                                clubBookID: reactionsVault.clubBookID,
+                                initialScope: .club
+                            ),
+                            store: reactions,
+                            service: reactionsVault.service,
+                            initialClubSnapshot: reactionsVault.service.snapshot(for: reactionsVault.clubID),
+                            initialClubAnnotations: annotations,
+                            loadInitialClubData: false
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
                 name: "personal-book-club-tape-pt-large-text",
                 language: .portugueseBR,
                 theme: .light,
@@ -1346,6 +1584,183 @@ final class ParityGoldenTests: XCTestCase {
                 theme: .dark,
                 dynamicType: .accessibility2,
                 content: { AnyView(ParityReadingFeedbackCatalog(language: .portugueseBR)) }
+            )
+        ]
+        cases.append(contentsOf: makeComposerCases())
+        return cases
+    }
+
+    private func makeComposerCases() -> [GoldenCase] {
+        let store = makeStore()
+        let book = store.books.first(where: { $0.id == Self.readingUserBookID })?.book
+        let pageCount = book?.pageCount ?? 300
+        let firstClub = store.clubs.first
+        let option = firstClub.map {
+            ClubBookAudienceOption(
+                clubID: $0.id,
+                clubName: $0.name,
+                clubBookID: "composer-club-book",
+                bookID: book?.id ?? "book-1"
+            )
+        }
+        let eligible = option.map { [$0] } ?? []
+        let media = solidImage(color: UIColor.systemBlue, size: CGSize(width: 320, height: 220)).pngData()
+        let common: (PageReactionComposerSeed) -> AnyView = { seed in
+            AnyView(
+                PageReactionComposerSheet(
+                    copy: BookclubCopy(language: .englishUS),
+                    audienceOptions: eligible,
+                    allClubs: store.clubs,
+                    audienceOptionsLoading: false,
+                    audienceOptionsLoaded: true,
+                    audienceOptionsError: nil,
+                    onRetryAudience: {},
+                    isSaving: false,
+                    errorMessage: nil,
+                    pageCount: pageCount,
+                    seed: seed,
+                    onPublish: { _, _, _, _, _ in }
+                )
+            )
+        }
+        return [
+            GoldenCase(
+                name: "reactions-composer-candidate-audience",
+                language: .englishUS,
+                theme: .light,
+                canvasSize: CGSize(width: 393, height: 852),
+                content: { common(PageReactionComposerSeed()) }
+            ),
+            GoldenCase(
+                name: "reactions-composer-candidate-pages",
+                language: .englishUS,
+                theme: .light,
+                canvasSize: CGSize(width: 393, height: 852),
+                content: { common(PageReactionComposerSeed(step: .pages)) }
+            ),
+            GoldenCase(
+                name: "reactions-composer-candidate-pages-range",
+                language: .englishUS,
+                theme: .light,
+                canvasSize: CGSize(width: 393, height: 852),
+                content: { common(PageReactionComposerSeed(step: .pages, isRange: true, startPage: "12", endPage: "18")) }
+            ),
+            GoldenCase(
+                name: "reactions-composer-candidate-audience-personalized",
+                language: .englishUS,
+                theme: .light,
+                canvasSize: CGSize(width: 393, height: 852),
+                content: {
+                    common(PageReactionComposerSeed(
+                        audience: .personalized,
+                        selectedClubBookIDs: Set(option.map { [$0.clubBookID] } ?? [])
+                    ))
+                }
+            ),
+            GoldenCase(
+                name: "reactions-composer-candidate-compose-empty",
+                language: .englishUS,
+                theme: .light,
+                canvasSize: CGSize(width: 393, height: 852),
+                content: { common(PageReactionComposerSeed(step: .compose)) }
+            ),
+            GoldenCase(
+                name: "reactions-composer-candidate-compose-media",
+                language: .englishUS,
+                theme: .light,
+                canvasSize: CGSize(width: 393, height: 852),
+                content: {
+                    common(PageReactionComposerSeed(
+                        step: .compose,
+                        text: "A quiet detail worth keeping.",
+                        mediaData: media,
+                        mediaKind: .image,
+                        mediaMIME: "image/png",
+                        altText: "Blue square placeholder"
+                    ))
+                }
+            ),
+            GoldenCase(
+                name: "reactions-composer-candidate-compose-narrow",
+                language: .englishUS,
+                theme: .light,
+                canvasSize: CGSize(width: 320, height: 852),
+                content: { common(PageReactionComposerSeed(step: .compose, text: "A compact note.")) }
+            ),
+            GoldenCase(
+                name: "reactions-composer-candidate-compose-large-text",
+                language: .englishUS,
+                theme: .light,
+                dynamicType: .accessibility2,
+                canvasSize: CGSize(width: 393, height: 852),
+                content: { common(PageReactionComposerSeed(step: .compose, text: "A note that remains readable at a larger text size.")) }
+            ),
+            GoldenCase(
+                name: "reactions-composer-candidate-review",
+                language: .englishUS,
+                theme: .light,
+                canvasSize: CGSize(width: 393, height: 852),
+                content: {
+                    common(PageReactionComposerSeed(
+                        step: .review,
+                        audience: .personalized,
+                        selectedClubBookIDs: Set(option.map { [$0.clubBookID] } ?? []),
+                        isRange: true,
+                        startPage: "12",
+                        endPage: "18",
+                        text: "A quiet detail worth keeping."
+                    ))
+                }
+            ),
+            GoldenCase(
+                name: "reactions-composer-candidate-personalized-empty",
+                language: .englishUS,
+                theme: .light,
+                canvasSize: CGSize(width: 393, height: 852),
+                content: {
+                    AnyView(
+                        PageReactionComposerSheet(
+                            copy: BookclubCopy(language: .englishUS),
+                            audienceOptions: [],
+                            allClubs: store.clubs,
+                            audienceOptionsLoading: false,
+                            audienceOptionsLoaded: true,
+                            audienceOptionsError: nil,
+                            onRetryAudience: {},
+                            isSaving: false,
+                            errorMessage: nil,
+                            pageCount: pageCount,
+                            seed: PageReactionComposerSeed(audience: .personalized),
+                            onPublish: { _, _, _, _, _ in }
+                        )
+                    )
+                }
+            ),
+            GoldenCase(
+                name: "reactions-composer-candidate-review-media",
+                language: .englishUS,
+                theme: .light,
+                canvasSize: CGSize(width: 393, height: 852),
+                content: {
+                    common(PageReactionComposerSeed(
+                        step: .review,
+                        isRange: true,
+                        startPage: "12",
+                        endPage: "18",
+                        text: "A quiet detail worth keeping.",
+                        mediaData: media,
+                        mediaKind: .image,
+                        mediaMIME: "image/png",
+                        altText: "Blue square placeholder"
+                    ))
+                }
+            ),
+            GoldenCase(
+                name: "reactions-card-candidate",
+                language: .englishUS,
+                theme: .light,
+                canvasSize: CGSize(width: 393, height: 852),
+                content: { AnyView(ClubReactionsCard(label: BookclubCopy(language: .englishUS).reactionsSeeAll)) }
             )
         ]
     }
@@ -2186,6 +2601,169 @@ final class ParityGoldenTests: XCTestCase {
         ]
 
         return LibraryStore(books: [reading, paused, wantToRead, finished], clubs: clubs)
+    }
+
+    private func makeReactionsStore() -> LibraryStore {
+        let base = makeStore()
+        let reactions = [
+            makeReactionAnnotation(
+                id: "00000000-0000-4000-8000-000000000601",
+                reaction: "moved",
+                page: 0,
+                createdAt: "2026-09-01T12:00:00Z",
+                text: "I underlined this twice.",
+                visibility: "all_clubs"
+            ),
+            makeReactionAnnotation(
+                id: "00000000-0000-4000-8000-000000000602",
+                reaction: "surprised",
+                page: 300,
+                createdAt: "2026-09-03T12:00:00Z",
+                text: "The turn at the end surprised me."
+            ),
+            makeReactionAnnotation(
+                id: "00000000-0000-4000-8000-000000000603",
+                reaction: "excited",
+                page: 300,
+                createdAt: "2026-09-04T12:00:00Z"
+            ),
+            makeReactionAnnotation(
+                id: "00000000-0000-4000-8000-000000000604",
+                reaction: "confused",
+                page: 300,
+                createdAt: "2026-09-05T12:00:00Z"
+            ),
+            makeReactionAnnotation(
+                id: "00000000-0000-4000-8000-000000000605",
+                reaction: "future_reaction",
+                page: nil,
+                createdAt: "2026-09-06T12:00:00Z",
+                text: "A whole-book feeling.",
+                visibility: "private"
+            )
+        ]
+        var books = base.books
+        if let index = books.firstIndex(where: { $0.id == Self.readingUserBookID }) {
+            books[index].userBook.annotations = reactions
+            books[index].userBook.notes = reactions.compactMap { $0.text }
+        }
+        return LibraryStore(books: books, clubs: base.clubs)
+    }
+
+    private func makeReactionClubAnnotations() -> [APIClubBookAnnotation] {
+        let viewer = APIClubBookAnnotation.Author(
+            membershipId: "00000000-0000-4000-8000-000000000401",
+            profile: APIClubBookAnnotation.Author.Profile(
+                userId: "reader-1",
+                displayName: "Avery",
+                image: nil
+            )
+        )
+        let other = APIClubBookAnnotation.Author(
+            membershipId: "00000000-0000-4000-8000-000000000402",
+            profile: APIClubBookAnnotation.Author.Profile(
+                userId: "reader-2",
+                displayName: "Jo Rivera",
+                image: nil
+            )
+        )
+        let restricted = APIClubBookAnnotation.Author(
+            membershipId: "00000000-0000-4000-8000-000000000403",
+            profile: nil
+        )
+        return [
+            APIClubBookAnnotation(
+                annotationId: "00000000-0000-4000-8000-000000000601",
+                author: viewer,
+                text: "I underlined this twice.",
+                reaction: "moved",
+                page: 0,
+                totalPagesSnapshot: 300,
+                createdAt: "2026-09-01T12:00:00Z",
+                updatedAt: "2026-09-01T12:00:00Z",
+                visibility: "club",
+                notesRestricted: false,
+                profileRestricted: false
+            ),
+            APIClubBookAnnotation(
+                annotationId: "00000000-0000-4000-8000-000000000602",
+                author: other,
+                text: "A shared club thought.",
+                reaction: "sad",
+                page: 42,
+                totalPagesSnapshot: 300,
+                createdAt: "2026-09-02T12:00:00Z",
+                updatedAt: "2026-09-02T12:00:00Z",
+                visibility: "club",
+                notesRestricted: false,
+                profileRestricted: false
+            ),
+            APIClubBookAnnotation(
+                annotationId: "00000000-0000-4000-8000-000000000603",
+                author: other,
+                text: "Another shared club thought.",
+                reaction: "excited",
+                page: 42,
+                totalPagesSnapshot: 300,
+                createdAt: "2026-09-03T12:00:00Z",
+                updatedAt: "2026-09-03T12:00:00Z",
+                visibility: "club",
+                notesRestricted: false,
+                profileRestricted: false
+            ),
+            APIClubBookAnnotation(
+                annotationId: "00000000-0000-4000-8000-000000000604",
+                author: other,
+                text: "A third shared club thought.",
+                reaction: "confused",
+                page: 42,
+                totalPagesSnapshot: 300,
+                createdAt: "2026-09-04T12:00:00Z",
+                updatedAt: "2026-09-04T12:00:00Z",
+                visibility: "club",
+                notesRestricted: false,
+                profileRestricted: false
+            ),
+            APIClubBookAnnotation(
+                annotationId: "00000000-0000-4000-8000-000000000606",
+                author: restricted,
+                text: "A member with a restricted profile.",
+                reaction: "moved",
+                page: 42,
+                totalPagesSnapshot: 300,
+                createdAt: "2026-09-05T12:00:00Z",
+                updatedAt: "2026-09-05T12:00:00Z",
+                visibility: "club",
+                notesRestricted: false,
+                profileRestricted: true
+            ),
+            APIClubBookAnnotation(
+                annotationId: "00000000-0000-4000-8000-000000000607",
+                author: other,
+                text: "Stale restricted note must stay hidden.",
+                reaction: "surprised",
+                page: 42,
+                totalPagesSnapshot: 300,
+                createdAt: "2026-09-06T12:00:00Z",
+                updatedAt: "2026-09-06T12:00:00Z",
+                visibility: "club",
+                notesRestricted: true,
+                profileRestricted: false
+            ),
+            APIClubBookAnnotation(
+                annotationId: "00000000-0000-4000-8000-000000000608",
+                author: other,
+                text: "A whole-book feeling.",
+                reaction: "future_reaction",
+                page: nil,
+                totalPagesSnapshot: 300,
+                createdAt: "2026-09-07T12:00:00Z",
+                updatedAt: "2026-09-07T12:00:00Z",
+                visibility: "club",
+                notesRestricted: false,
+                profileRestricted: false
+            )
+        ]
     }
 
     private func makeClubVaultPresentation(

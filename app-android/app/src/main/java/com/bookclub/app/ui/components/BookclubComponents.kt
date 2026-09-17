@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,6 +44,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Clear
@@ -732,6 +735,40 @@ fun BookclubPage(
 }
 
 /**
+ * Lazy counterpart to [BookclubPage] for destinations whose accepted projection can
+ * contain hundreds of independently expandable rows. The background and shell insets
+ * stay identical; only the content surface changes from an eager Column to a LazyColumn.
+ */
+@Composable
+fun BookclubLazyPage(
+    flow: BookclubPageFlow,
+    backdrop: PageBackdrop,
+    modifier: Modifier = Modifier,
+    topPadding: Dp = BookclubSpace.stackMd,
+    bottomPadding: Dp = BookclubSpace.pageEnd,
+    itemSpacing: Dp = flow.sectionSpacing,
+    decoration: BookclubPageDecoration = BookclubPageDecoration.None,
+    content: LazyListScope.() -> Unit,
+) {
+    Box(modifier.fillMaxSize().background(BookclubThemeValues.colors.surface)) {
+        if (decoration == BookclubPageDecoration.AuthPattern) {
+            BookclubPatternBackground()
+        }
+        BookclubPageBackdrop(backdrop)
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .imePadding()
+                .padding(horizontal = BookclubSpace.pageHorizontalInset),
+            contentPadding = PaddingValues(top = topPadding, bottom = bottomPadding),
+            verticalArrangement = Arrangement.spacedBy(itemSpacing),
+            content = content,
+        )
+    }
+}
+
+/**
  * A named decorative page layer. The generated masters are complete viewport compositions,
  * including their approved fade into the terminal page surface. Android draws each one once
  * with aspect-fill sizing, clipped and top-aligned to the viewport. No extra runtime alpha,
@@ -760,6 +797,11 @@ private fun BookclubPageBackdrop(mode: PageBackdrop) {
             R.drawable.page_backdrop_achievements_dark
         } else {
             R.drawable.page_backdrop_achievements_light
+        }
+        PageBackdrop.Reactions -> if (BookclubThemeValues.isDarkTheme) {
+            R.drawable.page_backdrop_reactions_dark
+        } else {
+            R.drawable.page_backdrop_reactions_light
         }
     }
     resource?.let {

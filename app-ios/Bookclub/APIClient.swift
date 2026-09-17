@@ -72,6 +72,8 @@ enum APIErrorCode: Equatable {
         "NOT_FOUND",
         "OWNERSHIP_TRANSFER_REQUIRED",
         "PAGE_COUNT_EXCEEDED",
+        "PAGE_REACTION_LIMIT_REACHED",
+        "PAGE_REACTION_MEDIA_QUOTA_EXCEEDED",
         "PASSWORD_TOO_LONG",
         "PASSWORD_TOO_SHORT",
         "PAYLOAD_TOO_LARGE",
@@ -272,6 +274,72 @@ struct APIClient {
             authenticated: authenticated,
             cachePolicy: cachePolicy
         )
+    }
+
+    /// Returns an authenticated response body without attempting JSON decoding. PageReaction
+    /// media is protected binary data and must travel through this session fence rather than a
+    /// bearer URL handed to an image loader.
+    func getData(
+        path: String,
+        query: [URLQueryItem] = [],
+        cachePolicy: URLRequest.CachePolicy = .useProtocolCachePolicy,
+        authenticated: Bool = false
+    ) async throws -> APIResponse<Data> {
+        guard authenticated else { throw APIClientError.invalidResponse }
+        guard Self.isPageReactionMediaPath(path) else { throw APIClientError.invalidResponse }
+        guard (try? tokenStore.read())?.isEmpty == false else { throw APIClientError.invalidResponse }
+        let (data, response) = try await perform(
+            method: "GET",
+            path: path,
+            query: query,
+            body: nil,
+            authenticated: authenticated,
+            cachePolicy: cachePolicy
+        )
+        guard response.statusCode == 200 else { throw APIClientError.invalidResponse }
+        guard !data.isEmpty, data.count <= 1_000_000 else { throw APIClientError.invalidResponse }
+        let mimeType = response.value(forHTTPHeaderField: "Content-Type")?
+            .split(separator: ";", maxSplits: 1)
+            .first
+            .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+        guard let mimeType,
+              ["image/jpeg", "image/png", "image/webp", "image/gif"].contains(mimeType) else {
+            throw APIClientError.invalidResponse
+        }
+        return APIResponse(value: data, response: response)
+    }
+
+    private static func isPageReactionMediaPath(_ path: String) -> Bool {
+        let components = path.split(separator: "/", omittingEmptySubsequences: true)
+        let isPositivePage: (Substring) -> Bool = { value in
+            guard let page = Int(value) else { return false }
+            return page > 0
+        }
+        let hasIdentifier: (Substring) -> Bool = { !$0.isEmpty }
+
+        if components.count == 8,
+           components[0] == "v1",
+           components[1] == "user-books",
+           components[3] == "pages",
+           components[5] == "reactions",
+           components[7] == "media" {
+            return hasIdentifier(components[2])
+                && isPositivePage(components[4])
+                && hasIdentifier(components[6])
+        }
+        if components.count == 10,
+           components[0] == "v1",
+           components[1] == "clubs",
+           components[3] == "club-books",
+           components[5] == "pages",
+           components[7] == "reactions",
+           components[9] == "media" {
+            return hasIdentifier(components[2])
+                && hasIdentifier(components[4])
+                && isPositivePage(components[6])
+                && hasIdentifier(components[8])
+        }
+        return false
     }
 
     /// `sign-out` and `deleteAccount` answer `200`/`204` with an empty body, so there

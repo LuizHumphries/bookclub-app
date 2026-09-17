@@ -74,6 +74,21 @@ data class BookclubPalette(
     val noteActionTintOpacity: Float get() = 0.12f
 }
 
+/** Neutral art and capsule colors from `components.clubReactionCard`. */
+object BookclubClubReactionCardColor {
+    val fallback = Color(0xFFF8F9FA)
+    val overlay = Color(0xFF181614)
+    const val veilOpacity = 0f
+    const val fadeStartOpacity = 0f
+    const val fadeEndOpacity = 0f
+    val labelFill = Color(0xFFF8F9FA)
+    val labelInk = Color(0xFF242321)
+    const val labelOpacity = 0.96f
+    const val opaqueLabelOpacity = 1f
+    const val cardShadowOpacity = 0.12f
+    const val labelShadowOpacity = 0.22f
+}
+
 private val LightPalette = BookclubPalette(
     primary = Color(0xFF2447E0),
     onPrimary = Color(0xFFFFFFFF),
@@ -332,6 +347,35 @@ object BookclubSize {
     val libraryCompactProgressWidth = 56.dp
 }
 
+/** `components.clubReactionCard`: crop, geometry, capsule, and shadow measurements. */
+object BookclubClubReactionCardMetric {
+    val minimumHeight = 168.dp
+    const val artworkWidthToHeight = 2f
+    const val artworkFocalX = 0.5f
+    const val artworkFocalY = 0.5f
+    const val artworkAlignmentX = artworkFocalX * 2f - 1f
+    const val artworkAlignmentY = (artworkFocalY - 0.5f) * 2f
+    const val fadeStartLocation = 0.2f
+    const val fadeEndLocation = 1f
+    val labelHorizontalPadding = 21.dp
+    val labelMinimumHeight = 48.dp
+    val labelInset = 14.dp
+    val cardShadowBlur = 16.dp
+    val labelShadowBlur = 12.dp
+}
+
+/** `components.reactionsPage`: the shared geometry for the grouped reactions destination. */
+object BookclubReactionsPageMetric {
+    val groupHeaderMinHeight = 84.dp
+    val reactionGlyphBox = 56.dp
+    val reactionGlyphMark = 32.dp
+    val yoursRowMinHeight = 96.dp
+    val clubRowMinHeight = 140.dp
+    val rowActionBox = 48.dp
+    val rowActionPaint = 44.dp
+    val minimumTextColumn = 120.dp
+}
+
 /** `components.bookCover`: bitmap dimensions never participate in slot measurement. */
 object BookclubCoverMetric {
     const val heightToWidthRatio = 1.5f
@@ -386,6 +430,7 @@ enum class PageBackdrop {
     ClubDetail,
     Literary,
     Achievements,
+    Reactions,
 }
 
 /** Auth texture is page decoration, not a compatibility switch for page backdrops. */
@@ -724,6 +769,13 @@ private val PlusJakartaSansStrong = FontFamily(
         ),
     ),
 )
+private val PlusJakartaSansClubReaction = FontFamily(
+    Font(
+        resId = R.font.plus_jakarta_sans_variable,
+        weight = FontWeight(650),
+        variationSettings = FontVariation.Settings(FontVariation.weight(650)),
+    ),
+)
 
 @Immutable
 data class BookclubType(
@@ -736,6 +788,7 @@ data class BookclubType(
     val bodyMediumStrong: TextStyle,
     val labelBold: TextStyle,
     val labelSmall: TextStyle,
+    val clubReactionAction: TextStyle,
 )
 
 private val Type = BookclubType(
@@ -794,6 +847,12 @@ private val Type = BookclubType(
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp,
+    ),
+    clubReactionAction = TextStyle(
+        fontFamily = PlusJakartaSansClubReaction,
+        fontWeight = FontWeight(650),
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
     ),
 )
 
@@ -878,4 +937,17 @@ object BookclubShadows {
     /** The stronger ambient shadow reserved for the Hype action. */
     @Composable
     fun cta() = BookclubShadow(BookclubThemeValues.colors.primary.copy(alpha = 0.32f), 12.dp)
+
+    /** Neutral, compact shadow reserved for the Club reactions art card. */
+    fun clubReactionCard() = BookclubShadow(
+        BookclubClubReactionCardColor.overlay.copy(alpha = BookclubClubReactionCardColor.cardShadowOpacity),
+        // Compose exposes native elevation rather than a CSS blur radius/offset pair.
+        BookclubClubReactionCardMetric.cardShadowBlur / 2f,
+    )
+
+    /** The same neutral ink, with the capsule's tighter shadow blur. */
+    fun clubReactionLabel() = BookclubShadow(
+        BookclubClubReactionCardColor.overlay.copy(alpha = BookclubClubReactionCardColor.labelShadowOpacity),
+        BookclubClubReactionCardMetric.labelShadowBlur / 2f,
+    )
 }

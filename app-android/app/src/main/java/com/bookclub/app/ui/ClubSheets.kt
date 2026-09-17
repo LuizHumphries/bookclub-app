@@ -403,6 +403,7 @@ private fun safetyReportTargetLabel(
     is SafetyReportTarget.ClubDetails -> copy.text("safetyReportTargetClub", language)
     is SafetyReportTarget.MemberProfile -> copy.text("safetyReportTargetMember", language)
     is SafetyReportTarget.SharedNote -> copy.text("safetyReportTargetNote", language)
+    is SafetyReportTarget.PageReaction -> copy.text("safetyReportTargetPageReaction", language)
 }
 
 private fun safetyReportReasonLabel(

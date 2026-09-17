@@ -3,6 +3,8 @@ package com.bookclub.app.app
 import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiFailure
 import com.bookclub.app.core.product.ProductRepository
+import com.bookclub.app.core.product.PageReactionContentInput
+import com.bookclub.app.core.product.semanticFingerprint
 import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.core.security.CredentialStore
 import kotlinx.coroutines.CancellationException
@@ -484,6 +486,68 @@ internal fun userBookAnnotationCreateIntent(
     text: String,
     audienceKey: String = "all_clubs",
 ) = MutationIntent.sensitive("user-book.annotation.create", userBookId, "$audienceKey:$text")
+internal fun userBookReactionCreateIntent(
+    userBookId: String,
+    reaction: String,
+    page: Int?,
+    readingRecordId: String?,
+    commentary: String?,
+    audienceKey: String,
+) = MutationIntent.sensitive(
+    "user-book.annotation.reaction.create",
+    userBookId,
+    listOf(
+        "reaction=$reaction",
+        "page=${page ?: "whole"}",
+        "record=${readingRecordId.orEmpty()}",
+        "commentary=${commentary.orEmpty()}",
+        "audience=$audienceKey",
+    ).joinToString("|"),
+)
+
+/**
+ * PageReaction creates are memory-only because media data URLs are sensitive and too large for
+ * the durable journal. The semantic fingerprint still includes the immutable range and caption,
+ * so a response-less retry reuses its UUID only for the exact draft the reader submitted.
+ */
+internal fun pageReactionCreateIntent(
+    target: String,
+    bookPage: Int,
+    bookPageEnd: Int?,
+    content: PageReactionContentInput,
+    visibility: String,
+    clubBookIds: List<String>,
+) = MutationIntent.sensitive(
+    operation = "page-reaction.create",
+    target = target,
+    payload = listOf(
+        "page=$bookPage",
+        "end=${bookPageEnd ?: "single"}",
+        "content=${content.semanticFingerprint()}",
+        "visibility=$visibility",
+        "clubBooks=${clubBookIds.distinct().sorted().joinToString(",")}",
+    ).joinToString("|"),
+)
+
+internal fun pageReactionDeleteIntent(target: String, bookPage: Int, reactionId: String) =
+    MutationIntent.safe("page-reaction.delete", target, "$bookPage:$reactionId")
+
+internal fun pageReactionAudienceIntent(
+    target: String,
+    bookPage: Int,
+    reactionId: String,
+    visibility: String,
+    clubBookIds: List<String>,
+) = MutationIntent.safe(
+    "page-reaction.audience",
+    target,
+    listOf(
+        "page=$bookPage",
+        "reaction=$reactionId",
+        "visibility=$visibility",
+        "clubBooks=${clubBookIds.distinct().sorted().joinToString(",")}",
+    ).joinToString("|"),
+)
 internal fun userBookAnnotationUpdateIntent(
     userBookId: String,
     annotationId: String,

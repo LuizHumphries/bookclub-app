@@ -192,6 +192,15 @@ def token_path(contract: dict[str, object], path: str) -> object:
     return cursor
 
 
+def png_metadata(path: Path) -> tuple[int, int, int, int]:
+    """Read the dimensions and color encoding from a PNG signature/header."""
+
+    data = path.read_bytes()
+    if data[:8] != b"\x89PNG\r\n\x1a\n" or len(data) < 26:
+        fail(f"asset is not a readable PNG: {path.relative_to(ROOT)}")
+    return struct.unpack(">IIBB", data[16:26])
+
+
 def validate_token_refs(contract: dict[str, object], value: object, path: str) -> None:
     """Resolve every ref in a token layer, including refs not used by today's runtime."""
 
@@ -319,8 +328,8 @@ def check_design_tokens() -> None:
         fail("typography rules must distinguish 12pt metadata from interactive/control text")
 
     backdrop = token_path(contract, "semantic.backdrop")
-    if backdrop.get("modes") != ["none", "home", "clubDetail", "literary", "achievements"]:
-        fail("PageBackdrop modes must be none, home, clubDetail, literary, achievements")
+    if backdrop.get("modes") != ["none", "home", "clubDetail", "literary", "achievements", "reactions"]:
+        fail("PageBackdrop modes must be none, home, clubDetail, literary, achievements, reactions")
     if backdrop.get("artMaxViewportFraction") != 0.3 or backdrop.get("fadeCompleteViewportFraction") != 0.4:
         fail("PageBackdrop extent/fade contract drifted")
     if backdrop.get("lightTextSafeZoneViewportFraction") != 0.22:
@@ -334,6 +343,7 @@ def check_design_tokens() -> None:
         "clubDetail": ["Club detail"],
         "literary": ["Account", "Shared Reading detail"],
         "achievements": ["Badges pushed destination"],
+        "reactions": ["Reactions detail"],
         "none": ["Forms", "Library", "Search", "long data lists"],
     }
     if backdrop.get("suggestedUse") != expected_backdrop_use:
@@ -402,6 +412,8 @@ def check_design_tokens() -> None:
         "PageBackdropAchievementsLight",
         "PageBackdropLiteraryDark",
         "PageBackdropAchievementsDark",
+        "PageBackdropReactionsLight",
+        "PageBackdropReactionsDark",
         "page_backdrop_home_light",
         "page_backdrop_home_dark",
         "page_backdrop_club_detail_light",
@@ -410,6 +422,8 @@ def check_design_tokens() -> None:
         "page_backdrop_achievements_light",
         "page_backdrop_literary_dark",
         "page_backdrop_achievements_dark",
+        "page_backdrop_reactions_light",
+        "page_backdrop_reactions_dark",
     ):
         if native_name not in generator:
             fail(f"asset generator is missing PageBackdrop output name {native_name}")
@@ -446,6 +460,16 @@ def check_design_tokens() -> None:
             "app-ios/Bookclub/Resources/Assets.xcassets/"
             "PageBackdropLiteraryDark.imageset/PageBackdropLiteraryDark.png",
             "app-android/app/src/main/res/drawable-nodpi/page_backdrop_literary_dark.png",
+        ),
+        "backdropReactionsLight": (
+            "app-ios/Bookclub/Resources/Assets.xcassets/"
+            "PageBackdropReactionsLight.imageset/PageBackdropReactionsLight.png",
+            "app-android/app/src/main/res/drawable-nodpi/page_backdrop_reactions_light.png",
+        ),
+        "backdropReactionsDark": (
+            "app-ios/Bookclub/Resources/Assets.xcassets/"
+            "PageBackdropReactionsDark.imageset/PageBackdropReactionsDark.png",
+            "app-android/app/src/main/res/drawable-nodpi/page_backdrop_reactions_dark.png",
         ),
         "backdropAchievementsLight": (
             "app-ios/Bookclub/Resources/Assets.xcassets/"
@@ -769,6 +793,352 @@ def check_design_tokens() -> None:
             fail(f"iOS theme palette drifted from canonical semantic color {name}")
         if android_light.get(ios_name) != expected_light or android_dark.get(ios_name) != expected_dark:
             fail(f"Android theme palette drifted from canonical semantic color {name}")
+
+
+def check_reactions() -> None:
+    """Keep the Reactions destination, shared artwork card, and localized copy in lockstep."""
+
+    contract = load_json_strict("design-system/design-tokens.json")
+    card = token_path(contract, "components.clubReactionCard")
+    if not isinstance(card, dict):
+        fail("Club reactions card contract must be an object")
+    if card.get("sectionTitleCopyKey") != "clubReactionsTitle":
+        fail("Club reactions card must use the clubReactionsTitle section heading")
+    if card.get("minimumHeight") != 168 or card.get("border") != "none":
+        fail("Club reactions card geometry/border drifted")
+    artwork = card.get("artwork")
+    label = card.get("label")
+    if not isinstance(artwork, dict) or not isinstance(label, dict):
+        fail("Club reactions card artwork/label contract is incomplete")
+    if (
+        artwork.get("asset") != "assets/illustration/club-reactions-card.png"
+        or artwork.get("sourceAspectRatio") != "2:1"
+        or artwork.get("fit") != "aspect-fill"
+        or artwork.get("focalPoint") != {"x": 0.5, "y": 0.5}
+    ):
+        fail("Club reactions card artwork source/crop contract drifted")
+    label_minimum_height = label.get("minimumHeight")
+    if (
+        label.get("copyKey") != "reactionsSeeAll"
+        or not isinstance(label_minimum_height, dict)
+        or label_minimum_height.get("ref") != "semantic.size.buttonMedium"
+    ):
+        fail("Club reactions card must expose the localized See all action")
+    visibility = str(card.get("visibility", "")).lower()
+    if "personal" not in visibility or "clubbook" not in visibility:
+        fail("Club reactions card visibility must cover both personal-book and ClubBook Reactions sections")
+    interaction = str(label.get("interaction", "")).lower()
+    if "personal-book" not in interaction or "clubbook" not in interaction:
+        fail("Club reactions card CTA must name both personal-book and ClubBook route contexts")
+
+    page = token_path(contract, "components.reactionsPage")
+    if not isinstance(page, dict) or "content-driven" not in str(page.get("placement", "")):
+        fail("Reactions page must keep its header and controls content-driven")
+    if "fixed hero gap" not in str(page.get("placement", "")):
+        fail("Reactions page contract must prohibit a fixed hero gap")
+    action_rule = str(page.get("actionRule", "")).lower()
+    for marker in ("audience", "page", "compose", "review", "publish"):
+        if marker not in action_rule:
+            fail(f"Reactions composer contract must describe the audience/page/compose/review flow ({marker})")
+    if "defaults to private" in action_rule or "reading pass" in action_rule:
+        fail("Reactions composer contract must not prescribe a private default or reading-pass context")
+
+    master = ROOT / str(artwork["asset"])
+    if not master.is_file() or png_metadata(master) != (1774, 887, 8, 2):
+        fail("Club reactions card master must remain the approved 1774x887 RGB PNG")
+    master_bytes = master.read_bytes()
+    packaged_card = (
+        ROOT / "app-ios/Bookclub/Resources/Assets.xcassets/"
+        "ClubReactionsCard.imageset/ClubReactionsCard.png"
+    )
+    android_card = ROOT / "app-android/app/src/main/res/drawable-nodpi/club_reactions_card.png"
+    for output in (packaged_card, android_card):
+        if not output.is_file() or output.read_bytes() != master_bytes:
+            fail(f"packaged Club reactions artwork drifted from {artwork['asset']}: {output.relative_to(ROOT)}")
+
+    # The phone backdrops are deterministic derivatives of the shared card master. Validate both
+    # their dimensions and all generated mirrors, while leaving their pixel synthesis to the
+    # asset builder itself.
+    generator = (ROOT / "assets/scripts/build-app-assets.swift").read_text(encoding="utf-8")
+    for marker in (
+        "func renderReactionBackdrop(_ image: NSImage, surface: NSColor)",
+        "load(clubReactionsCard)",
+        "to: reactionBackdropLight",
+        "to: reactionBackdropDark",
+        'iosOriginalImageSet("ClubReactionsCard", source: clubReactionsCard)',
+        'androidOriginalDrawable("club_reactions_card", source: clubReactionsCard',
+    ):
+        if marker not in generator:
+            fail(f"reactions asset generator is missing {marker}")
+    for name, ios_name, android_name in (
+        (
+            "backdropReactionsLight",
+            "PageBackdropReactionsLight",
+            "page_backdrop_reactions_light.png",
+        ),
+        (
+            "backdropReactionsDark",
+            "PageBackdropReactionsDark",
+            "page_backdrop_reactions_dark.png",
+        ),
+    ):
+        source = ROOT / str(token_path(contract, "primitives.asset")[name])
+        if not source.is_file() or png_metadata(source) != (853, 1844, 8, 6):
+            fail(f"{name} must be an 853x1844 RGBA PNG")
+        ios_output = ROOT / f"app-ios/Bookclub/Resources/Assets.xcassets/{ios_name}.imageset/{ios_name}.png"
+        android_output = ROOT / f"app-android/app/src/main/res/drawable-nodpi/{android_name}"
+        for output in (ios_output, android_output):
+            if not output.is_file() or output.read_bytes() != source.read_bytes():
+                fail(f"generated reactions backdrop drifted from {source.relative_to(ROOT)}: {output.relative_to(ROOT)}")
+
+    swift_theme = (ROOT / "app-ios/Bookclub/BookclubTheme.swift").read_text(encoding="utf-8")
+    swift_backdrop = swift_theme.split("enum PageBackdrop: Equatable {", 1)[1].split(
+        "/// Decorative page art", 1
+    )[0]
+    for marker in (
+        "case reactions",
+        'case (.reactions, .light): "PageBackdropReactionsLight"',
+        'case (.reactions, .dark): "PageBackdropReactionsDark"',
+    ):
+        if marker not in swift_backdrop:
+            fail(f"iOS Reactions PageBackdrop mapping is missing {marker}")
+
+    kotlin_theme = (ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt").read_text(
+        encoding="utf-8"
+    )
+    kotlin_backdrop = kotlin_theme.split("enum class PageBackdrop", 1)[1].split("}", 1)[0]
+    if "Reactions" not in kotlin_backdrop:
+        fail("Android PageBackdrop enum is missing Reactions")
+    kotlin_components = (
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/components/BookclubComponents.kt"
+    ).read_text(encoding="utf-8")
+    kotlin_mapping = kotlin_components.split("private fun BookclubPageBackdrop", 1)[1].split(
+        "private fun BookclubPatternBackground", 1
+    )[0]
+    for marker in (
+        "PageBackdrop.Reactions ->",
+        "R.drawable.page_backdrop_reactions_dark",
+        "R.drawable.page_backdrop_reactions_light",
+    ):
+        if marker not in kotlin_mapping:
+            fail(f"Android Reactions PageBackdrop mapping is missing {marker}")
+
+    ios_reactions = (ROOT / "app-ios/Bookclub/ReactionsFeature.swift").read_text(encoding="utf-8")
+    ios_header = ios_reactions.split("private var heroStage", 1)[1].split(
+        "private var scopeSelector", 1
+    )[0]
+    for marker in ("BookclubPage(flow: .form, backdrop: .reactions", "frame(minHeight: BookclubReactionsPageMetric.rowActionBox)"):
+        if marker not in ios_reactions:
+            fail(f"iOS Reactions destination is missing {marker}")
+    if re.search(r"(?:height|frame)\([^\n]*(?:320|260)", ios_header):
+        fail("iOS Reactions header must not reserve a fixed 320/260pt hero")
+    if "heroStage\n            utilityControls\n            reactionAddControl" not in ios_reactions:
+        fail("iOS Reactions page must keep Add reaction below the utility control group")
+    utility_block = ios_reactions.split("private var utilityControls", 1)[1].split(
+        "@ViewBuilder\n    private var reactionAddControl", 1
+    )[0]
+    if "reactionAddControl" in utility_block:
+        fail("iOS Reactions utility group must not contain the Add reaction action")
+    if "showsDisclosure: scope == .yours" not in ios_reactions:
+        fail("iOS Reactions privacy control must hide disclosure in read-only Club scope")
+    if "clubOptions.contains(where:" not in ios_reactions:
+        fail("iOS selected ClubBook scope must remain fenced to current eligible options")
+
+    android_reactions = (
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/ReactionsScreen.kt"
+    ).read_text(encoding="utf-8")
+    android_header = android_reactions.split('item(key = "reactions-controls")', 1)[1].split(
+        "BoxWithConstraints", 1
+    )[0]
+    for marker in ("backdrop = PageBackdrop.Reactions", "heightIn(min = BookclubReactionsPageMetric.rowActionBox)"):
+        if marker not in android_reactions:
+            fail(f"Android Reactions destination is missing {marker}")
+    if re.search(r"(?:height|heightIn)\([^\n]*(?:320|260)", android_header):
+        fail("Android Reactions header must not reserve a fixed 320/260dp hero")
+
+    # Both platforms must use one artwork card and the same localized See all action from the
+    # personal-book and ClubBook surfaces; a second, platform-only card would drift silently.
+    ios_personal = (ROOT / "app-ios/Bookclub/UserBookView.swift").read_text(encoding="utf-8")
+    ios_club = (ROOT / "app-ios/Bookclub/ClubVaultView.swift").read_text(encoding="utf-8")
+    android_personal = (
+        ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/PersonalBookScreen.kt"
+    ).read_text(encoding="utf-8")
+    android_club = (ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt").read_text(
+        encoding="utf-8"
+    )
+    for source, label_name in (
+        (ios_personal, "iOS personal book"),
+        (ios_club, "iOS ClubBook"),
+        (android_personal, "Android personal book"),
+        (android_club, "Android ClubBook"),
+    ):
+        if "reactionsSeeAll" not in source or "ClubReactionsCard" not in source:
+            fail(f"{label_name} surface is missing the shared ClubReactionsCard See all CTA")
+    if ios_club.count("struct ClubReactionsCard: View") != 1 or android_club.count("ClubReactionsCard(") < 1:
+        fail("shared ClubReactionsCard implementation is missing")
+
+    ios_copy = (ROOT / "app-ios/Bookclub/AppSettings.swift").read_text(encoding="utf-8")
+    catalog_keys = {entry["key"] for entry in load_json("fixtures/product/copy-catalog.json")["entries"]}
+    for key in (
+        "reactionsTitle",
+        "reactionsSeeAll",
+        "reactionsAdd",
+        "reactionsComposerTitle",
+        "reactionsChooseReaction",
+        "reactionsWholeBookOption",
+        "reactionsSpecificPage",
+        "reactionsReadingPass",
+        "reactionsAudience",
+    ):
+        if key not in catalog_keys:
+            fail(f"copy catalog is missing Reactions key {key}")
+    for marker in (
+        "var clubReactionsTitle: String { reactionsTitle }",
+        "var reactionsSeeAll: String",
+        "var reactionsAdd: String",
+    ):
+        if marker not in ios_copy:
+            fail(f"iOS Reactions copy source is missing {marker}")
+
+    # Keep the new composer contract explicit: PageReaction creation is a blank content union
+    # with an audience-first, page/range, compose, and review flow. Legacy annotation values
+    # remain readable for compatibility, but they are not creation presets.
+    ios_composer = ios_reactions.split("struct PageReactionComposerSheet: View", 1)[1]
+    for marker in (
+        "struct PageReactionComposerSeed: Sendable",
+        "enum PageReactionComposerStep: Int, CaseIterable, Hashable, Sendable",
+        "case audience, pages, compose, review",
+        "enum PageReactionComposerAudience: Hashable, Sendable",
+        "case onlyYou, everyone, personalized",
+        "private typealias AudienceChoice = PageReactionComposerAudience",
+        "private typealias Step = PageReactionComposerStep",
+        "bookPageEnd",
+        "PageReactionContent",
+        "reactionsReviewPublish",
+    ):
+        if marker not in ios_reactions:
+            fail(f"iOS Reactions composer is missing {marker}")
+    ios_seed = ios_reactions.split("struct PageReactionComposerSeed", 1)[1].split(
+        "/// Native, content-driven PageReaction composer", 1
+    )[0]
+    for marker in (
+        "var step: PageReactionComposerStep = .audience",
+        "var audience: PageReactionComposerAudience = .onlyYou",
+        "var text = \"\"",
+        "var mediaData: Data?",
+        "var mediaKind: PageReactionComposerMediaKind?",
+        "var altText = \"\"",
+    ):
+        if marker not in ios_seed:
+            fail(f"iOS Reactions composer seed must remain empty and audience-first ({marker})")
+    for marker in (
+        "case .audience: audienceStep",
+        "case .pages: pagesStep",
+        "case .compose: composeStep",
+        "case .review: reviewStep",
+        "private var parsedEndPage",
+        "var isRange = false",
+        "PhotosPicker(selection: $photoItem, matching: .images)",
+        ".fileImporter(isPresented: $isImportingGIF",
+        "base64EncodedString()",
+    ):
+        if marker not in ios_composer:
+            fail(f"iOS Reactions composer is missing ordered page/range/media support ({marker})")
+    if "readingRecord" in ios_composer or "ReactionKind" in ios_composer:
+        fail("iOS PageReaction composer must not depend on reading records or emotion presets")
+    for marker in (
+        "let sourceBook = entry?.book ?? book",
+        "pageCount: sourceBook.pageCount",
+        "store.updateNoteAudience",
+        "store.deleteReaction",
+    ):
+        if marker not in ios_reactions:
+            fail(f"iOS Reactions must keep current-book and legacy annotation seams ({marker})")
+    ios_transport = (ROOT / "app-ios/Bookclub/PageReactionService.swift").read_text(encoding="utf-8")
+    for marker in ("validatePageReactionInput", "validatePageReactionPatch", "PageReactionContentInput"):
+        if marker not in ios_transport:
+            fail(f"iOS PageReaction transport is missing {marker}")
+    if "ReadingRecord" in ios_transport or "readingRecord" in ios_transport:
+        fail("iOS PageReaction transport must remain separate from ReadingRecord")
+    kotlin_models = (ROOT / "app-android/app/src/main/java/com/bookclub/app/core/product/ReactionsModels.kt").read_text(
+        encoding="utf-8"
+    )
+    for marker in (
+        "data object Excited",
+        "data object Moved",
+        "data object Surprised",
+        "data object Confused",
+        "data object Sad",
+    ):
+        if marker not in kotlin_models:
+            fail(f"Android Reactions model is missing {marker}")
+    android_composer = android_reactions.split("internal fun PageReactionComposerDialog", 1)[1].split(
+        "private fun beginPageReactionMediaImport", 1
+    )[0]
+    for marker in (
+        "internal enum class PageReactionComposerStep { Audience, Pages, Compose, Review }",
+        "internal enum class PageReactionComposerAudience { OnlyYou, Everyone, Personalized }",
+        "private enum class PageReactionMediaKind { Image, Gif }",
+        "internal data class PageReactionComposerSeed(",
+        "val step: PageReactionComposerStep = PageReactionComposerStep.Audience",
+        "val audience: PageReactionComposerAudience = PageReactionComposerAudience.OnlyYou",
+        "val text: String = \"\"",
+        "val altText: String = \"\"",
+        "val mediaBytes: ByteArray? = null",
+        "val mediaMimeType: String = \"image/jpeg\"",
+        "val mediaIsGif: Boolean = false",
+        "allClubs: List<ClubSummary>",
+        "seed: PageReactionComposerSeed = PageReactionComposerSeed()",
+    ):
+        if marker not in android_reactions:
+            fail(f"Android Reactions composer is missing its production seed types ({marker})")
+    for marker in (
+        "var step by remember(seed) { mutableStateOf(seed.step) }",
+        "var audience by remember(seed) { mutableStateOf(seed.audience) }",
+        "var text by remember(seed) { mutableStateOf(seed.text) }",
+        "var media by remember(seed) {",
+        "seed.mediaBytes?.let { bytes ->",
+        "PageReactionComposerStep.Audience ->",
+        "PageReactionComposerStep.Pages ->",
+        "PageReactionComposerStep.Compose ->",
+        "PageReactionComposerStep.Review ->",
+        "ActivityResultContracts.GetContent()",
+    ):
+        if marker not in android_composer:
+            fail(f"Android Reactions composer is missing ordered blank/range/media support ({marker})")
+    for marker in ("bookPageEnd = end", "Base64.encodeToString(media.bytes, Base64.NO_WRAP)"):
+        if marker not in android_reactions:
+            fail(f"Android Reactions composer is missing range/media encoding ({marker})")
+    if "ReactionKind." in android_composer or "readingRecord" in android_composer:
+        fail("Android PageReaction composer must not depend on emotion presets or reading records")
+    for marker in (
+        "val reactionBookPageCount = entry?.pageCount",
+        "pageCount = reactionBookPageCount",
+        "actions.updateBookNoteAudience",
+        "actions.deleteBookReaction",
+    ):
+        if marker not in android_reactions:
+            fail(f"Android Reactions must keep current-book and legacy annotation seams ({marker})")
+    android_transport = (ROOT / "app-android/app/src/main/java/com/bookclub/app/core/product/PageReactionService.kt").read_text(
+        encoding="utf-8"
+    )
+    for marker in ("OperationId.CREATE_USER_BOOK_PAGE_REACTION", "executeDecoded", "executeBytes", "PageReactionContentInput"):
+        if marker not in android_transport:
+            fail(f"Android PageReaction transport is missing {marker}")
+    if "ReadingRecord" in android_transport or "readingRecord" in android_transport:
+        fail("Android PageReaction transport must remain separate from ReadingRecord")
+
+    behavior = load_json_strict("fixtures/product/behavior-scenarios.json")
+    scenarios = behavior.get("scenarios", []) if isinstance(behavior, dict) else []
+    scenario_by_id = {scenario.get("id"): scenario for scenario in scenarios}
+    vault_reactions = scenario_by_id.get("club.vault-reactions-card", {})
+    vault_expectations = " ".join(vault_reactions.get("expect", []))
+    if "See all / Ver todas" not in vault_expectations or "personal book's own Reactions" not in vault_expectations:
+        fail("Club reactions fixture must cover the shared See all card on both eligible surfaces")
+    composer_expectations = " ".join(scenario_by_id.get("reactions.composer-contract", {}).get("expect", []))
+    for marker in ("Only you", "Everyone", "Personalized", "page range", "retry after a failed request"):
+        if marker not in composer_expectations:
+            fail(f"Reactions composer fixture is missing {marker}")
 
 
 def parse_kotlin_palette(source: str, constructor: str) -> dict[str, str]:
@@ -1213,6 +1583,25 @@ def check_visuals() -> None:
         "home-long-name-accessibility-en-light.png",
         "home-multi-card-en-light.png",
         "home-multi-card-pt-large-text-dark.png",
+        "club-vault-reactions-en-light.png",
+        "reactions-card-candidate.png",
+        "reactions-yours-en-light.png",
+        "reactions-club-en-light.png",
+        "reactions-yours-narrow-en-light.png",
+        "reactions-club-narrow-en-light.png",
+        "reactions-yours-accessibility-en-light.png",
+        "reactions-club-accessibility-en-light.png",
+        "reactions-composer-candidate-audience.png",
+        "reactions-composer-candidate-audience-personalized.png",
+        "reactions-composer-candidate-personalized-empty.png",
+        "reactions-composer-candidate-pages.png",
+        "reactions-composer-candidate-pages-range.png",
+        "reactions-composer-candidate-compose-empty.png",
+        "reactions-composer-candidate-compose-media.png",
+        "reactions-composer-candidate-compose-narrow.png",
+        "reactions-composer-candidate-compose-large-text.png",
+        "reactions-composer-candidate-review.png",
+        "reactions-composer-candidate-review-media.png",
         "personal-book-club-tape-en-light.png",
         "personal-book-club-tape-pt-large-text.png",
         "account-pt-dark.png",
@@ -1281,7 +1670,7 @@ def check_visuals() -> None:
     previews = (
         ROOT / "app-android/app/src/screenshotTest/kotlin/com/bookclub/app/ParityScreenshotPreviews.kt"
     ).read_text(encoding="utf-8")
-    if previews.count("@PreviewTest") != 64:
+    if previews.count("@PreviewTest") != 76:
         fail("Android screenshot coverage must retain the parity preview groups and the safety/restriction state groups")
 
     expected_android = {
@@ -1327,6 +1716,20 @@ def check_visuals() -> None:
         "HomeMultiCardPortugueseLargeTextDarkPreview_home-multi-card-pt-large-text-dark_61e69d53_0.png",
         "LibraryAllEnglishLightPreview_library-all-en-light_66ed6c3f_0.png",
         "LibraryAllPortugueseLargeTextPreview_library-all-pt-large-text_9841cd82_0.png",
+        "ClubVaultReactionsEnglishLightPreview_club-vault-reactions-en-light_69b92c7f_0.png",
+        "ReactionsYoursEnglishLightPreview_reactions-yours-en-light_7c6115b4_0.png",
+        "ReactionsClubEnglishLightPreview_reactions-club-en-light_3ef5de55_0.png",
+        "ReactionsYoursNarrowEnglishLightPreview_reactions-yours-narrow-en-light_1c59342f_0.png",
+        "ReactionsClubNarrowEnglishLightPreview_reactions-club-narrow-en-light_4f877a7a_0.png",
+        "ReactionsYoursAccessibilityEnglishLightPreview_reactions-yours-accessibility-en-light_5430173c_0.png",
+        "ReactionsClubAccessibilityEnglishLightPreview_reactions-club-accessibility-en-light_adfe5af8_0.png",
+        "ReactionsYoursEnglishDarkPreview_reactions-yours-dark_3332bc75_0.png",
+        "ReactionsComposerEnglishLightPreview_reactions-composer-en-light_e2358ba1_0.png",
+        "ReactionsComposerAudienceEnglishLightPreview_reactions-composer-audience-en-light_a6365c33_0.png",
+        "ReactionsComposerEnglishLightPreview_reactions-composer-narrow-en-light_87d1ea09_0.png",
+        "ReactionsComposerEnglishLightPreview_reactions-composer-large-text-en-light_0cbb4514_0.png",
+        "ReactionsComposerPagesRangeEnglishLightPreview_reactions-composer-pages-range-en-light_8aee3ea2_0.png",
+        "ReactionsComposerMediaReviewEnglishLightPreview_reactions-composer-media-review-en-light_bf7cf420_0.png",
         "PersonalBookClubTapeEnglishLightPreview_personal-book-club-tape-en-light_b203a021_0.png",
         "ClubSharedManagerEnglishLightPreview_club-shared-manager-en-light_5d4525e4_0.png",
         "ClubSharedPollEnglishDarkPreview_club-shared-poll-en-dark_7e14af57_0.png",
@@ -1393,6 +1796,7 @@ def main() -> int:
     check_badges()
     check_behavior_and_screens()
     check_design_tokens()
+    check_reactions()
     check_theme()
     check_push(spec)
     check_visuals()
