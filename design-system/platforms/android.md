@@ -76,8 +76,10 @@ native sheet rather than forcing the large detent.
 
 The Clubs-tab Free-tier limit uses the same native Material modal bottom sheet as the other Club
 surfaces. Its generated `club_limit_coming_soon` drawable is decorative and TalkBack-hidden; the
-localized Coming soon tag keeps the iOS `sparkles` meaning with Material `AutoAwesome`, while the
-limit/timing copy and solid cobalt Got it action remain native Compose content.
+separate `club_book_limit_coming_soon` drawable is used only for the full future-book picker.
+The localized Coming soon tag keeps the iOS `sparkles` meaning with Material `AutoAwesome`, while
+the limit/timing copy and solid cobalt Got it action remain native Compose content. The picker
+starts in “To read”; “Lidos” never renders the future-book capacity explanation.
 
 Reactions uses a native Compose page with the shared `PageBackdrop.Literary` layer and the typed
 `ReactionsRoute`. `ReactionsModels.kt` is the pure projection/grouping boundary: it consumes every

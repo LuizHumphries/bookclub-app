@@ -2734,7 +2734,7 @@ private struct ClubBookLimitExplanation: View {
     var body: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.relatedSiblings) {
             ZStack(alignment: .topTrailing) {
-                Image("ClubLimitComingSoon")
+                Image("ClubBookLimitComingSoon")
                     .resizable()
                     .scaledToFit()
                     .frame(maxWidth: .infinity)
@@ -8927,7 +8927,9 @@ struct ClubBookPickerView: View {
                     .disabled(addingID != nil)
                 }
 
-                if clubBookPolicy?.isAtCapacity == true {
+                // Capacity applies only to future books. The plus entry point opens here;
+                // readers can switch to Lidos to import an already-finished book.
+                if clubBookPolicy?.isAtCapacity == true, !addingPastRead {
                     ClubBookLimitExplanation(copy: copy)
                 }
 
@@ -9011,9 +9013,6 @@ struct ClubBookPickerView: View {
             )
         }
         .onAppear {
-            if clubBookPolicy?.isAtCapacity == true, canAddPastRead {
-                addingPastRead = true
-            }
             if let previewPastRead {
                 addingPastRead = previewPastRead
             }

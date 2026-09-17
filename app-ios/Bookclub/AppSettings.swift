@@ -1465,14 +1465,14 @@ struct BookclubCopy {
     }
     var clubBookLimitBody: String {
         localized(
-            "This club has reached its free limit for available books. A paid membership will let you add more books.",
-            "Este clube atingiu o limite gratuito de livros disponíveis. Uma assinatura paga permitirá adicionar mais livros."
+            "On the free plan, a Club can have up to 4 books lined up for future reading. Books the Club has already finished do not count toward this limit and have no planned limit.",
+            "No plano gratuito, um clube pode ter até 4 livros na fila para leitura futura. Livros que o clube já terminou não entram nesse limite e não têm limite planejado."
         )
     }
     var clubBookLimitTiming: String {
         localized(
-            "Memberships are coming soon. As a thank-you for helping test Bookclub, testers will get this power too.",
-            "As assinaturas chegam em breve. Como agradecimento por ajudar a testar o Bookclub, quem participa dos testes também vai ganhar esse poder."
+            "Finish the current reading to make room for another future book. You can also archive or delete a book. Paid memberships are coming soon and will raise this limit. Testers will get this power too.",
+            "Termine a leitura atual para abrir espaço para outro livro futuro. Você também pode arquivar ou excluir um livro. Assinaturas pagas chegam em breve e aumentarão esse limite. Quem participa dos testes também vai ganhar esse poder."
         )
     }
     var clubBookFull: String {

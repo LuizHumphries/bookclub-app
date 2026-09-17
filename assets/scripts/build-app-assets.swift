@@ -39,6 +39,7 @@ let appIconMasters: [AppIconMaster] = (1...6).map { index in
 let readingRoom = assets.appendingPathComponent("illustration/reading-room.png")
 let clubReadingBook = assets.appendingPathComponent("illustration/club-reading-book.png")
 let clubLimitComingSoon = assets.appendingPathComponent("illustration/club-limit-coming-soon.png")
+let clubBookLimitComingSoon = assets.appendingPathComponent("illustration/club-book-limit-coming-soon.png")
 let clubReactionsCard = assets.appendingPathComponent("illustration/club-reactions-card.png")
 let pageBackdrops: [(source: String, iosName: String, androidName: String)] = [
     (
@@ -541,6 +542,12 @@ iosImageSet(
     clubLimitArt,
     base: CGSize(width: 360, height: 360 * clubLimitArt.size.height / clubLimitArt.size.width)
 )
+let clubBookLimitArt = load(clubBookLimitComingSoon)
+iosImageSet(
+    "ClubBookLimitComingSoon",
+    clubBookLimitArt,
+    base: CGSize(width: 360, height: 360 * clubBookLimitArt.size.height / clubBookLimitArt.size.width)
+)
 iosOriginalImageSet("ClubReactionsCard", source: clubReactionsCard)
 
 // The Reactions destination intentionally has its own backdrop: the card master is
@@ -618,6 +625,11 @@ if FileManager.default.fileExists(atPath: androidRes.deletingLastPathComponent()
         "club_limit_coming_soon",
         clubLimitArt,
         pixels: CGSize(width: 1080, height: 1080 * clubLimitArt.size.height / clubLimitArt.size.width)
+    )
+    androidRenderedDrawable(
+        "club_book_limit_coming_soon",
+        clubBookLimitArt,
+        pixels: CGSize(width: 1080, height: 1080 * clubBookLimitArt.size.height / clubBookLimitArt.size.width)
     )
     androidOriginalDrawable("club_reactions_card", source: clubReactionsCard, directory: "drawable-nodpi")
     for backdrop in pageBackdrops {
