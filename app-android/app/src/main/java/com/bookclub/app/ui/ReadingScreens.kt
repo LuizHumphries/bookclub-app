@@ -15,6 +15,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -385,6 +386,11 @@ private fun HomeReadingCarousel(
             state = pagerState,
             beyondViewportPageCount = 0,
             modifier = Modifier.fillMaxWidth(),
+            // Inset each page and gap them apart so the card's elevation shadow blurs
+            // into the gutter instead of being clipped square at the page boundary or
+            // covered by the next card's edge.
+            contentPadding = PaddingValues(horizontal = BookclubSpace.gutter),
+            pageSpacing = BookclubSpace.gutter,
             verticalAlignment = Alignment.Top,
             key = { page -> entries[page].id },
         ) { page ->
@@ -461,6 +467,11 @@ private fun HomeClubCarousel(
             state = pagerState,
             beyondViewportPageCount = 0,
             modifier = Modifier.fillMaxWidth(),
+            // Inset each page and gap them apart so the card's elevation shadow blurs
+            // into the gutter instead of being clipped square at the page boundary or
+            // covered by the next card's edge.
+            contentPadding = PaddingValues(horizontal = BookclubSpace.gutter),
+            pageSpacing = BookclubSpace.gutter,
             verticalAlignment = Alignment.Top,
             key = { page -> projections[page].club.id },
         ) { page ->

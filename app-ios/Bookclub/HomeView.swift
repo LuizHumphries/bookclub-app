@@ -288,6 +288,11 @@ private struct HomeReadingCarousel: View {
             HStack(alignment: .top, spacing: BookclubSpace.zero) {
                 ForEach(readings) { reading in
                     readingCard(reading)
+                        // Each page slot stays the full container width so paging keeps
+                        // snapping cleanly; the card is inset within it so its soft
+                        // shadow blurs into the gutter instead of being clipped square
+                        // by the scroll bounds or covered by the next card's edge.
+                        .padding(.horizontal, BookclubSpace.gutter)
                         .containerRelativeFrame(.horizontal)
                         .accessibilityHidden(reading.id != selectedID)
                         .id(reading.id)
@@ -296,6 +301,9 @@ private struct HomeReadingCarousel: View {
             .scrollTargetLayout()
         }
         .scrollIndicators(.hidden)
+        // Let the card shadow render past the scroll frame; otherwise the blur is
+        // clipped to a hard rectangle on every edge.
+        .scrollClipDisabled()
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $selectedID, anchor: .leading)
         .accessibilityElement(children: .contain)
@@ -401,6 +409,11 @@ private struct HomeClubCarousel: View {
             HStack(alignment: .top, spacing: BookclubSpace.zero) {
                 ForEach(clubs) { club in
                     clubCard(club)
+                        // Each page slot stays the full container width so paging keeps
+                        // snapping cleanly; the card is inset within it so its soft
+                        // shadow blurs into the gutter instead of being clipped square
+                        // by the scroll bounds or covered by the next card's edge.
+                        .padding(.horizontal, BookclubSpace.gutter)
                         .containerRelativeFrame(.horizontal)
                         .accessibilityHidden(club.id != selectedID)
                         .id(club.id)
@@ -409,6 +422,9 @@ private struct HomeClubCarousel: View {
             .scrollTargetLayout()
         }
         .scrollIndicators(.hidden)
+        // Let the card shadow render past the scroll frame; otherwise the blur is
+        // clipped to a hard rectangle on every edge.
+        .scrollClipDisabled()
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $selectedID, anchor: .leading)
         .accessibilityElement(children: .contain)
