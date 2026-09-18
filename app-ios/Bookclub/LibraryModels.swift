@@ -492,6 +492,11 @@ private func libraryNormalizedKey(_ value: String) -> String {
         .joined(separator: " ")
 }
 
+struct ClubJoinFeedback: Equatable, Sendable {
+    let clubID: String
+    let token: UUID
+}
+
 // MARK: - Store
 
 /// The single seam between the product screens and the API.
@@ -546,6 +551,7 @@ final class LibraryStore {
 
     var books: [LibraryBook] = []
     var clubs: [ClubSummary] = []
+    private(set) var clubJoinFeedback: ClubJoinFeedback?
     var isLoading = false
     /// Set when a load fails, so the shelf can say so instead of looking empty.
     var loadFailed = false
@@ -1462,6 +1468,7 @@ final class LibraryStore {
         // accepted overlay until a later generation reconciles them.
         clubRemovalTombstones.removeValue(forKey: club.id)
         clubService?.allowSnapshot(for: club.id)
+        clubJoinFeedback = ClubJoinFeedback(clubID: club.id, token: UUID())
         let existing = clubs.first { $0.id == club.id }
         let summary = ClubSummary(
             apiClub: club,
@@ -1485,6 +1492,11 @@ final class LibraryStore {
         } else {
             clubs.insert(summary, at: 0)
         }
+    }
+
+    func consumeClubJoinFeedback(_ feedback: ClubJoinFeedback) {
+        guard clubJoinFeedback == feedback else { return }
+        clubJoinFeedback = nil
     }
 
     /// Applies an authoritative Club response from a nested management screen to the

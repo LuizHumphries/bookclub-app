@@ -6,6 +6,7 @@ import com.bookclub.app.ui.components.BookclubSkeletonLine
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateDpAsState
@@ -257,9 +258,17 @@ fun ClubsScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubActi
                 )
                 else -> Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
                     library.clubs.forEach { club ->
-                        ClubListRow(club, clubsState.summaries[club.id], clubsState.snapshots[club.id], copy, language) {
-                            actions.openDetail(AppRoute.Club(club.id))
-                        }
+                        val joinAnimationToken = clubsState.acceptedFeedbackToken
+                            .takeIf { it > 0L && clubsState.acceptedFeedbackClubId == club.id }
+                        ClubListRow(
+                            club,
+                            clubsState.summaries[club.id],
+                            clubsState.snapshots[club.id],
+                            copy,
+                            language,
+                            joinAnimationToken,
+                            actions.clearAcceptedClubFeedback,
+                        ) { actions.openDetail(AppRoute.Club(club.id)) }
                     }
                 }
             }
@@ -350,8 +359,36 @@ private fun ClubListRow(
     snapshot: ClubSnapshot?,
     copy: ProductCopy,
     language: ProductLanguage,
+    joinAnimationToken: Long?,
+    onJoinFeedbackConsumed: () -> Unit,
     onOpen: () -> Unit,
 ) {
+    val animationsEnabled = shouldAnimateClubJoin()
+    val joinScale = remember(joinAnimationToken, animationsEnabled) {
+        Animatable(
+            if (joinAnimationToken != null && animationsEnabled) {
+                BookclubMotion.clubJoinInitialScale
+            } else {
+                1f
+            },
+        )
+    }
+    LaunchedEffect(joinAnimationToken, animationsEnabled) {
+        if (joinAnimationToken == null) {
+            joinScale.snapTo(1f)
+            return@LaunchedEffect
+        }
+        if (animationsEnabled) {
+            joinScale.snapTo(BookclubMotion.clubJoinInitialScale)
+            joinScale.animateTo(
+                1f,
+                tween(BookclubMotion.burstMillis, easing = BookclubMotion.burstEasing),
+            )
+        } else {
+            joinScale.snapTo(1f)
+        }
+        onJoinFeedbackConsumed()
+    }
     val viewerBook = if (summary != null) {
         summary.viewerReading
     } else {
@@ -371,7 +408,14 @@ private fun ClubListRow(
         ?: 0
     val bookCount = summary?.bookCount ?: snapshot?.books?.size ?: 0
     val displayName = club.displayName(copy, language)
-    BookclubCard(onClick = onOpen, contentPadding = BookclubSpace.cardPadding) {
+    BookclubCard(
+        modifier = Modifier.graphicsLayer {
+            scaleX = joinScale.value
+            scaleY = joinScale.value
+        },
+        onClick = onOpen,
+        contentPadding = BookclubSpace.cardPadding,
+    ) {
         Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter), verticalAlignment = Alignment.Top) {
             if (viewerBook == null) BookclubCoverPlaceholder(width = BookclubCoverMetric.smallWidth)
             else BookclubCover(viewerBook.book.title, viewerBook.book.normalizedCoverUrl, width = BookclubCoverMetric.smallWidth)
@@ -693,6 +737,18 @@ private fun ClubRuleChoice(
 
 @Composable
 private fun shouldAnimateClubRuleChanges(): Boolean {
+    val view = LocalView.current
+    return remember(view) {
+        Settings.Global.getFloat(
+            view.context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        ) != 0f
+    }
+}
+
+@Composable
+private fun shouldAnimateClubJoin(): Boolean {
     val view = LocalView.current
     return remember(view) {
         Settings.Global.getFloat(
