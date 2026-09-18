@@ -525,7 +525,7 @@ private struct BadgeEntrance<Content: View>: View {
     }
 }
 
-private struct BadgeAwardSparkles: View {
+struct BadgeAwardSparkles: View {
     let isVisible: Bool
 
     var body: some View {

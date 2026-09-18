@@ -1,5 +1,6 @@
 package com.bookclub.app.ui
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -160,6 +161,7 @@ import com.bookclub.app.ui.components.bookclubSelectable
 import com.bookclub.app.ui.components.bookclubPress
 import com.bookclub.app.ui.theme.BookclubAccent
 import com.bookclub.app.ui.theme.BookclubIconSize
+import com.bookclub.app.ui.theme.BookclubMotion
 import com.bookclub.app.ui.theme.BookclubPageFlow
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubReactionsPageMetric
@@ -169,6 +171,7 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
 import com.bookclub.app.ui.theme.PageBackdrop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -238,6 +241,7 @@ fun ReactionsScreen(
     var pageComposerOpen by remember(route) { mutableStateOf(false) }
     var pageComposerSubmissionStarted by remember(route) { mutableStateOf(false) }
     var pageComposerObservedSaving by remember(route) { mutableStateOf(false) }
+    var firstReactionSparkleTrigger by remember(route) { mutableIntStateOf(0) }
     var pageAudienceTarget by remember(route) { mutableStateOf<PageReactionRow?>(null) }
     var pageDeleteTarget by remember(route) { mutableStateOf<PageReactionRow?>(null) }
 
@@ -397,6 +401,12 @@ fun ReactionsScreen(
         route.userBookId?.let { state.reactions.ownerErrors[it] }
     } else {
         clubKey?.let { state.reactions.clubErrors[it] }
+    }
+
+    LaunchedEffect(state.product.toast) {
+        if (state.product.toast == copy.text("reactionsFirstSaved", language)) {
+            firstReactionSparkleTrigger += 1
+        }
     }
 
     LaunchedEffect(route.userBookId) {
@@ -642,21 +652,31 @@ fun ReactionsScreen(
                 }
             }
             if (route.hasPersonalScope || route.hasClubScope) {
-                BookclubButton(
-                    label = copy.text("reactionsAdd", language),
-                    modifier = Modifier.padding(top = BookclubSpace.fieldGroup),
-                    onClick = {
-                        route.userBookId?.let { userBookID ->
-                            actions.clearBookOperationError(userBookID)
-                            actions.loadAnnotationAudienceOptions(userBookID, false)
-                        }
-                        pageComposerSubmissionStarted = false
-                        pageComposerOpen = true
-                    },
-                    enabled = reactionBookPageCount > 0 && !isSavingPageReaction,
-                    size = BookclubButtonSize.Medium,
-                    leadingIcon = Icons.Outlined.Add,
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = BookclubSpace.fieldGroup),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    BookclubButton(
+                        label = copy.text("reactionsAdd", language),
+                        onClick = {
+                            route.userBookId?.let { userBookID ->
+                                actions.clearBookOperationError(userBookID)
+                                actions.loadAnnotationAudienceOptions(userBookID, false)
+                            }
+                            pageComposerSubmissionStarted = false
+                            pageComposerOpen = true
+                        },
+                        enabled = reactionBookPageCount > 0 && !isSavingPageReaction,
+                        size = BookclubButtonSize.Medium,
+                        leadingIcon = Icons.Outlined.Add,
+                    )
+                    ReactionSparkleBurst(
+                        trigger = firstReactionSparkleTrigger,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
         }
 
@@ -1097,6 +1117,32 @@ fun ReactionsScreen(
             dismissButton = {
                 TextButton(onClick = { jumpDialogOpen = false }) { Text(copy.text("bookCancel", language)) }
             },
+        )
+    }
+}
+
+@Composable
+private fun ReactionSparkleBurst(
+    trigger: Int,
+    modifier: Modifier = Modifier,
+) {
+    val animatorsEnabled = ValueAnimator.areAnimatorsEnabled()
+    var visible by remember { mutableStateOf(false) }
+
+    LaunchedEffect(trigger) {
+        visible = false
+        if (trigger == 0 || !animatorsEnabled) return@LaunchedEffect
+        delay(BookclubMotion.badgeAwardSparklesDelayMillis.toLong())
+        visible = true
+        delay(BookclubMotion.burstMillis.toLong())
+        visible = false
+    }
+
+    if (animatorsEnabled) {
+        BadgeAwardSparkles(
+            visible = visible,
+            animate = true,
+            modifier = modifier.clearAndSetSemantics { },
         )
     }
 }

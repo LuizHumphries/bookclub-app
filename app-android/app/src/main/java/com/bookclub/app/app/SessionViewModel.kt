@@ -52,6 +52,7 @@ import com.bookclub.app.core.product.PageReactionTarget
 import com.bookclub.app.core.product.PageReactionVisibility
 import com.bookclub.app.core.product.hasAtMostCodePoints
 import com.bookclub.app.core.product.pageReactionContainsPage
+import com.bookclub.app.core.product.shouldCelebrateFirstReaction
 import com.bookclub.app.core.product.MembershipMutation
 import com.bookclub.app.core.product.ReadingRecord
 import com.bookclub.app.core.product.ReadingStatus
@@ -3995,6 +3996,23 @@ class SessionViewModel(
         val ownerEntry = request.target.userBookId?.let { id ->
             current.product.library.entries.firstOrNull { it.id == id }
         }
+        val ownerReactionFeedLoaded = request.target.userBookId?.let { id ->
+            id in current.reactions.ownerRows &&
+                id !in current.reactions.ownerLoadingIds &&
+                id !in current.reactions.ownerErrors
+        } == true
+        val hasExistingOwnerReaction = ownerEntry?.noteAnnotations.orEmpty().any { it.reaction != null } ||
+            request.target.userBookId?.let { id -> current.reactions.ownerRows[id].orEmpty().isNotEmpty() } == true
+        val alreadyCelebrated = request.target.userBookId?.let { id ->
+            id in current.reactions.firstReactionCelebratedUserBookIds
+        } == true
+        val celebrateFirstReaction = shouldCelebrateFirstReaction(
+            hasPersonalBook = request.target.isOwner,
+            ownerAnnotationsLoaded = ownerEntry?.userBook?.annotations != null,
+            ownerPageReactionsLoaded = ownerReactionFeedLoaded,
+            hasExistingReaction = hasExistingOwnerReaction,
+            alreadyCelebrated = alreadyCelebrated,
+        )
         val pageCount = ownerEntry?.pageCount ?: request.target.clubBookId?.let { clubBookId ->
             request.target.clubId?.let { clubId ->
                 current.product.clubs.snapshots[clubId]?.books?.firstOrNull { it.id == clubBookId }?.book?.pageCount
@@ -4057,13 +4075,24 @@ class SessionViewModel(
                                     ownerRows = state.reactions.ownerRows + (
                                         id to (state.reactions.ownerRows[id].orEmpty()
                                             .filterNot { it.reactionId == created.value.reactionId } + created.value)
-                                    )
+                                    ),
+                                    firstReactionCelebratedUserBookIds = if (celebrateFirstReaction) {
+                                        state.reactions.firstReactionCelebratedUserBookIds + id
+                                    } else {
+                                        state.reactions.firstReactionCelebratedUserBookIds
+                                    },
                                 )
                             )
                         }
                         invalidateCachedClubPageReactionFeeds(created.value.reactionId)
                         loadUserBookReactions(id, force = true)
-                        finishLibraryMutation(id, copy.text("reactionsSaved", mutableState.value.language))
+                        finishLibraryMutation(
+                            id,
+                            copy.text(
+                                if (celebrateFirstReaction) "reactionsFirstSaved" else "reactionsSaved",
+                                mutableState.value.language,
+                            ),
+                        )
                     }
                     is PageReactionCreateResult.Club -> {
                         loadClubBookReactions(request.target.clubId!!, request.target.clubBookId!!, force = true)

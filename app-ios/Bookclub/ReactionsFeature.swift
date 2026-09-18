@@ -104,6 +104,20 @@ enum ReactionsPrivacyFilter: String, Hashable, Sendable, Codable, CaseIterable {
     case `private`
 }
 
+func shouldCelebrateFirstReaction(
+    hasPersonalBook: Bool,
+    ownerAnnotationsLoaded: Bool,
+    ownerPageReactionsLoaded: Bool,
+    hasExistingReaction: Bool,
+    alreadyCelebrated: Bool
+) -> Bool {
+    hasPersonalBook &&
+        ownerAnnotationsLoaded &&
+        ownerPageReactionsLoaded &&
+        !hasExistingReaction &&
+        !alreadyCelebrated
+}
+
 /// A pushed destination can be entered from either side of the product. A route is
 /// intentionally data-only: no navigation code invents a Club or ClubBook ID.
 struct ReactionsRoute: Hashable, Sendable {
@@ -572,6 +586,7 @@ struct ReactionsView: View {
     @State private var clubAnnotations: [APIClubBookAnnotation] = []
     @State private var pageReactions: [APIPageReaction] = []
     @State private var clubPageReactions: [APIPageReaction] = []
+    @State private var ownerPageReactionsLoaded = false
     @State private var pageReactionsLoadFailed = false
     @State private var ownerLoadGeneration = 0
     @State private var clubLoadGeneration = 0
@@ -606,6 +621,8 @@ struct ReactionsView: View {
     @State private var isShowingReport = false
     @State private var reportPageReaction: APIPageReaction?
     @State private var isShowingPageReactionReport = false
+    @State private var firstReactionCelebrated = false
+    @State private var firstReactionSparkleTrigger = 0
 
     init(
         route: ReactionsRoute,
@@ -697,6 +714,20 @@ struct ReactionsView: View {
 
     private var personalAnnotations: [APIUserBookAnnotation] {
         entry?.noteAnnotations ?? []
+    }
+
+    private var hasExistingOwnerReaction: Bool {
+        personalAnnotations.contains { $0.reaction != nil } || !pageReactions.isEmpty
+    }
+
+    private var shouldCelebrateFirstOwnerReaction: Bool {
+        shouldCelebrateFirstReaction(
+            hasPersonalBook: route.userBookID != nil,
+            ownerAnnotationsLoaded: entry?.userBook.annotations != nil,
+            ownerPageReactionsLoaded: ownerPageReactionsLoaded,
+            hasExistingReaction: hasExistingOwnerReaction,
+            alreadyCelebrated: firstReactionCelebrated
+        )
     }
 
     private var personalRows: [ReactionProjection] {
@@ -931,6 +962,7 @@ struct ReactionsView: View {
                     errorMessage: pageReactionSaveError,
                     pageCount: sourceBook.pageCount
                 ) { page, content, visibility, clubBookIDs in
+                    let celebrateFirstReaction = shouldCelebrateFirstOwnerReaction
                     pageReactionSaveError = nil
                     isWorking = true
                     Task { @MainActor in
@@ -979,7 +1011,13 @@ struct ReactionsView: View {
                             privacyFilter = .all
                             exactPage = nil
                             expandedGroups.removeAll()
-                            toasts.show(copy.reactionsSaved)
+                            if celebrateFirstReaction && !firstReactionCelebrated {
+                                firstReactionCelebrated = true
+                                firstReactionSparkleTrigger += 1
+                                toasts.show(copy.reactionsFirstSaved)
+                            } else {
+                                toasts.show(copy.reactionsSaved)
+                            }
                         } catch {
                             isWorking = false
                             pageReactionSaveError = localizedAPIErrorMessage(
@@ -1166,6 +1204,9 @@ struct ReactionsView: View {
             }
             .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
             .disabled(isWorking || book == nil)
+            .overlay {
+                ReactionSparkleBurst(trigger: firstReactionSparkleTrigger)
+            }
         }
     }
 
@@ -1701,6 +1742,7 @@ struct ReactionsView: View {
         loadError = nil
         ownerActionsLoadFailed = false
         pageReactionsLoadFailed = false
+        ownerPageReactionsLoaded = false
         var personalLoadError: String?
 
         await store.loadIfNeeded()
@@ -1729,6 +1771,7 @@ struct ReactionsView: View {
                       !Task.isCancelled,
                       route.userBookID == userBookID else { return }
                 pageReactions = loadedPageReactions
+                ownerPageReactionsLoaded = true
             } catch is CancellationError {
                 return
             } catch {
@@ -1802,6 +1845,61 @@ struct ReactionsView: View {
                   clubBookID == activeClubBookID else { return }
             isLoading = false
             loadError = localizedAPIErrorMessage(for: error, copy: copy, fallback: copy.reactionsLoadFailed)
+        }
+    }
+}
+
+private struct ReactionSparkleBurst: View {
+    let trigger: Int
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var isVisible = false
+
+    var body: some View {
+        Group {
+            if !reduceMotion {
+                BadgeAwardSparkles(isVisible: isVisible)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .task(id: "\(trigger)-\(reduceMotion)-\(scenePhase)") {
+            guard trigger > 0, !reduceMotion, scenePhase == .active else {
+                settle()
+                return
+            }
+
+            settle()
+            try? await Task.sleep(
+                for: .milliseconds(Int64(BookclubMotion.badgeAwardSparklesDelay * 1_000))
+            )
+            guard !Task.isCancelled, scenePhase == .active else {
+                settle()
+                return
+            }
+            withAnimation(BookclubMotion.badgeAwardSparkles) {
+                isVisible = true
+            }
+            try? await Task.sleep(for: .seconds(BookclubMotion.durationBurst))
+            guard !Task.isCancelled, scenePhase == .active else {
+                settle()
+                return
+            }
+            settle()
+        }
+        .onChange(of: reduceMotion) { _, reduced in
+            if reduced { settle() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { settle() }
+        }
+    }
+
+    private func settle() {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            isVisible = false
         }
     }
 }

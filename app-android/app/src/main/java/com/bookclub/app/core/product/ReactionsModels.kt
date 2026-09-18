@@ -226,6 +226,7 @@ private fun String.toInstantOrNull(): Instant? = runCatching { Instant.parse(thi
  */
 data class ReactionsUiState(
     val ownerRows: Map<String, List<APIUserBookPageReaction>> = emptyMap(),
+    val firstReactionCelebratedUserBookIds: Set<String> = emptySet(),
     val clubRows: Map<String, List<APIClubBookPageReaction>> = emptyMap(),
     val ownerLoadingIds: Set<String> = emptySet(),
     val clubLoadingKeys: Set<String> = emptySet(),
@@ -236,6 +237,18 @@ data class ReactionsUiState(
     val audienceOptionsLoadedIds: Set<String> = emptySet(),
     val audienceOptionsErrors: Map<String, String> = emptyMap(),
 )
+
+internal fun shouldCelebrateFirstReaction(
+    hasPersonalBook: Boolean,
+    ownerAnnotationsLoaded: Boolean,
+    ownerPageReactionsLoaded: Boolean,
+    hasExistingReaction: Boolean,
+    alreadyCelebrated: Boolean,
+): Boolean = hasPersonalBook &&
+    ownerAnnotationsLoaded &&
+    ownerPageReactionsLoaded &&
+    !hasExistingReaction &&
+    !alreadyCelebrated
 
 data class PageReactionTarget(
     val userBookId: String? = null,
