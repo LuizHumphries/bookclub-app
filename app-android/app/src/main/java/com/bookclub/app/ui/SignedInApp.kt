@@ -58,6 +58,9 @@ fun SignedInApp(
     legalAccess: LegalAccessConfiguration = LegalAccessConfiguration.fromBuildConfig,
 ) {
     val language = state.language
+    val finishStats = state.product.finishCelebrationBookId
+        ?.let { bookId -> state.product.library.entries.firstOrNull { it.id == bookId } }
+        ?.let(::finishStatsFor)
     val snackbar = remember { SnackbarHostState() }
     val tabs = listOf(
         BookclubTabItem(AppTab.Home, copy.text("tabHome", language), Icons.Outlined.Home, Icons.Filled.Home),
@@ -124,6 +127,10 @@ fun SignedInApp(
                     body = copy.text("bookCelebrationBody", language),
                     doneLabel = copy.text("bookCelebrationDone", language),
                     onDismiss = actions.dismissFinishCelebration,
+                    stats = finishStats,
+                    pagesLabel = copy.text("bookCompletionPages", language),
+                    daysLabel = copy.text("bookCompletionDays", language),
+                    streakLabel = copy.text("bookCompletionStreak", language),
                 )
             }
         }
@@ -136,7 +143,11 @@ fun SignedInApp(
         if (isClubConfirmation) {
             ClubConfirmationDialog(sheet, state, copy, actions)
         } else {
-            val modalSheetState = rememberModalBottomSheetState()
+            val modalSheetState = rememberModalBottomSheetState(
+                // The safety-report form must open with its Cancel action visible;
+                // a partial Material sheet hides the bottom of this required form.
+                skipPartiallyExpanded = sheet is ProductSheet.SafetyReport,
+            )
             val issuedInvite = (sheet as? ProductSheet.ClubInvite)?.let {
                 state.product.clubs.issuedInvitations[it.clubId]
             }

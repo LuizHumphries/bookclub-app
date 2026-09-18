@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -162,7 +163,11 @@ fun HomeScreen(
     )
     val homeClubs = homeClubProjectionOrder(clubProjections)
 
-    BookclubPage(flow = BookclubPageFlow.Page, backdrop = PageBackdrop.Home) {
+    BookclubPage(
+        flow = BookclubPageFlow.Page,
+        backdrop = PageBackdrop.Home,
+        backdropExtent = com.bookclub.app.ui.theme.BookclubPageBackdropExtent.Content,
+    ) {
         Column {
             Text(
                 homeGreetingText(copy, language, homeReadings, greetingHour),
@@ -249,13 +254,6 @@ internal fun homeReadingEntries(entries: List<LibraryEntry>): List<LibraryEntry>
 internal fun reconcileHomeSelection(ids: List<String>, selectedID: String?): String? =
     selectedID?.takeIf(ids::contains) ?: ids.firstOrNull()
 
-private fun homeSectionCounter(copy: ProductCopy, language: ProductLanguage, index: Int, total: Int): String =
-    copy.text(
-        "homeCarouselPage",
-        language,
-        parameters = mapOf("page" to (index + 1).toString(), "total" to total.toString()),
-    )
-
 private fun homeSectionCounterAccessibility(
     copy: ProductCopy,
     language: ProductLanguage,
@@ -271,8 +269,9 @@ private fun homeSectionCounterAccessibility(
 private fun HomeSectionTitle(
     title: String,
     count: Int?,
-    counter: String?,
-    counterAccessibility: String?,
+    pageIndex: Int?,
+    pageCount: Int?,
+    pageAccessibility: String?,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().semantics { heading() },
@@ -289,7 +288,7 @@ private fun HomeSectionTitle(
                 style = BookclubThemeValues.type.headlineLarge,
                 color = BookclubThemeValues.colors.onSurface,
             )
-            if (counter == null) {
+            if (pageCount == null) {
                 count?.let {
                     Text(
                         it.toString(),
@@ -300,15 +299,29 @@ private fun HomeSectionTitle(
                 }
             }
         }
-        counter?.let {
-            Text(
-                it,
-                modifier = Modifier.alignByBaseline().semantics {
-                    contentDescription = counterAccessibility ?: it
+        pageCount?.takeIf { it > 1 }?.let { total ->
+            Row(
+                modifier = Modifier.clearAndSetSemantics {
+                    contentDescription = pageAccessibility ?: ""
                 },
-                style = BookclubThemeValues.type.labelBold,
-                color = BookclubThemeValues.colors.onSurfaceVariant,
-            )
+                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                repeat(total) { index ->
+                    Box(
+                        modifier = Modifier
+                            .size(BookclubSpace.detailMetadataGap)
+                            .background(
+                                color = if (index == pageIndex) {
+                                    BookclubThemeValues.colors.onSurface
+                                } else {
+                                    BookclubThemeValues.colors.onSurfaceVariant
+                                },
+                                shape = CircleShape,
+                            ),
+                    )
+                }
+            }
         }
     }
 }
@@ -343,10 +356,9 @@ private fun HomeReadingCarousel(
     HomeSectionTitle(
         title = copy.text("homeReadingSection", language),
         count = entries.size,
-        counter = entries.size.takeIf { it > 1 }?.let {
-            homeSectionCounter(copy, language, selectedIndex, it)
-        },
-        counterAccessibility = entries.size.takeIf { it > 1 }?.let {
+        pageIndex = selectedIndex.takeIf { entries.size > 1 },
+        pageCount = entries.size.takeIf { it > 1 },
+        pageAccessibility = entries.size.takeIf { it > 1 }?.let {
             homeSectionCounterAccessibility(copy, language, selectedIndex, it)
         },
     )
@@ -417,10 +429,9 @@ private fun HomeClubCarousel(
     HomeSectionTitle(
         title = copy.text("homeClubSection", language),
         count = projections.size,
-        counter = projections.size.takeIf { it > 1 }?.let {
-            homeSectionCounter(copy, language, selectedIndex, it)
-        },
-        counterAccessibility = projections.size.takeIf { it > 1 }?.let {
+        pageIndex = selectedIndex.takeIf { projections.size > 1 },
+        pageCount = projections.size.takeIf { it > 1 },
+        pageAccessibility = projections.size.takeIf { it > 1 }?.let {
             homeSectionCounterAccessibility(copy, language, selectedIndex, it)
         },
     )
@@ -562,7 +573,7 @@ private fun HomeStats(entries: List<LibraryEntry>, copy: ProductCopy, language: 
                         verticalAlignment = Alignment.Top,
                     ) {
                         rowStats.forEach { (value, label, color) ->
-                            HomeStat(value, label, Modifier.weight(1f), color)
+                            BookclubStat(value, label, Modifier.weight(1f), color)
                         }
                     }
                 }
@@ -574,7 +585,7 @@ private fun HomeStats(entries: List<LibraryEntry>, copy: ProductCopy, language: 
                 verticalAlignment = Alignment.Top,
             ) {
                 stats.forEach { (value, label, color) ->
-                    HomeStat(value, label, Modifier.weight(1f), color)
+                    BookclubStat(value, label, Modifier.weight(1f), color)
                 }
             }
         }
@@ -582,7 +593,7 @@ private fun HomeStats(entries: List<LibraryEntry>, copy: ProductCopy, language: 
 }
 
 @Composable
-private fun HomeStat(value: Int, label: String, modifier: Modifier, color: Color = BookclubThemeValues.colors.onSurface) {
+internal fun BookclubStat(value: Int, label: String, modifier: Modifier, color: Color = BookclubThemeValues.colors.onSurface) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             value.toString(),
@@ -609,6 +620,7 @@ private fun HomeReadingCard(
     errorMessage: String?,
     actions: BookclubActions,
 ) {
+    val accent = BookclubThemeValues.accents.forKey(entry.book.title)
     val pressInteractionSource = remember { MutableInteractionSource() }
     BookclubCard(
         contentPadding = BookclubSpace.zero,
@@ -648,7 +660,7 @@ private fun HomeReadingCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(BookclubThemeValues.colors.tertiaryTint16)
+                .background(accent.fill.copy(alpha = BookclubThemeValues.colors.primaryTint16Opacity))
                 .bookclubPress(
                     role = Role.Button,
                     shape = RoundedCornerShape(
@@ -666,6 +678,7 @@ private fun HomeReadingCard(
                 Text(
                     copy.text(if (entry.currentRecord != null) "bookUpdatePrompt" else "bookStartPrompt", language),
                     style = BookclubThemeValues.type.headlineSmall,
+                    color = accent.ink,
                 )
                 Text(
                     if (entry.currentRecord == null) {
@@ -1035,17 +1048,20 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
             )
             else -> {
                 Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
-                    ) {
-                        LibraryFilter.entries.forEach { filter ->
-                            BookclubChip(
-                                label = libraryFilterLabel(copy, language, filter),
-                                selected = library.filter == filter,
-                                onClick = { actions.selectLibraryFilter(filter) },
-                                unselectedAccent = libraryFilterAccent(filter),
-                            )
+                    Box(Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+                        ) {
+                            LibraryFilter.entries.forEach { filter ->
+                                BookclubChip(
+                                    label = libraryFilterLabel(copy, language, filter),
+                                    selected = library.filter == filter,
+                                    onClick = { actions.selectLibraryFilter(filter) },
+                                    unselectedAccent = libraryFilterAccent(filter),
+                                )
+                            }
+                            Spacer(Modifier.width(BookclubSpace.s2))
                         }
                     }
                     LibraryQueryControls(

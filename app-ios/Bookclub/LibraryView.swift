@@ -117,6 +117,7 @@ struct LibraryView: View {
                                     )
                                 }
                             }
+                            .padding(.trailing, BookclubSpace.s2)
                         }
                         .scrollClipDisabled()
 

@@ -276,6 +276,7 @@ private fun ClubBookLimitExplanation(
                 contentScale = ContentScale.FillWidth,
                 modifier = Modifier
                     .fillMaxSize()
+                    .clip(RoundedCornerShape(BookclubRadius.cover))
                     .clearAndSetSemantics { },
             )
             Surface(
@@ -767,6 +768,8 @@ private fun PastReadReviewsSheet(
                 copy.text("clubRetry", language),
                 onClick = { actions.loadPastReadReviews(clubId, true) },
                 variant = BookclubButtonVariant.Text,
+                enabled = loadState != PastReadReviewsLoadState.Loading,
+                isLoading = loadState == PastReadReviewsLoadState.Loading,
             )
         } else if (loadState == PastReadReviewsLoadState.Loaded && reviews.isEmpty()) {
             // intentionally no CTA: an empty review queue has nothing to resolve; new imports appear after refresh.
@@ -789,6 +792,8 @@ private fun PastReadReviewsSheet(
                     copy.text("clubPastReadReviewRetry", language),
                     onClick = { actions.loadPastReadReviews(clubId, true) },
                     variant = BookclubButtonVariant.Text,
+                    enabled = loadState != PastReadReviewsLoadState.Refreshing,
+                    isLoading = loadState == PastReadReviewsLoadState.Refreshing,
                 )
             }
         }
@@ -1387,7 +1392,7 @@ private fun ClubBookPickerSheet(
     ClubSheetColumn {
         Text(
             copy.text(if (addingPastRead) "clubAddPastReadTitle" else "clubAddBookTitle", language),
-            style = BookclubThemeValues.type.headlineLarge,
+            style = BookclubThemeValues.type.headlineMedium,
         )
         if (canAddPastRead) {
             Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {

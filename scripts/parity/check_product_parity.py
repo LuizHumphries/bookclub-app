@@ -286,6 +286,23 @@ def check_design_tokens() -> None:
             if not re.fullmatch(r"#[0-9A-Fa-f]{6}", str(resolved[scheme])):
                 fail(f"semantic color {name}.{scheme} is not a six-digit hex value")
 
+    selected_control_refs = {
+        "components.chip.selected.fill": "semantic.color.primaryFixed",
+        "components.chip.selected.foreground": "semantic.color.onPrimaryFixedVariant",
+        "components.viewModeToggle.selectedFill": "semantic.color.primaryFixed",
+        "components.viewModeToggle.selectedForeground": "semantic.color.onPrimaryFixedVariant",
+        "components.appIconPicker.selectedMat": "semantic.color.primaryFixed",
+    }
+    expected_selected_fill = {"type": "color", "light": "#DDE1FF", "dark": "#0D3392"}
+    for path, expected_ref in selected_control_refs.items():
+        token = token_path(contract, path)
+        if not isinstance(token, dict) or token.get("ref") != expected_ref:
+            fail(f"{path} must use {expected_ref}")
+        if path.endswith((".fill", ".selectedFill", ".selectedMat")):
+            resolved = resolve_token(contract, token)
+            if resolved != expected_selected_fill:
+                fail(f"{path} must resolve to cobalt selected fills, got {resolved!r}")
+
     semantic_space = token_path(contract, "semantic.space")
     for name, expected in (("labelControl", 8), ("fieldGroup", 24), ("pageSection", 40)):
         resolved = resolve_token(contract, semantic_space.get(name))

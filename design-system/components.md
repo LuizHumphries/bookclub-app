@@ -156,10 +156,11 @@ the request. Because this card can contain that second action, its identity and 
 own the detail tap instead of making the enclosing card one nested interactive target.
 
 Home may contain more than one current personal reading or Club. In that case the section heading
-keeps a right-aligned localized `current/total` marker (for example, `1/2`) and the complete card
-pages horizontally as one unit. Reading pages use all `reading` entries when present, otherwise all
+keeps a right-aligned page-dot indicator and the complete card pages horizontally as one unit. The
+selected dot uses ink, unselected dots use the muted label color, and dots are 6pt/dp with the
+existing 4pt/dp micro gap. Reading pages use all `reading` entries when present, otherwise all
 `paused` entries, otherwise one want-to-read fallback; Home Clubs put the currently behind Club
-first and preserve the remaining loaded order. The marker is hidden for zero or one item. Native
+first and preserve the remaining loaded order. The indicator is hidden for zero or one item. Native
 page semantics expose a localized item value and an increment/decrement alternative, while
 off-page card actions stay out of the accessibility tree. A single card keeps its ordinary
 intrinsic layout and actions.
@@ -268,8 +269,8 @@ Controls grow for multiline content and accessible text. Password fields carry a
 ## Chip
 
 Pill painted at height 36 inside a 44pt hit area, `label-bold`, with 16pt horizontal padding.
-Unselected: `surface-container-lowest` + hairline. Selected: `primary` fill with `on-primary`
-label. Selection never changes font weight, so the row does not reflow.
+Unselected: `surface-container-lowest` + hairline. Selected: `primary-fixed` fill with
+`on-primary-fixed-variant` label. Selection never changes font weight, so the row does not reflow.
 
 Chips are for **filtering and single-choice selection**. Not decoration, not tags on a card, not
 hashtag genres.

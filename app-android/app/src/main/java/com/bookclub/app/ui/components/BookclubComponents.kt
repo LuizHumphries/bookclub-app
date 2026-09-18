@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -108,6 +109,7 @@ import com.bookclub.app.ui.theme.BookclubChangelogMetric
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubMotion
+import com.bookclub.app.ui.theme.BookclubPageBackdropExtent
 import com.bookclub.app.ui.theme.BookclubPageDecoration
 import com.bookclub.app.ui.theme.BookclubPageFlow
 import com.bookclub.app.ui.theme.PageBackdrop
@@ -736,6 +738,7 @@ fun BookclubField(
 fun BookclubPage(
     flow: BookclubPageFlow,
     backdrop: PageBackdrop,
+    backdropExtent: BookclubPageBackdropExtent = BookclubPageBackdropExtent.Viewport,
     modifier: Modifier = Modifier,
     isRefreshing: Boolean = false,
     onRefresh: (() -> Unit)? = null,
@@ -746,17 +749,41 @@ fun BookclubPage(
 ) {
     @Composable
     fun PageColumn() {
-        Column(
-            modifier = Modifier
+        val scrollModifier = Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = BookclubSpace.pageHorizontalInset)
-                .padding(top = topPadding, bottom = bottomPadding),
-            verticalArrangement = Arrangement.spacedBy(flow.sectionSpacing),
-            content = content,
-        )
+
+        if (backdropExtent == BookclubPageBackdropExtent.Content) {
+            Box(scrollModifier) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = topPadding, bottom = bottomPadding),
+                ) {
+                    BookclubPageBackdrop(
+                        mode = backdrop,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = BookclubSpace.pageHorizontalInset),
+                        verticalArrangement = Arrangement.spacedBy(flow.sectionSpacing),
+                        content = content,
+                    )
+                }
+            }
+        } else {
+            Column(
+                modifier = scrollModifier
+                    .padding(horizontal = BookclubSpace.pageHorizontalInset)
+                    .padding(top = topPadding, bottom = bottomPadding),
+                verticalArrangement = Arrangement.spacedBy(flow.sectionSpacing),
+                content = content,
+            )
+        }
     }
 
     @Composable
@@ -824,7 +851,10 @@ fun BookclubLazyPage(
  * mask, or secondary fade is applied over the approved composition.
  */
 @Composable
-private fun BookclubPageBackdrop(mode: PageBackdrop) {
+private fun BookclubPageBackdrop(
+    mode: PageBackdrop,
+    modifier: Modifier = Modifier.fillMaxSize(),
+) {
     val resource = when (mode) {
         PageBackdrop.None -> null
         PageBackdrop.Home -> if (BookclubThemeValues.isDarkTheme) {
@@ -857,7 +887,7 @@ private fun BookclubPageBackdrop(mode: PageBackdrop) {
         Image(
             painter = painterResource(it),
             contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
+            modifier = modifier,
             contentScale = ContentScale.Crop,
             alignment = Alignment.TopCenter,
         )
@@ -1069,8 +1099,8 @@ fun BookclubChip(
                 Modifier.height(BookclubSpace.chipHeight)
             },
             shape = RoundedCornerShape(BookclubRadius.pill),
-            color = if (selected) colors.primary else unselectedFill,
-            contentColor = if (selected) colors.onPrimary else unselectedForeground,
+            color = if (selected) colors.primaryFixed else unselectedFill,
+            contentColor = if (selected) colors.onPrimaryFixedVariant else unselectedForeground,
             border = if (selected) null else BorderStroke(
                 BookclubRadius.hairline,
                 colors.outlineVariant,
@@ -1181,6 +1211,7 @@ fun BookclubEmptyState(
     tone: BookclubEmptyStateTone? = null,
     action: String? = null,
     onAction: (() -> Unit)? = null,
+    isLoading: Boolean = false,
     @DrawableRes illustration: Int? = null,
     actionVariant: BookclubButtonVariant = BookclubButtonVariant.Solid,
 ) {
@@ -1250,6 +1281,8 @@ fun BookclubEmptyState(
                     variant = actionVariant,
                     size = BookclubButtonSize.Medium,
                     fullWidth = false,
+                    enabled = !isLoading,
+                    isLoading = isLoading,
                 )
             }
         }

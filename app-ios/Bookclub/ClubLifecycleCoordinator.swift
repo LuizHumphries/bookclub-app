@@ -495,6 +495,18 @@ final class ClubLifecycleCoordinator {
             phase = .idle
         } catch {
             guard isCurrent(refreshGeneration) else { return }
+            if apiErrorCode(error) == "NOT_FOUND" {
+                failure = .notFound
+                operation = nil
+                pendingMutationID = nil
+                desiredStateAfterMutation = nil
+                reconciliation = nil
+                retryTarget = .none
+                phase = .notFound
+                forgetAndDismiss()
+                announce(.notFound)
+                return
+            }
             failure = .refresh
             retryTarget = .fullRefresh
             operation = completedOperation

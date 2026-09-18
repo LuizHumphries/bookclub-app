@@ -9,6 +9,7 @@ class BadgeArtworkResourceTest {
     @Test
     fun everyKnownBadgeIdUsesAnExplicitDrawableReference() {
         val expected = mapOf(
+            "alpha_tester" to R.drawable.alpha_tester,
             "first_book_added" to R.drawable.first_book_added,
             "first_club_created" to R.drawable.first_club_created,
             "first_club_joined" to R.drawable.first_club_joined,
@@ -56,6 +57,7 @@ class BadgeArtworkResourceTest {
     fun decorativePreviewUsesExplicitReferencesForEachBundledAsset() {
         assertEquals(
             listOf(
+                R.drawable.alpha_tester,
                 R.drawable.first_book_added,
                 R.drawable.first_club_created,
                 R.drawable.first_club_joined,

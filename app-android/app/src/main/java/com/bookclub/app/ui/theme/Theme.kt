@@ -130,7 +130,7 @@ private val DarkPalette = BookclubPalette(
     primary = Color(0xFFB3C5FF),
     onPrimary = Color(0xFF00256E),
     primaryContainer = Color(0xFF0D3392),
-    primaryFixed = Color(0xFF28324A),
+    primaryFixed = Color(0xFF0D3392),
     onPrimaryFixedVariant = Color(0xFFC8D3FF),
     secondary = Color(0xFFFFB59F),
     secondaryContainer = Color(0xFF7A2C14),
@@ -444,6 +444,12 @@ enum class PageBackdrop {
     Literary,
     Achievements,
     Reactions,
+}
+
+/** Controls whether page artwork belongs to the viewport or the scrolling content. */
+enum class BookclubPageBackdropExtent {
+    Viewport,
+    Content,
 }
 
 /** Auth texture is page decoration, not a compatibility switch for page backdrops. */

@@ -1652,7 +1652,8 @@ struct SafetyReportSheet: View {
             flow: .form,
             backdrop: .none,
             topPadding: BookclubSpace.stackMd,
-            bottomPadding: BookclubSpace.stackLg
+            bottomPadding: BookclubSpace.stackLg,
+            showsTopScrim: false
         ) {
             Text(copy.safetyReportTitle)
                 .bookclubText(.headlineMd)
@@ -1784,6 +1785,10 @@ struct SafetyReportSheet: View {
             .disabled(isSubmitting)
         }
         .interactiveDismissDisabled(isSubmitting)
+        // This form is tall enough that the medium detent hides its required
+        // dismissal action. Open expanded so Cancel is available immediately;
+        // the page remains scrollable for larger accessibility sizes.
+        .bookclubSheet([.large])
     }
 
     private func reasonLabel(_ value: SafetyReportReason) -> String {

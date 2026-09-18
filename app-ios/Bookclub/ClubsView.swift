@@ -2738,6 +2738,7 @@ private struct ClubBookLimitExplanation: View {
                     .resizable()
                     .scaledToFit()
                     .frame(maxWidth: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.cover, style: .continuous))
                     .accessibilityHidden(true)
 
                 HStack(spacing: BookclubSpace.micro) {
@@ -4468,6 +4469,13 @@ struct ClubDetailView: View {
             return
         } catch {
             guard pastReadReviewLoadGeneration == generation else { return }
+            if (error as? APIClientError)?.errorCode?.rawValue == "NOT_FOUND" {
+                // A missing Club is an access/lifecycle outcome, not a review-load
+                // failure. Remove the stale detail route instead of showing the
+                // generic "item unavailable" copy with a retry that can never work.
+                handleDeletedClub()
+                return
+            }
             pastReadReviewErrorMessage = localizedAPIErrorMessage(
                 for: error,
                 copy: copy,
@@ -4715,7 +4723,13 @@ struct ClubDetailView: View {
                         accent: .lagoon
                     ) {
                         Button(copy.clubRetry) { Task { await lifecycle.refresh() } }
-                            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
+                            .buttonStyle(
+                                BookclubButtonStyle(
+                                    variant: .solid,
+                                    size: .md,
+                                    isLoading: lifecycle.phase == .refreshing
+                                )
+                            )
                     }
                     .transition(.opacity)
                 }
@@ -5185,7 +5199,15 @@ struct ClubDetailView: View {
                     Button(copy.clubPastReadReviewRetry) {
                         Task { await loadPastReadReviews() }
                     }
-                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                    .buttonStyle(
+                        BookclubButtonStyle(
+                            variant: .text,
+                            size: .sm,
+                            fullWidth: false,
+                            isLoading: isLoadingPastReadReviews
+                        )
+                    )
+                    .disabled(isLoadingPastReadReviews)
                 }
 
                 ClubStatsStrip(
@@ -5562,7 +5584,14 @@ struct ClubDetailView: View {
                 Button(copy.clubLifecycleRetry) {
                     Task { await lifecycle.retry() }
                 }
-                .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                .buttonStyle(
+                    BookclubButtonStyle(
+                        variant: .text,
+                        size: .sm,
+                        fullWidth: false,
+                        isLoading: lifecycle.isWorking
+                    )
+                )
             }
         case .retryableFailure where lifecycle.failure == .refresh:
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
@@ -5571,7 +5600,14 @@ struct ClubDetailView: View {
                 Button(copy.clubLifecycleRefresh) {
                     Task { await lifecycle.retry() }
                 }
-                .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                .buttonStyle(
+                    BookclubButtonStyle(
+                        variant: .text,
+                        size: .sm,
+                        fullWidth: false,
+                        isLoading: lifecycle.isWorking
+                    )
+                )
             }
         case .accessChanged:
             BookclubNotice(text: copy.clubLifecycleAccessChanged, tone: .error)
@@ -5583,7 +5619,14 @@ struct ClubDetailView: View {
                 Button(copy.clubLifecycleRetry) {
                     Task { await lifecycle.retry() }
                 }
-                .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                .buttonStyle(
+                    BookclubButtonStyle(
+                        variant: .text,
+                        size: .sm,
+                        fullWidth: false,
+                        isLoading: lifecycle.isWorking
+                    )
+                )
             }
         default:
             EmptyView()
@@ -8643,7 +8686,14 @@ private struct PastReadReviewSheet: View {
                 } else if let errorMessage, reviews.isEmpty {
                     BookclubNotice(text: errorMessage, isError: true)
                     Button(copy.clubPastReadReviewRetry, action: onRetry)
-                        .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
+                        .buttonStyle(
+                            BookclubButtonStyle(
+                                variant: .solid,
+                                size: .md,
+                                isLoading: isLoading
+                            )
+                        )
+                        .disabled(isLoading)
                 } else if reviews.isEmpty {
                     // intentionally no CTA: an empty review queue has nothing to resolve; new imports appear after refresh.
                     BookclubEmptyState(
@@ -8656,7 +8706,15 @@ private struct PastReadReviewSheet: View {
                     if let errorMessage {
                         BookclubNotice(text: errorMessage, isError: true)
                         Button(copy.clubPastReadReviewRetry, action: onRetry)
-                            .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                            .buttonStyle(
+                                BookclubButtonStyle(
+                                    variant: .text,
+                                    size: .sm,
+                                    fullWidth: false,
+                                    isLoading: isLoading
+                                )
+                            )
+                            .disabled(isLoading)
                     }
 
                     VStack(spacing: BookclubSpace.stackSm) {
@@ -8969,7 +9027,7 @@ struct ClubBookPickerView: View {
         NavigationStack {
             BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
                 Text(addingPastRead ? copy.clubAddPastReadTitle : copy.clubAddBookTitle)
-                    .bookclubText(.headlineLg)
+                    .bookclubText(.headlineMd)
                     .foregroundStyle(BookclubColor.onSurface)
 
                 if let errorMessage,

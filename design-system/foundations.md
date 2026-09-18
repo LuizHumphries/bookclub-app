@@ -18,7 +18,7 @@ Two ramps per role: light first, dark second. These are the exact values in the 
 | `primary` | `#2447e0` | `#b3c5ff` | Every action, active state, link. |
 | `on-primary` | `#ffffff` | `#00256e` | Text on a filled primary surface. |
 | `primary-container` | `#3f63ff` | `#0d3392` | Tonal primary container. |
-| `primary-fixed` | `#dde1ff` | `#28324a` | Tonal buttons, selected chips, avatar fill. |
+| `primary-fixed` | `#dde1ff` | `#0d3392` | Tonal buttons, selected chips/mats, avatar fill. |
 | `on-primary-fixed-variant` | `#0a2bb3` | `#c8d3ff` | Text on `primary-fixed`. |
 | `secondary` | `#a53b22` | `#ffb59f` | Hype only. Never a general accent. |
 | `secondary-container` | `#fe7d5e` | `#7a2c14` | Hype gradient end, trending marks. |
@@ -38,10 +38,11 @@ Two ramps per role: light first, dark second. These are the exact values in the 
 | `outline` | `#757a8a` | `#8d91a0` | Strong outline and disabled foreground. |
 | `outline-variant` | `#c6cad8` | `#43474e` | Input and chip hairlines. |
 
-The dark primary is intentionally the pale `#b3c5ff` used by the current iOS views. Its paired
-foreground is `#00256e`. These values are owned by `design-tokens.json`; a future product behavior
-change still begins in iOS, while a deliberate visual-token change updates the JSON and both runtime
-mirrors together.
+The dark primary remains the pale `#b3c5ff` action color, with paired foreground `#00256e`.
+Selected chips and mats use the darker cobalt `primary-fixed` value `#0d3392` with
+`on-primary-fixed-variant`, so their state stays unmistakably blue on dark surfaces. These values
+are owned by `design-tokens.json`; a future product behavior change still begins in iOS, while a
+deliberate visual-token change updates the JSON and both runtime mirrors together.
 
 Low-opacity semantic tints are derived from the active palette, never stored as independent hues:
 `primary-tint-10`, `tertiary-tint-10`, `tertiary-tint-16`, and `on-surface-tint-10`. The last is

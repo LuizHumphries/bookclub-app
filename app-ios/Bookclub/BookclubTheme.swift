@@ -35,7 +35,7 @@ enum BookclubColor {
     static let primary = Color.bookclub(light: 0x2447e0, dark: 0xb3c5ff)   // Electric Cobalt
     static let onPrimary = Color.bookclub(light: 0xffffff, dark: 0x00256e)
     static let primaryContainer = Color.bookclub(light: 0x3f63ff, dark: 0x0d3392)
-    static let primaryFixed = Color.bookclub(light: 0xdde1ff, dark: 0x28324a)
+    static let primaryFixed = Color.bookclub(light: 0xdde1ff, dark: 0x0d3392)
     static let onPrimaryFixedVariant = Color.bookclub(light: 0x0a2bb3, dark: 0xc8d3ff)
 
     static let secondary = Color.bookclub(light: 0xa53b22, dark: 0xffb59f)  // Sunset Orange
@@ -2008,7 +2008,7 @@ struct BookclubChip: View {
         Button(action: action) {
             Text(label)
                 .bookclubText(.labelBold)
-                .foregroundStyle(isSelected ? BookclubColor.onPrimary : unselectedForeground)
+                .foregroundStyle(isSelected ? BookclubColor.onPrimaryFixedVariant : unselectedForeground)
                 .lineLimit(allowsMultiline ? nil : 1)
                 .multilineTextAlignment(allowsMultiline ? .center : .leading)
                 .fixedSize(horizontal: false, vertical: allowsMultiline)
@@ -2016,7 +2016,7 @@ struct BookclubChip: View {
                 .padding(.vertical, allowsMultiline ? 8 : 0)
                 .frame(maxWidth: fillsWidth ? .infinity : nil)
                 .frame(height: allowsMultiline ? nil : 36)
-                .background(isSelected ? BookclubColor.primary : unselectedFill)
+                .background(isSelected ? BookclubColor.primaryFixed : unselectedFill)
                 .overlay {
                     if !isSelected {
                         Capsule().stroke(
@@ -2549,11 +2549,20 @@ enum PageBackdrop: Equatable {
     }
 }
 
-/// Decorative page art is deliberately constrained to the top of the viewport. The
-/// generated masters already contain the approved artwork-to-surface fade, so runtime
-/// only clips the image at the contract's 40% fade boundary and never double-fades it.
+/// Controls whether a page backdrop belongs to the viewport chrome or to the scrolling
+/// content. Most pages use the viewport treatment; Home keeps the artwork present through
+/// its full content surface so a short page does not trail into an empty terminal surface.
+enum BookclubPageBackdropExtent: Equatable {
+    case viewport
+    case content
+}
+
+/// Decorative page art is normally constrained to the top of the viewport. The generated
+/// masters already contain the approved artwork-to-surface fade, so runtime only clips the
+/// viewport treatment at the contract's 40% fade boundary and never double-fades it.
 struct BookclubPageBackdrop: View {
     let mode: PageBackdrop
+    var extent: BookclubPageBackdropExtent = .viewport
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -2577,28 +2586,36 @@ struct BookclubPageBackdrop: View {
     var body: some View {
         Group {
             if let assetName = validatedAssetName(for: colorScheme) {
-                GeometryReader { proxy in
+                if extent == .content {
                     Image(assetName)
                         .resizable()
                         .scaledToFill()
-                        // Keep the source master at the viewport's aspect ratio before
-                        // clipping its top 40%. Cropping the image into the shorter clip
-                        // frame would rescale a phone-shaped master and cut away its fade.
-                        .frame(
-                            width: proxy.size.width,
-                            height: proxy.size.height,
-                            alignment: .top
-                        )
-                        // Each generated master is already a phone-shaped composition
-                        // with the approved terminal surface and fade. Clipping at 40% of
-                        // the viewport preserves that source treatment without applying
-                        // another alpha or mask.
-                        .frame(
-                            width: proxy.size.width,
-                            height: proxy.size.height * Contract.fadeCompletion,
-                            alignment: .top
-                        )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                         .clipped()
+                } else {
+                    GeometryReader { proxy in
+                        Image(assetName)
+                            .resizable()
+                            .scaledToFill()
+                            // Keep the source master at the viewport's aspect ratio before
+                            // clipping its top 40%. Cropping the image into the shorter clip
+                            // frame would rescale a phone-shaped master and cut away its fade.
+                            .frame(
+                                width: proxy.size.width,
+                                height: proxy.size.height,
+                                alignment: .top
+                            )
+                            // Each generated master is already a phone-shaped composition
+                            // with the approved terminal surface and fade. Clipping at 40% of
+                            // the viewport preserves that source treatment without applying
+                            // another alpha or mask.
+                            .frame(
+                                width: proxy.size.width,
+                                height: proxy.size.height * Contract.fadeCompletion,
+                                alignment: .top
+                            )
+                            .clipped()
+                    }
                 }
             }
         }
@@ -2711,6 +2728,7 @@ enum BookclubPageFlow: Equatable {
 struct BookclubPage<Content: View>: View {
     var flow: BookclubPageFlow = .page
     var backdrop: PageBackdrop = .none
+    var backdropExtent: BookclubPageBackdropExtent = .viewport
     var decoration: BookclubPageDecoration = .none
     var topPadding: CGFloat = BookclubSpace.stackMd
     var bottomPadding: CGFloat = BookclubSpace.pageEnd
@@ -2742,6 +2760,11 @@ struct BookclubPage<Content: View>: View {
                 .padding(.horizontal, BookclubSpace.pageHorizontalInset)
                 .padding(.top, topPadding)
                 .padding(.bottom, bottomPadding)
+                .background {
+                    if backdropExtent == .content {
+                        BookclubPageBackdrop(mode: backdrop, extent: .content)
+                    }
+                }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .scrollDismissesKeyboard(.interactively)
@@ -2760,7 +2783,9 @@ struct BookclubPage<Content: View>: View {
                     BookclubAuthPatternBackground()
                 }
 
-                BookclubPageBackdrop(mode: backdrop)
+                if backdropExtent == .viewport {
+                    BookclubPageBackdrop(mode: backdrop)
+                }
             }
             // Paint through the bottom inset as well. This only extends the background
             // layer; the measured clear tab-bar spacer still keeps the scroll content

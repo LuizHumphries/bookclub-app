@@ -1,5 +1,6 @@
 package com.bookclub.app.ui
 
+import com.bookclub.app.app.PastReadReviewsLoadState
 import com.bookclub.app.core.product.CatalogBook
 import com.bookclub.app.core.product.PastReadReview
 import org.junit.Assert.assertFalse
@@ -15,6 +16,13 @@ class PastReadReviewFlowTest {
     @Test
     fun resolvedExistingHistoryDoesNotShowTheNotice() {
         assertFalse(hasPendingPastReadReview(listOf(review(pending = false))))
+    }
+
+    @Test
+    fun loadingStateStaysVisibleAcrossInitialAndRefreshLoads() {
+        assertTrue(isPastReadReviewsLoading(PastReadReviewsLoadState.Loading))
+        assertTrue(isPastReadReviewsLoading(PastReadReviewsLoadState.Refreshing))
+        assertFalse(isPastReadReviewsLoading(PastReadReviewsLoadState.Failed))
     }
 
     private fun review(pending: Boolean) = PastReadReview(

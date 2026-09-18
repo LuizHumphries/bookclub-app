@@ -1182,6 +1182,7 @@ private fun BadgeDecorativePreview(size: Dp) {
 }
 
 internal val badgeArtworkResourceIDs = mapOf(
+    "alpha_tester" to R.drawable.alpha_tester,
     "first_book_added" to R.drawable.first_book_added,
     "first_club_created" to R.drawable.first_club_created,
     "first_club_joined" to R.drawable.first_club_joined,
@@ -1223,6 +1224,7 @@ internal val badgeArtworkResourceIDs = mapOf(
 internal fun badgeArtworkResourceId(id: String): Int = badgeArtworkResourceIDs[id] ?: 0
 
 internal val badgePreviewAssetResourceIDs = listOf(
+    R.drawable.alpha_tester,
     R.drawable.first_book_added,
     R.drawable.first_club_created,
     R.drawable.first_club_joined,
@@ -1271,6 +1273,7 @@ private val badgeCopyIndices = mapOf(
     "duration_over_100_through_200_days" to 34,
     "duration_over_200_through_365_days" to 35,
     "duration_over_365_days" to 36,
+    "alpha_tester" to 37,
 )
 
 private fun badgeTitle(copy: ProductCopy, language: ProductLanguage, item: BadgeDefinition): String =
@@ -1345,8 +1348,8 @@ private fun badgeCollectionHeader(copy: ProductCopy, language: ProductLanguage, 
 }
 
 private fun badgeFamilyTitle(copy: ProductCopy, language: ProductLanguage, family: BadgeFamily): String =
-    when (family.wireValue) {
-        "first_events" -> copy.text("badgeFamilyTitle", language, variant = 1)
+    when (family.wireValue.trim().lowercase(Locale.ROOT)) {
+        "first_events", "special", "specials" -> copy.text("badgeFamilyTitle", language, variant = 1)
         "library_milestones" -> copy.text("badgeFamilyTitle", language, variant = 2)
         "reading_milestones" -> copy.text("badgeFamilyTitle", language, variant = 3)
         "duration" -> copy.text("badgeFamilyTitle", language, variant = 4)

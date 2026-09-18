@@ -87,6 +87,7 @@ import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.components.BookclubClubTape
+import com.bookclub.app.ui.components.BookclubCompletionStats
 import com.bookclub.app.ui.components.BookclubDropdownMenuItem
 import com.bookclub.app.ui.components.BookclubField
 import com.bookclub.app.ui.components.BookclubIconButton
@@ -1303,6 +1304,20 @@ private fun readingDurationText(
         else -> copy.text("bookDurationDays", language, parameters = mapOf("count" to (minutes / 1440).coerceAtLeast(1).toString()))
     }
 }
+
+internal fun finishStatsFor(entry: LibraryEntry): BookclubCompletionStats =
+    BookclubCompletionStats(
+        pagesRead = entry.currentPage.coerceAtLeast(0),
+        durationDays = entry.currentRecord?.let { record ->
+            val start = record.startedAt?.let { runCatching { Instant.parse(it) }.getOrNull() }
+            val end = record.completedAt?.let { runCatching { Instant.parse(it) }.getOrNull() }
+            if (start == null || end == null) {
+                null
+            } else {
+                Duration.between(start, end).toDays().toInt().coerceAtLeast(1)
+            }
+        },
+    )
 
 private fun pageLineForBook(copy: ProductCopy, language: ProductLanguage, page: Int, total: Int): String = copy.text(
     "homePageOf",

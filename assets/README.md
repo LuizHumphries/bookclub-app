@@ -61,7 +61,7 @@ plate. The picker previews continue to use the same square masters.
 | [`illustration/club-reactions-card.png`](illustration/reactions-generation-report.md) | 1774 × 887 | Shared cohesive-scene, text-free 2:1 Reactions card artwork with no discrete reaction chips; emits as `ClubReactionsCard` / `club_reactions_card`. |
 | `illustration/page-backdrop-reactions-light.png` | 853 × 1844 | Deterministic light Reactions page composition derived from the shared card master; emits as `PageBackdropReactionsLight` / `page_backdrop_reactions_light`. |
 | `illustration/page-backdrop-reactions-dark.png` | 853 × 1844 | Deterministic dark Reactions page composition derived from the shared card master; emits as `PageBackdropReactionsDark` / `page_backdrop_reactions_dark`. |
-| `illustration/badges/*.png` | 36 × 1254² | Achievement medallion masters keyed by the backend badge IDs; see [`illustration/badges/README.md`](illustration/badges/README.md). |
+| `illustration/badges/*.png` | 36 catalogue masters + 1 special × 1254² | Achievement medallion masters keyed by badge IDs; see [`illustration/badges/README.md`](illustration/badges/README.md). |
 | `fonts/Fraunces-Variable.ttf` | — | Display and headlines. Variable: `wght` 100–900, `opsz` 9–144, `SOFT` 0–100, `WONK` 0–1. OFL, licence beside it. |
 | `fonts/PlusJakartaSans-Variable.ttf` | — | Body, labels and controls. Variable: `wght` 200–800. OFL, licence beside it. |
 

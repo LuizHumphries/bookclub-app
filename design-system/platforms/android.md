@@ -38,10 +38,11 @@ accepted-mutation overlays, and deep-link replacement fences named in
 `docs/product/screen-matrix.md` and `fixtures/product/behavior-scenarios.json`.
 
 Home uses `HorizontalPager` for multi-item Reading now and Club sections. Each page owns the full
-card and its action strip, and the heading shows a right-aligned localized `current/total` marker
-only when there are at least two items. Pager keys are stable book/Club IDs, so refreshes and
-reorders keep the selected item and removals fall back to the first valid page. Foundation pager
-semantics provide the native swipe/page alternative while composing only the visible page's card
+card and its action strip, and the heading shows a right-aligned 6dp page-dot indicator with 4dp
+gaps only when there are at least two items; the selected dot uses ink and the others use the muted
+label color. Pager keys are stable book/Club IDs, so refreshes and reorders keep the selected item
+and removals fall back to the first valid page. Foundation pager semantics provide the native
+swipe/page alternative while composing only the visible page's card
 actions; single cards retain their ordinary intrinsic layout.
 
 ## Theme mirror
@@ -62,7 +63,8 @@ Badges uses the `Achievements` backdrop and maps its 72dp collection coin, 96dp 
 200dp detail coin, four/three/three column rule, and the `360 - 2 × 20`dp content-width breakpoint
 through `BookclubBadgeMetric`. Every Home, Account, and View-all entry opens the unselected
 collection; the reader selects a tile before the detail sheet appears. Its
-`drawable-nodpi` resources are byte-identical copies of the 36 supplied masters; unknown IDs use a
+`drawable-nodpi` resources are byte-identical copies of the 36 supplied catalogue masters plus the
+client-ready `alpha_tester` special master; unknown IDs use a
 native placeholder. Every authenticated `GET /v1/badges` queues each item with `earnedAt` set and
 `seenAt` null once, including awards earned before the current launch; a visible page POSTs its
 `/seen` acknowledgement and the server's durable `seenAt` suppresses later launches. The modal is
@@ -73,6 +75,10 @@ Done and View all acknowledge the visible batch; View all navigates to the colle
 dismissal.
 The award scrim fades independently while the card exits, and badge detail uses a content-height
 native sheet rather than forcing the large detent.
+
+Single-choice chips and selected mats use the shared `primary-fixed` /
+`on-primary-fixed-variant` pair. In dark appearance the selected fill resolves to cobalt
+`#0d3392`; the light `#dde1ff` value remains unchanged.
 
 The Clubs-tab Free-tier limit uses the same native Material modal bottom sheet as the other Club
 surfaces. Its generated `club_limit_coming_soon` drawable is decorative and TalkBack-hidden; the
@@ -181,7 +187,10 @@ earned medallions retain the shared highlight and locked medallions remain grays
   Its existing click modifier becomes disabled without swapping the card’s rendering path.
 - Personal-book completion uses a centered Compose `Dialog`, the same result card, and a 1.2s
   capsule burst that arcs down and fades away. Remove Animations skips the burst. Reread book and
-  Undo completion are full-width medium solid/outlined buttons. Private-note deletion uses one
+  Undo completion are full-width medium solid/outlined buttons. When available, the card also
+  shows centered pages-read and elapsed-days stat cells, plus a day-streak cell only when that
+  personal value exists; it reuses the Home stat component and keeps `space.s3` (24dp) above the
+  row. Private-note deletion uses one
   Material alert dialog and the shared snackbar for success/failure; a failed save retains the note.
 - Personal notes use repeated `NoteSurface` tonal `Surface`s with no elevation. The header
   `DropdownMenu` offers All clubs, Everything private, and Per club; selecting Per club changes

@@ -64,8 +64,8 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `club-past-reads-collection-en-light.png` | To read and Read categories in the production Club-books collection, including the all-books drawer's category treatment and mint completion status. |
 | `home-closed-owner-en-light.png` | Closed Home Club state with lock and owner-only reopen action, even when stale reading data exists. |
 | `home-open-no-book-en-light.png` | Open Home Club state with the text-only no-book message and no cover placeholder; the reviewed fixture uses a 393×1200 canvas so the wrapped empty state remains visible. |
-| `home-multi-card-en-light.png` | Deterministic Home fixture with two current readings and two Clubs, showing the initial complete cards and both section counters. |
-| `home-multi-card-pt-large-text-dark.png` | Portuguese/dark Accessibility 2 Home fixture with two current readings and two Clubs, checking counter wrapping, full-card height, and readable section actions. |
+| `home-multi-card-en-light.png` | Deterministic Home fixture with two current readings and two Clubs, showing the initial complete cards and both section page-dot indicators. |
+| `home-multi-card-pt-large-text-dark.png` | Portuguese/dark Accessibility 2 Home fixture with two current readings and two Clubs, checking page-dot placement, full-card height, and readable section actions. |
 | `personal-book-club-tape-en-light.png` | Connected-book tape, cover, progress, rating, notes, and history. |
 | `club-vault-reactions-en-light.png` | Tall Club-book view showing the complete Notes/Annotations feed followed by a standard-spaced, titled Reactions section with the navigable artwork card. |
 | `reactions-yours-en-light.png` | Typed Yours Reactions destination with the dedicated Reactions backdrop, centered scope tabs, page-zero and sparse collapsed accordion groups, visible privacy filter, and delete action. |
@@ -85,7 +85,7 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `reactions-composer-candidate-review.png` | Review step with editable Audience, Page, and Content cards for a single page. |
 | `reactions-composer-candidate-review-media.png` | Media review with image preview, caption, and persistent alt-text description. |
 | `personal-book-club-tape-pt-large-text.png` | Portuguese connected-book tape at Accessibility 2 on a 393×1200 canvas, including the multiline note and top-aligned dismiss target. |
-| `account-pt-dark.png` | Identity and grouped Account settings in Portuguese/dark mode. |
+| `account-pt-dark.png` | Identity and grouped Account settings in Portuguese/dark mode, including cobalt-selected language/theme chips and the app-icon selection mat. |
 | `account-long-name-accessibility-en-light.png` | Long reader identity and settings values at Accessibility 2, with stacked identity and non-ellipsized rows. |
 | `app-icon-picker-en-light.png` | Six Nookling choices in the shared single-choice picker, with Garden selected by tonal mat, checkmark, and selected semantics. |
 | `component-contracts-en-light.png` | Shared chip, buttons, notice, cover, dial, ratings, and empty state. |
@@ -101,7 +101,7 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `club-create-rules-pt-light.png` | Tall production form frame showing the complete default rules state: 30 days, Join current, and past-reading imports allowed. |
 | `club-rules-info-pt-light.png` | Tall production rules-help sheet showing the reading mode, duration, late-join, and import explanations with the Close action. |
 | `personal-book-finished-pt-light.png` | Direct completion copy and full-width solid/outlined Reread/Undo actions. |
-| `reading-feedback-en-light.png` | Four progress milestone colors, the production completion card, and note-deletion result feedback. |
+| `reading-feedback-en-light.png` | Four progress milestone colors, the production completion card with its pages/days recap, and note-deletion result feedback. |
 | `club-shared-selected-en-light.png` | Compact selected-book card with prominent 28/34 title, 16pt vertical padding, no redundant active label, neutral text, enlarged unframed artwork with leading/lower fades, and collection footer without a chevron. |
 | `club-shared-selected-en-dark.png` | Dark selected-book surface and blend, plus the shared Books, Leaderboard, and Members heading hierarchy. |
 | `club-shared-manager-en-light.png` | Shared Books heading without a collection-only ellipsis and the three inset method rows with light glyphs, hints, and arrow wells. |

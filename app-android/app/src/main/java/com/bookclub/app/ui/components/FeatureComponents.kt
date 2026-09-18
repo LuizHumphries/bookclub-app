@@ -102,6 +102,7 @@ import com.bookclub.app.ui.theme.BookclubShadow
 import com.bookclub.app.ui.theme.BookclubShadows
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import com.bookclub.app.ui.BookclubStat
 import java.io.File
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
@@ -812,12 +813,22 @@ fun BookclubClubTape(
     }
 }
 
+data class BookclubCompletionStats(
+    val pagesRead: Int,
+    val durationDays: Int?,
+    val dayStreak: Int? = null,
+)
+
 @Composable
 fun BookclubFinishCelebration(
     title: String,
     body: String,
     doneLabel: String,
     onDismiss: () -> Unit,
+    stats: BookclubCompletionStats? = null,
+    pagesLabel: String = "",
+    daysLabel: String = "",
+    streakLabel: String = "",
     modifier: Modifier = Modifier,
 ) {
     Dialog(onDismissRequest = onDismiss) {
@@ -825,7 +836,16 @@ fun BookclubFinishCelebration(
             modifier.widthIn(max = BookclubCompletion.cardWidth)
                 .padding(vertical = BookclubSpace.s6 * 2),
         ) {
-            BookclubFinishCard(title, body, doneLabel, onDismiss)
+            BookclubFinishCard(
+                title = title,
+                body = body,
+                doneLabel = doneLabel,
+                onDismiss = onDismiss,
+                stats = stats,
+                pagesLabel = pagesLabel,
+                daysLabel = daysLabel,
+                streakLabel = streakLabel,
+            )
             BookclubCompletionBurst(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth()
                     .padding(top = BookclubSpace.s2).height(BookclubSpace.s6),
@@ -835,7 +855,16 @@ fun BookclubFinishCelebration(
 }
 
 @Composable
-fun BookclubFinishCard(title: String, body: String, doneLabel: String, onDismiss: () -> Unit) {
+fun BookclubFinishCard(
+    title: String,
+    body: String,
+    doneLabel: String,
+    onDismiss: () -> Unit,
+    stats: BookclubCompletionStats? = null,
+    pagesLabel: String = "",
+    daysLabel: String = "",
+    streakLabel: String = "",
+) {
     val colors = BookclubThemeValues.colors
     BookclubCard(contentPadding = BookclubSpace.cardPaddingLg) {
         Column(
@@ -851,12 +880,47 @@ fun BookclubFinishCard(title: String, body: String, doneLabel: String, onDismiss
             )
             Text(title, style = BookclubThemeValues.type.headlineMedium, color = colors.onSurface, textAlign = TextAlign.Center)
             Text(body, style = BookclubThemeValues.type.bodyMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+            stats?.let {
+                BookclubCompletionStatsRow(
+                    stats = it,
+                    pagesLabel = pagesLabel,
+                    daysLabel = daysLabel,
+                    streakLabel = streakLabel,
+                )
+            }
             BookclubButton(
                 label = doneLabel,
                 onClick = onDismiss,
                 modifier = Modifier.padding(top = BookclubSpace.s1),
                 size = BookclubButtonSize.Medium,
             )
+        }
+    }
+}
+
+@Composable
+private fun BookclubCompletionStatsRow(
+    stats: BookclubCompletionStats,
+    pagesLabel: String,
+    daysLabel: String,
+    streakLabel: String,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = BookclubSpace.s3),
+        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+        verticalAlignment = Alignment.Top,
+    ) {
+        BookclubStat(
+            stats.pagesRead,
+            pagesLabel,
+            Modifier.weight(1f),
+            BookclubThemeValues.colors.tertiary,
+        )
+        stats.durationDays?.let {
+            BookclubStat(it, daysLabel, Modifier.weight(1f))
+        }
+        stats.dayStreak?.let {
+            BookclubStat(it, streakLabel, Modifier.weight(1f))
         }
     }
 }

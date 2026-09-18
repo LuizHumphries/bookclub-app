@@ -37,6 +37,7 @@ struct UserBookView: View {
     @State private var isWorking = false
     @State private var notesLoadFailed = false
     @State private var isShowingFinishCelebration = false
+    @State private var finishStats: BookclubCompletionStats?
 
     private var copy: BookclubCopy {
         BookclubCopy(language: settings.language)
@@ -71,7 +72,7 @@ struct UserBookView: View {
         .task(id: entry?.userBook.updatedAt) { await loadNotes() }
         .overlay {
             if isShowingFinishCelebration {
-                BookclubFinishCelebration(copy: copy) {
+                BookclubFinishCelebration(copy: copy, stats: finishStats) {
                     withAnimation(reduceMotion ? nil : BookclubMotion.standard) {
                         isShowingFinishCelebration = false
                     }
@@ -1076,7 +1077,8 @@ struct UserBookView: View {
             if finishing, updated?.isFinished != true {
                 updated = try await store.transition(id: bookID, to: .complete)
             }
-            if updated?.isFinished == true {
+            if let updated, updated.isFinished {
+                finishStats = BookclubCompletionStats(entry: updated)
                 isShowingFinishCelebration = true
             } else {
                 toasts.show(copy.savedToast)
@@ -1212,11 +1214,34 @@ private struct UserBookNoteAudiencePicker: View {
     }
 }
 
+struct BookclubCompletionStats: Equatable {
+    let pagesRead: Int
+    let durationDays: Int?
+    let dayStreak: Int?
+
+    init(pagesRead: Int, durationDays: Int?, dayStreak: Int? = nil) {
+        self.pagesRead = max(0, pagesRead)
+        self.durationDays = durationDays
+        self.dayStreak = dayStreak
+    }
+
+    init(entry: LibraryBook, dayStreak: Int? = nil) {
+        pagesRead = max(0, entry.currentPage)
+        if let duration = entry.record?.elapsedDuration {
+            durationDays = max(1, Int(duration / (24 * 60 * 60)))
+        } else {
+            durationDays = nil
+        }
+        self.dayStreak = dayStreak
+    }
+}
+
 /// A small finish moment, kept native so it feels like part of the reading room rather
 /// than a detached effect. The card is the result; the short burst simply gives the state
 /// change a visible beginning and end.
 struct BookclubFinishCelebration: View {
     let copy: BookclubCopy
+    let stats: BookclubCompletionStats?
     let onDismiss: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -1228,7 +1253,7 @@ struct BookclubFinishCelebration: View {
                 .fill(BookclubColor.onSurface.opacity(0.12))
                 .ignoresSafeArea()
 
-            BookclubFinishCard(copy: copy, onDismiss: onDismiss)
+            BookclubFinishCard(copy: copy, stats: stats, onDismiss: onDismiss)
                 .frame(maxWidth: BookclubSpace.completionCardWidth)
                 .padding(.horizontal, BookclubSpace.containerMargin)
                 .overlay(alignment: .top) {
@@ -1258,7 +1283,18 @@ struct BookclubFinishCelebration: View {
 
 struct BookclubFinishCard: View {
     let copy: BookclubCopy
+    let stats: BookclubCompletionStats?
     let onDismiss: () -> Void
+
+    init(
+        copy: BookclubCopy,
+        stats: BookclubCompletionStats? = nil,
+        onDismiss: @escaping () -> Void
+    ) {
+        self.copy = copy
+        self.stats = stats
+        self.onDismiss = onDismiss
+    }
 
     var body: some View {
         BookclubCard(padding: BookclubSpace.cardPaddingLg) {
@@ -1278,12 +1314,39 @@ struct BookclubFinishCard: View {
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
                     .multilineTextAlignment(.center)
 
+                if let stats {
+                    BookclubCompletionStatsRow(stats: stats, copy: copy)
+                }
+
                 Button(copy.bookCelebrationDone, action: onDismiss)
                     .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
                     .padding(.top, BookclubSpace.s1)
             }
             .frame(maxWidth: .infinity)
         }
+    }
+}
+
+private struct BookclubCompletionStatsRow: View {
+    let stats: BookclubCompletionStats
+    let copy: BookclubCopy
+
+    var body: some View {
+        HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
+            BookclubStat(
+                value: stats.pagesRead,
+                label: copy.bookCompletionPages,
+                ink: BookclubColor.tertiary
+            )
+            if let durationDays = stats.durationDays {
+                BookclubStat(value: durationDays, label: copy.bookCompletionDays)
+            }
+            if let dayStreak = stats.dayStreak {
+                BookclubStat(value: dayStreak, label: copy.bookCompletionStreak)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, BookclubSpace.s3)
     }
 }
 

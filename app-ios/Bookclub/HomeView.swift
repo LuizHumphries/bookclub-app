@@ -53,6 +53,7 @@ struct HomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var isShowingFinishCelebration = false
+    @State private var finishStats: BookclubCompletionStats?
     @State private var clubPendingReopen: ClubSummary?
 
     /// Read once at initialization so the greeting stays stable during one render.
@@ -63,7 +64,11 @@ struct HomeView: View {
     }
 
     var body: some View {
-        BookclubPage(flow: .page, backdrop: .home) {
+        BookclubPage(
+            flow: .page,
+            backdrop: .home,
+            backdropExtent: .content
+        ) {
             greeting
 
             // The skeleton has to be keyed on "has the first load landed", not on
@@ -83,7 +88,7 @@ struct HomeView: View {
         }
         .overlay {
             if isShowingFinishCelebration {
-                BookclubFinishCelebration(copy: copy) {
+                BookclubFinishCelebration(copy: copy, stats: finishStats) {
                     withAnimation(reduceMotion ? nil : BookclubMotion.standard) {
                         isShowingFinishCelebration = false
                     }
@@ -120,7 +125,10 @@ struct HomeView: View {
             namespace: namespace,
             onNavigateToSearch: { onNavigate(.search) },
             onOpenBook: onOpenBook,
-            onFinish: { isShowingFinishCelebration = true }
+            onFinish: { stats in
+                finishStats = stats
+                isShowingFinishCelebration = true
+            }
         )
 
         HomeClubCarousel(
@@ -156,8 +164,9 @@ struct HomeView: View {
 private struct HomeCarouselHeader: View {
     let title: String
     let count: Int?
-    let counter: String?
-    let counterAccessibility: String?
+    let pageIndex: Int?
+    let pageCount: Int?
+    let pageAccessibility: String?
     let onAdjust: ((AccessibilityAdjustmentDirection) -> Void)?
 
     var body: some View {
@@ -168,7 +177,7 @@ private struct HomeCarouselHeader: View {
                     .foregroundStyle(BookclubColor.onSurface)
                     .accessibilityAddTraits(.isHeader)
 
-                if counter == nil, let count {
+                if pageCount == nil, let count {
                     Text(verbatim: String(count))
                         .bookclubText(.labelSm)
                         .foregroundStyle(BookclubColor.onSurface.opacity(BookclubEmphasis.sectionHeaderCountOpacity))
@@ -178,15 +187,22 @@ private struct HomeCarouselHeader: View {
 
             Spacer(minLength: 0)
 
-            if let counter {
-                Text(counter)
-                    .bookclubText(.labelBold)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    .monospacedDigit()
-                    .accessibilityLabel(counterAccessibility ?? counter)
-                    .accessibilityAdjustableAction { direction in
-                        onAdjust?(direction)
+            if let pageIndex, let pageCount, pageCount > 1 {
+                HStack(spacing: BookclubSpace.micro) {
+                    ForEach(0..<pageCount, id: \.self) { index in
+                        Circle()
+                            .fill(index == pageIndex ? BookclubColor.onSurface : BookclubColor.onSurfaceVariant)
+                            .frame(
+                                width: BookclubCoverMetric.compactTitleInset,
+                                height: BookclubCoverMetric.compactTitleInset
+                            )
                     }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(pageAccessibility ?? "")
+                .accessibilityAdjustableAction { direction in
+                    onAdjust?(direction)
+                }
             }
         }
     }
@@ -199,7 +215,7 @@ private struct HomeReadingCarousel: View {
     var namespace: Namespace.ID?
     let onNavigateToSearch: () -> Void
     let onOpenBook: (String) -> Void
-    let onFinish: () -> Void
+    let onFinish: (BookclubCompletionStats) -> Void
 
     @State private var selectedID: String?
 
@@ -226,10 +242,9 @@ private struct HomeReadingCarousel: View {
         return HomeCarouselHeader(
             title: copy.homeReadingSection,
             count: readings.count,
-            counter: readings.count > 1
-                ? copy.homeCarouselPage(selectedIndex + 1, readings.count)
-                : nil,
-            counterAccessibility: readings.count > 1
+            pageIndex: readings.count > 1 ? selectedIndex : nil,
+            pageCount: readings.count > 1 ? readings.count : nil,
+            pageAccessibility: readings.count > 1
                 ? copy.homeCarouselPageAccessibility(selectedIndex + 1, readings.count)
                 : nil,
             onAdjust: adjust
@@ -342,10 +357,9 @@ private struct HomeClubCarousel: View {
         return HomeCarouselHeader(
             title: copy.homeClubSection,
             count: clubs.count,
-            counter: clubs.count > 1
-                ? copy.homeCarouselPage(selectedIndex + 1, clubs.count)
-                : nil,
-            counterAccessibility: clubs.count > 1
+            pageIndex: clubs.count > 1 ? selectedIndex : nil,
+            pageCount: clubs.count > 1 ? clubs.count : nil,
+            pageAccessibility: clubs.count > 1
                 ? copy.homeCarouselPageAccessibility(selectedIndex + 1, clubs.count)
                 : nil,
             onAdjust: adjust
@@ -573,6 +587,7 @@ private struct BadgeDecorativePreview: View {
     let size: CGFloat
 
     private static let assetIDs = [
+        "alpha_tester",
         "first_book_added", "first_club_created", "first_club_joined", "first_book_completed",
         "first_club_book_completed", "library_books_2", "library_books_5", "reading_books_2",
         "duration_under_1_day"
@@ -669,7 +684,7 @@ private struct ReadingCard: View {
     let copy: BookclubCopy
     var namespace: Namespace.ID?
     let onOpen: () -> Void
-    let onFinish: () -> Void
+    let onFinish: (BookclubCompletionStats) -> Void
 
     @Environment(BookclubToastCenter.self) private var toasts
 
@@ -727,8 +742,8 @@ private struct ReadingCard: View {
             if finishing, updated?.isFinished != true {
                 updated = try await store.transition(id: reading.id, to: .complete)
             }
-            if updated?.isFinished == true {
-                onFinish()
+            if let updated, updated.isFinished {
+                onFinish(BookclubCompletionStats(entry: updated))
             } else {
                 toasts.show(copy.savedToast)
             }
@@ -753,14 +768,16 @@ private struct ReadingCard: View {
     /// Mint, because everything about a page count is reading progress. The dial is the
     /// tap; the sentence beside it is what the tap is for.
     private var updateStrip: some View {
-        Button {
+        let accent = BookclubAccent.forKey(reading.title)
+
+        return Button {
             isEditingPage = true
         } label: {
             HStack(spacing: BookclubSpace.gutter) {
                 VStack(alignment: .leading, spacing: BookclubSpace.micro) {
                     Text(reading.hasStarted ? copy.bookUpdatePrompt : copy.bookStartPrompt)
                         .bookclubText(.headlineSm)
-                        .foregroundStyle(BookclubColor.onSurface)
+                        .foregroundStyle(accent.ink)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -786,7 +803,7 @@ private struct ReadingCard: View {
             .padding(.horizontal, BookclubSpace.cardPaddingLg)
             .padding(.vertical, BookclubSpace.stackSm)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(BookclubColor.tertiaryTint16)
+            .background(accent.fill.opacity(BookclubColor.primaryTint16Opacity))
         }
         .buttonStyle(BookclubPressStyle())
     }
@@ -861,6 +878,16 @@ private struct ReadingStats: View {
     }
 
     private func tile(_ value: Int, _ label: String, ink: Color) -> some View {
+        BookclubStat(value: value, label: label, ink: ink)
+    }
+}
+
+struct BookclubStat: View {
+    let value: Int
+    let label: String
+    var ink: Color = BookclubColor.onSurface
+
+    var body: some View {
         VStack(alignment: .center, spacing: 0) {
             Text(value.formatted())
                 .bookclubText(.headlineMd)

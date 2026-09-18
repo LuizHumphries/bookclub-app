@@ -57,6 +57,10 @@ For a deliberate visual change, update the contract and `BookclubTheme.swift` to
 update this mirror, foundations/components, baselines, and Android's one theme file. For a product
 behavior change, iOS remains the first implementation and behavior authority.
 
+Single-choice chips and selected mats use the shared `primary-fixed` /
+`on-primary-fixed-variant` pair. In dark appearance the selected fill resolves to cobalt
+`#0d3392`; the light `#dde1ff` value remains unchanged.
+
 `PageBackdrop` has exactly `none`, `home`, `clubDetail`, `literary`, `achievements`, and `reactions` modes. It is top-aligned,
 aspect-filled, clipped, noninteractive, hidden from VoiceOver, limited to the upper 30% of the
 viewport, fully faded by 40%, and capped at 8% perceived opacity. The semantic page surface remains
@@ -95,6 +99,10 @@ immediately. The completed-book actions are full-width medium solid/outlined but
 attaches one `confirmationDialog` to the notes card and announces the save result through the shared
 toast center; failure retains the note. Snapshot validation protects the confirmed note occurrence
 if the notes change while the dialog is open.
+
+When available, the finish card also shows a centered stat row for pages read and elapsed days,
+with an optional day-streak cell only when a personal streak value exists. It reuses Home's stat
+cells and keeps `space.s3` (24pt) above the row rather than inferring unavailable data.
 
 Personal notes render as repeated `NoteSurface` rows rather than Cards. The header trailing `Menu`
 offers All clubs, Everything private, and Per club; selecting Per club changes only the UI policy
@@ -278,9 +286,10 @@ present them.
   operation is registered for transport completeness but is not integrated by this product change.
 - Home Reading now and Club sections use native horizontal paging when they have multiple items.
   The page is the complete card, including the personal update strip or Club progress row; the
-  right-aligned `current/total` marker is hidden for zero or one item and has a localized
-  accessibility value plus increment/decrement action. Selection is retained by stable book/Club
-  ID through refreshes, with the first remaining item as the removal fallback.
+  right-aligned 6pt page-dot indicator uses 4pt gaps, ink for the selected dot, and the muted label
+  color for the others. It is hidden for zero or one item and has a localized accessibility value
+  plus increment/decrement action. Selection is retained by stable book/Club ID through refreshes,
+  with the first remaining item as the removal fallback.
 - There are no product-screen entrance animations. Skeleton shimmer, the active Club tape, the
   explicit finish celebration, native Club books sheet transition, and deliberate random-book
   carousel/winner reveal are the bounded motion exceptions, all honoring Reduce Motion. The cover-led drawer button appears only for two or more

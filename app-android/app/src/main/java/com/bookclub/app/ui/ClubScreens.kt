@@ -135,6 +135,7 @@ import com.bookclub.app.R
 import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.InvitationTokenPolicy
+import com.bookclub.app.app.PastReadReviewsLoadState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.app.SessionState
 import com.bookclub.app.core.copy.ProductCopy
@@ -217,6 +218,9 @@ internal fun clubNoBookCopyKey(bookCount: Int): String =
 
 internal fun hasPendingPastReadReview(reviews: List<PastReadReview>): Boolean =
     reviews.any(PastReadReview::pendingReview)
+
+internal fun isPastReadReviewsLoading(state: PastReadReviewsLoadState): Boolean =
+    state == PastReadReviewsLoadState.Loading || state == PastReadReviewsLoadState.Refreshing
 
 /** The Clubs-tab create action is gated from the complete list already loaded for the reader. */
 internal fun isClubCreationBlockedByFreeLimit(clubCount: Int): Boolean = clubCount >= 2
@@ -840,6 +844,9 @@ fun ClubDetailScreen(
     val clubsState = state.product.clubs
     val snapshot = clubsState.snapshots[clubId]
     val isLoading = clubId in clubsState.loadingClubIds
+    val pastReadReviewLoadState = clubsState.pastReadReviewStates[clubId]
+        ?: PastReadReviewsLoadState.Idle
+    val isPastReadReviewLoading = isPastReadReviewsLoading(pastReadReviewLoadState)
     LaunchedEffect(clubId) {
         actions.loadClub(clubId, false)
         actions.loadPastReadReviews(clubId, false)
@@ -852,7 +859,7 @@ fun ClubDetailScreen(
             bottomPadding = BookclubSpace.s1,
         ) {
             BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
-            if (isLoading || clubsState.detailErrors[clubId] == null) {
+            if (clubsState.detailErrors[clubId] == null) {
                 ClubDetailLoadingState(copy.text("clubLoading", language))
             } else {
                 BookclubEmptyState(
@@ -862,6 +869,7 @@ fun ClubDetailScreen(
                     accent = BookclubThemeValues.accents.lagoon,
                     action = copy.text("clubRetry", language),
                     onAction = { actions.loadClub(clubId, true) },
+                    isLoading = isLoading,
                 )
             }
         }
@@ -950,6 +958,8 @@ fun ClubDetailScreen(
                             copy.text(if (acceptedRefresh) "clubLifecycleRefresh" else "clubRetry", language),
                             onClick = { actions.loadClub(clubId, true) },
                             variant = BookclubButtonVariant.Text,
+                            enabled = !isLoading,
+                            isLoading = isLoading,
                         )
                     }
                     val pastReadReviews = clubsState.pastReadReviews[clubId].orEmpty()
@@ -968,6 +978,8 @@ fun ClubDetailScreen(
                             copy.text("clubRetry", language),
                             onClick = { actions.loadPastReadReviews(clubId, true) },
                             variant = BookclubButtonVariant.Text,
+                            enabled = !isPastReadReviewLoading,
+                            isLoading = isPastReadReviewLoading,
                         )
                     }
                     clubsState.mutationMessage?.let { BookclubNotice(it, clubsState.mutationFailed) }
