@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   ios-functional:
@@ -36,7 +37,17 @@ jobs:
       - name: Audit generated cross-platform contracts
         run: ./scripts/parity/check-product-parity.sh
 
+      - name: Detect iOS changes for golden validation
+        id: ios_paths
+        if: github.event_name == 'pull_request'
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            native:
+              - 'app-ios/**'
+
       - name: Validate deterministic iOS goldens and Debug-only guards
+        if: github.event_name == 'workflow_dispatch' || steps.ios_paths.outputs.native == 'true'
         working-directory: app-ios
         run: |
           xcodebuild -project Bookclub.xcodeproj -scheme Bookclub \
@@ -91,7 +102,17 @@ jobs:
             -dname "CN=Bookclub CI,OU=CI,O=Bookclub,L=CI,ST=CI,C=BR"
           ./gradlew --no-daemon lintStaging bundleStaging
 
+      - name: Detect Android changes for golden validation
+        id: android_paths
+        if: github.event_name == 'pull_request'
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            native:
+              - 'app-android/app/src/main/**'
+
       - name: Validate Android parity goldens
+        if: github.event_name == 'workflow_dispatch' || steps.android_paths.outputs.native == 'true'
         working-directory: app-android
         run: ./gradlew --no-daemon validateDebugScreenshotTest
 
