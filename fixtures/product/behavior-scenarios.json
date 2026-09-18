@@ -222,6 +222,15 @@
       "androidEvidence": ["homeReadingEntries", "reconcileHomeSelection", "HomeReadingCarousel", "HomeClubCarousel", "HomeClubCardPresentationTest.homeReadingProjectionKeepsReadingGroupThenPausedThenOneWantToRead"]
     },
     {
+      "id": "home.reading-context-greeting",
+      "area": "home",
+      "given": ["Home has an active reading or paused book, or only a want-to-read fallback", "the reader may use English or Portuguese"],
+      "action": "render the Home header",
+      "expect": ["show localized Back to {title}? for an active reading or paused book", "fall back to the existing localized time-of-day greeting when no active reading exists", "keep the greeting to one visible line and truncate a long book title"],
+      "iosEvidence": ["BookclubCopy.homeGreetingResume", "HomeView.greeting", "BookclubTests.testHomeGreetingUsesActiveReadingAndFallsBackForWantToRead"],
+      "androidEvidence": ["homeGreetingText", "HomeScreen", "HomeGreetingTest.resumesActiveReadingAndFallsBackForWantToRead"]
+    },
+    {
       "id": "library.filter.reading-is-exact",
       "area": "library",
       "given": ["records include reading, paused, completed, abandoned, and an unknown future state"],

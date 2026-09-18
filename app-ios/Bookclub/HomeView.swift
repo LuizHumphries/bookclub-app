@@ -8,6 +8,13 @@ enum HomeRoute: Hashable {
     case club(String)
 }
 
+internal func homeGreetingText(copy: BookclubCopy, readings: [LibraryBook], hour: Int) -> String {
+    if let activeReading = readings.first(where: { $0.status == .reading || $0.status == .paused }) {
+        return copy.homeGreetingResume(activeReading.title)
+    }
+    return copy.homeGreeting(at: hour)
+}
+
 /// The first screen after signing in. It answers two questions and nothing else: what
 /// am I reading, and where is my club. Everything broader is a tab away.
 struct HomeView: View {
@@ -133,9 +140,10 @@ struct HomeView: View {
     /// headline. One name in cobalt is the whole masthead of this app.
     private var greeting: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.zero) {
-            Text(copy.homeGreeting(at: hour))
+            Text(homeGreetingText(copy: copy, readings: store.homeReadings, hour: hour))
                 .bookclubText(.bodyLg)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .lineLimit(1)
 
             BookclubIdentityName(name: userName, color: BookclubColor.primary)
         }

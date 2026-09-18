@@ -31,6 +31,19 @@ class CopyCatalogTest {
     }
 
     @Test
+    fun homeResumeGreetingIsPresentAndParameterizedInBothLanguages() {
+        val text = requireNotNull(
+            javaClass.classLoader?.getResourceAsStream("product/copy-catalog.json")
+        ).bufferedReader().use { it.readText() }
+        val entries = Json.parseToJsonElement(text).jsonObject.getValue("entries").jsonArray
+            .associateBy { it.jsonObject.getValue("key").jsonPrimitive.content }
+        val entry = entries.getValue("homeGreetingResume").jsonObject
+
+        assertEquals("Back to {title}?", entry.getValue("enUS").jsonPrimitive.content)
+        assertEquals("Voltar para {title}?", entry.getValue("ptBR").jsonPrimitive.content)
+    }
+
+    @Test
     fun clubLimitSheetCopyIsPresentInBothLanguages() {
         val text = requireNotNull(
             javaClass.classLoader?.getResourceAsStream("product/copy-catalog.json")

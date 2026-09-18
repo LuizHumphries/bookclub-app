@@ -1,5 +1,11 @@
 package com.bookclub.app.ui
 
+import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.core.copy.ProductLanguage
+import com.bookclub.app.core.product.CatalogBook
+import com.bookclub.app.core.product.LibraryEntry
+import com.bookclub.app.core.product.ReadingRecord
+import com.bookclub.app.core.product.UserBook
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -14,5 +20,52 @@ class HomeGreetingTest {
         assertEquals(2, homeGreetingVariant(17))
         assertEquals(3, homeGreetingVariant(18))
         assertEquals(3, homeGreetingVariant(23))
+    }
+
+    @Test
+    fun resumesActiveReadingAndFallsBackForWantToRead() {
+        val copy = ProductCopy.forTesting(
+            mapOf(
+                "homeGreetingResume" to ("Back to {title}?" to "Voltar para {title}?"),
+                "homeGreeting.1" to ("Good morning" to "Bom dia"),
+            )
+        )
+        val active = entry("A long book title", "reading")
+        val wantToRead = entry("A book to start", null)
+
+        assertEquals(
+            "Back to A long book title?",
+            homeGreetingText(copy, ProductLanguage.EnglishUS, listOf(active), 20),
+        )
+        assertEquals(
+            "Voltar para A long book title?",
+            homeGreetingText(copy, ProductLanguage.PortugueseBR, listOf(active), 20),
+        )
+        assertEquals(
+            "Good morning",
+            homeGreetingText(copy, ProductLanguage.EnglishUS, listOf(wantToRead), 8),
+        )
+        assertEquals(
+            "Bom dia",
+            homeGreetingText(copy, ProductLanguage.PortugueseBR, listOf(wantToRead), 8),
+        )
+    }
+
+    private fun entry(title: String, status: String?): LibraryEntry {
+        val book = CatalogBook(id = title, title = title, pageCount = 100)
+        val record = status?.let {
+            ReadingRecord(
+                id = "record-$title",
+                userBookId = title,
+                status = it,
+                totalPagesSnapshot = 100,
+                book = book,
+            )
+        }
+        return LibraryEntry(
+            userBook = UserBook(id = title, book = book),
+            currentRecord = record,
+            history = emptyList(),
+        )
     }
 }

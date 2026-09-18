@@ -164,13 +164,12 @@ fun HomeScreen(
     BookclubPage(flow = BookclubPageFlow.Page, backdrop = PageBackdrop.Home) {
         Column {
             Text(
-                copy.text(
-                    "homeGreeting",
-                    language,
-                    variant = homeGreetingVariant(greetingHour),
-                ),
+                homeGreetingText(copy, language, homeReadings, greetingHour),
+                modifier = Modifier.fillMaxWidth(),
                 style = BookclubThemeValues.type.bodyLarge,
                 color = BookclubThemeValues.colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             BookclubIdentityName(
                 name = user.displayName,
@@ -211,6 +210,28 @@ internal fun homeGreetingVariant(hour: Int): Int = when (hour) {
     in 5..11 -> 1
     in 12..17 -> 2
     else -> 3
+}
+
+internal fun homeGreetingText(
+    copy: ProductCopy,
+    language: ProductLanguage,
+    readings: List<LibraryEntry>,
+    hour: Int,
+): String {
+    val activeReading = readings.firstOrNull {
+        it.status == ReadingStatus.Reading || it.status == ReadingStatus.Paused
+    }
+    return activeReading?.let {
+        copy.text(
+            "homeGreetingResume",
+            language,
+            parameters = mapOf("title" to it.book.title),
+        )
+    } ?: copy.text(
+        "homeGreeting",
+        language,
+        variant = homeGreetingVariant(hour),
+    )
 }
 
 /** Home keeps one live status group together, then falls back to one next book. */
