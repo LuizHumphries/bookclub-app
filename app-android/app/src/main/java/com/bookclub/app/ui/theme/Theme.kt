@@ -78,6 +78,11 @@ data class BookclubPalette(
     val noteActionTintOpacity: Float get() = 0.12f
 }
 
+object BookclubEmphasis {
+    /** Subordinate section-header counts use the shared sectionHeaderCount opacity. */
+    const val sectionHeaderCountOpacity = 0.60f
+}
+
 /** Neutral art and capsule colors from `components.clubReactionCard`. */
 object BookclubClubReactionCardColor {
     val fallback = Color(0xFFF8F9FA)

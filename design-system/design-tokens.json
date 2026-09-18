@@ -258,6 +258,7 @@
       "sheetScrim": 0.32,
       "navigationChromeSurface": 0.72,
       "notificationCategoriesDisabled": 0.70,
+      "sectionHeaderCount": 0.60,
       "backdropPerceivedMaximum": 0.08
     },
     "elevation": {
@@ -750,7 +751,7 @@
       "compactStatusMaxWidth": { "ref": "primitives.size.libraryCompactProgressWidth" },
       "geometryRule": "Loaded remote art, typeset fallback art, missing-art placeholders, and loading skeletons occupy the same cover slot. One-line and two-line titles occupy the same exact metadata slot. Reading, finished, and want-to-read states occupy the same footer slot."
     },
-    "sectionHeader": { "typography": { "ref": "semantic.typography.headlineLg" }, "gapToContent": { "ref": "semantic.space.sectionContent" }, "foreground": { "ref": "semantic.color.onSurface" }, "rule": "Sentence case, no all-caps eyebrow, optional text action only." },
+    "sectionHeader": { "typography": { "ref": "semantic.typography.headlineLg" }, "gapToContent": { "ref": "semantic.space.sectionContent" }, "foreground": { "ref": "semantic.color.onSurface" }, "countOpacity": { "ref": "primitives.opacity.sectionHeaderCount" }, "rule": "Sentence case, no all-caps eyebrow, optional subordinate count after the title in label-sm at 60% opacity with s1 spacing, and optional text action." },
     "emptyState": { "shape": { "ref": "semantic.shape.card" }, "inset": { "ref": "semantic.space.denseCardInset" }, "title": { "ref": "semantic.typography.headlineSm" }, "body": { "ref": "semantic.typography.bodyMd" }, "glyphTile": { "size": { "ref": "primitives.size.emptyArtwork" }, "shape": { "ref": "semantic.shape.small" }, "icon": { "ref": "primitives.size.emptyIcon" } }, "illustration": { "size": { "ref": "primitives.size.emptyIllustration" }, "placement": "Centered above the title with semantic.space.formFlow separation; replaces glyphTile when provided." }, "actions": "At most one solid and one text action." },
     "settingsGroup": { "headingTypography": { "ref": "semantic.typography.headlineLg" }, "headingGap": { "ref": "semantic.space.sectionContent" }, "rows": "One opaque card with hairline separators; no card per row." },
     "settingsRow": { "minimumHeight": { "ref": "semantic.size.minimumTargetIos" }, "title": { "ref": "semantic.typography.bodyMd" }, "note": { "ref": "semantic.typography.labelSm" }, "rule": "Values wrap/move below labels; no silent truncation of names or email." },
