@@ -202,6 +202,7 @@ fun BadgesScreen(
                 BadgesFailureState(copy, language, actions)
 
             badges.state == BadgesLoadState.SessionLost ->
+                // intentionally no CTA: session loss is handled by the authenticated shell; this state has no local recovery action.
                 BookclubEmptyState(
                     title = copy.text("badgesFailedTitle", language),
                     body = copy.text("badgesFailedBody", language),
@@ -209,6 +210,7 @@ fun BadgesScreen(
                 )
 
             badges.state == BadgesLoadState.Loaded && badges.items.isEmpty() ->
+                // intentionally no CTA: badges are a session-owned read-only catalogue; an empty catalogue has no action to perform.
                 BookclubEmptyState(
                     title = copy.text("badgesEmptyTitle", language),
                     body = copy.text("badgesEmptyBody", language),

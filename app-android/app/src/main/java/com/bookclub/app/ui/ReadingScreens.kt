@@ -2052,6 +2052,7 @@ fun SearchScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAct
                 }
             }
             search.submittedTerm.isEmpty() -> BookclubEmptyState(
+                // intentionally no CTA: typing in the search field above is the resolving action.
                 title = copy.text("searchIdleTitle", language),
                 body = copy.text("searchIdleBody", language),
                 icon = Icons.Outlined.Search,
