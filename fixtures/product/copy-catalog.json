@@ -1,5 +1,5 @@
 {
-  "count" : 1335,
+  "count" : 1336,
   "entries" : [
     {
       "enUS" : "Read together.",
@@ -12014,6 +12014,15 @@
       "ptBR" : "Mostrar todas as reações",
       "section" : "Reactions",
       "sourceLine" : 3907,
+      "variant" : 1
+    },
+    {
+      "enUS" : "You're in — welcome to {clubName}",
+      "key" : "clubJoinedToast",
+      "member" : "clubJoinedToast",
+      "ptBR" : "Você entrou — boas-vindas a {clubName}",
+      "section" : "Club join feedback",
+      "sourceLine" : 3914,
       "variant" : 1
     }
   ],

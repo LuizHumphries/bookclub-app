@@ -2781,20 +2781,20 @@ struct ClubsView: View {
     let store: LibraryStore
     let invitationCoordinator: AppLinkCoordinator
     let onRequiresAuthentication: () -> Void
-    let onEntered: (String) -> Void
+    let onEntered: (APIClub) -> Void
 
     @Environment(AppSettings.self) private var settings
+    @Environment(BookclubToastCenter.self) private var toasts
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isShowingEnterClub = false
     @State private var isShowingClubLimit = false
-    @State private var joinNotice: String?
 
     init(
         store: LibraryStore,
         invitationCoordinator: AppLinkCoordinator,
         onRequiresAuthentication: @escaping () -> Void = {},
-        onEntered: @escaping (String) -> Void = { _ in }
+        onEntered: @escaping (APIClub) -> Void = { _ in }
     ) {
         self.store = store
         self.invitationCoordinator = invitationCoordinator
@@ -2874,10 +2874,6 @@ struct ClubsView: View {
                 Spacer(minLength: 0)
             }
 
-            if let joinNotice {
-                BookclubNotice(text: joinNotice, tone: .info)
-            }
-
             Group {
                 if store.clubs.isEmpty && store.isInitialLoad {
                     ClubsLoadingState(label: copy.clubsLoading)
@@ -2905,7 +2901,18 @@ struct ClubsView: View {
                     VStack(spacing: BookclubSpace.gutter) {
                         ForEach(store.clubs) { club in
                             NavigationLink(value: AppRoute.club(club.id)) {
-                                ClubRow(club: club, copy: copy)
+                                ClubRow(
+                                    club: club,
+                                    copy: copy,
+                                    joinFeedbackToken: store.clubJoinFeedback?.clubID == club.id
+                                        ? store.clubJoinFeedback?.token
+                                        : nil,
+                                    onJoinFeedbackConsumed: { token in
+                                        guard let feedback = store.clubJoinFeedback,
+                                              feedback.token == token else { return }
+                                        store.consumeClubJoinFeedback(feedback)
+                                    }
+                                )
                             }
                             .buttonStyle(.plain)
                         }
@@ -2933,10 +2940,10 @@ struct ClubsView: View {
                     invitationCoordinator.releaseManualPresentationForAuthentication()
                     onRequiresAuthentication()
                 }
-            ) { clubID in
+            ) { club in
                 invitationCoordinator.endManualPresentation()
-                joinNotice = copy.clubEnteredNotice
-                onEntered(clubID)
+                toasts.show(copy.clubJoinedToast(club.name))
+                onEntered(club)
             }
             .onAppear { invitationCoordinator.beginManualPresentation() }
             .onDisappear {
@@ -2963,7 +2970,7 @@ struct EnterClubView: View {
     let invitationCoordinator: AppLinkCoordinator
     let onCancelled: () -> Void
     let onRequiresAuthentication: () -> Void
-    let onEntered: (String) -> Void
+    let onEntered: (APIClub) -> Void
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
@@ -2979,7 +2986,7 @@ struct EnterClubView: View {
         invitationCoordinator: AppLinkCoordinator,
         onCancelled: @escaping () -> Void = {},
         onRequiresAuthentication: @escaping () -> Void = {},
-        onEntered: @escaping (String) -> Void
+        onEntered: @escaping (APIClub) -> Void
     ) {
         self.store = store
         self.initialToken = initialToken
@@ -3183,7 +3190,7 @@ struct EnterClubView: View {
             },
             onRequiresAuthentication: onRequiresAuthentication,
             onAccepted: { club in
-                onEntered(club.id)
+                onEntered(club)
                 dismiss()
             },
             upsertAcceptedClub: { [store] club in
@@ -3220,6 +3227,11 @@ struct ClubsLoadingState: View {
 private struct ClubRow: View {
     let club: ClubSummary
     let copy: BookclubCopy
+    let joinFeedbackToken: UUID?
+    let onJoinFeedbackConsumed: (UUID) -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var joinScale: CGFloat = 1
 
     private var displayName: String {
         club.isRestricted ? copy.clubRestrictedFallback : club.name
@@ -3274,6 +3286,23 @@ private struct ClubRow: View {
 
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scaleEffect(joinScale)
+        .task(id: joinFeedbackToken) {
+            guard let joinFeedbackToken else { return }
+            if reduceMotion {
+                joinScale = 1
+                onJoinFeedbackConsumed(joinFeedbackToken)
+                return
+            }
+
+            joinScale = BookclubMotion.clubJoinInitialScale
+            withAnimation(BookclubMotion.burst) {
+                joinScale = 1
+            }
+            try? await Task.sleep(for: .seconds(BookclubMotion.durationBurst))
+            guard !Task.isCancelled else { return }
+            onJoinFeedbackConsumed(joinFeedbackToken)
         }
     }
 }

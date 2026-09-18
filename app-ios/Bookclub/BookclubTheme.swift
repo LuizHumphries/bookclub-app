@@ -581,6 +581,7 @@ enum BookclubMotion {
     static let durationChangelogEntrance: Double = 0.900
     static let durationChangelogArtSettle: Double = 0.620
     static let durationChangelogStagger: Double = 0.080
+    static let clubJoinInitialScale: CGFloat = 0.96
 
     static let pressScale: CGFloat = 0.98
 

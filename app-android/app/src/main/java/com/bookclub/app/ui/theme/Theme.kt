@@ -560,6 +560,7 @@ object BookclubMotion {
     const val baseMillis = 200
     const val slowMillis = 360
     const val burstMillis = 600
+    const val clubJoinInitialScale = 0.96f
     const val waitingMillis = 2_400
     const val drawMillis = 4_800
     const val drawEntranceMillis = 420

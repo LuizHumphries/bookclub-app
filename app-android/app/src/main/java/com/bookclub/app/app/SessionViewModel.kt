@@ -1426,6 +1426,16 @@ class SessionViewModel(
         }
     }
 
+    fun clearAcceptedClubFeedback() {
+        mutableState.update { current ->
+            current.copy(
+                product = current.product.copy(
+                    clubs = current.product.clubs.copy(acceptedFeedbackClubId = null),
+                ),
+            )
+        }
+    }
+
     fun dismissFinishCelebration() {
         mutableState.update { current ->
             current.copy(
@@ -3629,6 +3639,9 @@ class SessionViewModel(
                     invitationAuthenticationHandoffs.remove(token)
                     clubRemovalGenerations.remove(club.id)
                     mutableState.update { current ->
+                        val feedbackToken = current.product.clubs.acceptedFeedbackToken + 1L
+                        val clubName = club.visibleName
+                            ?: copy.text("clubRestrictedFallback", current.language)
                         current.copy(
                             selectedTab = AppTab.Clubs,
                             detailRoute = AppRoute.Club(club.id),
@@ -3643,10 +3656,16 @@ class SessionViewModel(
                                     isAcceptingInvitation = false,
                                     invitationError = null,
                                     departedClubIds = current.product.clubs.departedClubIds - club.id,
+                                    acceptedFeedbackClubId = club.id,
+                                    acceptedFeedbackToken = feedbackToken,
                                 ),
                                 sheet = null,
                                 sheetBackStack = emptyList(),
-                                toast = copy.text("clubEnteredNotice", current.language),
+                                toast = copy.text(
+                                    "clubJoinedToast",
+                                    current.language,
+                                    parameters = mapOf("clubName" to clubName),
+                                ),
                             )
                         )
                     }

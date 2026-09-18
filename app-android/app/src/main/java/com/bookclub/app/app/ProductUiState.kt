@@ -146,6 +146,9 @@ data class MutationReconciliationState(
 data class ClubsUiState(
     val isLoadingList: Boolean = true,
     val listError: String? = null,
+    /** One-shot feedback identity for the Club card published by invite acceptance. */
+    val acceptedFeedbackClubId: String? = null,
+    val acceptedFeedbackToken: Long = 0L,
     /** Complete list projections. These never stand in for a detail snapshot. */
     val summaries: Map<String, ClubSummary> = emptyMap(),
     val snapshots: Map<String, ClubSnapshot> = emptyMap(),

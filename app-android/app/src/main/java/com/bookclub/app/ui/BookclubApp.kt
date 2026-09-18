@@ -104,6 +104,7 @@ data class BookclubActions(
     val dismissSheet: () -> Unit = {},
     val dismissInvitationSheet: (Long) -> Unit = {},
     val clearToast: () -> Unit = {},
+    val clearAcceptedClubFeedback: () -> Unit = {},
     val dismissFinishCelebration: () -> Unit = {},
     val loadProduct: (Boolean) -> Unit = {},
     val reconcileExpiredMutation: () -> Unit = {},

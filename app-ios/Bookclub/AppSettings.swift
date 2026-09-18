@@ -3908,6 +3908,14 @@ struct BookclubCopy {
 
     // MARK: Club reactions
 
+    // MARK: Club join feedback
+
+    func clubJoinedToast(_ clubName: String) -> String {
+        localized(
+            "You're in — welcome to \(clubName)",
+            "Você entrou — boas-vindas a \(clubName)"
+        )
+    }
 
     private func localized(_ english: String, _ portuguese: String) -> String {
         language == .englishUS ? english : portuguese

@@ -88,6 +88,7 @@ class MainActivity : ComponentActivity() {
                         dismissSheet = sessionViewModel::dismissSheet,
                         dismissInvitationSheet = sessionViewModel::dismissInvitationSheet,
                         clearToast = sessionViewModel::clearToast,
+                        clearAcceptedClubFeedback = sessionViewModel::clearAcceptedClubFeedback,
                         dismissFinishCelebration = sessionViewModel::dismissFinishCelebration,
                         loadProduct = sessionViewModel::loadProduct,
                         reconcileExpiredMutation = sessionViewModel::reconcileExpiredMutation,

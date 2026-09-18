@@ -416,9 +416,10 @@ struct AppShellView: View {
                         appLinkCoordinator.preserveInvitationForAuthentication()
                         authService.expireSessionForAuthentication()
                     }
-                ) { clubID in
-                    navigation.allowClubInvitation(clubID)
-                    navigate(.club(clubID))
+                ) { club in
+                    toasts.show(copy.clubJoinedToast(club.name))
+                    navigation.allowClubInvitation(club.id)
+                    navigate(.club(club.id))
                 }
                 // A second valid link replaces the first without stacking a second
                 // sheet. The identity forces the prefilled field to follow that
@@ -478,9 +479,9 @@ struct AppShellView: View {
                     appLinkCoordinator.preserveInvitationForAuthentication()
                     authService.expireSessionForAuthentication()
                 },
-                onEntered: { clubID in
-                    navigation.allowClubInvitation(clubID)
-                    navigate(.club(clubID))
+                onEntered: { club in
+                    navigation.allowClubInvitation(club.id)
+                    navigate(.club(club.id))
                 }
             )
         case .search:
