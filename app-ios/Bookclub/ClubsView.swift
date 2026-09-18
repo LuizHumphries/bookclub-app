@@ -2631,15 +2631,15 @@ private struct ClubReadingRequest: Encodable {
 // MARK: - Club list
 
 /// The Clubs tab can make a local decision from the complete list already loaded for
-/// the reader. Other entry points still reach Create Club and retain the server-side
-/// limit response as their final authority.
+/// the reader. Other entry points retain the server-side limit response as their final
+/// authority.
 func isClubCreationBlockedByFreeLimit(clubCount: Int) -> Bool {
     clubCount >= 2
 }
 
-/// The native, content-sized explanation shown when the Clubs-tab create action reaches
-/// the Free-tier limit. Artwork is decorative; all copy and the Coming soon tag remain
-/// native so they can follow language, Dynamic Type, and accessibility settings.
+/// The native, content-sized explanation shown when a Clubs-tab create or enter action
+/// reaches the Free-tier limit. Artwork is decorative; all copy and the Coming soon tag
+/// remain native so they can follow language, Dynamic Type, and accessibility settings.
 struct ClubCreationLimitSheet: View {
     let copy: BookclubCopy
 
@@ -2831,7 +2831,11 @@ struct ClubsView: View {
 
     private var enterClubAction: some View {
         Button {
-            isShowingEnterClub = true
+            if isClubCreationBlockedByFreeLimit(clubCount: store.clubs.count) {
+                isShowingClubLimit = true
+            } else {
+                isShowingEnterClub = true
+            }
         } label: {
             Label(copy.clubEnterAction, systemImage: "link")
         }
@@ -2984,6 +2988,7 @@ struct EnterClubView: View {
     @State private var token = ""
     @State private var errorMessage: String?
     @State private var manualIntentID: UUID?
+    @State private var isShowingClubLimit = false
 
     init(
         store: LibraryStore,
@@ -3140,7 +3145,18 @@ struct EnterClubView: View {
                 )
             }
         }
+        .onChange(of: invitationCoordinator.invitationErrorCode) { _, code in
+            guard code == "USER_CLUB_LIMIT_REACHED",
+                  let intentID = coordinatorIntentID,
+                  invitationCoordinator.isCurrentIntent(intentID) else {
+                return
+            }
+            isShowingClubLimit = true
+        }
         .bookclubSheet([.medium, .large])
+        .sheet(isPresented: $isShowingClubLimit) {
+            ClubCreationLimitSheet(copy: copy)
+        }
     }
 
     private func dismissIfManualIntentWasReplaced() {
@@ -3165,6 +3181,11 @@ struct EnterClubView: View {
             return
         }
         guard canEnter else { return }
+
+        if isClubCreationBlockedByFreeLimit(clubCount: store.clubs.count) {
+            isShowingClubLimit = true
+            return
+        }
 
         errorMessage = nil
         let intentID: UUID

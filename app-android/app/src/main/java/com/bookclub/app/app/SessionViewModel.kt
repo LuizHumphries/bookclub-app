@@ -3643,6 +3643,10 @@ class SessionViewModel(
             updateClubsState { it.copy(invitationError = copy.text("clubEnterFailed", mutableState.value.language)) }
             return
         }
+        if (isClubLimitReachedForFreeTier(currentState.product.library.clubs.size)) {
+            showSheet(ProductSheet.ClubLimit)
+            return
+        }
         updateClubsState { it.copy(isAcceptingInvitation = true, invitationError = null) }
         val intent = invitationAcceptIntent(token)
         val mutationId = mutationIdOrNull(intent) ?: return
@@ -3722,6 +3726,9 @@ class SessionViewModel(
                                 isAcceptingInvitation = false,
                                 invitationError = clubError(error, mutableState.value.language, "clubEnterFailed"),
                             )
+                        }
+                        if (isUserClubLimitReached(error)) {
+                            showSheet(ProductSheet.ClubLimit)
                         }
                     }
                 }
@@ -7068,6 +7075,13 @@ internal fun clubErrorKey(error: Throwable?, fallbackKey: String): String {
         "FORBIDDEN" -> "clubLifecycleAccessChanged"
         else -> fallbackKey
     }
+}
+
+internal fun isUserClubLimitReached(error: Throwable?): Boolean {
+    val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)
+        ?.code
+        ?.rawValue
+    return code == "USER_CLUB_LIMIT_REACHED"
 }
 
 internal fun clubBookAddErrorKey(error: Throwable): String {

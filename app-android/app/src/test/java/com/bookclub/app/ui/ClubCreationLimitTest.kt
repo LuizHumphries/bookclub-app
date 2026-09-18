@@ -6,7 +6,7 @@ import org.junit.Test
 
 class ClubCreationLimitTest {
     @Test
-    fun clubsTabCreateActionUsesFreeLimitAtTwoLoadedClubs() {
+    fun clubsTabCreateAndEnterActionsUseFreeLimitAtTwoLoadedClubs() {
         assertFalse(isClubCreationBlockedByFreeLimit(0))
         assertFalse(isClubCreationBlockedByFreeLimit(1))
         assertTrue(isClubCreationBlockedByFreeLimit(2))

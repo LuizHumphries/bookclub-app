@@ -22,6 +22,11 @@ import com.bookclub.app.core.product.SafetyReportTarget
 
 enum class BadgesLoadState { Idle, Loading, Loaded, Refreshing, Failed, SessionLost }
 
+internal const val FREE_CLUB_LIMIT = 2
+
+internal fun isClubLimitReachedForFreeTier(clubCount: Int): Boolean =
+    clubCount >= FREE_CLUB_LIMIT
+
 enum class PastReadReviewsLoadState { Idle, Loading, Loaded, Refreshing, Failed }
 
 /** Tracks badge awards already presented during the current authenticated session. */

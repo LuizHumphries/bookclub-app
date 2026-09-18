@@ -138,6 +138,7 @@ import com.bookclub.app.app.InvitationTokenPolicy
 import com.bookclub.app.app.PastReadReviewsLoadState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.app.SessionState
+import com.bookclub.app.app.isClubLimitReachedForFreeTier
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.Club
@@ -222,8 +223,9 @@ internal fun hasPendingPastReadReview(reviews: List<PastReadReview>): Boolean =
 internal fun isPastReadReviewsLoading(state: PastReadReviewsLoadState): Boolean =
     state == PastReadReviewsLoadState.Loading || state == PastReadReviewsLoadState.Refreshing
 
-/** The Clubs-tab create action is gated from the complete list already loaded for the reader. */
-internal fun isClubCreationBlockedByFreeLimit(clubCount: Int): Boolean = clubCount >= 2
+/** The Clubs-tab create and enter actions are gated from the complete list already loaded for the reader. */
+internal fun isClubCreationBlockedByFreeLimit(clubCount: Int): Boolean =
+    isClubLimitReachedForFreeTier(clubCount)
 
 internal fun ClubUser.displayName(copy: ProductCopy, language: ProductLanguage): String =
     visibleName ?: copy.text(
@@ -284,7 +286,13 @@ fun ClubsScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubActi
             modifier = Modifier.align(Alignment.BottomEnd).padding(BookclubSpace.containerMargin),
             copy = copy,
             language = language,
-            onEnterClub = { actions.showSheet(ProductSheet.EnterClub) },
+            onEnterClub = {
+                if (isClubLimitReachedForFreeTier(library.clubs.size)) {
+                    actions.showSheet(ProductSheet.ClubLimit)
+                } else {
+                    actions.showSheet(ProductSheet.EnterClub)
+                }
+            },
             onCreateClub = {
                 if (isClubCreationBlockedByFreeLimit(library.clubs.size)) {
                     actions.showSheet(ProductSheet.ClubLimit)

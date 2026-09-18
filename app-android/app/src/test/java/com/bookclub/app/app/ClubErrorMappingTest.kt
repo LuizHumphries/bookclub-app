@@ -8,6 +8,19 @@ import org.junit.Test
 
 class ClubErrorMappingTest {
     @Test
+    fun userClubLimitIsRecognizedForInvitationSheet() {
+        val error = ApiCallException(
+            ApiFailure.UnexpectedStatus(
+                status = 422,
+                code = ApiErrorCode("USER_CLUB_LIMIT_REACHED"),
+                serverMessage = "Club limit reached.",
+            )
+        )
+
+        assertEquals(true, isUserClubLimitReached(error))
+    }
+
+    @Test
     fun userClubLimitUsesNeutralLimitCopy() {
         val error = ApiCallException(
             ApiFailure.UnexpectedStatus(

@@ -551,10 +551,10 @@
       "id": "clubs.create.loaded-limit-sheet",
       "area": "clubs",
       "given": ["the Clubs screen has loaded the reader's complete list", "the list contains 2 or more Clubs"],
-      "action": "tap the prominent create action",
-      "expect": ["present the native Club-limit sheet", "do not navigate to Create Club", "show localized optimistic limit and memberships-coming-soon copy", "keep the artwork decorative and the native Coming soon tag readable", "with 0 or 1 loaded Clubs, navigate to Create Club as before", "do not change Enter Club behavior"],
-      "iosEvidence": ["isClubCreationBlockedByFreeLimit", "ClubsView", "ClubCreationLimitSheet", "BookclubTests.testClubsTabCreateActionUsesFreeLimitAtTwoLoadedClubs"],
-      "androidEvidence": ["isClubCreationBlockedByFreeLimit", "ClubsScreen", "ClubCreationLimitSheet", "ProductSheet.ClubLimit"]
+      "action": "tap the prominent create action or compact Enter Club action",
+      "expect": ["present the native Club-limit sheet", "do not navigate to Create Club or Enter Club", "show localized optimistic limit and memberships-coming-soon copy", "keep the artwork decorative and the native Coming soon tag readable", "with 0 or 1 loaded Clubs, keep both actions available as before", "a deep-link or stale-count acceptance that returns USER_CLUB_LIMIT_REACHED opens the same sheet"],
+      "iosEvidence": ["isClubCreationBlockedByFreeLimit", "ClubsView", "EnterClubView", "ClubCreationLimitSheet", "BookclubTests.testClubsTabCreateAndEnterActionsUseFreeLimitAtTwoLoadedClubs"],
+      "androidEvidence": ["isClubLimitReachedForFreeTier", "ClubsScreen", "SessionViewModel.acceptInvitation", "ClubCreationLimitSheet", "ProductSheet.ClubLimit"]
     },
     {
       "id": "club.leaderboard-all-book-filters",

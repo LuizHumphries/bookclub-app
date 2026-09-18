@@ -1644,7 +1644,7 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(clubCreateErrorMessage(for: otherFailure, copy: english), english.apiErrorInternal)
     }
 
-    func testClubsTabCreateActionUsesFreeLimitAtTwoLoadedClubs() {
+    func testClubsTabCreateAndEnterActionsUseFreeLimitAtTwoLoadedClubs() {
         XCTAssertFalse(isClubCreationBlockedByFreeLimit(clubCount: 0))
         XCTAssertFalse(isClubCreationBlockedByFreeLimit(clubCount: 1))
         XCTAssertTrue(isClubCreationBlockedByFreeLimit(clubCount: 2))
