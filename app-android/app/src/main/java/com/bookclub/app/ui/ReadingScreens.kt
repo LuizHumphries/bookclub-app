@@ -1794,6 +1794,7 @@ private fun libraryFilterLabel(copy: ProductCopy, language: ProductLanguage, fil
 )
 
 /** Status chips use stable filter keys, never localized labels, for accent choice. */
+@Composable
 private fun libraryFilterAccent(filter: LibraryFilter): BookclubAccent =
     BookclubThemeValues.accents.forKey(
         when (filter) {
