@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -70,6 +71,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
@@ -1037,18 +1039,36 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
             )
             else -> {
                 Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
-                    ) {
-                        LibraryFilter.entries.forEach { filter ->
-                            BookclubChip(
-                                label = libraryFilterLabel(copy, language, filter),
-                                selected = library.filter == filter,
-                                onClick = { actions.selectLibraryFilter(filter) },
-                                unselectedAccent = libraryFilterAccent(filter),
-                            )
+                    Box(Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+                        ) {
+                            LibraryFilter.entries.forEach { filter ->
+                                BookclubChip(
+                                    label = libraryFilterLabel(copy, language, filter),
+                                    selected = library.filter == filter,
+                                    onClick = { actions.selectLibraryFilter(filter) },
+                                    unselectedAccent = libraryFilterAccent(filter),
+                                )
+                            }
+                            Spacer(Modifier.width(BookclubSpace.s2))
                         }
+
+                        Box(
+                            Modifier
+                                .align(Alignment.CenterEnd)
+                                .width(BookclubSpace.containerMargin)
+                                .fillMaxHeight()
+                                .background(
+                                    Brush.horizontalGradient(
+                                        colors = listOf(
+                                            BookclubThemeValues.colors.surface.copy(alpha = 0f),
+                                            BookclubThemeValues.colors.surface,
+                                        )
+                                    )
+                                )
+                        )
                     }
                     LibraryQueryControls(
                         query = query,
