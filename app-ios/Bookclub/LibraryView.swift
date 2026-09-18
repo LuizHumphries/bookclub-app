@@ -51,6 +51,11 @@ struct LibraryView: View {
         }
     }
 
+    /// Status chips use their stable filter key, never their localized label, for accent choice.
+    private func libraryFilterAccent(for filter: LibraryFilter) -> BookclubAccent {
+        BookclubAccent.forKey(filter.rawValue)
+    }
+
     var body: some View {
         BookclubPage(flow: .page, backdrop: .none) {
             HStack(alignment: .center, spacing: BookclubSpace.gutter) {
@@ -104,9 +109,12 @@ struct LibraryView: View {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: BookclubSpace.s1) {
                                 ForEach(LibraryFilter.allCases) { option in
-                                    BookclubChip(label: label(for: option), isSelected: filter == option) {
-                                        filter = option
-                                    }
+                                    BookclubChip(
+                                        label: label(for: option),
+                                        isSelected: filter == option,
+                                        action: { filter = option },
+                                        unselectedAccent: libraryFilterAccent(for: option)
+                                    )
                                 }
                             }
                         }

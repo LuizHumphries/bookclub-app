@@ -1,6 +1,7 @@
 package com.bookclub.app.ui
 
 import com.bookclub.app.R
+import com.bookclub.app.ui.theme.BookclubAccent
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.components.BookclubDivider
 import com.bookclub.app.ui.components.BookclubSearchLoadingRows
@@ -1012,6 +1013,7 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
                                 label = libraryFilterLabel(copy, language, filter),
                                 selected = library.filter == filter,
                                 onClick = { actions.selectLibraryFilter(filter) },
+                                unselectedAccent = libraryFilterAccent(filter),
                             )
                         }
                     }
@@ -1732,6 +1734,18 @@ private fun libraryFilterLabel(copy: ProductCopy, language: ProductLanguage, fil
     },
     language,
 )
+
+/** Status chips use stable filter keys, never localized labels, for accent choice. */
+private fun libraryFilterAccent(filter: LibraryFilter): BookclubAccent =
+    BookclubThemeValues.accents.forKey(
+        when (filter) {
+            LibraryFilter.Reading -> "reading"
+            LibraryFilter.Paused -> "paused"
+            LibraryFilter.WantToRead -> "want_to_read"
+            LibraryFilter.Finished -> "finished"
+            LibraryFilter.All -> "all"
+        },
+    )
 
 @Composable
 private fun LibraryFilteredEmpty(
