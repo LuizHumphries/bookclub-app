@@ -1067,6 +1067,30 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(portuguese.clubReopenTitle("Depois da Meia-Noite"), "Reabrir Depois da Meia-Noite?")
     }
 
+    func testHomeGreetingUsesActiveReadingAndFallsBackForWantToRead() {
+        let english = BookclubCopy(language: .englishUS)
+        let portuguese = BookclubCopy(language: .portugueseBR)
+        let active = makeLibraryEntry(id: "active", status: .reading)
+        let wantToRead = makeLibraryEntry(id: "next", status: nil)
+
+        XCTAssertEqual(
+            homeGreetingText(copy: english, readings: [active], hour: 20),
+            "Back to A book?"
+        )
+        XCTAssertEqual(
+            homeGreetingText(copy: portuguese, readings: [active], hour: 20),
+            "Voltar para A book?"
+        )
+        XCTAssertEqual(
+            homeGreetingText(copy: english, readings: [wantToRead], hour: 8),
+            "Good morning"
+        )
+        XCTAssertEqual(
+            homeGreetingText(copy: portuguese, readings: [wantToRead], hour: 14),
+            "Boa tarde"
+        )
+    }
+
     func testClubBookManagementCapabilityRequiresMatchingActiveOwnerOrAdminAndOpenClub() {
         let available = makeTestClubBook(state: "available")
         let owner = makeTestMembership(role: "owner")

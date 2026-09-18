@@ -540,6 +540,10 @@ struct BookclubCopy {
         }
     }
 
+    func homeGreetingResume(_ title: String) -> String {
+        localized("Back to \(title)?", "Voltar para \(title)?")
+    }
+
     var homeReadingSection: String { localized("Reading now", "Lendo agora") }
     var homeClubSection: String { localized("Your club", "Seu clube") }
     var homeStatsSection: String { localized("Your reading", "Sua leitura") }
