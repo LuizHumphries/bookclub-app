@@ -143,7 +143,11 @@ fun SignedInApp(
         if (isClubConfirmation) {
             ClubConfirmationDialog(sheet, state, copy, actions)
         } else {
-            val modalSheetState = rememberModalBottomSheetState()
+            val modalSheetState = rememberModalBottomSheetState(
+                // The safety-report form must open with its Cancel action visible;
+                // a partial Material sheet hides the bottom of this required form.
+                skipPartiallyExpanded = sheet is ProductSheet.SafetyReport,
+            )
             val issuedInvite = (sheet as? ProductSheet.ClubInvite)?.let {
                 state.product.clubs.issuedInvitations[it.clubId]
             }

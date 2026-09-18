@@ -1785,7 +1785,10 @@ struct SafetyReportSheet: View {
             .disabled(isSubmitting)
         }
         .interactiveDismissDisabled(isSubmitting)
-        .bookclubSheet([.medium, .large])
+        // This form is tall enough that the medium detent hides its required
+        // dismissal action. Open expanded so Cancel is available immediately;
+        // the page remains scrollable for larger accessibility sizes.
+        .bookclubSheet([.large])
     }
 
     private func reasonLabel(_ value: SafetyReportReason) -> String {
