@@ -60,6 +60,10 @@ data class BookclubPalette(
     /** A low-opacity primary wash for semantic surfaces and press states. */
     val primaryTint10: Color get() = primary.copy(alpha = 0.10f)
 
+    /** Opacity from the shared primaryTint16 token, reused for accent chip fills. */
+    val primaryTint16Opacity: Float get() = 0.16f
+    val primaryTint16: Color get() = primary.copy(alpha = primaryTint16Opacity)
+
     /** The subtle neutral edge used to keep book covers legible on matching surfaces. */
     val onSurfaceTint10: Color get() = onSurface.copy(alpha = 0.10f)
 

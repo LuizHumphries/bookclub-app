@@ -75,7 +75,8 @@ enum BookclubColor {
     // Tints — progress tracks, highlight backgrounds, focus glows
     static let primaryTint08 = primary.opacity(0.08)
     static let primaryTint10 = primary.opacity(0.10)
-    static let primaryTint16 = primary.opacity(0.16)
+    static let primaryTint16Opacity: Double = 0.16
+    static let primaryTint16 = primary.opacity(primaryTint16Opacity)
     /// Personal-note surfaces use their audience accent at a restrained edge and action tint.
     static let noteSurfaceBorderOpacity: Double = 0.28
     static let noteActionTintOpacity: Double = 0.12
@@ -1994,12 +1995,17 @@ struct BookclubChip: View {
     var action: () -> Void
     var allowsMultiline = false
     var fillsWidth = false
+    var unselectedAccent: BookclubAccent? = nil
 
     var body: some View {
+        let unselectedForeground = unselectedAccent?.ink ?? BookclubColor.onSurfaceVariant
+        let unselectedFill = unselectedAccent?.fill.opacity(BookclubColor.primaryTint16Opacity)
+            ?? BookclubColor.surfaceContainerLowest
+
         Button(action: action) {
             Text(label)
                 .bookclubText(.labelBold)
-                .foregroundStyle(isSelected ? BookclubColor.onPrimary : BookclubColor.onSurfaceVariant)
+                .foregroundStyle(isSelected ? BookclubColor.onPrimary : unselectedForeground)
                 .lineLimit(allowsMultiline ? nil : 1)
                 .multilineTextAlignment(allowsMultiline ? .center : .leading)
                 .fixedSize(horizontal: false, vertical: allowsMultiline)
@@ -2007,7 +2013,7 @@ struct BookclubChip: View {
                 .padding(.vertical, allowsMultiline ? 8 : 0)
                 .frame(maxWidth: fillsWidth ? .infinity : nil)
                 .frame(height: allowsMultiline ? nil : 36)
-                .background(isSelected ? BookclubColor.primary : BookclubColor.surfaceContainerLowest)
+                .background(isSelected ? BookclubColor.primary : unselectedFill)
                 .overlay {
                     if !isSelected {
                         Capsule().stroke(

@@ -1038,8 +1038,12 @@ fun BookclubChip(
     enabled: Boolean = true,
     allowsMultiline: Boolean = false,
     fillsWidth: Boolean = false,
+    unselectedAccent: BookclubAccent? = null,
 ) {
     val colors = BookclubThemeValues.colors
+    val unselectedForeground = unselectedAccent?.ink ?: colors.onSurfaceVariant
+    val unselectedFill = unselectedAccent?.fill?.copy(alpha = colors.primaryTint16Opacity)
+        ?: colors.surfaceContainerLowest
     Box(
         modifier = modifier
             .then(
@@ -1065,8 +1069,8 @@ fun BookclubChip(
                 Modifier.height(BookclubSpace.chipHeight)
             },
             shape = RoundedCornerShape(BookclubRadius.pill),
-            color = if (selected) colors.primary else colors.surfaceContainerLowest,
-            contentColor = if (selected) colors.onPrimary else colors.onSurfaceVariant,
+            color = if (selected) colors.primary else unselectedFill,
+            contentColor = if (selected) colors.onPrimary else unselectedForeground,
             border = if (selected) null else BorderStroke(
                 BookclubRadius.hairline,
                 colors.outlineVariant,
