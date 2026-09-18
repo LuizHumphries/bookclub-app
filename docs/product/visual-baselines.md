@@ -1,5 +1,22 @@
 # Visual baselines
 
+## Re-recording goldens
+
+From `app-ios/`:
+
+```sh
+RECORD_PARITY_GOLDENS=1 xcodebuild -project Bookclub.xcodeproj -scheme Bookclub -configuration Staging -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:BookclubTests/ParityGoldenTests test
+```
+
+From `app-android/`:
+
+```sh
+./gradlew updateDebugScreenshotTest
+```
+
+iOS comparison fails when `meanChannelDelta > 0.002` OR `changedPixelRatio > 0.01`, as implemented in
+`app-ios/BookclubTests/ParityGoldenTests.swift`.
+
 Visual parity starts from deterministic iOS renderings, never screenshots of a real account. Visual
 values come from the canonical [`design-system/design-tokens.json`](../../design-system/design-tokens.json)
 contract; platform themes are runtime mirrors. The approved concept screens remain review evidence;
@@ -129,22 +146,11 @@ to the XCTest result.
 
 ## Record iOS
 
-Use one pinned simulator/runtime (currently iPhone 17 Pro on the installed iOS runtime) and run from
-`app-ios/`:
-
-```sh
-TEST_RUNNER_RECORD_PARITY_GOLDENS=1 xcodebuild \
-  -project Bookclub.xcodeproj \
-  -scheme Bookclub \
-  -configuration Staging \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
-  -only-testing:BookclubTests/ParityGoldenTests \
-  test
-```
-
-Then run the same command without `RECORD_PARITY_GOLDENS=1` to prove the committed files compare.
-Review every image before committing it. Recording is an explicit product-baseline update, not a
-way to make a failing test green.
+Use one pinned simulator/runtime (currently iPhone 17 Pro on the installed iOS runtime) and use the
+sanctioned command in [Re-recording goldens](#re-recording-goldens). Then run the same command
+without `RECORD_PARITY_GOLDENS=1` to prove the committed files compare. Review every image before
+committing it. Recording is an explicit product-baseline update, not a way to make a failing test
+green.
 
 ## Android comparison
 
