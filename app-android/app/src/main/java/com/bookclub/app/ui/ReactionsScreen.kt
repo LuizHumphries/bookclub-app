@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -111,8 +110,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.Dp
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.SessionState
@@ -2664,14 +2661,6 @@ internal fun PageReactionComposerDialog(
                         }
                     }
                 }
-                if (LocalDensity.current.fontScale <= 1f) {
-                    PageReactionComposerArtwork(
-                        modifier = Modifier
-                            .padding(horizontal = BookclubSpace.pageHorizontalInset)
-                            .padding(top = BookclubSpace.s1)
-                            .clearAndSetSemantics { },
-                    )
-                }
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -3025,75 +3014,6 @@ internal fun PageReactionComposerDialog(
                 personalizedPickerOpen = false
             },
         )
-    }
-}
-
-@Composable
-private fun PageReactionComposerArtwork(modifier: Modifier = Modifier) {
-    val accents = BookclubThemeValues.accents
-    // Purely decorative masthead. The marks are scattered like a printed motif —
-    // varied in size, tilt and weight of colour, and never boxed — so the band
-    // reads as artwork, not as a row of tappable reactions.
-    data class ArtworkMark(
-        val icon: ImageVector,
-        val tint: Color,
-        val x: Float,
-        val y: Float,
-        val size: Dp,
-        val angle: Float,
-        val alpha: Float,
-    )
-    val marks = listOf(
-        ArtworkMark(Icons.Outlined.AutoAwesome, accents.amber.ink, 0.15f, 0.34f, BookclubIconSize.extraLarge, -14f, 0.95f),
-        ArtworkMark(Icons.Outlined.VolunteerActivism, accents.clay.ink, 0.41f, 0.70f, BookclubIconSize.large, 10f, 0.75f),
-        ArtworkMark(Icons.Outlined.PriorityHigh, accents.sunset.ink, 0.66f, 0.27f, BookclubIconSize.medium, -6f, 0.65f),
-        ArtworkMark(Icons.Outlined.QuestionMark, accents.lagoon.ink, 0.87f, 0.58f, BookclubIconSize.large, 15f, 0.90f),
-    )
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = BookclubSpace.s6 * 2, max = BookclubSpace.s6 * 2)
-            .clip(RoundedCornerShape(BookclubRadius.card))
-            .background(
-                Brush.linearGradient(
-                    listOf(accents.amber.fill, accents.sunset.fill, accents.moss.fill),
-                ),
-            ),
-    ) {
-        val bandWidth = maxWidth
-        val bandHeight = maxHeight
-        Box(
-            Modifier
-                .size(BookclubSpace.s6 * 2)
-                .offset(x = -BookclubSpace.s6, y = -BookclubSpace.s3)
-                .blur(BookclubSpace.s2)
-                .background(accents.amber.fill, CircleShape),
-        )
-        Box(
-            Modifier
-                .align(Alignment.BottomEnd)
-                .size(BookclubSpace.s6 * 2)
-                .offset(x = BookclubSpace.s6, y = BookclubSpace.s3)
-                .blur(BookclubSpace.s2)
-                .background(accents.moss.fill, CircleShape),
-        )
-        marks.forEach { mark ->
-            Icon(
-                mark.icon,
-                contentDescription = null,
-                tint = mark.tint,
-                modifier = Modifier
-                    .offset(
-                        x = bandWidth * mark.x - mark.size / 2,
-                        y = bandHeight * mark.y - mark.size / 2,
-                    )
-                    .size(mark.size)
-                    .graphicsLayer {
-                        rotationZ = mark.angle
-                        alpha = mark.alpha
-                    },
-            )
-        }
     }
 }
 

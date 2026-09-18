@@ -3182,9 +3182,6 @@ struct PageReactionComposerSheet: View {
             showsTopScrim: false
         ) {
             composerHeader
-            if !dynamicTypeSize.isAccessibilitySize {
-                composerArtwork
-            }
 
             if let errorMessage { BookclubNotice(text: errorMessage, isError: true) }
             if let mediaError { BookclubNotice(text: mediaError, isError: true) }
@@ -3320,58 +3317,6 @@ struct PageReactionComposerSheet: View {
         }
         .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg, isLoading: isSaving))
         .disabled(!canContinue)
-    }
-
-    @ViewBuilder
-    private var composerArtwork: some View {
-        // Purely decorative masthead. The marks are scattered like a printed
-        // motif — varied in size, tilt and weight of colour, and never boxed —
-        // so the band reads as artwork, not as a row of tappable reactions.
-        let marks: [(symbol: String, accent: BookclubAccent, x: CGFloat, y: CGFloat, size: CGFloat, angle: Double, opacity: Double)] = [
-            ("sparkles", .amber, 0.15, 0.34, BookclubIcon.xl, -14, 0.95),
-            ("hands.clap.fill", .clay, 0.41, 0.70, BookclubIcon.lg, 10, 0.75),
-            ("exclamationmark", .sunset, 0.66, 0.27, BookclubIcon.md, -6, 0.65),
-            ("questionmark", .moss, 0.87, 0.58, BookclubIcon.lg, 15, 0.90)
-        ]
-        GeometryReader { proxy in
-            ZStack {
-                LinearGradient(
-                    colors: [
-                        BookclubAccent.amber.fill,
-                        BookclubAccent.sunset.fill,
-                        BookclubAccent.moss.fill
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-
-                Circle()
-                    .fill(BookclubAccent.amber.fill)
-                    .frame(width: BookclubSpace.s6 * 2, height: BookclubSpace.s6 * 2)
-                    .blur(radius: BookclubSpace.s2)
-                    .offset(x: -BookclubSpace.s6, y: -BookclubSpace.s3)
-                Circle()
-                    .fill(BookclubAccent.moss.fill)
-                    .frame(width: BookclubSpace.s6 * 2, height: BookclubSpace.s6 * 2)
-                    .blur(radius: BookclubSpace.s2)
-                    .offset(x: BookclubSpace.s6, y: BookclubSpace.s3)
-
-                ForEach(Array(marks.enumerated()), id: \.offset) { item in
-                    Image(systemName: item.element.symbol)
-                        .font(.system(size: item.element.size, weight: .medium))
-                        .foregroundStyle(item.element.accent.ink.opacity(item.element.opacity))
-                        .rotationEffect(.degrees(item.element.angle))
-                        .position(
-                            x: proxy.size.width * item.element.x,
-                            y: proxy.size.height * item.element.y
-                        )
-                }
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: BookclubSpace.s6 * 2)
-        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
-        .accessibilityHidden(true)
     }
 
     @ViewBuilder
