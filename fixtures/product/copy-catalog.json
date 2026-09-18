@@ -1,5 +1,5 @@
 {
-  "count" : 1334,
+  "count" : 1335,
   "entries" : [
     {
       "enUS" : "Read together.",
@@ -11486,12 +11486,21 @@
       "variant" : 1
     },
     {
+      "enUS" : "First reaction posted 🎉",
+      "key" : "reactionsFirstSaved",
+      "member" : "reactionsFirstSaved",
+      "ptBR" : "Primeira reação publicada 🎉",
+      "section" : "Reactions",
+      "sourceLine" : 3813,
+      "variant" : 1
+    },
+    {
       "enUS" : "We couldn't save this reaction. Try again.",
       "key" : "reactionsSaveFailed",
       "member" : "reactionsSaveFailed",
       "ptBR" : "Não foi possível salvar esta reação. Tente de novo.",
       "section" : "Reactions",
-      "sourceLine" : 3813,
+      "sourceLine" : 3814,
       "variant" : 1
     },
     {
@@ -11500,7 +11509,7 @@
       "member" : "reactionsPageInvalid",
       "ptBR" : "Digite páginas entre 1 e o fim do livro.",
       "section" : "Reactions",
-      "sourceLine" : 3814,
+      "sourceLine" : 3815,
       "variant" : 1
     },
     {
@@ -11509,7 +11518,7 @@
       "member" : "reactionsYours",
       "ptBR" : "Suas",
       "section" : "Reactions",
-      "sourceLine" : 3815,
+      "sourceLine" : 3816,
       "variant" : 1
     },
     {
@@ -11518,7 +11527,7 @@
       "member" : "reactionsYou",
       "ptBR" : "Você",
       "section" : "Reactions",
-      "sourceLine" : 3816,
+      "sourceLine" : 3817,
       "variant" : 1
     },
     {
@@ -11527,7 +11536,7 @@
       "member" : "reactionsClub",
       "ptBR" : "Clube",
       "section" : "Reactions",
-      "sourceLine" : 3817,
+      "sourceLine" : 3818,
       "variant" : 1
     },
     {
@@ -11536,7 +11545,7 @@
       "member" : "reactionsOpen",
       "ptBR" : "Abrir reações",
       "section" : "Reactions",
-      "sourceLine" : 3818,
+      "sourceLine" : 3819,
       "variant" : 1
     },
     {
@@ -11545,7 +11554,7 @@
       "member" : "reactionsOpenBody",
       "ptBR" : "Veja suas reações, agrupadas por página.",
       "section" : "Reactions",
-      "sourceLine" : 3820,
+      "sourceLine" : 3821,
       "variant" : 1
     },
     {
@@ -11554,7 +11563,7 @@
       "member" : "reactionsCommentaryPresent",
       "ptBR" : "Com comentário",
       "section" : "Reactions",
-      "sourceLine" : 3822,
+      "sourceLine" : 3823,
       "variant" : 1
     },
     {
@@ -11563,7 +11572,7 @@
       "member" : "reactionsCommentaryAbsent",
       "ptBR" : "Sem comentário",
       "section" : "Reactions",
-      "sourceLine" : 3823,
+      "sourceLine" : 3824,
       "variant" : 1
     },
     {
@@ -11572,7 +11581,7 @@
       "member" : "reactionsRowAccessibilityLabel",
       "ptBR" : "{author}, {reaction}, {page}",
       "section" : "Reactions",
-      "sourceLine" : 3825,
+      "sourceLine" : 3826,
       "variant" : 1
     },
     {
@@ -11581,7 +11590,7 @@
       "member" : "reactionsBookLoading",
       "ptBR" : "Livro",
       "section" : "Reactions",
-      "sourceLine" : 3827,
+      "sourceLine" : 3828,
       "variant" : 1
     },
     {
@@ -11590,7 +11599,7 @@
       "member" : "reactionExcited",
       "ptBR" : "Empolgado",
       "section" : "Reactions",
-      "sourceLine" : 3828,
+      "sourceLine" : 3829,
       "variant" : 1
     },
     {
@@ -11599,7 +11608,7 @@
       "member" : "reactionMoved",
       "ptBR" : "Comovido",
       "section" : "Reactions",
-      "sourceLine" : 3829,
+      "sourceLine" : 3830,
       "variant" : 1
     },
     {
@@ -11608,7 +11617,7 @@
       "member" : "reactionSurprised",
       "ptBR" : "Surpreso",
       "section" : "Reactions",
-      "sourceLine" : 3830,
+      "sourceLine" : 3831,
       "variant" : 1
     },
     {
@@ -11617,7 +11626,7 @@
       "member" : "reactionConfused",
       "ptBR" : "Confuso",
       "section" : "Reactions",
-      "sourceLine" : 3831,
+      "sourceLine" : 3832,
       "variant" : 1
     },
     {
@@ -11626,7 +11635,7 @@
       "member" : "reactionSad",
       "ptBR" : "Triste",
       "section" : "Reactions",
-      "sourceLine" : 3832,
+      "sourceLine" : 3833,
       "variant" : 1
     },
     {
@@ -11635,7 +11644,7 @@
       "member" : "reactionUnknown",
       "ptBR" : "Reação",
       "section" : "Reactions",
-      "sourceLine" : 3833,
+      "sourceLine" : 3834,
       "variant" : 1
     },
     {
@@ -11644,7 +11653,7 @@
       "member" : "reactionsFilter",
       "ptBR" : "Filtrar reações",
       "section" : "Reactions",
-      "sourceLine" : 3834,
+      "sourceLine" : 3835,
       "variant" : 1
     },
     {
@@ -11653,7 +11662,7 @@
       "member" : "reactionsFilterAll",
       "ptBR" : "Todas",
       "section" : "Reactions",
-      "sourceLine" : 3835,
+      "sourceLine" : 3836,
       "variant" : 1
     },
     {
@@ -11662,7 +11671,7 @@
       "member" : "reactionsFilterShared",
       "ptBR" : "Compartilhadas",
       "section" : "Reactions",
-      "sourceLine" : 3836,
+      "sourceLine" : 3837,
       "variant" : 1
     },
     {
@@ -11671,7 +11680,7 @@
       "member" : "reactionsFilterPrivate",
       "ptBR" : "Privadas",
       "section" : "Reactions",
-      "sourceLine" : 3837,
+      "sourceLine" : 3838,
       "variant" : 1
     },
     {
@@ -11680,7 +11689,7 @@
       "member" : "reactionsSort",
       "ptBR" : "Ordenar reações",
       "section" : "Reactions",
-      "sourceLine" : 3838,
+      "sourceLine" : 3839,
       "variant" : 1
     },
     {
@@ -11689,7 +11698,7 @@
       "member" : "reactionsBookOrder",
       "ptBR" : "Ordem do livro",
       "section" : "Reactions",
-      "sourceLine" : 3839,
+      "sourceLine" : 3840,
       "variant" : 1
     },
     {
@@ -11698,7 +11707,7 @@
       "member" : "reactionsLatestFirst",
       "ptBR" : "Mais recentes",
       "section" : "Reactions",
-      "sourceLine" : 3840,
+      "sourceLine" : 3841,
       "variant" : 1
     },
     {
@@ -11707,7 +11716,7 @@
       "member" : "reactionsJumpToPage",
       "ptBR" : "Ir para a página",
       "section" : "Reactions",
-      "sourceLine" : 3841,
+      "sourceLine" : 3842,
       "variant" : 1
     },
     {
@@ -11716,7 +11725,7 @@
       "member" : "reactionsJump",
       "ptBR" : "Ir",
       "section" : "Reactions",
-      "sourceLine" : 3842,
+      "sourceLine" : 3843,
       "variant" : 1
     },
     {
@@ -11725,7 +11734,7 @@
       "member" : "reactionsPagePlaceholder",
       "ptBR" : "Número da página",
       "section" : "Reactions",
-      "sourceLine" : 3843,
+      "sourceLine" : 3844,
       "variant" : 1
     },
     {
@@ -11734,7 +11743,7 @@
       "member" : "reactionsJumpBody",
       "ptBR" : "Escolha uma página de 0 a {total}.",
       "section" : "Reactions",
-      "sourceLine" : 3845,
+      "sourceLine" : 3846,
       "variant" : 1
     },
     {
@@ -11743,7 +11752,7 @@
       "member" : "reactionsPage",
       "ptBR" : "Página {page}",
       "section" : "Reactions",
-      "sourceLine" : 3848,
+      "sourceLine" : 3849,
       "variant" : 1
     },
     {
@@ -11752,7 +11761,7 @@
       "member" : "reactionsWholeBook",
       "ptBR" : "Livro inteiro",
       "section" : "Reactions",
-      "sourceLine" : 3850,
+      "sourceLine" : 3851,
       "variant" : 1
     },
     {
@@ -11761,7 +11770,7 @@
       "member" : "reactionsCount",
       "ptBR" : "reação",
       "section" : "Reactions",
-      "sourceLine" : 3853,
+      "sourceLine" : 3854,
       "variant" : 1
     },
     {
@@ -11770,7 +11779,7 @@
       "member" : "reactionsCount",
       "ptBR" : "reações",
       "section" : "Reactions",
-      "sourceLine" : 3854,
+      "sourceLine" : 3855,
       "variant" : 2
     },
     {
@@ -11779,7 +11788,7 @@
       "member" : "reactionsGroupAccessibility",
       "ptBR" : "expandido",
       "section" : "Reactions",
-      "sourceLine" : 3858,
+      "sourceLine" : 3859,
       "variant" : 1
     },
     {
@@ -11788,7 +11797,7 @@
       "member" : "reactionsGroupAccessibility",
       "ptBR" : "recolhido",
       "section" : "Reactions",
-      "sourceLine" : 3858,
+      "sourceLine" : 3859,
       "variant" : 2
     },
     {
@@ -11797,7 +11806,7 @@
       "member" : "reactionsGroupAccessibility",
       "ptBR" : "{reactionsCount(count)}, {state}",
       "section" : "Reactions",
-      "sourceLine" : 3859,
+      "sourceLine" : 3860,
       "variant" : 3
     },
     {
@@ -11806,7 +11815,7 @@
       "member" : "reactionsViewMore",
       "ptBR" : "Ver mais {count}",
       "section" : "Reactions",
-      "sourceLine" : 3862,
+      "sourceLine" : 3863,
       "variant" : 1
     },
     {
@@ -11815,7 +11824,7 @@
       "member" : "reactionsEmptyTitle",
       "ptBR" : "Ainda não há reações",
       "section" : "Reactions",
-      "sourceLine" : 3864,
+      "sourceLine" : 3865,
       "variant" : 1
     },
     {
@@ -11824,7 +11833,7 @@
       "member" : "reactionsYoursEmptyBody",
       "ptBR" : "As reações que você salvar para este livro aparecerão aqui.",
       "section" : "Reactions",
-      "sourceLine" : 3866,
+      "sourceLine" : 3867,
       "variant" : 1
     },
     {
@@ -11833,7 +11842,7 @@
       "member" : "reactionsClubEmptyBody",
       "ptBR" : "As reações deste livro vão aparecer aqui.",
       "section" : "Reactions",
-      "sourceLine" : 3869,
+      "sourceLine" : 3870,
       "variant" : 1
     },
     {
@@ -11842,7 +11851,7 @@
       "member" : "reactionsLoadFailed",
       "ptBR" : "Não foi possível carregar as reações. Tente de novo.",
       "section" : "Reactions",
-      "sourceLine" : 3872,
+      "sourceLine" : 3873,
       "variant" : 1
     },
     {
@@ -11851,7 +11860,7 @@
       "member" : "reactionsLoading",
       "ptBR" : "Carregando reações",
       "section" : "Reactions",
-      "sourceLine" : 3874,
+      "sourceLine" : 3875,
       "variant" : 1
     },
     {
@@ -11860,7 +11869,7 @@
       "member" : "reactionsChooseClub",
       "ptBR" : "Escolha um clube",
       "section" : "Reactions",
-      "sourceLine" : 3875,
+      "sourceLine" : 3876,
       "variant" : 1
     },
     {
@@ -11869,7 +11878,7 @@
       "member" : "reactionsChangePrivacy",
       "ptBR" : "Alterar privacidade da reação",
       "section" : "Reactions",
-      "sourceLine" : 3876,
+      "sourceLine" : 3877,
       "variant" : 1
     },
     {
@@ -11878,7 +11887,7 @@
       "member" : "reactionsMoreActions",
       "ptBR" : "Mais ações da reação",
       "section" : "Reactions",
-      "sourceLine" : 3877,
+      "sourceLine" : 3878,
       "variant" : 1
     },
     {
@@ -11887,7 +11896,7 @@
       "member" : "reactionsHide",
       "ptBR" : "Ocultar deste clube",
       "section" : "Reactions",
-      "sourceLine" : 3878,
+      "sourceLine" : 3879,
       "variant" : 1
     },
     {
@@ -11896,7 +11905,7 @@
       "member" : "reactionsReport",
       "ptBR" : "Denunciar reação",
       "section" : "Reactions",
-      "sourceLine" : 3879,
+      "sourceLine" : 3880,
       "variant" : 1
     },
     {
@@ -11905,7 +11914,7 @@
       "member" : "reactionsDeleteAction",
       "ptBR" : "Excluir reação",
       "section" : "Reactions",
-      "sourceLine" : 3880,
+      "sourceLine" : 3881,
       "variant" : 1
     },
     {
@@ -11914,7 +11923,7 @@
       "member" : "reactionsDeleteTitle",
       "ptBR" : "Excluir esta reação?",
       "section" : "Reactions",
-      "sourceLine" : 3881,
+      "sourceLine" : 3882,
       "variant" : 1
     },
     {
@@ -11923,7 +11932,7 @@
       "member" : "reactionsDeleteBody",
       "ptBR" : "Seu comentário permanece, a menos que esteja vazio.",
       "section" : "Reactions",
-      "sourceLine" : 3883,
+      "sourceLine" : 3884,
       "variant" : 1
     },
     {
@@ -11932,7 +11941,7 @@
       "member" : "reactionsPageReactionDeleteBody",
       "ptBR" : "Esta reação de página e seu texto ou mídia serão removidos.",
       "section" : "Reactions",
-      "sourceLine" : 3886,
+      "sourceLine" : 3887,
       "variant" : 1
     },
     {
@@ -11941,7 +11950,7 @@
       "member" : "reactionsDeleted",
       "ptBR" : "Reação excluída",
       "section" : "Reactions",
-      "sourceLine" : 3891,
+      "sourceLine" : 3892,
       "variant" : 1
     },
     {
@@ -11950,7 +11959,7 @@
       "member" : "reactionsDeleteFailed",
       "ptBR" : "Não foi possível excluir esta reação. Tente de novo.",
       "section" : "Reactions",
-      "sourceLine" : 3893,
+      "sourceLine" : 3894,
       "variant" : 1
     },
     {
@@ -11959,7 +11968,7 @@
       "member" : "reactionsHidden",
       "ptBR" : "Reação ocultada deste clube",
       "section" : "Reactions",
-      "sourceLine" : 3895,
+      "sourceLine" : 3896,
       "variant" : 1
     },
     {
@@ -11968,7 +11977,7 @@
       "member" : "reactionsHideFailed",
       "ptBR" : "Não foi possível ocultar esta reação. Tente de novo.",
       "section" : "Reactions",
-      "sourceLine" : 3897,
+      "sourceLine" : 3898,
       "variant" : 1
     },
     {
@@ -11977,7 +11986,7 @@
       "member" : "reactionsPrivacySaved",
       "ptBR" : "Privacidade da reação salva",
       "section" : "Reactions",
-      "sourceLine" : 3899,
+      "sourceLine" : 3900,
       "variant" : 1
     },
     {
@@ -11986,7 +11995,7 @@
       "member" : "reactionsPrivacySaveFailed",
       "ptBR" : "Não foi possível salvar a privacidade da reação",
       "section" : "Reactions",
-      "sourceLine" : 3901,
+      "sourceLine" : 3902,
       "variant" : 1
     },
     {
@@ -11995,7 +12004,7 @@
       "member" : "reactionsNoPage",
       "ptBR" : "Nenhuma reação na página {page}",
       "section" : "Reactions",
-      "sourceLine" : 3904,
+      "sourceLine" : 3905,
       "variant" : 1
     },
     {
@@ -12004,7 +12013,7 @@
       "member" : "reactionsShowAll",
       "ptBR" : "Mostrar todas as reações",
       "section" : "Reactions",
-      "sourceLine" : 3906,
+      "sourceLine" : 3907,
       "variant" : 1
     }
   ],

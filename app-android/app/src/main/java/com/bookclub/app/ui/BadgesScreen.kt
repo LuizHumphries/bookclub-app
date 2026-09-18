@@ -651,7 +651,11 @@ private fun BadgeEntrance(
 }
 
 @Composable
-private fun BadgeAwardSparkles(visible: Boolean, animate: Boolean = true) {
+internal fun BadgeAwardSparkles(
+    visible: Boolean,
+    animate: Boolean = true,
+    modifier: Modifier = Modifier.size(BookclubBadgeMetric.expandedArt),
+) {
     val enabled = ValueAnimator.areAnimatorsEnabled()
     if (!enabled && animate) return
     val progress = if (animate) {
@@ -661,7 +665,7 @@ private fun BadgeAwardSparkles(visible: Boolean, animate: Boolean = true) {
             label = "badge-award-sparkles",
         ).value
     } else if (visible) 1f else 0f
-    Box(Modifier.size(BookclubBadgeMetric.expandedArt), contentAlignment = Alignment.Center) {
+    Box(modifier, contentAlignment = Alignment.Center) {
         repeat(BookclubSelection.sparkCount) { index ->
             val angle = index.toFloat() * 2f * Math.PI.toFloat() / BookclubSelection.sparkCount
             Icon(

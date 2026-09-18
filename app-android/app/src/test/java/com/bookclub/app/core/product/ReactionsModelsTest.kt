@@ -28,6 +28,55 @@ class ReactionsModelsTest {
     }
 
     @Test
+    fun firstReactionCelebrationRequiresLoadedPersonalFeedsAndIsOneShot() {
+        assertTrue(
+            shouldCelebrateFirstReaction(
+                hasPersonalBook = true,
+                ownerAnnotationsLoaded = true,
+                ownerPageReactionsLoaded = true,
+                hasExistingReaction = false,
+                alreadyCelebrated = false,
+            )
+        )
+        assertFalse(
+            shouldCelebrateFirstReaction(
+                hasPersonalBook = true,
+                ownerAnnotationsLoaded = true,
+                ownerPageReactionsLoaded = true,
+                hasExistingReaction = true,
+                alreadyCelebrated = false,
+            )
+        )
+        assertFalse(
+            shouldCelebrateFirstReaction(
+                hasPersonalBook = false,
+                ownerAnnotationsLoaded = true,
+                ownerPageReactionsLoaded = true,
+                hasExistingReaction = false,
+                alreadyCelebrated = false,
+            )
+        )
+        assertFalse(
+            shouldCelebrateFirstReaction(
+                hasPersonalBook = true,
+                ownerAnnotationsLoaded = true,
+                ownerPageReactionsLoaded = false,
+                hasExistingReaction = false,
+                alreadyCelebrated = false,
+            )
+        )
+        assertFalse(
+            shouldCelebrateFirstReaction(
+                hasPersonalBook = true,
+                ownerAnnotationsLoaded = true,
+                ownerPageReactionsLoaded = true,
+                hasExistingReaction = false,
+                alreadyCelebrated = true,
+            )
+        )
+    }
+
+    @Test
     fun personalProjectionFiltersTextOnlyAndPrivacyFiltersLocally() {
         val annotations = listOf(
             annotation("a", reaction = "excited", text = "one", page = 0, visibility = "all_clubs"),

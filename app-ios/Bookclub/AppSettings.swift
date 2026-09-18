@@ -3810,6 +3810,7 @@ struct BookclubCopy {
     var reactionsCommentaryPlaceholder: String { localized("Commentary (optional)", "Comentário (opcional)") }
     var reactionsAudience: String { localized("Who can see it", "Quem pode ver") }
     var reactionsSaved: String { localized("Reaction saved", "Reação salva") }
+    var reactionsFirstSaved: String { localized("First reaction posted 🎉", "Primeira reação publicada 🎉") }
     var reactionsSaveFailed: String { localized("We couldn't save this reaction. Try again.", "Não foi possível salvar esta reação. Tente de novo.") }
     var reactionsPageInvalid: String { localized("Enter pages between 1 and the end of the book.", "Digite páginas entre 1 e o fim do livro.") }
     var reactionsYours: String { localized("Yours", "Suas") }

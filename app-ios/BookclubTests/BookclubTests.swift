@@ -11494,6 +11494,59 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(ReactionKind.self, from: Data("\"future_reaction\"".utf8)).rawValue, "future_reaction")
     }
 
+    func testFirstReactionCelebrationRequiresLoadedPersonalFeedsAndIsOneShot() {
+        XCTAssertTrue(
+            shouldCelebrateFirstReaction(
+                hasPersonalBook: true,
+                ownerAnnotationsLoaded: true,
+                ownerPageReactionsLoaded: true,
+                hasExistingReaction: false,
+                alreadyCelebrated: false
+            )
+        )
+        XCTAssertFalse(
+            shouldCelebrateFirstReaction(
+                hasPersonalBook: true,
+                ownerAnnotationsLoaded: true,
+                ownerPageReactionsLoaded: true,
+                hasExistingReaction: true,
+                alreadyCelebrated: false
+            )
+        )
+        XCTAssertFalse(
+            shouldCelebrateFirstReaction(
+                hasPersonalBook: false,
+                ownerAnnotationsLoaded: true,
+                ownerPageReactionsLoaded: true,
+                hasExistingReaction: false,
+                alreadyCelebrated: false
+            )
+        )
+        XCTAssertFalse(
+            shouldCelebrateFirstReaction(
+                hasPersonalBook: true,
+                ownerAnnotationsLoaded: true,
+                ownerPageReactionsLoaded: false,
+                hasExistingReaction: false,
+                alreadyCelebrated: false
+            )
+        )
+        XCTAssertFalse(
+            shouldCelebrateFirstReaction(
+                hasPersonalBook: true,
+                ownerAnnotationsLoaded: true,
+                ownerPageReactionsLoaded: true,
+                hasExistingReaction: false,
+                alreadyCelebrated: true
+            )
+        )
+    }
+
+    func testFirstReactionToastIsLocalized() {
+        XCTAssertEqual(BookclubCopy(language: .englishUS).reactionsFirstSaved, "First reaction posted 🎉")
+        XCTAssertEqual(BookclubCopy(language: .portugueseBR).reactionsFirstSaved, "Primeira reação publicada 🎉")
+    }
+
     func testReactionProjectionFiltersTextOnlyAndGroupsSparsePages() {
         let annotations = [
             makeReactionAnnotation(id: "text-only", reaction: nil, page: 1, createdAt: "2026-09-01T00:00:00Z", text: "Note"),
