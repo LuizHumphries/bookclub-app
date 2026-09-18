@@ -4,7 +4,10 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -27,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -143,50 +147,68 @@ fun SignedInApp(
         if (isClubConfirmation) {
             ClubConfirmationDialog(sheet, state, copy, actions)
         } else {
-            val modalSheetState = rememberModalBottomSheetState(
-                // The safety-report form must open with its Cancel action visible;
-                // a partial Material sheet hides the bottom of this required form.
-                skipPartiallyExpanded = sheet is ProductSheet.SafetyReport,
-            )
-            val issuedInvite = (sheet as? ProductSheet.ClubInvite)?.let {
-                state.product.clubs.issuedInvitations[it.clubId]
-            }
-            LaunchedEffect(sheet, issuedInvite?.invitation?.id) {
-                if (issuedInvite != null) modalSheetState.expand()
-            }
-            val blocksDismissal = when (sheet) {
-                ProductSheet.EditName -> state.product.account.isUpdatingProfile
-                ProductSheet.ChangePassword -> state.product.account.isSendingResetLink
-                ProductSheet.DeleteAccount -> state.product.account.isDeleting
-                is ProductSheet.Page,
-                is ProductSheet.DeleteReading,
-                is ProductSheet.RemoveBook -> state.product.library.mutatingIds.isNotEmpty()
-                ProductSheet.EnterClub -> state.product.clubs.isAcceptingInvitation
-                is ProductSheet.SafetyReport -> state.product.clubs.safetyReportIsSubmitting
-                else -> state.product.clubs.isMutating || state.product.clubs.isCreating ||
-                    state.product.clubs.bookPickerAddingId != null
-            }
-            ModalBottomSheet(
-                sheetState = modalSheetState,
-                onDismissRequest = {
-                    if (!blocksDismissal) {
-                        if (sheet == ProductSheet.EnterClub) {
-                            actions.dismissInvitationSheet(state.product.clubs.invitationIntentId)
-                        } else {
-                            actions.dismissSheet()
-                        }
-                    }
-                },
-            ) {
-                when (sheet) {
-                    ProductSheet.EditName,
-                    ProductSheet.ChangePassword,
-                    ProductSheet.DeleteAccount -> AccountSheet(sheet, state, user, copy, actions)
+            // ProductSheet is the presentation identity. Recreating this subtree when it
+            // changes prevents a replacement sheet from inheriting the previous sheet's
+            // expanded/partial state and stale skipPartiallyExpanded policy.
+            key(sheet) {
+                val opensExpanded = sheet.opensExpanded
+                val modalSheetState = rememberModalBottomSheetState(
+                    skipPartiallyExpanded = opensExpanded,
+                )
+                val issuedInvite = (sheet as? ProductSheet.ClubInvite)?.let {
+                    state.product.clubs.issuedInvitations[it.clubId]
+                }
+                LaunchedEffect(sheet, issuedInvite?.invitation?.id) {
+                    if (issuedInvite != null) modalSheetState.expand()
+                }
+                val blocksDismissal = when (sheet) {
+                    ProductSheet.EditName -> state.product.account.isUpdatingProfile
+                    ProductSheet.ChangePassword -> state.product.account.isSendingResetLink
+                    ProductSheet.DeleteAccount -> state.product.account.isDeleting
                     is ProductSheet.Page,
                     is ProductSheet.DeleteReading,
-                    is ProductSheet.RemoveBook -> BookSheet(sheet, state, copy, actions)
-                    is ProductSheet.AuthorBooks -> AuthorBooksSheet(sheet, state, copy, actions)
-                    else -> ClubSheet(sheet, state, copy, actions)
+                    is ProductSheet.RemoveBook -> state.product.library.mutatingIds.isNotEmpty()
+                    ProductSheet.EnterClub -> state.product.clubs.isAcceptingInvitation
+                    is ProductSheet.SafetyReport -> state.product.clubs.safetyReportIsSubmitting
+                    else -> state.product.clubs.isMutating || state.product.clubs.isCreating ||
+                        state.product.clubs.bookPickerAddingId != null
+                }
+                ModalBottomSheet(
+                    sheetState = modalSheetState,
+                    onDismissRequest = {
+                        if (!blocksDismissal) {
+                            if (sheet == ProductSheet.EnterClub) {
+                                actions.dismissInvitationSheet(state.product.clubs.invitationIntentId)
+                            } else {
+                                actions.dismissSheet()
+                            }
+                        }
+                    },
+                ) {
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(
+                                    max = if (opensExpanded) {
+                                        maxHeight * BookclubLayout.sheetMaxHeightFraction
+                                    } else {
+                                        maxHeight
+                                    },
+                                ),
+                        ) {
+                            when (sheet) {
+                                ProductSheet.EditName,
+                                ProductSheet.ChangePassword,
+                                ProductSheet.DeleteAccount -> AccountSheet(sheet, state, user, copy, actions)
+                                is ProductSheet.Page,
+                                is ProductSheet.DeleteReading,
+                                is ProductSheet.RemoveBook -> BookSheet(sheet, state, copy, actions)
+                                is ProductSheet.AuthorBooks -> AuthorBooksSheet(sheet, state, copy, actions)
+                                else -> ClubSheet(sheet, state, copy, actions)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -286,3 +308,40 @@ fun SignedInApp(
         )
     }
 }
+
+/**
+ * Long forms and collections must expose their primary and dismissal actions immediately.
+ * Compact decisions retain Material's native partial opening, matching iOS medium sheets.
+ */
+private val ProductSheet.opensExpanded: Boolean
+    get() = when (this) {
+        ProductSheet.EditName,
+        ProductSheet.ChangePassword,
+        ProductSheet.ClubLimit,
+        ProductSheet.EnterClub,
+        is ProductSheet.ClubInvite,
+        is ProductSheet.ClubMemberActions,
+        is ProductSheet.ClubLifecycle,
+        is ProductSheet.ClubLeave,
+        is ProductSheet.ClubReadingWithdrawal,
+        is ProductSheet.TransferConfirmation,
+        is ProductSheet.DeleteReading,
+        is ProductSheet.RemoveBook -> false
+
+        ProductSheet.DeleteAccount,
+        is ProductSheet.Page,
+        is ProductSheet.AuthorBooks,
+        ProductSheet.ClubRulesInfo,
+        is ProductSheet.ClubBooks,
+        is ProductSheet.PastReadReviews,
+        is ProductSheet.ClubReadingSetup,
+        is ProductSheet.ClubSettings,
+        is ProductSheet.ClubBookPicker,
+        is ProductSheet.ClubBookManagement,
+        is ProductSheet.SafetyReport -> true
+
+        // These are rendered by ClubConfirmationDialog before this extension is used.
+        is ProductSheet.ClubDelete,
+        is ProductSheet.ClubMemberConfirm,
+        is ProductSheet.InvitationRevoke -> false
+    }
