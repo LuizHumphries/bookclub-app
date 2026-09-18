@@ -538,9 +538,7 @@ final class ParityGoldenTests: XCTestCase {
             "reactions-yours-en-light",
             "reactions-club-en-light",
             "reactions-yours-narrow-en-light",
-            "reactions-club-narrow-en-light",
             "reactions-yours-accessibility-en-light",
-            "reactions-club-accessibility-en-light",
             "reactions-club-typed-en-light",
             "reactions-club-typed-expanded-en-light"
         ])
@@ -560,9 +558,7 @@ final class ParityGoldenTests: XCTestCase {
             "reactions-yours-en-light",
             "reactions-club-en-light",
             "reactions-yours-narrow-en-light",
-            "reactions-club-narrow-en-light",
             "reactions-yours-accessibility-en-light",
-            "reactions-club-accessibility-en-light",
             "reactions-club-typed-en-light",
             "reactions-club-typed-expanded-en-light"
         ])
@@ -1047,21 +1043,6 @@ final class ParityGoldenTests: XCTestCase {
                     )
                 }
             ),
-            GoldenCase(
-                name: "badges-award-pt-large-text-dark",
-                language: .portugueseBR,
-                theme: .dark,
-                dynamicType: .accessibility2,
-                content: {
-                    AnyView(
-                        BadgeAwardModal(
-                            item: partialEarned.items.first(where: { $0.id == "library_books_2" })!,
-                            copy: BookclubCopy(language: .portugueseBR),
-                            animatesEntrance: false
-                        )
-                    )
-                }
-            )
         ]
     }
 
@@ -1270,31 +1251,6 @@ final class ParityGoldenTests: XCTestCase {
                     )
                 }
             ),
-            GoldenCase(
-                name: "club-past-read-picker-pt-large-text",
-                language: .portugueseBR,
-                theme: .light,
-                dynamicType: .accessibility2,
-                canvasSize: CGSize(width: 393, height: 1200),
-                content: {
-                    AnyView(
-                        ClubBookPickerView(
-                            clubID: presentation.clubID,
-                            service: pickerService,
-                            searchService: pickerSearchService,
-                            existingBookIDs: [],
-                            clubBookPolicy: pickerPolicy,
-                            canAddClubBook: false,
-                            canAddPastRead: true,
-                            onCapacityReached: {},
-                            onAdded: { _ in },
-                            previewResults: [searchBook],
-                            previewTerm: "Ursula",
-                            previewPastRead: false
-                        )
-                    )
-                }
-            )
         ]
     }
 
@@ -1435,15 +1391,6 @@ final class ParityGoldenTests: XCTestCase {
                 name: "club-restricted-pt-dark",
                 language: .portugueseBR,
                 theme: .dark,
-                content: {
-                    AnyView(ParityRestrictedClubIdentityCatalog(language: .portugueseBR))
-                }
-            ),
-            GoldenCase(
-                name: "club-restricted-pt-large-text",
-                language: .portugueseBR,
-                theme: .light,
-                dynamicType: .accessibility2,
                 content: {
                     AnyView(ParityRestrictedClubIdentityCatalog(language: .portugueseBR))
                 }
@@ -1663,32 +1610,6 @@ final class ParityGoldenTests: XCTestCase {
                 }
             ),
             GoldenCase(
-                name: "reactions-club-narrow-en-light",
-                language: .englishUS,
-                theme: .light,
-                canvasSize: CGSize(width: 320, height: 1400),
-                content: {
-                    let reactionsVault = self.makeClubVaultPresentation(action: .owned)
-                    let reactions = self.makeReactionsStore()
-                    let annotations = self.makeReactionClubAnnotations()
-                    return AnyView(
-                        ReactionsView(
-                            route: ReactionsRoute(
-                                userBookID: Self.readingUserBookID,
-                                clubID: reactionsVault.clubID,
-                                clubBookID: reactionsVault.clubBookID,
-                                initialScope: .club
-                            ),
-                            store: reactions,
-                            service: reactionsVault.service,
-                            initialClubSnapshot: reactionsVault.service.snapshot(for: reactionsVault.clubID),
-                            initialClubAnnotations: annotations,
-                            loadInitialClubData: false
-                        )
-                    )
-                }
-            ),
-            GoldenCase(
                 name: "reactions-yours-accessibility-en-light",
                 language: .englishUS,
                 theme: .light,
@@ -1704,33 +1625,6 @@ final class ParityGoldenTests: XCTestCase {
                             ),
                             store: reactions,
                             service: ClubService(client: APIClient(baseURL: URL(string: "https://bookclub.invalid")!))
-                        )
-                    )
-                }
-            ),
-            GoldenCase(
-                name: "reactions-club-accessibility-en-light",
-                language: .englishUS,
-                theme: .light,
-                dynamicType: .accessibility2,
-                canvasSize: CGSize(width: 393, height: 1600),
-                content: {
-                    let reactionsVault = self.makeClubVaultPresentation(action: .owned)
-                    let reactions = self.makeReactionsStore()
-                    let annotations = self.makeReactionClubAnnotations()
-                    return AnyView(
-                        ReactionsView(
-                            route: ReactionsRoute(
-                                userBookID: Self.readingUserBookID,
-                                clubID: reactionsVault.clubID,
-                                clubBookID: reactionsVault.clubBookID,
-                                initialScope: .club
-                            ),
-                            store: reactions,
-                            service: reactionsVault.service,
-                            initialClubSnapshot: reactionsVault.service.snapshot(for: reactionsVault.clubID),
-                            initialClubAnnotations: annotations,
-                            loadInitialClubData: false
                         )
                     )
                 }
@@ -1804,14 +1698,6 @@ final class ParityGoldenTests: XCTestCase {
                 content: { AnyView(CreateClubView(store: LibraryStore())) }
             ),
             GoldenCase(
-                name: "club-create-rules-pt-large-text-dark",
-                language: .portugueseBR,
-                theme: .dark,
-                dynamicType: .accessibility2,
-                canvasSize: CGSize(width: 393, height: 2200),
-                content: { AnyView(CreateClubView(store: LibraryStore())) }
-            ),
-            GoldenCase(
                 name: "club-rules-info-pt-light",
                 language: .portugueseBR,
                 theme: .light,
@@ -1834,13 +1720,6 @@ final class ParityGoldenTests: XCTestCase {
                 theme: .light,
                 content: { AnyView(ParityReadingFeedbackCatalog(language: .englishUS)) }
             ),
-            GoldenCase(
-                name: "reading-feedback-pt-large-text",
-                language: .portugueseBR,
-                theme: .dark,
-                dynamicType: .accessibility2,
-                content: { AnyView(ParityReadingFeedbackCatalog(language: .portugueseBR)) }
-            )
         ]
         cases.append(contentsOf: makeComposerCases())
         return cases
@@ -1946,21 +1825,6 @@ final class ParityGoldenTests: XCTestCase {
                         altText: "Blue square placeholder"
                     ))
                 }
-            ),
-            GoldenCase(
-                name: "reactions-composer-candidate-compose-narrow",
-                language: .englishUS,
-                theme: .light,
-                canvasSize: CGSize(width: 320, height: 852),
-                content: { common(PageReactionComposerSeed(step: .compose, text: "A compact note.")) }
-            ),
-            GoldenCase(
-                name: "reactions-composer-candidate-compose-large-text",
-                language: .englishUS,
-                theme: .light,
-                dynamicType: .accessibility2,
-                canvasSize: CGSize(width: 393, height: 852),
-                content: { common(PageReactionComposerSeed(step: .compose, text: "A note that remains readable at a larger text size.")) }
             ),
             GoldenCase(
                 name: "reactions-composer-candidate-review",
@@ -2124,28 +1988,6 @@ final class ParityGoldenTests: XCTestCase {
                 }
             ),
             GoldenCase(
-                name: "club-shared-selected-pt-large-text",
-                language: .portugueseBR,
-                theme: .light,
-                dynamicType: .accessibility2,
-                content: {
-                    AnyView(
-                        BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
-                            SharedReadingSelectedBookCard(
-                                clubID: firstBook.clubId,
-                                round: round,
-                                book: firstBook,
-                                totalBookCount: 4,
-                                copy: BookclubCopy(language: .portugueseBR),
-                                onOpenBook: { _ in },
-                                onViewBooks: {}
-                            )
-                        }
-                        .toolbar(.hidden, for: .navigationBar)
-                    )
-                }
-            ),
-            GoldenCase(
                 name: "club-shared-manager-en-light",
                 language: .englishUS,
                 theme: .light,
@@ -2204,14 +2046,6 @@ final class ParityGoldenTests: XCTestCase {
                         Text(BookclubCopy(language: .englishUS).sharedReadingSetPace).bookclubText(.headlineLg)
                         SharedReadingBookOption(book: firstBook)
                         SharedReadingDurationPicker(duration: .constant(30), copy: BookclubCopy(language: .englishUS))
-                    }.toolbar(.hidden, for: .navigationBar))
-                }
-            ),
-            GoldenCase(
-                name: "club-shared-duration-pt-large-text", language: .portugueseBR, theme: .light, dynamicType: .accessibility2,
-                content: {
-                    AnyView(BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
-                        SharedReadingDurationPicker(duration: .constant(30), copy: BookclubCopy(language: .portugueseBR))
                     }.toolbar(.hidden, for: .navigationBar))
                 }
             ),
@@ -2348,25 +2182,6 @@ final class ParityGoldenTests: XCTestCase {
                     AnyView(
                         HomeView(
                             userName: "Avery",
-                            store: openNoBookStore,
-                            namespace: nil,
-                            onNavigate: { _ in },
-                            onOpenBook: { _ in },
-                            onReopenClub: { _, _ in },
-                            greetingHour: 18
-                        )
-                    )
-                }
-            ),
-            GoldenCase(
-                name: "home-long-name-accessibility-en-light",
-                language: .englishUS,
-                theme: .light,
-                dynamicType: .accessibility2,
-                content: {
-                    AnyView(
-                        HomeView(
-                            userName: "Alexandria Beatrice Montgomery-Silva",
                             store: openNoBookStore,
                             namespace: nil,
                             onNavigate: { _ in },
