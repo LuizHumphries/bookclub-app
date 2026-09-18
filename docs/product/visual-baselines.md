@@ -164,100 +164,23 @@ rendering, and icons may differ. Compare these invariant layers:
 5. Empty/loading/error placement.
 6. Accessibility labels, values, target sizes, and Reduce Motion outcome.
 
-Android preview definitions live under `app-android/app/src/screenshotTest/`; their reviewed
-references live under `app-android/app/src/screenshotTestDebug/reference/`. They mirror the full
-iOS set above with the same populated synthetic Library, Clubs, connected personal-book, and
-Account states, plus the tall Club-book Notes/Club reactions case, two auth states, shared component
-contracts, Home multi-card paging, Club creation, reading feedback,
-completed personal book, the isolated app-icon picker, all eleven shared-reading book-selection variants, and twelve loading
-layouts documented in `loading-states.md`. CI runs
-`validateDebugScreenshotTest` and fails on pixel drift. Any intentional native substitution is recorded in
-`design-system/platforms/android.md`; an undocumented mismatch is a parity defect.
+Android preview definitions live under `app-android/app/src/screenshotTest/`. Android intentionally
+keeps a small smoke set of eight reviewed references under
+`app-android/app/src/screenshotTestDebug/reference/`; the full iOS golden suite remains the visual
+contract source of truth and is untouched by Android pruning. CI still runs
+`validateDebugScreenshotTest` and fails on pixel drift. Any intentional native substitution is
+recorded in `design-system/platforms/android.md`; an undocumented mismatch is a parity defect.
 
-The Club vault action catalog is defined by `ClubVaultPendingEnglishLightPreview`,
-`ClubVaultUnownedEnglishLightPreview`, and `ClubVaultOwnedPortugueseLargeTextPreview` in
-`app-android/app/src/screenshotTest/kotlin/com/bookclub/app/ParityScreenshotPreviews.kt`. Their
-reviewed references use the generated `ClubVault*Preview_<case>_<hash>_0.png` paths in
-`app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/`.
+The retained Android references are:
 
-The grouped Reactions catalog is defined by the standard, narrow, and accessibility
-`ReactionsYours*Preview` and `ReactionsClub*Preview` cases in the same Android preview file, with
-matching eight `reactions-*` iOS cases in `app-ios/BookclubTests/ParityGoldenTests.swift`. Both
-fixtures use the same sparse page groups, page-zero/whole-book handling, and viewer/other-member
-projection data. Their Android references are generated under
-`app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/`.
-
-The Android Reactions references are:
-
-- `ReactionsYoursEnglishLightPreview_reactions-yours-en-light_7c6115b4_0.png`
-- `ReactionsClubEnglishLightPreview_reactions-club-en-light_3ef5de55_0.png`
-- `ReactionsClubTypedExpandedEnglishLightPreview_reactions-club-typed-expanded-en-light_7145f2a3_0.png`
-- `ReactionsYoursNarrowEnglishLightPreview_reactions-yours-narrow-en-light_1c59342f_0.png`
-- `ReactionsClubNarrowEnglishLightPreview_reactions-club-narrow-en-light_4f877a7a_0.png`
-- `ReactionsYoursAccessibilityEnglishLightPreview_reactions-yours-accessibility-en-light_5430173c_0.png`
-- `ReactionsClubAccessibilityEnglishLightPreview_reactions-club-accessibility-en-light_adfe5af8_0.png`
-
-The expanded typed reference is defined by `ReactionsClubTypedExpandedEnglishLightPreview` and
-is retained after visual review alongside the collapsed feed references.
-
-The Android Reactions dark, composer, and focused composer-stage references are:
-
-- `ReactionsYoursEnglishDarkPreview_reactions-yours-dark_3332bc75_0.png`
-- `ReactionsComposerEnglishLightPreview_reactions-composer-en-light_e2358ba1_0.png`
-- `ReactionsComposerAudienceEnglishLightPreview_reactions-composer-audience-en-light_a6365c33_0.png`
-- `ReactionsComposerEnglishLightPreview_reactions-composer-narrow-en-light_87d1ea09_0.png`
-- `ReactionsComposerEnglishLightPreview_reactions-composer-large-text-en-light_0cbb4514_0.png`
-- `ReactionsComposerPagesEnglishLightPreview_reactions-composer-pages-en-light_17e46b4e_0.png`
-- `ReactionsComposerMediaReviewEnglishLightPreview_reactions-composer-media-review-en-light_bf7cf420_0.png`
-
-The Android references currently present for the new safety and restriction states are:
-
-- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/SafetyReportPreview_safety-report-en-light_c013e903_0.png`
-- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/SafetyReportPreview_safety-report-pt-dark_830d3c97_0.png`
-- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/SafetyReportPreview_safety-report-pt-large-text_e6e4d1a9_0.png`
-- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/SafetyReportErrorPreview_safety-report-error-en-light_06c89bf6_0.png`
-- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/SafetyReportSubmittingPreview_safety-report-submitting-pt-dark_b0c9196e_0.png`
-
-The focused Club-creation references are:
-
-- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/ClubCreateRulesPortugueseLightPreview_club-create-rules-pt-light_1f3eb700_0.png`
-- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/ClubCreateRulesPortugueseLargeTextDarkPreview_club-create-rules-pt-large-text-dark_1ca0fdb4_0.png`
-- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/ClubRulesInfoPortugueseLightPreview_club-rules-info-pt-light_c974e8e2_0.png`
-
-The badge parity references are:
-
-- iOS `docs/product/visual-baselines/ios/badges-zero-earned-pt-light.png`
-- iOS `docs/product/visual-baselines/ios/badges-partial-earned-en-dark.png`
-- iOS `docs/product/visual-baselines/ios/home-badge-featured-en-light.png`
-- iOS `docs/product/visual-baselines/ios/home-badge-no-earned-pt-light.png`
-- iOS `docs/product/visual-baselines/ios/badges-detail-pt-light.png`
-- iOS `docs/product/visual-baselines/ios/badges-detail-large-text-dark.png`
-- iOS `docs/product/visual-baselines/ios/badges-award-en-light.png`
-- iOS `docs/product/visual-baselines/ios/badges-award-burst-en-light.png`
-- iOS `docs/product/visual-baselines/ios/badges-award-pt-large-text-dark.png`
-- Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/BadgesZeroEarnedPortugueseLightPreview_badges-zero-earned-pt-light_9d6b2f99_0.png`
-- Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/BadgesPartialEarnedEnglishDarkPreview_badges-partial-earned-en-dark_2cdc9504_0.png`
-- Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/HomeBadgeFeaturedEnglishLightPreview_home-badge-featured-en-light_48f6f698_0.png`
-- Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/HomeBadgeNoEarnedPortugueseLightPreview_home-badge-no-earned-pt-light_71b24ee6_0.png`
-- Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/BadgesDetailPortugueseLightPreview_badges-detail-pt-light_fd734e52_0.png`
-- Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/BadgesDetailPortugueseLargeTextDarkPreview_badges-detail-large-text-dark_54c596d1_0.png`
-- Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/BadgesAwardEnglishLightPreview_badges-award-en-light_2239cba6_0.png`
-- Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/BadgesAwardPortugueseLargeTextDarkPreview_badges-award-pt-large-text-dark_6006296a_0.png`
-- Android `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/BadgesAwardCarouselPortugueseLargeTextDarkPreview_badges-award-carousel-pt-large-text-dark_0482a372_0.png`
-- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/SafetyReportSentPreview_safety-report-sent-pt-large-text_94787da1_0.png`
-- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/RestrictedClubDetailPreview_club-restricted-en-light_7465c5be_0.png`
-- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/RestrictedClubDetailPreview_club-restricted-pt-dark_4fac3ebe_0.png`
-- `app-android/app/src/screenshotTestDebug/reference/com/bookclub/app/ParityScreenshotPreviewsKt/RestrictedClubDetailPreview_club-restricted-pt-large-text_05496063_0.png`
-
-The Android-only `club-detail-spacing-en-light` and `club-detail-spacing-pt-large` fixtures render
-the complete populated Club route through the signed-in shell. They cover back/overflow clearance
-and equal-width centered metric values and labels, including Portuguese at 1.5× text size. The
-synthetic Club omits its creation date so the day-count fallback is stable across recording dates.
-
-The Android poll-setup golden renders the production sheet content and footer in the fixture page;
-reading-feedback fixtures likewise render the production completion card outside its modal window.
-The Compose preview renderer does not capture the native modal window. Modal presentation and
-carousel timing are checked in the iOS simulator with synthetic content, outside the static baselines.
+- `HomeLoadingPreview_home-loading-en-light_f074e542_0.png` — loading state and Home.
+- `HomeMultiCardEnglishLightPreview_home-multi-card-en-light_4c9bcf4d_0.png` — populated light Home.
+- `HomeMultiCardPortugueseLargeTextDarkPreview_home-multi-card-pt-large-text-dark_61e69d53_0.png` — large-text Home in dark mode.
+- `ClubsPopulatedEnglishDarkPreview_clubs-populated-en-dark_0ada61c0_0.png` — populated dark Clubs.
+- `ClubVaultReactionsEnglishLightPreview_club-vault-reactions-en-light_69b92c7f_0.png` — representative populated Clubs detail.
+- `LibraryAllEnglishLightPreview_library-all-en-light_66ed6c3f_0.png` — populated light Library.
+- `LibraryAllPortugueseLargeTextPreview_library-all-pt-large-text_9841cd82_0.png` — large-text Library.
+- `ReactionsYoursNarrowEnglishLightPreview_reactions-yours-narrow-en-light_1c59342f_0.png` — narrow layout.
 
 ## Record Android
 
