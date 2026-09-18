@@ -251,13 +251,6 @@ internal fun homeReadingEntries(entries: List<LibraryEntry>): List<LibraryEntry>
 internal fun reconcileHomeSelection(ids: List<String>, selectedID: String?): String? =
     selectedID?.takeIf(ids::contains) ?: ids.firstOrNull()
 
-private fun homeSectionCounter(copy: ProductCopy, language: ProductLanguage, index: Int, total: Int): String =
-    copy.text(
-        "homeCarouselPage",
-        language,
-        parameters = mapOf("page" to (index + 1).toString(), "total" to total.toString()),
-    )
-
 private fun homeSectionCounterAccessibility(
     copy: ProductCopy,
     language: ProductLanguage,
@@ -273,8 +266,9 @@ private fun homeSectionCounterAccessibility(
 private fun HomeSectionTitle(
     title: String,
     count: Int?,
-    counter: String?,
-    counterAccessibility: String?,
+    pageIndex: Int?,
+    pageCount: Int?,
+    pageAccessibility: String?,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().semantics { heading() },
@@ -291,7 +285,7 @@ private fun HomeSectionTitle(
                 style = BookclubThemeValues.type.headlineLarge,
                 color = BookclubThemeValues.colors.onSurface,
             )
-            if (counter == null) {
+            if (pageCount == null) {
                 count?.let {
                     Text(
                         it.toString(),
@@ -302,15 +296,29 @@ private fun HomeSectionTitle(
                 }
             }
         }
-        counter?.let {
-            Text(
-                it,
-                modifier = Modifier.alignByBaseline().semantics {
-                    contentDescription = counterAccessibility ?: it
+        pageCount?.takeIf { it > 1 }?.let { total ->
+            Row(
+                modifier = Modifier.clearAndSetSemantics {
+                    contentDescription = pageAccessibility ?: ""
                 },
-                style = BookclubThemeValues.type.labelBold,
-                color = BookclubThemeValues.colors.onSurfaceVariant,
-            )
+                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                repeat(total) { index ->
+                    Box(
+                        modifier = Modifier
+                            .size(BookclubSpace.detailMetadataGap)
+                            .background(
+                                color = if (index == pageIndex) {
+                                    BookclubThemeValues.colors.onSurface
+                                } else {
+                                    BookclubThemeValues.colors.onSurfaceVariant
+                                },
+                                shape = CircleShape,
+                            ),
+                    )
+                }
+            }
         }
     }
 }
@@ -345,10 +353,9 @@ private fun HomeReadingCarousel(
     HomeSectionTitle(
         title = copy.text("homeReadingSection", language),
         count = entries.size,
-        counter = entries.size.takeIf { it > 1 }?.let {
-            homeSectionCounter(copy, language, selectedIndex, it)
-        },
-        counterAccessibility = entries.size.takeIf { it > 1 }?.let {
+        pageIndex = selectedIndex.takeIf { entries.size > 1 },
+        pageCount = entries.size.takeIf { it > 1 },
+        pageAccessibility = entries.size.takeIf { it > 1 }?.let {
             homeSectionCounterAccessibility(copy, language, selectedIndex, it)
         },
     )
@@ -419,10 +426,9 @@ private fun HomeClubCarousel(
     HomeSectionTitle(
         title = copy.text("homeClubSection", language),
         count = projections.size,
-        counter = projections.size.takeIf { it > 1 }?.let {
-            homeSectionCounter(copy, language, selectedIndex, it)
-        },
-        counterAccessibility = projections.size.takeIf { it > 1 }?.let {
+        pageIndex = selectedIndex.takeIf { projections.size > 1 },
+        pageCount = projections.size.takeIf { it > 1 },
+        pageAccessibility = projections.size.takeIf { it > 1 }?.let {
             homeSectionCounterAccessibility(copy, language, selectedIndex, it)
         },
     )

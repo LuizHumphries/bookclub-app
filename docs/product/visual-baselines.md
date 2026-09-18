@@ -64,8 +64,8 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `club-past-reads-collection-en-light.png` | To read and Read categories in the production Club-books collection, including the all-books drawer's category treatment and mint completion status. |
 | `home-closed-owner-en-light.png` | Closed Home Club state with lock and owner-only reopen action, even when stale reading data exists. |
 | `home-open-no-book-en-light.png` | Open Home Club state with the text-only no-book message and no cover placeholder; the reviewed fixture uses a 393×1200 canvas so the wrapped empty state remains visible. |
-| `home-multi-card-en-light.png` | Deterministic Home fixture with two current readings and two Clubs, showing the initial complete cards and both section counters. |
-| `home-multi-card-pt-large-text-dark.png` | Portuguese/dark Accessibility 2 Home fixture with two current readings and two Clubs, checking counter wrapping, full-card height, and readable section actions. |
+| `home-multi-card-en-light.png` | Deterministic Home fixture with two current readings and two Clubs, showing the initial complete cards and both section page-dot indicators. |
+| `home-multi-card-pt-large-text-dark.png` | Portuguese/dark Accessibility 2 Home fixture with two current readings and two Clubs, checking page-dot placement, full-card height, and readable section actions. |
 | `personal-book-club-tape-en-light.png` | Connected-book tape, cover, progress, rating, notes, and history. |
 | `club-vault-reactions-en-light.png` | Tall Club-book view showing the complete Notes/Annotations feed followed by a standard-spaced, titled Reactions section with the navigable artwork card. |
 | `reactions-yours-en-light.png` | Typed Yours Reactions destination with the dedicated Reactions backdrop, centered scope tabs, page-zero and sparse collapsed accordion groups, visible privacy filter, and delete action. |

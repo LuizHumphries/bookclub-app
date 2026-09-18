@@ -38,10 +38,11 @@ accepted-mutation overlays, and deep-link replacement fences named in
 `docs/product/screen-matrix.md` and `fixtures/product/behavior-scenarios.json`.
 
 Home uses `HorizontalPager` for multi-item Reading now and Club sections. Each page owns the full
-card and its action strip, and the heading shows a right-aligned localized `current/total` marker
-only when there are at least two items. Pager keys are stable book/Club IDs, so refreshes and
-reorders keep the selected item and removals fall back to the first valid page. Foundation pager
-semantics provide the native swipe/page alternative while composing only the visible page's card
+card and its action strip, and the heading shows a right-aligned 6dp page-dot indicator with 4dp
+gaps only when there are at least two items; the selected dot uses ink and the others use the muted
+label color. Pager keys are stable book/Club IDs, so refreshes and reorders keep the selected item
+and removals fall back to the first valid page. Foundation pager semantics provide the native
+swipe/page alternative while composing only the visible page's card
 actions; single cards retain their ordinary intrinsic layout.
 
 ## Theme mirror

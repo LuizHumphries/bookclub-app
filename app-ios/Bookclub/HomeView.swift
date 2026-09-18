@@ -156,8 +156,9 @@ struct HomeView: View {
 private struct HomeCarouselHeader: View {
     let title: String
     let count: Int?
-    let counter: String?
-    let counterAccessibility: String?
+    let pageIndex: Int?
+    let pageCount: Int?
+    let pageAccessibility: String?
     let onAdjust: ((AccessibilityAdjustmentDirection) -> Void)?
 
     var body: some View {
@@ -168,7 +169,7 @@ private struct HomeCarouselHeader: View {
                     .foregroundStyle(BookclubColor.onSurface)
                     .accessibilityAddTraits(.isHeader)
 
-                if counter == nil, let count {
+                if pageCount == nil, let count {
                     Text(verbatim: String(count))
                         .bookclubText(.labelSm)
                         .foregroundStyle(BookclubColor.onSurface.opacity(BookclubEmphasis.sectionHeaderCountOpacity))
@@ -178,15 +179,22 @@ private struct HomeCarouselHeader: View {
 
             Spacer(minLength: 0)
 
-            if let counter {
-                Text(counter)
-                    .bookclubText(.labelBold)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    .monospacedDigit()
-                    .accessibilityLabel(counterAccessibility ?? counter)
-                    .accessibilityAdjustableAction { direction in
-                        onAdjust?(direction)
+            if let pageIndex, let pageCount, pageCount > 1 {
+                HStack(spacing: BookclubSpace.micro) {
+                    ForEach(0..<pageCount, id: \.self) { index in
+                        Circle()
+                            .fill(index == pageIndex ? BookclubColor.onSurface : BookclubColor.onSurfaceVariant)
+                            .frame(
+                                width: BookclubCoverMetric.compactTitleInset,
+                                height: BookclubCoverMetric.compactTitleInset
+                            )
                     }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(pageAccessibility ?? "")
+                .accessibilityAdjustableAction { direction in
+                    onAdjust?(direction)
+                }
             }
         }
     }
@@ -226,10 +234,9 @@ private struct HomeReadingCarousel: View {
         return HomeCarouselHeader(
             title: copy.homeReadingSection,
             count: readings.count,
-            counter: readings.count > 1
-                ? copy.homeCarouselPage(selectedIndex + 1, readings.count)
-                : nil,
-            counterAccessibility: readings.count > 1
+            pageIndex: readings.count > 1 ? selectedIndex : nil,
+            pageCount: readings.count > 1 ? readings.count : nil,
+            pageAccessibility: readings.count > 1
                 ? copy.homeCarouselPageAccessibility(selectedIndex + 1, readings.count)
                 : nil,
             onAdjust: adjust
@@ -342,10 +349,9 @@ private struct HomeClubCarousel: View {
         return HomeCarouselHeader(
             title: copy.homeClubSection,
             count: clubs.count,
-            counter: clubs.count > 1
-                ? copy.homeCarouselPage(selectedIndex + 1, clubs.count)
-                : nil,
-            counterAccessibility: clubs.count > 1
+            pageIndex: clubs.count > 1 ? selectedIndex : nil,
+            pageCount: clubs.count > 1 ? clubs.count : nil,
+            pageAccessibility: clubs.count > 1
                 ? copy.homeCarouselPageAccessibility(selectedIndex + 1, clubs.count)
                 : nil,
             onAdjust: adjust
