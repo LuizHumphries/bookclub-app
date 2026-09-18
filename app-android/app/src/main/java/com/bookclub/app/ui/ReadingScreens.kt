@@ -71,7 +71,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
@@ -1060,21 +1059,6 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
                             }
                             Spacer(Modifier.width(BookclubSpace.s2))
                         }
-
-                        Box(
-                            Modifier
-                                .align(Alignment.CenterEnd)
-                                .width(BookclubSpace.containerMargin)
-                                .fillMaxHeight()
-                                .background(
-                                    Brush.horizontalGradient(
-                                        colors = listOf(
-                                            BookclubThemeValues.colors.surface.copy(alpha = 0f),
-                                            BookclubThemeValues.colors.surface,
-                                        )
-                                    )
-                                )
-                        )
                     }
                     LibraryQueryControls(
                         query = query,

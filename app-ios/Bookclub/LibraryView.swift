@@ -120,15 +120,6 @@ struct LibraryView: View {
                             .padding(.trailing, BookclubSpace.s2)
                         }
                         .scrollClipDisabled()
-                        .overlay(alignment: .trailing) {
-                            LinearGradient(
-                                colors: [BookclubColor.surface.opacity(0), BookclubColor.surface],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                            .frame(width: BookclubSpace.containerMargin)
-                            .allowsHitTesting(false)
-                        }
 
                         LibraryQueryControls(
                             query: $query,
