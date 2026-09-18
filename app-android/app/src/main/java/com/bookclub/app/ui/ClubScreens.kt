@@ -1027,7 +1027,10 @@ fun ClubDetailScreen(
 
                 if (snapshot.club.viewerMembership?.role in setOf("owner", "admin")) {
                     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                        BookclubSectionTitle(copy.text("clubReadingsTitle", language))
+                        BookclubSectionTitle(
+                            title = copy.text("clubReadingsTitle", language),
+                            count = snapshot.readings.size,
+                        )
                         ClubReadingsSection(snapshot, copy, language)
                     }
                 }
@@ -2203,7 +2206,10 @@ private fun ClubBooksSection(
 
     if (pastBooks.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-            BookclubSectionTitle(copy.text("clubPastReadsTitle", language))
+            BookclubSectionTitle(
+                title = copy.text("clubPastReadsTitle", language),
+                count = pastBooks.size,
+            )
             pastBooks.forEach { book ->
                 ClubBookRowCard(
                     snapshot = snapshot,

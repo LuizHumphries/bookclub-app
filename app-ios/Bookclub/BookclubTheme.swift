@@ -103,6 +103,8 @@ enum BookclubEmphasis {
     static let clubTapeInactiveSaturation = 0.45
     /// Global notification consent quiets subordinate rows without hiding their values.
     static let notificationCategoriesDisabledOpacity = 0.70
+    /// Subordinate section-header counts use the shared sectionHeaderCount opacity.
+    static let sectionHeaderCountOpacity: Double = 0.60
     /// Shared disabled-state opacity from the design-system interaction token.
     static let disabledOpacity = 0.38
 }
@@ -2810,15 +2812,25 @@ struct BookclubPage<Content: View>: View {
 /// Section titles share the prominent Fraunces hierarchy established on Club detail.
 struct BookclubSectionHeader: View {
     let title: String
+    var count: Int? = nil
     var actionLabel: String?
     var action: (() -> Void)?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: BookclubSpace.stackSm) {
-            Text(title)
-                .bookclubText(.headlineLg)
-                .foregroundStyle(BookclubColor.onSurface)
-                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .firstTextBaseline, spacing: BookclubSpace.s1) {
+                Text(title)
+                    .bookclubText(.headlineLg)
+                    .foregroundStyle(BookclubColor.onSurface)
+                    .accessibilityAddTraits(.isHeader)
+
+                if let count {
+                    Text(verbatim: String(count))
+                        .bookclubText(.labelSm)
+                        .foregroundStyle(BookclubColor.onSurface.opacity(BookclubEmphasis.sectionHeaderCountOpacity))
+                        .monospacedDigit()
+                }
+            }
 
             Spacer(minLength: 0)
 

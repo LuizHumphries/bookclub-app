@@ -155,16 +155,26 @@ struct HomeView: View {
 /// section has no meaningful paging choice. The title remains the accessibility heading.
 private struct HomeCarouselHeader: View {
     let title: String
+    let count: Int?
     let counter: String?
     let counterAccessibility: String?
     let onAdjust: ((AccessibilityAdjustmentDirection) -> Void)?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: BookclubSpace.stackSm) {
-            Text(title)
-                .bookclubText(.headlineLg)
-                .foregroundStyle(BookclubColor.onSurface)
-                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .firstTextBaseline, spacing: BookclubSpace.s1) {
+                Text(title)
+                    .bookclubText(.headlineLg)
+                    .foregroundStyle(BookclubColor.onSurface)
+                    .accessibilityAddTraits(.isHeader)
+
+                if counter == nil, let count {
+                    Text(verbatim: String(count))
+                        .bookclubText(.labelSm)
+                        .foregroundStyle(BookclubColor.onSurface.opacity(BookclubEmphasis.sectionHeaderCountOpacity))
+                        .monospacedDigit()
+                }
+            }
 
             Spacer(minLength: 0)
 
@@ -215,6 +225,7 @@ private struct HomeReadingCarousel: View {
             : nil
         return HomeCarouselHeader(
             title: copy.homeReadingSection,
+            count: readings.count,
             counter: readings.count > 1
                 ? copy.homeCarouselPage(selectedIndex + 1, readings.count)
                 : nil,
@@ -330,6 +341,7 @@ private struct HomeClubCarousel: View {
             : nil
         return HomeCarouselHeader(
             title: copy.homeClubSection,
+            count: clubs.count,
             counter: clubs.count > 1
                 ? copy.homeCarouselPage(selectedIndex + 1, clubs.count)
                 : nil,

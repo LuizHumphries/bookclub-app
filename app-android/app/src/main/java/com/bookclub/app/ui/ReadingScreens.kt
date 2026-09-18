@@ -124,6 +124,7 @@ import com.bookclub.app.ui.components.BookclubStatusBadgeTone
 import com.bookclub.app.ui.components.BookclubViewModeToggle
 import com.bookclub.app.ui.components.bookclubPress
 import com.bookclub.app.ui.theme.BookclubCoverMetric
+import com.bookclub.app.ui.theme.BookclubEmphasis
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubLibraryCardMetric
 import com.bookclub.app.ui.theme.BookclubPageFlow
@@ -269,6 +270,7 @@ private fun homeSectionCounterAccessibility(
 @Composable
 private fun HomeSectionTitle(
     title: String,
+    count: Int?,
     counter: String?,
     counterAccessibility: String?,
 ) {
@@ -276,12 +278,28 @@ private fun HomeSectionTitle(
         modifier = Modifier.fillMaxWidth().semantics { heading() },
         horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
     ) {
-        Text(
-            title,
-            modifier = Modifier.weight(1f).alignByBaseline(),
-            style = BookclubThemeValues.type.headlineLarge,
-            color = BookclubThemeValues.colors.onSurface,
-        )
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+        ) {
+            Text(
+                title,
+                modifier = Modifier.weight(1f).alignByBaseline(),
+                style = BookclubThemeValues.type.headlineLarge,
+                color = BookclubThemeValues.colors.onSurface,
+            )
+            if (counter == null) {
+                count?.let {
+                    Text(
+                        it.toString(),
+                        modifier = Modifier.alignByBaseline(),
+                        style = BookclubThemeValues.type.labelSmall,
+                        color = BookclubThemeValues.colors.onSurface.copy(alpha = BookclubEmphasis.sectionHeaderCountOpacity),
+                    )
+                }
+            }
+        }
         counter?.let {
             Text(
                 it,
@@ -324,6 +342,7 @@ private fun HomeReadingCarousel(
 
     HomeSectionTitle(
         title = copy.text("homeReadingSection", language),
+        count = entries.size,
         counter = entries.size.takeIf { it > 1 }?.let {
             homeSectionCounter(copy, language, selectedIndex, it)
         },
@@ -398,6 +417,7 @@ private fun HomeClubCarousel(
 
     HomeSectionTitle(
         title = copy.text("homeClubSection", language),
+        count = projections.size,
         counter = projections.size.takeIf { it > 1 }?.let {
             homeSectionCounter(copy, language, selectedIndex, it)
         },

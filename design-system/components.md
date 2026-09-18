@@ -701,8 +701,9 @@ Title and author render as caption text under the cover, never over it.
 ## Section header
 
 A title over a group of content: `headline-lg` (28/34, Fraunces 800), `on-surface`, sentence case, sitting 12
-above what it labels. Optional trailing `text` button, and nothing else — a section header is not
-a toolbar.
+above what it labels. When useful, an optional trailing count follows the title in `label-sm` at 60%
+opacity with `s1` spacing. An optional trailing `text` button remains available; a section header is
+not a toolbar.
 
 **Never uppercase and never tracked out.** That device belongs to marketing pages; see
 `foundations.md`.

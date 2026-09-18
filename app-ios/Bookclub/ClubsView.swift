@@ -5289,7 +5289,7 @@ struct ClubDetailView: View {
 
             if canViewReadingHistory {
                 VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                    BookclubSectionHeader(title: copy.clubReadingsTitle)
+                    BookclubSectionHeader(title: copy.clubReadingsTitle, count: readings.count)
 
                     if readings.isEmpty {
                         ClubDetailEmptyRow(glyph: "book.pages", text: copy.clubNoReadings)
@@ -6911,7 +6911,7 @@ struct ClubBooks: View {
 
             if !past.isEmpty {
                 VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                    BookclubSectionHeader(title: copy.clubPastReadsTitle)
+                    BookclubSectionHeader(title: copy.clubPastReadsTitle, count: past.count)
                     ForEach(past) { book in
                         bookRow(
                             book,

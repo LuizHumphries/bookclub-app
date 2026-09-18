@@ -91,6 +91,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.bookclub.app.ui.theme.BookclubCompletion
 import com.bookclub.app.ui.theme.BookclubCoverMetric
+import com.bookclub.app.ui.theme.BookclubEmphasis
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubMotion
@@ -112,6 +113,7 @@ import kotlin.math.roundToInt
 @Composable
 fun BookclubSectionTitle(
     title: String,
+    count: Int? = null,
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
     leadingIconSize: Dp = BookclubIconSize.small,
@@ -132,12 +134,26 @@ fun BookclubSectionTitle(
                 tint = leadingIconTint,
             )
         }
-        Text(
-            title,
-            modifier = Modifier.weight(1f).semantics { heading() },
-            style = BookclubThemeValues.type.headlineLarge,
-            color = BookclubThemeValues.colors.onSurface,
-        )
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+        ) {
+            Text(
+                title,
+                modifier = Modifier.weight(1f).semantics { heading() },
+                style = BookclubThemeValues.type.headlineLarge,
+                color = BookclubThemeValues.colors.onSurface,
+            )
+            count?.let {
+                Text(
+                    it.toString(),
+                    modifier = Modifier.alignByBaseline(),
+                    style = BookclubThemeValues.type.labelSmall,
+                    color = BookclubThemeValues.colors.onSurface.copy(alpha = BookclubEmphasis.sectionHeaderCountOpacity),
+                )
+            }
+        }
         if (actionLabel != null && onAction != null) {
             BookclubTextButton(
                 label = actionLabel,
