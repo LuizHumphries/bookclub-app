@@ -1348,8 +1348,8 @@ private fun badgeCollectionHeader(copy: ProductCopy, language: ProductLanguage, 
 }
 
 private fun badgeFamilyTitle(copy: ProductCopy, language: ProductLanguage, family: BadgeFamily): String =
-    when (family.wireValue) {
-        "first_events" -> copy.text("badgeFamilyTitle", language, variant = 1)
+    when (family.wireValue.trim().lowercase(Locale.ROOT)) {
+        "first_events", "special", "specials" -> copy.text("badgeFamilyTitle", language, variant = 1)
         "library_milestones" -> copy.text("badgeFamilyTitle", language, variant = 2)
         "reading_milestones" -> copy.text("badgeFamilyTitle", language, variant = 3)
         "duration" -> copy.text("badgeFamilyTitle", language, variant = 4)

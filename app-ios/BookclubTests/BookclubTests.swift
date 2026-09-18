@@ -12380,6 +12380,15 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(response.families.first?.family, .unknown("future_family"))
     }
 
+    func testBadgesLocalizeSpecialFamilyAliases() {
+        let portuguese = BookclubCopy(language: .portugueseBR)
+        let english = BookclubCopy(language: .englishUS)
+
+        XCTAssertEqual(portuguese.badgeFamilyTitle(.unknown("SPECIAL")), "Especiais")
+        XCTAssertEqual(portuguese.badgeFamilyTitle(.unknown("specials")), "Especiais")
+        XCTAssertEqual(english.badgeFamilyTitle(.unknown("special")), "Specials")
+    }
+
     func testBadgesDecodeSeenAtAndSeenReceipt() throws {
         let data = Data(
             #"{"items":[{"id":"earned","family":"first_events","title":"Earned","description":"Done","threshold":null,"earnedAt":"2026-09-01T00:00:00Z","seenAt":"2026-09-02T00:00:00Z"}],"families":[]}"#.utf8

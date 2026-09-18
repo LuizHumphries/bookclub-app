@@ -658,7 +658,11 @@ struct BookclubCopy {
         case .libraryMilestones: localized("Library milestones", "Marcos da biblioteca")
         case .readingMilestones: localized("Reading milestones", "Marcos de leitura")
         case .duration: localized("Reading duration", "Duração da leitura")
-        case let .unknown(value): value
+        case let .unknown(value):
+            switch value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+            case "special", "specials": localized("Specials", "Especiais")
+            default: value
+            }
         }
     }
 
