@@ -89,7 +89,7 @@ struct LibraryView: View {
                         BookclubEmptyState(
                             title: copy.libraryEmptyTitle,
                             message: copy.libraryEmptyBody,
-                            glyph: "books.vertical",
+                            illustration: Image("LibraryEmpty"),
                             accent: .moss
                         ) {
                             Button(copy.addFirstBook) { onNavigate(.search) }

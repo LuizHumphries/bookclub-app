@@ -37,6 +37,7 @@ let appIconMasters: [AppIconMaster] = (1...6).map { index in
     )
 }
 let readingRoom = assets.appendingPathComponent("illustration/reading-room.png")
+let libraryEmpty = assets.appendingPathComponent("illustration/library-empty.png")
 let clubReadingBook = assets.appendingPathComponent("illustration/club-reading-book.png")
 let clubLimitComingSoon = assets.appendingPathComponent("illustration/club-limit-coming-soon.png")
 let clubBookLimitComingSoon = assets.appendingPathComponent("illustration/club-book-limit-coming-soon.png")
@@ -493,6 +494,7 @@ func androidAdaptiveIcon(_ name: String, source: NSImage) {
 
 let appIcons = appIconMasters.map { master in (master, load(master.source)) }
 let illustration = load(readingRoom)
+let libraryEmptyArt = load(libraryEmpty)
 
 copyFonts()
 
@@ -523,6 +525,10 @@ iosImageSet(
     illustration,
     base: CGSize(width: 440, height: 440 * illustration.size.height / illustration.size.width)
 )
+
+// The Library empty state uses the shared 160pt illustration slot. Keep the master
+// larger than the largest iOS density so the generated imageset remains crisp.
+iosImageSet("LibraryEmpty", libraryEmptyArt, base: CGSize(width: 160, height: 160))
 
 // A wide, text-free illustration used as a quiet right-edge treatment on the
 // most active book in a Club. It is intentionally wide so the crop keeps the
@@ -616,6 +622,7 @@ if FileManager.default.fileExists(atPath: androidRes.deletingLastPathComponent()
     // Retain the old resource name as a primary-icon compatibility alias.
     androidOriginalDrawable("app_icon", source: appIconMasters[0].source, directory: "drawable")
     androidOriginalDrawable("reading_room", source: readingRoom, directory: "drawable")
+    androidOriginalDrawable("library_empty", source: libraryEmpty, directory: "drawable-nodpi")
     androidRenderedDrawable(
         "club_reading_book",
         clubBook,

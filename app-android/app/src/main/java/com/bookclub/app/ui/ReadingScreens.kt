@@ -1,5 +1,6 @@
 package com.bookclub.app.ui
 
+import com.bookclub.app.R
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.components.BookclubDivider
 import com.bookclub.app.ui.components.BookclubSearchLoadingRows
@@ -998,6 +999,7 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
                 accent = BookclubThemeValues.accents.moss,
                 action = copy.text("addFirstBook", language),
                 onAction = { actions.selectTab(AppTab.Search) },
+                illustration = R.drawable.library_empty,
             )
             else -> {
                 Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd)) {
