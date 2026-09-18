@@ -767,10 +767,10 @@
       "variant" : 1
     },
     {
-      "enUS" : "There are no badges to explore right now. Check back later.",
+      "enUS" : "Your first badge is one book away. Keep reading.",
       "key" : "badgesEmptyBody",
       "member" : "badgesEmptyBody",
-      "ptBR" : "Ainda não há medalhas para explorar. Volte mais tarde.",
+      "ptBR" : "Falta um livro para sua primeira medalha. Siga lendo.",
       "section" : "Badges",
       "sourceLine" : 598,
       "variant" : 1
@@ -11810,10 +11810,10 @@
       "variant" : 1
     },
     {
-      "enUS" : "Shared reactions from this ClubBook will appear here.",
+      "enUS" : "Reactions from this book will show up here.",
       "key" : "reactionsClubEmptyBody",
       "member" : "reactionsClubEmptyBody",
-      "ptBR" : "As reações compartilhadas deste livro do clube aparecerão aqui.",
+      "ptBR" : "As reações deste livro vão aparecer aqui.",
       "section" : "Reactions",
       "sourceLine" : 3865,
       "variant" : 1
