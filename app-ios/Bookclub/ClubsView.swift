@@ -4469,6 +4469,13 @@ struct ClubDetailView: View {
             return
         } catch {
             guard pastReadReviewLoadGeneration == generation else { return }
+            if (error as? APIClientError)?.errorCode?.rawValue == "NOT_FOUND" {
+                // A missing Club is an access/lifecycle outcome, not a review-load
+                // failure. Remove the stale detail route instead of showing the
+                // generic "item unavailable" copy with a retry that can never work.
+                handleDeletedClub()
+                return
+            }
             pastReadReviewErrorMessage = localizedAPIErrorMessage(
                 for: error,
                 copy: copy,
@@ -5192,7 +5199,15 @@ struct ClubDetailView: View {
                     Button(copy.clubPastReadReviewRetry) {
                         Task { await loadPastReadReviews() }
                     }
-                    .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                    .buttonStyle(
+                        BookclubButtonStyle(
+                            variant: .text,
+                            size: .sm,
+                            fullWidth: false,
+                            isLoading: isLoadingPastReadReviews
+                        )
+                    )
+                    .disabled(isLoadingPastReadReviews)
                 }
 
                 ClubStatsStrip(
@@ -8671,7 +8686,14 @@ private struct PastReadReviewSheet: View {
                 } else if let errorMessage, reviews.isEmpty {
                     BookclubNotice(text: errorMessage, isError: true)
                     Button(copy.clubPastReadReviewRetry, action: onRetry)
-                        .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
+                        .buttonStyle(
+                            BookclubButtonStyle(
+                                variant: .solid,
+                                size: .md,
+                                isLoading: isLoading
+                            )
+                        )
+                        .disabled(isLoading)
                 } else if reviews.isEmpty {
                     // intentionally no CTA: an empty review queue has nothing to resolve; new imports appear after refresh.
                     BookclubEmptyState(
@@ -8684,7 +8706,15 @@ private struct PastReadReviewSheet: View {
                     if let errorMessage {
                         BookclubNotice(text: errorMessage, isError: true)
                         Button(copy.clubPastReadReviewRetry, action: onRetry)
-                            .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                            .buttonStyle(
+                                BookclubButtonStyle(
+                                    variant: .text,
+                                    size: .sm,
+                                    fullWidth: false,
+                                    isLoading: isLoading
+                                )
+                            )
+                            .disabled(isLoading)
                     }
 
                     VStack(spacing: BookclubSpace.stackSm) {

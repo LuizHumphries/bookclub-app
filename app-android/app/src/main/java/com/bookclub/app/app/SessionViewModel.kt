@@ -2976,7 +2976,6 @@ class SessionViewModel(
                         PastReadReviewsLoadState.Loading
                     }
                 ),
-                pastReadReviewErrors = state.pastReadReviewErrors - clubId,
             )
         }
         viewModelScope.launch {
@@ -2995,6 +2994,17 @@ class SessionViewModel(
                     }
                 }
                 .onFailure { error ->
+                    val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)
+                        ?.code
+                        ?.rawValue
+                    if (code == "NOT_FOUND") {
+                        if (capturedSessionGeneration == sessionGeneration &&
+                            pastReadReviewLoadGenerations[clubId] == generation
+                        ) {
+                            removeClubLocally(clubId)
+                        }
+                        return@onFailure
+                    }
                     updateClubsState { state ->
                         if (capturedSessionGeneration != sessionGeneration ||
                             pastReadReviewLoadGenerations[clubId] != generation ||
