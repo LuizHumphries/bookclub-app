@@ -276,6 +276,7 @@ private fun ClubBookLimitExplanation(
                 contentScale = ContentScale.FillWidth,
                 modifier = Modifier
                     .fillMaxSize()
+                    .clip(RoundedCornerShape(BookclubRadius.cover))
                     .clearAndSetSemantics { },
             )
             Surface(
@@ -1387,7 +1388,7 @@ private fun ClubBookPickerSheet(
     ClubSheetColumn {
         Text(
             copy.text(if (addingPastRead) "clubAddPastReadTitle" else "clubAddBookTitle", language),
-            style = BookclubThemeValues.type.headlineLarge,
+            style = BookclubThemeValues.type.headlineMedium,
         )
         if (canAddPastRead) {
             Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {

@@ -2738,6 +2738,7 @@ private struct ClubBookLimitExplanation: View {
                     .resizable()
                     .scaledToFit()
                     .frame(maxWidth: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.cover, style: .continuous))
                     .accessibilityHidden(true)
 
                 HStack(spacing: BookclubSpace.micro) {
@@ -8969,7 +8970,7 @@ struct ClubBookPickerView: View {
         NavigationStack {
             BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
                 Text(addingPastRead ? copy.clubAddPastReadTitle : copy.clubAddBookTitle)
-                    .bookclubText(.headlineLg)
+                    .bookclubText(.headlineMd)
                     .foregroundStyle(BookclubColor.onSurface)
 
                 if let errorMessage,
