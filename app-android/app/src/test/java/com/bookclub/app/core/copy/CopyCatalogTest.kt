@@ -113,6 +113,29 @@ class CopyCatalogTest {
     }
 
     @Test
+    fun sharedReadingCompletionCopyIsPresentInBothLanguages() {
+        val text = requireNotNull(
+            javaClass.classLoader?.getResourceAsStream("product/copy-catalog.json")
+        ).bufferedReader().use { it.readText() }
+        val entries = Json.parseToJsonElement(text).jsonObject.getValue("entries").jsonArray
+            .associateBy { it.jsonObject.getValue("key").jsonPrimitive.content }
+
+        assertEquals(
+            "You finished together",
+            entries.getValue("sharedReadingCompletionTitle").jsonObject.getValue("enUS").jsonPrimitive.content,
+        )
+        assertEquals(
+            "Vocês concluíram juntos",
+            entries.getValue("sharedReadingCompletionTitle").jsonObject.getValue("ptBR").jsonPrimitive.content,
+        )
+        listOf("sharedReadingCompletionTitle", "sharedReadingCompletionDone").forEach { key ->
+            assertTrue(entries.containsKey(key))
+            assertTrue(entries.getValue(key).jsonObject.getValue("enUS").jsonPrimitive.content.isNotEmpty())
+            assertTrue(entries.getValue(key).jsonObject.getValue("ptBR").jsonPrimitive.content.isNotEmpty())
+        }
+    }
+
+    @Test
     fun personalNotePrivacyCopyUsesThreeModes() {
         val text = requireNotNull(
             javaClass.classLoader?.getResourceAsStream("product/copy-catalog.json")

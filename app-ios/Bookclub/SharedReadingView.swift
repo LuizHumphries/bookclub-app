@@ -15,6 +15,13 @@ func sharedReadingRoundCanStart(_ round: APISharedReadingRound) -> Bool {
     round.state == .scheduled
 }
 
+func sharedReadingDidFinalize(
+    previousState: SharedReadingRoundState?,
+    currentState: SharedReadingRoundState
+) -> Bool {
+    currentState == .finalized && previousState != .finalized
+}
+
 private extension LibraryBook {
     var sharedReadingImportRecords: [APIReadingRecord] {
         var seen = Set<String>()
@@ -103,6 +110,7 @@ struct SharedReadingView: View {
     @State private var rounds: [APISharedReadingRound] = []
     @State private var isLoading = true
     @State private var hasLoaded = false
+    @State private var hasObservedRoundResponse = false
     @State private var loadGeneration: UInt64 = 0
     @State private var isSubmitting = false
     @State private var errorMessage: String?
@@ -110,8 +118,11 @@ struct SharedReadingView: View {
     @State private var editingRound: APISharedReadingRound?
     @State private var lastClubDataRefreshRevision: UInt64 = 0
     @State private var locallyFinalizedBookDates: [String: String] = [:]
+    @State private var sharedReadingCompletion: SharedReadingCompletion?
+    @State private var celebratedRoundIDs: Set<String> = []
 
     @Environment(AppSettings.self) private var settings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var copy: BookclubCopy { BookclubCopy(language: settings.language) }
 
@@ -223,6 +234,24 @@ struct SharedReadingView: View {
             // here while preserving the last valid rows if this follow-up fails.
             Task { @MainActor in await load() }
         }
+        .overlay {
+            if let sharedReadingCompletion {
+                SharedReadingCompletionCelebration(
+                    completion: sharedReadingCompletion,
+                    copy: copy,
+                    onDismiss: {
+                        withAnimation(reduceMotion ? nil : BookclubMotion.standard) {
+                            self.sharedReadingCompletion = nil
+                        }
+                    }
+                )
+                .transition(.opacity)
+            }
+        }
+        .animation(
+            reduceMotion ? nil : BookclubMotion.standard,
+            value: sharedReadingCompletion != nil
+        )
         .sheet(isPresented: $showingSetup) {
             SharedReadingSetupSheet(
                 books: eligibleBooks,
@@ -488,7 +517,12 @@ struct SharedReadingView: View {
         do {
             let fetchedRounds = try await service.contractService.listSharedReadingRounds(clubID: clubID)
             guard generation == loadGeneration, !Task.isCancelled else { return }
+            let previousRounds = rounds
             rounds = fetchedRounds
+            if hasObservedRoundResponse {
+                presentCompletionIfNeeded(from: previousRounds, to: fetchedRounds)
+            }
+            hasObservedRoundResponse = true
             errorMessage = nil
         } catch is CancellationError {
             return
@@ -595,6 +629,7 @@ struct SharedReadingView: View {
                     )
                 }
             }
+            let previousState = round.state
             replaceRound(updated)
             if command == .finalize {
                 let pastReadAt = updated.finalizedAt ?? updated.deadlineAt
@@ -613,6 +648,9 @@ struct SharedReadingView: View {
                             clubID: clubID
                         )
                     }
+                }
+                if sharedReadingDidFinalize(previousState: previousState, currentState: updated.state) {
+                    presentCompletion(for: updated)
                 }
             }
             errorMessage = nil
@@ -746,8 +784,145 @@ struct SharedReadingView: View {
         }
     }
 
+    private func presentCompletionIfNeeded(
+        from previousRounds: [APISharedReadingRound],
+        to updatedRounds: [APISharedReadingRound]
+    ) {
+        guard let updated = updatedRounds.first(where: { updated in
+            sharedReadingDidFinalize(
+                previousState: previousRounds.first(where: { $0.id == updated.id })?.state,
+                currentState: updated.state
+            )
+        }) else {
+            return
+        }
+        presentCompletion(for: updated)
+    }
+
+    private func presentCompletion(for round: APISharedReadingRound) {
+        guard round.state == .finalized, !celebratedRoundIDs.contains(round.id) else {
+            return
+        }
+        celebratedRoundIDs.insert(round.id)
+
+        let title = displayedBooks.first { $0.id == round.clubBookId }?.book.title
+            ?? copy.sharedReadingBookFallback
+        let clubName: String
+        if let club {
+            clubName = club.isRestricted ? copy.clubRestrictedFallback : club.name
+        } else {
+            clubName = copy.clubRestrictedFallback
+        }
+        sharedReadingCompletion = SharedReadingCompletion(
+            clubName: clubName,
+            bookTitle: title,
+            finishedDate: formattedDate(round.finalizedAt ?? round.deadlineAt)
+        )
+    }
+
     private static func isoString(_ date: Date) -> String {
         ISO8601DateFormatter().string(from: date)
+    }
+}
+
+private struct SharedReadingCompletion: Equatable {
+    let clubName: String
+    let bookTitle: String
+    let finishedDate: String
+}
+
+private struct SharedReadingCompletionCelebration: View {
+    let completion: SharedReadingCompletion
+    let copy: BookclubCopy
+    let onDismiss: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isCardVisible = false
+
+    var body: some View {
+        ZStack {
+            Rectangle()
+                .fill(BookclubColor.onSurface.opacity(0.12))
+                .ignoresSafeArea()
+
+            SharedReadingCompletionCard(
+                completion: completion,
+                copy: copy,
+                onDismiss: onDismiss
+            )
+            .frame(maxWidth: BookclubSpace.completionCardWidth)
+            .padding(.horizontal, BookclubSpace.containerMargin)
+            .overlay(alignment: .top) {
+                BookclubCompletionBurst()
+                    .frame(height: BookclubSpace.s6)
+                    .padding(.top, BookclubSpace.s2)
+            }
+            .scaleEffect(isCardVisible ? 1 : BookclubMotion.pressScale)
+            .opacity(isCardVisible ? 1 : 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .onAppear {
+            guard !isCardVisible else { return }
+
+            if reduceMotion {
+                isCardVisible = true
+            } else {
+                withAnimation(BookclubMotion.expressive) {
+                    isCardVisible = true
+                }
+            }
+        }
+    }
+}
+
+private struct SharedReadingCompletionCard: View {
+    let completion: SharedReadingCompletion
+    let copy: BookclubCopy
+    let onDismiss: () -> Void
+
+    var body: some View {
+        BookclubCard(padding: BookclubSpace.cardPaddingLg) {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .bookclubIcon(BookclubSpace.s5)
+                        .foregroundStyle(BookclubColor.tertiary)
+                        .accessibilityHidden(true)
+
+                    Text(copy.sharedReadingCompletionTitle)
+                        .bookclubText(.headlineMd)
+                        .foregroundStyle(BookclubColor.onSurface)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    completionFact(copy.clubNameLabel, completion.clubName)
+                    completionFact(copy.sharedReadingBookSection, completion.bookTitle)
+                    Text(copy.sharedReadingFinished(completion.finishedDate))
+                        .bookclubText(.labelSm)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                }
+
+                Button(copy.sharedReadingCompletionDone, action: onDismiss)
+                    .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
+                    .frame(maxWidth: .infinity)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func completionFact(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+            Text(label)
+                .bookclubText(.labelSm)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+            Text(value)
+                .bookclubText(.bodyMd)
+                .foregroundStyle(BookclubColor.onSurface)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 

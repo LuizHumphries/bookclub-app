@@ -437,6 +437,15 @@
       "androidEvidence": ["PageReactionComposerDialog", "PageReactionPersonalizedClubPickerDialog", "ProductRepository.createPageReaction", "PageReactionServiceTest", "ParityScreenshotPreviews"]
     },
     {
+      "id": "reactions.first-post-celebration",
+      "area": "reactions",
+      "given": ["the personal annotation and PageReaction feeds for a book have loaded successfully", "the viewer has no existing reaction for that book"],
+      "action": "publish the first personal PageReaction, then publish another reaction for the same book",
+      "expect": ["show localized First reaction posted celebratory copy and one badge-style sparkle burst on the submit control after the first success", "keep the existing saved confirmation and skip the sparkle on later successes", "keep the existing failure and retry behavior when publishing fails", "skip decorative motion when Reduce Motion or system animator disablement is active"],
+      "iosEvidence": ["ReactionsView.shouldCelebrateFirstOwnerReaction", "ReactionSparkleBurst", "BookclubTests.testFirstReactionCelebrationRequiresLoadedPersonalFeedsAndIsOneShot", "BookclubTests.testFirstReactionToastIsLocalized"],
+      "androidEvidence": ["SessionViewModel.savePageReaction", "ReactionsModels.shouldCelebrateFirstReaction", "ReactionsScreen.ReactionSparkleBurst", "ReactionsModelsTest.firstReactionCelebrationRequiresLoadedPersonalFeedsAndIsOneShot"]
+    },
+    {
       "id": "reactions.privacy-and-safety-actions",
       "area": "reactions",
       "given": ["the viewer owns a legacy reaction annotation or PageReaction", "the Club snapshot contains the current viewer membership ID"],
@@ -481,9 +490,10 @@
       "id": "club.invite-accepted-overlay",
       "area": "invitation",
       "given": ["acceptClubInvitation returns a Club", "an immediate listClubs response is stale or another domain fails"],
-      "action": "publish acceptance then reload",
-      "expect": ["install and route to the returned Club immediately", "keep an accepted overlay through the first stale reconciliation", "retire it only after an authoritative later response"],
-      "iosEvidence": ["LibraryStore.acceptedClubOverlay", "BookclubTests.testAcceptedClubRemainsVisibleAndRoutesWhenUnrelatedReloadsFail", "BookclubTests.testAcceptedOverlaySurvivesFirstReconciliationAndRetiresOnLaterResponse"]
+      "action": "publish acceptance, announce it, and reload",
+      "expect": ["install and route to the returned Club immediately", "keep an accepted overlay through the first stale reconciliation", "retire it only after an authoritative later response", "show a named success toast reading You're in — welcome to {club}", "scale the newly joined Club card once from 0.96 to 1 over 600ms", "keep the final card state without scale motion under Reduce Motion or disabled system animations"],
+      "iosEvidence": ["LibraryStore.acceptedClubOverlay", "LibraryStore.clubJoinFeedback", "BookclubToastCenter", "ClubRow", "BookclubTests.testAcceptedClubRemainsVisibleAndRoutesWhenUnrelatedReloadsFail", "BookclubTests.testAcceptedOverlaySurvivesFirstReconciliationAndRetiresOnLaterResponse"],
+      "androidEvidence": ["SessionViewModel.acceptInvitation", "ClubsScreen", "ClubListRow", "BookclubMotion.clubJoinInitialScale"]
     },
     {
       "id": "club.invitation-issue-capability",
@@ -648,6 +658,15 @@
       "action": "display the failed update",
       "expect": ["preserve the round and allow recovery", "display the trimmed nonblank API error message, including the early-finalization reason", "use localized fallback copy when the response has no reason or the failure is a transport error"],
       "iosEvidence": ["SharedReadingView", "BookclubTests.testSharedReadingUpdateErrorMessagePreservesServerReason", "BookclubTests.testSharedReadingUpdateErrorMessageFallsBackForBlankServerReason"]
+    },
+    {
+      "id": "club.shared-reading-completion-feedback",
+      "area": "club-shared-reading",
+      "given": ["the Shared Reading route is open", "an active or otherwise non-finalized round transitions to finalized"],
+      "action": "show and dismiss the shared completion",
+      "expect": ["show one completion burst per round transition", "present a short recap card with the Club name, book title, and localized finish date", "retain the finalized round in history after dismissal", "keep the recap visible but skip entrance and burst motion under Reduce Motion or disabled system animations"],
+      "iosEvidence": ["SharedReadingView", "SharedReadingCompletionCelebration", "BookclubCompletionBurst", "BookclubTests.testSharedReadingCompletionCopyAndTransitionAreLocalized"],
+      "androidEvidence": ["SharedReadingScreen", "SharedReadingCompletionDialog", "BookclubCompletionBurst", "SharedReadingSelectionTest.sharedReadingCompletionOnlyAppearsForTheFinalizationTransition"]
     },
     {
       "id": "club.shared-reading-scheduled-start-eligibility",

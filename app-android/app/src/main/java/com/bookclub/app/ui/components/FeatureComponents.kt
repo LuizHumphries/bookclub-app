@@ -849,7 +849,7 @@ fun BookclubFinishCard(title: String, body: String, doneLabel: String, onDismiss
 }
 
 @Composable
-private fun BookclubCompletionBurst(modifier: Modifier = Modifier) {
+internal fun BookclubCompletionBurst(modifier: Modifier = Modifier) {
     val allowsMotion = ValueAnimator.areAnimatorsEnabled()
     val progress = remember { Animatable(0f) }
     val colors = BookclubThemeValues.colors
