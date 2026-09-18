@@ -583,6 +583,7 @@ private struct BadgeDecorativePreview: View {
     let size: CGFloat
 
     private static let assetIDs = [
+        "alpha_tester",
         "first_book_added", "first_club_created", "first_club_joined", "first_book_completed",
         "first_club_book_completed", "library_books_2", "library_books_5", "reading_books_2",
         "duration_under_1_day"

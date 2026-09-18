@@ -1,14 +1,21 @@
 # Achievement medallions
 
 These are the 36 illustrated `AchievementMedallion` masters for the backend badge
-catalogue. Each file name is the persisted badge ID, so clients can resolve an
-asset without maintaining a second identifier map.
+catalogue plus the client-ready `alpha_tester` special master. Each file name is
+the persisted badge ID, so clients can resolve an asset without maintaining a
+second identifier map.
 
 Every master is a 1254 × 1254 RGBA PNG with a transparent area outside the round
 medallion. The artwork contains no localized copy, numbers, logos, watermarks, or
 platform UI; titles, criteria, progress, and locked state remain runtime content.
 
-The order below matches the backend catalogue order:
+The current backend catalogue order is preserved below. `alpha_tester` is a
+client-ready special asset and is not added to the server-shaped fixture until
+the backend catalogue exposes that ID.
+
+## Specials
+
+- `alpha_tester.png`
 
 ## First events
 

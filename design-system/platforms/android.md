@@ -63,7 +63,8 @@ Badges uses the `Achievements` backdrop and maps its 72dp collection coin, 96dp 
 200dp detail coin, four/three/three column rule, and the `360 - 2 × 20`dp content-width breakpoint
 through `BookclubBadgeMetric`. Every Home, Account, and View-all entry opens the unselected
 collection; the reader selects a tile before the detail sheet appears. Its
-`drawable-nodpi` resources are byte-identical copies of the 36 supplied masters; unknown IDs use a
+`drawable-nodpi` resources are byte-identical copies of the 36 supplied catalogue masters plus the
+client-ready `alpha_tester` special master; unknown IDs use a
 native placeholder. Every authenticated `GET /v1/badges` queues each item with `earnedAt` set and
 `seenAt` null once, including awards earned before the current launch; a visible page POSTs its
 `/seen` acknowledgement and the server's durable `seenAt` suppresses later launches. The modal is

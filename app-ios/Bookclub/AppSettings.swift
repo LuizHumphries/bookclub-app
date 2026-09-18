@@ -654,7 +654,7 @@ struct BookclubCopy {
 
     func badgeFamilyTitle(_ family: BadgeFamily) -> String {
         switch family {
-        case .firstEvents: localized("First milestones", "Primeiras conquistas")
+        case .firstEvents: localized("Specials", "Especiais")
         case .libraryMilestones: localized("Library milestones", "Marcos da biblioteca")
         case .readingMilestones: localized("Reading milestones", "Marcos de leitura")
         case .duration: localized("Reading duration", "Duração da leitura")
@@ -723,6 +723,7 @@ struct BookclubCopy {
         case "duration_over_100_through_200_days": localized("Persistent reader I", "Leitor persistente I")
         case "duration_over_200_through_365_days": localized("Persistent reader II", "Leitor persistente II")
         case "duration_over_365_days": localized("Persistent reader III", "Leitor persistente III")
+        case "alpha_tester": localized("Alpha tester", "Testador alfa")
         default: fallback
         }
     }
@@ -765,6 +766,7 @@ struct BookclubCopy {
         case "duration_over_100_through_200_days": localized("Track a book from start to finish. Pauses count toward the total time.", "Acompanhe a leitura de um livro do início ao fim. As pausas também contam no tempo total.")
         case "duration_over_200_through_365_days": localized("Track a book from start to finish. Pauses count toward the total time.", "Acompanhe a leitura de um livro do início ao fim. As pausas também contam no tempo total.")
         case "duration_over_365_days": localized("Track a book from start to finish. Pauses count toward the total time.", "Acompanhe a leitura de um livro do início ao fim. As pausas também contam no tempo total.")
+        case "alpha_tester": localized("Help test Bookclub before launch.", "Ajude a testar o Bookclub antes do lançamento.")
         default: fallback
         }
     }
