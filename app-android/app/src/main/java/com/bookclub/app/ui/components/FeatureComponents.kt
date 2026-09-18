@@ -244,13 +244,10 @@ fun BookclubSettingsGroup(
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(BookclubSpace.sectionContent)) {
         BookclubSectionTitle(title)
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(BookclubRadius.card),
-            color = BookclubThemeValues.colors.surfaceContainerLowest,
-            content = {
-                Column(content = content)
-            },
+        BookclubCard(
+            contentPadding = BookclubSpace.zero,
+            contentSpacing = BookclubSpace.zero,
+            content = content,
         )
     }
 }
