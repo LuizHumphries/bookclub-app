@@ -9,6 +9,13 @@ on a 393×852 canvas at 1× unless a tall or accessibility case is named below. 
 renderer captures a stable frame without advancing appearance-driven loops; Reduce Motion outcomes remain covered by state tests because SwiftUI's
 system accessibility value is read-only in this renderer.
 
+Large-text/accessibility and narrow goldens are representative by feature area, not repeated per
+screen. The retained iOS set keeps one Accessibility 2 proof for legal access, badges detail,
+search loading, Home, Library, ClubBook vault, personal book, Account, Reactions, and the
+safety-report receipt, plus one 320pt narrow Reactions feed. Standard cases and behavior tests
+continue to cover the other Club, shared-reading, badge-award, composer, feedback, and Reactions
+states.
+
 ## Approved backdrop masters
 
 The optional `PageBackdrop` modes use the shared masters in `assets/illustration/`:
@@ -38,10 +45,8 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `clubs-populated-en-dark.png` | Club cards and the stacked Enter/Create floating actions in dark mode. |
 | `club-book-deck-en-light.png` | Four/five-cover drawer buttons, the four-cover `82° / 86° / 94° / 98°` fan with its equally raised inner pair, even/odd emphasis progression, bottom anchoring, and launch-style lower blend. |
 | `club-past-reads-collection-en-light.png` | To read and Read categories in the production Club-books collection, including the all-books drawer's category treatment and mint completion status. |
-| `club-past-read-picker-pt-large-text.png` | Portuguese Accessibility 2 full-capacity “Para ler” picker with the dedicated future-books illustration, readable mode controls, the 4-book explanation, search result, and the mode-specific Add to club action. “Lidos” is verified by the picker state logic to omit the capacity explanation. |
 | `home-closed-owner-en-light.png` | Closed Home Club state with lock and owner-only reopen action, even when stale reading data exists. |
 | `home-open-no-book-en-light.png` | Open Home Club state with the text-only no-book message and no cover placeholder; the reviewed fixture uses a 393×1200 canvas so the wrapped empty state remains visible. |
-| `home-long-name-accessibility-en-light.png` | Long reader identity at Accessibility 2, including the required two-by-two metric reflow and untruncated name. |
 | `home-multi-card-en-light.png` | Deterministic Home fixture with two current readings and two Clubs, showing the initial complete cards and both section counters. |
 | `home-multi-card-pt-large-text-dark.png` | Portuguese/dark Accessibility 2 Home fixture with two current readings and two Clubs, checking counter wrapping, full-card height, and readable section actions. |
 | `personal-book-club-tape-en-light.png` | Connected-book tape, cover, progress, rating, notes, and history. |
@@ -49,9 +54,7 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `reactions-yours-en-light.png` | Typed Yours Reactions destination with the dedicated Reactions backdrop, centered scope tabs, page-zero and sparse collapsed accordion groups, visible privacy filter, and delete action. |
 | `reactions-club-en-light.png` | Typed ClubBook Reactions destination with lighter per-member message cards containing identity/actions/content, stable page grouping, report/hide action surfaces, and restriction-safe projection. |
 | `reactions-yours-narrow-en-light.png` | Narrow 320pt Yours destination with the privacy row plus stacked Sort/Jump controls, wrapped commentary, and unchanged sparse-group order. |
-| `reactions-club-narrow-en-light.png` | Narrow 320pt ClubBook destination with the privacy row plus stacked Sort/Jump controls, collapsed page accordions, and viewer/other-member row alignment. |
 | `reactions-yours-accessibility-en-light.png` | Yours destination at Accessibility 2 Dynamic Type with a visible privacy row, stacked Sort/Jump controls, multiline commentary, and intact 48pt actions. |
-| `reactions-club-accessibility-en-light.png` | ClubBook destination at Accessibility 2 Dynamic Type with readable identity/commentary wrapping and restriction-safe actions. |
 | `reactions-club-typed-en-light.png` | Production ClubBook feed with owned and other-member typed reactions in 12pt/dp lighter per-member message cards, right/left content alignment, and a single page heading without repeated row labels or row borders. |
 | `reactions-club-typed-expanded-en-light.png` | Expanded typed ClubBook accordion showing Avery's and Jo Rivera's messages in their lighter stable per-member message cards under one page header with top/bottom separators. |
 | `reactions-card-candidate.png` | Approved landscape Reactions artwork card with the left-aligned See all action. |
@@ -62,8 +65,6 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `reactions-composer-candidate-pages.png` | Single-page selection with explicit bounds and a warm 96pt Page number card. |
 | `reactions-composer-candidate-compose-empty.png` | Blank composer surface with warm image and GIF tool capsules; emoji remains available from the system keyboard. |
 | `reactions-composer-candidate-compose-media.png` | Image composer with preview, shared caption, removal control, and required alt-text field. |
-| `reactions-composer-candidate-compose-narrow.png` | Narrow 320pt composer with intact toolbar and full-width Continue action. |
-| `reactions-composer-candidate-compose-large-text.png` | Accessibility 2 composer with stacked header controls, readable title, and reachable footer action. |
 | `reactions-composer-candidate-review.png` | Review step with editable Audience, Page, and Content cards for a single page. |
 | `reactions-composer-candidate-review-media.png` | Media review with image preview, caption, and persistent alt-text description. |
 | `personal-book-club-tape-pt-large-text.png` | Portuguese connected-book tape at Accessibility 2 on a 393×1200 canvas, including the multiline note and top-aligned dismiss target. |
@@ -79,23 +80,18 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `badges-detail-large-text-dark.png` | Dark badge detail sheet at Accessibility 2 Dynamic Type with readable criterion hierarchy and progress. |
 | `badges-award-en-light.png` | English/light badge award modal at its settled static end state for deterministic parity rendering. |
 | `badges-award-burst-en-light.png` | English/light three-page badge award carousel at its settled static end state for deterministic parity rendering. |
-| `badges-award-pt-large-text-dark.png` | Portuguese/dark badge award modal at Accessibility 2 Dynamic Type and its settled static end state for deterministic parity rendering. |
 | `club-create-pt-light.png` | Image/name/description plus the always-expanded Club rules group, visible Shared Reading selection, 8pt label gaps, and 24pt form-group rhythm. |
 | `club-create-rules-pt-light.png` | Tall production form frame showing the complete default rules state: 30 days, Join current, and past-reading imports allowed. |
-| `club-create-rules-pt-large-text-dark.png` | Tall Portuguese/dark Accessibility 2 form frame covering readable wrapping and the import choice at large text. |
 | `club-rules-info-pt-light.png` | Tall production rules-help sheet showing the reading mode, duration, late-join, and import explanations with the Close action. |
 | `personal-book-finished-pt-light.png` | Direct completion copy and full-width solid/outlined Reread/Undo actions. |
 | `reading-feedback-en-light.png` | Four progress milestone colors, the production completion card, and note-deletion result feedback. |
-| `reading-feedback-pt-large-text.png` | Portuguese completion and deletion feedback at accessibility text size in dark mode. |
 | `club-shared-selected-en-light.png` | Compact selected-book card with prominent 28/34 title, 16pt vertical padding, no redundant active label, neutral text, enlarged unframed artwork with leading/lower fades, and collection footer without a chevron. |
 | `club-shared-selected-en-dark.png` | Dark selected-book surface and blend, plus the shared Books, Leaderboard, and Members heading hierarchy. |
-| `club-shared-selected-pt-large-text.png` | Portuguese selected-book card at Accessibility 2 Dynamic Type, with full-width text followed by artwork and a reflowing footer. |
 | `club-shared-manager-en-light.png` | Shared Books heading without a collection-only ellipsis and the three inset method rows with light glyphs, hints, and arrow wells. |
 | `club-shared-poll-en-dark.png` | Open member ballot with selectable options and dark-mode hierarchy. |
 | `club-shared-waiting-en-light.png` | Member no-selection state and its stable Reduce Motion outcome. |
 | `club-shared-manual-en-light.png` | Single-book cover picker with no randomizer or scheduling controls. |
 | `club-shared-duration-en-light.png` | Chosen-book recap, illustrated 14/30/60-day pace cards, and custom duration. |
-| `club-shared-duration-pt-large-text.png` | Portuguese pace cards stacked vertically at Accessibility 2 Dynamic Type. |
 | `club-shared-draw-en-light.png` | Centered winning cover, quiet neighboring covers, celebratory sparks, Use this book, and secondary Draw again below it. |
 | `club-shared-poll-setup-en-light.png` | Read-only ballot preview and a single Open voting action. |
 | `home-loading-en-light.png` | Four stat cells, section headings, reading cover/title/progress dial, and Club card. |
@@ -115,7 +111,6 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `personal-book-loading-en-light.png` | Cover/metadata, progress, rating targets and notes/input skeleton. |
 | `club-restricted-en-light.png` | Restricted Club identity fallback, notice, readable content, and preserved stats. |
 | `club-restricted-pt-dark.png` | Portuguese restricted Club projection in dark mode. |
-| `club-restricted-pt-large-text.png` | Restricted Club fallback and notice at Accessibility 2 Dynamic Type. |
 | `safety-report-en-light.png` | Safety-report target context, reason choices, explanation field, and submit/cancel actions. |
 | `safety-report-error-en-light.png` | Recoverable report failure with preserved form state and retry action. |
 | `safety-report-submitting-pt-dark.png` | Portuguese/dark report submission state with duplicate actions disabled. |
