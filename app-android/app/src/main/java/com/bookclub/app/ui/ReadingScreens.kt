@@ -316,7 +316,9 @@ private fun HomeSectionTitle(
                                 color = if (index == pageIndex) {
                                     BookclubThemeValues.colors.onSurface
                                 } else {
-                                    BookclubThemeValues.colors.onSurfaceVariant
+                                    BookclubThemeValues.colors.onSurfaceVariant.copy(
+                                        alpha = BookclubEmphasis.homeCarouselInactiveDotOpacity,
+                                    )
                                 },
                                 shape = CircleShape,
                             ),

@@ -312,6 +312,7 @@ spacing roles.
 | `sheet-max-height-fraction` | `.90` | Content-sized sheets cap their detent at 90% of the active window height. |
 | `disabled-alpha` | `.38` | Disabled control content. |
 | `notification-categories-disabled-opacity` | `.70` | Whole subordinate notification rows when global consent is off; values remain visible and touch is blocked. |
+| `home-carousel-inactive-dot-opacity` | `.90` | Inactive Home Reading now and Club page dots; the selected dot remains full-strength ink. |
 | `badge-light-alpha` | `.16` | Primary medallion highlight foreground. |
 | `badge-secondary-light-alpha` | `.088` | Primary medallion highlight accent. |
 | `badge-in-progress-saturation` | `.30` | Restrained chroma for the next unearned milestone. |

@@ -81,6 +81,8 @@ data class BookclubPalette(
 object BookclubEmphasis {
     /** Subordinate section-header counts use the shared sectionHeaderCount opacity. */
     const val sectionHeaderCountOpacity = 0.60f
+    /** Inactive Home carousel dots keep the muted label color at 90% opacity. */
+    const val homeCarouselInactiveDotOpacity = 0.90f
 }
 
 /** Neutral art and capsule colors from `components.clubReactionCard`. */

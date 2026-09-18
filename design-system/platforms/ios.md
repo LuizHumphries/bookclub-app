@@ -287,7 +287,7 @@ present them.
 - Home Reading now and Club sections use native horizontal paging when they have multiple items.
   The page is the complete card, including the personal update strip or Club progress row; the
   right-aligned 6pt page-dot indicator uses 4pt gaps, ink for the selected dot, and the muted label
-  color for the others. It is hidden for zero or one item and has a localized accessibility value
+  color at 0.90 opacity for the others. It is hidden for zero or one item and has a localized accessibility value
   plus increment/decrement action. Selection is retained by stable book/Club ID through refreshes,
   with the first remaining item as the removal fallback.
 - There are no product-screen entrance animations. Skeleton shimmer, the active Club tape, the

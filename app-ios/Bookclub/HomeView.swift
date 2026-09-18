@@ -191,7 +191,13 @@ private struct HomeCarouselHeader: View {
                 HStack(spacing: BookclubSpace.micro) {
                     ForEach(0..<pageCount, id: \.self) { index in
                         Circle()
-                            .fill(index == pageIndex ? BookclubColor.onSurface : BookclubColor.onSurfaceVariant)
+                            .fill(
+                                index == pageIndex
+                                    ? BookclubColor.onSurface
+                                    : BookclubColor.onSurfaceVariant.opacity(
+                                        BookclubEmphasis.homeCarouselInactiveDotOpacity
+                                    )
+                            )
                             .frame(
                                 width: BookclubCoverMetric.compactTitleInset,
                                 height: BookclubCoverMetric.compactTitleInset

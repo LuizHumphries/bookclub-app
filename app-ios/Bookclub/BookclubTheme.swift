@@ -105,6 +105,8 @@ enum BookclubEmphasis {
     static let notificationCategoriesDisabledOpacity = 0.70
     /// Subordinate section-header counts use the shared sectionHeaderCount opacity.
     static let sectionHeaderCountOpacity: Double = 0.60
+    /// Inactive Home carousel dots keep the muted label color at 90% opacity.
+    static let homeCarouselInactiveDotOpacity: Double = 0.90
     /// Shared disabled-state opacity from the design-system interaction token.
     static let disabledOpacity = 0.38
 }

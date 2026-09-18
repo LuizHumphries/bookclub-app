@@ -259,6 +259,7 @@
       "navigationChromeSurface": 0.72,
       "notificationCategoriesDisabled": 0.70,
       "sectionHeaderCount": 0.60,
+      "homeCarouselInactiveDot": 0.90,
       "backdropPerceivedMaximum": 0.08
     },
     "elevation": {
