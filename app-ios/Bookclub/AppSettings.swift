@@ -596,8 +596,8 @@ struct BookclubCopy {
     var badgesEmptyTitle: String { localized("No badges yet", "Nenhuma medalha ainda") }
     var badgesEmptyBody: String {
         localized(
-            "There are no badges to explore right now. Check back later.",
-            "Ainda não há medalhas para explorar. Volte mais tarde."
+            "Your first badge is one book away. Keep reading.",
+            "Falta um livro para sua primeira medalha. Siga lendo."
         )
     }
     var badgeRow: String { localized("Badges", "Medalhas") }
@@ -3862,7 +3862,7 @@ struct BookclubCopy {
         localized("Reactions you save for this book will appear here.", "As reações que você salvar para este livro aparecerão aqui.")
     }
     var reactionsClubEmptyBody: String {
-        localized("Shared reactions from this ClubBook will appear here.", "As reações compartilhadas deste livro do clube aparecerão aqui.")
+        localized("Reactions from this book will show up here.", "As reações deste livro vão aparecer aqui.")
     }
     var reactionsLoadFailed: String {
         localized("We couldn't load reactions. Try again.", "Não foi possível carregar as reações. Tente de novo.")
