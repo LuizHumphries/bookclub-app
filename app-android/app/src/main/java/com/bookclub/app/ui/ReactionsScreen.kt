@@ -1308,18 +1308,23 @@ private fun ReactionScopeTab(
 ) {
     Surface(
         modifier = modifier
-            .heightIn(min = BookclubSpace.minimumTouchTarget)
             .bookclubSelectable(selected = selected, role = Role.Tab, onClick = onClick)
             .semantics { this.selected = selected },
         shape = RoundedCornerShape(BookclubRadius.pill),
         color = if (selected) BookclubThemeValues.colors.primary else BookclubThemeValues.colors.surfaceContainerLowest,
         contentColor = if (selected) BookclubThemeValues.colors.onPrimary else BookclubThemeValues.colors.onSurface,
     ) {
-        Text(
-            label,
-            modifier = Modifier.padding(horizontal = BookclubSpace.s2),
-            style = BookclubThemeValues.type.labelBold,
-        )
+        Box(
+            modifier = Modifier
+                .heightIn(min = BookclubSpace.minimumTouchTarget)
+                .padding(horizontal = BookclubSpace.s2),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                label,
+                style = BookclubThemeValues.type.labelBold,
+            )
+        }
     }
 }
 
