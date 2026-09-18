@@ -269,8 +269,8 @@ Controls grow for multiline content and accessible text. Password fields carry a
 ## Chip
 
 Pill painted at height 36 inside a 44pt hit area, `label-bold`, with 16pt horizontal padding.
-Unselected: `surface-container-lowest` + hairline. Selected: `primary` fill with `on-primary`
-label. Selection never changes font weight, so the row does not reflow.
+Unselected: `surface-container-lowest` + hairline. Selected: `primary-fixed` fill with
+`on-primary-fixed-variant` label. Selection never changes font weight, so the row does not reflow.
 
 Chips are for **filtering and single-choice selection**. Not decoration, not tags on a card, not
 hashtag genres.

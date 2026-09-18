@@ -29,7 +29,7 @@
       "electricCobalt": { "type": "color", "light": "#2447E0", "dark": "#B3C5FF" },
       "onElectricCobalt": { "type": "color", "light": "#FFFFFF", "dark": "#00256E" },
       "cobaltContainer": { "type": "color", "light": "#3F63FF", "dark": "#0D3392" },
-      "cobaltFixed": { "type": "color", "light": "#DDE1FF", "dark": "#28324A" },
+      "cobaltFixed": { "type": "color", "light": "#DDE1FF", "dark": "#0D3392" },
       "onCobaltFixedVariant": { "type": "color", "light": "#0A2BB3", "dark": "#C8D3FF" },
       "sunsetOrange": { "type": "color", "light": "#A53B22", "dark": "#FFB59F" },
       "sunsetContainer": { "type": "color", "light": "#FE7D5E", "dark": "#7A2C14" },
@@ -620,7 +620,7 @@
       "targetAndroid": { "ref": "semantic.size.minimumTargetAndroid" },
       "shape": { "ref": "semantic.shape.pill" },
       "horizontalPadding": 16,
-      "selected": { "fill": { "ref": "semantic.color.primary" }, "foreground": { "ref": "semantic.color.onPrimary" } },
+      "selected": { "fill": { "ref": "semantic.color.primaryFixed" }, "foreground": { "ref": "semantic.color.onPrimaryFixedVariant" } },
       "unselected": { "fill": { "ref": "semantic.color.surfaceContainerLowest" }, "border": { "ref": "semantic.color.outlineVariant" } },
       "multilineFormVariant": { "verticalPadding": { "ref": "primitives.space.s1" }, "selected": { "fill": { "ref": "semantic.color.primaryFixed" }, "foreground": { "ref": "semantic.color.onPrimaryFixedVariant" }, "border": { "ref": "semantic.color.primary" }, "borderWidth": { "ref": "primitives.shape.avatarRing" } }, "unselected": { "fill": { "ref": "semantic.color.surfaceContainerLowest" }, "foreground": { "ref": "semantic.color.onSurface" }, "mark": { "ref": "semantic.color.outline" }, "border": { "ref": "semantic.color.outlineVariant" }, "borderWidth": { "ref": "semantic.shape.hairline" } }, "rule": "Opt-in only for form choice groups; stack one full-width choice per row with the label leading and the mark trailing on the row's centre line, and keep the default one-line chip geometry elsewhere. A full-width row needs no equal-height measuring and no accessibility column reflow. The selected choice reads in cobalt, and the group is never wrapped in a Card." },
       "use": "Filtering and single-choice selection only."

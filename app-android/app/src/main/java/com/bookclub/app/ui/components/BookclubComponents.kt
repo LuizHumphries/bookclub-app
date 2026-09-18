@@ -1069,8 +1069,8 @@ fun BookclubChip(
                 Modifier.height(BookclubSpace.chipHeight)
             },
             shape = RoundedCornerShape(BookclubRadius.pill),
-            color = if (selected) colors.primary else unselectedFill,
-            contentColor = if (selected) colors.onPrimary else unselectedForeground,
+            color = if (selected) colors.primaryFixed else unselectedFill,
+            contentColor = if (selected) colors.onPrimaryFixedVariant else unselectedForeground,
             border = if (selected) null else BorderStroke(
                 BookclubRadius.hairline,
                 colors.outlineVariant,

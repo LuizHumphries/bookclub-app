@@ -85,7 +85,7 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `reactions-composer-candidate-review.png` | Review step with editable Audience, Page, and Content cards for a single page. |
 | `reactions-composer-candidate-review-media.png` | Media review with image preview, caption, and persistent alt-text description. |
 | `personal-book-club-tape-pt-large-text.png` | Portuguese connected-book tape at Accessibility 2 on a 393×1200 canvas, including the multiline note and top-aligned dismiss target. |
-| `account-pt-dark.png` | Identity and grouped Account settings in Portuguese/dark mode. |
+| `account-pt-dark.png` | Identity and grouped Account settings in Portuguese/dark mode, including cobalt-selected language/theme chips and the app-icon selection mat. |
 | `account-long-name-accessibility-en-light.png` | Long reader identity and settings values at Accessibility 2, with stacked identity and non-ellipsized rows. |
 | `app-icon-picker-en-light.png` | Six Nookling choices in the shared single-choice picker, with Garden selected by tonal mat, checkmark, and selected semantics. |
 | `component-contracts-en-light.png` | Shared chip, buttons, notice, cover, dial, ratings, and empty state. |

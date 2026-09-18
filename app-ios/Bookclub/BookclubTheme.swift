@@ -35,7 +35,7 @@ enum BookclubColor {
     static let primary = Color.bookclub(light: 0x2447e0, dark: 0xb3c5ff)   // Electric Cobalt
     static let onPrimary = Color.bookclub(light: 0xffffff, dark: 0x00256e)
     static let primaryContainer = Color.bookclub(light: 0x3f63ff, dark: 0x0d3392)
-    static let primaryFixed = Color.bookclub(light: 0xdde1ff, dark: 0x28324a)
+    static let primaryFixed = Color.bookclub(light: 0xdde1ff, dark: 0x0d3392)
     static let onPrimaryFixedVariant = Color.bookclub(light: 0x0a2bb3, dark: 0xc8d3ff)
 
     static let secondary = Color.bookclub(light: 0xa53b22, dark: 0xffb59f)  // Sunset Orange
@@ -2008,7 +2008,7 @@ struct BookclubChip: View {
         Button(action: action) {
             Text(label)
                 .bookclubText(.labelBold)
-                .foregroundStyle(isSelected ? BookclubColor.onPrimary : unselectedForeground)
+                .foregroundStyle(isSelected ? BookclubColor.onPrimaryFixedVariant : unselectedForeground)
                 .lineLimit(allowsMultiline ? nil : 1)
                 .multilineTextAlignment(allowsMultiline ? .center : .leading)
                 .fixedSize(horizontal: false, vertical: allowsMultiline)
@@ -2016,7 +2016,7 @@ struct BookclubChip: View {
                 .padding(.vertical, allowsMultiline ? 8 : 0)
                 .frame(maxWidth: fillsWidth ? .infinity : nil)
                 .frame(height: allowsMultiline ? nil : 36)
-                .background(isSelected ? BookclubColor.primary : unselectedFill)
+                .background(isSelected ? BookclubColor.primaryFixed : unselectedFill)
                 .overlay {
                     if !isSelected {
                         Capsule().stroke(

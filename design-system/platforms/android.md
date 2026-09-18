@@ -75,6 +75,10 @@ dismissal.
 The award scrim fades independently while the card exits, and badge detail uses a content-height
 native sheet rather than forcing the large detent.
 
+Single-choice chips and selected mats use the shared `primary-fixed` /
+`on-primary-fixed-variant` pair. In dark appearance the selected fill resolves to cobalt
+`#0d3392`; the light `#dde1ff` value remains unchanged.
+
 The Clubs-tab Free-tier limit uses the same native Material modal bottom sheet as the other Club
 surfaces. Its generated `club_limit_coming_soon` drawable is decorative and TalkBack-hidden; the
 separate `club_book_limit_coming_soon` drawable is used only for the full future-book picker.

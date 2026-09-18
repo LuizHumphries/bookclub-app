@@ -57,6 +57,10 @@ For a deliberate visual change, update the contract and `BookclubTheme.swift` to
 update this mirror, foundations/components, baselines, and Android's one theme file. For a product
 behavior change, iOS remains the first implementation and behavior authority.
 
+Single-choice chips and selected mats use the shared `primary-fixed` /
+`on-primary-fixed-variant` pair. In dark appearance the selected fill resolves to cobalt
+`#0d3392`; the light `#dde1ff` value remains unchanged.
+
 `PageBackdrop` has exactly `none`, `home`, `clubDetail`, `literary`, `achievements`, and `reactions` modes. It is top-aligned,
 aspect-filled, clipped, noninteractive, hidden from VoiceOver, limited to the upper 30% of the
 viewport, fully faded by 40%, and capped at 8% perceived opacity. The semantic page surface remains
