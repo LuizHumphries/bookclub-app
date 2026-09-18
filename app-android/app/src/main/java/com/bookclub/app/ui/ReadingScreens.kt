@@ -609,6 +609,7 @@ private fun HomeReadingCard(
     errorMessage: String?,
     actions: BookclubActions,
 ) {
+    val accent = BookclubThemeValues.accents.forKey(entry.book.title)
     val pressInteractionSource = remember { MutableInteractionSource() }
     BookclubCard(
         contentPadding = BookclubSpace.zero,
@@ -648,7 +649,7 @@ private fun HomeReadingCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(BookclubThemeValues.colors.tertiaryTint16)
+                .background(accent.fill.copy(alpha = BookclubThemeValues.colors.primaryTint16Opacity))
                 .bookclubPress(
                     role = Role.Button,
                     shape = RoundedCornerShape(
@@ -666,6 +667,7 @@ private fun HomeReadingCard(
                 Text(
                     copy.text(if (entry.currentRecord != null) "bookUpdatePrompt" else "bookStartPrompt", language),
                     style = BookclubThemeValues.type.headlineSmall,
+                    color = accent.ink,
                 )
                 Text(
                     if (entry.currentRecord == null) {

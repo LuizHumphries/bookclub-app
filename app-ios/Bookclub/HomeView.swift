@@ -753,14 +753,16 @@ private struct ReadingCard: View {
     /// Mint, because everything about a page count is reading progress. The dial is the
     /// tap; the sentence beside it is what the tap is for.
     private var updateStrip: some View {
-        Button {
+        let accent = BookclubAccent.forKey(reading.title)
+
+        return Button {
             isEditingPage = true
         } label: {
             HStack(spacing: BookclubSpace.gutter) {
                 VStack(alignment: .leading, spacing: BookclubSpace.micro) {
                     Text(reading.hasStarted ? copy.bookUpdatePrompt : copy.bookStartPrompt)
                         .bookclubText(.headlineSm)
-                        .foregroundStyle(BookclubColor.onSurface)
+                        .foregroundStyle(accent.ink)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -786,7 +788,7 @@ private struct ReadingCard: View {
             .padding(.horizontal, BookclubSpace.cardPaddingLg)
             .padding(.vertical, BookclubSpace.stackSm)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(BookclubColor.tertiaryTint16)
+            .background(accent.fill.opacity(BookclubColor.primaryTint16Opacity))
         }
         .buttonStyle(BookclubPressStyle())
     }
