@@ -570,7 +570,7 @@ private fun HomeStats(entries: List<LibraryEntry>, copy: ProductCopy, language: 
                         verticalAlignment = Alignment.Top,
                     ) {
                         rowStats.forEach { (value, label, color) ->
-                            HomeStat(value, label, Modifier.weight(1f), color)
+                            BookclubStat(value, label, Modifier.weight(1f), color)
                         }
                     }
                 }
@@ -582,7 +582,7 @@ private fun HomeStats(entries: List<LibraryEntry>, copy: ProductCopy, language: 
                 verticalAlignment = Alignment.Top,
             ) {
                 stats.forEach { (value, label, color) ->
-                    HomeStat(value, label, Modifier.weight(1f), color)
+                    BookclubStat(value, label, Modifier.weight(1f), color)
                 }
             }
         }
@@ -590,7 +590,7 @@ private fun HomeStats(entries: List<LibraryEntry>, copy: ProductCopy, language: 
 }
 
 @Composable
-private fun HomeStat(value: Int, label: String, modifier: Modifier, color: Color = BookclubThemeValues.colors.onSurface) {
+internal fun BookclubStat(value: Int, label: String, modifier: Modifier, color: Color = BookclubThemeValues.colors.onSurface) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             value.toString(),

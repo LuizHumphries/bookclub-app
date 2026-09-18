@@ -3323,7 +3323,11 @@ private struct ParityReadingFeedbackCatalog: View {
             }
             .frame(maxWidth: .infinity)
 
-            BookclubFinishCard(copy: copy, onDismiss: {})
+            BookclubFinishCard(
+                copy: copy,
+                stats: BookclubCompletionStats(pagesRead: 304, durationDays: 18),
+                onDismiss: {}
+            )
                 .frame(maxWidth: BookclubSpace.completionCardWidth)
                 .frame(maxWidth: .infinity)
 

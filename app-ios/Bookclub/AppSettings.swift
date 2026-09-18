@@ -2934,6 +2934,9 @@ struct BookclubCopy {
         )
     }
     var bookCelebrationDone: String { localized("Back to book", "Voltar ao livro") }
+    var bookCompletionPages: String { localized("pages", "páginas") }
+    var bookCompletionDays: String { localized("days", "dias") }
+    var bookCompletionStreak: String { localized("day streak", "dias seguidos") }
     var bookFinishedEditable: String {
         localized(
             "You can edit your rating and notes at any time.",

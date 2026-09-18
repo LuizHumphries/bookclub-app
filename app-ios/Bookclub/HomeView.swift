@@ -53,6 +53,7 @@ struct HomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var isShowingFinishCelebration = false
+    @State private var finishStats: BookclubCompletionStats?
     @State private var clubPendingReopen: ClubSummary?
 
     /// Read once at initialization so the greeting stays stable during one render.
@@ -83,7 +84,7 @@ struct HomeView: View {
         }
         .overlay {
             if isShowingFinishCelebration {
-                BookclubFinishCelebration(copy: copy) {
+                BookclubFinishCelebration(copy: copy, stats: finishStats) {
                     withAnimation(reduceMotion ? nil : BookclubMotion.standard) {
                         isShowingFinishCelebration = false
                     }
@@ -120,7 +121,10 @@ struct HomeView: View {
             namespace: namespace,
             onNavigateToSearch: { onNavigate(.search) },
             onOpenBook: onOpenBook,
-            onFinish: { isShowingFinishCelebration = true }
+            onFinish: { stats in
+                finishStats = stats
+                isShowingFinishCelebration = true
+            }
         )
 
         HomeClubCarousel(
@@ -207,7 +211,7 @@ private struct HomeReadingCarousel: View {
     var namespace: Namespace.ID?
     let onNavigateToSearch: () -> Void
     let onOpenBook: (String) -> Void
-    let onFinish: () -> Void
+    let onFinish: (BookclubCompletionStats) -> Void
 
     @State private var selectedID: String?
 
@@ -675,7 +679,7 @@ private struct ReadingCard: View {
     let copy: BookclubCopy
     var namespace: Namespace.ID?
     let onOpen: () -> Void
-    let onFinish: () -> Void
+    let onFinish: (BookclubCompletionStats) -> Void
 
     @Environment(BookclubToastCenter.self) private var toasts
 
@@ -733,8 +737,8 @@ private struct ReadingCard: View {
             if finishing, updated?.isFinished != true {
                 updated = try await store.transition(id: reading.id, to: .complete)
             }
-            if updated?.isFinished == true {
-                onFinish()
+            if let updated, updated.isFinished {
+                onFinish(BookclubCompletionStats(entry: updated))
             } else {
                 toasts.show(copy.savedToast)
             }
@@ -869,6 +873,16 @@ private struct ReadingStats: View {
     }
 
     private func tile(_ value: Int, _ label: String, ink: Color) -> some View {
+        BookclubStat(value: value, label: label, ink: ink)
+    }
+}
+
+struct BookclubStat: View {
+    let value: Int
+    let label: String
+    var ink: Color = BookclubColor.onSurface
+
+    var body: some View {
         VStack(alignment: .center, spacing: 0) {
             Text(value.formatted())
                 .bookclubText(.headlineMd)

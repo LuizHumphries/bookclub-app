@@ -182,7 +182,10 @@ earned medallions retain the shared highlight and locked medallions remain grays
   Its existing click modifier becomes disabled without swapping the card’s rendering path.
 - Personal-book completion uses a centered Compose `Dialog`, the same result card, and a 1.2s
   capsule burst that arcs down and fades away. Remove Animations skips the burst. Reread book and
-  Undo completion are full-width medium solid/outlined buttons. Private-note deletion uses one
+  Undo completion are full-width medium solid/outlined buttons. When available, the card also
+  shows centered pages-read and elapsed-days stat cells, plus a day-streak cell only when that
+  personal value exists; it reuses the Home stat component and keeps `space.s3` (24dp) above the
+  row. Private-note deletion uses one
   Material alert dialog and the shared snackbar for success/failure; a failed save retains the note.
 - Personal notes use repeated `NoteSurface` tonal `Surface`s with no elevation. The header
   `DropdownMenu` offers All clubs, Everything private, and Per club; selecting Per club changes

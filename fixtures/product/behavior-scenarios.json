@@ -366,8 +366,9 @@
       "area": "personal-reading",
       "given": ["saving the final page completes the reading"],
       "action": "show and dismiss completion",
-      "expect": ["say Reading complete / Leitura concluída and invite a rating or note", "animate one short capsule burst outward and down, fading every particle to zero opacity", "show the same completed result without burst or scale under Reduce Motion", "use full-width medium solid Reread book and outlined Undo completion buttons with 12pt between them", "confirm Undo completion before resetting to page zero"],
-      "iosEvidence": ["BookclubFinishCelebration", "BookclubCompletionBurst", "UserBookView.finishedPanel", "BookclubTests.testCompletedBookActionsUseDistinctCopyInBothLanguages", "ParityGoldenTests"]
+      "expect": ["say Reading complete / Leitura concluída and invite a rating or note", "show the completed book's centered pages-read and elapsed-days recap when those values are available", "show a centered day-streak stat only when a personal streak value is available; never infer it from elapsed duration", "animate one short capsule burst outward and down, fading every particle to zero opacity", "show the same completed result without burst or scale under Reduce Motion", "use full-width medium solid Reread book and outlined Undo completion buttons with 12pt between them", "confirm Undo completion before resetting to page zero"],
+      "iosEvidence": ["BookclubFinishCelebration", "BookclubCompletionStatsRow", "BookclubCompletionBurst", "UserBookView.finishedPanel", "BookclubTests.testCompletedBookActionsUseDistinctCopyInBothLanguages", "ParityGoldenTests"],
+      "androidEvidence": ["BookclubFinishCelebration", "BookclubCompletionStatsRow"]
     },
     {
       "id": "reading.note-deletion-confirmation",

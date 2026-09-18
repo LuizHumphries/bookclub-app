@@ -96,6 +96,10 @@ attaches one `confirmationDialog` to the notes card and announces the save resul
 toast center; failure retains the note. Snapshot validation protects the confirmed note occurrence
 if the notes change while the dialog is open.
 
+When available, the finish card also shows a centered stat row for pages read and elapsed days,
+with an optional day-streak cell only when a personal streak value exists. It reuses Home's stat
+cells and keeps `space.s3` (24pt) above the row rather than inferring unavailable data.
+
 Personal notes render as repeated `NoteSurface` rows rather than Cards. The header trailing `Menu`
 offers All clubs, Everything private, and Per club; selecting Per club changes only the UI policy
 and never opens the Club editor. Unless that policy is Per club, saved rows expose only trash. In Per

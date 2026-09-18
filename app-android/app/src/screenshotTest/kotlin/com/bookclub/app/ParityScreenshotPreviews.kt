@@ -137,6 +137,7 @@ import com.bookclub.app.ui.components.BookclubChip
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.components.BookclubEmptyState
 import com.bookclub.app.ui.components.BookclubFinishCard
+import com.bookclub.app.ui.components.BookclubCompletionStats
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubNoticeTone
 import com.bookclub.app.ui.components.BookclubPage
@@ -393,6 +394,10 @@ private fun ReadingFeedbackCatalog(state: BookclubUiState, copy: ProductCopy) {
                     body = copy.text("bookCelebrationBody", state.language),
                     doneLabel = copy.text("bookCelebrationDone", state.language),
                     onDismiss = {},
+                    stats = BookclubCompletionStats(pagesRead = 304, durationDays = 18),
+                    pagesLabel = copy.text("bookCompletionPages", state.language),
+                    daysLabel = copy.text("bookCompletionDays", state.language),
+                    streakLabel = copy.text("bookCompletionStreak", state.language),
                 )
             }
         }

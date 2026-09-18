@@ -101,7 +101,7 @@ as an optional static decoration; badge artwork remains in its own byte-identica
 | `club-create-rules-pt-light.png` | Tall production form frame showing the complete default rules state: 30 days, Join current, and past-reading imports allowed. |
 | `club-rules-info-pt-light.png` | Tall production rules-help sheet showing the reading mode, duration, late-join, and import explanations with the Close action. |
 | `personal-book-finished-pt-light.png` | Direct completion copy and full-width solid/outlined Reread/Undo actions. |
-| `reading-feedback-en-light.png` | Four progress milestone colors, the production completion card, and note-deletion result feedback. |
+| `reading-feedback-en-light.png` | Four progress milestone colors, the production completion card with its pages/days recap, and note-deletion result feedback. |
 | `club-shared-selected-en-light.png` | Compact selected-book card with prominent 28/34 title, 16pt vertical padding, no redundant active label, neutral text, enlarged unframed artwork with leading/lower fades, and collection footer without a chevron. |
 | `club-shared-selected-en-dark.png` | Dark selected-book surface and blend, plus the shared Books, Leaderboard, and Members heading hierarchy. |
 | `club-shared-manager-en-light.png` | Shared Books heading without a collection-only ellipsis and the three inset method rows with light glyphs, hints, and arrow wells. |
