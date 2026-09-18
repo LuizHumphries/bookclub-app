@@ -108,11 +108,18 @@ private fun decodePageReactionContent(element: JsonElement): PageReactionContent
             }
             PageReactionContent.Media(
                 kind = kind,
-                mediaUrl = objectValue.requiredString("mediaUrl"),
-                mimeType = objectValue.requiredString("mimeType"),
+                // iOS accepts both the protected response URL and the older dataUrl
+                // projection. Keep Android tolerant of the same additive rollout shape;
+                // media is still fetched through the authenticated reaction endpoint.
+                mediaUrl = objectValue.optionalString("mediaUrl")
+                    ?: objectValue.optionalString("dataUrl")
+                    ?: throw SerializationException("PageReaction media URL is required"),
+                // These fields are not needed to render a protected media projection. Older
+                // persisted reactions may not carry them even though new responses do.
+                mimeType = objectValue.optionalString("mimeType").orEmpty(),
                 byteSize = objectValue["byteSize"]?.jsonPrimitive?.longOrNull
-                    ?: throw SerializationException("PageReaction media byteSize is required"),
-                altText = objectValue.requiredString("altText"),
+                    ?: 0L,
+                altText = objectValue.optionalString("altText").orEmpty(),
                 text = objectValue["text"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.content,
             )
         }
@@ -123,6 +130,9 @@ private fun decodePageReactionContent(element: JsonElement): PageReactionContent
 private fun JsonObject.requiredString(name: String): String =
     this[name]?.takeUnless { it is JsonNull }?.jsonPrimitive?.content
         ?: throw SerializationException("PageReaction content field $name is required")
+
+private fun JsonObject.optionalString(name: String): String? =
+    this[name]?.takeUnless { it is JsonNull }?.jsonPrimitive?.content
 
 private fun PageReactionContent.toJsonElement(): JsonObject = when (this) {
     is PageReactionContent.Text -> buildJsonObject {
@@ -205,8 +215,8 @@ data class APIClubBookPageReaction(
     val createdAt: String,
     val updatedAt: String,
     val visibility: PageReactionVisibility,
-    val contentRestricted: Boolean,
-    val profileRestricted: Boolean,
+    val contentRestricted: Boolean = false,
+    val profileRestricted: Boolean = false,
 )
 
 /** Compatibility projection for current feed code while it moves off legacy annotations. */

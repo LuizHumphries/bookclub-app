@@ -93,6 +93,29 @@ class PageReactionServiceTest {
     }
 
     @Test
+    fun responseDecodesMediaProjectionFromOlderCompatibleShape() {
+        val response = Json.decodeFromString<APIClubBookPageReaction>(
+            """{
+                "reactionId":"reaction-1",
+                "author":{"membershipId":"membership-1","profile":null},
+                "bookPage":4,
+                "content":{"kind":"image","dataUrl":"legacy-media","altText":"Cover"},
+                "createdAt":"2026-09-01T00:00:00Z",
+                "updatedAt":"2026-09-01T00:00:00Z",
+                "visibility":"club"
+            }""".trimIndent(),
+        )
+
+        val content = response.content as PageReactionContent.Media
+        assertEquals("legacy-media", content.mediaUrl)
+        assertEquals("", content.mimeType)
+        assertEquals(0L, content.byteSize)
+        assertEquals("Cover", content.altText)
+        assertFalse(response.contentRestricted)
+        assertFalse(response.profileRestricted)
+    }
+
+    @Test
     fun pageFeedFollowsCompleteChainAndRejectsDuplicateIdentity(): Unit = runBlocking {
         server.enqueue(MockResponse.Builder().code(200).body(pageJson(1, "reaction-1", true)).build())
         server.enqueue(MockResponse.Builder().code(200).body(pageJson(2, "reaction-2", false)).build())
