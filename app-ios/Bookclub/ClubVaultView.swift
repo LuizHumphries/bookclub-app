@@ -777,6 +777,7 @@ struct ClubVaultView: View {
                     BookclubNotice(text: vaultError, isError: true)
                 }
                 if entries.isEmpty {
+                    // intentionally no CTA: the shared vault is read-only; personal note editing is exposed by the nearby Your notes action when available.
                     BookclubEmptyState(
                         title: copy.clubVaultEmptyTitle,
                         message: copy.clubVaultEmptyBody,

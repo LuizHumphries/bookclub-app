@@ -77,6 +77,7 @@ struct SearchView: View {
                     }
                     .transition(.opacity)
                 } else if model.submittedTerm.isEmpty {
+                    // intentionally no CTA: typing in the search field above is the resolving action.
                     BookclubEmptyState(
                         title: copy.searchIdleTitle,
                         message: copy.searchIdleBody,

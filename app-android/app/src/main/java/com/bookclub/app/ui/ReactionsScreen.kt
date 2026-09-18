@@ -774,6 +774,7 @@ fun ReactionsScreen(
                 }
             }
             displayedSections.isEmpty() -> item(key = "reactions-empty") {
+                // intentionally no CTA: Add reaction is already the primary action above the feed when this route permits it.
                 BookclubEmptyState(
                     title = copy.text("reactionsEmptyTitle", language),
                     body = copy.text(

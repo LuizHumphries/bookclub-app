@@ -255,6 +255,8 @@ fun ClubsScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubActi
                     body = copy.text("noClubsBody", language),
                     icon = Icons.Outlined.Groups,
                     accent = BookclubThemeValues.accents.lagoon,
+                    action = copy.text("clubsCreateAction", language),
+                    onAction = { actions.openDetail(AppRoute.CreateClub) },
                 )
                 else -> Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
                     library.clubs.forEach { club ->
@@ -2143,12 +2145,24 @@ private fun ClubBooksSection(
     val presentation = clubBookCollectionPresentation(currentBooks.size)
 
     if (orderedBooks.isEmpty()) {
-        BookclubEmptyState(
-            title = copy.text("clubNoBooksTitle", language),
-            body = copy.text("clubNoBooks", language),
-            icon = Icons.Outlined.AutoStories,
-            accent = BookclubThemeValues.accents.cobalt,
-        )
+        if (capabilities.canAddBook || capabilities.canAddPastRead) {
+            BookclubEmptyState(
+                title = copy.text("clubNoBooksTitle", language),
+                body = copy.text("clubNoBooks", language),
+                icon = Icons.Outlined.AutoStories,
+                accent = BookclubThemeValues.accents.cobalt,
+                action = copy.text("clubAddBookAction", language),
+                onAction = { actions.showSheet(ProductSheet.ClubBookPicker(snapshot.club.id)) },
+            )
+        } else {
+            // intentionally no CTA: read-only Club members cannot add a book.
+            BookclubEmptyState(
+                title = copy.text("clubNoBooksTitle", language),
+                body = copy.text("clubNoBooks", language),
+                icon = Icons.Outlined.AutoStories,
+                accent = BookclubThemeValues.accents.cobalt,
+            )
+        }
         return
     }
 
@@ -3200,6 +3214,7 @@ fun ClubVaultScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
                             sharedError?.let { BookclubNotice(it, true) }
                             if (shared.isNullOrEmpty()) {
+                                // intentionally no CTA: the shared vault is read-only; personal note editing is exposed by the nearby Your notes action when available.
                                 BookclubEmptyState(
                                     copy.text("clubVaultEmptyTitle", language),
                                     copy.text("clubVaultEmptyBody", language),
@@ -3649,6 +3664,7 @@ fun ClubInvitationsScreen(
                 onAction = { actions.loadInvitations(clubId) },
             )
             rows.isEmpty() -> BookclubEmptyState(
+                // intentionally no CTA: invitation creation stays in the Club detail Invite action; this screen only lists and revokes invitations.
                 copy.text("clubInvitationsEmptyTitle", language),
                 copy.text("clubInvitationsEmptyBody", language),
                 Icons.Outlined.Email,

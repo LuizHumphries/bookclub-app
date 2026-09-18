@@ -1040,6 +1040,7 @@ private struct BadgesFailureState: View {
 private struct BadgesEmptyState: View {
     let copy: BookclubCopy
     var body: some View {
+        // intentionally no CTA: badges are a session-owned read-only catalogue; an empty catalogue has no action to perform.
         BookclubEmptyState(title: copy.badgesEmptyTitle, message: copy.badgesEmptyBody, glyph: "seal", accent: .cobalt) {
             EmptyView()
         }
@@ -1050,6 +1051,7 @@ private struct BadgesSessionLostState: View {
     let copy: BookclubCopy
 
     var body: some View {
+        // intentionally no CTA: session loss is handled by the authenticated shell; this state has no local recovery action.
         BookclubEmptyState(
             title: copy.badgesFailedTitle,
             message: copy.badgesFailedBody,

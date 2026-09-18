@@ -2895,7 +2895,12 @@ struct ClubsView: View {
                         message: copy.noClubsBody,
                         glyph: "person.2",
                         accent: .lagoon
-                    ) { EmptyView() }
+                    ) {
+                        NavigationLink(value: AppRoute.createClub) {
+                            Text(copy.clubsCreateAction)
+                        }
+                        .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false))
+                    }
                     .transition(.opacity)
                 } else {
                     VStack(spacing: BookclubSpace.gutter) {
@@ -5236,7 +5241,9 @@ struct ClubDetailView: View {
                             && surfaceCapabilities.allowsMutation(
                                 surfaceCapabilities.canStartClubReading
                             ),
+                        canAddBook: surfaceCapabilities.canAddClubBook || surfaceCapabilities.canAddPastRead,
                         onOpenBook: onOpenClubBook,
+                        onAddBook: { isShowingBookPicker = true },
                         onStartReading: { readingSetupBook = $0 },
                         onResumeReading: { reading in
                             Task { await resumeClubReading(reading) }
@@ -6774,7 +6781,9 @@ struct ClubBooks: View {
     let store: LibraryStore
     let copy: BookclubCopy
     let canStartReading: Bool
+    let canAddBook: Bool
     let onOpenBook: (String) -> Void
+    let onAddBook: () -> Void
     let onStartReading: (APIClubBook) -> Void
     let onResumeReading: (APIClubReading) -> Void
 
@@ -6840,12 +6849,25 @@ struct ClubBooks: View {
         Group {
             if current.isEmpty {
                 if past.isEmpty {
-                    BookclubEmptyState(
-                        title: copy.clubNoBooksTitle,
-                        message: copy.clubNoBooks,
-                        glyph: "books.vertical",
-                        accent: .cobalt
-                    ) { EmptyView() }
+                    if canAddBook {
+                        BookclubEmptyState(
+                            title: copy.clubNoBooksTitle,
+                            message: copy.clubNoBooks,
+                            glyph: "books.vertical",
+                            accent: .cobalt
+                        ) {
+                            Button(copy.clubAddBookAction, action: onAddBook)
+                                .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false))
+                        }
+                    } else {
+                        // intentionally no CTA: read-only Club members cannot add a book.
+                        BookclubEmptyState(
+                            title: copy.clubNoBooksTitle,
+                            message: copy.clubNoBooks,
+                            glyph: "books.vertical",
+                            accent: .cobalt
+                        ) { EmptyView() }
+                    }
                 }
             } else {
                 VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
@@ -7281,6 +7303,7 @@ private struct ClubBookCollectionDrawerContent: View {
 
         VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
             if books.isEmpty {
+                // intentionally no CTA: this drawer only exposes the existing collection; Club detail owns Add book.
                 BookclubEmptyState(
                     title: copy.clubNoBooksTitle,
                     message: copy.clubNoBooks,
@@ -8622,6 +8645,7 @@ private struct PastReadReviewSheet: View {
                     Button(copy.clubPastReadReviewRetry, action: onRetry)
                         .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
                 } else if reviews.isEmpty {
+                    // intentionally no CTA: an empty review queue has nothing to resolve; new imports appear after refresh.
                     BookclubEmptyState(
                         title: copy.clubPastReadReviewEmpty,
                         message: copy.clubPastReadReviewSubtitle,
@@ -9008,6 +9032,7 @@ struct ClubBookPickerView: View {
                             .bookclubText(.bodyMd)
                             .foregroundStyle(BookclubColor.onSurfaceVariant)
                     } else {
+                        // intentionally no CTA: the search field above is the resolving action.
                         BookclubEmptyState(
                             title: copy.clubBooksTitle,
                             message: copy.clubBookSearchEmpty,

@@ -624,6 +624,7 @@ struct ClubInvitationsView: View {
                         }
                         .transition(.opacity)
                     } else {
+                        // intentionally no CTA: invitation creation stays in the Club detail Invite action; this screen only lists and revokes invitations.
                         BookclubEmptyState(
                             title: copy.clubInvitationsEmptyTitle,
                             message: copy.clubInvitationsEmptyBody,

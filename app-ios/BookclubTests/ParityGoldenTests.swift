@@ -1259,7 +1259,9 @@ final class ParityGoldenTests: XCTestCase {
                                 store: collectionStore,
                                 copy: BookclubCopy(language: .englishUS),
                                 canStartReading: true,
+                                canAddBook: false,
                                 onOpenBook: { _ in },
+                                onAddBook: {},
                                 onStartReading: { _ in },
                                 onResumeReading: { _ in },
                                 isShowingBookDrawer: .constant(false)

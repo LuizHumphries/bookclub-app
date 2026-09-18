@@ -555,6 +555,7 @@ private fun ClubBooksDrawer(
             val capabilities = clubCapabilities(snapshot)
 
             if (orderedBooks.isEmpty()) {
+                // intentionally no CTA: this drawer only exposes the existing collection; Club detail owns Add book.
                 BookclubEmptyState(
                     title = copy.text("clubNoBooksTitle", language),
                     body = copy.text("clubNoBooks", language),
@@ -768,6 +769,7 @@ private fun PastReadReviewsSheet(
                 variant = BookclubButtonVariant.Text,
             )
         } else if (loadState == PastReadReviewsLoadState.Loaded && reviews.isEmpty()) {
+            // intentionally no CTA: an empty review queue has nothing to resolve; new imports appear after refresh.
             BookclubEmptyState(
                 title = copy.text("clubPastReadReviewEmpty", language),
                 body = copy.text("clubPastReadReviewSubtitle", language),
@@ -1490,6 +1492,7 @@ private fun ClubBookPickerSheet(
                 clubs.bookPickerError != null && clubs.bookPickerResults.isEmpty() && !clubs.bookPickerIsSearching -> Unit
                 clubs.bookPickerIsSearching && clubs.bookPickerResults.isEmpty() -> BookclubSearchLoadingRows(copy.text("clubLoading", language), showsDetails = false)
                 clubs.bookPickerResults.isEmpty() && !clubs.bookPickerHasSearched -> BookclubEmptyState(
+                    // intentionally no CTA: the search field above is the resolving action.
                     title = copy.text("clubBooksTitle", language),
                     body = copy.text("clubBookSearchEmpty", language),
                     icon = Icons.Outlined.AutoStories,

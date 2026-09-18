@@ -1410,6 +1410,7 @@ struct ReactionsView: View {
         } else if let exactPage {
             ReactionsExactPageEmpty(copy: copy, page: exactPage) { self.exactPage = nil }
         } else {
+            // intentionally no CTA: Add reaction is already the primary action above the feed when this route permits it.
             BookclubEmptyState(
                 title: copy.reactionsEmptyTitle,
                 message: scope == .club ? copy.reactionsClubEmptyBody : copy.reactionsYoursEmptyBody,
