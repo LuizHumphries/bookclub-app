@@ -1652,7 +1652,8 @@ struct SafetyReportSheet: View {
             flow: .form,
             backdrop: .none,
             topPadding: BookclubSpace.stackMd,
-            bottomPadding: BookclubSpace.stackLg
+            bottomPadding: BookclubSpace.stackLg,
+            showsTopScrim: false
         ) {
             Text(copy.safetyReportTitle)
                 .bookclubText(.headlineMd)
@@ -1784,6 +1785,7 @@ struct SafetyReportSheet: View {
             .disabled(isSubmitting)
         }
         .interactiveDismissDisabled(isSubmitting)
+        .bookclubSheet([.medium, .large])
     }
 
     private func reasonLabel(_ value: SafetyReportReason) -> String {
