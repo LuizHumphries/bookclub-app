@@ -4716,7 +4716,13 @@ struct ClubDetailView: View {
                         accent: .lagoon
                     ) {
                         Button(copy.clubRetry) { Task { await lifecycle.refresh() } }
-                            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
+                            .buttonStyle(
+                                BookclubButtonStyle(
+                                    variant: .solid,
+                                    size: .md,
+                                    isLoading: lifecycle.phase == .refreshing
+                                )
+                            )
                     }
                     .transition(.opacity)
                 }
@@ -5563,7 +5569,14 @@ struct ClubDetailView: View {
                 Button(copy.clubLifecycleRetry) {
                     Task { await lifecycle.retry() }
                 }
-                .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                .buttonStyle(
+                    BookclubButtonStyle(
+                        variant: .text,
+                        size: .sm,
+                        fullWidth: false,
+                        isLoading: lifecycle.isWorking
+                    )
+                )
             }
         case .retryableFailure where lifecycle.failure == .refresh:
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
@@ -5572,7 +5585,14 @@ struct ClubDetailView: View {
                 Button(copy.clubLifecycleRefresh) {
                     Task { await lifecycle.retry() }
                 }
-                .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                .buttonStyle(
+                    BookclubButtonStyle(
+                        variant: .text,
+                        size: .sm,
+                        fullWidth: false,
+                        isLoading: lifecycle.isWorking
+                    )
+                )
             }
         case .accessChanged:
             BookclubNotice(text: copy.clubLifecycleAccessChanged, tone: .error)
@@ -5584,7 +5604,14 @@ struct ClubDetailView: View {
                 Button(copy.clubLifecycleRetry) {
                     Task { await lifecycle.retry() }
                 }
-                .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
+                .buttonStyle(
+                    BookclubButtonStyle(
+                        variant: .text,
+                        size: .sm,
+                        fullWidth: false,
+                        isLoading: lifecycle.isWorking
+                    )
+                )
             }
         default:
             EmptyView()

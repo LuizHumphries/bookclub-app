@@ -1181,6 +1181,7 @@ fun BookclubEmptyState(
     tone: BookclubEmptyStateTone? = null,
     action: String? = null,
     onAction: (() -> Unit)? = null,
+    isLoading: Boolean = false,
     @DrawableRes illustration: Int? = null,
     actionVariant: BookclubButtonVariant = BookclubButtonVariant.Solid,
 ) {
@@ -1250,6 +1251,8 @@ fun BookclubEmptyState(
                     variant = actionVariant,
                     size = BookclubButtonSize.Medium,
                     fullWidth = false,
+                    enabled = !isLoading,
+                    isLoading = isLoading,
                 )
             }
         }

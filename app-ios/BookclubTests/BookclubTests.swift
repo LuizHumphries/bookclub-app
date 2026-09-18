@@ -9972,6 +9972,30 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(forgotten, 1)
     }
 
+    func testLifecycleRefreshNotFoundRetiresCachedClubInsteadOfOfferingRetry() async {
+        var forgotten = 0
+        let coordinator = ClubLifecycleCoordinator(
+            club: makeLifecycleTestClub(),
+            close: { _ in self.makeLifecycleTestClub() },
+            reopen: { _ in self.makeLifecycleTestClub() },
+            refresh: {
+                throw APIClientError.http(
+                    status: 404,
+                    code: .known("NOT_FOUND"),
+                    message: "club is no longer visible"
+                )
+            },
+            forgetAndDismiss: { forgotten += 1 }
+        )
+
+        await coordinator.refresh()
+
+        XCTAssertEqual(coordinator.phase, .notFound)
+        XCTAssertEqual(coordinator.failure, .notFound)
+        XCTAssertEqual(coordinator.retryTarget, .none)
+        XCTAssertEqual(forgotten, 1)
+    }
+
     func testLifecycleIdempotencyAndUnknownFailuresNeverGenerateAnotherID() async {
         var generated = 0
         var ids: [String] = []

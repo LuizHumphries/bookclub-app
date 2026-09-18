@@ -852,7 +852,7 @@ fun ClubDetailScreen(
             bottomPadding = BookclubSpace.s1,
         ) {
             BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
-            if (isLoading || clubsState.detailErrors[clubId] == null) {
+            if (clubsState.detailErrors[clubId] == null) {
                 ClubDetailLoadingState(copy.text("clubLoading", language))
             } else {
                 BookclubEmptyState(
@@ -862,6 +862,7 @@ fun ClubDetailScreen(
                     accent = BookclubThemeValues.accents.lagoon,
                     action = copy.text("clubRetry", language),
                     onAction = { actions.loadClub(clubId, true) },
+                    isLoading = isLoading,
                 )
             }
         }
@@ -950,6 +951,8 @@ fun ClubDetailScreen(
                             copy.text(if (acceptedRefresh) "clubLifecycleRefresh" else "clubRetry", language),
                             onClick = { actions.loadClub(clubId, true) },
                             variant = BookclubButtonVariant.Text,
+                            enabled = !isLoading,
+                            isLoading = isLoading,
                         )
                     }
                     val pastReadReviews = clubsState.pastReadReviews[clubId].orEmpty()

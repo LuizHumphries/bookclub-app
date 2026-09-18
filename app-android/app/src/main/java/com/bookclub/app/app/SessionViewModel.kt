@@ -2888,7 +2888,6 @@ class SessionViewModel(
                 product = current.product.copy(
                     clubs = current.product.clubs.copy(
                         loadingClubIds = current.product.clubs.loadingClubIds + clubId,
-                        detailErrors = current.product.clubs.detailErrors - clubId,
                     )
                 )
             )
@@ -2928,10 +2927,14 @@ class SessionViewModel(
                     }
                 }
                 .onFailure { error ->
+                    val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)
+                        ?.code
+                        ?.rawValue
                     mutableState.update { current ->
                         if (capturedSessionGeneration != sessionGeneration ||
                             clubLoadGenerations[clubId] != generation
                         ) return@update current
+                        if (code == "NOT_FOUND") return@update current
                         current.copy(
                             product = current.product.copy(
                                 clubs = current.product.clubs.copy(
@@ -2941,6 +2944,12 @@ class SessionViewModel(
                                 )
                             )
                         )
+                    }
+                    if (capturedSessionGeneration == sessionGeneration &&
+                        clubLoadGenerations[clubId] == generation &&
+                        code == "NOT_FOUND"
+                    ) {
+                        removeClubLocally(clubId)
                     }
                 }
         }
@@ -6731,6 +6740,8 @@ class SessionViewModel(
                     ),
                     clubs = current.product.clubs.copy(
                         isMutating = false,
+                        loadingClubIds = current.product.clubs.loadingClubIds - clubId,
+                        detailErrors = current.product.clubs.detailErrors - clubId,
                         snapshots = current.product.clubs.snapshots - clubId,
                         invitationRows = current.product.clubs.invitationRows - clubId,
                         issuedInvitations = current.product.clubs.issuedInvitations - clubId,
