@@ -1371,6 +1371,10 @@ struct BookclubCopy {
     func sharedReadingFinished(_ date: String) -> String {
         localized("Finished \(date)", "Concluída em \(date)")
     }
+    var sharedReadingCompletionTitle: String {
+        localized("You finished together", "Vocês concluíram juntos")
+    }
+    var sharedReadingCompletionDone: String { localized("Done", "Concluído") }
     var sharedReadingEditSchedule: String { localized("Edit schedule", "Editar agenda") }
     var sharedReadingSaveSchedule: String { localized("Save schedule", "Salvar agenda") }
     var sharedReadingStartNow: String { localized("Start now", "Começar agora") }

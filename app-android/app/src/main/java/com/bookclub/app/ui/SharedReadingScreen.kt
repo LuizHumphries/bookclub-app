@@ -19,10 +19,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -41,6 +43,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.window.Dialog
 import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.copy.ProductCopy
@@ -51,7 +55,10 @@ import com.bookclub.app.core.product.ReadingRecord
 import com.bookclub.app.core.product.ReadingStatus
 import com.bookclub.app.core.product.SharedReadingRound
 import com.bookclub.app.ui.components.BookclubBackHeader
+import com.bookclub.app.ui.components.BookclubButton
+import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubCard
+import com.bookclub.app.ui.components.BookclubCompletionBurst
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubPage
 import com.bookclub.app.ui.theme.BookclubPageFlow
@@ -98,6 +105,40 @@ fun SharedReadingScreen(
         }
     }
     var editingRound by remember(clubId) { mutableStateOf<SharedReadingRound?>(null) }
+    var observedRounds by remember(clubId) { mutableStateOf<List<SharedReadingRound>?>(null) }
+    var celebratedRoundIds by remember(clubId) { mutableStateOf(emptySet<String>()) }
+    var completion by remember(clubId) { mutableStateOf<SharedReadingCompletion?>(null) }
+
+    LaunchedEffect(rounds, clubId in clubs.sharedReadingRounds) {
+        if (clubId !in clubs.sharedReadingRounds) return@LaunchedEffect
+
+        val previousRounds = observedRounds
+        if (previousRounds != null) {
+            val newlyFinalized = rounds.firstOrNull { updated ->
+                sharedReadingDidFinalize(
+                    previousState = previousRounds.firstOrNull { it.id == updated.id }?.state,
+                    currentState = updated.state,
+                ) && updated.id !in celebratedRoundIds
+            }
+            if (newlyFinalized != null) {
+                celebratedRoundIds = celebratedRoundIds + newlyFinalized.id
+                completion = SharedReadingCompletion(
+                    clubName = snapshot?.club?.visibleName
+                        ?: copy.text("clubRestrictedFallback", language),
+                    bookTitle = snapshot?.books
+                        ?.firstOrNull { it.id == newlyFinalized.clubBookId }
+                        ?.book
+                        ?.title
+                        ?: copy.text("sharedReadingBookFallback", language),
+                    finishedDate = formatSharedDate(
+                        newlyFinalized.finalizedAt ?: newlyFinalized.deadlineAt,
+                        language,
+                    ),
+                )
+            }
+        }
+        observedRounds = rounds
+    }
 
     LaunchedEffect(clubId) {
         actions.loadClub(clubId, false)
@@ -212,6 +253,108 @@ fun SharedReadingScreen(
                 editingRound = null
             },
             onDismiss = { editingRound = null },
+        )
+    }
+
+    completion?.let { recap ->
+        SharedReadingCompletionDialog(
+            completion = recap,
+            copy = copy,
+            language = language,
+            onDismiss = { completion = null },
+        )
+    }
+}
+
+internal fun sharedReadingDidFinalize(previousState: String?, currentState: String): Boolean =
+    currentState == "finalized" && previousState != "finalized"
+
+private data class SharedReadingCompletion(
+    val clubName: String,
+    val bookTitle: String,
+    val finishedDate: String,
+)
+
+@Composable
+private fun SharedReadingCompletionDialog(
+    completion: SharedReadingCompletion,
+    copy: ProductCopy,
+    language: ProductLanguage,
+    onDismiss: () -> Unit,
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Box(
+            Modifier
+                .widthIn(max = com.bookclub.app.ui.theme.BookclubCompletion.cardWidth)
+                .padding(vertical = BookclubSpace.s6 * 2),
+        ) {
+            BookclubCard(contentPadding = BookclubSpace.cardPaddingLg) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.Start,
+                    verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd),
+                ) {
+                    Icon(
+                        Icons.Outlined.CheckCircle,
+                        contentDescription = null,
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                        tint = BookclubThemeValues.colors.tertiary,
+                    )
+                    Text(
+                        copy.text("sharedReadingCompletionTitle", language),
+                        style = BookclubThemeValues.type.headlineMedium,
+                        color = BookclubThemeValues.colors.onSurface,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
+                    )
+                    SharedReadingCompletionFact(
+                        label = copy.text("clubNameLabel", language),
+                        value = completion.clubName,
+                    )
+                    SharedReadingCompletionFact(
+                        label = copy.text("sharedReadingBookSection", language),
+                        value = completion.bookTitle,
+                    )
+                    Text(
+                        copy.text(
+                            "sharedReadingFinished",
+                            language,
+                            parameters = mapOf("date" to completion.finishedDate),
+                        ),
+                        style = BookclubThemeValues.type.labelSmall,
+                        color = BookclubThemeValues.colors.onSurfaceVariant,
+                    )
+                    BookclubButton(
+                        label = copy.text("sharedReadingCompletionDone", language),
+                        onClick = onDismiss,
+                        modifier = Modifier.fillMaxWidth(),
+                        size = BookclubButtonSize.Medium,
+                    )
+                }
+            }
+            BookclubCompletionBurst(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .padding(top = BookclubSpace.s2)
+                    .height(BookclubSpace.s6),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SharedReadingCompletionFact(label: String, value: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+        Text(
+            label,
+            style = BookclubThemeValues.type.labelSmall,
+            color = BookclubThemeValues.colors.onSurfaceVariant,
+        )
+        Text(
+            value,
+            style = BookclubThemeValues.type.bodyMedium,
+            color = BookclubThemeValues.colors.onSurface,
         )
     }
 }

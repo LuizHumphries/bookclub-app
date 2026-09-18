@@ -119,6 +119,20 @@ final class BookclubTests: XCTestCase {
         XCTAssertNotEqual(portuguese.clubPastReadsTitle, portuguese.clubReadingFinished)
     }
 
+    func testSharedReadingCompletionCopyAndTransitionAreLocalized() {
+        let english = BookclubCopy(language: .englishUS)
+        let portuguese = BookclubCopy(language: .portugueseBR)
+
+        XCTAssertEqual(english.sharedReadingCompletionTitle, "You finished together")
+        XCTAssertEqual(portuguese.sharedReadingCompletionTitle, "Vocês concluíram juntos")
+        XCTAssertEqual(english.sharedReadingCompletionDone, "Done")
+        XCTAssertEqual(portuguese.sharedReadingCompletionDone, "Concluído")
+        XCTAssertTrue(sharedReadingDidFinalize(previousState: .active, currentState: .finalized))
+        XCTAssertTrue(sharedReadingDidFinalize(previousState: .unknown("future"), currentState: .finalized))
+        XCTAssertFalse(sharedReadingDidFinalize(previousState: .finalized, currentState: .finalized))
+        XCTAssertFalse(sharedReadingDidFinalize(previousState: .scheduled, currentState: .active))
+    }
+
     func testClubServiceSharedRetainsViewerAnnotationsFromClubProjection() async throws {
         let service = try makeAuthService()
         let clubService = ClubService(client: service.apiClient)

@@ -48,6 +48,14 @@ class SharedReadingSelectionTest {
         assertFalse(canStartSharedReadingRound(round("2099-09-08T12:00:00Z").copy(state = "active")))
     }
 
+    @Test
+    fun sharedReadingCompletionOnlyAppearsForTheFinalizationTransition() {
+        assertTrue(sharedReadingDidFinalize("active", "finalized"))
+        assertTrue(sharedReadingDidFinalize("future", "finalized"))
+        assertFalse(sharedReadingDidFinalize("finalized", "finalized"))
+        assertFalse(sharedReadingDidFinalize("scheduled", "active"))
+    }
+
     private fun book(id: String) = ClubBook(
         id = id, clubId = "club", state = "available",
         book = CatalogBook(id = id, title = "A club book", authors = listOf("An author")),
