@@ -2625,14 +2625,15 @@ private struct ReactionsExactPageEmpty: View {
     let clear: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-            Text(copy.reactionsNoPage(page))
-                .bookclubText(.headlineSm)
-                .foregroundStyle(BookclubColor.onSurface)
+        BookclubEmptyState(
+            title: copy.reactionsEmptyTitle,
+            message: copy.reactionsNoPage(page),
+            glyph: "face.smiling",
+            accent: .amber
+        ) {
             ReactionsShowAllAction(copy: copy, action: clear)
         }
         .padding(.top, BookclubSpace.pageSection)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

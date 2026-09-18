@@ -1178,6 +1178,7 @@ fun BookclubEmptyState(
     action: String? = null,
     onAction: (() -> Unit)? = null,
     @DrawableRes illustration: Int? = null,
+    actionVariant: BookclubButtonVariant = BookclubButtonVariant.Solid,
 ) {
     val colors = BookclubThemeValues.colors
     val resolvedTone = tone ?: BookclubEmptyStateTone.Accent(
@@ -1242,6 +1243,7 @@ fun BookclubEmptyState(
                     label = action,
                     onClick = onAction,
                     modifier = Modifier.padding(top = BookclubSpace.micro),
+                    variant = actionVariant,
                     size = BookclubButtonSize.Medium,
                     fullWidth = false,
                 )

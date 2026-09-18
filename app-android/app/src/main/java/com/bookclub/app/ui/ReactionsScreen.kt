@@ -734,20 +734,23 @@ fun ReactionsScreen(
             }
             exactPage != null && displayedSections.isEmpty() -> {
                 item(key = "reactions-exact-page-empty") {
-                    Column(
+                    BookclubEmptyState(
+                        title = copy.text(
+                            "reactionsEmptyTitle",
+                            language,
+                        ),
+                        body = copy.text(
+                            "reactionsNoPage",
+                            language,
+                            parameters = mapOf("page" to exactPage.toString()),
+                        ),
+                        icon = Icons.Outlined.Groups,
                         modifier = Modifier.padding(top = BookclubSpace.pageSection),
-                        verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
-                    ) {
-                        Text(
-                            copy.text("reactionsNoPage", language, parameters = mapOf("page" to exactPage.toString())),
-                            style = BookclubThemeValues.type.headlineSmall,
-                        )
-                        ReactionsShowAllAction(
-                            label = copy.text("reactionsShowAll", language),
-                            onClick = { exactPage = null },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
+                        accent = BookclubThemeValues.accents.amber,
+                        action = copy.text("reactionsShowAll", language),
+                        onAction = { exactPage = null },
+                        actionVariant = BookclubButtonVariant.Text,
+                    )
                 }
             }
             displayedSections.isEmpty() -> item(key = "reactions-empty") {
