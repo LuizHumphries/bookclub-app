@@ -14,14 +14,16 @@ extension Notification.Name {
 /// entire response undecodable when the catalogue grows.
 enum BadgeFamily: Hashable, Sendable {
     case firstEvents
+    case specials
     case libraryMilestones
     case readingMilestones
     case duration
     case unknown(String)
 
     init(rawValue: String) {
-        switch rawValue {
+        switch rawValue.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
         case "first_events": self = .firstEvents
+        case "special", "specials": self = .specials
         case "library_milestones": self = .libraryMilestones
         case "reading_milestones": self = .readingMilestones
         case "duration": self = .duration
@@ -32,6 +34,7 @@ enum BadgeFamily: Hashable, Sendable {
     var rawValue: String {
         switch self {
         case .firstEvents: "first_events"
+        case .specials: "specials"
         case .libraryMilestones: "library_milestones"
         case .readingMilestones: "reading_milestones"
         case .duration: "duration"
@@ -710,29 +713,46 @@ final class BadgesStore {
 }
 
 extension BadgeFamily {
+    var canonicalized: BadgeFamily {
+        switch self {
+        case let .unknown(value): BadgeFamily(rawValue: value)
+        default: self
+        }
+    }
+
     var displayOrder: Int {
         switch self {
         case .firstEvents: 0
-        case .libraryMilestones: 1
-        case .readingMilestones: 2
-        case .duration: 3
-        case .unknown: 4
+        case .specials: 1
+        case .libraryMilestones: 2
+        case .readingMilestones: 3
+        case .duration: 4
+        case .unknown: 5
         }
     }
 }
 
 extension BadgesResponse {
-    /// The backend order is authoritative; this helper only groups contiguous family
-    /// sections without sorting individual definitions.
+    /// Groups aliases into one family while retaining item order within each family.
+    /// Canonical families render first in product order; unknown families remain visible
+    /// afterward in the order they first appear.
     var groupedItems: [(family: BadgeFamily, items: [BadgeDefinition])] {
         var groups: [(BadgeFamily, [BadgeDefinition])] = []
         for item in items {
-            if let index = groups.firstIndex(where: { $0.0 == item.family }) {
+            let family = item.family.canonicalized
+            if let index = groups.firstIndex(where: { $0.0 == family }) {
                 groups[index].1.append(item)
             } else {
-                groups.append((item.family, [item]))
+                groups.append((family, [item]))
             }
         }
-        return groups.map { (family: $0.0, items: $0.1) }
+        return groups.enumerated()
+            .sorted {
+                if $0.element.0.displayOrder != $1.element.0.displayOrder {
+                    return $0.element.0.displayOrder < $1.element.0.displayOrder
+                }
+                return $0.offset < $1.offset
+            }
+            .map { (family: $0.element.0, items: $0.element.1) }
     }
 }

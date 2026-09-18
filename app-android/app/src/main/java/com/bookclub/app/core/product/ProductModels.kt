@@ -237,10 +237,18 @@ data class ChangelogPresentationState(
 data class BadgeFamily(val wireValue: String) {
     companion object {
         val FirstEvents = BadgeFamily("first_events")
+        val Specials = BadgeFamily("specials")
         val LibraryMilestones = BadgeFamily("library_milestones")
         val ReadingMilestones = BadgeFamily("reading_milestones")
         val Duration = BadgeFamily("duration")
-        fun fromWire(value: String): BadgeFamily = BadgeFamily(value)
+        fun fromWire(value: String): BadgeFamily = when (value.trim().lowercase(Locale.ROOT)) {
+            "first_events" -> FirstEvents
+            "special", "specials" -> Specials
+            "library_milestones" -> LibraryMilestones
+            "reading_milestones" -> ReadingMilestones
+            "duration" -> Duration
+            else -> BadgeFamily(value)
+        }
     }
 }
 

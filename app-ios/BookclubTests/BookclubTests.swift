@@ -12384,6 +12384,10 @@ final class BookclubTests: XCTestCase {
         let portuguese = BookclubCopy(language: .portugueseBR)
         let english = BookclubCopy(language: .englishUS)
 
+        XCTAssertEqual(portuguese.badgeFamilyTitle(.firstEvents), "Primeiras conquistas")
+        XCTAssertEqual(english.badgeFamilyTitle(.firstEvents), "First milestones")
+        XCTAssertEqual(english.badgeFamilyTitle(.specials), "Specials")
+        XCTAssertEqual(BadgeFamily(rawValue: "SPECIAL"), .specials)
         XCTAssertEqual(portuguese.badgeFamilyTitle(.unknown("SPECIAL")), "Especiais")
         XCTAssertEqual(portuguese.badgeFamilyTitle(.unknown("specials")), "Especiais")
         XCTAssertEqual(english.badgeFamilyTitle(.unknown("special")), "Specials")
@@ -12409,7 +12413,7 @@ final class BookclubTests: XCTestCase {
         XCTAssertThrowsError(try JSONDecoder().decode(BadgesResponse.self, from: missingSeenAt))
     }
 
-    func testBadgesEarnedOrderUsesAwardDateThenCatalogueOrderAndGroupsByServerOrder() async {
+    func testBadgesEarnedOrderUsesAwardDateThenCatalogueOrderAndGroupsByCanonicalOrder() async {
         let response = BadgesResponse(
             items: [
                 makeBadge(id: "older", family: .libraryMilestones, earnedAt: "2026-08-01T00:00:00Z"),
@@ -12429,8 +12433,32 @@ final class BookclubTests: XCTestCase {
             store.earnedItems.map(\.id),
             ["newer", "same-date-first", "same-date-second", "older"]
         )
-        XCTAssertEqual(response.groupedItems.map(\.family), [.libraryMilestones, .firstEvents, .duration])
-        XCTAssertEqual(response.groupedItems.flatMap(\.items).map(\.id), response.items.map(\.id))
+        XCTAssertEqual(response.groupedItems.map(\.family), [.firstEvents, .libraryMilestones, .duration])
+        XCTAssertEqual(
+            response.groupedItems.flatMap(\.items).map(\.id),
+            ["newer", "same-date-first", "older", "same-date-second", "locked"]
+        )
+    }
+
+    func testBadgesMergesSpecialAliasesIntoSecondGroupAndLeavesUnknownFamiliesLast() {
+        let response = BadgesResponse(
+            items: [
+                makeBadge(id: "duration", family: .duration),
+                makeBadge(id: "special", family: .unknown("special")),
+                makeBadge(id: "first", family: .firstEvents),
+                makeBadge(id: "specials", family: .unknown("specials")),
+                makeBadge(id: "library", family: .libraryMilestones),
+                makeBadge(id: "future", family: .unknown("future_family")),
+                makeBadge(id: "reading", family: .readingMilestones)
+            ],
+            families: []
+        )
+
+        XCTAssertEqual(
+            response.groupedItems.map(\.family),
+            [.firstEvents, .specials, .libraryMilestones, .readingMilestones, .duration, .unknown("future_family")]
+        )
+        XCTAssertEqual(response.groupedItems[1].items.map(\.id), ["special", "specials"])
     }
 
     func testBadgesStorePreservesSnapshotOnRecoverableRefreshAndClearsOnSessionLoss() async {

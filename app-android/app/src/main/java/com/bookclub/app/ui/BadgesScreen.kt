@@ -1347,9 +1347,10 @@ private fun badgeCollectionHeader(copy: ProductCopy, language: ProductLanguage, 
     return copy.text("badgeCollectionHeader", language, parameters = mapOf("earned" to earned.toString(), "total" to total.toString(), "remaining" to remaining.toString()))
 }
 
-private fun badgeFamilyTitle(copy: ProductCopy, language: ProductLanguage, family: BadgeFamily): String =
+internal fun badgeFamilyTitle(copy: ProductCopy, language: ProductLanguage, family: BadgeFamily): String =
     when (family.wireValue.trim().lowercase(Locale.ROOT)) {
-        "first_events", "special", "specials" -> copy.text("badgeFamilyTitle", language, variant = 1)
+        "first_events" -> copy.text("badgeFamilyTitle", language, variant = 1)
+        "special", "specials" -> copy.text("badgeSpecialsTitle", language)
         "library_milestones" -> copy.text("badgeFamilyTitle", language, variant = 2)
         "reading_milestones" -> copy.text("badgeFamilyTitle", language, variant = 3)
         "duration" -> copy.text("badgeFamilyTitle", language, variant = 4)
@@ -1409,10 +1410,24 @@ private fun badgeEarnedDate(copy: ProductCopy, language: ProductLanguage, earned
     )
 }
 
-private fun List<BadgeDefinition>.groupedByFamily(): List<Pair<BadgeFamily, List<BadgeDefinition>>> {
+internal fun List<BadgeDefinition>.groupedByFamily(): List<Pair<BadgeFamily, List<BadgeDefinition>>> {
     val groups = linkedMapOf<BadgeFamily, MutableList<BadgeDefinition>>()
-    for (item in this) groups.getOrPut(item.family) { mutableListOf() }.add(item)
-    return groups.map { it.key to it.value }
+    for (item in this) {
+        val family = BadgeFamily.fromWire(item.family.wireValue)
+        groups.getOrPut(family) { mutableListOf() }.add(item)
+    }
+    fun order(family: BadgeFamily): Int = when (family) {
+        BadgeFamily.FirstEvents -> 0
+        BadgeFamily.Specials -> 1
+        BadgeFamily.LibraryMilestones -> 2
+        BadgeFamily.ReadingMilestones -> 3
+        BadgeFamily.Duration -> 4
+        else -> 5
+    }
+    return groups.entries
+        .mapIndexed { index, entry -> index to (entry.key to entry.value) }
+        .sortedWith(compareBy({ order(it.second.first) }, { it.first }))
+        .map { it.second }
 }
 
 private fun List<BadgeDefinition>.earned(): List<BadgeDefinition> =

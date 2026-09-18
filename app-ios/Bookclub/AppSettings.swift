@@ -654,17 +654,20 @@ struct BookclubCopy {
 
     func badgeFamilyTitle(_ family: BadgeFamily) -> String {
         switch family {
-        case .firstEvents: localized("Specials", "Especiais")
+        case .firstEvents: localized("First milestones", "Primeiras conquistas")
+        case .specials: badgeSpecialsTitle
         case .libraryMilestones: localized("Library milestones", "Marcos da biblioteca")
         case .readingMilestones: localized("Reading milestones", "Marcos de leitura")
         case .duration: localized("Reading duration", "Duração da leitura")
         case let .unknown(value):
             switch value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
-            case "special", "specials": localized("Specials", "Especiais")
+            case "special", "specials": badgeSpecialsTitle
             default: value
             }
         }
     }
+
+    var badgeSpecialsTitle: String { localized("Specials", "Especiais") }
 
     func badgeFamilyProgress(_ family: BadgeFamily, _ current: Int?, _ next: Int?, total: Int) -> String {
         guard let current else { return localized("No progress data", "Sem dados de progresso") }

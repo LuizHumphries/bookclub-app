@@ -1067,13 +1067,21 @@ private extension Array where Element == BadgeDefinition {
     var groupedByFamily: [(family: BadgeFamily, items: [BadgeDefinition])] {
         var groups: [(BadgeFamily, [BadgeDefinition])] = []
         for item in self {
-            if let index = groups.firstIndex(where: { $0.0 == item.family }) {
+            let family = item.family.canonicalized
+            if let index = groups.firstIndex(where: { $0.0 == family }) {
                 groups[index].1.append(item)
             } else {
-                groups.append((item.family, [item]))
+                groups.append((family, [item]))
             }
         }
-        return groups.map { (family: $0.0, items: $0.1) }
+        return groups.enumerated()
+            .sorted {
+                if $0.element.0.displayOrder != $1.element.0.displayOrder {
+                    return $0.element.0.displayOrder < $1.element.0.displayOrder
+                }
+                return $0.offset < $1.offset
+            }
+            .map { (family: $0.element.0, items: $0.element.1) }
     }
 }
 

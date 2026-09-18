@@ -10,6 +10,13 @@ import org.junit.Test
 
 class BadgesTest {
     @Test
+    fun specialFamilyAliasesNormalizeToOneCanonicalFamily() {
+        assertEquals(BadgeFamily.Specials, BadgeFamily.fromWire("special"))
+        assertEquals(BadgeFamily.Specials, BadgeFamily.fromWire("specials"))
+        assertEquals(BadgeFamily.Specials, BadgeFamily.fromWire("SPECIAL"))
+    }
+
+    @Test
     fun decodesUnknownFamilyAndKeepsNullableServerFields() {
         val response = Json.decodeFromString<BadgesResponse>(
             """
