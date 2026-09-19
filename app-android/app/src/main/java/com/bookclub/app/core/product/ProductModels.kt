@@ -207,7 +207,7 @@ data class EngagementSettings(
 
 /** Version bundled in the client and compared with the server's monotonic marker. */
 object ChangelogPresentation {
-    const val CurrentSequence = 1
+    const val CurrentSequence = 2
 }
 
 /** Session-local modal lifecycle; the server marker remains the durable source of truth. */

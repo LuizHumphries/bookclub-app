@@ -453,7 +453,7 @@ enum BookclubReactionsPageMetric {
 /// the scrim and presentation gate; this metric set owns the card's shared geometry.
 enum BookclubChangelogMetric {
     static let modalWidthFraction: CGFloat = 0.92
-    static let modalHeightFraction: CGFloat = 0.80
+    static let modalHeightFraction: CGFloat = 0.62
     static let modalRadius: CGFloat = BookclubRadius.squircle
     static let modalElevation: CGFloat = 24
     static let underEdgeStroke: CGFloat = BookclubRadius.hairline
@@ -461,8 +461,9 @@ enum BookclubChangelogMetric {
     static let underEdgeOpacity: Double = 0.20
     static let topHighlightOpacity: Double = 0.50
 
-    /// The page art is authored at 1280x1200 and bleeds off the card's top corners.
-    static let artworkAspect: CGFloat = 1280.0 / 1200.0
+    /// The v2 page art is authored text-free at 2048x1024 (2:1) and bleeds off the card's
+    /// top corners. The wider aspect keeps the art a quiet band so the modal stays compact.
+    static let artworkAspect: CGFloat = 2048.0 / 1024.0
 
     static let progressHeight: CGFloat = 4
     static let progressGap: CGFloat = BookclubSpace.micro

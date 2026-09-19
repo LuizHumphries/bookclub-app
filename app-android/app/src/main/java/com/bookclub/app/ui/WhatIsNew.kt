@@ -63,10 +63,10 @@ import com.bookclub.app.ui.theme.BookclubThemeValues
  */
 private enum class WhatIsNewStep {
     Intro,
-    Notes,
-    Join,
-    Notifications,
-    Rules,
+    Reactions,
+    Control,
+    Past,
+    Who,
     ;
 
     val index: Int get() = ordinal
@@ -369,34 +369,26 @@ private fun shouldAnimateChangelogEntrance(): Boolean {
 private val WhatIsNewStep.titleKey: String
     get() = when (this) {
         WhatIsNewStep.Intro -> "changelogIntroTitle"
-        WhatIsNewStep.Notes -> "changelogNotesTitle"
-        WhatIsNewStep.Join -> "changelogJoinTitle"
-        WhatIsNewStep.Notifications -> "changelogNotificationsTitle"
-        WhatIsNewStep.Rules -> "changelogRulesTitle"
+        WhatIsNewStep.Reactions -> "changelogReactionsTitle"
+        WhatIsNewStep.Control -> "changelogControlTitle"
+        WhatIsNewStep.Past -> "changelogPastTitle"
+        WhatIsNewStep.Who -> "changelogWhoTitle"
     }
 
 private val WhatIsNewStep.bodyKey: String
     get() = when (this) {
         WhatIsNewStep.Intro -> "changelogIntroBody"
-        WhatIsNewStep.Notes -> "changelogNotesBody"
-        WhatIsNewStep.Join -> "changelogJoinBody"
-        WhatIsNewStep.Notifications -> "changelogNotificationsBody"
-        WhatIsNewStep.Rules -> "changelogRulesBody"
+        WhatIsNewStep.Reactions -> "changelogReactionsBody"
+        WhatIsNewStep.Control -> "changelogControlBody"
+        WhatIsNewStep.Past -> "changelogPastBody"
+        WhatIsNewStep.Who -> "changelogWhoBody"
     }
 
-private fun artworkFor(step: WhatIsNewStep, language: ProductLanguage): Int = when (language) {
-    ProductLanguage.EnglishUS -> when (step) {
-        WhatIsNewStep.Intro -> R.drawable.bookclub_update_v1_step1_en_us
-        WhatIsNewStep.Notes -> R.drawable.bookclub_update_v1_step2_en_us
-        WhatIsNewStep.Join -> R.drawable.bookclub_update_v1_step3_en_us
-        WhatIsNewStep.Notifications -> R.drawable.bookclub_update_v1_step4_en_us
-        WhatIsNewStep.Rules -> R.drawable.bookclub_update_v1_step5_en_us
-    }
-    ProductLanguage.PortugueseBR -> when (step) {
-        WhatIsNewStep.Intro -> R.drawable.bookclub_update_v1_step1_pt_br
-        WhatIsNewStep.Notes -> R.drawable.bookclub_update_v1_step2_pt_br
-        WhatIsNewStep.Join -> R.drawable.bookclub_update_v1_step3_pt_br
-        WhatIsNewStep.Notifications -> R.drawable.bookclub_update_v1_step4_pt_br
-        WhatIsNewStep.Rules -> R.drawable.bookclub_update_v1_step5_pt_br
-    }
+// v2 artwork is text-free and locale-neutral, so a single drawable serves both languages.
+private fun artworkFor(step: WhatIsNewStep, language: ProductLanguage): Int = when (step) {
+    WhatIsNewStep.Intro -> R.drawable.bookclub_update_v2_intro
+    WhatIsNewStep.Reactions -> R.drawable.bookclub_update_v2_reactions
+    WhatIsNewStep.Control -> R.drawable.bookclub_update_v2_control
+    WhatIsNewStep.Past -> R.drawable.bookclub_update_v2_past
+    WhatIsNewStep.Who -> R.drawable.bookclub_update_v2_who
 }

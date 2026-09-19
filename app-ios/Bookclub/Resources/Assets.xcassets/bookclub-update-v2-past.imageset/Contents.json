@@ -1,0 +1,23 @@
+{
+  "images" : [
+    {
+      "filename" : "bookclub-update-v2-past.png",
+      "idiom" : "universal",
+      "scale" : "1x"
+    },
+    {
+      "filename" : "bookclub-update-v2-past@2x.png",
+      "idiom" : "universal",
+      "scale" : "2x"
+    },
+    {
+      "filename" : "bookclub-update-v2-past@3x.png",
+      "idiom" : "universal",
+      "scale" : "3x"
+    }
+  ],
+  "info" : {
+    "author" : "assets/scripts/build-app-assets.swift",
+    "version" : 1
+  }
+}

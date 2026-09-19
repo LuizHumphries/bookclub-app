@@ -42,6 +42,21 @@ let clubReadingBook = assets.appendingPathComponent("illustration/club-reading-b
 let clubLimitComingSoon = assets.appendingPathComponent("illustration/club-limit-coming-soon.png")
 let clubBookLimitComingSoon = assets.appendingPathComponent("illustration/club-book-limit-coming-soon.png")
 let clubReactionsCard = assets.appendingPathComponent("illustration/club-reactions-card.png")
+
+// The v2 "What's new" release-note artwork: five text-free, locale-neutral 2:1 masters, one
+// per tour step. The native modal owns the localized kicker, title, and body, so a single
+// asset serves both languages (unlike the v1 update art, which baked text into the image).
+struct WhatsNewMaster {
+    let step: String
+    let source: URL
+}
+let whatsNewMasters: [WhatsNewMaster] = [
+    WhatsNewMaster(step: "intro", source: assets.appendingPathComponent("illustration/intro.png")),
+    WhatsNewMaster(step: "reactions", source: assets.appendingPathComponent("illustration/club-reactions-keepsakes-card.png")),
+    WhatsNewMaster(step: "control", source: assets.appendingPathComponent("illustration/control-card.png")),
+    WhatsNewMaster(step: "past", source: assets.appendingPathComponent("illustration/past.png")),
+    WhatsNewMaster(step: "who", source: assets.appendingPathComponent("illustration/who.png")),
+]
 let pageBackdrops: [(source: String, iosName: String, androidName: String)] = [
     (
         "illustration/page-backdrop-home-light.png",
@@ -557,6 +572,17 @@ iosImageSet(
 )
 iosOriginalImageSet("ClubReactionsCard", source: clubReactionsCard)
 
+// The v2 release-note artwork. Displayed at the card's full width as a quiet 2:1 band, so a
+// 380pt base covers the widest iPhone at @3x while staying well inside the 2048px masters.
+for master in whatsNewMasters {
+    let art = load(master.source)
+    iosImageSet(
+        "bookclub-update-v2-\(master.step)",
+        art,
+        base: CGSize(width: 380, height: 380 * art.size.height / art.size.width)
+    )
+}
+
 // The Reactions destination intentionally has its own backdrop: the card master is
 // transformed into quiet, paired phone compositions rather than borrowing Literary art
 // from Account or Shared Reading.
@@ -640,6 +666,16 @@ if FileManager.default.fileExists(atPath: androidRes.deletingLastPathComponent()
         pixels: CGSize(width: 1080, height: 1080 * clubBookLimitArt.size.height / clubBookLimitArt.size.width)
     )
     androidOriginalDrawable("club_reactions_card", source: clubReactionsCard, directory: "drawable-nodpi")
+    // The v2 release-note artwork, rendered to a 1080-wide 2:1 band to match the modal's
+    // display width without shipping the full 2048px masters.
+    for master in whatsNewMasters {
+        let art = load(master.source)
+        androidRenderedDrawable(
+            "bookclub_update_v2_\(master.step)",
+            art,
+            pixels: CGSize(width: 1080, height: 1080 * art.size.height / art.size.width)
+        )
+    }
     for backdrop in pageBackdrops {
         androidOriginalDrawable(
             backdrop.androidName,

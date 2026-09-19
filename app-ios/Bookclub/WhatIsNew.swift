@@ -261,30 +261,30 @@ private struct EntranceRise: ViewModifier {
 
 private enum WhatIsNewStep: Int, CaseIterable, Identifiable {
     case intro
-    case notes
-    case join
-    case notifications
-    case rules
+    case reactions
+    case control
+    case past
+    case who
 
     var id: Int { rawValue }
 
     func title(copy: BookclubCopy) -> String {
         switch self {
         case .intro: return copy.changelogIntroTitle
-        case .notes: return copy.changelogNotesTitle
-        case .join: return copy.changelogJoinTitle
-        case .notifications: return copy.changelogNotificationsTitle
-        case .rules: return copy.changelogRulesTitle
+        case .reactions: return copy.changelogReactionsTitle
+        case .control: return copy.changelogControlTitle
+        case .past: return copy.changelogPastTitle
+        case .who: return copy.changelogWhoTitle
         }
     }
 
     func body(copy: BookclubCopy) -> String {
         switch self {
         case .intro: return copy.changelogIntroBody
-        case .notes: return copy.changelogNotesBody
-        case .join: return copy.changelogJoinBody
-        case .notifications: return copy.changelogNotificationsBody
-        case .rules: return copy.changelogRulesBody
+        case .reactions: return copy.changelogReactionsBody
+        case .control: return copy.changelogControlBody
+        case .past: return copy.changelogPastBody
+        case .who: return copy.changelogWhoBody
         }
     }
 
@@ -292,8 +292,14 @@ private enum WhatIsNewStep: Int, CaseIterable, Identifiable {
         "\(title(copy: copy)). \(body(copy: copy))"
     }
 
+    /// v2 artwork is text-free and locale-neutral, so one asset per step regardless of language.
     func artworkName(language: AppLanguage) -> String {
-        let locale = language == .portugueseBR ? "pt-BR" : "en-US"
-        return "bookclub-update-v1-step\(rawValue + 1)-\(locale)"
+        switch self {
+        case .intro: return "bookclub-update-v2-intro"
+        case .reactions: return "bookclub-update-v2-reactions"
+        case .control: return "bookclub-update-v2-control"
+        case .past: return "bookclub-update-v2-past"
+        case .who: return "bookclub-update-v2-who"
+        }
     }
 }

@@ -3255,39 +3255,39 @@ struct BookclubCopy {
         localized("Notification settings couldn't be saved. Try again.", "Não foi possível salvar as configurações de notificação. Tente novamente.")
     }
     var changelogTitle: String { localized("What’s new", "Novidades") }
-    var changelogIntroTitle: String { localized("A few things changed", "Algumas coisas mudaram") }
+    var changelogIntroTitle: String { localized("Two big ones this time", "Duas grandes desta vez") }
     var changelogIntroBody: String {
         localized(
-            "Four small changes, one short tour. You can stop any time.",
-            "Quatro mudanças pequenas, um tour curto. Você pode parar quando quiser."
+            "Reactions and Past Books just arrived. A short tour — stop any time.",
+            "Reações e Livros Lidos chegaram. Um tour curto — pare quando quiser."
         )
     }
-    var changelogNotesTitle: String { localized("Notes that know their audience", "Anotações com o público certo") }
-    var changelogNotesBody: String {
+    var changelogReactionsTitle: String { localized("Reactions, right on the page", "Reações, direto na página") }
+    var changelogReactionsBody: String {
         localized(
-            "Keep your notes private or public, whichever you prefer.",
-            "Mantenha suas notas privadas ou públicas, do jeito que você preferir."
+            "React to any page with an image, a few words, a GIF, or an emoji.",
+            "Reaja a qualquer página com imagem, texto, GIF ou emoji."
         )
     }
-    var changelogJoinTitle: String { localized("Entering a Club is obvious now", "Entrar no clube ficou óbvio") }
-    var changelogJoinBody: String {
+    var changelogControlTitle: String { localized("Reactions you control", "Reações sob seu controle") }
+    var changelogControlBody: String {
         localized(
-            "The way in sits where you look first, on every Club page.",
-            "A porta de entrada agora fica onde você olha primeiro, em todo clube."
+            "Choose who sees each one — and edit, hide, or remove it anytime.",
+            "Escolha quem vê cada uma — e edite, oculte ou remova quando quiser."
         )
     }
-    var changelogNotificationsTitle: String { localized("Notifications you choose", "Notificações que você escolhe") }
-    var changelogNotificationsBody: String {
+    var changelogPastTitle: String { localized("The books you’ve already read", "Os livros que vocês já leram") }
+    var changelogPastBody: String {
         localized(
-            "Pick what reaches you, and when. Everything else stays quiet.",
-            "Escolha o que chega até você, e quando. O resto fica quieto."
+            "Past Books keeps your club’s whole history, free of the club-book rules.",
+            "Livros Lidos guarda todo o histórico do clube, sem as regras dos livros do clube."
         )
     }
-    var changelogRulesTitle: String { localized("Club rules, made simpler", "Regras do clube, mais simples") }
-    var changelogRulesBody: String {
+    var changelogWhoTitle: String { localized("Who read it, and when", "Quem leu, e quando") }
+    var changelogWhoBody: String {
         localized(
-            "Reading mode, pace, and late entry now live in one clear place.",
-            "Modo de leitura, ritmo e entrada tardia agora ficam em um só lugar."
+            "Mark each past read by member, with the date it was finished.",
+            "Marque cada leitura por membro, com a data em que foi concluída."
         )
     }
     func changelogStepCounter(_ step: Int, total: Int) -> String {

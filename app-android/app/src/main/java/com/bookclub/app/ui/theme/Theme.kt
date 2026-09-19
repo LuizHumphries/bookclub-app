@@ -479,7 +479,7 @@ object BookclubRadius {
 /** `components.changelogModal` — geometry for the raised, in-shell release-note card. */
 object BookclubChangelogMetric {
     const val modalWidthFraction = 0.92f
-    const val modalHeightFraction = 0.80f
+    const val modalHeightFraction = 0.62f
     val modalRadius = BookclubRadius.squircle
     val modalElevation = 24.dp
     val underEdgeStroke = BookclubRadius.hairline
@@ -487,8 +487,11 @@ object BookclubChangelogMetric {
     const val underEdgeOpacity = 0.20f
     const val topHighlightOpacity = 0.50f
 
-    /** The page art is authored at 1280x1200 and bleeds off the card's top corners. */
-    const val artworkAspect = 1280f / 1200f
+    /**
+     * The v2 page art is authored text-free at 2048x1024 (2:1) and bleeds off the card's top
+     * corners. The wider aspect keeps the art a quiet band so the modal stays compact.
+     */
+    const val artworkAspect = 2048f / 1024f
 
     val progressHeight = 4.dp
     val progressGap = BookclubSpace.micro
