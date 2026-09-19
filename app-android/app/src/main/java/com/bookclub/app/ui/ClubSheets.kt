@@ -62,6 +62,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -119,6 +120,7 @@ import com.bookclub.app.ui.components.bookclubPress
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubCoverMetric
 import com.bookclub.app.ui.theme.BookclubLibraryCardMetric
+import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
@@ -656,6 +658,7 @@ private fun ClubBookCollectionTabs(
     selected: ClubBookCollectionTab,
     copy: ProductCopy,
     language: ProductLanguage,
+    enabled: Boolean = true,
     onSelect: (ClubBookCollectionTab) -> Unit,
 ) {
     val colors = BookclubThemeValues.colors
@@ -677,6 +680,7 @@ private fun ClubBookCollectionTabs(
                 selectedInk = colors.onPrimaryFixedVariant,
                 shape = shape,
                 modifier = Modifier.weight(1f),
+                enabled = enabled,
                 onClick = { onSelect(ClubBookCollectionTab.ToRead) },
             )
             ClubBookCollectionTabButton(
@@ -686,6 +690,7 @@ private fun ClubBookCollectionTabs(
                 selectedInk = colors.onTertiary,
                 shape = shape,
                 modifier = Modifier.weight(1f),
+                enabled = enabled,
                 onClick = { onSelect(ClubBookCollectionTab.PastRead) },
             )
         }
@@ -700,14 +705,17 @@ private fun ClubBookCollectionTabButton(
     selectedInk: androidx.compose.ui.graphics.Color,
     shape: RoundedCornerShape,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     Box(
         modifier = modifier
             .heightIn(min = BookclubSpace.minimumTouchTarget)
+            .alpha(if (enabled) BookclubLayout.fullAlpha else BookclubLayout.disabledAlpha)
             .background(if (selected) selectedFill else androidx.compose.ui.graphics.Color.Transparent, shape)
             .bookclubSelectable(
                 selected = selected,
+                enabled = enabled,
                 role = Role.Tab,
                 shape = shape,
                 onClick = onClick,
@@ -1396,24 +1404,17 @@ private fun ClubBookPickerSheet(
             style = BookclubThemeValues.type.headlineMedium,
         )
         if (canAddPastRead) {
-            Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-                BookclubButton(
-                    copy.text("clubAddBookMode", language),
-                    onClick = { addingPastRead = false },
-                    variant = if (addingPastRead) BookclubButtonVariant.Tonal else BookclubButtonVariant.Solid,
-                    size = BookclubButtonSize.Small,
-                    fullWidth = false,
-                    enabled = clubs.bookPickerAddingId == null,
-                )
-                BookclubButton(
-                    copy.text("clubPastReadsTitle", language),
-                    onClick = { addingPastRead = true },
-                    variant = if (addingPastRead) BookclubButtonVariant.Solid else BookclubButtonVariant.Tonal,
-                    size = BookclubButtonSize.Small,
-                    fullWidth = false,
-                    enabled = clubs.bookPickerAddingId == null,
-                )
-            }
+            ClubBookCollectionTabs(
+                selected = if (addingPastRead) {
+                    ClubBookCollectionTab.PastRead
+                } else {
+                    ClubBookCollectionTab.ToRead
+                },
+                copy = copy,
+                language = language,
+                enabled = clubs.bookPickerAddingId == null,
+                onSelect = { addingPastRead = it == ClubBookCollectionTab.PastRead },
+            )
         }
         // Capacity applies only to future books. Lidos stays available without the promo.
         if (isFull && !addingPastRead) {
