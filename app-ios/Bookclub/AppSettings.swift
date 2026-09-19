@@ -3255,7 +3255,7 @@ struct BookclubCopy {
         localized("Notification settings couldn't be saved. Try again.", "Não foi possível salvar as configurações de notificação. Tente novamente.")
     }
     var changelogTitle: String { localized("What’s new", "Novidades") }
-    var changelogIntroTitle: String { localized("Two big ones this time", "Duas grandes desta vez") }
+    var changelogIntroTitle: String { localized("Two big ones this time", "Duas novidades chegaram!!!") }
     var changelogIntroBody: String {
         localized(
             "Reactions and Past Books just arrived. A short tour — stop any time.",
