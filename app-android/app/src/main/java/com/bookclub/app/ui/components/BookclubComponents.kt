@@ -512,6 +512,8 @@ fun BookclubButton(
     /** Rendered in a nested well flush with the button's trailing edge, never naked beside the label. */
     trailingIcon: ImageVector? = null,
     isElevated: Boolean = variant == BookclubButtonVariant.Solid,
+    /** Optional semantic foreground/border tint; geometry and hit targets remain unchanged. */
+    accent: Color? = null,
 ) {
     val colors = BookclubThemeValues.colors
     val shape = RoundedCornerShape(BookclubRadius.pill)
@@ -525,7 +527,7 @@ fun BookclubButton(
         .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
         .heightIn(min = size.height)
         .alpha(if (enabled) BookclubLayout.fullAlpha else BookclubLayout.disabledAlpha)
-    val foreground = when (variant) {
+    val foreground = accent ?: when (variant) {
         BookclubButtonVariant.Solid -> colors.onPrimary
         BookclubButtonVariant.Tonal -> colors.onPrimaryFixedVariant
         BookclubButtonVariant.Danger -> colors.onErrorContainer
@@ -552,7 +554,7 @@ fun BookclubButton(
         color = containerColor,
         contentColor = foreground,
         border = if (variant == BookclubButtonVariant.Ghost) {
-            BorderStroke(BookclubRadius.ghostBorder, colors.primary)
+            BorderStroke(BookclubRadius.ghostBorder, accent ?: colors.primary)
         } else {
             null
         },

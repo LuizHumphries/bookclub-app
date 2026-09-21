@@ -747,6 +747,7 @@ def check_design_tokens() -> None:
         in {
             "metadataOptical",
             "inlineIconLabel",
+            "pageJumpGap",
             "labelControl",
             "sectionContent",
             "relatedSiblings",

@@ -9,7 +9,6 @@ import com.bookclub.app.ui.components.BookclubSkeletonCover
 import com.bookclub.app.ui.components.BookclubSkeletonLine
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
@@ -1087,21 +1086,26 @@ private fun PageSheet(
             ),
         )
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.pageJumpGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             bookPageJumpOffsets.forEach { jump ->
                 BookclubButton(
                     label = if (jump > 0) "+$jump" else jump.toString(),
                     onClick = { page = pageAfterJump(current, jump, maximum).toFloat() },
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = BookclubSpace.minimumTouchTarget),
                     variant = BookclubButtonVariant.Ghost,
                     size = BookclubButtonSize.Small,
-                    fullWidth = false,
+                    fullWidth = true,
                     enabled = !isSaving,
-                    modifier = Modifier.heightIn(min = BookclubSpace.minimumTouchTarget),
+                    accent = if (jump > 0) {
+                        BookclubThemeValues.colors.tertiary
+                    } else {
+                        BookclubThemeValues.colors.error
+                    },
                 )
             }
         }

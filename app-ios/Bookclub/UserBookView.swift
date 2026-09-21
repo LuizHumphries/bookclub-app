@@ -1428,16 +1428,21 @@ struct BookPageSheet: View {
                 .sensoryFeedback(.selection, trigger: current)
                 .disabled(isSaving)
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: BookclubSpace.s1) {
-                    ForEach(bookPageJumpOffsets, id: \.self) { jump in
-                        Button(jump > 0 ? "+\(jump)" : "\(jump)") {
-                            page = Double(clampedBookPage(from: current, by: jump, maximum: Int(pageCount)))
-                        }
-                        .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .sm, fullWidth: false))
-                        .frame(minHeight: BookclubSpace.tapTarget)
-                        .disabled(isSaving)
+            HStack(spacing: BookclubSpace.pageJumpGap) {
+                ForEach(bookPageJumpOffsets, id: \.self) { jump in
+                    Button(jump > 0 ? "+\(jump)" : "\(jump)") {
+                        page = Double(clampedBookPage(from: current, by: jump, maximum: Int(pageCount)))
                     }
+                    .buttonStyle(
+                        BookclubButtonStyle(
+                            variant: .ghost,
+                            size: .sm,
+                            fullWidth: true,
+                            accent: jump > 0 ? BookclubColor.tertiary : BookclubColor.error
+                        )
+                    )
+                    .frame(maxWidth: .infinity, minHeight: BookclubSpace.tapTarget)
+                    .disabled(isSaving)
                 }
             }
 

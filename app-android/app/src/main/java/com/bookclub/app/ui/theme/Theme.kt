@@ -270,6 +270,8 @@ object BookclubSpace {
         val tightGap = 2.dp
         val micro = 4.dp
         val s1 = 8.dp
+        /** Compact separation between bounded page adjustment controls. */
+        val pageJumpGap = 7.dp
         val stackXs = 10.dp
         val stackSm = 12.dp
         val s2 = 16.dp
@@ -284,6 +286,7 @@ object BookclubSpace {
     object Semantic {
         val metadataOptical = Primitive.tightGap
         val inlineIconLabel = Primitive.micro
+        val pageJumpGap = Primitive.pageJumpGap
         val labelControl = Primitive.s1
         val sectionContent = Primitive.stackSm
         val relatedSiblings = Primitive.s2
@@ -300,6 +303,7 @@ object BookclubSpace {
     val tightGap = Primitive.tightGap
     val micro = Primitive.micro
     val s1 = Primitive.s1
+    val pageJumpGap = Semantic.pageJumpGap
     val stackXs = Primitive.stackXs
     val stackSm = Primitive.stackSm
     val s2 = Primitive.s2

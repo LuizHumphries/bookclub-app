@@ -164,6 +164,7 @@ Two families, both variable, both bundled from `/assets/fonts`:
 | `tight-gap` | 2 | Optical separation inside compact metadata. |
 | `micro` | 4 | Tightly related text and icon-label pairs. |
 | `s1` | 8 | Smallest grid unit. |
+| `page-jump-gap` | 7 | Compact separation between the six bounded page-adjustment controls. |
 | `stack-xs` | 10 | Compact vertical stack where 8 is too tight and 12 is too loose. |
 | `s2` | 16 | Two grid units. |
 | `s3` | 24 | Three grid units. |
@@ -224,6 +225,8 @@ The token name describes the relationship; do not substitute a nearby value:
   including form and modal flows.
 - `section-content` is **exactly 12pt/dp** (`stack-sm`) between a section heading and its card or
   list.
+- `page-jump-gap` is **exactly 7pt/dp** between the six bounded page-adjustment controls; it is a
+  deliberate compact exception to the base rhythm so the row fits standard phone widths.
 - `page-section` is **exactly 40pt/dp** (`s5` / `stack-lg`) between independent screen-level
   sections on Home, Account, Badges, and Club detail. A page scaffold must not silently replace
   this with form spacing.

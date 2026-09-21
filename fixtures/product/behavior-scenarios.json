@@ -313,7 +313,7 @@
       "area": "personal-reading",
       "given": ["an open personal reading record has a page-count snapshot"],
       "action": "save a page from Home, personal book, or Club vault",
-      "expect": ["send an absolute page through recordReadingProgress", "bound input to the applicable snapshot", "put the localized I finished it action on the opposite side of the 0/total counter", "offer the exact horizontally usable jump order -10, -5, -1, +1, +5, +10 with both ends clamped", "disable every editor control while saving", "update the shared LibraryStore projection", "dismiss the editor when the save task finishes and show an actionable error on the presenting surface when it fails"],
+      "expect": ["send an absolute page through recordReadingProgress", "bound input to the applicable snapshot", "put the localized I finished it action on the opposite side of the 0/total counter", "offer the exact bounded jump order -10, -5, -1, +1, +5, +10 with 7pt/dp gaps, semantic error-red decrements, semantic tertiary-green increments, no horizontal scrolling when the row fits, and both ends clamped", "disable every editor control while saving", "update the shared LibraryStore projection", "dismiss the editor when the save task finishes and show an actionable error on the presenting surface when it fails"],
       "iosEvidence": ["BookPageSheet", "LibraryStore.setPage", "BookclubTests.testBookPageJumpsUseTheOrderedOffsetsAndClampToBookBounds"],
       "androidEvidence": ["PageSheet", "SessionViewModel.updateBookPage", "PersonalBookScreenTest.pageJumpsUseTheOrderedOffsetsAndClampToBookBounds"]
     },

@@ -262,6 +262,8 @@ enum BookclubSpace {
         /// Inseparable icon-to-label or text-to-text rhythm.
         static let micro: CGFloat = 4
         static let s1: CGFloat = 8
+        /// Compact separation between bounded page adjustment controls.
+        static let pageJumpGap: CGFloat = 7
         /// Compact stack where 8 is too tight and 12 is too loose.
         static let stackXs: CGFloat = 10
         static let stackSm: CGFloat = 12
@@ -279,6 +281,7 @@ enum BookclubSpace {
     enum Semantic {
         static let metadataOptical: CGFloat = Primitive.tightGap
         static let inlineIconLabel: CGFloat = Primitive.micro
+        static let pageJumpGap: CGFloat = Primitive.pageJumpGap
         static let labelControl: CGFloat = Primitive.s1
         static let sectionContent: CGFloat = Primitive.stackSm
         static let relatedSiblings: CGFloat = Primitive.s2
@@ -295,6 +298,7 @@ enum BookclubSpace {
     static let tightGap = Primitive.tightGap
     static let micro = Primitive.micro
     static let s1 = Primitive.s1
+    static let pageJumpGap = Semantic.pageJumpGap
     static let stackXs = Primitive.stackXs
     static let stackSm = Primitive.stackSm
     static let s2 = Primitive.s2
@@ -1346,6 +1350,9 @@ struct BookclubButtonStyle: ButtonStyle {
     var variant: Variant = .solid
     var size: Size = .lg
     var fullWidth: Bool = true
+    /// Optional semantic foreground/border tint for bounded controls such as page jumps.
+    /// Geometry, ghost treatment, and native hit targets remain unchanged.
+    var accent: Color? = nil
     /// When true the label is held in the layout at zero opacity and a spinner is
     /// crossfaded over it, so the button never changes width mid-press.
     var isLoading: Bool = false
@@ -1376,7 +1383,7 @@ struct BookclubButtonStyle: ButtonStyle {
         .background(background)
         .overlay {
             if variant == .ghost {
-                Capsule().stroke(BookclubColor.primary, lineWidth: BookclubRadius.ghostBorder)
+                Capsule().stroke(accent ?? BookclubColor.primary, lineWidth: BookclubRadius.ghostBorder)
             }
         }
         .clipShape(Capsule())
@@ -1404,7 +1411,7 @@ struct BookclubButtonStyle: ButtonStyle {
         case .tonal: return BookclubColor.onPrimaryFixedVariant
         case .danger: return BookclubColor.onErrorContainer
         case .hype: return BookclubColor.onGradient
-        case .ghost, .text: return BookclubColor.primary
+        case .ghost, .text: return accent ?? BookclubColor.primary
         }
     }
 

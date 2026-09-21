@@ -202,7 +202,10 @@ The ring and bar fill follow the same reading milestones using existing palette 
 through completion. The ring track and progress-card background retain their existing mint roles.
 The numeric page/percentage remains visible, so color is never the only progress information.
 The page editor keeps the localized finish action on the trailing side of the page counter and
-uses one horizontally usable, bounded jump row in this order: -10, -5, -1, +1, +5, +10.
+uses one bounded jump row in this order: -10, -5, -1, +1, +5, +10. The row uses the 7pt/dp
+`page-jump-gap`, keeps the existing ghost-button border and native hit targets, colors negative
+controls with semantic `error` and positive controls with semantic `tertiary`, and does not
+introduce horizontal scrolling when the controls fit the available width.
 
 ### Completed personal book
 

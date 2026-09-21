@@ -143,8 +143,9 @@ earned medallions retain the shared highlight and locked medallions remain grays
   viewer to open the Club collection.
   Initial Library resolution follows Reading, Want to read, Paused, Finished, then All; an empty
   library resolves to All. The Compose page sheet keeps “I finished it” opposite the page counter
-  and presents a horizontally scrollable -10, -5, -1, +1, +5, +10 jump row with 48dp
-  targets, clamped to the page snapshot and disabled while saving.
+  and presents a weighted, non-scrolling -10, -5, -1, +1, +5, +10 jump row with a 7dp gap and
+  48dp targets. Negative controls use semantic error red and positive controls use semantic
+  tertiary mint; values remain clamped to the page snapshot and disabled while saving.
   Compose cards composite translucent fills over the page surface before elevation, so shadows
   cannot show through their interiors.
 - Form labels use `labelBold`, 8dp to their control, and 24dp between groups. Empty validation rows
