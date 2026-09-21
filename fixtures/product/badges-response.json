@@ -7,6 +7,8 @@
     "first_club_joined",
     "first_book_completed",
     "first_club_book_completed",
+    "first_reaction",
+    "first_annotation",
     "library_books_2",
     "library_books_5",
     "library_books_10",
@@ -81,6 +83,24 @@
       "family": "first_events",
       "title": "First club book completed",
       "description": "Complete your first club reading.",
+      "threshold": null,
+      "earnedAt": null,
+      "seenAt": null
+    },
+    {
+      "id": "first_reaction",
+      "family": "first_events",
+      "title": "First reaction",
+      "description": "Create your first PageReaction.",
+      "threshold": null,
+      "earnedAt": null,
+      "seenAt": null
+    },
+    {
+      "id": "first_annotation",
+      "family": "first_events",
+      "title": "First annotation",
+      "description": "Create your first annotation.",
       "threshold": null,
       "earnedAt": null,
       "seenAt": null
@@ -409,6 +429,24 @@
           "family": "first_events",
           "title": "First club book completed",
           "description": "Complete your first club reading.",
+          "threshold": null,
+          "earnedAt": null,
+          "seenAt": null
+        },
+        {
+          "id": "first_reaction",
+          "family": "first_events",
+          "title": "First reaction",
+          "description": "Create your first PageReaction.",
+          "threshold": null,
+          "earnedAt": null,
+          "seenAt": null
+        },
+        {
+          "id": "first_annotation",
+          "family": "first_events",
+          "title": "First annotation",
+          "description": "Create your first annotation.",
           "threshold": null,
           "earnedAt": null,
           "seenAt": null
@@ -763,6 +801,24 @@
           "family": "first_events",
           "title": "First club book completed",
           "description": "Complete your first club reading.",
+          "threshold": null,
+          "earnedAt": null,
+          "seenAt": null
+        },
+        {
+          "id": "first_reaction",
+          "family": "first_events",
+          "title": "First reaction",
+          "description": "Create your first PageReaction.",
+          "threshold": null,
+          "earnedAt": null,
+          "seenAt": null
+        },
+        {
+          "id": "first_annotation",
+          "family": "first_events",
+          "title": "First annotation",
+          "description": "Create your first annotation.",
           "threshold": null,
           "earnedAt": null,
           "seenAt": null
@@ -1128,6 +1184,24 @@
           "seenAt": null
         },
         {
+          "id": "first_reaction",
+          "family": "first_events",
+          "title": "First reaction",
+          "description": "Create your first PageReaction.",
+          "threshold": null,
+          "earnedAt": "2026-08-01T00:00:00Z",
+          "seenAt": null
+        },
+        {
+          "id": "first_annotation",
+          "family": "first_events",
+          "title": "First annotation",
+          "description": "Create your first annotation.",
+          "threshold": null,
+          "earnedAt": "2026-08-01T00:00:00Z",
+          "seenAt": null
+        },
+        {
           "id": "library_books_2",
           "family": "library_milestones",
           "title": "Library of 2",
@@ -1410,7 +1484,7 @@
       "families": [
         {
           "family": "first_events",
-          "current": 5,
+          "current": 7,
           "nextThreshold": null,
           "nextBadgeId": null
         },
@@ -1439,6 +1513,8 @@
         "first_club_joined",
         "first_book_completed",
         "first_club_book_completed",
+        "first_reaction",
+        "first_annotation",
         "library_books_2",
         "library_books_5",
         "library_books_10",

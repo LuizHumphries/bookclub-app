@@ -166,7 +166,7 @@ tile states. The destination is a session-owned, read-only `GET /v1/badges` proj
 server catalogue order, localizes known IDs, preserves unknown API copy, and clears on logout.
 The compact grid uses four columns at standard width, three when content width is below
 `360 - 2 × 20`pt, and three at accessibility text. The counter is a zero-padded earned/total
-value such as `00/36`; coins are 72pt in the collection, 96pt for the single Home feature, and
+value such as `00/38`; coins are 72pt in the collection, 96pt for the single Home feature, and
 200pt in the native detail surface. The surface places localized copy around the selected coin and
 has a fixed close action; touch/drag and the accessibility Spin action turn the coin without a
 visible Spin button or hint. It is content-sized to the copy on iOS 18 and later, with an internal

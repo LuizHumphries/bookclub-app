@@ -517,6 +517,8 @@ private fun badgeFixture(responseName: String): BadgesUiState {
         BadgeFixtureSpec("first_club_joined", BadgeFamily.FirstEvents),
         BadgeFixtureSpec("first_book_completed", BadgeFamily.FirstEvents),
         BadgeFixtureSpec("first_club_book_completed", BadgeFamily.FirstEvents),
+        BadgeFixtureSpec("first_reaction", BadgeFamily.FirstEvents),
+        BadgeFixtureSpec("first_annotation", BadgeFamily.FirstEvents),
         BadgeFixtureSpec("library_books_2", BadgeFamily.LibraryMilestones, 2),
         BadgeFixtureSpec("library_books_5", BadgeFamily.LibraryMilestones, 5),
         BadgeFixtureSpec("library_books_10", BadgeFamily.LibraryMilestones, 10),

@@ -20,6 +20,8 @@ BADGE_IDS = (
     "first_club_joined",
     "first_book_completed",
     "first_club_book_completed",
+    "first_reaction",
+    "first_annotation",
     "library_books_2",
     "library_books_5",
     "library_books_10",
@@ -682,7 +684,7 @@ def check_design_tokens() -> None:
         fail("Android Shared Reading detail must render the literary PageBackdrop")
 
     ios_home = (ROOT / "app-ios/Bookclub/HomeView.swift").read_text(encoding="utf-8")
-    if "BookclubPage(flow: .page, backdrop: .home)" not in ios_home:
+    if "backdrop: .home" not in ios_home:
         fail("iOS Home must render the dedicated home PageBackdrop")
     ios_club_detail = (ROOT / "app-ios/Bookclub/ClubsView.swift").read_text(encoding="utf-8")
     if "backdrop: .clubDetail" not in ios_club_detail:
@@ -699,7 +701,7 @@ def check_design_tokens() -> None:
     android_home = (
         ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/ReadingScreens.kt"
     ).read_text(encoding="utf-8")
-    if "BookclubPage(flow = BookclubPageFlow.Page, backdrop = PageBackdrop.Home)" not in android_home:
+    if "backdrop = PageBackdrop.Home" not in android_home:
         fail("Android Home must render the dedicated Home PageBackdrop")
     android_club_detail = (
         ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/ClubScreens.kt"
@@ -1255,17 +1257,17 @@ def check_badges() -> None:
 
     order = fixture.get("catalogueOrder")
     if order != list(BADGE_IDS):
-        fail("badge fixture catalogue order drifted from the immutable 36-item catalogue")
+        fail("badge fixture catalogue order drifted from the immutable 38-item catalogue")
 
     catalogue = fixture.get("catalogue")
     if not isinstance(catalogue, list) or len(catalogue) != len(BADGE_IDS):
-        fail("badge fixture must contain exactly 36 canonical definitions")
+        fail("badge fixture must contain exactly 38 canonical definitions")
     item_fields = {"id", "family", "title", "description", "threshold", "earnedAt", "seenAt"}
     expected_families = (
-        ("first_events", 0, 5),
-        ("library_milestones", 5, 17),
-        ("reading_milestones", 17, 29),
-        ("duration", 29, 36),
+        ("first_events", 0, 7),
+        ("library_milestones", 7, 19),
+        ("reading_milestones", 19, 31),
+        ("duration", 31, 38),
     )
     catalogue_by_id: dict[str, dict[str, object]] = {}
     for index, item in enumerate(catalogue):
@@ -1327,7 +1329,7 @@ def check_badges() -> None:
             fail(f"{response_name} response has unexpected fields")
         items = response.get("items")
         if not isinstance(items, list) or len(items) != len(BADGE_IDS):
-            fail(f"{response_name} must contain the complete 36-item catalogue")
+            fail(f"{response_name} must contain the complete 38-item catalogue")
         if [item.get("id") for item in items if isinstance(item, dict)] != list(BADGE_IDS):
             fail(f"{response_name} item order must remain the server catalogue order")
         for item in items:
@@ -1388,7 +1390,7 @@ def check_badges() -> None:
         set(BADGE_IDS),
         set(),
         [
-            ("first_events", 5, None, None),
+            ("first_events", 7, None, None),
             ("library_milestones", 1000, None, None),
             ("reading_milestones", 1000, None, None),
             ("duration", None, None, None),

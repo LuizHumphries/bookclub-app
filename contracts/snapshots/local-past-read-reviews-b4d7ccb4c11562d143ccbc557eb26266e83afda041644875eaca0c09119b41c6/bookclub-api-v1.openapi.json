@@ -5003,6 +5003,8 @@
                 "first_club_joined",
                 "first_book_completed",
                 "first_club_book_completed",
+                "first_reaction",
+                "first_annotation",
                 "library_books_2",
                 "library_books_5",
                 "library_books_10",

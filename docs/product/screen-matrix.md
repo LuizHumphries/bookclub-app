@@ -154,7 +154,7 @@ Keep the current `StatusBadge` component separate from the implemented `Achievem
 - Locked art is grayscale/lowered-chroma and the single VoiceOver/TalkBack label announces title,
   state, and description; no visible lock glyph, repeated state text, Spin button, or Spin hint is
   added to the coin-only collection/detail surface.
-- The compact collection shows a zero-padded numeric earned/total counter such as `00/36`, uses
+- The compact collection shows a zero-padded numeric earned/total counter such as `00/38`, uses
   four columns at standard widths, three when content width is below `360 - 2 × 20`pt/dp, and
   three at accessibility text. Coins are 72pt/dp while hit targets stay 44pt/48dp. Selection opens
   one native content-sized detail sheet with a 200pt/dp interactive coin; it grows with the copy

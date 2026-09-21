@@ -59,8 +59,8 @@ service so layout and accessibility work can proceed. Report the API blocker
 precisely; do not add backend code, awarding, polling, push, or notifications to
 this feature.
 
-The source catalogue contains 36 immutable 1254² RGBA PNG masters keyed by persisted
-IDs in `assets/illustration/badges/README.md:3-63`: five first events, twelve library
+The source catalogue contains 38 immutable 1254² RGBA PNG masters keyed by persisted
+IDs in `assets/illustration/badges/README.md:3-63`: seven first events, twelve library
 milestones, twelve reading milestones, and seven duration badges. Backend order is
 authoritative; filenames are identifiers, not evidence for criteria.
 
@@ -74,7 +74,7 @@ descending, then catalogue order, then ID, with View all. A successfully loaded
 nonempty catalogue with no earned badges is a zero-earned state and may show up to
 three locked previews with explicit copy. A successful response with an empty `items`
 catalogue is an honest empty/unavailable collection state and
-must not invent 36/default locked items. Loading, failure, and unknown network state
+must not invent 38/default locked items. Loading, failure, and unknown network state
 must never be presented as zero earned. Home loading/retry is independent of the
 existing Home projection.
 
@@ -86,7 +86,7 @@ Pressing any tab, including the selected tab, still clears the pushed path and r
 to that tab’s root. A badge route is not a sixth tab.
 
 The destination groups returned items in authoritative family/catalogue order and
-derives totals from the complete response. It must not permanently hard-code “36”; a
+derives totals from the complete response. It must not permanently hard-code “38”; a
 fixture/resource audit must prove every item has an asset or safe placeholder. There
 is no search, filter, social economy, leaderboard, claiming action, or award animation.
 
@@ -167,7 +167,7 @@ display semantics, never reimplemented as a frontend award engine:
   duration records, and post-completion corrections must not be presented as new
   awards. Preserve the backend’s distinct-edition and active-Club-completion rules.
 
-Add stable-ID `BookclubCopy` mappings for all 36 known definitions in English and
+Add stable-ID `BookclubCopy` mappings for all 38 known definitions in English and
 Portuguese, preserving the backend criterion meaning and explaining prospective
 enrollment/no-backfill gently where product copy needs it. Regenerate
 `fixtures/product/copy-catalog.json`; never hand-edit that generated file. Detect and
@@ -190,7 +190,7 @@ after visual review; they do not authorize artwork changes.
 **Phase 0 — inventory and contract gate.** Inspect the current iOS/Android shell,
 Home/Account, transport, tests, themes, copy, fixtures, parity scripts, and asset
 output. Record the approved backend revision and response fixture, or the
-blocked-production/preview seam; inspect the whole contract diff and confirm all 36
+blocked-production/preview seam; inspect the whole contract diff and confirm all 38
 asset IDs without editing them. Exit when this provenance and decision are recorded.
 
 **Phase 1 — contract, resources, and tokens.** Sync only the identified OpenAPI
@@ -230,7 +230,7 @@ passed. Exit with the direct-to-user final report.
 
 ## Acceptance and validation
 
-Meaningful fixtures must cover known 36-item ordering, duplicate/unknown/missing
+Meaningful fixtures must cover known 38-item ordering, duplicate/unknown/missing
 IDs, missing art placeholder, null versus populated family progress, zero earned,
 partially earned, all earned, deterministic earned dates, refresh preserving the
 previous snapshot, stale-session responses, and logout clearing the store. UI
@@ -263,7 +263,7 @@ Use an installed equivalent when that simulator is unavailable and record it. Fr
 ```
 
 Run `connectedDebugAndroidTest` only when a connected device/emulator is available.
-Record screenshot references only after visual review. Hash the 36 packaged files
+Record screenshot references only after visual review. Hash the 38 packaged files
 against the immutable masters, confirm no supplied artwork/product asset changed,
 and confirm no credentials, tokens, signing, release, or push configuration entered
 the diff.
