@@ -1289,8 +1289,53 @@ struct BookclubCopy {
             "Abre a agenda e os detalhes de participação da leitura."
         )
     }
+    var sharedReadingManage: String {
+        localized("Manage shared reading", "Gerenciar leitura compartilhada")
+    }
+    var sharedReadingManageHint: String {
+        localized(
+            "Opens shared reading management.",
+            "Abre o gerenciamento da leitura compartilhada."
+        )
+    }
+    var sharedReadingDetails: String {
+        localized("Shared Reading details", "Detalhes da leitura compartilhada")
+    }
+    var sharedReadingPendingHint: String {
+        localized("Choose your reading", "Escolha sua leitura")
+    }
+    func sharedReadingPendingBodyLabel(_ title: String) -> String {
+        localized(
+            "\(title), choose your personal reading",
+            "\(title), escolha sua leitura pessoal"
+        )
+    }
+    func sharedReadingPendingBodyHint() -> String {
+        localized(
+            "Opens choices for the reading you will use in this round.",
+            "Abre as opções da leitura que você usará nesta rodada."
+        )
+    }
+    func sharedReadingClubBookBodyLabel(_ title: String) -> String {
+        localized(
+            "\(title), open Club book details",
+            "\(title), abrir detalhes do livro do clube"
+        )
+    }
+    var sharedReadingClubBookBodyHint: String {
+        localized(
+            "Opens Club book details.",
+            "Abre os detalhes do livro do clube."
+        )
+    }
     var sharedReadingViewAllBooks: String {
         localized("View all club books", "Ver todos os livros do clube")
+    }
+    var sharedReadingViewAllBooksHint: String {
+        localized(
+            "Opens the Club book collection.",
+            "Abre a coleção de livros do clube."
+        )
     }
     var sharedReadingManagerPrompt: String {
         localized("Choose the next book", "Escolha o próximo livro")
@@ -1405,7 +1450,42 @@ struct BookclubCopy {
     var sharedReadingPending: String {
         localized("Choose how to join this reading", "Escolha como participar desta leitura")
     }
-    var sharedReadingStartNew: String { localized("Start fresh", "Começar do zero") }
+    var sharedReadingParticipantTitle: String {
+        localized("Choose how to join this round", "Escolha como participar desta rodada")
+    }
+    var sharedReadingParticipantBody: String {
+        localized(
+            "Keep your current progress or start a separate reading from the beginning.",
+            "Mantenha seu progresso atual ou comece uma leitura separada desde o início."
+        )
+    }
+    var sharedReadingLinkProgress: String {
+        localized(
+            "Link your reading to track progress",
+            "Vincule sua leitura para acompanhar o progresso"
+        )
+    }
+    var sharedReadingUseExistingReading: String {
+        localized("Use my reading", "Usar minha leitura")
+    }
+    func sharedReadingUseExistingReadingDetail(_ pages: Int, _ total: Int) -> String {
+        localized(
+            "Continue from page \(pages) of \(total). Your current progress carries over.",
+            "Continue da página \(pages) de \(total). Seu progresso atual será levado para esta rodada."
+        )
+    }
+    var sharedReadingOtherCycles: String {
+        localized("Other reading cycles", "Outros ciclos de leitura")
+    }
+    var sharedReadingStartNew: String {
+        localized("Start a new reading", "Começar nova leitura")
+    }
+    var sharedReadingStartNewDetail: String {
+        localized(
+            "Start a separate reading from the beginning. Your existing records stay unchanged.",
+            "Comece uma leitura separada desde o início. Seus registros existentes permanecem inalterados."
+        )
+    }
     var sharedReadingImportTitle: String {
         localized("Use an existing reading", "Usar uma leitura existente")
     }
@@ -1426,8 +1506,8 @@ struct BookclubCopy {
     }
     var sharedReadingNoEligibleBooks: String {
         localized(
-            "Add another available book before starting a new round.",
-            "Adicione outro livro disponível antes de iniciar uma nova rodada."
+            "Add an available book before starting a new round.",
+            "Adicione um livro disponível antes de iniciar uma nova rodada."
         )
     }
     var sharedReadingBookSection: String { localized("Book", "Livro") }

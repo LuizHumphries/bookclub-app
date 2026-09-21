@@ -594,6 +594,84 @@ final class BookclubTests: XCTestCase {
         XCTAssertFalse(sharedReadingRoundCanStart(makeSharedReadingRound(state: .active)))
     }
 
+    func testImmediateRoundGuidesOnlyItsPendingViewerToPersonalSelection() {
+        let membershipID = contractFixtureUUID(30)
+        let pending = makeClubReading(
+            id: contractFixtureUUID(31),
+            membershipID: membershipID,
+            outcome: nil,
+            lifecycle: "pending"
+        )
+        let active = makeSharedReadingRound(
+            state: .active,
+            readings: [pending]
+        )
+        let scheduled = makeSharedReadingRound(
+            state: .scheduled,
+            readings: [pending]
+        )
+
+        XCTAssertTrue(sharedReadingRoundNeedsParticipantSelection(active, viewerMembershipID: membershipID))
+        XCTAssertFalse(sharedReadingRoundNeedsParticipantSelection(active, viewerMembershipID: contractFixtureUUID(32)))
+        XCTAssertFalse(sharedReadingRoundNeedsParticipantSelection(scheduled, viewerMembershipID: membershipID))
+        XCTAssertFalse(
+            sharedReadingRoundNeedsParticipantSelection(
+                makeSharedReadingRound(
+                    state: .active,
+                    readings: [makeClubReading(
+                        id: contractFixtureUUID(31),
+                        membershipID: membershipID,
+                        outcome: "read",
+                        lifecycle: "pending"
+                    )]
+                ),
+                viewerMembershipID: membershipID
+            )
+        )
+    }
+
+    func testSharedReadingSelectionMutationIDIsStablePerIntentAndDifferentAcrossChoices() {
+        let readingID = contractFixtureUUID(33)
+        let recordID = contractFixtureUUID(34)
+
+        XCTAssertEqual(
+            sharedReadingSelectionMutationKey(
+                readingID: readingID,
+                selection: .importExisting,
+                recordID: recordID
+            ),
+            sharedReadingSelectionMutationKey(
+                readingID: readingID,
+                selection: .importExisting,
+                recordID: recordID
+            )
+        )
+        XCTAssertNotEqual(
+            sharedReadingSelectionMutationKey(
+                readingID: readingID,
+                selection: .startNew,
+                recordID: nil
+            ),
+            sharedReadingSelectionMutationKey(
+                readingID: readingID,
+                selection: .importExisting,
+                recordID: recordID
+            )
+        )
+    }
+
+    func testPendingClubReadingIsNotPresentedAsNotStarted() {
+        let pending = ClubBookParticipationPresentation.resolve(
+            bookState: .available,
+            activeReading: nil,
+            latestReading: makeClubReading(outcome: nil, lifecycle: "pending"),
+            personalStatus: nil
+        )
+
+        XCTAssertEqual(pending.status, .pending)
+        XCTAssertNil(pending.action)
+    }
+
     func testSharedReadingClubBooksPrioritizesAnActiveSelectionOverAPoll() {
         let clubID = contractFixtureUUID(1)
         let scheduled = makeSharedReadingRound(
@@ -945,11 +1023,12 @@ final class BookclubTests: XCTestCase {
         let paused = makeTestClubBook(id: contractFixtureUUID(21), state: "available")
         let resolved = makeTestClubBook(id: contractFixtureUUID(22), state: "archived")
         let withdrawn = makeTestClubBook(id: contractFixtureUUID(23), state: "archived")
+        let pending = makeTestClubBook(id: contractFixtureUUID(24), state: "available")
         let snapshot = ClubSnapshot(
             club: makeTestClub(viewerMembership: viewer),
             memberships: [viewer],
             membershipPolicy: nil,
-            books: [current, paused, resolved, withdrawn],
+            books: [current, paused, resolved, withdrawn, pending],
             readings: [
                 makeClubReading(
                     id: contractFixtureUUID(30),
@@ -976,6 +1055,13 @@ final class BookclubTests: XCTestCase {
                     membershipID: viewer.id,
                     bookID: withdrawn.id,
                     outcome: "withdrawn"
+                ),
+                makeClubReading(
+                    id: contractFixtureUUID(34),
+                    membershipID: viewer.id,
+                    bookID: pending.id,
+                    outcome: nil,
+                    lifecycle: "pending"
                 )
             ]
         )
@@ -989,6 +1075,7 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(connections[paused.book.id], true)
         XCTAssertEqual(connections[resolved.book.id], true)
         XCTAssertEqual(connections[withdrawn.book.id], false)
+        XCTAssertEqual(connections[pending.book.id], false)
     }
 
     func testHomeClubCardSeparatesClosedAndOpenNoBookStates() {
@@ -3761,7 +3848,7 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(store.connectedClub(for: paused)?.id, club.id)
     }
 
-    func testBookScreenClubConnectionIncludesClubOriginWantToReadByProviderIdentity() {
+    func testBookScreenClubConnectionDoesNotTreatClubOriginWantToReadAsConnected() {
         let clubBook = ClubBookConnection(
             bookID: "catalogue-club",
             externalID: "provider-shared",
@@ -3791,7 +3878,7 @@ final class BookclubTests: XCTestCase {
         )
         let store = LibraryStore(clubs: [club])
 
-        XCTAssertEqual(store.connectedClub(for: clubOrigin)?.id, club.id)
+        XCTAssertNil(store.connectedClub(for: clubOrigin))
         XCTAssertNil(store.connectedClub(for: personalOrigin))
     }
 
@@ -8230,12 +8317,14 @@ final class BookclubTests: XCTestCase {
 
         XCTAssertTrue(open.canAddClubBook)
         XCTAssertTrue(open.canStartClubReading)
+        XCTAssertTrue(open.canManageSharedReading)
         XCTAssertTrue(open.canCloseClub)
         XCTAssertFalse(open.canReopenClub)
         XCTAssertTrue(open.readableContentVisible)
 
         XCTAssertFalse(closed.canAddClubBook)
         XCTAssertFalse(closed.canStartClubReading)
+        XCTAssertFalse(closed.canManageSharedReading)
         XCTAssertFalse(closed.canInvite)
         XCTAssertFalse(closed.canManageInvitations)
         XCTAssertFalse(closed.canLeaveClub)
@@ -8246,6 +8335,7 @@ final class BookclubTests: XCTestCase {
 
         XCTAssertFalse(unknown.canAddClubBook)
         XCTAssertFalse(unknown.canStartClubReading)
+        XCTAssertFalse(unknown.canManageSharedReading)
         XCTAssertFalse(unknown.canCloseClub)
         XCTAssertFalse(unknown.canReopenClub)
         XCTAssertTrue(unknown.readableContentVisible)
@@ -8259,6 +8349,8 @@ final class BookclubTests: XCTestCase {
         )
         XCTAssertFalse(activeMember.canAddClubBook)
         XCTAssertTrue(activeMember.canStartClubReading)
+        XCTAssertFalse(activeMember.canManageSharedReading)
+        XCTAssertTrue(activeMember.canViewSharedReadingDetails)
         XCTAssertFalse(activeMember.canInvite)
         XCTAssertFalse(activeMember.canManageInvitations)
         XCTAssertFalse(activeMember.canManageMembers)
@@ -8276,6 +8368,8 @@ final class BookclubTests: XCTestCase {
         XCTAssertTrue(validOwner.canManageInvitations)
         XCTAssertTrue(validOwner.canAddClubBook)
         XCTAssertTrue(validOwner.canStartClubReading)
+        XCTAssertTrue(validOwner.canManageSharedReading)
+        XCTAssertFalse(validOwner.canViewSharedReadingDetails)
         XCTAssertTrue(validOwner.canEditSettings)
         XCTAssertTrue(validOwner.canManageMembers)
         XCTAssertTrue(validOwner.canDeleteClubBook)
@@ -8290,6 +8384,7 @@ final class BookclubTests: XCTestCase {
             memberships: [admin]
         )
         XCTAssertTrue(validAdmin.canAddClubBook)
+        XCTAssertTrue(validAdmin.canManageSharedReading)
         XCTAssertTrue(validAdmin.canManageMembers)
         XCTAssertTrue(validAdmin.canDeleteClubBook)
 
@@ -8300,6 +8395,7 @@ final class BookclubTests: XCTestCase {
         )
         XCTAssertFalse(blockedSurface.canAddClubBook)
         XCTAssertFalse(blockedSurface.canStartClubReading)
+        XCTAssertFalse(blockedSurface.canViewSharedReadingDetails)
         XCTAssertFalse(blockedSurface.canManageMembers)
         XCTAssertFalse(blockedSurface.canDeleteClubBook)
 
@@ -8309,6 +8405,8 @@ final class BookclubTests: XCTestCase {
         )
         XCTAssertFalse(missingViewer.canAddClubBook)
         XCTAssertFalse(missingViewer.canStartClubReading)
+        XCTAssertFalse(missingViewer.canManageSharedReading)
+        XCTAssertFalse(missingViewer.canViewSharedReadingDetails)
         XCTAssertFalse(missingViewer.canManageMembers)
         XCTAssertFalse(missingViewer.canDeleteClubBook)
 
@@ -8323,6 +8421,8 @@ final class BookclubTests: XCTestCase {
         XCTAssertFalse(rosterEmpty.canManageInvitations)
         XCTAssertFalse(rosterEmpty.canAddClubBook)
         XCTAssertFalse(rosterEmpty.canStartClubReading)
+        XCTAssertFalse(rosterEmpty.canManageSharedReading)
+        XCTAssertFalse(rosterEmpty.canViewSharedReadingDetails)
         XCTAssertFalse(rosterEmpty.canEditSettings)
         XCTAssertFalse(rosterEmpty.canManageMembers)
         XCTAssertFalse(rosterEmpty.canDeleteClubBook)
@@ -12153,7 +12253,8 @@ final class BookclubTests: XCTestCase {
         clubID: String = contractFixtureUUID(1),
         bookID: String = contractFixtureUUID(2),
         state: SharedReadingRoundState = .active,
-        startsAt: String = "2026-09-01T18:00:00Z"
+        startsAt: String = "2026-09-01T18:00:00Z",
+        readings: [APIClubReading] = []
     ) -> APISharedReadingRound {
         APISharedReadingRound(
             id: id,
@@ -12166,7 +12267,7 @@ final class BookclubTests: XCTestCase {
             lateJoinPolicySnapshot: "join_current",
             startedAt: state == .active ? startsAt : nil,
             finalizedAt: nil,
-            readings: []
+            readings: readings
         )
     }
 

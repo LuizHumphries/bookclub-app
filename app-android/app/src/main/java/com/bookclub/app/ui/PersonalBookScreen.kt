@@ -1217,7 +1217,6 @@ private fun bookCategory(entry: LibraryEntry, copy: ProductCopy, language: Produ
 }
 
 private fun connectedClub(entry: LibraryEntry, state: BookclubUiState): Club? {
-    var originFallback: Club? = null
     for (club in state.product.library.clubs) {
         val snapshot = state.product.clubs.snapshots[club.id] ?: continue
         val clubBook = snapshot.books.firstOrNull {
@@ -1227,12 +1226,14 @@ private fun connectedClub(entry: LibraryEntry, state: BookclubUiState): Club? {
         } ?: continue
         val viewerId = club.viewerMembership?.id
         if (viewerId != null && snapshot.readings.any {
-                it.clubMembershipId == viewerId && it.clubBookId == clubBook.id && it.outcome != "withdrawn"
+                it.clubMembershipId == viewerId &&
+                    it.clubBookId == clubBook.id &&
+                    !it.isPending &&
+                    it.outcome != "withdrawn"
             }
         ) return club
-        if (entry.userBook.origin == "club" && originFallback == null) originFallback = club
     }
-    return originFallback
+    return null
 }
 
 private fun readingPeriod(

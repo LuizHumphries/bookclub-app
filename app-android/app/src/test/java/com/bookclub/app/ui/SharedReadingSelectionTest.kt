@@ -2,6 +2,7 @@ package com.bookclub.app.ui
 
 import com.bookclub.app.core.product.CatalogBook
 import com.bookclub.app.core.product.ClubBook
+import com.bookclub.app.core.product.ClubReading
 import com.bookclub.app.core.product.SharedReadingRound
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -46,6 +47,36 @@ class SharedReadingSelectionTest {
     fun scheduledRoundStartIsAvailableBeforeItsScheduledTime() {
         assertTrue(canStartSharedReadingRound(round("2099-09-08T12:00:01Z")))
         assertFalse(canStartSharedReadingRound(round("2099-09-08T12:00:00Z").copy(state = "active")))
+    }
+
+    @Test
+    fun participantSelectionRequiresTheViewerPendingReadingInAnActiveRound() {
+        val pending = ClubReading(
+            id = "reading-1",
+            clubMembershipId = "member-1",
+            clubBookId = "book-1",
+            sharedReadingRoundId = "round-1",
+            lifecycle = "pending",
+        )
+        val active = round("2099-09-08T12:00:01Z").copy(
+            state = "active",
+            readings = listOf(pending),
+        )
+
+        assertTrue(sharedReadingRoundNeedsParticipantSelection(active, "member-1"))
+        assertFalse(sharedReadingRoundNeedsParticipantSelection(active, "member-2"))
+        assertFalse(
+            sharedReadingRoundNeedsParticipantSelection(
+                active.copy(state = "scheduled"),
+                "member-1",
+            )
+        )
+        assertFalse(
+            sharedReadingRoundNeedsParticipantSelection(
+                active.copy(readings = listOf(pending.copy(outcome = "read"))),
+                "member-1",
+            )
+        )
     }
 
     @Test

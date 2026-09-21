@@ -10,6 +10,28 @@ import org.junit.Test
 
 class ClubCapabilitiesTest {
     @Test
+    fun sharedReadingDetailsBelongToMembersWhileManagementBelongsToManagers() {
+        val member = ClubMembership(
+            id = "membership-1",
+            role = "member",
+            state = "active",
+        )
+        val memberCapabilities = clubCapabilities(
+            snapshot(
+                ClubBookPolicy(),
+                viewer = member,
+                memberships = listOf(member),
+            )
+        )
+        assertTrue(memberCapabilities.canViewSharedReadingDetails)
+        assertFalse(memberCapabilities.canManageBooks)
+
+        val ownerCapabilities = clubCapabilities(snapshot(ClubBookPolicy()))
+        assertTrue(ownerCapabilities.canManageBooks)
+        assertFalse(ownerCapabilities.canViewSharedReadingDetails)
+    }
+
+    @Test
     fun fullCapacityHidesAddButKeepsBookManagement() {
         val capabilities = clubCapabilities(
             snapshot(ClubBookPolicy(maxAvailableClubBooks = 4, availableClubBooks = 4))

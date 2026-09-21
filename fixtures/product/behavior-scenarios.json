@@ -574,6 +574,15 @@
       "androidEvidence": ["ClubBooksDrawer", "ClubBookCollectionTabs", "BookclubViewModeToggle", "ClubBookRowCard"]
     },
     {
+      "id": "club.detail.book-collection-default-list",
+      "area": "club-detail",
+      "given": ["the reader opens View all club books"],
+      "action": "present the collection drawer",
+      "expect": ["start in list mode", "keep the grid/list switch available so the reader can choose grid mode"],
+      "iosEvidence": ["ClubBookCollectionDrawerContent"],
+      "androidEvidence": ["ClubBooksDrawer"]
+    },
+    {
       "id": "loading.content-geometry-and-refresh",
       "area": "loading",
       "given": ["Home, Library, Clubs, search, Club picker/detail/vault/invitations, personal book, or Shared Reading is awaiting its first projection"],
@@ -586,7 +595,7 @@
       "area": "club-detail",
       "given": ["the Club is in Shared Reading mode", "an active or scheduled round selects a ClubBook"],
       "action": "render the Books section",
-      "expect": ["show no separate Shared Reading section", "show one compact neutral card with a 28/34 book title, 16pt vertical padding, natural content height, and unframed cover artwork spanning the right 60 percent with broad leading and lower fades; omit the active-reading label and keep scheduled status", "open the Club book from the card body for personal pages, notes, and rating, including for Owners and Admins", "open detailed round participation and management from a separate Shared Reading action inside the card", "open all unchanged Club book rows in a native bottom drawer from the full-width footer without a chevron", "retain drawer access when the selected book or collection is temporarily missing", "use full-width text followed by artwork and a wrapping footer for accessibility text sizes", "keep an open advisory poll visible below the selected book"],
+      "expect": ["show no separate Shared Reading section", "show one compact neutral card with hero, divider, and full-width collection footer; keep the 28/34 title geometry, natural height, broad cover fades, no redundant active-reading label, and scheduled status; show a localized in-hero pending choice hint only for the exact active pending state", "open the exact pending participant-selection sheet from the card hero, or the Club book from the hero for personal pages, notes, and rating, including for Owners and Admins", "show no nested Shared Reading action inside the card; show active coherent Owner/Admin a native ghost Manage shared reading entry immediately below it, while members retain read-only Shared Reading details in the toolbar/menu", "open all unchanged Club book rows in a native bottom drawer from the full-width footer without a chevron", "retain drawer access when the selected book or collection is temporarily missing", "use full-width text followed by artwork and a wrapping footer for accessibility text sizes", "keep an open advisory poll visible below the selected book"],
       "iosEvidence": ["SharedReadingClubBooksPresentation", "SharedReadingSelectedBookCard", "BookclubTests.testSharedReadingClubBooksPrioritizesAnActiveSelectionOverAPoll"]
     },
     {
@@ -594,8 +603,9 @@
       "area": "club-detail",
       "given": ["the Club is in Shared Reading mode", "no active or scheduled round exists"],
       "action": "render and use the next-book decision state",
-      "expect": ["show Owner and Admin three spacious inset method rows with light icons, a short hint, and an arrow well", "open separate manual, random, and poll setup sheets", "show an active Member the 2–4 single-choice poll options when voting is open", "allow the Member to replace one vote while the poll remains open and keep only one selected indicator", "put owner poll override and cancel actions in the poll overflow menu", "show an animated Next book still not selected waiting card when no poll exists", "stop waiting motion under reduced-motion or disabled system animation settings", "never expose manager controls to a Member"],
-      "iosEvidence": ["SharedReadingClubBooksPresentation", "SharedReadingManagerActionButtons", "SharedReadingPollCard", "SharedReadingWaitingCard", "BookclubTests.testSharedReadingClubBooksShowsRoleAppropriateEmptySelectionStates"]
+      "expect": ["when no eligible available ClubBooks exist, show Owner and Admin a Select a book card with a direct Add book action that opens the Club book picker", "do not show disabled manual, random, or poll rows while the eligible pool is empty", "when an eligible book exists, show three spacious inset method rows with light icons, a short hint, and an arrow well", "open separate manual, random, and poll setup sheets", "show an active Member the 2–4 single-choice poll options when voting is open", "allow the Member to replace one vote while the poll remains open and keep only one selected indicator", "put owner poll override and cancel actions in the poll overflow menu", "show an animated Next book still not selected waiting card when no poll exists", "stop waiting motion under reduced-motion or disabled system animation settings", "never expose manager controls to a Member"],
+      "iosEvidence": ["SharedReadingClubBooksPresentation", "SharedReadingSelectBookCard", "SharedReadingManagerActionButtons", "SharedReadingPollCard", "SharedReadingWaitingCard", "BookclubTests.testSharedReadingClubBooksShowsRoleAppropriateEmptySelectionStates"],
+      "androidEvidence": ["SharedReadingClubBooksSection", "SharedReadingSelectBookCard", "SharedReadingManagerSelectionCard", "SharedReadingPollCard", "SharedReadingWaitingCard"]
     },
     {
       "id": "club.shared-reading-poll-contract",
@@ -692,15 +702,16 @@
       "area": "club-shared-reading",
       "given": ["the active round contains the viewer's pending or suspended ClubReading"],
       "action": "join the round or inspect a suspended reading",
-      "expect": ["never show another member's action controls", "when the Club allows imports, offer start fresh and matching Reading/Paused/Completed imports for pending", "after the deadline offer only a matching Completed import when imports are allowed", "otherwise offer start fresh only", "show suspended guidance without an invalid Shared Reading activation action", "offer Resume through activateClubReading only after the Club returns to Free Choice", "exclude both lifecycle states from Home, counts, most-active, and leaderboard until active"],
-      "iosEvidence": ["SharedReadingView", "APIClubReading.isLifecycleActive", "latestOpenClubReadingsByMembership"]
+      "expect": ["never show another member's action controls", "after an immediate round is created, guide the viewer with a pending participation to the personal-reading choice", "when the Club allows imports, prominently offer Use my reading with the current pages and book total when eligible", "keep other eligible Reading/Paused/Completed cycles as explicit choices", "make Start a new reading a full-width outlined secondary alternative and explain that it begins a separate reading from the beginning while existing records stay unchanged", "after the deadline offer only a matching Completed import when imports are allowed", "otherwise offer Start a new reading only", "distinguish pending participation from a real zero-page reading", "show suspended guidance without an invalid Shared Reading activation action", "offer Resume through activateClubReading only after the Club returns to Free Choice", "exclude both lifecycle states from Home, counts, most-active, and leaderboard until active"],
+      "iosEvidence": ["SharedReadingView", "SharedReadingParticipantSelectionSheet", "SharedReadingParticipantSelectionOptions", "APIClubReading.isLifecycleActive", "latestOpenClubReadingsByMembership"],
+      "androidEvidence": ["SharedReadingScreen", "SharedReadingParticipantSelectionSheet", "PendingReadingSelection"]
     },
     {
       "id": "club.shared-reading-selection-converges",
       "area": "club-shared-reading",
       "given": ["the viewer has a pending ClubReading in an active Shared Reading round", "selectPendingClubReading returns the accepted ClubReading"],
       "action": "select start fresh or import an eligible personal record",
-      "expect": ["reject Club/detail and round GETs that started before the selection", "install the returned reading in the cached Club detail before refreshing", "replace the pending row in the Shared Reading round immediately", "refresh the current Club/detail, round, and library projections after acceptance", "keep the accepted selection when a follow-up request fails", "open the personal book from the Club or round after selection"],
+      "expect": ["guide the viewer to the personal-reading choice after immediate round creation", "reject Club/detail and round GETs that started before the selection", "install the returned reading in the cached Club detail before refreshing", "replace the pending row in the Shared Reading round immediately", "refresh the current Club/detail, round, and library projections after acceptance", "keep the accepted selection when a follow-up request fails", "retry the same selection with the same mutation identity without duplicating a reading or tracked interval", "preserve the round when linking fails and keep a direct retry action", "open the personal book from the Club or round after selection"],
       "iosEvidence": ["SharedReadingView.select", "ClubService.adoptReturnedClubReading", "BookclubTests"],
       "androidEvidence": ["SessionViewModel.selectPendingClubReading", "SessionViewModel.installReturnedClubReading", "SharedReadingScreen", "ClubVaultScreen"]
     },
@@ -708,8 +719,8 @@
       "id": "club.vault-reading-actions",
       "area": "club-vault",
       "given": ["the viewer opens a selected ClubBook"],
-      "action": "start shared reading or manage the personal book",
-      "expect": ["show a primary Start shared reading action for pending participation", "route to the existing start-new or import selection only when the Club allows imports", "offer Add to library for an unowned book and Open in library after acceptance", "make Add secondary when Start shared reading is present", "hide direct page editing while participation is pending", "open personal detail for completed or abandoned readings instead of editing a terminal record"],
+      "action": "link personal participation or manage the personal book",
+      "expect": ["show a primary Link your reading to track progress action for pending participation", "route to the existing start-new or import selection only when the Club allows imports", "offer Add to library for an unowned book and Open in library after acceptance", "make Add secondary when the link action is present", "hide direct page editing while participation is pending", "do not imply that ClubBook presence alone connects personal progress", "open personal detail for completed or abandoned readings instead of editing a terminal record"],
       "iosEvidence": ["ClubVaultView", "SharedReadingView", "ParityGoldenTests.testIOSHomeClubStateGoldensMatchCurrentViews"],
       "androidEvidence": ["ClubVaultScreen", "SharedReadingScreen", "ClubVaultPendingEnglishLightPreview", "ClubVaultOwnedPortugueseLargeTextPreview"]
     },

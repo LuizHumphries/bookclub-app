@@ -1950,12 +1950,12 @@ final class ParityGoldenTests: XCTestCase {
                     AnyView(
                         BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                             SharedReadingSelectedBookCard(
-                                clubID: firstBook.clubId,
                                 round: round,
                                 book: firstBook,
                                 totalBookCount: 4,
                                 copy: BookclubCopy(language: .englishUS),
                                 onOpenBook: { _ in },
+                                onOpenPendingParticipantSelection: {},
                                 onViewBooks: {}
                             )
                         }
@@ -1972,12 +1972,12 @@ final class ParityGoldenTests: XCTestCase {
                         BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
                             BookclubSectionHeader(title: "Books")
                             SharedReadingSelectedBookCard(
-                                clubID: firstBook.clubId,
                                 round: round,
                                 book: firstBook,
                                 totalBookCount: 4,
                                 copy: BookclubCopy(language: .englishUS),
                                 onOpenBook: { _ in },
+                                onOpenPendingParticipantSelection: {},
                                 onViewBooks: {}
                             )
                             BookclubSectionHeader(title: "Leaderboard")

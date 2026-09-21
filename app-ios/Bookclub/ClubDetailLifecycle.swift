@@ -20,6 +20,8 @@ struct ClubDetailSurfaceCapabilities: Equatable, Sendable {
     let canAddClubBook: Bool
     let canAddPastRead: Bool
     let canStartClubReading: Bool
+    let canManageSharedReading: Bool
+    let canViewSharedReadingDetails: Bool
     let canEditSettings: Bool
     let canManageMembers: Bool
     let canDeleteClubBook: Bool
@@ -72,6 +74,8 @@ struct ClubDetailSurfaceCapabilities: Equatable, Sendable {
             canAddClubBook: false,
             canAddPastRead: false,
             canStartClubReading: false,
+            canManageSharedReading: false,
+            canViewSharedReadingDetails: false,
             canEditSettings: false,
             canManageMembers: false,
             canDeleteClubBook: false,
@@ -122,6 +126,10 @@ struct ClubDetailSurfaceCapabilities: Equatable, Sendable {
                 && clubBookPolicy?.isAtCapacity != true,
             canAddPastRead: hasActiveViewer && canManageClubBooks,
             canStartClubReading: hasActiveViewer && isOpen,
+            canManageSharedReading: hasActiveViewer && isOpen && canManage,
+            canViewSharedReadingDetails: hasActiveViewer
+                && club.state != .unknown
+                && coherentViewer?.projection.role == "member",
             canEditSettings: hasActiveViewer && isOpen && club.can(.edit),
             canManageMembers: canManage && isOpen,
             canDeleteClubBook: hasActiveViewer && canManageClubBooks,

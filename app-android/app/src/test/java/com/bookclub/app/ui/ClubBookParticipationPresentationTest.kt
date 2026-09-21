@@ -131,6 +131,19 @@ class ClubBookParticipationPresentationTest {
     }
 
     @Test
+    fun pendingReadingIsDistinctFromNotStartedAndHasNoStartAction() {
+        val pending = clubBookParticipationPresentation(
+            bookState = "available",
+            activeReading = null,
+            latestReading = reading(id = "pending", lifecycle = "pending"),
+            personalStatus = null,
+        )
+
+        assertEquals(ClubBookParticipationStatus.Pending, pending.status)
+        assertNull(pending.action)
+    }
+
+    @Test
     fun leaderboardOffersEveryClubBookAsFilter() {
         val books = listOf(clubBook("book-1"), clubBook("book-2"))
         val memberships = listOf(

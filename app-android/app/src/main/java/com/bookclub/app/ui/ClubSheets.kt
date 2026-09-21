@@ -520,7 +520,7 @@ private fun ClubBooksDrawer(
 ) {
     val language = state.language
     val snapshot = state.product.clubs.snapshots[clubId]
-    var showsGrid by remember(clubId) { mutableStateOf(true) }
+    var showsGrid by remember(clubId) { mutableStateOf(false) }
     var selectedTab by remember(clubId) { mutableStateOf(ClubBookCollectionTab.ToRead) }
 
     ClubSheetColumn {

@@ -20,10 +20,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Remove
@@ -60,10 +63,13 @@ import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubCompletionBurst
+import com.bookclub.app.ui.components.BookclubIconButton
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubPage
 import com.bookclub.app.ui.theme.BookclubPageFlow
 import com.bookclub.app.ui.theme.PageBackdrop
+import com.bookclub.app.ui.theme.BookclubIconSize
+import com.bookclub.app.ui.theme.BookclubShadows
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import java.time.Instant
@@ -72,6 +78,18 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+
+internal fun sharedReadingRoundNeedsParticipantSelection(
+    round: SharedReadingRound,
+    viewerMembershipId: String?,
+): Boolean {
+    if (round.state != "active" || viewerMembershipId == null) return false
+    return round.readings.any {
+        it.clubMembershipId == viewerMembershipId &&
+            it.lifecycle == "pending" &&
+            it.outcome == null
+    }
+}
 
 @Composable
 fun SharedReadingScreen(
@@ -92,17 +110,54 @@ fun SharedReadingScreen(
     val eligibleBooks = snapshot?.books.orEmpty().filter {
         it.state == "available" && it.id !in retainedBookIds
     }
+    val canSelectPendingParticipant = snapshot?.let { clubCapabilities(it).canStartReading } == true
     val canManage = snapshot?.club?.let { it.isOpen && it.canManage } == true
     val isLoading = clubId in clubs.sharedReadingLoadingClubIds
     val isInitialLoading = clubId !in clubs.sharedReadingRounds && clubs.sharedReadingErrors[clubId] == null
     val isMutating = clubs.isMutating
+    val currentRoundViewerReading = currentRound?.readings?.firstOrNull {
+        it.clubMembershipId == snapshot?.club?.viewerMembership?.id && it.outcome == null
+    }
+    val linkedLibraryBook = currentRound?.let { round ->
+        snapshot?.books?.firstOrNull { it.id == round.clubBookId }?.let { target ->
+            state.product.library.entries.firstOrNull {
+                it.book.source == target.book.source &&
+                    (it.book.id == target.book.id ||
+                        (!target.book.externalId.isNullOrBlank() &&
+                            it.book.externalId == target.book.externalId))
+            }
+        }
+    }
+    val canOpenLibrary = linkedLibraryBook != null &&
+        currentRoundViewerReading?.lifecycle != "pending" &&
+        currentRoundViewerReading?.lifecycle != "suspended"
 
     var showingSetup by remember(clubId) { mutableStateOf(false) }
     var pendingBookId by remember(clubId) { mutableStateOf<String?>(null) }
-    LaunchedEffect(rounds, pendingBookId) {
-        if (pendingBookId != null && rounds.any { it.clubBookId == pendingBookId }) {
+    var participantSelectionRound by remember(clubId) { mutableStateOf<SharedReadingRound?>(null) }
+    LaunchedEffect(rounds, pendingBookId, canSelectPendingParticipant) {
+        val createdRound = pendingBookId?.let { bookId ->
+            rounds.firstOrNull { it.clubBookId == bookId }
+        }
+        if (createdRound != null) {
             showingSetup = false
             pendingBookId = null
+            if (canSelectPendingParticipant && sharedReadingRoundNeedsParticipantSelection(
+                    createdRound,
+                    snapshot.club.viewerMembership?.id,
+                )) {
+                participantSelectionRound = createdRound
+            }
+        }
+    }
+    LaunchedEffect(rounds, participantSelectionRound, isMutating, canSelectPendingParticipant) {
+        val selectedRound = participantSelectionRound ?: return@LaunchedEffect
+        val current = rounds.firstOrNull { it.id == selectedRound.id } ?: return@LaunchedEffect
+        if (!isMutating && (!canSelectPendingParticipant || !sharedReadingRoundNeedsParticipantSelection(
+                current,
+                snapshot.club.viewerMembership?.id,
+            ))) {
+            participantSelectionRound = null
         }
     }
     var editingRound by remember(clubId) { mutableStateOf<SharedReadingRound?>(null) }
@@ -153,7 +208,26 @@ fun SharedReadingScreen(
         onRefresh = { actions.loadSharedReadingRounds(clubId) },
         bottomPadding = BookclubSpace.s1,
     ) {
-        BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
+        BookclubBackHeader(
+            copy.text("backAction", language),
+            actions.closeDetail,
+            trailing = if (canOpenLibrary) {
+                {
+                    BookclubIconButton(
+                        icon = Icons.AutoMirrored.Outlined.LibraryBooks,
+                        contentDescription = copy.text("clubVaultOpenLibrary", language),
+                        onClick = {
+                            linkedLibraryBook?.let { entry ->
+                                actions.openDetail(AppRoute.PersonalBook(entry.id))
+                            }
+                        },
+                        enabled = !isMutating,
+                    )
+                }
+            } else {
+                null
+            },
+        )
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackLg)) {
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
                 Text(
@@ -181,6 +255,7 @@ fun SharedReadingScreen(
                         library = state.product.library.entries,
                         viewerMembershipId = snapshot?.club?.viewerMembership?.id,
                         allowsReadingImport = snapshot?.club?.allowsReadingImport ?: true,
+                        allowParticipantSelection = canSelectPendingParticipant,
                         canManage = canManage,
                         isMutating = isMutating,
                         copy = copy,
@@ -255,6 +330,33 @@ fun SharedReadingScreen(
             },
             onDismiss = { editingRound = null },
         )
+    }
+
+    participantSelectionRound?.let { round ->
+        val viewerMembershipId = snapshot?.club?.viewerMembership?.id
+        val viewerReading = round.readings.firstOrNull {
+            it.clubMembershipId == viewerMembershipId &&
+                it.lifecycle == "pending" &&
+                it.outcome == null
+        }
+        if (viewerReading != null && sharedReadingRoundNeedsParticipantSelection(round, viewerMembershipId)) {
+            SharedReadingParticipantSelectionSheet(
+                round = round,
+                readingId = viewerReading.id,
+                books = snapshot?.books.orEmpty(),
+                library = state.product.library.entries,
+                allowsReadingImport = snapshot?.club?.allowsReadingImport ?: true,
+                deadlinePassed = parseInstant(round.deadlineAt)?.isBefore(Instant.now()) == true,
+                isMutating = isMutating,
+                error = clubs.sharedReadingErrors[clubId],
+                copy = copy,
+                language = language,
+                onSelect = { selection, recordId ->
+                    actions.selectPendingClubReading(clubId, viewerReading.id, selection, recordId)
+                },
+                onDismiss = { if (!isMutating) participantSelectionRound = null },
+            )
+        }
     }
 
     completion?.let { recap ->
@@ -367,6 +469,7 @@ private fun SharedRoundCard(
     library: List<LibraryEntry>,
     viewerMembershipId: String?,
     allowsReadingImport: Boolean,
+    allowParticipantSelection: Boolean,
     canManage: Boolean,
     isMutating: Boolean,
     copy: ProductCopy,
@@ -377,15 +480,6 @@ private fun SharedRoundCard(
 ) {
     val viewerReading = round.readings.firstOrNull {
         it.clubMembershipId == viewerMembershipId && it.outcome == null
-    }
-    val roundBook = books.firstOrNull { it.id == round.clubBookId }
-    val localBook = roundBook?.let { target ->
-        library.firstOrNull {
-            it.book.source == target.book.source &&
-                (it.book.id == target.book.id ||
-                    (!target.book.externalId.isNullOrBlank() &&
-                        target.book.externalId == it.book.externalId))
-        }
     }
     val deadlinePassed = parseInstant(round.deadlineAt)?.isBefore(Instant.now()) == true
 
@@ -425,7 +519,7 @@ private fun SharedRoundCard(
             )
         }
 
-        if (round.state == "active") {
+        if (allowParticipantSelection && round.state == "active") {
             when (viewerReading?.lifecycle) {
                 "pending" -> PendingReadingSelection(
                     round = round,
@@ -451,18 +545,6 @@ private fun SharedRoundCard(
                     false,
                 )
                 else -> Unit
-            }
-        }
-
-        if (viewerReading?.lifecycle != "pending" && viewerReading?.lifecycle != "suspended") {
-            localBook?.let { entry ->
-                OutlinedButton(
-                    onClick = { actions.openDetail(AppRoute.PersonalBook(entry.id)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !isMutating,
-                ) {
-                    Text(copy.text("clubVaultOpenLibrary", language))
-                }
             }
         }
     }
@@ -543,6 +625,68 @@ private fun SharedRoundManagerActions(
 }
 
 @Composable
+private fun SharedReadingChoiceCard(
+    title: String,
+    detail: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    containerColor: androidx.compose.ui.graphics.Color,
+    titleColor: androidx.compose.ui.graphics.Color,
+    detailColor: androidx.compose.ui.graphics.Color,
+    enabled: Boolean,
+    isPrimary: Boolean,
+    onClick: () -> Unit,
+) {
+    BookclubCard(
+        onClick = onClick,
+        onClickLabel = title,
+        containerColor = containerColor,
+        contentPadding = BookclubSpace.cardPadding,
+        contentSpacing = BookclubSpace.zero,
+        restingShadow = if (isPrimary) BookclubShadows.level1() else null,
+        enabled = enabled,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier.size(BookclubSpace.minimumTouchTarget),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(BookclubIconSize.large),
+                    tint = titleColor,
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
+            ) {
+                Text(
+                    title,
+                    style = BookclubThemeValues.type.labelBold,
+                    color = titleColor,
+                )
+                Text(
+                    detail,
+                    style = BookclubThemeValues.type.labelSmall,
+                    color = detailColor,
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                contentDescription = null,
+                modifier = Modifier.size(BookclubIconSize.medium),
+                tint = titleColor,
+            )
+        }
+    }
+}
+
+@Composable
 private fun PendingReadingSelection(
     round: SharedReadingRound,
     readingId: String,
@@ -551,37 +695,102 @@ private fun PendingReadingSelection(
     allowsReadingImport: Boolean,
     deadlinePassed: Boolean,
     isMutating: Boolean,
+    error: String? = null,
     copy: ProductCopy,
     language: ProductLanguage,
     onSelect: (String, String?) -> Unit,
+    showPendingLabel: Boolean = true,
 ) {
     val records = eligibleImportRecords(round, books, library, deadlinePassed, allowsReadingImport)
+    var lastSelection by remember(readingId) { mutableStateOf<Pair<String, String?>?>(null) }
+    val preferredRecordId = books.firstOrNull { it.id == round.clubBookId }?.let { target ->
+        library.firstOrNull {
+            it.book.source == target.book.source &&
+                (it.book.id == target.book.id ||
+                    (!target.book.externalId.isNullOrBlank() && it.book.externalId == target.book.externalId))
+        }?.currentRecord?.id
+    }
+    val primaryRecord = records.firstOrNull { it.id == preferredRecordId } ?: records.firstOrNull()
+    val otherRecords = records.filter { it.id != primaryRecord?.id }
 
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-        Text(
-            copy.text("sharedReadingPending", language),
-            style = BookclubThemeValues.type.labelBold,
-        )
+        if (showPendingLabel) {
+            Text(
+                copy.text("sharedReadingPending", language),
+                style = BookclubThemeValues.type.labelBold,
+            )
+        }
 
-        if (deadlinePassed) {
-            BookclubNotice(copy.text("sharedReadingDeadlinePassed", language), false)
-        } else {
+        error?.let { BookclubNotice(it, true) }
+
+        if (error != null && lastSelection != null) {
             OutlinedButton(
-                onClick = { onSelect("start_new", null) },
-                enabled = !isMutating && readingId.isNotBlank(),
+                onClick = {
+                    lastSelection?.let { (selection, recordId) -> onSelect(selection, recordId) }
+                },
+                enabled = !isMutating,
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(copy.text("sharedReadingStartNew", language))
+                Text(copy.text("retryAction", language))
             }
         }
 
-        if (records.isNotEmpty()) {
+        if (deadlinePassed) {
+            BookclubNotice(copy.text("sharedReadingDeadlinePassed", language), false)
+        }
+
+        primaryRecord?.let { record ->
+            SharedReadingChoiceCard(
+                title = copy.text("sharedReadingUseExistingReading", language),
+                detail = copy.text(
+                    "sharedReadingUseExistingReadingDetail",
+                    language,
+                    parameters = mapOf(
+                        "pages" to record.currentPage.toString(),
+                        "total" to record.pageCount.toString(),
+                    ),
+                ),
+                icon = Icons.AutoMirrored.Outlined.LibraryBooks,
+                containerColor = BookclubThemeValues.colors.primaryFixed,
+                titleColor = BookclubThemeValues.colors.onPrimaryFixedVariant,
+                detailColor = BookclubThemeValues.colors.onPrimaryFixedVariant,
+                enabled = !isMutating,
+                isPrimary = true,
+                onClick = {
+                    lastSelection = "import_existing" to record.id
+                    onSelect("import_existing", record.id)
+                },
+            )
+        }
+
+        if (!deadlinePassed) {
+            SharedReadingChoiceCard(
+                title = copy.text("sharedReadingStartNew", language),
+                detail = copy.text("sharedReadingStartNewDetail", language),
+                icon = Icons.Outlined.Add,
+                containerColor = BookclubThemeValues.colors.surfaceContainerLow,
+                titleColor = BookclubThemeValues.colors.primary,
+                detailColor = BookclubThemeValues.colors.onSurfaceVariant,
+                enabled = !isMutating && readingId.isNotBlank(),
+                isPrimary = false,
+                onClick = {
+                    lastSelection = "start_new" to null
+                    onSelect("start_new", null)
+                },
+            )
+        }
+
+        if (otherRecords.isNotEmpty()) {
             Text(
-                copy.text("sharedReadingImportTitle", language),
+                copy.text("sharedReadingOtherCycles", language),
                 color = BookclubThemeValues.colors.onSurfaceVariant,
             )
-            records.forEach { record ->
+            otherRecords.forEach { record ->
                 OutlinedButton(
-                    onClick = { onSelect("import_existing", record.id) },
+                    onClick = {
+                        lastSelection = "import_existing" to record.id
+                        onSelect("import_existing", record.id)
+                    },
                     enabled = !isMutating,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -598,6 +807,62 @@ private fun PendingReadingSelection(
                 }
             }
         }
+
+    }
+}
+
+@Composable
+internal fun SharedReadingParticipantSelectionSheet(
+    round: SharedReadingRound,
+    readingId: String,
+    books: List<ClubBook>,
+    library: List<LibraryEntry>,
+    allowsReadingImport: Boolean,
+    deadlinePassed: Boolean,
+    isMutating: Boolean,
+    error: String?,
+    copy: ProductCopy,
+    language: ProductLanguage,
+    onSelect: (String, String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    SharedReadingSelectionSheet(
+        copy = copy,
+        language = language,
+        isMutating = isMutating,
+        onDismiss = onDismiss,
+        footer = {
+            OutlinedButton(
+                onClick = onDismiss,
+                enabled = !isMutating,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(copy.text("cancelAction", language))
+            }
+        },
+    ) {
+        Text(
+            copy.text("sharedReadingParticipantTitle", language),
+            style = BookclubThemeValues.type.headlineMedium,
+        )
+        Text(
+            copy.text("sharedReadingParticipantBody", language),
+            color = BookclubThemeValues.colors.onSurfaceVariant,
+        )
+        PendingReadingSelection(
+            round = round,
+            readingId = readingId,
+            books = books,
+            library = library,
+            allowsReadingImport = allowsReadingImport,
+            deadlinePassed = deadlinePassed,
+            isMutating = isMutating,
+            error = error,
+            copy = copy,
+            language = language,
+            onSelect = onSelect,
+            showPendingLabel = false,
+        )
     }
 }
 

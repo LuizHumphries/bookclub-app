@@ -22,7 +22,27 @@ func sharedReadingDidFinalize(
     currentState == .finalized && previousState != .finalized
 }
 
-private extension LibraryBook {
+func sharedReadingRoundNeedsParticipantSelection(
+    _ round: APISharedReadingRound,
+    viewerMembershipID: String?
+) -> Bool {
+    guard round.state == .active, let viewerMembershipID else { return false }
+    return round.readings.contains {
+        $0.clubMembershipId == viewerMembershipID &&
+            $0.lifecycle == "pending" &&
+            $0.outcome == nil
+    }
+}
+
+func sharedReadingSelectionMutationKey(
+    readingID: String,
+    selection: ClubReadingSelection,
+    recordID: String?
+) -> String {
+    "\(readingID):\(selection.rawValue):\(recordID ?? "")"
+}
+
+extension LibraryBook {
     var sharedReadingImportRecords: [APIReadingRecord] {
         var seen = Set<String>()
         return ([record].compactMap { $0 } + history)
@@ -35,7 +55,7 @@ private extension LibraryBook {
     }
 }
 
-private extension APISharedReadingRound {
+extension APISharedReadingRound {
     func replacing(_ reading: APIClubReading) -> APISharedReadingRound {
         APISharedReadingRound(
             id: id,
@@ -51,6 +71,44 @@ private extension APISharedReadingRound {
             readings: readings.map { $0.id == reading.id ? reading : $0 }
         )
     }
+}
+
+@MainActor
+func sharedReadingEligibleImportRecords(
+    round: APISharedReadingRound,
+    clubBook: APIClubBook?,
+    club: APIClub?,
+    store: LibraryStore,
+    deadlinePassed: Bool
+) -> [APIReadingRecord] {
+    guard club?.allowsReadingImport ?? true,
+          let targetBookID = clubBook?.book.id else {
+        return []
+    }
+
+    return store.books
+        .filter { $0.book.id == targetBookID }
+        .flatMap(\.sharedReadingImportRecords)
+        .filter { !deadlinePassed || $0.status == .completed }
+}
+
+@MainActor
+func sharedReadingPreferredImportRecordID(
+    clubBook: APIClubBook?,
+    store: LibraryStore
+) -> String? {
+    guard let target = clubBook else { return nil }
+    return store.books.first(where: {
+        ($0.book.source == target.book.source && $0.book.id == target.book.id) ||
+            ($0.book.source == target.book.source &&
+                $0.book.externalId != nil &&
+                $0.book.externalId == target.book.externalId)
+    })?.record?.id
+}
+
+func sharedReadingDeadlinePassed(_ round: APISharedReadingRound) -> Bool {
+    guard let deadline = APITimestamp.parse(round.deadlineAt) else { return false }
+    return Date() > deadline
 }
 
 private extension APIClubBook {
@@ -116,6 +174,9 @@ struct SharedReadingView: View {
     @State private var errorMessage: String?
     @State private var showingSetup = false
     @State private var editingRound: APISharedReadingRound?
+    @State private var participantSelectionRound: APISharedReadingRound?
+    @State private var immediateRoundToSelectID: String?
+    @State private var pendingSelectionMutationIDs: [String: String] = [:]
     @State private var lastClubDataRefreshRevision: UInt64 = 0
     @State private var locallyFinalizedBookDates: [String: String] = [:]
     @State private var sharedReadingCompletion: SharedReadingCompletion?
@@ -135,6 +196,10 @@ struct SharedReadingView: View {
         return ClubAccess.canManage(role: membership.role)
     }
 
+    private var canSelectPendingParticipant: Bool {
+        club?.state == .open && club?.viewerMembership?.state == "active"
+    }
+
     private var currentRound: APISharedReadingRound? {
         rounds.first { $0.state == .active }
             ?? rounds.first { $0.state == .scheduled }
@@ -142,6 +207,28 @@ struct SharedReadingView: View {
                 if case .unknown = $0.state { return true }
                 return false
             }
+    }
+
+    private var linkedLibraryBookForCurrentRound: LibraryBook? {
+        guard let round = currentRound,
+              let book = displayedBooks.first(where: { $0.id == round.clubBookId }) else {
+            return nil
+        }
+
+        let viewerReading = round.readings.first {
+            $0.clubMembershipId == club?.viewerMembership?.id && $0.outcome == nil
+        }
+        guard viewerReading?.lifecycle != "pending",
+              viewerReading?.lifecycle != "suspended" else {
+            return nil
+        }
+
+        return store.books.first {
+            ($0.book.source == book.book.source && $0.book.id == book.book.id) ||
+                ($0.book.source == book.book.source &&
+                    $0.book.externalId != nil &&
+                    $0.book.externalId == book.book.externalId)
+        }
     }
 
     private var eligibleBooks: [APIClubBook] {
@@ -222,6 +309,18 @@ struct SharedReadingView: View {
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let localBook = linkedLibraryBookForCurrentRound {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink(value: AppRoute.book(localBook.id)) {
+                        Image(systemName: "books.vertical")
+                            .bookclubIcon(BookclubIcon.md)
+                    }
+                    .accessibilityLabel(copy.clubVaultOpenLibrary)
+                    .accessibilityHint(copy.clubOpenBookHint)
+                }
+            }
+        }
         .task { await load() }
         .refreshable { await load() }
         .onChange(of: store.clubDataRevision) { _, _ in
@@ -233,6 +332,13 @@ struct SharedReadingView: View {
             // shared store signal. Rounds are a separate projection, so reload them
             // here while preserving the last valid rows if this follow-up fails.
             Task { @MainActor in await load() }
+        }
+        .onChange(of: showingSetup) { _, isPresented in
+            guard !isPresented else { return }
+            presentParticipantSelectionIfNeeded()
+        }
+        .onChange(of: rounds) { _, _ in
+            presentParticipantSelectionIfNeeded()
         }
         .overlay {
             if let sharedReadingCompletion {
@@ -266,20 +372,39 @@ struct SharedReadingView: View {
                 await updateSchedule(round, startsAt: startsAt, duration: duration)
             }
         }
+        .sheet(item: $participantSelectionRound) { round in
+            if canSelectPendingParticipant,
+               let reading = round.readings.first(where: {
+                $0.clubMembershipId == club?.viewerMembership?.id &&
+                    $0.lifecycle == "pending" &&
+                    $0.outcome == nil
+            }) {
+                let book = displayedBooks.first { $0.id == round.clubBookId }
+                SharedReadingParticipantSelectionSheet(
+                    book: book,
+                    records: eligibleImportRecords(
+                        for: round,
+                        deadlinePassed: hasDeadlinePassed(round)
+                    ),
+                    preferredRecordID: preferredImportRecordID(for: round),
+                    deadlinePassed: hasDeadlinePassed(round),
+                    isSubmitting: isSubmitting,
+                    errorMessage: errorMessage,
+                    onSelect: { selection, recordID in
+                        await select(reading, selection: selection, recordID: recordID)
+                    },
+                    onSelectionSucceeded: {
+                        participantSelectionRound = nil
+                    }
+                )
+            }
+        }
     }
 
     private func roundCard(_ round: APISharedReadingRound) -> some View {
         let book = displayedBooks.first { $0.id == round.clubBookId }
         let viewerReading = round.readings.first {
             $0.clubMembershipId == club?.viewerMembership?.id && $0.outcome == nil
-        }
-        let localBook = book.flatMap { target in
-            store.books.first {
-                ($0.book.source == target.book.source && $0.book.id == target.book.id) ||
-                    ($0.book.source == target.book.source &&
-                        $0.book.externalId != nil &&
-                        $0.book.externalId == target.book.externalId)
-            }
         }
 
         return BookclubCard(padding: BookclubSpace.cardPadding) {
@@ -306,7 +431,7 @@ struct SharedReadingView: View {
                     roundManagerActions(round)
                 }
 
-                if round.state == .active, let viewerReading {
+                if canSelectPendingParticipant, round.state == .active, let viewerReading {
                     switch viewerReading.lifecycle {
                     case "pending":
                         pendingSelection(viewerReading, round: round)
@@ -315,17 +440,6 @@ struct SharedReadingView: View {
                     default:
                         EmptyView()
                     }
-                }
-
-                if viewerReading?.lifecycle != "pending",
-                   viewerReading?.lifecycle != "suspended",
-                   let localBook {
-                    NavigationLink(value: AppRoute.book(localBook.id)) {
-                        Label(copy.clubVaultOpenLibrary, systemImage: "books.vertical")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
-                    .accessibilityHint(copy.clubOpenBookHint)
                 }
             }
         }
@@ -394,49 +508,17 @@ struct SharedReadingView: View {
         let deadlinePassed = hasDeadlinePassed(round)
         let imports = eligibleImportRecords(for: round, deadlinePassed: deadlinePassed)
 
-        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-            Text(copy.sharedReadingPending)
-                .bookclubText(.labelBold)
-                .foregroundStyle(BookclubColor.onSurface)
-
-            if deadlinePassed {
-                BookclubNotice(text: copy.sharedReadingDeadlinePassed, tone: .info)
-            } else {
-                Button(copy.sharedReadingStartNew) {
-                    Task { await select(reading, selection: .startNew) }
-                }
-                .buttonStyle(.bordered)
-                .disabled(isSubmitting)
+        SharedReadingParticipantSelectionOptions(
+            records: imports,
+            preferredRecordID: preferredImportRecordID(for: round),
+            deadlinePassed: deadlinePassed,
+            isSubmitting: isSubmitting,
+            errorMessage: errorMessage,
+            copy: copy,
+            onSelect: { selection, recordID in
+                await select(reading, selection: selection, recordID: recordID)
             }
-
-            if !imports.isEmpty {
-                Text(copy.sharedReadingImportTitle)
-                    .bookclubText(.labelSm)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-
-                ForEach(imports) { record in
-                    Button {
-                        Task {
-                            await select(
-                                reading,
-                                selection: .importExisting,
-                                recordID: record.id
-                            )
-                        }
-                    } label: {
-                        Label(
-                            copy.sharedReadingImportRecord(
-                                readingStatusLabel(record.status),
-                                formattedDate(record.updatedAt)
-                            ),
-                            systemImage: "arrow.trianglehead.merge"
-                        )
-                    }
-                    .buttonStyle(.bordered)
-                    .disabled(isSubmitting)
-                }
-            }
-        }
+        )
     }
 
     private func historyRow(_ round: APISharedReadingRound) -> some View {
@@ -466,20 +548,24 @@ struct SharedReadingView: View {
         for round: APISharedReadingRound,
         deadlinePassed: Bool
     ) -> [APIReadingRecord] {
-        guard club?.allowsReadingImport ?? true else { return [] }
-        guard let targetBookID = displayedBooks.first(where: { $0.id == round.clubBookId })?.book.id else {
-            return []
-        }
+        sharedReadingEligibleImportRecords(
+            round: round,
+            clubBook: displayedBooks.first { $0.id == round.clubBookId },
+            club: club,
+            store: store,
+            deadlinePassed: deadlinePassed
+        )
+    }
 
-        return store.books
-            .filter { $0.book.id == targetBookID }
-            .flatMap(\.sharedReadingImportRecords)
-            .filter { !deadlinePassed || $0.status == .completed }
+    private func preferredImportRecordID(for round: APISharedReadingRound) -> String? {
+        sharedReadingPreferredImportRecordID(
+            clubBook: displayedBooks.first { $0.id == round.clubBookId },
+            store: store
+        )
     }
 
     private func hasDeadlinePassed(_ round: APISharedReadingRound) -> Bool {
-        guard let deadline = APITimestamp.parse(round.deadlineAt) else { return false }
-        return Date() > deadline
+        sharedReadingDeadlinePassed(round)
     }
 
     private func readingStatusLabel(_ status: ReadingStatus) -> String {
@@ -549,6 +635,13 @@ struct SharedReadingView: View {
                 )
             }
             rounds.insert(round, at: 0)
+            if startsAt == nil,
+               sharedReadingRoundNeedsParticipantSelection(
+                   round,
+                   viewerMembershipID: club?.viewerMembership?.id
+               ) {
+                immediateRoundToSelectID = round.id
+            }
             errorMessage = nil
             _ = await store.reload()
             return true
@@ -722,14 +815,33 @@ struct SharedReadingView: View {
         _ reading: APIClubReading,
         selection: ClubReadingSelection,
         recordID: String? = nil
-    ) async {
-        guard !isSubmitting else { return }
+    ) async -> Bool {
+        guard !isSubmitting,
+              club?.state == .open,
+              club?.viewerMembership?.state == "active",
+              let round = rounds.first(where: { round in
+                  round.readings.contains { $0.id == reading.id }
+              }),
+              sharedReadingRoundNeedsParticipantSelection(
+                  round,
+                  viewerMembershipID: club?.viewerMembership?.id
+              ),
+              reading.sharedReadingRoundId == round.id,
+              reading.clubBookId == round.clubBookId else {
+            return false
+        }
         // Invalidate any round GET that started before this selection. The accepted
         // mutation response becomes the next local source of truth.
         _ = beginLoadGeneration()
         isSubmitting = true
         defer { isSubmitting = false }
-        let mutationID = UUID().uuidString
+        let mutationKey = sharedReadingSelectionMutationKey(
+            readingID: reading.id,
+            selection: selection,
+            recordID: recordID
+        )
+        let mutationID = pendingSelectionMutationIDs[mutationKey] ?? UUID().uuidString
+        pendingSelectionMutationIDs[mutationKey] = mutationID
 
         do {
             let updated = try await service.command(
@@ -742,6 +854,12 @@ struct SharedReadingView: View {
                     readingRecordID: recordID,
                     clientMutationID: mutationID
                 )
+            }
+            guard updated.id == reading.id,
+                  updated.clubMembershipId == reading.clubMembershipId,
+                  updated.clubBookId == reading.clubBookId,
+                  updated.sharedReadingRoundId == round.id else {
+                throw ClubServiceError.unavailable
             }
             // A load may have started while the mutation was in flight. Fence it
             // before publishing the accepted response so it cannot restore pending.
@@ -767,13 +885,33 @@ struct SharedReadingView: View {
                 matching: reading,
                 clubID: clubID
             )
+            pendingSelectionMutationIDs.removeValue(forKey: mutationKey)
+            return true
         } catch {
             errorMessage = sharedReadingUpdateErrorMessage(
                 error,
                 copy: copy,
                 fallback: copy.sharedReadingUpdateFailed
             )
+            return false
         }
+    }
+
+    private func presentParticipantSelectionIfNeeded() {
+        guard !showingSetup,
+              participantSelectionRound == nil,
+              canSelectPendingParticipant,
+              let roundID = immediateRoundToSelectID,
+              let round = rounds.first(where: { $0.id == roundID }) else {
+            return
+        }
+
+        immediateRoundToSelectID = nil
+        guard sharedReadingRoundNeedsParticipantSelection(
+            round,
+            viewerMembershipID: club?.viewerMembership?.id
+        ) else { return }
+        participantSelectionRound = round
     }
 
     private func replaceRound(_ updated: APISharedReadingRound) {

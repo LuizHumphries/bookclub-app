@@ -720,17 +720,12 @@ final class LibraryStore {
     /// The Club connection shown on a personal book screen.
     ///
     /// A Club summary's focus reading is only one book, so it cannot be used as the
-    /// eligibility test here. Prefer an actual viewer ClubReading for the matching
-    /// ClubBook. A `club`-origin UserBook is the fallback for the short interval before
-    /// its reading projection arrives, including a Club-added book still in want-to-read.
+    /// eligibility test here. A pending ClubReading is also not a personal connection:
+    /// it is the server-owned handoff waiting for `start_new` or `import_existing`.
+    /// Only the summary's actual viewer-reading projection can put the Club tape on a
+    /// personal book screen.
     func connectedClub(for entry: LibraryBook) -> ClubSummary? {
-        var clubOriginMatch: ClubSummary?
-
         for club in clubs {
-            if club.reading?.book.id == entry.book.id {
-                return club
-            }
-
             guard let connection = club.bookConnections.first(where: {
                 $0.matches(entry.book)
             }) else {
@@ -740,13 +735,9 @@ final class LibraryStore {
             if connection.hasViewerReading {
                 return club
             }
-
-            if entry.userBook.origin == "club", clubOriginMatch == nil {
-                clubOriginMatch = club
-            }
         }
 
-        return clubOriginMatch
+        return nil
     }
 
     /// Resolves the currently eligible ClubBooks for one catalogue edition. A

@@ -561,7 +561,7 @@ struct ClubVaultView: View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
             if needsSharedReadingSelection {
                 NavigationLink(value: AppRoute.sharedReading(clubID)) {
-                    Label(copy.sharedReadingStart, systemImage: "book.fill")
+                    Label(copy.sharedReadingLinkProgress, systemImage: "link")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
