@@ -166,8 +166,10 @@ fun SignedInApp(
                     ProductSheet.ChangePassword -> state.product.account.isSendingResetLink
                     ProductSheet.DeleteAccount -> state.product.account.isDeleting
                     is ProductSheet.Page,
+                    is ProductSheet.NoteEditor,
                     is ProductSheet.DeleteReading,
-                    is ProductSheet.RemoveBook -> state.product.library.mutatingIds.isNotEmpty()
+                    is ProductSheet.RemoveBook -> state.product.library.mutatingIds.isNotEmpty() ||
+                        (sheet is ProductSheet.NoteEditor && state.product.noteEditorDraftDirty)
                     ProductSheet.EnterClub -> state.product.clubs.isAcceptingInvitation
                     is ProductSheet.SafetyReport -> state.product.clubs.safetyReportIsSubmitting
                     else -> state.product.clubs.isMutating || state.product.clubs.isCreating ||
@@ -202,6 +204,7 @@ fun SignedInApp(
                                 ProductSheet.ChangePassword,
                                 ProductSheet.DeleteAccount -> AccountSheet(sheet, state, user, copy, actions)
                                 is ProductSheet.Page,
+                                is ProductSheet.NoteEditor,
                                 is ProductSheet.DeleteReading,
                                 is ProductSheet.RemoveBook -> BookSheet(sheet, state, copy, actions)
                                 is ProductSheet.AuthorBooks -> AuthorBooksSheet(sheet, state, copy, actions)
@@ -330,6 +333,7 @@ private val ProductSheet.opensExpanded: Boolean
 
         ProductSheet.DeleteAccount,
         is ProductSheet.Page,
+        is ProductSheet.NoteEditor,
         is ProductSheet.AuthorBooks,
         ProductSheet.ClubRulesInfo,
         is ProductSheet.ClubBooks,

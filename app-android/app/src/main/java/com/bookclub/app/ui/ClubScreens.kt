@@ -143,6 +143,7 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.Club
 import com.bookclub.app.core.product.ClubBook
+import com.bookclub.app.core.product.ClubBookAudienceOption
 import com.bookclub.app.core.product.ClubInvitation
 import com.bookclub.app.core.product.ClubMembership
 import com.bookclub.app.core.product.ClubReading
@@ -156,6 +157,8 @@ import com.bookclub.app.core.product.SharedClubBookEntry
 import com.bookclub.app.core.product.SharedReadingPoll
 import com.bookclub.app.core.product.SharedReadingRound
 import com.bookclub.app.core.product.SafetyReportTarget
+import com.bookclub.app.core.product.UserBookAnnotationAudience
+import com.bookclub.app.core.product.UserBookAnnotationVisibility
 import com.bookclub.app.ui.components.BookclubAvatar
 import com.bookclub.app.ui.components.BookclubBackHeader
 import com.bookclub.app.ui.components.BookclubStatusBadge
@@ -3038,6 +3041,16 @@ private fun latestViewerReading(snapshot: ClubSnapshot?): ClubReading? {
     return latestOpenReadings(snapshot.readings)[viewerId]
 }
 
+/** ClubVault's contextual default is narrow only when this exact ClubBook is writable. */
+internal fun defaultClubVaultNoteAudience(
+    options: List<ClubBookAudienceOption>,
+    currentClubBookId: String,
+): UserBookAnnotationAudience = if (options.any { it.clubBookId == currentClubBookId }) {
+    UserBookAnnotationAudience.selectedClubs(listOf(currentClubBookId))
+} else {
+    UserBookAnnotationAudience.AllClubs
+}
+
 private fun membershipRole(copy: ProductCopy, language: ProductLanguage, role: String): String = copy.text(
     "clubMemberRole",
     language,
@@ -3102,6 +3115,35 @@ fun ClubVaultScreen(
                 !it.book.externalId.isNullOrBlank() &&
                 it.book.externalId == book.book.externalId)
     }
+    var noteEditorRequested by remember(clubId, clubBookId, local?.id) { mutableStateOf(false) }
+    val audienceOptionsLoaded = local?.id?.let {
+        state.product.library.annotationAudienceOptions.containsKey(it)
+    } == true
+    val audienceOptionsLoading = local?.id?.let {
+        it in state.product.library.annotationAudienceLoadingIds
+    } == true
+    LaunchedEffect(
+        noteEditorRequested,
+        local?.id,
+        local?.userBook?.annotations,
+        audienceOptionsLoaded,
+        audienceOptionsLoading,
+        state.product.clubs.isLoadingList,
+        state.product.clubs.summaries.size,
+    ) {
+        val entry = local ?: return@LaunchedEffect
+        if (!noteEditorRequested || entry.userBook.annotations == null) return@LaunchedEffect
+        if (!audienceOptionsLoaded && !audienceOptionsLoading &&
+            !(state.product.clubs.isLoadingList && state.product.clubs.summaries.isEmpty())
+        ) {
+            actions.loadAnnotationAudienceOptions(entry.id, false)
+            return@LaunchedEffect
+        }
+        if (audienceOptionsLoaded && !audienceOptionsLoading) {
+            noteEditorRequested = false
+            actions.showSheet(ProductSheet.NoteEditor(entry.id, clubId, clubBookId))
+        }
+    }
     val viewerReading = if (book.state == "past_read") {
         null
     } else {
@@ -3127,6 +3169,11 @@ fun ClubVaultScreen(
     // Until that record is present in the local projection, page editing could
     // create a second unlinked reading from this vault.
     val needsLibraryHydration = viewerReading != null && local?.currentRecord == null
+    val libraryProjectionUnavailable = local == null && (
+        state.product.library.isInitialLoad ||
+            state.product.library.isLoading ||
+            state.product.library.libraryLoadFailed
+        )
     val libraryAddKey = book.book.externalId
     val isAddingToLibrary = state.product.library.addingExternalBookId == libraryAddKey
     val canManage = clubCapabilities(snapshot).canManageBooks
@@ -3238,7 +3285,24 @@ fun ClubVaultScreen(
                     )
                 }
 
-                if (needsLibraryHydration) {
+                if (libraryProjectionUnavailable) {
+                    if (state.product.library.isInitialLoad || state.product.library.isLoading) {
+                        Text(
+                            copy.text("libraryLoading", language),
+                            style = BookclubThemeValues.type.bodyMedium,
+                            color = BookclubThemeValues.colors.onSurfaceVariant,
+                        )
+                    } else {
+                        BookclubNotice(copy.text("libraryLoadFailed", language), true)
+                        BookclubButton(
+                            copy.text("libraryRetry", language),
+                            onClick = { actions.loadProduct(true) },
+                            variant = BookclubButtonVariant.Tonal,
+                            size = BookclubButtonSize.Medium,
+                            enabled = !state.product.library.isLoading,
+                        )
+                    }
+                } else if (needsLibraryHydration) {
                     // A confirmed Club reading already has a server-owned personal
                     // record. If the library refresh missed that row, never offer Add
                     // or a page action that could create a second unlinked record.
@@ -3251,6 +3315,11 @@ fun ClubVaultScreen(
                         enabled = !state.product.library.isLoading,
                     )
                 } else if (local == null) {
+                    Text(
+                        copy.text("clubVaultPersonalEditBody", language),
+                        style = BookclubThemeValues.type.bodyMedium,
+                        color = BookclubThemeValues.colors.onSurfaceVariant,
+                    )
                     state.product.library.externalBookAddError?.let { BookclubNotice(it, true) }
                     BookclubButton(
                         copy.text(
@@ -3343,6 +3412,19 @@ fun ClubVaultScreen(
                 )
             }
 
+            local?.let { entry ->
+                Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                    BookclubSectionTitle(copy.text("clubVaultPersonalRatingTitle", language))
+                    BookclubRating(
+                        value = entry.userBook.rating,
+                        accessibilityValue = copy.text("clubVaultPersonalRatingTitle", language),
+                        onChange = if (entry.id in state.product.library.mutatingIds) null else { rating ->
+                            actions.setBookRating(entry.id, rating)
+                        },
+                    )
+                }
+            }
+
             if (shared != null || state.product.clubs.sharedErrors[key] == null) {
                 Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
                     BookclubSectionTitle(copy.text("clubVaultVerdictTitle", language))
@@ -3362,11 +3444,40 @@ fun ClubVaultScreen(
                     leadingIcon = Icons.Outlined.FormatQuote,
                     leadingIconSize = BookclubIconSize.large,
                     leadingIconTint = BookclubThemeValues.grades.goldDeep,
-                    actionLabel = local?.let { copy.text("clubVaultYourNotes", language) },
+                    actionLabel = local?.let { copy.text("clubVaultAddNote", language) },
                     onAction = local?.let { entry ->
-                        { actions.openDetail(AppRoute.PersonalBook(entry.id)) }
+                        {
+                            noteEditorRequested = true
+                            if (entry.userBook.annotations == null) {
+                                actions.loadUserBookAnnotations(entry.id, entry.notesLoadFailed)
+                            } else {
+                                actions.loadAnnotationAudienceOptions(entry.id, false)
+                            }
+                        }
                     },
                 )
+                local?.let { entry ->
+                    if (noteEditorRequested && entry.userBook.annotations == null) {
+                        if (entry.notesLoadFailed) {
+                            BookclubNotice(copy.text("bookLoadFailed", language), true)
+                            BookclubButton(
+                                copy.text("libraryRetry", language),
+                                onClick = {
+                                    noteEditorRequested = true
+                                    actions.loadUserBookAnnotations(entry.id, true)
+                                },
+                                variant = BookclubButtonVariant.Text,
+                                fullWidth = false,
+                            )
+                        } else {
+                            Text(
+                                copy.text("bookNotesLoading", language),
+                                style = BookclubThemeValues.type.bodyMedium,
+                                color = BookclubThemeValues.colors.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
                 val sharedError = state.product.clubs.sharedErrors[key]
                 when {
                     shared == null && sharedError == null ->
@@ -3376,7 +3487,7 @@ fun ClubVaultScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
                             sharedError?.let { BookclubNotice(it, true) }
                             if (shared.isNullOrEmpty()) {
-                                // intentionally no CTA: the shared vault is read-only; personal note editing is exposed by the nearby Your notes action when available.
+                                // intentionally no CTA: the shared vault is read-only; personal note editing is exposed by the nearby Add note action when available.
                                 BookclubEmptyState(
                                     copy.text("clubVaultEmptyTitle", language),
                                     copy.text("clubVaultEmptyBody", language),

@@ -105,6 +105,39 @@ final class BookclubTests: XCTestCase {
         XCTAssertFalse(portuguese.clubBookInUseBody.localizedCaseInsensitiveContains("ClubReading"))
     }
 
+    func testClubVaultPersonalControlsUseContextualNoteAudienceAndSafeFallback() {
+        let eligible = [
+            ClubBookAudienceOption(clubID: "club-a", clubName: "Readers", clubBookID: "club-book-a", bookID: "book-1")
+        ]
+
+        XCTAssertEqual(
+            clubVaultDefaultNoteAudience(options: eligible, currentClubBookID: "club-book-a"),
+            .selectedClubs(["club-book-a"])
+        )
+        XCTAssertEqual(
+            clubVaultDefaultNoteAudience(options: eligible, currentClubBookID: "club-book-closed"),
+            .allClubs
+        )
+        XCTAssertEqual(
+            clubVaultDefaultNoteAudience(options: [], currentClubBookID: "club-book-a"),
+            .allClubs
+        )
+    }
+
+    func testClubVaultNoteCopyKeepsExplicitSaveActionsLocalized() {
+        let english = BookclubCopy(language: .englishUS)
+        let portuguese = BookclubCopy(language: .portugueseBR)
+
+        XCTAssertEqual(english.clubVaultAddNote, "Add note")
+        XCTAssertEqual(portuguese.clubVaultAddNote, "Adicionar nota")
+        XCTAssertEqual(english.clubVaultPersonalRatingTitle, "Your rating")
+        XCTAssertEqual(portuguese.clubVaultPersonalRatingTitle, "Sua avaliação")
+        XCTAssertEqual(english.bookNoteSave, "Save")
+        XCTAssertEqual(portuguese.bookNoteSave, "Salvar")
+        XCTAssertEqual(english.bookNoteSaved(for: english.bookNoteAudiencePrivate), "Note added for Everything private")
+        XCTAssertEqual(portuguese.bookNoteSaved(for: portuguese.bookNoteAudiencePrivate), "Anotação adicionada para Tudo privado")
+    }
+
     func testClubReadCategoryAndCompletedStateCopyStayDistinct() {
         let english = BookclubCopy(language: .englishUS)
         let portuguese = BookclubCopy(language: .portugueseBR)

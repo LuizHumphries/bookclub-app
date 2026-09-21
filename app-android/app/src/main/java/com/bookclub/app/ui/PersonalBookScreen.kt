@@ -8,6 +8,7 @@ import com.bookclub.app.ui.components.BookclubSkeletonCircle
 import com.bookclub.app.ui.components.BookclubSkeletonCover
 import com.bookclub.app.ui.components.BookclubSkeletonLine
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -51,6 +52,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -84,6 +86,7 @@ import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubCard
+import com.bookclub.app.ui.components.BookclubChip
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.components.BookclubClubTape
 import com.bookclub.app.ui.components.BookclubCompletionStats
@@ -993,6 +996,17 @@ fun BookSheet(
                 PageSheet(entry, state, copy, language, actions)
             }
         }
+        is ProductSheet.NoteEditor -> {
+            val entry = state.product.library.entries.firstOrNull { it.id == sheet.userBookId }
+            if (entry == null) {
+                SheetColumn {
+                    BookclubNotice(copy.text("bookLoadFailed", language), true)
+                    BookclubButton(copy.text("bookCancel", language), actions.dismissSheet, variant = BookclubButtonVariant.Text)
+                }
+            } else {
+                ClubVaultNoteEditorSheet(sheet, entry, state, copy, language, actions)
+            }
+        }
         is ProductSheet.DeleteReading -> {
             val entry = state.product.library.entries.firstOrNull { it.id == sheet.userBookId }
             val record = entry?.history?.firstOrNull { it.id == sheet.readingRecordId }
@@ -1029,6 +1043,188 @@ fun BookSheet(
             }
         }
         else -> Unit
+    }
+}
+
+private enum class ClubVaultNoteAudienceMode { AllClubs, Private, PerClub }
+
+@Composable
+private fun ClubVaultNoteEditorSheet(
+    sheet: ProductSheet.NoteEditor,
+    entry: LibraryEntry,
+    state: BookclubUiState,
+    copy: ProductCopy,
+    language: ProductLanguage,
+    actions: BookclubActions,
+) {
+    var draft by remember(sheet) { mutableStateOf("") }
+    var mode by remember(sheet) { mutableStateOf(ClubVaultNoteAudienceMode.AllClubs) }
+    var selectedClubBookIds by remember(sheet) { mutableStateOf(setOf(sheet.clubBookId)) }
+    var audienceSeeded by remember(sheet) { mutableStateOf(false) }
+    var observedSaveInFlight by remember(sheet) { mutableStateOf(false) }
+    var submittedText by remember(sheet) { mutableStateOf<String?>(null) }
+    var confirmingDiscard by remember(sheet) { mutableStateOf(false) }
+    val options = state.product.library.annotationAudienceOptions[sheet.userBookId].orEmpty()
+    val audienceLoading = sheet.userBookId in state.product.library.annotationAudienceLoadingIds
+    val isSaving = sheet.userBookId in state.product.library.mutatingIds
+    val operationError = state.product.library.operationErrors[sheet.userBookId]
+    val audience = when (mode) {
+        ClubVaultNoteAudienceMode.AllClubs -> UserBookAnnotationAudience.AllClubs
+        ClubVaultNoteAudienceMode.Private -> UserBookAnnotationAudience.Private
+        ClubVaultNoteAudienceMode.PerClub -> selectedClubBookIds.takeIf { it.isNotEmpty() }?.let {
+            UserBookAnnotationAudience.selectedClubs(it.toList())
+        }
+    }
+    val trimmed = draft.trim()
+    val canSave = trimmed.isNotEmpty() && trimmed.codePointCount(0, trimmed.length) <= 2_000 &&
+        audience != null && !isSaving && !audienceLoading
+
+    LaunchedEffect(options, audienceLoading, sheet.clubBookId) {
+        if (!audienceSeeded && (!audienceLoading || options.any { it.clubBookId == sheet.clubBookId })) {
+            val defaultAudience = defaultClubVaultNoteAudience(options, sheet.clubBookId)
+            mode = if (defaultAudience.visibility == UserBookAnnotationVisibility.Club) {
+                ClubVaultNoteAudienceMode.PerClub
+            } else {
+                ClubVaultNoteAudienceMode.AllClubs
+            }
+            selectedClubBookIds = defaultAudience.canonicalClubBookIds.toSet()
+            audienceSeeded = true
+        }
+    }
+    LaunchedEffect(draft) {
+        actions.setNoteEditorDraftDirty(draft.isNotBlank())
+    }
+    LaunchedEffect(isSaving, submittedText, operationError) {
+        if (isSaving) {
+            observedSaveInFlight = true
+        } else if (observedSaveInFlight && submittedText != null && operationError == null) {
+            actions.dismissSheet()
+        }
+    }
+    LaunchedEffect(operationError) {
+        if (operationError != null) submittedText = null
+    }
+
+    fun dismissOrConfirm() {
+        if (draft.isBlank()) actions.dismissSheet() else confirmingDiscard = true
+    }
+
+    SheetColumn {
+        Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+            Text(copy.text("clubVaultAddNote", language), style = BookclubThemeValues.type.headlineMedium)
+            Text(
+                copy.text("bookNoteAudienceTitle", language),
+                style = BookclubThemeValues.type.labelBold,
+                color = BookclubThemeValues.colors.onSurfaceVariant,
+            )
+        }
+        BookclubCard(contentPadding = BookclubSpace.cardPadding) {
+            Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm), verticalAlignment = Alignment.Top) {
+                BookclubCover(entry.book.title, entry.book.normalizedCoverUrl, width = BookclubCoverMetric.smallWidth)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+                    Text(entry.book.title, style = BookclubThemeValues.type.headlineSmall)
+                    Text(
+                        entry.book.authorLine,
+                        style = BookclubThemeValues.type.bodyMedium,
+                        color = BookclubThemeValues.colors.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+        ) {
+            BookclubChip(
+                label = copy.text("bookNoteAudienceAllClubs", language),
+                selected = mode == ClubVaultNoteAudienceMode.AllClubs,
+                onClick = { mode = ClubVaultNoteAudienceMode.AllClubs },
+            )
+            BookclubChip(
+                label = copy.text("bookNoteAudiencePrivate", language),
+                selected = mode == ClubVaultNoteAudienceMode.Private,
+                onClick = { mode = ClubVaultNoteAudienceMode.Private },
+            )
+            BookclubChip(
+                label = copy.text("bookNoteAudiencePerClub", language),
+                selected = mode == ClubVaultNoteAudienceMode.PerClub,
+                onClick = { mode = ClubVaultNoteAudienceMode.PerClub },
+            )
+        }
+        if (mode == ClubVaultNoteAudienceMode.PerClub) {
+            if (audienceLoading) {
+                Text(copy.text("bookNoteAudienceLoading", language), style = BookclubThemeValues.type.bodyMedium)
+            } else if (options.isEmpty()) {
+                BookclubNotice(copy.text("bookNoteAudienceNoClubs", language), true)
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                    options.forEach { option ->
+                        BookclubChip(
+                            label = option.clubName,
+                            selected = option.clubBookId in selectedClubBookIds,
+                            onClick = {
+                                selectedClubBookIds = if (option.clubBookId in selectedClubBookIds) {
+                                    selectedClubBookIds - option.clubBookId
+                                } else {
+                                    selectedClubBookIds + option.clubBookId
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            allowsMultiline = true,
+                            fillsWidth = true,
+                        )
+                    }
+                }
+            }
+        }
+        BookclubField(
+            label = copy.text("bookNotesTitle", language),
+            placeholder = copy.text("bookNotePlaceholder", language),
+            value = draft,
+            onValueChange = { draft = it },
+            enabled = !isSaving,
+            minLines = 4,
+            maxLines = 8,
+        )
+        operationError?.let { BookclubNotice(it, true) }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BookclubTextButton(copy.text("bookCancel", language), ::dismissOrConfirm)
+            BookclubButton(
+                copy.text("bookNoteSave", language),
+                onClick = {
+                    audience?.let {
+                        submittedText = trimmed
+                        actions.setBookNotesAudience(sheet.userBookId, entry.notes + trimmed, it)
+                    }
+                },
+                enabled = canSave,
+                isLoading = isSaving,
+                size = BookclubButtonSize.Medium,
+                fullWidth = false,
+            )
+        }
+    }
+
+    if (confirmingDiscard) {
+        AlertDialog(
+            onDismissRequest = { confirmingDiscard = false },
+            title = { Text(copy.text("bookNoteDiscardTitle", language)) },
+            text = { Text(copy.text("bookNoteDiscardBody", language)) },
+            confirmButton = {
+                TextButton(onClick = { confirmingDiscard = false; actions.dismissSheet() }) {
+                    Text(copy.text("bookNoteDiscard", language))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingDiscard = false }) {
+                    Text(copy.text("bookCancel", language))
+                }
+            },
+        )
     }
 }
 

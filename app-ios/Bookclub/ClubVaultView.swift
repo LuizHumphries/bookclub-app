@@ -40,6 +40,11 @@ struct ClubVaultView: View {
     @State private var isShowingSafetyReport = false
     @State private var safetyReportAnnotation: APIClubBookAnnotation?
     @State private var isEditingPage = false
+    @State private var noteComposerContext: ClubVaultNoteContext?
+    @State private var isPreparingNote = false
+    @State private var notePreparationError: String?
+    @State private var isPersonalMutationInFlight = false
+    @State private var personalMutationError: String?
     @State private var withdrawalCoordinator: ClubReadingWithdrawalCoordinator?
     @State private var isShowingWithdrawal = false
     @State private var managementCoordinator: ClubBookManagementCoordinator?
@@ -151,6 +156,13 @@ struct ClubVaultView: View {
         viewerActiveReading != nil && localBook?.record == nil
     }
 
+    /// An empty match is only actionable after the shared library projection has
+    /// reached a terminal state. A first-load failure or an in-flight reload cannot
+    /// prove that this ClubBook is absent from the shelf.
+    private var libraryProjectionUnavailable: Bool {
+        localBook == nil && (store.isInitialLoad || store.isLoading || store.loadFailed)
+    }
+
     private var managementIsWorking: Bool {
         managementCoordinator?.isWorking == true || isShelfMutationInFlight
     }
@@ -237,6 +249,17 @@ struct ClubVaultView: View {
                 }
                 .bookclubSheet([.medium, .large])
             }
+        }
+        .sheet(item: $noteComposerContext) { context in
+            ClubVaultNoteSheet(
+                context: context,
+                store: store,
+                copy: copy,
+                onSaved: { audience in
+                    toasts.show(copy.bookNoteSaved(for: noteAudienceSummary(audience, options: context.audienceOptions)))
+                }
+            )
+            .bookclubSheet([.medium, .large])
         }
         .sheet(isPresented: $isShowingSafetyReport) {
             if let annotation = safetyReportAnnotation {
@@ -396,6 +419,23 @@ struct ClubVaultView: View {
 
             actions(book)
 
+            if let personalMutationError {
+                BookclubNotice(text: personalMutationError, isError: true)
+            }
+
+            if let localBook {
+                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    BookclubSectionHeader(title: copy.clubVaultPersonalRatingTitle)
+                    BookclubRatingStars(
+                        rating: localBook.rating,
+                        onChange: isPersonalMutationInFlight ? nil : { value in
+                            saveRating(value, for: localBook.id)
+                        },
+                        accessibilityLabel: copy.clubVaultPersonalRatingTitle
+                    )
+                }
+            }
+
             if viewerActiveReading != nil {
                 ClubReadingWithdrawalAction(
                     bookTitle: book.book.title,
@@ -419,6 +459,10 @@ struct ClubVaultView: View {
 
             VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
                 notesSectionHeader
+
+                if let notePreparationError {
+                    BookclubNotice(text: notePreparationError, isError: true)
+                }
 
                 vault
             }
@@ -542,11 +586,21 @@ struct ClubVaultView: View {
             Spacer(minLength: 0)
 
             if let localBook {
-                NavigationLink(value: AppRoute.book(localBook.id)) {
-                    Text(copy.clubVaultYourNotes)
+                Button {
+                    prepareNoteComposer(for: localBook)
+                } label: {
+                    Text(copy.clubVaultAddNote)
                 }
-                .buttonStyle(BookclubButtonStyle(variant: .text, size: .sm, fullWidth: false))
-                .accessibilityHint(copy.clubOpenBookHint)
+                .buttonStyle(
+                    BookclubButtonStyle(
+                        variant: .text,
+                        size: .sm,
+                        fullWidth: false,
+                        isLoading: isPreparingNote
+                    )
+                )
+                .disabled(isPreparingNote || isPersonalMutationInFlight)
+                .accessibilityHint(copy.bookNoteAudienceTitle)
             }
         }
     }
@@ -568,7 +622,9 @@ struct ClubVaultView: View {
                 .accessibilityHint(copy.sharedReadingPending)
             }
 
-            if let localBook {
+            if libraryProjectionUnavailable {
+                libraryProjectionRecovery
+            } else if let localBook {
                 if needsLibraryHydration {
                     libraryHydrationRecovery
                 } else if !needsSharedReadingSelection {
@@ -603,6 +659,24 @@ struct ClubVaultView: View {
         }
     }
 
+    @ViewBuilder
+    private var libraryProjectionRecovery: some View {
+        if store.isInitialLoad || store.isLoading {
+            Text(copy.libraryLoading)
+                .bookclubText(.bodyMd)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                BookclubNotice(text: copy.libraryLoadFailed, isError: true)
+                Button(copy.libraryRetry) {
+                    Task { _ = await store.reload() }
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md))
+            }
+        }
+    }
+
     /// Stale-projection recovery, shared by the two branches that can reach it.
     private var libraryHydrationRecovery: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
@@ -621,6 +695,11 @@ struct ClubVaultView: View {
             if let addToLibraryError {
                 BookclubNotice(text: addToLibraryError, isError: true)
             }
+
+            Text(copy.clubVaultPersonalEditBody)
+                .bookclubText(.bodyMd)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .fixedSize(horizontal: false, vertical: true)
 
             Button {
                 Task { await addToLibrary(book) }
@@ -733,6 +812,88 @@ struct ClubVaultView: View {
         }
     }
 
+    private func saveRating(_ rating: Double?, for bookID: String) {
+        guard !isPersonalMutationInFlight else { return }
+        isPersonalMutationInFlight = true
+        personalMutationError = nil
+        Task { @MainActor in
+            defer { isPersonalMutationInFlight = false }
+            do {
+                _ = try await store.setRating(rating, for: bookID)
+                toasts.show(copy.savedToast)
+            } catch is CancellationError {
+                return
+            } catch {
+                personalMutationError = localizedAPIErrorMessage(
+                    for: error,
+                    copy: copy,
+                    fallback: copy.bookUpdateFailed
+                )
+            }
+        }
+    }
+
+    private func prepareNoteComposer(for entry: LibraryBook) {
+        guard !isPreparingNote, let currentBook = book else { return }
+        isPreparingNote = true
+        notePreparationError = nil
+
+        Task { @MainActor in
+            defer { isPreparingNote = false }
+            do {
+                // A summary may carry a legacy notes array without the stable annotation
+                // identities required by the create operation. Always hydrate that detail
+                // before the Club vault can publish a note.
+                if entry.userBook.annotations == nil {
+                    try await store.loadBookDetails(id: entry.id)
+                }
+                guard let hydrated = store.book(id: entry.id), hydrated.userBook.annotations != nil else {
+                    throw BookNoteDeletionError.unavailable
+                }
+
+                let options = await store.annotationAudienceOptions(for: hydrated.book)
+                noteComposerContext = ClubVaultNoteContext(
+                    book: currentBook,
+                    userBookID: hydrated.id,
+                    clubID: clubID,
+                    clubBookID: clubBookID,
+                    clubName: clubSnapshot?.club.name,
+                    audienceOptions: options,
+                    initialAudience: clubVaultDefaultNoteAudience(
+                        options: options,
+                        currentClubBookID: clubBookID
+                    )
+                )
+            } catch is CancellationError {
+                return
+            } catch {
+                notePreparationError = localizedAPIErrorMessage(
+                    for: error,
+                    copy: copy,
+                    fallback: copy.bookLoadFailed
+                )
+            }
+        }
+    }
+
+    private func noteAudienceSummary(
+        _ audience: UserBookAnnotationAudience,
+        options: [ClubBookAudienceOption]
+    ) -> String {
+        switch audience.visibility {
+        case .allClubs:
+            return copy.bookNoteAudienceAllClubs
+        case .private, .unknown:
+            return copy.bookNoteAudiencePrivate
+        case .club:
+            let names = options
+                .filter { audience.clubBookIDs.contains($0.clubBookID) }
+                .map(\.clubName)
+            if names.count == 1, let name = names.first { return name }
+            return copy.bookNoteAudiencePerClub + " (\(audience.clubBookIDs.count))"
+        }
+    }
+
     private func addToLibrary(_ book: APIClubBook) async {
         guard !isAddingToLibrary,
               localBook == nil,
@@ -832,6 +993,11 @@ struct ClubVaultView: View {
     /// as active after the 200 response has been installed.
     private func load() async {
         let generation = beginLoadGeneration()
+
+        // Club detail can be entered from a warm Club snapshot while the personal
+        // collection is still unresolved. Hydrate the shared LibraryStore first so a
+        // missing local row is never mistaken for a missing UserBook.
+        await store.loadIfNeeded()
 
         if let cached = service.snapshot(for: clubID) {
             clubSnapshot = cached
@@ -1070,6 +1236,268 @@ func safetyReportSubmissionMessage(for error: Error, copy: BookclubCopy) -> Stri
 private enum ClubVaultAccessibilityFocus: Hashable {
     case personalProgress
     case bookState
+}
+
+/// The local sheet identity is intentionally made from the current UserBook and
+/// ClubBook. The sheet is a child of the vault, so saving never changes the route or
+/// the scroll position behind it.
+private struct ClubVaultNoteContext: Identifiable {
+    let book: APIClubBook
+    let userBookID: String
+    let clubID: String
+    let clubBookID: String
+    let clubName: String?
+    let audienceOptions: [ClubBookAudienceOption]
+    let initialAudience: UserBookAnnotationAudience
+
+    var id: String { "\(userBookID):\(clubBookID)" }
+}
+
+/// A Club-local note starts scoped to this Club only when the server has confirmed
+/// that this concrete ClubBook is an eligible audience target. Otherwise the safe
+/// Library default remains all clubs; a closed/restricted/unknown Club must not be
+/// smuggled into an explicit audience just because the reader is viewing its cache.
+func clubVaultDefaultNoteAudience(
+    options: [ClubBookAudienceOption],
+    currentClubBookID: String
+) -> UserBookAnnotationAudience {
+    options.contains(where: { $0.clubBookID == currentClubBookID })
+        ? .selectedClubs([currentClubBookID])
+        : .allClubs
+}
+
+private struct ClubVaultNoteSheet: View {
+    private enum AudienceMode: Hashable {
+        case allClubs
+        case privateNotes
+        case perClub
+    }
+
+    let context: ClubVaultNoteContext
+    let store: LibraryStore
+    let copy: BookclubCopy
+    let onSaved: (UserBookAnnotationAudience) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft = ""
+    @State private var audienceMode: AudienceMode
+    @State private var selectedClubBookIDs: Set<String>
+    @State private var isSaving = false
+    @State private var errorMessage: String?
+    @State private var isConfirmingDiscard = false
+
+    init(
+        context: ClubVaultNoteContext,
+        store: LibraryStore,
+        copy: BookclubCopy,
+        onSaved: @escaping (UserBookAnnotationAudience) -> Void
+    ) {
+        self.context = context
+        self.store = store
+        self.copy = copy
+        self.onSaved = onSaved
+
+        switch context.initialAudience.visibility {
+        case .allClubs:
+            _audienceMode = State(initialValue: .allClubs)
+        case .private:
+            _audienceMode = State(initialValue: .privateNotes)
+        case .club, .unknown:
+            _audienceMode = State(initialValue: .perClub)
+        }
+        _selectedClubBookIDs = State(initialValue: Set(context.initialAudience.clubBookIDs))
+    }
+
+    private var trimmedDraft: String {
+        draft.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var audience: UserBookAnnotationAudience? {
+        switch audienceMode {
+        case .allClubs:
+            return .allClubs
+        case .privateNotes:
+            return .private
+        case .perClub:
+            let selection = UserBookAnnotationAudience.selectedClubs(Array(selectedClubBookIDs))
+            return selection.isValid ? selection : nil
+        }
+    }
+
+    private var canSave: Bool {
+        !trimmedDraft.isEmpty &&
+            trimmedDraft.unicodeScalars.count <= 2_000 &&
+            audience != nil &&
+            !isSaving
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: BookclubSpace.stackLg) {
+                    contextCard
+
+                    VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                        Text(copy.bookNoteAudienceTitle)
+                            .bookclubText(.labelBold)
+                            .foregroundStyle(BookclubColor.onSurface)
+
+                        Picker(copy.bookNoteAudienceTitle, selection: $audienceMode) {
+                            Text(copy.bookNoteAudienceAllClubs).tag(AudienceMode.allClubs)
+                            Text(copy.bookNoteAudiencePrivate).tag(AudienceMode.privateNotes)
+                            Text(copy.bookNoteAudiencePerClub).tag(AudienceMode.perClub)
+                        }
+                        .pickerStyle(.menu)
+                        .accessibilityLabel(copy.bookNoteAudienceTitle)
+                        .accessibilityValue(audienceDescription)
+
+                        if audienceMode == .perClub {
+                            VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                                if context.audienceOptions.isEmpty {
+                                    Text(copy.bookNoteAudienceNoClubs)
+                                        .bookclubText(.bodyMd)
+                                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                } else {
+                                    ForEach(context.audienceOptions) { option in
+                                        Toggle(
+                                            option.clubName,
+                                            isOn: Binding(
+                                                get: { selectedClubBookIDs.contains(option.clubBookID) },
+                                                set: { isSelected in
+                                                    if isSelected {
+                                                        selectedClubBookIDs.insert(option.clubBookID)
+                                                    } else {
+                                                        selectedClubBookIDs.remove(option.clubBookID)
+                                                    }
+                                                }
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                        Text(copy.bookNotePlaceholder)
+                            .bookclubText(.labelBold)
+                            .foregroundStyle(BookclubColor.onSurface)
+
+                        TextEditor(text: $draft)
+                            .bookclubText(.bodyMd)
+                            .foregroundStyle(BookclubColor.onSurface)
+                            .frame(minHeight: 132)
+                            .padding(BookclubSpace.s1)
+                            .background(BookclubColor.surfaceContainerHigh)
+                            .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+                            .accessibilityLabel(copy.bookNotePlaceholder)
+                    }
+
+                    if let errorMessage {
+                        BookclubNotice(text: errorMessage, isError: true)
+                    }
+                }
+                .padding(.horizontal, BookclubSpace.gutter)
+                .padding(.vertical, BookclubSpace.stackMd)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .navigationTitle(copy.clubVaultAddNote)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(copy.bookCancel) { requestDismissal() }
+                        .disabled(isSaving)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(copy.bookNoteSave) { Task { await save() } }
+                        .disabled(!canSave)
+                }
+            }
+            .interactiveDismissDisabled(isSaving || !trimmedDraft.isEmpty)
+            .confirmationDialog(
+                copy.bookNoteDiscardTitle,
+                isPresented: $isConfirmingDiscard,
+                titleVisibility: .visible
+            ) {
+                Button(copy.bookNoteDiscard, role: .destructive) { dismiss() }
+                Button(copy.bookCancel, role: .cancel) {}
+            } message: {
+                Text(copy.bookNoteDiscardBody)
+            }
+        }
+    }
+
+    private var contextCard: some View {
+        BookclubCard(padding: BookclubSpace.cardPadding) {
+            HStack(alignment: .top, spacing: BookclubSpace.stackMd) {
+                BookclubCover(title: context.book.book.title, url: context.book.book.coverURL, size: .sm)
+                VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                    Text(context.book.book.title)
+                        .bookclubText(.headlineSm)
+                        .foregroundStyle(BookclubColor.onSurface)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(context.book.book.authorLine)
+                        .bookclubText(.bodyMd)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let clubName = context.clubName {
+                        Text(clubName)
+                            .bookclubText(.labelSm)
+                            .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var audienceDescription: String {
+        switch audienceMode {
+        case .allClubs:
+            return copy.bookNoteAudienceAllClubs
+        case .privateNotes:
+            return copy.bookNoteAudiencePrivate
+        case .perClub:
+            let names = context.audienceOptions
+                .filter { selectedClubBookIDs.contains($0.clubBookID) }
+                .map(\.clubName)
+            if names.count == 1, let name = names.first { return name }
+            return copy.bookNoteAudiencePerClub + " (\(selectedClubBookIDs.count))"
+        }
+    }
+
+    private func requestDismissal() {
+        if trimmedDraft.isEmpty {
+            dismiss()
+        } else {
+            isConfirmingDiscard = true
+        }
+    }
+
+    private func save() async {
+        guard canSave, let audience else { return }
+        isSaving = true
+        errorMessage = nil
+        do {
+            guard store.book(id: context.userBookID)?.userBook.annotations != nil else {
+                throw BookNoteDeletionError.unavailable
+            }
+            _ = try await store.addNote(trimmedDraft, for: context.userBookID, audience: audience)
+            onSaved(audience)
+            dismiss()
+        } catch is CancellationError {
+            isSaving = false
+            return
+        } catch {
+            errorMessage = localizedAPIErrorMessage(
+                for: error,
+                copy: copy,
+                fallback: copy.bookUpdateFailed
+            )
+            isSaving = false
+        }
+    }
 }
 
 /// Where the club landed, counted once.

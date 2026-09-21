@@ -763,9 +763,18 @@
       "area": "club-vault",
       "given": ["the ClubBook annotations projection includes every note authorized for this ClubBook", "the viewer has a note shared with this Club"],
       "action": "render the ClubBook Notes section",
-      "expect": ["retain the viewer's authorized annotation in the same member-note feed as other Club annotations", "do not render a dedicated viewer notes card or personal empty state", "show Your notes as a trailing Notes-header action when a personal book exists", "open the personal book from that header action", "do not offer Report notes for the viewer's own annotation", "keep the viewer rating in the aggregate verdict and use it only as a display override on the common viewer entry"],
+      "expect": ["retain the viewer's authorized annotation in the same member-note feed as other Club annotations", "do not render a dedicated viewer notes card or personal empty state", "show Add note as a trailing Notes-header action when a personal book exists", "open the native note sheet over the current vault detail", "do not offer Report notes for the viewer's own annotation", "keep the viewer rating in the aggregate verdict and use it only as a display override on the common viewer entry"],
       "iosEvidence": ["ClubService.shared", "ClubVaultView.notesSectionHeader", "ClubVaultEntry"],
       "androidEvidence": ["ProductRepository.sharedClubBook", "ClubVaultScreen", "SharedVaultCard"]
+    },
+    {
+      "id": "club.vault-personal-rating-and-note",
+      "area": "club-vault",
+      "given": ["the viewer has a matching UserBook or the library projection can hydrate it", "the viewer is looking at a ClubBook detail"],
+      "action": "rate the book or add a textual note without leaving the vault",
+      "expect": ["show a compact personal rating below progress and before the collective verdict", "reuse the half-star, zero, and removal rating control with one mutation intent", "replace the Notes-header personal route action with an in-place native note sheet", "hydrate UserBook annotations before enabling save and never use PageReaction or require a page", "default a new note to the current ClubBook only when that concrete target is eligible; otherwise keep the Library all-clubs default", "allow all-clubs, private, and explicit eligible ClubBook audiences with an explicit audience control", "keep draft and audience on validation, transport, or refresh failure and allow retry without reposting an accepted mutation", "refresh the shared Library/UserBook projection while preserving the vault route, reading position, pending participation, and closed/restricted states", "keep private notes out of the collective Club feed"],
+      "iosEvidence": ["ClubVaultView", "ClubVaultNoteSheet", "LibraryStore.addNote", "BookclubTests.testClubVaultPersonalControlsUseContextualNoteAudienceAndSafeFallback"],
+      "androidEvidence": ["ClubVaultScreen", "ClubVaultNoteEditorSheet", "SessionViewModel.loadUserBookAnnotations", "SessionViewModel.setBookNotesAudience", "PersonalBookScreenTest.clubVaultNoteDefaultsToCurrentEligibleClubBookOnly"]
     },
     {
       "id": "club.member-block-confirmed-unblock-immediate",

@@ -734,11 +734,21 @@ class SessionViewModel(
         }
     }
 
-    private fun hydrateUserBook(userBookId: String) {
-        val reader = (mutableState.value.session as? SessionState.Authenticated)?.user?.id ?: return
-        val original = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId }
+    private fun hydrateUserBook(userBookId: String, allowWhenNotVisible: Boolean = false) {
+        val currentState = mutableState.value
+        val reader = (currentState.session as? SessionState.Authenticated)?.user?.id ?: return
+        val original = currentState.product.library.entries.firstOrNull { it.id == userBookId }
             ?.userBook ?: return
+        if (original.annotations != null || userBookId in currentState.product.library.notesLoadingIds) return
         val capturedSessionGeneration = sessionGeneration
+        mutableState.update { current ->
+            current.copy(product = current.product.copy(library = current.product.library.copy(
+                notesLoadingIds = current.product.library.notesLoadingIds + userBookId,
+                entries = current.product.library.entries.map { entry ->
+                    if (entry.id == userBookId) entry.copy(notesLoadFailed = false) else entry
+                },
+            )))
+        }
         viewModelScope.launch {
             sessionRunCatching {
                 productRepository.listUserBookAnnotations(userBookId)
@@ -748,10 +758,12 @@ class SessionViewModel(
                         val entry = current.product.library.entries.firstOrNull { it.id == userBookId }
                         if (capturedSessionGeneration != sessionGeneration ||
                             (current.session as? SessionState.Authenticated)?.user?.id != reader ||
-                            !current.isShowingUserBook(userBookId) || entry?.userBook?.annotations != original.annotations) {
+                            (!allowWhenNotVisible && !current.isShowingUserBook(userBookId)) ||
+                                entry?.userBook?.annotations != original.annotations) {
                             return@update current
                         }
                         current.copy(product = current.product.copy(library = current.product.library.copy(
+                            notesLoadingIds = current.product.library.notesLoadingIds - userBookId,
                             entries = current.product.library.entries.map { row ->
                                 if (row.id == userBookId) {
                                     row.copy(
@@ -771,14 +783,29 @@ class SessionViewModel(
                         val entry = current.product.library.entries.firstOrNull { it.id == userBookId }
                         if (capturedSessionGeneration != sessionGeneration ||
                             (current.session as? SessionState.Authenticated)?.user?.id != reader ||
-                            !current.isShowingUserBook(userBookId) || entry?.userBook != original) return@update current
+                            (!allowWhenNotVisible && !current.isShowingUserBook(userBookId)) || entry?.userBook != original) return@update current
                         current.copy(product = current.product.copy(library = current.product.library.copy(
+                            notesLoadingIds = current.product.library.notesLoadingIds - userBookId,
                             entries = current.product.library.entries.map { entry ->
                                 if (entry.id == userBookId) entry.copy(notesLoadFailed = true) else entry
                             }
                         )))
                     }
                 }
+        }
+    }
+
+    /** Hydrates annotations before a ClubVault note editor is presented. */
+    fun loadUserBookAnnotations(userBookId: String, force: Boolean = false) {
+        val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId } ?: return
+        if (!force && entry.userBook.annotations != null) return
+        hydrateUserBook(userBookId, allowWhenNotVisible = true)
+    }
+
+    fun setNoteEditorDraftDirty(dirty: Boolean) {
+        mutableState.update { current ->
+            if (current.product.noteEditorDraftDirty == dirty) current
+            else current.copy(product = current.product.copy(noteEditorDraftDirty = dirty))
         }
     }
 
@@ -1192,6 +1219,7 @@ class SessionViewModel(
                 product = current.product.copy(
                     clubs = clubs,
                     sheet = sheet,
+                    noteEditorDraftDirty = false,
                     sheetBackStack = if (replacesBookManagement) {
                         current.product.sheetBackStack
                     } else current.product.sheet?.let {
@@ -1261,6 +1289,7 @@ class SessionViewModel(
                     account = account,
                     clubs = clubs,
                     sheet = previous,
+                    noteEditorDraftDirty = false,
                     sheetBackStack = if (previous == null) emptyList()
                     else current.product.sheetBackStack.dropLast(1),
                 )
@@ -2271,7 +2300,21 @@ class SessionViewModel(
             }.onSuccess { annotation ->
                 mutationIntents.complete(intent)
                 applyAnnotation(userBookId, annotation)
-                finishLibraryMutation(userBookId, copy.text("savedToast", mutableState.value.language))
+                val audienceLabel = when (audience.visibility) {
+                    com.bookclub.app.core.product.UserBookAnnotationVisibility.Private ->
+                        copy.text("bookNoteAudiencePrivate", mutableState.value.language)
+                    com.bookclub.app.core.product.UserBookAnnotationVisibility.Club ->
+                        copy.text("bookNoteAudiencePerClub", mutableState.value.language)
+                    else -> copy.text("bookNoteAudienceAllClubs", mutableState.value.language)
+                }
+                finishLibraryMutation(
+                    userBookId,
+                    copy.text(
+                        "bookNoteSaved",
+                        mutableState.value.language,
+                        parameters = mapOf("audience" to audienceLabel),
+                    ),
+                )
             }.onFailure { error ->
                 mutationIntents.fail(intent, error)
                 setLibraryError(userBookId, error, "bookUpdateFailed")

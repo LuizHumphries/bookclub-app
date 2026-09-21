@@ -213,6 +213,18 @@ earned medallions retain the shared highlight and locked medallions remain grays
   localized `reactionsSeeAll` label and a separate `reactionsAdd` action that opens the shared composer.
   The Reactions destination uses `PageBackdrop.Reactions`, a compact content-driven header, stable
   scope/utility controls, and a read-only `Shared` privacy row while browsing Club reactions.
+- `ClubVaultScreen` mirrors the iOS personal controls in place: a compact `Your rating` section
+  sits below progress and before the collective verdict, using `BookclubRating`'s half-star,
+  zero, removal, 48dp, and TalkBack contract. When a matching `LibraryEntry` exists, the Notes
+  header says `Add note` and opens the native `NoteEditor` sheet over the vault rather than
+  navigating to `PersonalBookScreen`. The sheet shows compact book context, a multiline
+  `BookclubField`, explicit All clubs/Everything private/Per club audience chips, eligible
+  ClubBook selection, and Cancel/Save actions. It hydrates `listUserBookAnnotations` before
+  presenting the editor, calls the existing UserBook annotation operation without a page, keeps
+  the draft and audience through failure, and uses the same stable mutation and shared-library
+  projection path as personal notes. A dirty draft blocks platform sheet dismissal until the
+  user explicitly confirms discard; an absent library row retains the existing in-place Add to
+  library path and never creates reading participation implicitly.
 - The shared reaction composer is a native four-step surface (Audience, single Page, Compose,
   Review/publish) with a large-first presentation. It starts with a private audience and no preset
   reaction. Personalized opens a separate picker that lists only eligible ClubBooks; temporary

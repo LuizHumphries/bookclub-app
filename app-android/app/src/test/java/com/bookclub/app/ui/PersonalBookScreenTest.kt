@@ -6,6 +6,7 @@ import com.bookclub.app.core.product.UserBook
 import com.bookclub.app.core.product.UserBookAnnotationVisibility
 import com.bookclub.app.core.product.UserBookAnnotationAudience
 import com.bookclub.app.core.product.UserBookNotePrivacyMode
+import com.bookclub.app.core.product.ClubBookAudienceOption
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -92,6 +93,26 @@ class PersonalBookScreenTest {
         assertEquals(
             UserBookAnnotationAudience.Private,
             UserBookNotePrivacyMode.PerClub.defaultNewNoteAudience(),
+        )
+    }
+
+    @Test
+    fun clubVaultNoteDefaultsToCurrentEligibleClubBookOnly() {
+        val options = listOf(
+            ClubBookAudienceOption("club-a", "Readers", "club-book-a", "catalog-1"),
+        )
+
+        assertEquals(
+            UserBookAnnotationAudience.selectedClubs(listOf("club-book-a")),
+            defaultClubVaultNoteAudience(options, "club-book-a"),
+        )
+        assertEquals(
+            UserBookAnnotationAudience.AllClubs,
+            defaultClubVaultNoteAudience(options, "club-book-closed"),
+        )
+        assertEquals(
+            UserBookAnnotationAudience.AllClubs,
+            defaultClubVaultNoteAudience(emptyList(), "club-book-a"),
         )
     }
 }

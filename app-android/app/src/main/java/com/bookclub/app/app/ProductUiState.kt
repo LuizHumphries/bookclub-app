@@ -114,6 +114,8 @@ data class LibraryUiState(
     /** Current eligible ClubBook targets for each personal book's note audience editor. */
     val annotationAudienceOptions: Map<String, List<ClubBookAudienceOption>> = emptyMap(),
     val annotationAudienceLoadingIds: Set<String> = emptySet(),
+    /** UserBook annotation detail requests that are still hydrating. */
+    val notesLoadingIds: Set<String> = emptySet(),
 )
 
 data class AuthorBooksUiState(
@@ -212,6 +214,11 @@ data class ClubsUiState(
 
 sealed interface ProductSheet {
     data class Page(val userBookId: String) : ProductSheet
+    data class NoteEditor(
+        val userBookId: String,
+        val clubId: String,
+        val clubBookId: String,
+    ) : ProductSheet
     data object EditName : ProductSheet
     data object ChangePassword : ProductSheet
     data object DeleteAccount : ProductSheet
@@ -261,6 +268,7 @@ data class ProductUiState(
     val badges: BadgesUiState = BadgesUiState(),
     val sheet: ProductSheet? = null,
     val sheetBackStack: List<ProductSheet> = emptyList(),
+    val noteEditorDraftDirty: Boolean = false,
     val toast: String? = null,
     val finishCelebrationBookId: String? = null,
     val mutationReconciliation: MutationReconciliationState? = null,

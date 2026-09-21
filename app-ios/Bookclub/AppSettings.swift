@@ -2597,6 +2597,14 @@ struct BookclubCopy {
             : localized("\(count) verdicts", "\(count) vereditos")
     }
     var clubVaultYourNotes: String { localized("Your notes", "Suas notas") }
+    var clubVaultAddNote: String { localized("Add note", "Adicionar nota") }
+    var clubVaultPersonalRatingTitle: String { localized("Your rating", "Sua avaliação") }
+    var clubVaultPersonalEditBody: String {
+        localized(
+            "Add this book to your library to rate it or add notes.",
+            "Adicione este livro à biblioteca para avaliá-lo ou adicionar anotações."
+        )
+    }
     var clubVaultOpenLibrary: String { localized("Open in library", "Abrir na biblioteca") }
     var clubVaultAddToLibrary: String { localized("Add to library", "Adicionar à biblioteca") }
     var clubVaultAddingToLibrary: String { localized("Adding to library", "Adicionando à biblioteca") }
@@ -3099,6 +3107,18 @@ struct BookclubCopy {
     }
     var bookNotePlaceholder: String { localized("Write a note", "Escreva uma anotação") }
     var bookAddNote: String { localized("Add note", "Adicionar anotação") }
+    var bookNoteSave: String { localized("Save", "Salvar") }
+    var bookNoteDiscardTitle: String { localized("Discard this note?", "Descartar esta anotação?") }
+    var bookNoteDiscardBody: String {
+        localized(
+            "Your draft will be lost.",
+            "O rascunho será perdido."
+        )
+    }
+    var bookNoteDiscard: String { localized("Discard", "Descartar") }
+    func bookNoteSaved(for audience: String) -> String {
+        localized("Note added for \(audience)", "Anotação adicionada para \(audience)")
+    }
     var bookNoteAudienceTitle: String { localized("Who can see this?", "Quem pode ver?") }
     var bookNoteAudienceAllClubs: String { localized("All clubs", "Todos os clubes") }
     var bookNoteAudiencePrivate: String { localized("Everything private", "Tudo privado") }
