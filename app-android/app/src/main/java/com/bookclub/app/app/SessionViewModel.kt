@@ -368,6 +368,16 @@ private suspend inline fun <R> sessionRunCatching(
     Result.failure(error)
 }
 
+/** Marks an invitation command busy only after its existing idempotency key is available. */
+internal fun beginInvitationMutation(
+    mutationId: () -> String?,
+    setBusy: () -> Unit,
+): String? {
+    val id = mutationId() ?: return null
+    setBusy()
+    return id
+}
+
 class SessionViewModel(
     private val repository: AuthRepository,
     private val productRepository: ProductRepository,
@@ -3806,9 +3816,11 @@ class SessionViewModel(
             showSheet(ProductSheet.ClubLimit)
             return
         }
-        updateClubsState { it.copy(isAcceptingInvitation = true, invitationError = null) }
         val intent = invitationAcceptIntent(token)
-        val mutationId = mutationIdOrNull(intent) ?: return
+        val mutationId = beginInvitationMutation(
+            mutationId = { mutationIdOrNull(intent) },
+            setBusy = { updateClubsState { it.copy(isAcceptingInvitation = true, invitationError = null) } },
+        ) ?: return
         viewModelScope.launch {
             sessionRunCatching { productRepository.acceptInvitation(token, mutationId) }
                 .onSuccess { club ->
@@ -3896,9 +3908,11 @@ class SessionViewModel(
 
     fun issueInvitation(clubId: String) {
         if (mutableState.value.product.clubs.isMutating) return
-        setClubMutation(active = true)
         val intent = invitationIssueIntent(clubId)
-        val mutationId = mutationIdOrNull(intent) ?: return
+        val mutationId = beginInvitationMutation(
+            mutationId = { mutationIdOrNull(intent) },
+            setBusy = { setClubMutation(active = true) },
+        ) ?: return
         viewModelScope.launch {
             sessionRunCatching { productRepository.createInvitation(clubId, mutationId) }
                 .onSuccess { issued ->
@@ -3984,9 +3998,11 @@ class SessionViewModel(
             ?.firstOrNull { it.id == invitationId }
         if (row?.isOpen != true) return
         if (mutableState.value.product.clubs.isMutating) return
-        setClubMutation(active = true)
         val intent = invitationRevokeIntent(clubId, invitationId)
-        val mutationId = mutationIdOrNull(intent) ?: return
+        val mutationId = beginInvitationMutation(
+            mutationId = { mutationIdOrNull(intent) },
+            setBusy = { setClubMutation(active = true) },
+        ) ?: return
         viewModelScope.launch {
             sessionRunCatching { productRepository.revokeInvitation(clubId, invitationId, mutationId) }
                 .onSuccess { returned ->
