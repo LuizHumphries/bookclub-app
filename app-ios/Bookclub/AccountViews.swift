@@ -352,6 +352,10 @@ struct PasswordResetView: View {
             .focused($isFocused)
             .onChange(of: model.email) { model.fieldDidChange(.email) }
 
+            if model.invalidField == nil, let validationMessage = model.validationMessage {
+                BookclubNotice(text: validationMessage, isError: true)
+            }
+
             if let infoMessage = model.infoMessage {
                 BookclubNotice(text: infoMessage, isError: false)
             }

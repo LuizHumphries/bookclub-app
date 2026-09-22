@@ -2719,6 +2719,42 @@ final class BookclubTests: XCTestCase {
         XCTAssertFalse(model.isSubmitting)
     }
 
+    func testPasswordResetFailureProjectsLocalizedActionableNoticeAndStopsSubmitting() async throws {
+        let authService = try makeAuthService()
+        MockURLProtocol.requestHandler = { request in
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(request.url?.path, "/v1/auth/password-reset")
+            let response = try XCTUnwrap(
+                HTTPURLResponse(
+                    url: try XCTUnwrap(request.url),
+                    statusCode: 429,
+                    httpVersion: nil,
+                    headerFields: ["Content-Type": "application/json"]
+                )
+            )
+            let body = try JSONSerialization.data(
+                withJSONObject: [
+                    "code": "TOO_MANY_REQUESTS",
+                    "message": "Try again later."
+                ]
+            )
+            return (response, body)
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let model = AccountViewModel(authService: authService)
+        model.email = "reader@example.com"
+
+        let requested = await model.requestPasswordReset(language: .portugueseBR)
+        XCTAssertFalse(requested)
+        XCTAssertEqual(
+            model.validationMessage,
+            BookclubCopy(language: .portugueseBR).apiErrorTooManyRequests
+        )
+        XCTAssertNil(model.invalidField)
+        XCTAssertFalse(model.isSubmitting)
+    }
+
     func testPasswordResetSameTokenReplacementStartsFreshLifetime() {
         let model = AccountViewModel()
         let firstGeneration = model.beginPasswordReset(token: "same-token")
