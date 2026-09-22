@@ -78,13 +78,26 @@ class ReadingMutationRefreshAndroidRuntimeTest {
         val viewModel = viewModelHandle.viewModel
         try {
             awaitInitialProduct(viewModel)
+            awaitState(viewModel, "past-read reviews request settled") { state ->
+                state.product.clubs.pastReadReviewStates[CLUB_ID] in setOf(
+                    PastReadReviewsLoadState.Loaded,
+                    PastReadReviewsLoadState.Failed,
+                )
+            }
+            assertEquals(1, fixture.requestCount("GET", PAST_READ_REVIEWS_PATH))
+            assertEquals(
+                EMPTY_PAST_READ_REVIEWS_RESPONSE,
+                fixture.lastResponseBody("GET", PAST_READ_REVIEWS_PATH),
+            )
 
             runOnMain { viewModel.openDetail(AppRoute.ClubBook(CLUB_ID, CLUB_BOOK_ID)) }
             awaitState(viewModel, "Club detail and shared vault") { state ->
                 state.product.clubs.snapshots[CLUB_ID]?.books?.any { it.id == CLUB_BOOK_ID } == true &&
                     SHARED_KEY in state.product.clubs.sharedEntries &&
                     CLUB_ID !in state.product.clubs.loadingClubIds &&
-                    SHARED_KEY !in state.product.clubs.sharedLoadingKeys
+                    SHARED_KEY !in state.product.clubs.sharedLoadingKeys &&
+                    state.product.clubs.pastReadReviewStates[CLUB_ID] == PastReadReviewsLoadState.Loaded &&
+                    state.product.clubs.pastReadReviews[CLUB_ID].orEmpty().none { it.pendingReview }
             }
 
             val summaryRequestsBefore = fixture.requestCount("GET", "/v1/clubs")
@@ -123,7 +136,9 @@ class ReadingMutationRefreshAndroidRuntimeTest {
                     !state.product.clubs.isLoadingList &&
                     CLUB_ID !in state.product.clubs.loadingClubIds &&
                     SHARED_KEY !in state.product.clubs.sharedLoadingKeys &&
-                    CLUB_ID !in state.product.clubs.sharedReadingLoadingClubIds
+                    CLUB_ID !in state.product.clubs.sharedReadingLoadingClubIds &&
+                    state.product.clubs.pastReadReviewStates[CLUB_ID] == PastReadReviewsLoadState.Loaded &&
+                    state.product.clubs.pastReadReviews[CLUB_ID].orEmpty().none { it.pendingReview }
             }
 
             val entry = requireNotNull(refreshed.product.library.entries.first { it.id == USER_BOOK_ID })
@@ -450,6 +465,12 @@ private class ReadingFixture(
         calls.count { it.method == method && it.path == path }
     }
 
+    fun lastResponseBody(method: String, path: String): String? = synchronized(lock) {
+        calls.asReversed()
+            .firstOrNull { it.method == method && it.path == path }
+            ?.responseBody
+    }
+
     fun progressRequestPage(): Int? = synchronized(lock) {
         calls.asReversed()
             .firstOrNull { it.method == "POST" && it.path.endsWith("/progress") }
@@ -461,8 +482,14 @@ private class ReadingFixture(
         val request = chain.request()
         val body = requestBody(request)
         val planned = synchronized(lock) {
-            calls += RecordedCall(request.method, request.url.encodedPath, body)
-            plan(request.method, request.url.encodedPath, body)
+            plan(request.method, request.url.encodedPath, body).also { response ->
+                calls += RecordedCall(
+                    method = request.method,
+                    path = request.url.encodedPath,
+                    body = body,
+                    responseBody = response.body,
+                )
+            }
         }
         return Response.Builder()
             .request(request)
@@ -598,6 +625,7 @@ private class ReadingFixture(
         val method: String,
         val path: String,
         val body: String,
+        val responseBody: String,
     )
 
     private companion object {
