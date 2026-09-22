@@ -168,7 +168,7 @@ jobs:
         with:
           api-level: 35
           arch: x86_64
-          profile: Pixel_6
+          profile: pixel_6
           emulator-options: -no-window -no-audio -no-boot-anim
           disable-animations: true
           working-directory: app-android
