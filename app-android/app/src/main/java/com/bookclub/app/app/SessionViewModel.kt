@@ -96,6 +96,58 @@ enum class AccountField {
     ConfirmPassword,
 }
 
+/** Result states for inbound verification and password-reset links. */
+enum class AuthLinkResultState {
+    Idle,
+    Loading,
+    Succeeded,
+    TerminalExpiredOrUsed,
+    TerminalMalformed,
+    RetryableConnectivity,
+    Failed,
+}
+
+internal fun authLinkResultState(failure: ApiFailure): AuthLinkResultState = when (failure) {
+    is ApiFailure.Transport -> AuthLinkResultState.RetryableConnectivity
+    is ApiFailure.UnexpectedStatus -> when (failure.code?.rawValue) {
+        "TOKEN_EXPIRED" -> AuthLinkResultState.TerminalExpiredOrUsed
+        "INVALID_TOKEN" -> AuthLinkResultState.TerminalMalformed
+        else -> AuthLinkResultState.Failed
+    }
+    is ApiFailure.InvalidRequest, is ApiFailure.UnexpectedBody -> AuthLinkResultState.Failed
+}
+
+internal fun authLinkRetryIsAvailable(state: AuthLinkResultState): Boolean =
+    state == AuthLinkResultState.RetryableConnectivity
+
+internal fun authLinkNeedsRecovery(state: AuthLinkResultState): Boolean =
+    state == AuthLinkResultState.TerminalExpiredOrUsed ||
+        state == AuthLinkResultState.TerminalMalformed
+
+internal fun authLinkRecoveryRoute(verification: Boolean): AppRoute =
+    if (verification) AppRoute.VerificationRecovery else AppRoute.PasswordResetRequest
+
+internal fun authLinkBackRoute(): AppRoute = AppRoute.SignIn
+
+internal fun shouldIgnoreDuplicateVerificationLink(
+    currentRoute: AppRoute,
+    token: String,
+    state: AuthLinkResultState,
+): Boolean = currentRoute == AppRoute.VerifyEmail(token) &&
+    state != AuthLinkResultState.Idle &&
+    state != AuthLinkResultState.RetryableConnectivity
+
+internal fun authLinkSuccessState(state: BookclubUiState, message: String): BookclubUiState =
+    state.copy(
+        form = state.form.copy(
+            isSubmitting = false,
+            invalidField = null,
+            message = message,
+            messageIsError = false,
+            authLinkResultState = AuthLinkResultState.Succeeded,
+        )
+    )
+
 internal const val RESEND_COOLDOWN_SECONDS = 60
 
 data class AuthFormState(
@@ -112,6 +164,7 @@ data class AuthFormState(
     val resendCooldownSeconds: Int = 0,
     val resendMessage: String? = null,
     val resendMessageIsError: Boolean = false,
+    val authLinkResultState: AuthLinkResultState = AuthLinkResultState.Idle,
 )
 
 sealed interface SessionState {
@@ -625,6 +678,13 @@ class SessionViewModel(
                 },
             )
         }
+    }
+
+    /** Replays a verification request only after a transport failure. */
+    fun retryEmailVerification() {
+        val route = mutableState.value.authRoute as? AppRoute.VerifyEmail ?: return
+        if (mutableState.value.form.authLinkResultState != AuthLinkResultState.RetryableConnectivity) return
+        confirmEmail(route.token)
     }
 
     fun backToLanding() {
@@ -1766,6 +1826,7 @@ class SessionViewModel(
         if (snapshot.authRoute !in setOf(
                 AppRoute.EmailVerificationInstructions,
                 AppRoute.EmailNotVerified,
+                AppRoute.VerificationRecovery,
             )
         ) return
         val email = snapshot.form.email.trim().lowercase()
@@ -5605,6 +5666,9 @@ class SessionViewModel(
             return
         }
         if (!beginSubmission()) return
+        mutableState.update { current ->
+            current.copy(form = current.form.copy(authLinkResultState = AuthLinkResultState.Loading))
+        }
         viewModelScope.launch {
             val result = repository.resetPassword(route.token, form.password, form.confirmPassword)
             if (result is ApiResult.Success) {
@@ -5614,6 +5678,7 @@ class SessionViewModel(
                     signedOutForm = AuthFormState(
                         message = copy.text("resetPasswordSuccess", mutableState.value.language),
                         messageIsError = false,
+                        authLinkResultState = AuthLinkResultState.Succeeded,
                     ),
                 )
             } else {
@@ -5625,8 +5690,12 @@ class SessionViewModel(
                         form = current.form.copy(
                             isSubmitting = false,
                             invalidField = null,
-                            message = apiMessage((result as ApiResult.Failure).failure, current.language),
+                            message = resetPasswordAuthLinkMessage(
+                                (result as ApiResult.Failure).failure,
+                                current.language,
+                            ),
                             messageIsError = true,
+                            authLinkResultState = authLinkResultState((result as ApiResult.Failure).failure),
                         )
                     )
                 }
@@ -6025,12 +6094,23 @@ class SessionViewModel(
     }
 
     private fun confirmEmail(token: String) {
+        val current = mutableState.value
+        if (shouldIgnoreDuplicateVerificationLink(
+                currentRoute = current.authRoute,
+                token = token,
+                state = current.form.authLinkResultState,
+            )
+        ) return
         mutableState.update { current ->
             current.copy(
                 authRoute = AppRoute.VerifyEmail(token),
                 // Keep a signup/unverified-login address through the deep-link
                 // confirmation so the eventual login form can be prefilled.
-                form = AuthFormState(email = current.form.email, isSubmitting = true),
+                form = AuthFormState(
+                    email = current.form.email,
+                    isSubmitting = true,
+                    authLinkResultState = AuthLinkResultState.Loading,
+                ),
             )
         }
         viewModelScope.launch {
@@ -6044,17 +6124,28 @@ class SessionViewModel(
                 if ((current.authRoute as? AppRoute.VerifyEmail)?.token != token) {
                     return@update current
                 }
-                current.copy(
-                    session = refreshedUser?.let(SessionState::Authenticated) ?: current.session,
-                    form = current.form.copy(
-                        isSubmitting = false,
-                        message = if (result is ApiResult.Success) {
-                            copy.text("verificationConfirmedBody", current.language)
-                        } else {
-                            verificationApiMessage((result as ApiResult.Failure).failure, current.language)
-                        },
-                        messageIsError = result is ApiResult.Failure,
+                val completed = if (result is ApiResult.Success) {
+                    authLinkSuccessState(
+                        current,
+                        copy.text("verificationConfirmedBody", current.language),
                     )
+                } else {
+                    current.copy(
+                        form = current.form.copy(
+                            isSubmitting = false,
+                            message = authLinkApiMessage(
+                                (result as ApiResult.Failure).failure,
+                                current.language,
+                            ),
+                            messageIsError = true,
+                            authLinkResultState = authLinkResultState(
+                                (result as ApiResult.Failure).failure
+                            ),
+                        )
+                    )
+                }
+                completed.copy(
+                    session = refreshedUser?.let(SessionState::Authenticated) ?: completed.session,
                 )
             }
         }
@@ -6892,10 +6983,32 @@ class SessionViewModel(
     }
 
     private fun verificationApiMessage(failure: ApiFailure, language: ProductLanguage): String {
-        if (failure is ApiFailure.UnexpectedStatus &&
-            failure.code?.rawValue in setOf("INVALID_TOKEN", "TOKEN_EXPIRED")
-        ) {
-            return copy.text("verificationLinkExpired", language)
+        return authLinkApiMessage(failure, language)
+    }
+
+    private fun authLinkApiMessage(failure: ApiFailure, language: ProductLanguage): String {
+        if (failure is ApiFailure.Transport) return copy.text("authLinkConnectivityFailure", language)
+        if (failure is ApiFailure.UnexpectedStatus) {
+            return when (failure.code?.rawValue) {
+                "TOKEN_EXPIRED" -> copy.text("verificationLinkExpired", language)
+                "INVALID_TOKEN" -> copy.text("verificationLinkMalformed", language)
+                else -> apiMessage(failure, language)
+            }
+        }
+        return apiMessage(failure, language)
+    }
+
+    private fun resetPasswordAuthLinkMessage(
+        failure: ApiFailure,
+        language: ProductLanguage,
+    ): String {
+        if (failure is ApiFailure.Transport) return copy.text("authLinkConnectivityFailure", language)
+        if (failure is ApiFailure.UnexpectedStatus) {
+            return when (failure.code?.rawValue) {
+                "TOKEN_EXPIRED" -> copy.text("resetPasswordLinkExpired", language)
+                "INVALID_TOKEN" -> copy.text("resetPasswordLinkMalformed", language)
+                else -> apiMessage(failure, language)
+            }
         }
         return apiMessage(failure, language)
     }

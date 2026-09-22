@@ -131,6 +131,15 @@
       "androidEvidence": ["SessionViewModel.confirmEmail", "SessionViewModel.navigate", "VerificationResultScreen"]
     },
     {
+      "id": "auth.link.recovery-results",
+      "area": "deep-link",
+      "given": ["a verification or password-reset link is opened while signed out", "the request returns success, TOKEN_EXPIRED, INVALID_TOKEN, or a transport failure"],
+      "action": "consume the link and choose the available next action",
+      "expect": ["preserve cold valid verification success and warm authenticated refresh behavior", "show distinct terminal expired/used and malformed states with context-correct verification or reset headers", "never infer or display an email from the token", "offer Retry only for transport failures", "offer signed-out verification recovery with an editable email and resend without requiring Account", "keep reset success title distinct from verification success in English and Portuguese", "keep reset confirmation transport token-only with the documented 204 success"],
+      "iosEvidence": ["AccountViewModel.emailConfirmationResultState", "AccountViewModel.resetPasswordResultState", "ContentView.VerificationRecoveryView", "BookclubTests.testEmailVerificationTerminalAndConnectivityStatesGateRetry", "BookclubTests.testValidVerificationLinkSucceedsForColdAndWarmSessions", "BookclubTests.testAuthLinkRetryAndRecoveryActionsExposeOnlyTheAllowedRoutes", "BookclubTests.testAuthLinkCopySeparatesVerificationAndResetSuccessAndTerminalHeaders", "BookclubTests.testAppDeepLinkRejectsMissingToken"],
+      "androidEvidence": ["AuthLinkResultState", "SessionViewModel.authLinkResultState", "VerificationRecoveryScreen", "VerificationResultScreen", "SessionViewModelAuthStateTest.authLinkFailuresKeepTerminalStatesSeparateFromTransportRetry", "SessionViewModelAuthStateTest.validVerificationLinkSuccessKeepsColdAndWarmRoutesAndIgnoresDuplicateWarmDelivery", "AuthRepositoryTest.validVerificationLinkSucceedsForColdAndWarmSessionsWithoutBearer", "SessionViewModelAuthStateTest.authLinkRetryAndRecoveryActionsExposeOnlyTheAllowedRoutes", "SessionViewModelAuthStateTest.authLinkCopyKeepsResetSuccessTitleDistinctFromVerificationTitle", "AppLinkParserTest.rejectsMalformedAuthLinksBeforeNavigation"]
+    },
+    {
       "id": "auth.sign-out.local-convergence",
       "area": "authentication",
       "given": ["a signed-in or already-expired session"],

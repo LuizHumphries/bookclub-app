@@ -15,7 +15,20 @@ enum AccountRoute: Hashable {
     case createAccount
     case forgotPassword
     case verifyEmail
+    case verificationRecovery
     case emailNotVerified
+}
+
+/// The result of consuming an inbound auth link. Terminal token failures are
+/// distinct from transport failures so Retry is offered only when appropriate.
+enum AuthLinkResultState: Equatable {
+    case idle
+    case loading
+    case succeeded
+    case terminalExpiredOrUsed
+    case terminalMalformed
+    case retryableConnectivity
+    case failed
 }
 
 @MainActor
@@ -39,9 +52,11 @@ final class AccountViewModel {
     var isSubmitting = false
     var isResettingPassword = false
     var resetPasswordSucceeded = false
+    var resetPasswordResultState: AuthLinkResultState = .idle
     var isConfirmingEmail = false
     var emailConfirmationMessage: String?
     var emailConfirmationSucceeded = false
+    var emailConfirmationResultState: AuthLinkResultState = .idle
     var isResendingEmail = false
     var resendCooldownSeconds = 0
 
@@ -223,6 +238,7 @@ final class AccountViewModel {
         }
 
         isResettingPassword = true
+        resetPasswordResultState = .loading
         defer {
             if isCurrentPasswordReset(token: token, generation: operationID) {
                 isResettingPassword = false
@@ -239,10 +255,12 @@ final class AccountViewModel {
             password = ""
             confirmPassword = ""
             resetPasswordSucceeded = true
+            resetPasswordResultState = .succeeded
             infoMessage = copy.resetPasswordSuccess
             return true
         } catch {
             guard isCurrentPasswordReset(token: token, generation: operationID) else { return false }
+            resetPasswordResultState = authLinkResultState(for: error)
             validationMessage = message(for: error, fallback: copy)
             invalidField = nil
             return false
@@ -281,10 +299,12 @@ final class AccountViewModel {
             guard isCurrentEmailVerification(token: token, generation: operationID) else { return }
             emailConfirmationMessage = copy.authRequestFailed
             emailConfirmationSucceeded = false
+            emailConfirmationResultState = .failed
             return
         }
 
         isConfirmingEmail = true
+        emailConfirmationResultState = .loading
         emailConfirmationMessage = nil
         emailConfirmationSucceeded = false
         defer {
@@ -297,20 +317,36 @@ final class AccountViewModel {
             try await authService.confirmEmailVerification(token: token)
             guard isCurrentEmailVerification(token: token, generation: operationID) else { return }
             emailConfirmationSucceeded = true
+            emailConfirmationResultState = .succeeded
             emailConfirmationMessage = copy.verificationConfirmedBody
             if authService.isAuthenticated {
                 try? await authService.refreshCurrentUser()
             }
         } catch {
             guard isCurrentEmailVerification(token: token, generation: operationID) else { return }
+            emailConfirmationResultState = authLinkResultState(for: error)
             emailConfirmationMessage = verificationMessage(for: error, fallback: copy)
         }
+    }
+
+    func retryEmailVerification(
+        token: String,
+        language: AppLanguage = .englishUS
+    ) async {
+        guard emailConfirmationResultState == .retryableConnectivity else { return }
+        let operationID = replaceEmailVerification(token: token)
+        await confirmEmailVerification(
+            token: token,
+            language: language,
+            operationID: operationID
+        )
     }
 
     func resetConfirmationState() {
         isConfirmingEmail = false
         emailConfirmationMessage = nil
         emailConfirmationSucceeded = false
+        emailConfirmationResultState = .idle
     }
 
     @discardableResult
@@ -426,6 +462,7 @@ final class AccountViewModel {
         isSubmitting = false
         isResettingPassword = false
         resetPasswordSucceeded = false
+        resetPasswordResultState = .idle
         resetConfirmationState()
         resetFeedback()
     }
@@ -498,10 +535,28 @@ final class AccountViewModel {
             return copy.apiErrorTooManyRequests
         }
         switch (error as? APIClientError)?.errorCode?.rawValue {
-        case "INVALID_TOKEN", "TOKEN_EXPIRED":
+        case "TOKEN_EXPIRED":
             return copy.verificationLinkExpired
+        case "INVALID_TOKEN":
+            return copy.verificationLinkMalformed
+        case nil:
+            if let apiError = error as? APIClientError, case .transport = apiError {
+                return copy.authLinkConnectivityFailure
+            }
+            return message(for: error, fallback: copy)
         default:
             return message(for: error, fallback: copy)
+        }
+    }
+
+    private func authLinkResultState(for error: Error) -> AuthLinkResultState {
+        if let apiError = error as? APIClientError, case .transport = apiError {
+            return .retryableConnectivity
+        }
+        switch (error as? APIClientError)?.errorCode?.rawValue {
+        case "TOKEN_EXPIRED": return .terminalExpiredOrUsed
+        case "INVALID_TOKEN": return .terminalMalformed
+        default: return .failed
         }
     }
 

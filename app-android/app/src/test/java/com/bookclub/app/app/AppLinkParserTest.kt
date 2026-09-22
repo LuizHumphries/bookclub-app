@@ -38,6 +38,14 @@ class AppLinkParserTest {
     }
 
     @Test
+    fun rejectsMalformedAuthLinksBeforeNavigation() {
+        assertNull(parser.parse("bookclub://auth/verify-email"))
+        assertNull(parser.parse("bookclub://auth/verify-email?token="))
+        assertNull(parser.parse("bookclub://auth/unknown?token=opaque"))
+        assertNull(parser.parse("https://bookclub-api-staging.vercel.app/password-reset?token=one&token=two"))
+    }
+
+    @Test
     fun manualInvitationNormalizationUsesTheSamePolicy() {
         assertEquals(invitation, InvitationTokenPolicy.normalizeManualValue("  $invitation  "))
         assertNull(InvitationTokenPolicy.normalizeManualValue("contains a space".repeat(3)))

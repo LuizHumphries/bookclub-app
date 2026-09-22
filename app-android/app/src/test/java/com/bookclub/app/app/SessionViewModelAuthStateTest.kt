@@ -1,18 +1,125 @@
 package com.bookclub.app.app
 
 import com.bookclub.app.core.auth.AuthFailure
+import com.bookclub.app.core.auth.AuthUser
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.network.ApiErrorCode
 import com.bookclub.app.core.network.ApiFailure
 import com.bookclub.app.core.network.ApiResult
+import java.io.IOException
 import com.bookclub.app.core.network.OperationId
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SessionViewModelAuthStateTest {
+    @Test
+    fun authLinkFailuresKeepTerminalStatesSeparateFromTransportRetry() {
+        assertEquals(
+            AuthLinkResultState.TerminalExpiredOrUsed,
+            authLinkResultState(
+                ApiFailure.UnexpectedStatus(400, ApiErrorCode("TOKEN_EXPIRED"), "expired"),
+            ),
+        )
+        assertEquals(
+            AuthLinkResultState.TerminalMalformed,
+            authLinkResultState(
+                ApiFailure.UnexpectedStatus(400, ApiErrorCode("INVALID_TOKEN"), "invalid"),
+            ),
+        )
+        assertEquals(
+            AuthLinkResultState.RetryableConnectivity,
+            authLinkResultState(ApiFailure.Transport(IOException("offline"))),
+        )
+        assertEquals(
+            AuthLinkResultState.Failed,
+            authLinkResultState(ApiFailure.UnexpectedStatus(500, ApiErrorCode("INTERNAL_SERVER_ERROR"), "server")),
+        )
+    }
+
+    @Test
+    fun authLinkRetryAndRecoveryActionsExposeOnlyTheAllowedRoutes() {
+        assertTrue(authLinkRetryIsAvailable(AuthLinkResultState.RetryableConnectivity))
+        assertFalse(authLinkRetryIsAvailable(AuthLinkResultState.TerminalExpiredOrUsed))
+        assertFalse(authLinkRetryIsAvailable(AuthLinkResultState.TerminalMalformed))
+        assertFalse(authLinkRetryIsAvailable(AuthLinkResultState.Failed))
+        assertTrue(authLinkNeedsRecovery(AuthLinkResultState.TerminalExpiredOrUsed))
+        assertTrue(authLinkNeedsRecovery(AuthLinkResultState.TerminalMalformed))
+        assertFalse(authLinkNeedsRecovery(AuthLinkResultState.RetryableConnectivity))
+        assertEquals(AppRoute.VerificationRecovery, authLinkRecoveryRoute(verification = true))
+        assertEquals(AppRoute.PasswordResetRequest, authLinkRecoveryRoute(verification = false))
+        assertEquals(AppRoute.SignIn, authLinkBackRoute())
+    }
+
+    @Test
+    fun validVerificationLinkSuccessKeepsColdAndWarmRoutesAndIgnoresDuplicateWarmDelivery() {
+        listOf(SessionState.SignedOut, SessionState.Authenticated(
+            AuthUser("warm-user", "Reader", "reader@example.com", false, null)
+        )).forEach { session ->
+            val state = BookclubUiState(
+                session = session,
+                authRoute = AppRoute.VerifyEmail("opaque-verification-token"),
+                form = AuthFormState(
+                    isSubmitting = true,
+                    authLinkResultState = AuthLinkResultState.Loading,
+                ),
+            )
+            val completed = authLinkSuccessState(state, "Email verified")
+            assertEquals(AppRoute.VerifyEmail("opaque-verification-token"), completed.authRoute)
+            assertEquals(session, completed.session)
+            assertEquals(AuthLinkResultState.Succeeded, completed.form.authLinkResultState)
+            assertTrue(
+                shouldIgnoreDuplicateVerificationLink(
+                    completed.authRoute,
+                    "opaque-verification-token",
+                    completed.form.authLinkResultState,
+                )
+            )
+        }
+    }
+
+    @Test
+    fun authLinkCopyKeepsResetSuccessTitleDistinctFromVerificationTitle() {
+        val copy = loadGeneratedCopy()
+        assertEquals("Email verified", copy.text("verificationConfirmedTitle", ProductLanguage.EnglishUS))
+        assertEquals("Password updated", copy.text("resetPasswordConfirmedTitle", ProductLanguage.EnglishUS))
+        assertEquals("E-mail confirmado", copy.text("verificationConfirmedTitle", ProductLanguage.PortugueseBR))
+        assertEquals("Senha atualizada", copy.text("resetPasswordConfirmedTitle", ProductLanguage.PortugueseBR))
+        assertTrue(
+            copy.text("verificationLinkConnectivityTitle", ProductLanguage.EnglishUS) !=
+                copy.text("verificationTitle", ProductLanguage.EnglishUS),
+        )
+        assertTrue(
+            copy.text("resetPasswordLinkConnectivityTitle", ProductLanguage.PortugueseBR) !=
+                copy.text("resetPasswordTitle", ProductLanguage.PortugueseBR),
+        )
+        assertTrue(
+            copy.text("verificationConfirmedTitle", ProductLanguage.PortugueseBR) !=
+                copy.text("resetPasswordConfirmedTitle", ProductLanguage.PortugueseBR),
+        )
+    }
+
+    private fun loadGeneratedCopy(): ProductCopy {
+        val text = requireNotNull(
+            javaClass.classLoader?.getResourceAsStream("product/copy-catalog.json")
+        ).bufferedReader().use { it.readText() }
+        val entries = Json.parseToJsonElement(text).jsonObject.getValue("entries").jsonArray
+        val copyEntries = entries.associate { element ->
+            val entry = element.jsonObject
+            entry.getValue("key").jsonPrimitive.content to (
+                entry.getValue("enUS").jsonPrimitive.content to
+                    entry.getValue("ptBR").jsonPrimitive.content
+                )
+        }
+        return ProductCopy.forTesting(copyEntries)
+    }
+
     @Test
     fun exactUnverifiedCodeProducesSignedOutStateAndClearsSecrets() {
         val state = BookclubUiState(

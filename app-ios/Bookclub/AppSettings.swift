@@ -439,6 +439,36 @@ struct BookclubCopy {
             "Sua senha mudou. Entre com a nova senha."
         )
     }
+    var resetPasswordConfirmedTitle: String {
+        localized("Password updated", "Senha atualizada")
+    }
+    var resetPasswordLinkExpiredTitle: String {
+        localized("Password reset link expired", "O link de redefinição expirou")
+    }
+    var resetPasswordLinkMalformedTitle: String {
+        localized("Invalid password reset link", "Link de redefinição inválido")
+    }
+    var resetPasswordLinkConnectivityTitle: String {
+        localized(
+            "We couldn't reset your password",
+            "Não foi possível redefinir sua senha"
+        )
+    }
+    var resetPasswordLinkExpired: String {
+        localized(
+            "This password reset link has expired or was already used. Request a new one.",
+            "Este link de redefinição expirou ou já foi usado. Peça um novo."
+        )
+    }
+    var resetPasswordLinkMalformed: String {
+        localized(
+            "This password reset link is invalid. Request a new one.",
+            "Este link de redefinição é inválido. Peça um novo."
+        )
+    }
+    var requestNewResetLink: String {
+        localized("Request a new reset link", "Pedir um novo link")
+    }
 
     // MARK: Email verification
 
@@ -484,10 +514,58 @@ struct BookclubCopy {
             "Seu endereço foi confirmado. Você já pode voltar ao Bookclub."
         )
     }
+    var verificationLinkExpiredTitle: String {
+        localized("Verification link unavailable", "Link de confirmação indisponível")
+    }
+    var verificationLinkMalformedTitle: String {
+        localized("Invalid verification link", "Link de confirmação inválido")
+    }
+    var verificationLinkConnectivityTitle: String {
+        localized(
+            "We couldn't confirm your email",
+            "Não foi possível confirmar seu e-mail"
+        )
+    }
     var verificationLinkExpired: String {
         localized(
-            "This link has expired or was already used. Request a new one from Account.",
-            "Este link expirou ou já foi usado. Peça um novo em Conta."
+            "This link has expired or was already used. Enter your email to request a new one.",
+            "Este link expirou ou já foi usado. Informe seu e-mail para pedir um novo."
+        )
+    }
+    var verificationLinkMalformed: String {
+        localized(
+            "This verification link is invalid. Enter your email to request a new one.",
+            "Este link de confirmação é inválido. Informe seu e-mail para pedir um novo."
+        )
+    }
+    var requestNewVerificationLink: String {
+        localized("Request a new verification link", "Pedir um novo link de confirmação")
+    }
+    var authLinkConnectivityFailure: String {
+        localized(
+            "We couldn't reach Bookclub. Check your connection and try again.",
+            "Não foi possível conectar ao Bookclub. Confira sua conexão e tente novamente."
+        )
+    }
+    var authLinkFailureTitle: String {
+        localized(
+            "We couldn't process this link",
+            "Não foi possível processar este link"
+        )
+    }
+    var authLinkFailure: String {
+        localized(
+            "We couldn't process this link. Try again later.",
+            "Não foi possível processar este link. Tente novamente mais tarde."
+        )
+    }
+    var verificationRecoveryTitle: String {
+        localized("Request a new verification link", "Pedir um novo link de confirmação")
+    }
+    var verificationRecoverySubtitle: String {
+        localized(
+            "Enter your email and we'll send a new confirmation link.",
+            "Informe seu e-mail e enviaremos um novo link de confirmação."
         )
     }
     var emailNotVerifiedTitle: String {
@@ -2725,6 +2803,9 @@ struct BookclubCopy {
     var libraryCancel: String { localized("Cancel", "Cancelar") }
     var libraryEmptyTitle: String {
         localized("Your library is empty", "Sua biblioteca está vazia")
+    }
+    var libraryLoadFailedTitle: String {
+        localized("Library unavailable", "Biblioteca indisponível")
     }
     var libraryEmptyBody: String {
         localized(

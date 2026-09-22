@@ -3,10 +3,12 @@ package com.bookclub.app.core.auth
 import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.network.ApiFailure
 import com.bookclub.app.core.network.ApiResult
+import com.bookclub.app.core.network.OperationId
 import com.bookclub.app.core.security.CredentialKey
 import com.bookclub.app.core.security.InMemoryCredentialStore
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -71,6 +73,29 @@ class AuthRepositoryTest {
         assertTrue(requireNotNull(apiFailure.code).isKnown)
         assertEquals(null, credentials.read(CredentialKey.SessionToken))
         assertEquals(null, server.takeRequest().headers["Authorization"])
+    }
+
+    @Test
+    fun validVerificationLinkSucceedsForColdAndWarmSessionsWithoutBearer() = runBlocking {
+        listOf(false, true).forEach { warmSession ->
+            if (warmSession) credentials.write(CredentialKey.SessionToken, "session-token")
+            server.enqueue(MockResponse.Builder().code(204).build())
+
+            val result = repository.confirmEmail("opaque-verification-token")
+
+            assertTrue(
+                result is ApiResult.Success &&
+                    result.operation == OperationId.CONFIRM_EMAIL_VERIFICATION &&
+                    result.status == 204,
+            )
+            val request = server.takeRequest()
+            assertEquals("POST", request.method)
+            assertEquals("/v1/auth/email-verification/confirm", request.url?.encodedPath)
+            assertEquals(null, request.headers["Authorization"])
+            val body = Json.parseToJsonElement(requireNotNull(request.body).utf8()).jsonObject
+            assertEquals(setOf("token"), body.keys)
+            assertEquals("opaque-verification-token", body.getValue("token").jsonPrimitive.content)
+        }
     }
 
     @Test

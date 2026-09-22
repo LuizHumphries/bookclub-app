@@ -7,6 +7,23 @@ enum AuthDeepLink: Equatable {
     case passwordReset(token: String)
 }
 
+func authLinkRetryIsAvailable(_ state: AuthLinkResultState) -> Bool {
+    state == .retryableConnectivity
+}
+
+func authLinkNeedsRecovery(_ state: AuthLinkResultState) -> Bool {
+    state == .terminalExpiredOrUsed || state == .terminalMalformed
+}
+
+func accountRecoveryRoute(for link: AuthDeepLink) -> AccountRoute {
+    switch link {
+    case .verifyEmail: return .verificationRecovery
+    case .passwordReset: return .forgotPassword
+    }
+}
+
+func authLinkBackRoute() -> AccountRoute { .signIn }
+
 enum InvitationTokenPolicy {
     static let minimumLength = 32
     static let maximumLength = 256
@@ -649,7 +666,8 @@ struct ContentView: View {
                     AuthLinkView(
                         link: pendingAuthLink,
                         model: accountModel,
-                        onDone: finishAuthLink
+                        onDone: finishAuthLink,
+                        onRecover: recoverAuthLink
                     )
                 }
             } else if authService.restoreState == .recoverableFailure {
@@ -751,6 +769,11 @@ struct ContentView: View {
                 model: accountModel,
                 onReturnToSignIn: showSignIn
             )
+        case .verificationRecovery:
+            VerificationRecoveryView(
+                model: accountModel,
+                onReturnToSignIn: showSignIn
+            )
         case .emailNotVerified:
             EmailNotVerifiedView(
                 model: accountModel,
@@ -769,6 +792,15 @@ struct ContentView: View {
         navigationPath.append(AccountRoute.signIn)
     }
 
+    private func recoverAuthLink(_ link: AuthDeepLink) {
+        let preservedEmail = accountModel.email
+        pendingAuthLink = nil
+        accountModel.reset()
+        accountModel.email = preservedEmail
+        navigationPath = NavigationPath()
+        navigationPath.append(accountRecoveryRoute(for: link))
+    }
+
     /// A public verify-email link is a signed-out handoff. Keep the successful
     /// confirmation visible on the login screen, and retain the address when it is
     /// already known from the signup/unverified-login flow. An authenticated reader
@@ -783,6 +815,9 @@ struct ContentView: View {
 
         guard shouldReturnToSignIn else {
             pendingAuthLink = nil
+            guard !authService.isAuthenticated else { return }
+            navigationPath = NavigationPath()
+            navigationPath.append(authLinkBackRoute())
             return
         }
 
@@ -792,7 +827,7 @@ struct ContentView: View {
         accountModel.infoMessage = BookclubCopy(language: settings.language).verificationSignInSuccess
         pendingAuthLink = nil
         navigationPath = NavigationPath()
-        navigationPath.append(AccountRoute.signIn)
+        navigationPath.append(authLinkBackRoute())
     }
 
     private func resetToLanding() {
@@ -842,10 +877,69 @@ private struct SessionRestoreRecoveryView: View {
     }
 }
 
+private struct VerificationRecoveryView: View {
+    @Bindable var model: AccountViewModel
+    let onReturnToSignIn: () -> Void
+
+    @Environment(AppSettings.self) private var settings
+    @FocusState private var isFocused: Bool
+
+    private var copy: BookclubCopy { BookclubCopy(language: settings.language) }
+
+    var body: some View {
+        BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
+            BookclubAuthHeader(
+                title: copy.verificationRecoveryTitle,
+                subtitle: copy.verificationRecoverySubtitle
+            )
+            BookclubField(
+                label: copy.emailLabel,
+                placeholder: copy.emailPlaceholder,
+                text: $model.email,
+                isFocused: isFocused,
+                errorMessage: model.invalidField == .email ? model.validationMessage : nil,
+                keyboardType: .emailAddress,
+                textContentType: .username,
+                submitLabel: .go,
+                onSubmit: resend
+            )
+            .focused($isFocused)
+            .onChange(of: model.email) { model.fieldDidChange(.email) }
+
+            if model.invalidField == nil, let message = model.validationMessage {
+                BookclubNotice(text: message, isError: true)
+            }
+            if let message = model.infoMessage {
+                BookclubNotice(text: message, isError: false)
+            }
+
+            Button(copy.resendVerificationAction, action: resend)
+                .buttonStyle(
+                    BookclubButtonStyle(
+                        variant: .solid,
+                        size: .lg,
+                        isLoading: model.isResendingEmail
+                    )
+                )
+                .disabled(model.isResendingEmail || model.resendCooldownSeconds > 0)
+
+            Button(copy.returnToSignIn, action: onReturnToSignIn)
+                .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
+        }
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func resend() {
+        isFocused = false
+        Task { await model.resendEmailVerification(language: settings.language) }
+    }
+}
+
 private struct AuthLinkView: View {
     let link: AuthDeepLink
     @Bindable var model: AccountViewModel
     let onDone: () -> Void
+    let onRecover: (AuthDeepLink) -> Void
 
     @Environment(AppSettings.self) private var settings
     @FocusState private var focusedField: AccountField?
@@ -865,35 +959,37 @@ private struct AuthLinkView: View {
 
     @ViewBuilder
     private func verificationView(token: String) -> some View {
+        let resultState = model.emailConfirmationResultState
         BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
             BookclubAuthHeader(
-                title: model.emailConfirmationSucceeded
-                    ? copy.verificationConfirmedTitle
-                    : copy.verificationTitle,
-                subtitle: model.emailConfirmationSucceeded
-                    ? copy.verificationConfirmedBody
-                    : copy.verificationSubtitle
+                title: verificationTitle(for: resultState),
+                subtitle: verificationSubtitle(for: resultState)
             )
 
             if model.isConfirmingEmail {
                 ProgressView().tint(BookclubColor.primary)
                     .frame(maxWidth: .infinity)
-            } else if let message = model.emailConfirmationMessage {
+            } else if !authLinkNeedsRecovery(resultState),
+                      !authLinkRetryIsAvailable(resultState),
+                      let message = model.emailConfirmationMessage {
                 BookclubNotice(text: message, isError: !model.emailConfirmationSucceeded)
             }
 
-            if !model.emailConfirmationSucceeded,
-               !model.isConfirmingEmail,
-               model.emailConfirmationMessage != nil {
+            if authLinkRetryIsAvailable(resultState), !model.isConfirmingEmail {
                 Button(copy.retryAction) {
-                    let operationID = model.replaceEmailVerification(token: token)
                     Task {
-                        await model.confirmEmailVerification(
+                        await model.retryEmailVerification(
                             token: token,
-                            language: settings.language,
-                            operationID: operationID
+                            language: settings.language
                         )
                     }
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
+            }
+
+            if authLinkNeedsRecovery(resultState), !model.isConfirmingEmail {
+                Button(copy.requestNewVerificationLink) {
+                    onRecover(.verifyEmail(token: token))
                 }
                 .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
             }
@@ -916,15 +1012,15 @@ private struct AuthLinkView: View {
 
     @ViewBuilder
     private func passwordResetView(token: String) -> some View {
+        let resultState = model.resetPasswordResultState
+        let isTerminal = resultState == .terminalExpiredOrUsed || resultState == .terminalMalformed
         BookclubPage(flow: .form, backdrop: .none, topPadding: BookclubSpace.s2) {
             BookclubAuthHeader(
-                title: model.resetPasswordSucceeded ? copy.verificationConfirmedTitle : copy.resetPasswordTitle,
-                subtitle: model.resetPasswordSucceeded
-                    ? copy.resetPasswordSuccess
-                    : copy.resetPasswordSubtitle
+                title: resetTitle(for: resultState),
+                subtitle: resetSubtitle(for: resultState)
             )
 
-            if !model.resetPasswordSucceeded {
+            if resultState != .succeeded && !isTerminal {
                 BookclubField(
                     label: copy.passwordLabel,
                     placeholder: copy.passwordMinimumPlaceholder,
@@ -960,7 +1056,9 @@ private struct AuthLinkView: View {
                 .focused($focusedField, equals: .confirmPassword)
             }
 
-            if !model.resetPasswordSucceeded,
+            if resultState != .succeeded,
+               !authLinkNeedsRecovery(resultState),
+               !authLinkRetryIsAvailable(resultState),
                model.invalidField == nil,
                let message = model.validationMessage {
                 BookclubNotice(text: message, isError: true)
@@ -973,7 +1071,7 @@ private struct AuthLinkView: View {
                     submitPassword()
                 }
             } label: {
-                Text(model.resetPasswordSucceeded ? copy.returnToSignIn : copy.saveChanges)
+                Text(resetAction(for: resultState))
             }
             .buttonStyle(
                 BookclubButtonStyle(
@@ -982,7 +1080,14 @@ private struct AuthLinkView: View {
                     isLoading: model.isResettingPassword
                 )
             )
-            .disabled(model.isResettingPassword)
+            .disabled(model.isResettingPassword || isTerminal || resultState == .failed)
+
+            if isTerminal, !model.isResettingPassword {
+                Button(copy.requestNewResetLink) {
+                    onRecover(.passwordReset(token: token))
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
+            }
         }
         .navigationBarTitleDisplayMode(.inline)
         .task(id: token) {
@@ -1000,6 +1105,62 @@ private struct AuthLinkView: View {
                 language: settings.language,
                 operationID: operationID
             )
+        }
+    }
+
+    private func verificationTitle(for state: AuthLinkResultState) -> String {
+        switch state {
+        case .succeeded: return copy.verificationConfirmedTitle
+        case .terminalExpiredOrUsed: return copy.verificationLinkExpiredTitle
+        case .terminalMalformed: return copy.verificationLinkMalformedTitle
+        case .retryableConnectivity: return copy.verificationLinkConnectivityTitle
+        case .failed: return copy.authLinkFailureTitle
+        default: return copy.verificationTitle
+        }
+    }
+
+    private func verificationSubtitle(for state: AuthLinkResultState) -> String {
+        switch state {
+        case .succeeded: return copy.verificationConfirmedBody
+        case .terminalExpiredOrUsed: return copy.verificationLinkExpired
+        case .terminalMalformed: return copy.verificationLinkMalformed
+        case .retryableConnectivity: return copy.authLinkConnectivityFailure
+        case .failed: return copy.authLinkFailure
+        default: return copy.verificationSubtitle
+        }
+    }
+
+    private func resetTitle(for state: AuthLinkResultState) -> String {
+        switch state {
+        case .succeeded: return copy.resetPasswordConfirmedTitle
+        case .terminalExpiredOrUsed: return copy.resetPasswordLinkExpiredTitle
+        case .terminalMalformed: return copy.resetPasswordLinkMalformedTitle
+        case .retryableConnectivity: return copy.resetPasswordLinkConnectivityTitle
+        case .failed: return copy.authLinkFailureTitle
+        default: return copy.resetPasswordTitle
+        }
+    }
+
+    private func resetSubtitle(for state: AuthLinkResultState) -> String {
+        switch state {
+        case .succeeded: return copy.resetPasswordSuccess
+        case .terminalExpiredOrUsed:
+            return copy.resetPasswordLinkExpired
+        case .terminalMalformed:
+            return copy.resetPasswordLinkMalformed
+        case .retryableConnectivity:
+            return copy.authLinkConnectivityFailure
+        case .failed:
+            return copy.authLinkFailure
+        default: return copy.resetPasswordSubtitle
+        }
+    }
+
+    private func resetAction(for state: AuthLinkResultState) -> String {
+        switch state {
+        case .succeeded: return copy.returnToSignIn
+        case .retryableConnectivity: return copy.retryAction
+        default: return copy.saveChanges
         }
     }
 }

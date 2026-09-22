@@ -42,9 +42,14 @@ import com.bookclub.app.app.AccountField
 import com.bookclub.app.app.AppRoute
 import com.bookclub.app.app.AppTab
 import com.bookclub.app.app.AuthFormState
+import com.bookclub.app.app.AuthLinkResultState
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.app.SessionState
+import com.bookclub.app.app.authLinkNeedsRecovery
+import com.bookclub.app.app.authLinkBackRoute
+import com.bookclub.app.app.authLinkRecoveryRoute
+import com.bookclub.app.app.authLinkRetryIsAvailable
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.core.copy.ProductLanguage
@@ -93,6 +98,7 @@ data class BookclubActions(
     val createAccount: () -> Unit = {},
     val requestPasswordReset: () -> Unit = {},
     val resetPassword: () -> Unit = {},
+    val retryEmailVerification: () -> Unit = {},
     val selectTab: (AppTab) -> Unit = {},
     val signOut: () -> Unit = {},
     val setLanguage: (ProductLanguage) -> Unit = {},
@@ -318,6 +324,7 @@ private fun SignedOutFlow(
         AppRoute.CreateAccount -> CreateAccountScreen(state, copy, actions, legalAccess)
         AppRoute.PasswordResetRequest -> PasswordResetRequestScreen(state, copy, actions)
         AppRoute.EmailVerificationInstructions -> VerificationInstructionsScreen(state, copy, actions)
+        AppRoute.VerificationRecovery -> VerificationRecoveryScreen(state, copy, actions)
         AppRoute.EmailNotVerified -> EmailNotVerifiedScreen(state, copy, actions)
         is AppRoute.VerifyEmail -> VerificationResultScreen(state, copy, actions)
         is AppRoute.ResetPassword -> ResetPasswordScreen(state, copy, actions)
@@ -692,25 +699,123 @@ private fun VerificationInstructionsScreen(
 }
 
 @Composable
+private fun VerificationRecoveryScreen(
+    state: BookclubUiState,
+    copy: ProductCopy,
+    actions: BookclubActions,
+) {
+    val focus = LocalFocusManager.current
+    AuthPageWithBack(onBack = { actions.navigate(AppRoute.SignIn) }, backLabel = copy.text("backAction", state.language)) {
+        BookclubAuthHeader(
+            copy.text("verificationRecoveryTitle", state.language),
+            copy.text("verificationRecoverySubtitle", state.language),
+        )
+        BookclubField(
+            label = copy.text("emailLabel", state.language),
+            placeholder = copy.text("emailPlaceholder", state.language),
+            value = state.form.email,
+            onValueChange = actions.updateEmail,
+            errorMessage = state.form.errorFor(AccountField.Email),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Email,
+                imeAction = ImeAction.Go,
+            ),
+            keyboardActions = KeyboardActions(onGo = {
+                focus.clearFocus()
+                actions.resendEmailVerification()
+            }),
+        )
+        FormNotice(state.form)
+        BookclubButton(
+            label = copy.text("resendVerificationAction", state.language),
+            onClick = {
+                focus.clearFocus()
+                actions.resendEmailVerification()
+            },
+            isLoading = state.form.isResendingVerification,
+            enabled = !state.form.isResendingVerification && state.form.resendCooldownSeconds == 0,
+        )
+        if (state.form.resendCooldownSeconds > 0) {
+            Text(
+                copy.text(
+                    "resendVerificationCooldown",
+                    state.language,
+                    parameters = mapOf("seconds" to state.form.resendCooldownSeconds.toString()),
+                ),
+                style = BookclubThemeValues.type.labelSmall,
+                color = BookclubThemeValues.colors.onSurfaceVariant,
+            )
+        }
+        state.form.resendMessage?.let { message ->
+            BookclubNotice(message, state.form.resendMessageIsError)
+        }
+        BookclubButton(
+            copy.text("returnToSignIn", state.language),
+            onClick = { actions.navigate(AppRoute.SignIn) },
+            variant = BookclubButtonVariant.Text,
+        )
+    }
+}
+
+@Composable
 private fun VerificationResultScreen(
     state: BookclubUiState,
     copy: ProductCopy,
     actions: BookclubActions,
 ) {
-    BackHandler { actions.navigate(AppRoute.SignIn) }
-    val succeeded = state.form.message != null && !state.form.messageIsError
+    BackHandler { actions.navigate(authLinkBackRoute()) }
+    val resultState = state.form.authLinkResultState
+    val succeeded = resultState == AuthLinkResultState.Succeeded
+    val terminal = resultState == AuthLinkResultState.TerminalExpiredOrUsed ||
+        resultState == AuthLinkResultState.TerminalMalformed
     BookclubPage(flow = BookclubPageFlow.Form, backdrop = PageBackdrop.None) {
         BookclubAuthHeader(
-            copy.text(if (succeeded) "verificationConfirmedTitle" else "verificationTitle", state.language),
-            copy.text(if (succeeded) "verificationConfirmedBody" else "verificationSubtitle", state.language),
+            copy.text(
+                when (resultState) {
+                    AuthLinkResultState.Succeeded -> "verificationConfirmedTitle"
+                    AuthLinkResultState.TerminalExpiredOrUsed -> "verificationLinkExpiredTitle"
+                    AuthLinkResultState.TerminalMalformed -> "verificationLinkMalformedTitle"
+                    AuthLinkResultState.RetryableConnectivity -> "verificationLinkConnectivityTitle"
+                    AuthLinkResultState.Failed -> "authLinkFailureTitle"
+                    else -> "verificationTitle"
+                },
+                state.language,
+            ),
+            copy.text(
+                when (resultState) {
+                    AuthLinkResultState.Succeeded -> "verificationConfirmedBody"
+                    AuthLinkResultState.TerminalExpiredOrUsed -> "verificationLinkExpired"
+                    AuthLinkResultState.TerminalMalformed -> "verificationLinkMalformed"
+                    AuthLinkResultState.RetryableConnectivity -> "authLinkConnectivityFailure"
+                    AuthLinkResultState.Failed -> "authLinkFailure"
+                    else -> "verificationSubtitle"
+                },
+                state.language,
+            ),
         )
         if (state.form.isSubmitting) {
             CircularProgressIndicator(color = BookclubThemeValues.colors.primary)
         }
-        FormNotice(state.form)
+        if (!authLinkNeedsRecovery(resultState) && !authLinkRetryIsAvailable(resultState)) {
+            FormNotice(state.form)
+        }
+        if (authLinkRetryIsAvailable(resultState)) {
+            BookclubButton(
+                copy.text("retryAction", state.language),
+                onClick = actions.retryEmailVerification,
+                variant = BookclubButtonVariant.Text,
+            )
+        }
+        if (authLinkNeedsRecovery(resultState)) {
+            BookclubButton(
+                copy.text("requestNewVerificationLink", state.language),
+                onClick = { actions.navigate(authLinkRecoveryRoute(verification = true)) },
+                variant = BookclubButtonVariant.Text,
+            )
+        }
         BookclubButton(
             copy.text(if (succeeded) "returnToSignIn" else "backAction", state.language),
-            onClick = { actions.navigate(AppRoute.SignIn) },
+            onClick = { actions.navigate(authLinkBackRoute()) },
         )
     }
 }
@@ -787,15 +892,38 @@ private fun ResetPasswordScreen(
     copy: ProductCopy,
     actions: BookclubActions,
 ) {
-    BackHandler { actions.navigate(AppRoute.SignIn) }
+    BackHandler { actions.navigate(authLinkBackRoute()) }
     val focus = LocalFocusManager.current
-    val succeeded = state.form.message != null && !state.form.messageIsError
+    val resultState = state.form.authLinkResultState
+    val succeeded = resultState == AuthLinkResultState.Succeeded
+    val terminal = resultState == AuthLinkResultState.TerminalExpiredOrUsed ||
+        resultState == AuthLinkResultState.TerminalMalformed
     BookclubPage(flow = BookclubPageFlow.Form, backdrop = PageBackdrop.None) {
         BookclubAuthHeader(
-            copy.text(if (succeeded) "verificationConfirmedTitle" else "resetPasswordTitle", state.language),
-            copy.text(if (succeeded) "resetPasswordSuccess" else "resetPasswordSubtitle", state.language),
+            copy.text(
+                when (resultState) {
+                    AuthLinkResultState.Succeeded -> "resetPasswordConfirmedTitle"
+                    AuthLinkResultState.TerminalExpiredOrUsed -> "resetPasswordLinkExpiredTitle"
+                    AuthLinkResultState.TerminalMalformed -> "resetPasswordLinkMalformedTitle"
+                    AuthLinkResultState.RetryableConnectivity -> "resetPasswordLinkConnectivityTitle"
+                    AuthLinkResultState.Failed -> "authLinkFailureTitle"
+                    else -> "resetPasswordTitle"
+                },
+                state.language,
+            ),
+            copy.text(
+                when (resultState) {
+                    AuthLinkResultState.Succeeded -> "resetPasswordSuccess"
+                    AuthLinkResultState.TerminalExpiredOrUsed -> "resetPasswordLinkExpired"
+                    AuthLinkResultState.TerminalMalformed -> "resetPasswordLinkMalformed"
+                    AuthLinkResultState.RetryableConnectivity -> "authLinkConnectivityFailure"
+                    AuthLinkResultState.Failed -> "authLinkFailure"
+                    else -> "resetPasswordSubtitle"
+                },
+                state.language,
+            ),
         )
-        if (!succeeded) {
+        if (!succeeded && !terminal) {
             BookclubField(
                 label = copy.text("passwordLabel", state.language),
                 placeholder = copy.text("passwordMinimumPlaceholder", state.language),
@@ -832,16 +960,33 @@ private fun ResetPasswordScreen(
                     actions.resetPassword()
                 }),
             )
-            FormNotice(state.form)
+            if (!authLinkNeedsRecovery(resultState) && !authLinkRetryIsAvailable(resultState)) {
+                FormNotice(state.form)
+            }
         }
         BookclubButton(
-            copy.text(if (succeeded) "returnToSignIn" else "saveChanges", state.language),
+            copy.text(
+                when {
+                    succeeded -> "returnToSignIn"
+                    resultState == AuthLinkResultState.RetryableConnectivity -> "retryAction"
+                    else -> "saveChanges"
+                },
+                state.language,
+            ),
             onClick = {
-                if (succeeded) actions.navigate(AppRoute.SignIn)
+                if (succeeded) actions.navigate(authLinkBackRoute())
                 else actions.resetPassword()
             },
             isLoading = state.form.isSubmitting,
+            enabled = !state.form.isSubmitting && !terminal && resultState != AuthLinkResultState.Failed,
         )
+        if (authLinkNeedsRecovery(resultState)) {
+            BookclubButton(
+                copy.text("requestNewResetLink", state.language),
+                onClick = { actions.navigate(authLinkRecoveryRoute(verification = false)) },
+                variant = BookclubButtonVariant.Text,
+            )
+        }
     }
 }
 

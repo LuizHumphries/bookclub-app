@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
                         createAccount = sessionViewModel::createAccount,
                         requestPasswordReset = sessionViewModel::requestPasswordReset,
                         resetPassword = sessionViewModel::resetPassword,
+                        retryEmailVerification = sessionViewModel::retryEmailVerification,
                         selectTab = sessionViewModel::selectTab,
                         signOut = sessionViewModel::signOut,
                         setLanguage = sessionViewModel::setLanguage,

@@ -2745,6 +2745,128 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(model.password, "password-b")
     }
 
+    func testAuthLinkCopySeparatesVerificationAndResetSuccessAndTerminalHeaders() {
+        let english = BookclubCopy(language: .englishUS)
+        let portuguese = BookclubCopy(language: .portugueseBR)
+
+        XCTAssertEqual(english.verificationConfirmedTitle, "Email verified")
+        XCTAssertEqual(english.resetPasswordConfirmedTitle, "Password updated")
+        XCTAssertNotEqual(english.verificationConfirmedTitle, english.resetPasswordConfirmedTitle)
+        XCTAssertEqual(portuguese.verificationConfirmedTitle, "E-mail confirmado")
+        XCTAssertEqual(portuguese.resetPasswordConfirmedTitle, "Senha atualizada")
+        XCTAssertNotEqual(portuguese.verificationConfirmedTitle, portuguese.resetPasswordConfirmedTitle)
+        XCTAssertEqual(portuguese.verificationLinkExpiredTitle, "Link de confirmação indisponível")
+        XCTAssertEqual(portuguese.resetPasswordLinkExpiredTitle, "O link de redefinição expirou")
+        XCTAssertNotEqual(english.verificationLinkConnectivityTitle, english.verificationTitle)
+        XCTAssertNotEqual(english.resetPasswordLinkConnectivityTitle, english.resetPasswordTitle)
+        XCTAssertNotEqual(portuguese.verificationLinkConnectivityTitle, portuguese.verificationTitle)
+        XCTAssertNotEqual(portuguese.resetPasswordLinkConnectivityTitle, portuguese.resetPasswordTitle)
+        XCTAssertFalse(portuguese.verificationLinkExpired.contains("Conta"))
+        XCTAssertTrue(portuguese.verificationLinkExpired.contains("e-mail"))
+    }
+
+    func testEmailVerificationTerminalAndConnectivityStatesGateRetry() async throws {
+        let authService = try makeAuthService()
+        let model = AccountViewModel(authService: authService)
+        defer { MockURLProtocol.requestHandler = nil }
+
+        for (token, code, expectedState) in [
+            ("expired-token", "TOKEN_EXPIRED", AuthLinkResultState.terminalExpiredOrUsed),
+            ("malformed-token", "INVALID_TOKEN", AuthLinkResultState.terminalMalformed)
+        ] {
+            MockURLProtocol.requestHandler = { request in
+                let response = try Self.emptyResponse(for: request, status: 400)
+                return (response, Data("{\"code\":\"\(code)\",\"message\":\"opaque\"}".utf8))
+            }
+            let operationID = model.replaceEmailVerification(token: token)
+            await model.confirmEmailVerification(token: token, operationID: operationID)
+            XCTAssertEqual(model.emailConfirmationResultState, expectedState)
+            XCTAssertFalse(model.emailConfirmationResultState == .retryableConnectivity)
+        }
+
+        MockURLProtocol.requestHandler = { _ in
+            throw URLError(.notConnectedToInternet)
+        }
+        let operationID = model.replaceEmailVerification(token: "offline-token")
+        await model.confirmEmailVerification(token: "offline-token", operationID: operationID)
+        XCTAssertEqual(model.emailConfirmationResultState, .retryableConnectivity)
+    }
+
+    func testValidVerificationLinkSucceedsForColdAndWarmSessions() async throws {
+        for warmSession in [false, true] {
+            let tokenStore = InMemoryTokenStore()
+            let authService = try makeAuthService(tokenStore: tokenStore)
+            if warmSession {
+                try tokenStore.save("session-token-warm")
+                authService.currentUser = AuthUser(
+                    id: "user-warm",
+                    name: "Reader",
+                    email: "reader@example.com",
+                    emailVerified: false,
+                    image: nil
+                )
+            }
+
+            MockURLProtocol.requestHandler = { request in
+                switch request.url?.path {
+                case "/v1/auth/email-verification/confirm":
+                    XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
+                    return (try Self.emptyResponse(for: request, status: 204), Data())
+                case "/v1/auth/me" where warmSession:
+                    XCTAssertEqual(
+                        request.value(forHTTPHeaderField: "Authorization"),
+                        "Bearer session-token-warm"
+                    )
+                    return (
+                        try Self.emptyResponse(for: request, status: 200),
+                        Data(#"{"user":{"id":"user-warm","name":"Reader","email":"reader@example.com","emailVerified":true,"image":null}}"#.utf8)
+                    )
+                default:
+                    XCTFail("Unexpected auth request: \(request.url?.path ?? "missing")")
+                    throw URLError(.badServerResponse)
+                }
+            }
+            let model = AccountViewModel(authService: authService)
+            let operationID = model.replaceEmailVerification(token: "opaque-verification-token")
+            await model.confirmEmailVerification(
+                token: "opaque-verification-token",
+                operationID: operationID
+            )
+
+            XCTAssertEqual(model.emailConfirmationResultState, .succeeded)
+            XCTAssertTrue(model.emailConfirmationSucceeded)
+            XCTAssertEqual(authService.isAuthenticated, warmSession)
+
+            let duplicateOperationID = model.beginEmailVerification(token: "opaque-verification-token")
+            XCTAssertEqual(duplicateOperationID, operationID)
+            await model.confirmEmailVerification(
+                token: "opaque-verification-token",
+                operationID: duplicateOperationID
+            )
+            XCTAssertEqual(model.emailConfirmationResultState, .succeeded)
+        }
+        MockURLProtocol.requestHandler = nil
+    }
+
+    func testAuthLinkRetryAndRecoveryActionsExposeOnlyTheAllowedRoutes() {
+        XCTAssertTrue(authLinkRetryIsAvailable(.retryableConnectivity))
+        XCTAssertFalse(authLinkRetryIsAvailable(.terminalExpiredOrUsed))
+        XCTAssertFalse(authLinkRetryIsAvailable(.terminalMalformed))
+        XCTAssertFalse(authLinkRetryIsAvailable(.failed))
+        XCTAssertTrue(authLinkNeedsRecovery(.terminalExpiredOrUsed))
+        XCTAssertTrue(authLinkNeedsRecovery(.terminalMalformed))
+        XCTAssertFalse(authLinkNeedsRecovery(.retryableConnectivity))
+        XCTAssertEqual(
+            accountRecoveryRoute(for: .verifyEmail(token: "opaque-token")),
+            .verificationRecovery
+        )
+        XCTAssertEqual(
+            accountRecoveryRoute(for: .passwordReset(token: "opaque-token")),
+            .forgotPassword
+        )
+        XCTAssertEqual(authLinkBackRoute(), .signIn)
+    }
+
     func testPasswordResetIgnoresResultAfterTheResetScreenIsReplaced() async throws {
         let gateA = InvitationAcceptanceGate()
         let gateB = InvitationAcceptanceGate()
