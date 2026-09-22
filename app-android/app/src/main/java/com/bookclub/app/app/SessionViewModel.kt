@@ -1275,13 +1275,39 @@ class SessionViewModel(
                 )
                 else -> current.product.clubs
             }.copy(mutationMessage = null, mutationFailed = false, mutationErrorCode = null)
+            val previousSettingsClubId = current.product.clubs.settingsDraft?.clubId
+                ?: (current.product.sheet as? ProductSheet.ClubSettings)?.clubId
+            val changesSettingsIdentity = sheet is ProductSheet.ClubSettings &&
+                previousSettingsClubId != null && previousSettingsClubId != sheet.clubId
+            val clubsWithSettingsDraft = if (sheet is ProductSheet.ClubSettings) {
+                val existingDraft = clubs.settingsDraft
+                val nextDraft = if (existingDraft?.clubId == sheet.clubId) {
+                    existingDraft
+                } else {
+                    current.product.clubs.snapshots[sheet.clubId]?.club?.toSettingsDraft()
+                }
+                val retiredClubId = previousSettingsClubId?.takeUnless { it == sheet.clubId }
+                clubs.copy(
+                    settingsDraft = nextDraft,
+                    settingsImageReferences = retiredClubId?.let {
+                        clubs.settingsImageReferences - it
+                    } ?: clubs.settingsImageReferences,
+                    imageErrors = retiredClubId?.let {
+                        clubs.imageErrors - it
+                    } ?: clubs.imageErrors,
+                )
+            } else {
+                clubs
+            }
             current.copy(
                 product = current.product.copy(
-                    clubs = clubs,
+                    clubs = clubsWithSettingsDraft,
                     sheet = sheet,
                     noteEditorDraftDirty = false,
                     sheetBackStack = if (replacesBookManagement) {
                         current.product.sheetBackStack
+                    } else if (changesSettingsIdentity) {
+                        emptyList()
                     } else current.product.sheet?.let {
                         current.product.sheetBackStack + it
                     } ?: emptyList(),
@@ -1310,6 +1336,7 @@ class SessionViewModel(
                     issuedInvitations = clubs.issuedInvitations - sheet.clubId,
                 )
                 is ProductSheet.ClubSettings -> clubs.copy(
+                    settingsDraft = null,
                     settingsImageReferences = clubs.settingsImageReferences - sheet.clubId,
                     imageErrors = clubs.imageErrors - sheet.clubId,
                 )
@@ -3004,6 +3031,20 @@ class SessionViewModel(
                             clubLoadGenerations[clubId] != generation ||
                             clubId in current.product.clubs.departedClubIds
                         ) return@update current
+                        val previousClub = current.product.clubs.snapshots[clubId]?.club
+                        val isNewlyRestricted = snapshot.club.isRestricted &&
+                            previousClub?.isRestricted != true
+                        val settingsDraft = current.product.clubs.settingsDraft
+                        val nextSettingsDraft = if (isNewlyRestricted && settingsDraft?.clubId == clubId) {
+                            settingsDraft.copy(
+                                name = "",
+                                description = "",
+                                nameWasEdited = false,
+                                descriptionWasEdited = false,
+                            )
+                        } else {
+                            settingsDraft
+                        }
                         current.copy(
                             product = current.product.copy(
                                 library = current.product.library.copy(
@@ -3020,6 +3061,7 @@ class SessionViewModel(
                                     } else {
                                         current.product.clubs.settingsImageReferences
                                     },
+                                    settingsDraft = nextSettingsDraft,
                                 )
                             )
                         )
@@ -3667,6 +3709,19 @@ class SessionViewModel(
             settingsImageReferences = it.settingsImageReferences + (clubId to null),
             imageErrors = it.imageErrors - clubId,
         )
+    }
+
+    /** Updates the one active Club settings draft without tying it to a sheet subtree. */
+    fun updateClubSettingsDraft(draft: ClubSettingsDraft) {
+        mutableState.update { current ->
+            val activeDraft = current.product.clubs.settingsDraft
+            if (activeDraft?.clubId != draft.clubId) return@update current
+            current.copy(
+                product = current.product.copy(
+                    clubs = current.product.clubs.copy(settingsDraft = draft),
+                ),
+            )
+        }
     }
 
     fun createClub() {
@@ -4869,6 +4924,7 @@ class SessionViewModel(
                 installClubProjection(club)
                 updateClubsState {
                     it.copy(
+                        settingsDraft = null,
                         settingsImageReferences = it.settingsImageReferences - clubId,
                         imageErrors = it.imageErrors - clubId,
                     )
@@ -6199,6 +6255,11 @@ class SessionViewModel(
                             notificationError = null,
                         ),
                         library = current.product.library.copy(isInitialLoad = !productHasLoaded),
+                        clubs = current.product.clubs.copy(
+                            settingsDraft = null,
+                            settingsImageReferences = emptyMap(),
+                            imageErrors = emptyMap(),
+                        ),
                     ),
                 )
                 AuthResult.SignupAccepted -> signupAcceptedState(current)
@@ -7207,6 +7268,18 @@ private fun ClubsUiState.resetBookPicker(): ClubsUiState = copy(
     bookPickerHasSearched = false,
     bookPickerAddingId = null,
     bookPickerError = null,
+)
+
+private fun Club.toSettingsDraft(): ClubSettingsDraft = ClubSettingsDraft(
+    clubId = id,
+    name = visibleName.orEmpty(),
+    description = visibleDescription.orEmpty(),
+    nameWasEdited = false,
+    descriptionWasEdited = false,
+    allowsReadingImport = allowsReadingImport,
+    readingMode = readingMode,
+    sharedReadingDurationDays = sharedReadingDurationDays,
+    lateJoinPolicy = lateJoinPolicy,
 )
 
 private fun SearchUiState.item(withID: String): SearchBook? =

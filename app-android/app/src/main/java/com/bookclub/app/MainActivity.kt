@@ -163,6 +163,7 @@ class MainActivity : ComponentActivity() {
                         removeCreateClubImage = sessionViewModel::removeCreateClubImage,
                         selectClubSettingsImage = sessionViewModel::selectClubSettingsImage,
                         removeClubSettingsImage = sessionViewModel::removeClubSettingsImage,
+                        updateClubSettingsDraft = sessionViewModel::updateClubSettingsDraft,
                         setCreateClubAllowsReadingImport = sessionViewModel::setCreateClubAllowsReadingImport,
                         setCreateClubReadingRules = sessionViewModel::setCreateClubReadingRules,
                         createClub = sessionViewModel::createClub,

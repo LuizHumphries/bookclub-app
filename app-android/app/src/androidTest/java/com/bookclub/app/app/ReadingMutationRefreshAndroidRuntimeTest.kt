@@ -1,8 +1,16 @@
 package com.bookclub.app.app
 
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.view.KeyEvent
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModelStore
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.bookclub.app.MainActivity
 import com.bookclub.app.core.auth.AuthRepository
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.network.ApiClient
@@ -12,6 +20,9 @@ import com.bookclub.app.core.security.InMemoryCredentialStore
 import com.bookclub.app.core.settings.AppIconManager
 import com.bookclub.app.core.settings.AppPreferences
 import com.bookclub.app.core.settings.ProfileImageStore
+import com.bookclub.app.ui.BookclubActions
+import com.bookclub.app.ui.BookclubApp
+import com.bookclub.app.ui.theme.BookclubTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -31,9 +42,11 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.MediaType.Companion.toMediaType
 import okio.Buffer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayOutputStream
 import java.util.concurrent.atomic.AtomicInteger
 
 private const val CLUB_ID = "club-1"
@@ -44,6 +57,9 @@ private const val EXTERNAL_BOOK_ID = "google-book-1"
 private const val RECORD_ID = "reading-record-1"
 private const val SHARED_KEY = "$CLUB_ID:$CLUB_BOOK_ID"
 private const val EXPECTED_PAGE = 42
+private const val PAST_READ_REVIEWS_PATH = "/v1/clubs/$CLUB_ID/past-read-reviews"
+private const val EMPTY_PAST_READ_REVIEWS_RESPONSE =
+    """{"page":1,"limit":100,"hasNextPage":false,"reviews":[]}"""
 
 /**
  * Exercises the real Android session wiring against a deterministic in-process HTTP seam.
@@ -186,6 +202,138 @@ class ReadingMutationRefreshAndroidRuntimeTest {
         }
     }
 
+    @Test
+    fun clubSettingsDraftSurvivesRulesAndDeleteCancelUntilExplicitCancel() = runBlocking {
+        val fixture = ReadingFixture(context, existingRecord = true, failCompletion = false)
+        val viewModelHandle = newViewModel(fixture)
+        val viewModel = viewModelHandle.viewModel
+        val clubPatchPath = "/v1/clubs/$CLUB_ID"
+        try {
+            awaitInitialProduct(viewModel)
+            runOnMain { viewModel.loadClub(CLUB_ID) }
+            awaitState(viewModel, "Club settings projection") { state ->
+                state.product.clubs.snapshots.containsKey(CLUB_ID) &&
+                    CLUB_ID !in state.product.clubs.loadingClubIds
+            }
+
+            val copy = ProductCopy.load(context)
+            val actions = BookclubActions(
+                showSheet = viewModel::showSheet,
+                dismissSheet = viewModel::dismissSheet,
+                selectClubSettingsImage = viewModel::selectClubSettingsImage,
+                removeClubSettingsImage = viewModel::removeClubSettingsImage,
+                updateClubSettingsDraft = viewModel::updateClubSettingsDraft,
+                updateClubSettings = viewModel::updateClubSettings,
+                deleteClub = viewModel::deleteClub,
+            )
+            val activityScenario = ActivityScenario.launch(MainActivity::class.java)
+            try {
+                activityScenario.onActivity { activity ->
+                    activity.setContent {
+                        val state by viewModel.state.collectAsState()
+                        BookclubTheme {
+                            BookclubApp(state = state, copy = copy, actions = actions)
+                        }
+                    }
+                }
+                runOnMain { actions.showSheet(ProductSheet.ClubSettings(CLUB_ID)) }
+                val opened = awaitState(viewModel, "Club settings sheet and draft") { state ->
+                    state.product.sheet == ProductSheet.ClubSettings(CLUB_ID) &&
+                        state.product.clubs.settingsDraft?.clubId == CLUB_ID
+                }
+                val originalDraft = requireNotNull(opened.product.clubs.settingsDraft)
+                val editedDraft = originalDraft.copy(
+                    name = "Edited Reading Room",
+                    description = "Updated draft description",
+                    nameWasEdited = true,
+                    descriptionWasEdited = true,
+                    allowsReadingImport = false,
+                    readingMode = "free_choice",
+                    sharedReadingDurationDays = 31,
+                    lateJoinPolicy = "wait_for_next",
+                )
+                runOnMain {
+                    var draft = originalDraft.copy(name = editedDraft.name, nameWasEdited = true)
+                    actions.updateClubSettingsDraft(draft)
+                    draft = draft.copy(
+                        description = editedDraft.description,
+                        descriptionWasEdited = true,
+                    )
+                    actions.updateClubSettingsDraft(draft)
+                    draft = draft.copy(allowsReadingImport = editedDraft.allowsReadingImport)
+                    actions.updateClubSettingsDraft(draft)
+                    draft = draft.copy(readingMode = editedDraft.readingMode)
+                    actions.updateClubSettingsDraft(draft)
+                    draft = draft.copy(
+                        sharedReadingDurationDays = editedDraft.sharedReadingDurationDays,
+                    )
+                    actions.updateClubSettingsDraft(draft)
+                    draft = draft.copy(lateJoinPolicy = editedDraft.lateJoinPolicy)
+                    actions.updateClubSettingsDraft(draft)
+                    actions.selectClubSettingsImage(CLUB_ID, clubImagePng())
+                }
+                val edited = awaitState(viewModel, "edited Club settings and staged image") { state ->
+                    state.product.clubs.settingsDraft == editedDraft &&
+                        state.product.clubs.settingsImageReferences[CLUB_ID] != null
+                }
+                val stagedImage = requireNotNull(edited.product.clubs.settingsImageReferences[CLUB_ID])
+
+                runOnMain { actions.showSheet(ProductSheet.ClubRulesInfo) }
+                awaitState(viewModel, "Rules sheet over Club settings") { state ->
+                    state.product.sheet == ProductSheet.ClubRulesInfo &&
+                        state.product.clubs.settingsDraft == editedDraft
+                }
+                pressBackUntilSheet(viewModel, ProductSheet.ClubSettings(CLUB_ID))
+                val returnedFromRules = awaitState(viewModel, "Back to Club settings") { state ->
+                    state.product.sheet == ProductSheet.ClubSettings(CLUB_ID) &&
+                        state.product.clubs.settingsDraft == editedDraft &&
+                        state.product.clubs.settingsImageReferences[CLUB_ID] == stagedImage
+                }
+                assertEquals(editedDraft, returnedFromRules.product.clubs.settingsDraft)
+                assertEquals(0, fixture.requestCount("PATCH", clubPatchPath))
+
+                runOnMain { actions.showSheet(ProductSheet.ClubDelete(CLUB_ID)) }
+                awaitState(viewModel, "nested Club delete confirmation") { state ->
+                    state.product.sheet == ProductSheet.ClubDelete(CLUB_ID) &&
+                        state.product.clubs.settingsDraft == editedDraft
+                }
+                runOnMain { actions.dismissSheet() }
+                val returnedFromDeleteCancel = awaitState(viewModel, "delete cancel returns to settings") { state ->
+                    state.product.sheet == ProductSheet.ClubSettings(CLUB_ID) &&
+                        state.product.clubs.settingsDraft == editedDraft &&
+                        state.product.clubs.settingsImageReferences[CLUB_ID] == stagedImage
+                }
+                assertEquals(editedDraft, returnedFromDeleteCancel.product.clubs.settingsDraft)
+                assertEquals(0, fixture.requestCount("PATCH", clubPatchPath))
+                assertEquals(0, fixture.requestCount("DELETE", clubPatchPath))
+
+                runOnMain { actions.dismissSheet() }
+                val canceled = awaitState(viewModel, "explicit settings Cancel retires its draft") { state ->
+                    state.product.sheet == null &&
+                        state.product.clubs.settingsDraft == null &&
+                        !state.product.clubs.settingsImageReferences.containsKey(CLUB_ID)
+                }
+                assertTrue(canceled.product.clubs.snapshots.containsKey(CLUB_ID))
+                assertTrue(canceled.product.clubs.summaries.containsKey(CLUB_ID))
+                assertEquals(0, fixture.requestCount("PATCH", clubPatchPath))
+
+                runOnMain { actions.showSheet(ProductSheet.ClubSettings(CLUB_ID)) }
+                val reopened = awaitState(viewModel, "reopened settings use the unchanged Club projection") { state ->
+                    state.product.sheet == ProductSheet.ClubSettings(CLUB_ID) &&
+                        state.product.clubs.settingsDraft?.clubId == CLUB_ID
+                }
+                assertEquals(originalDraft, reopened.product.clubs.settingsDraft)
+                assertFalse(reopened.product.clubs.settingsImageReferences.containsKey(CLUB_ID))
+                assertEquals(0, fixture.requestCount("PATCH", clubPatchPath))
+            } finally {
+                activityScenario.close()
+            }
+        } finally {
+            runOnMain { viewModelHandle.store.clear() }
+            fixture.close()
+        }
+    }
+
     private fun runOnMain(block: () -> Unit) {
         instrumentation.runOnMainSync(block)
         instrumentation.waitForIdleSync()
@@ -222,10 +370,36 @@ class ReadingMutationRefreshAndroidRuntimeTest {
         throw AssertionError("$description timed out; state=${viewModel.state.value}", error)
     }
 
+    private suspend fun pressBackUntilSheet(viewModel: SessionViewModel, target: ProductSheet) {
+        repeat(3) {
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            try {
+                withTimeout(2_000) { viewModel.state.first { it.product.sheet == target } }
+                return
+            } catch (_: TimeoutCancellationException) {
+                // A first Back may dismiss the keyboard before the modal's Back handler.
+            }
+        }
+        throw AssertionError("Back did not return to $target; state=${viewModel.state.value}")
+    }
+
     private data class ViewModelHandle(
         val store: ViewModelStore,
         val viewModel: SessionViewModel,
     )
+
+    private fun clubImagePng(): ByteArray {
+        val bitmap = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
+        return try {
+            bitmap.eraseColor(Color.CYAN)
+            ByteArrayOutputStream().use { output ->
+                assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
+                output.toByteArray()
+            }
+        } finally {
+            bitmap.recycle()
+        }
+    }
 }
 
 private class ReadingFixture(
@@ -321,6 +495,7 @@ private class ReadingFixture(
         } else {
             json(clubJson())
         }
+        method == "GET" && path == PAST_READ_REVIEWS_PATH -> json(EMPTY_PAST_READ_REVIEWS_RESPONSE)
         method == "GET" && path == "/v1/clubs/$CLUB_ID/memberships" -> json(membershipsJson())
         method == "GET" && path == "/v1/clubs/$CLUB_ID/club-books" -> json(clubBooksJson())
         method == "GET" && path == "/v1/clubs/$CLUB_ID/readings" -> json(readingsJson())

@@ -44,6 +44,7 @@ import com.bookclub.app.app.AppTab
 import com.bookclub.app.app.AuthFormState
 import com.bookclub.app.app.AuthLinkResultState
 import com.bookclub.app.app.BookclubUiState
+import com.bookclub.app.app.ClubSettingsDraft
 import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.app.SessionState
 import com.bookclub.app.app.authLinkNeedsRecovery
@@ -185,6 +186,7 @@ data class BookclubActions(
     val removeCreateClubImage: () -> Unit = {},
     val selectClubSettingsImage: (String, ByteArray) -> Unit = { _, _ -> },
     val removeClubSettingsImage: (String) -> Unit = {},
+    val updateClubSettingsDraft: (ClubSettingsDraft) -> Unit = {},
     val setCreateClubAllowsReadingImport: (Boolean) -> Unit = {},
     val setCreateClubReadingRules: (String, Int, String) -> Unit = { _, _, _ -> },
     val createClub: () -> Unit = {},

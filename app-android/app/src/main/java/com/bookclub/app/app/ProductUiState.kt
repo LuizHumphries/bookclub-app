@@ -118,6 +118,25 @@ data class LibraryUiState(
     val notesLoadingIds: Set<String> = emptySet(),
 )
 
+/**
+ * Editable Club settings owned by the session rather than by one sheet subtree.
+ *
+ * The settings sheet can be replaced temporarily by the read-only Rules sheet or
+ * the nested delete confirmation. Keeping this draft in the ViewModel preserves
+ * the reader's in-progress values across those presentation identities.
+ */
+data class ClubSettingsDraft(
+    val clubId: String,
+    val name: String,
+    val description: String,
+    val nameWasEdited: Boolean,
+    val descriptionWasEdited: Boolean,
+    val allowsReadingImport: Boolean,
+    val readingMode: String,
+    val sharedReadingDurationDays: Int,
+    val lateJoinPolicy: String,
+)
+
 data class AuthorBooksUiState(
     val author: String = "",
     val results: List<SearchBook> = emptyList(),
@@ -177,6 +196,7 @@ data class ClubsUiState(
     val bookPickerHasSearched: Boolean = false,
     val bookPickerAddingId: String? = null,
     val bookPickerError: String? = null,
+    val settingsDraft: ClubSettingsDraft? = null,
     val settingsImageReferences: Map<String, String?> = emptyMap(),
     val imageErrors: Map<String, String> = emptyMap(),
     val invitationToken: String = "",

@@ -1143,18 +1143,15 @@ private fun ClubSettingsSheet(
     val snapshot = state.product.clubs.snapshots[clubId] ?: return
     val club = snapshot.club
     val capabilities = clubCapabilities(snapshot)
-    var name by remember(club.id, club.isRestricted, club.visibleName) {
-        mutableStateOf(club.visibleName.orEmpty())
-    }
-    var nameWasEdited by remember(club.id, club.isRestricted) { mutableStateOf(false) }
-    var description by remember(club.id, club.isRestricted, club.visibleDescription) {
-        mutableStateOf(club.visibleDescription.orEmpty())
-    }
-    var descriptionWasEdited by remember(club.id, club.isRestricted) { mutableStateOf(false) }
-    var allowsReadingImport by remember(club.id) { mutableStateOf(club.allowsReadingImport) }
-    var readingMode by remember(club.id) { mutableStateOf(club.readingMode) }
-    var durationDays by remember(club.id) { mutableStateOf(club.sharedReadingDurationDays) }
-    var lateJoinPolicy by remember(club.id) { mutableStateOf(club.lateJoinPolicy) }
+    val draft = state.product.clubs.settingsDraft?.takeIf { it.clubId == clubId } ?: return
+    val name = draft.name
+    val nameWasEdited = draft.nameWasEdited
+    val description = draft.description
+    val descriptionWasEdited = draft.descriptionWasEdited
+    val allowsReadingImport = draft.allowsReadingImport
+    val readingMode = draft.readingMode
+    val durationDays = draft.sharedReadingDurationDays
+    val lateJoinPolicy = draft.lateJoinPolicy
     val staged = state.product.clubs.settingsImageReferences
     val imageWasEdited = staged.containsKey(clubId)
     val imageReference = if (imageWasEdited) staged[clubId] else club.visibleImage
@@ -1193,8 +1190,9 @@ private fun ClubSettingsSheet(
                 } else copy.text("clubNamePlaceholder", language),
                 value = name,
                 onValueChange = {
-                    nameWasEdited = true
-                    name = it
+                    actions.updateClubSettingsDraft(
+                        draft.copy(name = it, nameWasEdited = true),
+                    )
                 },
             )
             BookclubField(
@@ -1204,8 +1202,9 @@ private fun ClubSettingsSheet(
                 } else copy.text("clubSettingsDescriptionPlaceholder", language),
                 value = description,
                 onValueChange = {
-                    descriptionWasEdited = true
-                    description = it
+                    actions.updateClubSettingsDraft(
+                        draft.copy(description = it, descriptionWasEdited = true),
+                    )
                 },
                 minLines = 4,
                 maxLines = 6,
@@ -1233,14 +1232,20 @@ private fun ClubSettingsSheet(
                             "shared_reading" to copy.text("sharedReadingModeShared", language),
                         ),
                         readingMode,
-                    ) { readingMode = it }
+                    ) {
+                        actions.updateClubSettingsDraft(draft.copy(readingMode = it))
+                    }
                     ClubRuleVisibility(visible = readingMode == "shared_reading") {
                         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.relatedSiblings)) {
                             SharedReadingDurationControl(
                                 value = durationDays,
                                 copy = copy,
                                 language = language,
-                                onValueChange = { durationDays = it },
+                                onValueChange = {
+                                    actions.updateClubSettingsDraft(
+                                        draft.copy(sharedReadingDurationDays = it),
+                                    )
+                                },
                             )
                             ClubPolicyPicker(
                                 copy.text("sharedReadingLateJoinLabel", language),
@@ -1249,7 +1254,9 @@ private fun ClubSettingsSheet(
                                     "join_current" to copy.text("sharedReadingLateJoinCurrent", language),
                                 ),
                                 lateJoinPolicy,
-                            ) { lateJoinPolicy = it }
+                            ) {
+                                actions.updateClubSettingsDraft(draft.copy(lateJoinPolicy = it))
+                            }
                         }
                     }
                     ClubPolicyPicker(
@@ -1259,7 +1266,11 @@ private fun ClubSettingsSheet(
                             "no" to copy.text("clubRuleImportNotAllowed", language),
                         ),
                         if (allowsReadingImport) "yes" else "no",
-                    ) { allowsReadingImport = it == "yes" }
+                    ) {
+                        actions.updateClubSettingsDraft(
+                            draft.copy(allowsReadingImport = it == "yes"),
+                        )
+                    }
                 }
             }
             ClubMutationNotice(state, copy)
