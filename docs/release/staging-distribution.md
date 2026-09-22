@@ -83,3 +83,21 @@ Review the signed artifacts and install the update through the existing private 
 before changing audience or expiring the previous build. Store console authentication, tester
 groups, legal metadata, and production configuration are operator-owned release steps; do not
 encode them as repository secrets or infer them from a local build.
+
+## Google Play listing identity
+
+The installed staging binary already carries the repository-controlled identity:
+
+- application ID `com.bookclub.app.staging`;
+- application and launcher-alias label `Bookclub`;
+- the Nookling A1 adaptive launcher icon as the default branded icon.
+
+Google Play's Store Listing identity is a separate operator-owned boundary. Before sharing the
+internal-test link, open the Play Console app whose package is `com.bookclub.app.staging`, set the
+store listing name to `Bookclub`, and upload
+[`assets/brand/app-icon-nookling-a1-google-play.png`](../../assets/brand/app-icon-nookling-a1-google-play.png),
+the approved 512 × 512, 32-bit PNG with alpha for the Bookclub app icon. Upload the PNG listing
+asset itself; the Android adaptive-icon XML is only for the installed launcher and is not a Play
+Store listing asset. Save/publish the listing, then upload and roll out the current `app-staging.aab`
+to the internal-testing track. Listing assets are shown across test tracks, so this Play Console
+update is required even though no manifest/resource code change is needed.

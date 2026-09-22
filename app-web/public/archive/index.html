@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Arquivo de atualizações do Bookclub." />
+    <meta name="theme-color" content="#f8f9fa" />
+    <title>Arquivo de atualizações — Bookclub</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --surface: #f8f9fa;
+        --card: #ffffff;
+        --ink: #191c1d;
+        --muted: #414755;
+        --primary: #2447e0;
+        --primary-soft: #dde3ff;
+        --outline: #c6cad8;
+        --shadow: 0 14px 40px rgba(36, 71, 224, 0.12);
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-width: 320px;
+        background: var(--surface);
+        color: var(--ink);
+        font-family: "Plus Jakarta Sans", Arial, Helvetica, sans-serif;
+      }
+      a { color: inherit; }
+      .shell { width: min(900px, calc(100% - 40px)); margin: 0 auto; }
+      .site-header { display: flex; align-items: center; justify-content: space-between; padding: 24px 0; }
+      .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 800; letter-spacing: -0.02em; }
+      .brand-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: var(--primary); color: #fff; font-family: Georgia, "Times New Roman", serif; font-size: 20px; }
+      .header-link { color: var(--primary); font-size: 14px; font-weight: 700; text-decoration: none; }
+      main { padding: 56px 0 80px; }
+      .eyebrow { display: inline-block; margin: 0 0 16px; padding: 7px 12px; border-radius: 999px; background: var(--primary-soft); color: #1636b8; font-size: 12px; font-weight: 800; letter-spacing: 0.04em; }
+      h1 { max-width: 680px; margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(42px, 7vw, 68px); line-height: 0.98; letter-spacing: -0.04em; }
+      .lede { max-width: 620px; margin: 24px 0 0; color: var(--muted); font-size: 18px; line-height: 1.55; }
+      .release { margin-top: 40px; padding: clamp(24px, 5vw, 48px); border: 1px solid var(--outline); border-radius: 28px; background: var(--card); box-shadow: var(--shadow); }
+      .release-meta { margin: 0 0 8px; color: var(--primary); font-size: 14px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+      h2 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(30px, 5vw, 44px); line-height: 1.05; }
+      .release-intro { margin: 16px 0 0; color: var(--muted); font-size: 18px; line-height: 1.55; }
+      .changes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 32px 0; padding: 0; list-style: none; }
+      .changes li { padding: 18px; border: 1px solid var(--outline); border-radius: 18px; background: #fff; }
+      .changes strong { display: block; margin-bottom: 6px; font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase; }
+      .changes span { color: var(--muted); line-height: 1.45; }
+      .download { margin-top: 32px; padding-top: 28px; border-top: 1px solid var(--outline); }
+      .download h3 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 24px; }
+      .download p { margin: 8px 0 18px; color: var(--muted); line-height: 1.5; }
+      .stores { display: flex; flex-wrap: wrap; gap: 12px; }
+      .store { display: inline-flex; min-height: 48px; align-items: center; gap: 10px; border: 1px solid var(--outline); border-radius: 14px; padding: 0 16px; color: var(--ink); font-weight: 700; text-decoration: none; }
+      .store img { display: block; width: 20px; height: 20px; object-fit: contain; }
+      footer { padding: 24px 0 40px; border-top: 1px solid var(--outline); color: var(--muted); font-size: 14px; }
+      @media (max-width: 620px) {
+        .site-header { align-items: flex-start; gap: 16px; }
+        .header-link { text-align: right; }
+        main { padding: 32px 0 56px; }
+        .changes { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="shell site-header">
+      <a class="brand" href="/" aria-label="Bookclub início"><span class="brand-mark" aria-hidden="true">B</span><span>Bookclub</span></a>
+      <a class="header-link" href="/">Voltar para o início</a>
+    </header>
+    <main class="shell">
+      <p class="eyebrow">ARQUIVO DE ATUALIZAÇÕES</p>
+      <h1>O que mudou no Bookclub.</h1>
+      <p class="lede">Um registro das novidades que deixam a leitura compartilhada mais expressiva, organizada e gostosa de acompanhar.</p>
+
+      <article class="release" aria-labelledby="release-title">
+        <p class="release-meta">Atualização 0.8.0</p>
+        <h2 id="release-title">Mais maneiras de reagir. Mais controle sobre a sua leitura.</h2>
+        <p class="release-intro">Esta versão reúne novas formas de participar das conversas do clube e alguns ajustes para deixar a experiência mais clara.</p>
+        <ul class="changes">
+          <li><strong>Reações</strong><span>Compartilhe imagens, GIFs, texto e emoji.</span></li>
+          <li><strong>Visibilidade</strong><span>Escolha quem pode ver as suas reações.</span></li>
+          <li><strong>Clubes</strong><span>Adicione livros antigos do seu Club.</span></li>
+          <li><strong>Design</strong><span>Uma camada de ajustes visuais para navegar com mais conforto.</span></li>
+        </ul>
+        <section class="download" aria-labelledby="download-title">
+          <h3 id="download-title">Atualize o Bookclub</h3>
+          <p>Escolha a loja do seu aparelho.</p>
+          <div class="stores">
+            <a class="store" href="/download/ios"><img src="/email/apple-icon.png" alt="" width="20" height="20" />Apple</a>
+            <a class="store" href="/download/android"><img src="/email/google-play.png" alt="" width="20" height="20" />Google Play</a>
+          </div>
+        </section>
+      </article>
+    </main>
+    <footer class="shell">Bookclub · Leia junto, no seu ritmo.</footer>
+  </body>
+</html>
