@@ -25,6 +25,10 @@ jobs:
             -parallel-testing-enabled NO \
             -only-testing:BookclubTests/BookclubTests \
             -only-testing:BookclubTests/BookclubContractTests \
+            -only-testing:BookclubTests/LibraryClubRefreshTests \
+            -only-testing:BookclubTests/PageReactionTransportTests \
+            -only-testing:BookclubTests/PushPayloadTests \
+            -only-testing:BookclubTests/PushNotificationsTests \
             test
 
   ios-product-contract:
@@ -128,3 +132,46 @@ jobs:
             app-android/app/build/outputs/screenshotTest-results/
           if-no-files-found: ignore
           retention-days: 14
+  android-reading-mutation-refresh:
+    name: Android reading mutation refresh instrumentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out application repository
+        uses: actions/checkout@v6
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK 37
+        uses: android-actions/setup-android@v4
+        with:
+          packages: >-
+            platform-tools
+            platforms;android-37.0
+            build-tools;36.0.0
+
+      - name: Validate wrapper and configure Gradle cache
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Enable KVM group permissions
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run ReadingMutationRefreshAndroidRuntimeTest on a connected emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -no-audio -no-boot-anim
+          disable-animations: true
+          working-directory: app-android
+          script: >-
+            ./gradlew --no-daemon connectedDebugAndroidTest
+            -Pandroid.testInstrumentationRunnerArguments.class=com.bookclub.app.app.ReadingMutationRefreshAndroidRuntimeTest
