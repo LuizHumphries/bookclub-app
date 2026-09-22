@@ -163,6 +163,7 @@ final class AuthService {
             response: AuthUserEnvelope.self
         )
 
+        guard response.response.statusCode == 200 else { throw APIClientError.invalidResponse }
         try persistSessionToken(from: response.response)
         sessionGeneration = UUID()
         installCurrentUser(response.value.user)
@@ -194,11 +195,12 @@ final class AuthService {
         let generation = expectedGeneration ?? sessionGeneration
         guard sessionGeneration == generation else { return }
         do {
-            try await client.post(
+            let response = try await client.post(
                 path: "v1/auth/sign-out",
                 body: SignOutRequest(session: scope.rawValue),
                 authenticated: true
             )
+            guard response.statusCode == 200 else { throw APIClientError.invalidResponse }
         } catch let error as APIClientError where error.isUnauthorized {
             // The server already considers the session gone. Clearing the device is
             // then the whole job, and refusing to do it would strand the reader.
@@ -229,12 +231,13 @@ final class AuthService {
     /// Deleting requires the current password, and the server refuses while the
     /// reader still owns clubs — both errors surface to the caller unchanged.
     func deleteAccount(password: String) async throws {
-        try await client.delete(
+        let response = try await client.delete(
             path: "v1/auth/account",
             body: DeleteAccountRequest(password: password),
             authenticated: true
         )
 
+        guard response.statusCode == 204 else { throw APIClientError.invalidResponse }
         try clearLocalSession()
     }
 
@@ -242,10 +245,11 @@ final class AuthService {
     /// reader who cannot log in still needs it — and it answers the same way whether or
     /// not the address has an account, so nothing here reveals who is registered.
     func requestPasswordReset(email: String) async throws {
-        try await client.post(
+        let response = try await client.post(
             path: "v1/auth/password-reset",
             body: PasswordResetRequest(email: email)
         )
+        guard response.statusCode == 202 else { throw APIClientError.invalidResponse }
     }
 
     /// Unauthenticated and deliberately non-enumerating. This is the recovery path
@@ -263,21 +267,23 @@ final class AuthService {
     /// `POST /v1/auth/email-verification` mails a fresh confirmation link to whichever
     /// address the session belongs to — bearer-only, so there is no address to get wrong.
     func requestEmailVerification() async throws {
-        try await client.post(path: "v1/auth/email-verification", authenticated: true)
+        let response = try await client.post(path: "v1/auth/email-verification", authenticated: true)
+        guard response.statusCode == 202 else { throw APIClientError.invalidResponse }
     }
 
     /// Confirms the address encoded in a one-time link. This endpoint is token-only,
     /// so it also works when the reader opens the link before signing in.
     func confirmEmailVerification(token: String) async throws {
-        try await client.post(
+        let response = try await client.post(
             path: "v1/auth/email-verification/confirm",
             body: ConfirmEmailVerificationRequest(token: token)
         )
+        guard response.statusCode == 204 else { throw APIClientError.invalidResponse }
     }
 
     /// Consumes the one-time password link and revokes every existing session.
     func resetPassword(token: String, newPassword: String, confirmPassword: String) async throws {
-        try await client.post(
+        let response = try await client.post(
             path: "v1/auth/password-reset/confirm",
             body: PasswordResetConfirmationRequest(
                 token: token,
@@ -285,6 +291,7 @@ final class AuthService {
                 confirmPassword: confirmPassword
             )
         )
+        guard response.statusCode == 204 else { throw APIClientError.invalidResponse }
         invalidateSessionProjections()
         sessionGeneration = UUID()
         currentUser = nil
@@ -296,12 +303,14 @@ final class AuthService {
     /// with the server's response so every visible surface changes together.
     @discardableResult
     func updateAccount(name: String? = nil, image: String?? = nil) async throws -> AuthUser {
-        let updated = try await client.patch(
+        let response = try await client.patch(
             path: "v1/auth/account",
             body: UpdateAccountRequest(name: name, image: image),
             response: AuthUserEnvelope.self,
             authenticated: true
-        ).value.user
+        )
+        guard response.response.statusCode == 200 else { throw APIClientError.invalidResponse }
+        let updated = response.value.user
         installCurrentUser(updated)
         return updated
     }
@@ -364,12 +373,14 @@ final class AuthService {
         let generation = sessionProjectionGeneration
 
         do {
-            let user = try await client.get(
+            let response = try await client.get(
                 path: "v1/auth/me",
                 cachePolicy: .reloadIgnoringLocalCacheData,
                 response: AuthUserEnvelope.self,
                 authenticated: true
-            ).value.user
+            )
+            guard response.response.statusCode == 200 else { throw APIClientError.invalidResponse }
+            let user = response.value.user
             guard generation == sessionProjectionGeneration else { return }
             currentUser = user
             restoreState = .authenticated
