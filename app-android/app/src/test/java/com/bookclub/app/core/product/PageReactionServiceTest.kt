@@ -117,18 +117,86 @@ class PageReactionServiceTest {
 
     @Test
     fun pageFeedFollowsCompleteChainAndRejectsDuplicateIdentity(): Unit = runBlocking {
-        server.enqueue(MockResponse.Builder().code(200).body(pageJson(1, "reaction-1", true)).build())
-        server.enqueue(MockResponse.Builder().code(200).body(pageJson(2, "reaction-2", false)).build())
+        server.enqueue(MockResponse.Builder().code(200).body(ownerPageJson(1, listOf("reaction-1"), true)).build())
+        server.enqueue(MockResponse.Builder().code(200).body(ownerPageJson(2, listOf("reaction-2"), false)).build())
 
         val reactions = service.listUserBookPageReactions("book-1", 4, pageLimit = 2)
         assertEquals(listOf("reaction-1", "reaction-2"), reactions.map { it.reactionId })
         assertEquals("page=1&limit=100", server.takeRequest().url.query)
         assertEquals("page=2&limit=100", server.takeRequest().url.query)
 
-        server.enqueue(MockResponse.Builder().code(200).body(pageJson(1, "reaction-1", true)).build())
-        server.enqueue(MockResponse.Builder().code(200).body(pageJson(2, "reaction-1", false)).build())
+        server.enqueue(MockResponse.Builder().code(200).body(ownerPageJson(1, listOf("reaction-1"), true)).build())
+        server.enqueue(MockResponse.Builder().code(200).body(ownerPageJson(2, listOf("reaction-1"), false)).build())
         assertThrows(PageReactionValidationException::class.java) {
             runBlocking { service.listUserBookPageReactions("book-1", 4, pageLimit = 2) }
+        }
+    }
+
+    @Test
+    fun paginationAcceptsEmptyFirstPageWhenTerminal() = runBlocking {
+        server.enqueue(MockResponse.Builder().code(200).body(ownerPageJson(1, emptyList(), false)).build())
+
+        assertEquals(emptyList<APIUserBookPageReaction>(), service.listOwner("book-1", pageLimit = 1))
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun paginationAcceptsEmptyTerminalPageOnClubFeed() = runBlocking {
+        server.enqueue(MockResponse.Builder().code(200).body(clubPageJson(1, listOf("reaction-1"), true)).build())
+        server.enqueue(MockResponse.Builder().code(200).body(clubPageJson(2, emptyList(), false)).build())
+
+        val reactions = service.listClub("club-1", "club-book-1", pageLimit = 2)
+
+        assertEquals(listOf("reaction-1"), reactions.map { it.reactionId })
+        val firstRequest = server.takeRequest()
+        val secondRequest = server.takeRequest()
+        assertEquals("/v1/clubs/club-1/club-books/club-book-1/reactions", firstRequest.url.encodedPath)
+        assertEquals("page=1&limit=100", firstRequest.url.query)
+        assertEquals("page=2&limit=100", secondRequest.url.query)
+    }
+
+    @Test
+    fun paginationRejectsEmptyPageWithNextPage() = runBlocking {
+        server.enqueue(MockResponse.Builder().code(200).body(ownerPageJson(1, emptyList(), true)).build())
+
+        assertThrows(PageReactionValidationException::class.java) {
+            runBlocking { service.listOwner("book-1", pageLimit = 2) }
+        }
+    }
+
+    @Test
+    fun paginationRejectsBlankReactionId() = runBlocking {
+        server.enqueue(MockResponse.Builder().code(200).body(ownerPageJson(1, listOf("  "), false)).build())
+
+        assertThrows(PageReactionValidationException::class.java) {
+            runBlocking { service.listOwner("book-1", pageLimit = 1) }
+        }
+    }
+
+    @Test
+    fun paginationRejectsSamePageDuplicateAlongsideDistinctId() = runBlocking {
+        server.enqueue(
+            MockResponse.Builder().code(200)
+                .body(ownerPageJson(1, listOf("reaction-1", "reaction-1", "reaction-2"), false))
+                .build(),
+        )
+
+        assertThrows(PageReactionValidationException::class.java) {
+            runBlocking { service.listOwner("book-1", pageLimit = 1) }
+        }
+    }
+
+    @Test
+    fun paginationRejectsMixedNewAndCrossPageDuplicate() = runBlocking {
+        server.enqueue(MockResponse.Builder().code(200).body(ownerPageJson(1, listOf("reaction-1"), true)).build())
+        server.enqueue(
+            MockResponse.Builder().code(200)
+                .body(ownerPageJson(2, listOf("reaction-2", "reaction-1"), false))
+                .build(),
+        )
+
+        assertThrows(PageReactionValidationException::class.java) {
+            runBlocking { service.listOwner("book-1", pageLimit = 2) }
         }
     }
 
@@ -179,8 +247,11 @@ class PageReactionServiceTest {
         assertEquals(0, server.requestCount)
     }
 
-    private fun pageJson(page: Int, reactionId: String, hasNext: Boolean): String =
-        """{"items":[${ownerReactionJson(reactionId = reactionId)}],"page":$page,"limit":100,"hasNextPage":$hasNext}"""
+    private fun ownerPageJson(page: Int, reactionIds: List<String>, hasNext: Boolean): String =
+        """{"items":[${reactionIds.joinToString { ownerReactionJson(reactionId = it) }}],"page":$page,"limit":100,"hasNextPage":$hasNext}"""
+
+    private fun clubPageJson(page: Int, reactionIds: List<String>, hasNext: Boolean): String =
+        """{"items":[${reactionIds.joinToString { clubReactionJson(reactionId = it) }}],"page":$page,"limit":100,"hasNextPage":$hasNext}"""
 
     private fun ownerReactionJson(
         reactionId: String = "reaction-1",
@@ -188,4 +259,7 @@ class PageReactionServiceTest {
         restricted: Boolean = false,
     ): String =
         """{"reactionId":"$reactionId","ownerUserBookId":"book-1","bookPage":4,"bookPageEnd":null,"content":$content,"visibility":"private","clubBookIds":[],"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","contentRestricted":$restricted,"profileRestricted":$restricted}"""
+
+    private fun clubReactionJson(reactionId: String = "reaction-1"): String =
+        """{"reactionId":"$reactionId","author":{"membershipId":"membership-1","profile":null},"bookPage":4,"bookPageEnd":null,"content":null,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","visibility":"club","contentRestricted":false,"profileRestricted":false}"""
 }

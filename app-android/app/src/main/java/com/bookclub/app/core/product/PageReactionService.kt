@@ -460,9 +460,16 @@ class PageReactionService(private val client: ApiClient) {
                 throw PageReactionValidationException("${operation.wireName} returned page ${response.page}; expected $page")
             }
             val identities = response.items.map(itemIdentity)
-            if (identities.any(String::isBlank) || !seenIDs.addAll(identities)) {
-                throw PageReactionValidationException("${operation.wireName} returned duplicate or blank reaction IDs")
+            if (identities.any(String::isBlank)) {
+                throw PageReactionValidationException("${operation.wireName} returned a blank reaction ID")
             }
+            if (identities.toSet().size != identities.size) {
+                throw PageReactionValidationException("${operation.wireName} returned duplicate reaction IDs within a page")
+            }
+            if (identities.any(seenIDs::contains)) {
+                throw PageReactionValidationException("${operation.wireName} returned a reaction ID from a prior page")
+            }
+            seenIDs.addAll(identities)
             collected += response.items
             if (!response.hasNextPage) return collected
             if (response.items.isEmpty()) {
