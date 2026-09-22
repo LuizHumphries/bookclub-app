@@ -75,7 +75,7 @@ struct LibraryView: View {
             Group {
                 if store.loadFailed && store.books.isEmpty && !store.isInitialLoad {
                     BookclubEmptyState(
-                        title: copy.libraryEmptyTitle,
+                        title: copy.libraryLoadFailedTitle,
                         message: copy.libraryLoadFailed,
                         glyph: "arrow.clockwise",
                         tone: .neutral

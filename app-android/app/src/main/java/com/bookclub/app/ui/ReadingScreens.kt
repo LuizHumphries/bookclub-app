@@ -1041,7 +1041,7 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
 
         when {
             library.libraryLoadFailed && library.entries.isEmpty() && !library.isInitialLoad -> BookclubEmptyState(
-                title = copy.text("libraryEmptyTitle", language),
+                title = copy.text("libraryLoadFailedTitle", language),
                 body = copy.text("libraryLoadFailed", language),
                 icon = Icons.AutoMirrored.Outlined.LibraryBooks,
                 tone = BookclubEmptyStateTone.Neutral,
