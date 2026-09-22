@@ -1132,6 +1132,14 @@ private fun clubImportStatusLabel(
     ReadingStatus.Unknown -> copy.text("clubReadingUnavailable", language)
 }
 
+internal fun isClubSettingsSaveEnabled(
+    canSettings: Boolean,
+    isRestricted: Boolean,
+    nameWasEdited: Boolean,
+    name: String,
+): Boolean = canSettings &&
+    ((isRestricted && !nameWasEdited) || name.trim().isNotEmpty())
+
 @Composable
 private fun ClubSettingsSheet(
     clubId: String,
@@ -1291,9 +1299,12 @@ private fun ClubSettingsSheet(
                         imageWasEdited,
                     )
                 },
-                enabled = capabilities.canSettings &&
-                    ((!club.isRestricted && name.trim().isNotEmpty()) ||
-                        (club.isRestricted && !nameWasEdited)),
+                enabled = isClubSettingsSaveEnabled(
+                    canSettings = capabilities.canSettings,
+                    isRestricted = club.isRestricted,
+                    nameWasEdited = nameWasEdited,
+                    name = name,
+                ),
                 isLoading = state.product.clubs.isMutating,
             )
             if (capabilities.canDelete) {
