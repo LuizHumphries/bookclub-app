@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -33,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
@@ -150,68 +152,47 @@ fun SignedInApp(
             // ProductSheet is the presentation identity. Recreating this subtree when it
             // changes prevents a replacement sheet from inheriting the previous sheet's
             // expanded/partial state and stale skipPartiallyExpanded policy.
-            key(sheet) {
-                val opensExpanded = sheet.opensExpanded
-                val modalSheetState = rememberModalBottomSheetState(
-                    skipPartiallyExpanded = opensExpanded,
-                )
-                val issuedInvite = (sheet as? ProductSheet.ClubInvite)?.let {
-                    state.product.clubs.issuedInvitations[it.clubId]
-                }
-                LaunchedEffect(sheet, issuedInvite?.invitation?.id) {
-                    if (issuedInvite != null) modalSheetState.expand()
-                }
-                val blocksDismissal = when (sheet) {
-                    ProductSheet.EditName -> state.product.account.isUpdatingProfile
-                    ProductSheet.ChangePassword -> state.product.account.isSendingResetLink
-                    ProductSheet.DeleteAccount -> state.product.account.isDeleting
+            val issuedInvite = (sheet as? ProductSheet.ClubInvite)?.let {
+                state.product.clubs.issuedInvitations[it.clubId]
+            }
+            val blocksDismissal = when (sheet) {
+                ProductSheet.EditName -> state.product.account.isUpdatingProfile
+                ProductSheet.ChangePassword -> state.product.account.isSendingResetLink
+                ProductSheet.DeleteAccount -> state.product.account.isDeleting
+                is ProductSheet.Page,
+                is ProductSheet.NoteEditor,
+                is ProductSheet.DeleteReading,
+                is ProductSheet.RemoveBook -> state.product.library.mutatingIds.isNotEmpty() ||
+                    (sheet is ProductSheet.NoteEditor && state.product.noteEditorDraftDirty)
+                ProductSheet.EnterClub -> state.product.clubs.isAcceptingInvitation
+                is ProductSheet.SafetyReport -> state.product.clubs.safetyReportIsSubmitting
+                else -> state.product.clubs.isMutating || state.product.clubs.isCreating ||
+                    state.product.clubs.bookPickerAddingId != null
+            }
+            ProductSheetHost(
+                sheet = sheet,
+                blocksDismissal = blocksDismissal,
+                issuedInviteId = issuedInvite?.invitation?.id,
+                onDismissRequest = {
+                    if (!blocksDismissal) {
+                        if (sheet == ProductSheet.EnterClub) {
+                            actions.dismissInvitationSheet(state.product.clubs.invitationIntentId)
+                        } else {
+                            actions.dismissSheet()
+                        }
+                    }
+                },
+            ) {
+                when (sheet) {
+                    ProductSheet.EditName,
+                    ProductSheet.ChangePassword,
+                    ProductSheet.DeleteAccount -> AccountSheet(sheet, state, user, copy, actions)
                     is ProductSheet.Page,
                     is ProductSheet.NoteEditor,
                     is ProductSheet.DeleteReading,
-                    is ProductSheet.RemoveBook -> state.product.library.mutatingIds.isNotEmpty() ||
-                        (sheet is ProductSheet.NoteEditor && state.product.noteEditorDraftDirty)
-                    ProductSheet.EnterClub -> state.product.clubs.isAcceptingInvitation
-                    is ProductSheet.SafetyReport -> state.product.clubs.safetyReportIsSubmitting
-                    else -> state.product.clubs.isMutating || state.product.clubs.isCreating ||
-                        state.product.clubs.bookPickerAddingId != null
-                }
-                ModalBottomSheet(
-                    sheetState = modalSheetState,
-                    onDismissRequest = {
-                        if (!blocksDismissal) {
-                            if (sheet == ProductSheet.EnterClub) {
-                                actions.dismissInvitationSheet(state.product.clubs.invitationIntentId)
-                            } else {
-                                actions.dismissSheet()
-                            }
-                        }
-                    },
-                ) {
-                    BoxWithConstraints(Modifier.fillMaxWidth()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(
-                                    max = if (opensExpanded) {
-                                        maxHeight * BookclubLayout.sheetMaxHeightFraction
-                                    } else {
-                                        maxHeight
-                                    },
-                                ),
-                        ) {
-                            when (sheet) {
-                                ProductSheet.EditName,
-                                ProductSheet.ChangePassword,
-                                ProductSheet.DeleteAccount -> AccountSheet(sheet, state, user, copy, actions)
-                                is ProductSheet.Page,
-                                is ProductSheet.NoteEditor,
-                                is ProductSheet.DeleteReading,
-                                is ProductSheet.RemoveBook -> BookSheet(sheet, state, copy, actions)
-                                is ProductSheet.AuthorBooks -> AuthorBooksSheet(sheet, state, copy, actions)
-                                else -> ClubSheet(sheet, state, copy, actions)
-                            }
-                        }
-                    }
+                    is ProductSheet.RemoveBook -> BookSheet(sheet, state, copy, actions)
+                    is ProductSheet.AuthorBooks -> AuthorBooksSheet(sheet, state, copy, actions)
+                    else -> ClubSheet(sheet, state, copy, actions)
                 }
             }
         }
@@ -309,6 +290,65 @@ fun SignedInApp(
                 actions.dismissBadgeAwardBatch(batchIDs)
             },
         )
+    }
+}
+
+/**
+ * Shared Material sheet host used by the signed-in shell and interaction regression tests.
+ * Material can settle a sheet to Hidden before onDismissRequest runs, so the dismissal policy
+ * must be enforced by confirmValueChange as well as by the callback that handles clean dismissals.
+ */
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+internal fun ProductSheetHost(
+    sheet: ProductSheet,
+    blocksDismissal: Boolean,
+    issuedInviteId: String? = null,
+    onDismissRequest: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    key(sheet) {
+        val opensExpanded = sheet.opensExpanded
+        val latestBlocksDismissal by rememberUpdatedState(blocksDismissal)
+        val modalSheetState = rememberModalBottomSheetState(
+            skipPartiallyExpanded = opensExpanded,
+            confirmValueChange = { targetValue ->
+                targetValue != SheetValue.Hidden || !latestBlocksDismissal
+            },
+        )
+        LaunchedEffect(sheet, issuedInviteId) {
+            if (issuedInviteId != null) modalSheetState.expand()
+        }
+        LaunchedEffect(blocksDismissal, modalSheetState.targetValue) {
+            // A dismiss gesture can start while the sheet is clean and be interrupted by a
+            // draft or save becoming active before its hide animation finishes. Reverse that
+            // in-flight transition so onDismissRequest cannot leave a hidden modal in place.
+            if (blocksDismissal && modalSheetState.targetValue == SheetValue.Hidden) {
+                modalSheetState.show()
+            }
+        }
+        ModalBottomSheet(
+            sheetState = modalSheetState,
+            onDismissRequest = {
+                if (!latestBlocksDismissal) onDismissRequest()
+            },
+        ) {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(
+                            max = if (opensExpanded) {
+                                maxHeight * BookclubLayout.sheetMaxHeightFraction
+                            } else {
+                                maxHeight
+                            },
+                        ),
+                ) {
+                    content()
+                }
+            }
+        }
     }
 }
 
