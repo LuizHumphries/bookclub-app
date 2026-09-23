@@ -9,6 +9,11 @@ observed result contradicted the expected behavior. Fixture-backed readbacks
 show client reachability and projection handling; they do not certify a real
 backend invariant.
 
+Reusable Maestro smoke flows and their `implemented`, `planned`, and `blocked`
+status are tracked in [`maestro-smoke.md`](maestro-smoke.md). This ledger keeps
+the historical PASS, PARTIAL, and FAIL outcomes below unchanged; adding
+automation does not rewrite those recorded results.
+
 Snapshot cutoff: **2026-09-22 18:00 UTC / 15:00 BRT handoff**. This uses the latest iOS
 and Android path-ledger checkpoint in this directory, plus the final native
 batches reported for the corrected fixture. The exact 53 screen IDs remain in [`full-coverage.md`](full-coverage.md);

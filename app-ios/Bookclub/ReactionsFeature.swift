@@ -1204,6 +1204,7 @@ struct ReactionsView: View {
             }
             .buttonStyle(BookclubButtonStyle(variant: .solid, size: .md))
             .disabled(isWorking || book == nil)
+            .accessibilityIdentifier("reactions.add")
             .overlay {
                 ReactionSparkleBurst(trigger: firstReactionSparkleTrigger)
             }
@@ -3316,6 +3317,7 @@ struct PageReactionComposerSheet: View {
             Text(step == .review ? copy.reactionsReviewPublish : copy.reactionsContinue)
         }
         .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg, isLoading: isSaving))
+        .accessibilityIdentifier(step == .review ? "reactions.publish" : "reactions.continue")
         .disabled(!canContinue)
     }
 
@@ -3449,6 +3451,9 @@ struct PageReactionComposerSheet: View {
             .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
         }
         .buttonStyle(BookclubPressStyle())
+        .accessibilityIdentifier(
+            "reactions.audience." + (choice == .onlyYou ? "only-you" : choice == .everyone ? "everyone" : "personalized")
+        )
         .accessibilityAddTraits(audience == choice ? .isSelected : [])
     }
 
@@ -3489,6 +3494,7 @@ struct PageReactionComposerSheet: View {
                 .lineLimit(3...8)
                 .textFieldStyle(.plain)
                 .bookclubText(.bodyLg)
+                .accessibilityIdentifier("reactions.compose.text")
                 .focused($focusedField, equals: .text)
                 Divider()
                 HStack(spacing: BookclubSpace.s1) {
@@ -3726,6 +3732,7 @@ private struct ReactionPageNumberField: View {
                 isFocused = true
             }
             .accessibilityLabel(label)
+            .accessibilityIdentifier("reactions.page")
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, minHeight: prominent ? BookclubSpace.s6 * 2 : BookclubSpace.s6 + BookclubSpace.s2, alignment: .leading)
             .padding(.horizontal, BookclubSpace.s2)

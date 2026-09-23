@@ -70,3 +70,8 @@ versioned OpenAPI contract. Upload the Firebase installation ID only after expli
 and a granted Android notification state; synchronize it through `PushTokenSynchronizer`, which
 serializes account-scoped upsert/delete mutations and bounds mutation retries. Never invent an
 endpoint or place bearer/FCM tokens in push data.
+
+For future user-visible behavior changes, run the affected Maestro regression
+flows and both platform smoke jobs when the behavior is shared. Every repaired
+user journey adds or updates a Maestro regression flow. Documentation-only and
+unrelated repository edits do not require a full smoke run.

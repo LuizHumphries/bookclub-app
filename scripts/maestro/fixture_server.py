@@ -1,0 +1,402 @@
+#!/usr/bin/env python3
+"""Small contract-shaped HTTP fixture for the native Maestro smoke suite.
+
+The fixture is deliberately host-local and in-memory. It keeps the same state while an
+app is relaunched, which lets smoke flows assert readback after a mutation without using
+live accounts. It does not emit Authorization headers or fixture credentials in logs.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import secrets
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+
+USER_ID = "00000000-0000-4000-8000-000000000001"
+CLUB_ID = "00000000-0000-4000-8000-000000000002"
+MEMBERSHIP_ID = "00000000-0000-4000-8000-000000000003"
+BOOK_ID = "00000000-0000-4000-8000-000000000004"
+USER_BOOK_ID = "00000000-0000-4000-8000-000000000005"
+RECORD_ID = "00000000-0000-4000-8000-000000000006"
+CREATED_CLUB_ID = "00000000-0000-4000-8000-000000000007"
+INVITATION_ID = "00000000-0000-4000-8000-000000000008"
+REACTION_ID = "00000000-0000-4000-8000-000000000009"
+# Keep the fixture's onboarding response aligned with the current native clients.
+# iOS ChangelogPresentation.currentSequence and Android CurrentSequence are both 2.
+CURRENT_CHANGELOG_SEQUENCE = 2
+
+
+def book(external_id: str = "field-guide-to-wonder") -> dict:
+    return {
+        "id": BOOK_ID,
+        "source": "google_books",
+        "externalId": external_id,
+        "title": "A Field Guide to Wonder",
+        "subtitle": None,
+        "description": "A synthetic fixture book for native smoke tests.",
+        "authors": ["Mara Vale"],
+        "pageCount": 320,
+        "publisher": "Bookclub Press",
+        "publishedDate": "2026",
+        "mainCategory": "Literary",
+        "categories": ["Literary"],
+        "coverImageUrl": None,
+        "language": "en",
+        "averageRating": None,
+        "ratingsCount": None,
+        "isbn10": None,
+        "isbn13": None,
+    }
+
+
+def user_book(external_id: str = "field-guide-to-wonder") -> dict:
+    return {
+        "id": USER_BOOK_ID,
+        "origin": "personal",
+        "rating": None,
+        "notes": [],
+        "createdAt": "2026-09-22T00:00:00Z",
+        "updatedAt": "2026-09-22T00:00:00Z",
+        "book": book(external_id),
+    }
+
+
+def record(current_page: int = 0) -> dict:
+    return {
+        "id": RECORD_ID,
+        "userBookId": USER_BOOK_ID,
+        "entryMode": "direct",
+        "origin": "direct",
+        "status": "reading",
+        "currentPage": current_page,
+        "totalPagesSnapshot": 320,
+        "startedAt": "2026-09-22T00:00:00Z",
+        "pausedAt": None,
+        "completedAt": None,
+        "abandonedAt": None,
+        "declaredCompletionDate": None,
+        "confirmationPending": False,
+        "createdAt": "2026-09-22T00:00:00Z",
+        "updatedAt": "2026-09-22T00:00:00Z",
+        "book": book(),
+    }
+
+
+def club(club_id: str = CLUB_ID, name: str = "Thursday readers") -> dict:
+    return {
+        "id": club_id,
+        "name": name,
+        "description": "A deterministic club used by the native smoke suite.",
+        "image": None,
+        "state": "open",
+        "allowsReadingImport": True,
+        "closedAt": None,
+        "createdAt": "2026-09-22T00:00:00Z",
+        "updatedAt": "2026-09-22T00:00:00Z",
+        "viewerMembership": {
+            "id": MEMBERSHIP_ID,
+            "role": "owner",
+            "state": "active",
+            "joinedAt": "2026-09-22T00:00:00Z",
+            "blockedAt": None,
+            "createdAt": "2026-09-22T00:00:00Z",
+            "updatedAt": "2026-09-22T00:00:00Z",
+        },
+        "availableActions": [
+            "edit",
+            "delete",
+            "invite",
+            "close",
+            "reopen",
+            "transfer_ownership",
+            "leave",
+        ],
+        "summary": {
+            "memberCount": 1,
+            "bookCount": 1,
+            "bookConnections": [],
+            "viewerReading": None,
+        },
+    }
+
+
+class FixtureState:
+    def __init__(self) -> None:
+        self.lock = threading.RLock()
+        self.session_token = secrets.token_urlsafe(24)
+        self.reset()
+
+    def reset(self) -> None:
+        with getattr(self, "lock", threading.RLock()):
+            self.signed_in = False
+            self.user_books: list[dict] = []
+            self.reading_page = 0
+            self.clubs = [club()]
+            self.reactions: list[dict] = []
+            self.fail_next_path: str | None = None
+            self.expire_next = False
+
+    def page(self, key: str, values: list[dict]) -> dict:
+        return {"items": values, "page": 1, "limit": 100, "hasNextPage": False}
+
+
+STATE = FixtureState()
+
+
+class FixtureHandler(BaseHTTPRequestHandler):
+    server_version = "BookclubMaestroFixture/1"
+
+    def log_message(self, fmt: str, *args: object) -> None:
+        # BaseHTTPRequestHandler formats the request target into this message. A
+        # target can contain an invitation or auth-link token, so keep it path-free.
+        print("fixture: request", flush=True)
+
+    def log_request(self, code: str = "-", size: str = "-") -> None:
+        # Avoid the default request-line log, which includes the full target.
+        print(f"fixture: response {code}", flush=True)
+
+    def _write(self, status: int, payload: object | None = None, headers: dict | None = None) -> None:
+        body = b"" if payload is None else json.dumps(payload, separators=(",", ":")).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Cache-Control", "no-store")
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if body:
+            self.wfile.write(body)
+
+    def _json_body(self) -> dict:
+        length = int(self.headers.get("Content-Length", "0"))
+        if length == 0:
+            return {}
+        try:
+            value = json.loads(self.rfile.read(length))
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return {}
+        return value if isinstance(value, dict) else {}
+
+    def _authorized(self) -> bool:
+        with STATE.lock:
+            token = self.headers.get("Authorization", "")
+            if token != f"Bearer {STATE.session_token}" or not STATE.signed_in:
+                return False
+            if STATE.expire_next:
+                STATE.expire_next = False
+                STATE.signed_in = False
+                return False
+            return True
+
+    def _guard(self, path: str, authenticated: bool = True) -> bool:
+        with STATE.lock:
+            if STATE.fail_next_path and STATE.fail_next_path == path:
+                STATE.fail_next_path = None
+                self._write(503, {"code": "DATABASE_BAD_CONNECTION", "message": "fixture failure"})
+                return False
+        if authenticated and not self._authorized():
+            self._write(401, {"code": "UNAUTHORIZED", "message": "fixture session expired"})
+            return False
+        return True
+
+    def do_GET(self) -> None:  # noqa: N802
+        parsed = urlparse(self.path)
+        path = parsed.path
+        if path == "/__fixture/status":
+            with STATE.lock:
+                self._write(200, {"signedIn": STATE.signed_in, "userBooks": len(STATE.user_books)})
+            return
+        if path == "/v1/health":
+            self._write(200, {"status": "ok"})
+            return
+        if path == "/v1/auth/me":
+            if not self._guard(path):
+                return
+            self._write(200, {"user": {"id": USER_ID, "name": "QA Reader", "email": "qa.reader@example.test", "emailVerified": True, "image": None}})
+            return
+        if not self._guard(path):
+            return
+
+        with STATE.lock:
+            if path == "/v1/user-books":
+                self._write(200, {"items": STATE.user_books, "page": 1, "limit": 100, "hasNextPage": False})
+            elif path == "/v1/reading-records":
+                records = [record(STATE.reading_page)] if STATE.user_books else []
+                self._write(200, {"items": records, "page": 1, "limit": 100, "hasNextPage": False})
+            elif path == "/v1/clubs":
+                self._write(200, {"items": STATE.clubs, "page": 1, "limit": 100, "hasNextPage": False})
+            elif path == "/v1/books/search":
+                query = parse_qs(parsed.query).get("query", [""])[0].lower()
+                item = {
+                    **book(),
+                    "id": None,
+                    "externalId": "field-guide-to-wonder",
+                    "source": "google_books",
+                }
+                items = [item] if not query or "field" in query or "wonder" in query else []
+                self._write(200, {"items": items, "page": 1, "limit": 20, "hasNextPage": False})
+            elif path == "/v1/badges":
+                self._write(200, {"items": [], "families": []})
+            elif path == "/v1/engagement-settings":
+                self._write(200, {"timeZone": "UTC", "streakReminderEnabled": True, "streakReminderLocalHour": 20, "newClubBookNotificationsEnabled": True, "lastPresentedChangelogSequence": CURRENT_CHANGELOG_SEQUENCE})
+            elif path.startswith("/v1/user-books/") and path.endswith("/annotations"):
+                self._write(200, {"items": [], "page": 1, "limit": 100, "hasNextPage": False})
+            elif path.startswith("/v1/user-books/") and path.endswith("/reactions"):
+                self._write(200, {"items": STATE.reactions, "page": 1, "limit": 100, "hasNextPage": False})
+            elif path == f"/v1/user-books/{USER_BOOK_ID}":
+                self._write(200, STATE.user_books[0] if STATE.user_books else user_book())
+            elif path.startswith("/v1/clubs/") and path.endswith("/memberships"):
+                self._write(200, {"memberships": [{"id": MEMBERSHIP_ID, "clubId": CLUB_ID, "userId": USER_ID, "role": "owner", "state": "active", "profile": {"userId": USER_ID, "displayName": "QA Reader", "image": None}, "availableActions": []}], "policy": None})
+            elif path.startswith("/v1/clubs/") and path.endswith("/club-books"):
+                self._write(200, {"clubBooks": [], "policy": None, "page": 1, "limit": 100, "hasNextPage": False})
+            elif path.startswith("/v1/clubs/") and path.endswith("/readings"):
+                self._write(200, {"readings": [], "page": 1, "limit": 100, "hasNextPage": False})
+            elif path.startswith("/v1/clubs/") and path.endswith("/shared-reading-rounds"):
+                self._write(200, {"rounds": [], "page": 1, "limit": 100, "hasNextPage": False})
+            elif path.startswith("/v1/clubs/") and path.endswith("/shared-reading-polls"):
+                self._write(200, {"polls": [], "page": 1, "limit": 100, "hasNextPage": False})
+            elif path.startswith("/v1/clubs/") and path.endswith("/invitations"):
+                self._write(200, {"invitations": [], "page": 1, "limit": 100, "hasNextPage": False})
+            elif path.startswith("/v1/clubs/") and path.endswith("/past-read-reviews"):
+                self._write(200, {"reviews": [], "page": 1, "limit": 100, "hasNextPage": False})
+            elif path.startswith("/v1/clubs/"):
+                self._write(200, next((item for item in STATE.clubs if item["id"] == path.rsplit("/", 1)[-1]), club()))
+            else:
+                print("fixture: unexpected GET route", flush=True)
+                self._write(500, {"code": "INTERNAL_SERVER_ERROR", "message": "unexpected fixture request"})
+
+    def do_POST(self) -> None:  # noqa: N802
+        parsed = urlparse(self.path)
+        path = parsed.path
+        if path == "/__fixture/reset":
+            STATE.reset()
+            self._write(204)
+            return
+        if path == "/__fixture/fail-next":
+            target = parse_qs(parsed.query).get("path", [""])[0]
+            with STATE.lock:
+                STATE.fail_next_path = target or None
+            self._write(204)
+            return
+        if path == "/__fixture/expire":
+            with STATE.lock:
+                STATE.expire_next = True
+            self._write(204)
+            return
+        if path == "/v1/auth/sign-up":
+            self._write(202)
+            return
+        if path == "/v1/auth/sign-in":
+            body = self._json_body()
+            if body.get("email") == "invalid@example.test":
+                self._write(401, {"code": "INVALID_EMAIL_OR_PASSWORD", "message": "fixture sign-in failure"})
+                return
+            with STATE.lock:
+                STATE.signed_in = True
+                # This synthetic address selects the empty-club branch. It is a fixture
+                # selector, never a real credential or bearer value.
+                if body.get("email") == "qa.club-owner@example.test":
+                    STATE.clubs = []
+            self._write(200, {"user": {"id": USER_ID, "name": "QA Reader", "email": "qa.reader@example.test", "emailVerified": True, "image": None}}, {"Set-Auth-Token": STATE.session_token})
+            return
+        if path == "/v1/auth/sign-out":
+            if not self._guard(path):
+                return
+            with STATE.lock:
+                STATE.signed_in = False
+            self._write(200)
+            return
+        if not self._guard(path):
+            return
+
+        body = self._json_body()
+        with STATE.lock:
+            if path == "/v1/user-books":
+                external_id = str(body.get("externalId", "field-guide-to-wonder"))
+                if not STATE.user_books:
+                    STATE.user_books.append(user_book(external_id))
+                self._write(201, STATE.user_books[0])
+            elif path.startswith("/v1/reading-records/") and path.endswith("/progress"):
+                STATE.reading_page = int(body.get("currentPage", body.get("page", 0)))
+                self._write(200, record(STATE.reading_page))
+            elif path.startswith("/v1/user-books/") and "/pages/" in path and path.endswith("/reactions"):
+                reaction = {"reactionId": REACTION_ID, "bookPage": 1, "bookPageEnd": None, "visibility": body.get("visibility", "private"), "content": body.get("content", {"kind": "text", "text": "Fixture reaction"}), "clubBookIds": [], "createdAt": "2026-09-22T00:00:00Z", "updatedAt": "2026-09-22T00:00:00Z"}
+                STATE.reactions.append(reaction)
+                self._write(201, reaction)
+            elif path == "/v1/clubs":
+                new_club = club(CREATED_CLUB_ID, str(body.get("name", "Smoke club")))
+                STATE.clubs.insert(0, new_club)
+                self._write(201, new_club)
+            elif path.startswith("/v1/clubs/") and path.endswith("/invitations"):
+                self._write(201, {"id": INVITATION_ID, "clubId": path.split("/")[3], "creatorMembershipId": MEMBERSHIP_ID, "acceptedMembershipId": None, "expiresAt": "2026-12-31T00:00:00Z", "closedAt": None, "closeReason": None, "createdAt": "2026-09-22T00:00:00Z", "status": "open", "shareUrl": "bookclub://invite"})
+            elif path.startswith("/v1/club-invitations/") and path.endswith("/accept"):
+                self._write(200, STATE.clubs[0])
+            elif path.startswith("/v1/badges/") and path.endswith("/seen"):
+                self._write(200, {"id": path.split("/")[3], "seenAt": "2026-09-22T00:00:00Z"})
+            elif path.startswith("/v1/engagement-settings"):
+                self._write(200, {"timeZone": "UTC", "streakReminderEnabled": True, "streakReminderLocalHour": 20, "newClubBookNotificationsEnabled": True, "lastPresentedChangelogSequence": CURRENT_CHANGELOG_SEQUENCE})
+            else:
+                print("fixture: unexpected POST route", flush=True)
+                self._write(500, {"code": "INTERNAL_SERVER_ERROR", "message": "unexpected fixture request"})
+
+    def do_PATCH(self) -> None:  # noqa: N802
+        parsed = urlparse(self.path)
+        path = parsed.path
+        if not self._guard(path):
+            return
+        body = self._json_body()
+        with STATE.lock:
+            if path == "/v1/auth/account":
+                self._write(200, {"user": {"id": USER_ID, "name": body.get("name", "QA Reader"), "email": "qa.reader@example.test", "emailVerified": True, "image": None}})
+            elif path == f"/v1/user-books/{USER_BOOK_ID}":
+                self._write(200, STATE.user_books[0] if STATE.user_books else user_book())
+            elif path == "/v1/engagement-settings":
+                self._write(200, {"timeZone": "UTC", "streakReminderEnabled": True, "streakReminderLocalHour": 20, "newClubBookNotificationsEnabled": True, "lastPresentedChangelogSequence": CURRENT_CHANGELOG_SEQUENCE})
+            else:
+                print("fixture: unexpected PATCH route", flush=True)
+                self._write(500, {"code": "INTERNAL_SERVER_ERROR", "message": "unexpected fixture request"})
+
+    def do_DELETE(self) -> None:  # noqa: N802
+        parsed = urlparse(self.path)
+        path = parsed.path
+        if not self._guard(path):
+            return
+        with STATE.lock:
+            if path.startswith("/v1/user-books/") and "/reactions/" in path:
+                STATE.reactions.clear()
+            elif path == f"/v1/user-books/{USER_BOOK_ID}":
+                STATE.user_books.clear()
+            elif path == "/v1/push-installations/current":
+                # Sign-out removes the synthetic device registration before the
+                # session is cleared. The fixture has no device state to retain.
+                pass
+            elif path == "/v1/auth/account":
+                STATE.signed_in = False
+            else:
+                print("fixture: unexpected DELETE route", flush=True)
+                self._write(500, {"code": "INTERNAL_SERVER_ERROR", "message": "unexpected fixture request"})
+                return
+        self._write(204)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=38765)
+    args = parser.parse_args()
+    server = ThreadingHTTPServer((args.host, args.port), FixtureHandler)
+    print(f"fixture: listening on {args.host}:{args.port}", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()

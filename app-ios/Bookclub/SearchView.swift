@@ -30,6 +30,7 @@ struct SearchView: View {
                 placeholder: copy.searchPlaceholder,
                 text: $model.term,
                 clearLabel: copy.searchClear,
+                accessibilityIdentifier: "search.field",
                 onSubmit: { model.submit(language: settings.language) }
             )
 
@@ -96,6 +97,7 @@ struct SearchView: View {
             .animation(reduceMotion ? nil : BookclubMotion.standard, value: model.results.map(\.id))
             .animation(reduceMotion ? nil : BookclubMotion.standard, value: model.errorMessage)
         }
+        .accessibilityIdentifier("tab.search.content")
         .onChange(of: model.term) { _, _ in
             model.termChanged(language: settings.language)
         }
@@ -194,6 +196,7 @@ private struct SearchResultRow<Destination: Hashable>: View {
         } else if item.isAddable {
             Button(copy.searchAddAction, action: onAdd)
                 .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .sm, fullWidth: false))
+                .accessibilityIdentifier("search.add.\(item.id)")
                 .disabled(isAddDisabled)
         } else {
             // Nothing to offer: the endpoint only takes Google ids, and this row has none.

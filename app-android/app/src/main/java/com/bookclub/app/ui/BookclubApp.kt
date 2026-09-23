@@ -34,6 +34,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -242,7 +245,11 @@ fun BookclubApp(
 ) {
     val isExternalAuthRoute = state.authRoute is AppRoute.VerifyEmail ||
         state.authRoute is AppRoute.ResetPassword
-    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+    androidx.compose.foundation.layout.Box(
+        Modifier
+            .fillMaxSize()
+            .semantics { testTagsAsResourceId = true },
+    ) {
         when {
             isExternalAuthRoute -> SignedOutFlow(state, copy, actions, legalAccess)
             state.session is SessionState.Restoring -> LaunchScreen(state, copy)
@@ -360,6 +367,7 @@ private fun LandingScreen(
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
                 Text(
                     copy.text("landingTitle", state.language),
+                    modifier = Modifier.testTag("auth.landing"),
                     style = BookclubThemeValues.type.displayLarge,
                     color = colors.onSurface,
                 )
@@ -376,10 +384,12 @@ private fun LandingScreen(
                 BookclubButton(
                     label = copy.text("createAccountAction", state.language),
                     onClick = { actions.navigate(AppRoute.CreateAccount) },
+                    modifier = Modifier.testTag("auth.create-account.open"),
                 )
                 BookclubButton(
                     label = copy.text("signInAction", state.language),
                     onClick = { actions.navigate(AppRoute.SignIn) },
+                    modifier = Modifier.testTag("auth.sign-in.open"),
                     variant = BookclubButtonVariant.Text,
                 )
             }
@@ -451,6 +461,7 @@ private fun SignInScreen(
                 value = state.form.email,
                 onValueChange = actions.updateEmail,
                 errorMessage = state.form.errorFor(AccountField.Email),
+                modifier = Modifier.testTag("auth.sign-in.email"),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Email,
                     imeAction = ImeAction.Next,
@@ -461,6 +472,7 @@ private fun SignInScreen(
                 value = state.form.password,
                 onValueChange = actions.updatePassword,
                 errorMessage = state.form.errorFor(AccountField.Password),
+                modifier = Modifier.testTag("auth.sign-in.password"),
                 secure = true,
                 revealed = state.form.passwordIsVisible,
                 onToggleVisibility = actions.togglePasswordVisibility,
@@ -486,6 +498,7 @@ private fun SignInScreen(
                 focus.clearFocus()
                 actions.signIn()
             },
+            modifier = Modifier.testTag("auth.sign-in.submit"),
             enabled = !state.form.isSubmitting,
             isLoading = state.form.isSubmitting,
         )
@@ -517,6 +530,7 @@ private fun CreateAccountScreen(
                 value = state.form.name,
                 onValueChange = actions.updateName,
                 errorMessage = state.form.errorFor(AccountField.Name),
+                modifier = Modifier.testTag("auth.create-account.name"),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             )
             BookclubField(
@@ -525,6 +539,7 @@ private fun CreateAccountScreen(
                 value = state.form.email,
                 onValueChange = actions.updateEmail,
                 errorMessage = state.form.errorFor(AccountField.Email),
+                modifier = Modifier.testTag("auth.create-account.email"),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Email,
                     imeAction = ImeAction.Next,
@@ -536,6 +551,7 @@ private fun CreateAccountScreen(
                 value = state.form.password,
                 onValueChange = actions.updatePassword,
                 errorMessage = state.form.errorFor(AccountField.Password),
+                modifier = Modifier.testTag("auth.create-account.password"),
                 secure = true,
                 revealed = state.form.passwordIsVisible,
                 onToggleVisibility = actions.togglePasswordVisibility,
@@ -552,6 +568,7 @@ private fun CreateAccountScreen(
                 value = state.form.confirmPassword,
                 onValueChange = actions.updateConfirmPassword,
                 errorMessage = state.form.errorFor(AccountField.ConfirmPassword),
+                modifier = Modifier.testTag("auth.create-account.confirm-password"),
                 secure = true,
                 revealed = state.form.passwordIsVisible,
                 onToggleVisibility = actions.togglePasswordVisibility,
@@ -574,6 +591,7 @@ private fun CreateAccountScreen(
                 focus.clearFocus()
                 actions.createAccount()
             },
+            modifier = Modifier.testTag("auth.create-account.submit"),
             enabled = !state.form.isSubmitting,
             isLoading = state.form.isSubmitting,
         )

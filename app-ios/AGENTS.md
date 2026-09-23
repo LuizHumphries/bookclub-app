@@ -96,3 +96,8 @@ the same logical attempt keeps it.
 
 Every new `.swift` source file must be added to the hand-authored Xcode project. Asset-catalog
 folders are folder references and do not need project-file entries.
+
+For future user-visible behavior changes, run the affected Maestro regression
+flows and both platform smoke jobs when the behavior is shared. Every repaired
+user journey adds or updates a Maestro regression flow. Documentation-only and
+unrelated repository edits do not require a full smoke run.

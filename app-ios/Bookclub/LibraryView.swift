@@ -182,6 +182,7 @@ struct LibraryView: View {
             .animation(reduceMotion ? nil : BookclubMotion.standard, value: store.isInitialLoad || store.isLoading)
             .animation(reduceMotion ? nil : BookclubMotion.standard, value: store.books.isEmpty)
         }
+        .accessibilityIdentifier("tab.library.content")
         .task {
             await store.loadIfNeeded()
             resolveInitialFilterIfNeeded()

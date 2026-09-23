@@ -1,0 +1,40 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - regression
+  - platform-ios
+  - platform-android
+  - club.create.limit-error
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+- tapOn:
+    id: auth.sign-in.open
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "qa.club-owner@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- pressKey: enter
+- tapOn:
+    id: tab.clubs
+- tapOn:
+    id: club.create.open
+- tapOn:
+    id: club.create.name
+- inputText: "Smoke club"
+- tapOn:
+    id: club.create.submit
+- assertVisible:
+    text: "Smoke club"
+- assertVisible:
+    id: club.invite.open

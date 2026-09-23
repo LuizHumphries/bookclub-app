@@ -22,3 +22,8 @@ Keep platform build and test commands inside their respective app directories.
 Never commit credentials, bearer tokens,
 invitation tokens, authentication-link tokens, FCM registration tokens, or
 Firebase service-account material.
+
+For future user-visible behavior changes, run the affected Maestro regression
+flows and both platform smoke jobs when the behavior is shared. Every repaired
+user journey adds or updates a Maestro regression flow. Documentation-only and
+unrelated repository edits do not require a full smoke run.

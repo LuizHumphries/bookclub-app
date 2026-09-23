@@ -1553,6 +1553,7 @@ struct BookclubField: View {
     let label: String
     let placeholder: String
     @Binding var text: String
+    var inputAccessibilityIdentifier: String? = nil
     var isFocused = false
     var errorMessage: String?
     var isSecure = false
@@ -1614,6 +1615,7 @@ struct BookclubField: View {
                 .lineLimit(lineLimit)
                 .onSubmit(onSubmit)
                 .accessibilityLabel(label)
+                .modifier(BookclubOptionalAccessibilityIdentifier(identifier: inputAccessibilityIdentifier))
 
                 if showsVisibilityToggle {
                     Button {
@@ -1649,6 +1651,19 @@ struct BookclubField: View {
         }
         .animation(BookclubMotion.press, value: isFocused)
         .animation(BookclubMotion.press, value: hasError)
+    }
+}
+
+private struct BookclubOptionalAccessibilityIdentifier: ViewModifier {
+    let identifier: String?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let identifier {
+            content.accessibilityIdentifier(identifier)
+        } else {
+            content
+        }
     }
 }
 
@@ -2362,6 +2377,7 @@ struct BookclubTabBar<Tab: Hashable>: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("tab.\(String(describing: item.tab))")
                 .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             }
         }
@@ -3457,6 +3473,7 @@ struct BookclubSearchField: View {
     let placeholder: String
     @Binding var text: String
     var clearLabel: String
+    var accessibilityIdentifier: String = "bookclub.search-field"
     var onSubmit: () -> Void
 
     var body: some View {
@@ -3468,6 +3485,7 @@ struct BookclubSearchField: View {
             TextField(placeholder, text: $text)
                 .bookclubText(.bodyMd)
                 .foregroundStyle(BookclubColor.onSurface)
+                .accessibilityIdentifier(accessibilityIdentifier)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.search)

@@ -655,6 +655,7 @@ struct UserBookView: View {
             }
         }
         .buttonStyle(BookclubPressStyle())
+        .accessibilityIdentifier("reading.progress.open")
         .disabled(isWorking)
     }
 
@@ -839,6 +840,7 @@ struct UserBookView: View {
             }
             .buttonStyle(BookclubPressStyle())
             .accessibilityLabel(copy.reactionsSeeAll)
+            .accessibilityIdentifier("reactions.open")
 
         }
     }
@@ -1412,6 +1414,7 @@ struct BookPageSheet: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(copy.bookPageField(entry.pageCount))
                 .accessibilityValue(current.formatted())
+                .accessibilityIdentifier("reading.progress.value")
 
                 Spacer(minLength: 0)
 
@@ -1450,6 +1453,7 @@ struct BookPageSheet: View {
                 save(page: current, finishing: savesAtLastPage)
             }
             .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg, fullWidth: true, isLoading: isSaving))
+            .accessibilityIdentifier("reading.progress.save")
             .disabled(isSaving)
         }
         .padding(BookclubSpace.containerMargin)

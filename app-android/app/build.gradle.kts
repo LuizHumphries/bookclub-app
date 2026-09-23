@@ -149,6 +149,17 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            // The host-local Maestro fixture is available only to the debug variant.
+            // Staging/release continue to use the checked-in HTTPS origin below.
+            buildConfigField(
+                "String",
+                "API_BASE_URL",
+                publicBuildConfigValue(
+                    "bookclubApiBaseUrl",
+                    "BOOKCLUB_DEBUG_API_BASE_URL",
+                    "https://bookclub-api-staging.vercel.app",
+                ),
+            )
         }
         release {
             isMinifyEnabled = true

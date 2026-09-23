@@ -231,6 +231,7 @@ struct AppShellView: View {
                 selectedTabView
             }
             .bookclubTabBarInset(tabBarHeight)
+            .accessibilityIdentifier("shell")
             .navigationDestination(for: AppRoute.self) { route in
                 destination(for: route)
             }

@@ -38,6 +38,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -101,6 +102,7 @@ fun SignedInApp(
     ) { actions.closeDetail() }
 
     Scaffold(
+        modifier = Modifier.testTag("shell"),
         containerColor = BookclubThemeValues.colors.surface,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = { BookclubTabBar(tabs, state.selectedTab, actions.selectTab) },

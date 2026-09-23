@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
 import com.bookclub.app.ui.components.BookclubSkeletonCircle
 import com.bookclub.app.ui.components.BookclubSkeletonCover
 import com.bookclub.app.ui.components.BookclubSkeletonLine
@@ -316,6 +317,7 @@ fun PersonalBookScreen(
             BookclubCard(
                 enabled = !isWorking,
                 onClick = { actions.showSheet(ProductSheet.Page(entry.id)) },
+                modifier = Modifier.testTag("reading.progress.open"),
                 containerColor = BookclubThemeValues.colors.tertiaryTint10,
                 contentPadding = BookclubSpace.cardPadding,
             ) {
@@ -590,6 +592,7 @@ fun PersonalBookScreen(
                     )
                 },
                 onClickLabel = copy.text("reactionsSeeAll", language),
+                modifier = Modifier.testTag("reactions.open"),
                 contentPadding = BookclubSpace.zero,
             ) {
                 ClubReactionsCard(
@@ -1257,7 +1260,7 @@ private fun PageSheet(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Bottom,
         ) {
-            Text(current.toString(), style = BookclubThemeValues.type.displayLarge)
+            Text(current.toString(), modifier = Modifier.testTag("reading.progress.value"), style = BookclubThemeValues.type.displayLarge)
             Text("/ ${entry.pageCount}", style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant)
             Spacer(Modifier.weight(1f))
             BookclubButton(
@@ -1308,6 +1311,7 @@ private fun PageSheet(
         BookclubButton(
             copy.text("bookSavePage", language),
             onClick = { actions.updateBookPage(entry.id, current, !entry.isFinished && current >= entry.pageCount) },
+            modifier = Modifier.testTag("reading.progress.save"),
             enabled = !isSaving,
             isLoading = isSaving,
         )

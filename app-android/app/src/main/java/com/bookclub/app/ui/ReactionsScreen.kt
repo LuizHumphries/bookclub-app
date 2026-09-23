@@ -91,6 +91,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -671,6 +672,7 @@ fun ReactionsScreen(
                         enabled = reactionBookPageCount > 0 && !isSavingPageReaction,
                         size = BookclubButtonSize.Medium,
                         leadingIcon = Icons.Outlined.Add,
+                        modifier = Modifier.testTag("reactions.add"),
                     )
                     ReactionSparkleBurst(
                         trigger = firstReactionSparkleTrigger,
@@ -2678,6 +2680,7 @@ internal fun PageReactionComposerDialog(
                         PageReactionComposerAudienceChoice(
                             label = copy.text("reactionsAudienceOnlyYou", language),
                             body = copy.text("reactionsAudienceOnlyYouBody", language),
+                            testTag = "reactions.audience.only-you",
                             icon = Icons.Outlined.Lock,
                             selected = audience == PageReactionComposerAudience.OnlyYou,
                             enabled = !isSaving,
@@ -2690,6 +2693,7 @@ internal fun PageReactionComposerDialog(
                         PageReactionComposerAudienceChoice(
                             label = copy.text("reactionsAudienceEveryone", language),
                             body = copy.text("reactionsAudienceEveryoneBody", language),
+                            testTag = "reactions.audience.everyone",
                             icon = Icons.Outlined.Public,
                             selected = audience == PageReactionComposerAudience.Everyone,
                             enabled = !isSaving,
@@ -2703,6 +2707,7 @@ internal fun PageReactionComposerDialog(
                             PageReactionComposerAudienceChoice(
                                 label = copy.text("reactionsAudiencePersonalized", language),
                                 body = copy.text("reactionsAudiencePersonalizedBody", language),
+                                testTag = "reactions.audience.personalized",
                                 icon = Icons.Outlined.Groups,
                                 selected = audience == PageReactionComposerAudience.Personalized,
                                 enabled = !isSaving,
@@ -2780,6 +2785,7 @@ internal fun PageReactionComposerDialog(
                                     onValueChange = { text = it.takeCodePoints(280) },
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .testTag("reactions.compose.text")
                                         .focusRequester(textFocusRequester),
                                     textStyle = BookclubThemeValues.type.bodyLarge.copy(
                                         color = BookclubThemeValues.colors.onSurface,
@@ -2986,7 +2992,7 @@ internal fun PageReactionComposerDialog(
                     modifier = Modifier.padding(
                         horizontal = BookclubSpace.pageHorizontalInset,
                         vertical = BookclubSpace.s1,
-                    ),
+                    ).testTag(if (step == PageReactionComposerStep.Review) "reactions.publish" else "reactions.continue"),
                     variant = BookclubButtonVariant.Solid,
                     size = BookclubButtonSize.Large,
                     fullWidth = true,
@@ -3177,6 +3183,7 @@ private fun PageReactionPersonalizedClubPickerDialog(
 private fun PageReactionComposerAudienceChoice(
     label: String,
     body: String,
+    testTag: String,
     icon: ImageVector,
     selected: Boolean,
     enabled: Boolean,
@@ -3185,6 +3192,7 @@ private fun PageReactionComposerAudienceChoice(
 ) {
     Surface(
         modifier = Modifier
+            .testTag(testTag)
             .fillMaxWidth()
             .heightIn(min = BookclubSpace.minimumTouchTarget)
             .bookclubSelectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick),
@@ -3280,6 +3288,7 @@ private fun PageReactionNumberField(
                 .focusRequester(focusRequester)
                 .onFocusChanged { isFocused = it.isFocused }
                 .padding(horizontal = BookclubSpace.s3, vertical = BookclubSpace.s2)
+                .testTag("reactions.page")
                 .semantics { contentDescription = label },
         )
     }

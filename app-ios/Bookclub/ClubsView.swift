@@ -2861,6 +2861,7 @@ struct ClubsView: View {
         }
         .buttonStyle(BookclubFloatingActionStyle(size: .prominent))
         .accessibilityLabel(copy.clubsCreateAccessibility)
+        .accessibilityIdentifier("club.create.open")
     }
 
     private var createClubActionLabel: some View {
@@ -3407,6 +3408,7 @@ struct CreateClubView: View {
                     onSubmit: { focusedField = .description }
                 )
                 .focused($focusedField, equals: .name)
+                .accessibilityIdentifier("club.create.name")
 
                 BookclubField(
                     label: copy.clubDescriptionLabel,
@@ -3435,6 +3437,7 @@ struct CreateClubView: View {
                 Text(copy.clubCreateSubmit)
             }
             .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg, isLoading: isSaving))
+            .accessibilityIdentifier("club.create.submit")
             .disabled(isSaving)
         }
         .navigationTitle(copy.clubCreateTitle)
@@ -4903,6 +4906,7 @@ struct ClubDetailView: View {
                             isShowingInvite = true
                         }
                         .disabled(!surfaceCapabilities.allowsMutation(surfaceCapabilities.canInvite))
+                        .accessibilityIdentifier("club.invite.open")
                         .accessibilityValue(
                             surfaceCapabilities.isRefreshing
                                 ? copy.clubLifecycleRefreshing
