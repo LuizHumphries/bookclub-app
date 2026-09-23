@@ -896,6 +896,7 @@ private struct VerificationRecoveryView: View {
                 label: copy.emailLabel,
                 placeholder: copy.emailPlaceholder,
                 text: $model.email,
+                inputAccessibilityIdentifier: "auth.verification-recovery.email",
                 isFocused: isFocused,
                 errorMessage: model.invalidField == .email ? model.validationMessage : nil,
                 keyboardType: .emailAddress,
@@ -908,9 +909,11 @@ private struct VerificationRecoveryView: View {
 
             if model.invalidField == nil, let message = model.validationMessage {
                 BookclubNotice(text: message, isError: true)
+                    .accessibilityIdentifier("auth.verification-recovery.message")
             }
             if let message = model.infoMessage {
                 BookclubNotice(text: message, isError: false)
+                    .accessibilityIdentifier("auth.verification-recovery.message")
             }
 
             Button(copy.resendVerificationAction, action: resend)
@@ -922,10 +925,13 @@ private struct VerificationRecoveryView: View {
                     )
                 )
                 .disabled(model.isResendingEmail || model.resendCooldownSeconds > 0)
+                .accessibilityIdentifier("auth.verification-recovery.submit")
 
             Button(copy.returnToSignIn, action: onReturnToSignIn)
                 .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
+                .accessibilityIdentifier("auth.verification-recovery.return-to-sign-in")
         }
+        .accessibilityIdentifier("auth.verification-recovery")
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -985,6 +991,7 @@ private struct AuthLinkView: View {
                     }
                 }
                 .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
+                .accessibilityIdentifier("auth.verify-link.retry")
             }
 
             if authLinkNeedsRecovery(resultState), !model.isConfirmingEmail {
@@ -992,13 +999,16 @@ private struct AuthLinkView: View {
                     onRecover(.verifyEmail(token: token))
                 }
                 .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
+                .accessibilityIdentifier("auth.verify-link.recovery")
             }
 
             Button(model.emailConfirmationSucceeded ? copy.returnToSignIn : copy.backAction) {
                 onDone()
             }
             .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
+            .accessibilityIdentifier("auth.verify-link.return-to-sign-in")
         }
+        .accessibilityIdentifier("auth.verify-link")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: token) {
             let operationID = model.beginEmailVerification(token: token)
@@ -1025,6 +1035,7 @@ private struct AuthLinkView: View {
                     label: copy.passwordLabel,
                     placeholder: copy.passwordMinimumPlaceholder,
                     text: $model.password,
+                    inputAccessibilityIdentifier: "auth.reset-link.password",
                     isFocused: focusedField == .password,
                     errorMessage: model.invalidField == .password ? model.validationMessage : nil,
                     isSecure: true,
@@ -1042,6 +1053,7 @@ private struct AuthLinkView: View {
                     label: copy.confirmPasswordLabel,
                     placeholder: copy.confirmPasswordPlaceholder,
                     text: $model.confirmPassword,
+                    inputAccessibilityIdentifier: "auth.reset-link.confirm-password",
                     isFocused: focusedField == .confirmPassword,
                     errorMessage: model.invalidField == .confirmPassword ? model.validationMessage : nil,
                     isSecure: true,
@@ -1060,8 +1072,9 @@ private struct AuthLinkView: View {
                !authLinkNeedsRecovery(resultState),
                !authLinkRetryIsAvailable(resultState),
                model.invalidField == nil,
-               let message = model.validationMessage {
+                let message = model.validationMessage {
                 BookclubNotice(text: message, isError: true)
+                    .accessibilityIdentifier("auth.reset-link.message")
             }
 
             Button {
@@ -1081,14 +1094,17 @@ private struct AuthLinkView: View {
                 )
             )
             .disabled(model.isResettingPassword || isTerminal || resultState == .failed)
+            .accessibilityIdentifier("auth.reset-link.submit")
 
             if isTerminal, !model.isResettingPassword {
                 Button(copy.requestNewResetLink) {
                     onRecover(.passwordReset(token: token))
                 }
                 .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
+                .accessibilityIdentifier("auth.reset-link.recovery")
             }
         }
+        .accessibilityIdentifier("auth.reset-link")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: token) {
             model.beginPasswordReset(token: token)

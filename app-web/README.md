@@ -9,6 +9,9 @@ This is the intentionally small static surface for `readingbookclub.app`.
 - `apple-icon.png` is a 128px email-safe crop of that same downloaded Apple mark, composited onto the Bookclub store-card color so transparent previews do not render a distracting white tile. The original download remains preserved as `apple-official-v2.png`.
 - `google-play.png` is a byte-for-byte copy of the downloaded `assets-source/google-play.png` PNG extracted from `google-play-vector-logo-seeklogo.zip`; the generator does not redraw or rasterize the mark.
 - `/download/ios` and `/download/android` redirect to the current staging distribution links.
+- `/privacy/` and `/delete-account/` are legal-page review routes. Both currently show a
+  prominent draft notice and `noindex`; do not publish or use them in a store listing until the
+  open facts in `../docs/legal/README.md` are resolved and the pages are verified.
 
 The production site is deployed on Vercel at `https://readingbookclub.app`. Deploy with
 `vercel --prod` from this directory after running the smoke check.

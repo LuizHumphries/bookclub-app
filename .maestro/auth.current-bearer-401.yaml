@@ -10,8 +10,16 @@ tags:
 - runScript: ../scripts/maestro/fixture-reset.js
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
 - tapOn:
     id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
 - tapOn:
     id: auth.sign-in.email
 - inputText: "qa.reader@example.test"

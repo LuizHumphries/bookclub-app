@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import secrets
+import socket
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -133,6 +134,9 @@ class FixtureState:
     def reset(self) -> None:
         with getattr(self, "lock", threading.RLock()):
             self.signed_in = False
+            self.auth_case = "default"
+            self.auth_attempts: dict[str, int] = {}
+            self.auth_replacement_release = threading.Event()
             self.user_books: list[dict] = []
             self.reading_page = 0
             self.clubs = [club()]
@@ -203,6 +207,38 @@ class FixtureHandler(BaseHTTPRequestHandler):
             return False
         return True
 
+    def _auth_case(self) -> str:
+        with STATE.lock:
+            return STATE.auth_case
+
+    def _next_auth_attempt(self, key: str) -> int:
+        with STATE.lock:
+            attempt = STATE.auth_attempts.get(key, 0) + 1
+            STATE.auth_attempts[key] = attempt
+            return attempt
+
+    def _drop_transport(self) -> None:
+        # Simulate a request that never receives an HTTP response. Auth-link UI
+        # exposes Retry only for this transport condition, not for a server 500.
+        self.close_connection = True
+        try:
+            self.connection.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+        self.connection.close()
+
+    def _auth_user(self) -> dict:
+        verified = self._auth_case() != "signed-in-unverified"
+        return {
+            "user": {
+                "id": USER_ID,
+                "name": "QA Reader",
+                "email": "qa.reader@example.test",
+                "emailVerified": verified,
+                "image": None,
+            }
+        }
+
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
         path = parsed.path
@@ -216,7 +252,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
         if path == "/v1/auth/me":
             if not self._guard(path):
                 return
-            self._write(200, {"user": {"id": USER_ID, "name": "QA Reader", "email": "qa.reader@example.test", "emailVerified": True, "image": None}})
+            self._write(200, self._auth_user())
             return
         if not self._guard(path):
             return
@@ -276,6 +312,35 @@ class FixtureHandler(BaseHTTPRequestHandler):
             STATE.reset()
             self._write(204)
             return
+        if path == "/__fixture/auth":
+            scenario = parse_qs(parsed.query).get("scenario", ["default"])[0]
+            allowed = {
+                "default",
+                "signed-in-unverified",
+                "sign-in-invalid",
+                "sign-in-unverified",
+                "sign-up-failure",
+                "sign-up-retry",
+                "reset-request-retry",
+                "verification-resend-rate-limit",
+                "verification-resend-retry",
+                "account-verification-failure",
+                "verification-confirm-retry",
+                "link-replacement",
+                "reset-confirm-retry",
+                "delete-invalid-password",
+                "delete-club-owner",
+                "sign-out-unauthorized",
+            }
+            if scenario not in allowed:
+                self._write(400, {"code": "BAD_REQUEST", "message": "unknown fixture auth scenario"})
+                return
+            with STATE.lock:
+                STATE.auth_case = scenario
+                STATE.auth_attempts.clear()
+                STATE.auth_replacement_release.clear()
+            self._write(204)
+            return
         if path == "/__fixture/fail-next":
             target = parse_qs(parsed.query).get("path", [""])[0]
             with STATE.lock:
@@ -288,12 +353,25 @@ class FixtureHandler(BaseHTTPRequestHandler):
             self._write(204)
             return
         if path == "/v1/auth/sign-up":
+            if not self._guard(path, authenticated=False):
+                return
+            if self._auth_case() == "sign-up-failure":
+                self._write(500, {"code": "INTERNAL_SERVER_ERROR", "message": "fixture signup failure"})
+                return
+            if self._auth_case() == "sign-up-retry" and self._next_auth_attempt(path) == 1:
+                self._write(500, {"code": "INTERNAL_SERVER_ERROR", "message": "fixture signup failure"})
+                return
             self._write(202)
             return
         if path == "/v1/auth/sign-in":
+            if not self._guard(path, authenticated=False):
+                return
             body = self._json_body()
-            if body.get("email") == "invalid@example.test":
+            if self._auth_case() == "sign-in-invalid" or body.get("email") == "invalid@example.test":
                 self._write(401, {"code": "INVALID_EMAIL_OR_PASSWORD", "message": "fixture sign-in failure"})
+                return
+            if self._auth_case() == "sign-in-unverified" or body.get("email") == "unverified@example.test":
+                self._write(403, {"code": "EMAIL_NOT_VERIFIED", "message": "fixture email is not verified"})
                 return
             with STATE.lock:
                 STATE.signed_in = True
@@ -301,14 +379,93 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 # selector, never a real credential or bearer value.
                 if body.get("email") == "qa.club-owner@example.test":
                     STATE.clubs = []
-            self._write(200, {"user": {"id": USER_ID, "name": "QA Reader", "email": "qa.reader@example.test", "emailVerified": True, "image": None}}, {"Set-Auth-Token": STATE.session_token})
+            self._write(200, self._auth_user(), {"Set-Auth-Token": STATE.session_token})
             return
         if path == "/v1/auth/sign-out":
             if not self._guard(path):
                 return
+            if self._auth_case() == "sign-out-unauthorized":
+                with STATE.lock:
+                    STATE.signed_in = False
+                self._write(401, {"code": "UNAUTHORIZED", "message": "fixture session already gone"})
+                return
             with STATE.lock:
                 STATE.signed_in = False
             self._write(200)
+            return
+        if path == "/v1/auth/password-reset":
+            if not self._guard(path, authenticated=False):
+                return
+            if self._auth_case() == "reset-request-retry" and self._next_auth_attempt(path) == 1:
+                self._write(500, {"code": "INTERNAL_SERVER_ERROR", "message": "fixture reset request failure"})
+                return
+            self._write(202)
+            return
+        if path == "/v1/auth/email-verification/resend":
+            if not self._guard(path, authenticated=False):
+                return
+            scenario = self._auth_case()
+            if scenario == "verification-resend-rate-limit" and self._next_auth_attempt(path) == 1:
+                self._write(429, {"code": "TOO_MANY_REQUESTS", "message": "fixture resend cooldown"}, {"Retry-After": "15"})
+                return
+            if scenario == "verification-resend-retry" and self._next_auth_attempt(path) == 1:
+                self._write(500, {"code": "INTERNAL_SERVER_ERROR", "message": "fixture resend failure"})
+                return
+            self._write(202)
+            return
+        if path == "/v1/auth/email-verification":
+            if not self._guard(path):
+                return
+            if self._auth_case() == "account-verification-failure" and self._next_auth_attempt(path) == 1:
+                self._write(500, {"code": "INTERNAL_SERVER_ERROR", "message": "fixture account verification failure"})
+                return
+            self._write(202)
+            return
+        if path == "/v1/auth/email-verification/confirm":
+            if not self._guard(path, authenticated=False):
+                return
+            scenario = self._auth_case()
+            body = self._json_body()
+            token = str(body.get("token", ""))
+            if scenario == "link-replacement" and token == "fixture-verification-first":
+                # Hold link A until link B has been submitted so the client can prove
+                # a late completion from the replaced route cannot repaint the screen.
+                STATE.auth_replacement_release.wait(timeout=8)
+                self._write(400, {"code": "INVALID_TOKEN", "message": "fixture replaced link is stale"})
+                return
+            if scenario == "link-replacement" and token == "fixture-verification-second":
+                STATE.auth_replacement_release.set()
+                self._write(204)
+                return
+            if scenario == "verification-confirm-retry" and self._next_auth_attempt(path) == 1:
+                self._drop_transport()
+                return
+            if token.endswith("-expired"):
+                self._write(400, {"code": "TOKEN_EXPIRED", "message": "fixture token expired"})
+                return
+            if token.endswith("-invalid"):
+                self._write(400, {"code": "INVALID_TOKEN", "message": "fixture token invalid"})
+                return
+            self._write(204)
+            return
+        if path == "/v1/auth/password-reset/confirm":
+            if not self._guard(path, authenticated=False):
+                return
+            scenario = self._auth_case()
+            if scenario == "reset-confirm-retry" and self._next_auth_attempt(path) == 1:
+                self._drop_transport()
+                return
+            body = self._json_body()
+            token = str(body.get("token", ""))
+            if token.endswith("-expired"):
+                self._write(400, {"code": "TOKEN_EXPIRED", "message": "fixture token expired"})
+                return
+            if token.endswith("-invalid"):
+                self._write(400, {"code": "INVALID_TOKEN", "message": "fixture token invalid"})
+                return
+            self._write(204)
+            with STATE.lock:
+                STATE.signed_in = False
             return
         if not self._guard(path):
             return
@@ -365,6 +522,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
         path = parsed.path
         if not self._guard(path):
             return
+        body = self._json_body()
         with STATE.lock:
             if path.startswith("/v1/user-books/") and "/reactions/" in path:
                 STATE.reactions.clear()
@@ -375,6 +533,15 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 # session is cleared. The fixture has no device state to retain.
                 pass
             elif path == "/v1/auth/account":
+                if STATE.auth_case == "delete-invalid-password":
+                    self._write(400, {"code": "INVALID_PASSWORD", "message": "fixture password mismatch"})
+                    return
+                if STATE.auth_case == "delete-club-owner":
+                    self._write(409, {"code": "CLUB_OWNERSHIP_TRANSFER_REQUIRED", "message": "fixture account owns a club"})
+                    return
+                if not body.get("password"):
+                    self._write(400, {"code": "BAD_REQUEST", "message": "password required"})
+                    return
                 STATE.signed_in = False
             else:
                 print("fixture: unexpected DELETE route", flush=True)

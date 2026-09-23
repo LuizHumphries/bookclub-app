@@ -1,0 +1,36 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - regression
+  - platform-ios
+  - platform-android
+  - auth.link.replacement
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- runScript:
+    file: ../scripts/maestro/fixture-auth-mode.js
+    env:
+      AUTH_CASE: link-replacement
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: deny
+      all: unset
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- openLink: "bookclub://auth/verify-email?token=fixture-verification-first"
+- assertVisible:
+    text: "Back|Voltar"
+- openLink: "bookclub://auth/verify-email?token=fixture-verification-second"
+- extendedWaitUntil:
+    visible:
+      text: "Email verified|E-mail confirmado"
+    timeout: 15000
+- assertNotVisible:
+    text: "Request a new verification link|Pedir um novo link de confirmação"
+- assertVisible:
+    text: "Back to log in|Voltar ao login"

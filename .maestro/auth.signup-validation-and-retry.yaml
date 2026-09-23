@@ -1,0 +1,89 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - regression
+  - platform-ios
+  - platform-android
+  - auth.registration.validation-and-retry
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- runScript:
+    file: ../scripts/maestro/fixture-auth-mode.js
+    env:
+      AUTH_CASE: sign-up-retry
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: deny
+      all: unset
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.create-account.open
+- extendedWaitUntil:
+    visible:
+      id: auth.create-account.submit
+    timeout: 10000
+- tapOn:
+    id: auth.create-account.submit
+- assertVisible:
+    text: "Enter your name.|Digite seu nome."
+- tapOn:
+    id: auth.create-account.name
+- inputText: "QA Reader"
+- tapOn:
+    id: auth.create-account.email
+- inputText: "not-an-email"
+- tapOn:
+    id: auth.create-account.submit
+- assertVisible:
+    text: "Enter a valid email, like you@example.com.|Digite um e-mail válido, como voce@exemplo.com."
+- tapOn:
+    id: auth.create-account.email
+- eraseText
+- inputText: "qa.signup@example.test"
+- tapOn:
+    id: auth.create-account.password
+- inputText: "short"
+- tapOn:
+    id: auth.create-account.confirm-password
+- inputText: "short"
+- tapOn:
+    id: auth.create-account.submit
+- assertVisible:
+    text: "The password needs at least 8 characters.|A senha precisa de pelo menos 8 caracteres."
+- tapOn:
+    id: auth.create-account.password
+- eraseText
+- inputText: "fixture-password-123"
+- tapOn:
+    id: auth.create-account.confirm-password
+- eraseText
+- inputText: "different-password"
+- tapOn:
+    id: auth.create-account.submit
+- assertVisible:
+    text: "The passwords don't match.|As senhas não são iguais."
+- tapOn:
+    id: auth.create-account.confirm-password
+- eraseText
+- inputText: "fixture-password-123"
+- tapOn:
+    id: auth.create-account.submit
+- assertVisible:
+    id: auth.create-account.email
+- assertNotVisible:
+    id: auth.email-instructions.resend
+- tapOn:
+    id: auth.create-account.submit
+- extendedWaitUntil:
+    visible:
+      id: auth.email-instructions.resend
+    timeout: 15000
+- assertVisible: "qa.signup@example.test"
+- assertNotVisible:
+    id: shell

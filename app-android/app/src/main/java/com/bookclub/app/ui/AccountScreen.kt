@@ -189,6 +189,7 @@ fun AccountScreen(
                     trailing = if (account.isSendingVerification) {
                         { Text(copy.text("sendingValue", language), color = BookclubThemeValues.colors.onSurfaceVariant) }
                     } else null,
+                    modifier = Modifier.testTag("account.verify-email.submit"),
                 )
             }
             BookclubDivider()
@@ -208,6 +209,7 @@ fun AccountScreen(
                 enabled = user.emailVerified == true,
                 onClick = if (user.emailVerified == true) actions.startPasswordChange else null,
                 showsChevron = user.emailVerified == true,
+                modifier = Modifier.testTag("account.change-password.open"),
             )
         }
 
@@ -337,6 +339,7 @@ fun AccountScreen(
                 note = copy.text("deleteAccountBody", language),
                 destructive = true,
                 onClick = actions.startDeleteAccount,
+                modifier = Modifier.testTag("account.delete.open"),
             )
         }
     }
@@ -555,6 +558,7 @@ fun AccountSheet(
                     copy.text("changePasswordSend", language),
                     actions.sendAccountPasswordReset,
                     isLoading = account.isSendingResetLink,
+                    modifier = Modifier.testTag("account.change-password.submit"),
                 )
             }
             ProductSheet.DeleteAccount -> {
@@ -565,6 +569,7 @@ fun AccountSheet(
                     value = account.deletePassword,
                     onValueChange = actions.updateDeletePassword,
                     errorMessage = account.deleteError,
+                    modifier = Modifier.testTag("account.delete.password"),
                     secure = true,
                     revealed = account.deletePasswordVisible,
                     onToggleVisibility = actions.toggleDeletePasswordVisibility,
@@ -577,6 +582,7 @@ fun AccountSheet(
                     actions.confirmDeleteAccount,
                     variant = BookclubButtonVariant.Danger,
                     isLoading = account.isDeleting,
+                    modifier = Modifier.testTag("account.delete.confirm"),
                 )
             }
             else -> Unit
@@ -585,6 +591,13 @@ fun AccountSheet(
             copy.text("cancelAction", language),
             actions.dismissSheet,
             variant = BookclubButtonVariant.Text,
+            modifier = Modifier.testTag(
+                when (sheet) {
+                    ProductSheet.ChangePassword -> "account.change-password.cancel"
+                    ProductSheet.DeleteAccount -> "account.delete.cancel"
+                    else -> "account.sheet.cancel"
+                }
+            ),
         )
         Spacer(Modifier.padding(bottom = BookclubSpace.s2))
     }

@@ -487,7 +487,10 @@ private fun SignInScreen(
                     actions.signIn()
                 }),
             )
-            BookclubInlineLink(copy.text("signInForgotPassword", state.language)) {
+            BookclubInlineLink(
+                copy.text("signInForgotPassword", state.language),
+                modifier = Modifier.testTag("auth.sign-in.forgot-password"),
+            ) {
                 actions.navigate(AppRoute.PasswordResetRequest)
             }
         }
@@ -624,10 +627,11 @@ private fun PasswordResetRequestScreen(
         BookclubField(
             label = copy.text("emailLabel", state.language),
             placeholder = copy.text("emailPlaceholder", state.language),
-            value = state.form.email,
-            onValueChange = actions.updateEmail,
-            errorMessage = state.form.errorFor(AccountField.Email),
-            keyboardOptions = KeyboardOptions(
+                value = state.form.email,
+                onValueChange = actions.updateEmail,
+                errorMessage = state.form.errorFor(AccountField.Email),
+                modifier = Modifier.testTag("auth.reset-request.email"),
+                keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Email,
                 imeAction = ImeAction.Go,
             ),
@@ -640,6 +644,7 @@ private fun PasswordResetRequestScreen(
         BookclubButton(
             label = copy.text("sendResetLink", state.language),
             onClick = actions.requestPasswordReset,
+            modifier = Modifier.testTag("auth.reset-request.submit"),
             isLoading = state.form.isSubmitting,
         )
         Text(
@@ -703,17 +708,23 @@ private fun VerificationInstructionsScreen(
                         state.language,
                     ),
                     onClick = actions.resendEmailVerification,
+                    modifier = Modifier.testTag("auth.email-instructions.resend"),
                     variant = BookclubButtonVariant.Text,
                     isLoading = state.form.isResendingVerification,
                 )
             }
             state.form.resendMessage?.let { message ->
-                BookclubNotice(message, state.form.resendMessageIsError)
+                BookclubNotice(
+                    message,
+                    state.form.resendMessageIsError,
+                    Modifier.testTag("auth.email-instructions.message"),
+                )
             }
         }
         BookclubButton(
             copy.text("returnToSignIn", state.language),
             onClick = { actions.navigate(AppRoute.SignIn) },
+            modifier = Modifier.testTag("auth.email-instructions.return-to-sign-in"),
         )
     }
 }
@@ -736,6 +747,7 @@ private fun VerificationRecoveryScreen(
             value = state.form.email,
             onValueChange = actions.updateEmail,
             errorMessage = state.form.errorFor(AccountField.Email),
+            modifier = Modifier.testTag("auth.verification-recovery.email"),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Email,
                 imeAction = ImeAction.Go,
@@ -752,6 +764,7 @@ private fun VerificationRecoveryScreen(
                 focus.clearFocus()
                 actions.resendEmailVerification()
             },
+            modifier = Modifier.testTag("auth.verification-recovery.submit"),
             isLoading = state.form.isResendingVerification,
             enabled = !state.form.isResendingVerification && state.form.resendCooldownSeconds == 0,
         )
@@ -767,11 +780,16 @@ private fun VerificationRecoveryScreen(
             )
         }
         state.form.resendMessage?.let { message ->
-            BookclubNotice(message, state.form.resendMessageIsError)
+            BookclubNotice(
+                message,
+                state.form.resendMessageIsError,
+                Modifier.testTag("auth.verification-recovery.message"),
+            )
         }
         BookclubButton(
             copy.text("returnToSignIn", state.language),
             onClick = { actions.navigate(AppRoute.SignIn) },
+            modifier = Modifier.testTag("auth.verification-recovery.return-to-sign-in"),
             variant = BookclubButtonVariant.Text,
         )
     }
@@ -823,6 +841,7 @@ private fun VerificationResultScreen(
             BookclubButton(
                 copy.text("retryAction", state.language),
                 onClick = actions.retryEmailVerification,
+                modifier = Modifier.testTag("auth.verify-link.retry"),
                 variant = BookclubButtonVariant.Text,
             )
         }
@@ -830,12 +849,14 @@ private fun VerificationResultScreen(
             BookclubButton(
                 copy.text("requestNewVerificationLink", state.language),
                 onClick = { actions.navigate(authLinkRecoveryRoute(verification = true)) },
+                modifier = Modifier.testTag("auth.verify-link.recovery"),
                 variant = BookclubButtonVariant.Text,
             )
         }
         BookclubButton(
             copy.text(if (succeeded) "returnToSignIn" else "backAction", state.language),
             onClick = { actions.navigate(authLinkBackRoute()) },
+            modifier = Modifier.testTag("auth.verify-link.return-to-sign-in"),
         )
     }
 }
@@ -891,16 +912,22 @@ private fun EmailNotVerifiedScreen(
                     state.language,
                 ),
                 onClick = actions.resendEmailVerification,
+                modifier = Modifier.testTag("auth.email-not-verified.resend"),
                 isLoading = state.form.isResendingVerification,
                 enabled = !state.form.isResendingVerification && state.form.email.isNotBlank(),
             )
         }
         state.form.resendMessage?.let { message ->
-            BookclubNotice(message, state.form.resendMessageIsError)
+            BookclubNotice(
+                message,
+                state.form.resendMessageIsError,
+                Modifier.testTag("auth.email-not-verified.message"),
+            )
         }
         BookclubButton(
             copy.text("returnToSignIn", state.language),
             onClick = { actions.navigate(AppRoute.SignIn) },
+            modifier = Modifier.testTag("auth.email-not-verified.return-to-sign-in"),
             variant = BookclubButtonVariant.Text,
         )
     }
@@ -950,6 +977,7 @@ private fun ResetPasswordScreen(
                 value = state.form.password,
                 onValueChange = actions.updatePassword,
                 errorMessage = state.form.errorFor(AccountField.Password),
+                modifier = Modifier.testTag("auth.reset-link.password"),
                 secure = true,
                 revealed = state.form.passwordIsVisible,
                 onToggleVisibility = actions.togglePasswordVisibility,
@@ -966,6 +994,7 @@ private fun ResetPasswordScreen(
                 value = state.form.confirmPassword,
                 onValueChange = actions.updateConfirmPassword,
                 errorMessage = state.form.errorFor(AccountField.ConfirmPassword),
+                modifier = Modifier.testTag("auth.reset-link.confirm-password"),
                 secure = true,
                 revealed = state.form.passwordIsVisible,
                 onToggleVisibility = actions.togglePasswordVisibility,
@@ -997,6 +1026,7 @@ private fun ResetPasswordScreen(
                 if (succeeded) actions.navigate(authLinkBackRoute())
                 else actions.resetPassword()
             },
+            modifier = Modifier.testTag("auth.reset-link.submit"),
             isLoading = state.form.isSubmitting,
             enabled = !state.form.isSubmitting && !terminal && resultState != AuthLinkResultState.Failed,
         )
@@ -1004,6 +1034,7 @@ private fun ResetPasswordScreen(
             BookclubButton(
                 copy.text("requestNewResetLink", state.language),
                 onClick = { actions.navigate(authLinkRecoveryRoute(verification = false)) },
+                modifier = Modifier.testTag("auth.reset-link.recovery"),
                 variant = BookclubButtonVariant.Text,
             )
         }

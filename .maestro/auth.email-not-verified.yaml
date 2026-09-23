@@ -1,0 +1,59 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - regression
+  - platform-ios
+  - platform-android
+  - auth.sign-in.email-not-verified
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- runScript:
+    file: ../scripts/maestro/fixture-auth-mode.js
+    env:
+      AUTH_CASE: sign-in-unverified
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: deny
+      all: unset
+- runFlow:
+    file: helpers/sign-in-form.yaml
+    env:
+      AUTH_EMAIL: "qa.reader@example.test"
+      AUTH_PASSWORD: "fixture-password-123"
+      AUTH_EXPECTED_ID: auth.email-not-verified.resend
+- assertVisible:
+    id: auth.email-not-verified.resend
+- assertVisible: "qa.reader@example.test"
+- assertNotVisible:
+    id: shell
+- runScript:
+    file: ../scripts/maestro/fixture-auth-mode.js
+    env:
+      AUTH_CASE: verification-resend-rate-limit
+- tapOn:
+    id: auth.email-not-verified.resend
+- extendedWaitUntil:
+    visible:
+      text: "Try again in [0-9]+s|Tente novamente em [0-9]+s"
+    timeout: 10000
+- assertVisible:
+    text: "Too many requests. Wait a moment and try again.|Muitas solicitações. Aguarde um momento e tente novamente."
+- extendedWaitUntil:
+    notVisible:
+      text: "Try again in [0-9]+s|Tente novamente em [0-9]+s"
+    timeout: 20000
+- tapOn:
+    id: auth.email-not-verified.resend
+- extendedWaitUntil:
+    visible:
+      text: "Request sent. Check your inbox and spam folder.|Solicitação enviada. Confira sua caixa de entrada e a pasta de spam."
+    timeout: 10000
+- assertVisible:
+    text: "Request sent. Check your inbox and spam folder.|Solicitação enviada. Confira sua caixa de entrada e a pasta de spam."
+- assertNotVisible:
+    id: auth.sign-in.password
+- assertVisible:
+    id: auth.email-not-verified.return-to-sign-in

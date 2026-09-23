@@ -101,6 +101,7 @@ struct AccountTabView: View {
                     role: .destructive,
                     action: { model.startDelete() }
                 )
+                .accessibilityIdentifier("account.delete.open")
             }
         }
         .sheet(isPresented: $model.isConfirmingDelete, onDismiss: { model.cancelDelete() }) {
@@ -315,6 +316,7 @@ private struct ProfileGroup: View {
                         BookclubSettingsValue(text: copy.sendingValue)
                     }
                 }
+                .accessibilityIdentifier("account.verify-email.submit")
             }
 
             if badges != nil {
@@ -482,6 +484,7 @@ private struct SecurityGroup: View {
                 note: isEmailVerified ? nil : copy.changePasswordNeedsEmail,
                 action: isEmailVerified ? { model.startPasswordChange() } : nil
             )
+            .accessibilityIdentifier("account.change-password.open")
         }
     }
 }
@@ -523,9 +526,11 @@ private struct ChangePasswordSheet: View {
                     BookclubButtonStyle(variant: .solid, size: .lg, isLoading: model.isSendingResetLink)
                 )
                 .disabled(model.isSendingResetLink)
+                .accessibilityIdentifier("account.change-password.submit")
 
                 Button(copy.cancelAction) { model.cancelPasswordChange() }
                     .buttonStyle(BookclubButtonStyle(variant: .text, size: .lg))
+                    .accessibilityIdentifier("account.change-password.cancel")
             }
         }
         .padding(.horizontal, BookclubSpace.containerMargin)
@@ -534,6 +539,7 @@ private struct ChangePasswordSheet: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(BookclubColor.surface)
         .bookclubSheet([.medium])
+        .accessibilityIdentifier("account.change-password.sheet")
     }
 }
 
@@ -798,6 +804,7 @@ private struct DeleteAccountSheet: View {
                     label: copy.currentPasswordLabel,
                     placeholder: "",
                     text: $model.deletePassword,
+                    inputAccessibilityIdentifier: "account.delete.password",
                     isFocused: isPasswordFocused,
                     errorMessage: model.deleteErrorMessage,
                     isSecure: true,
@@ -824,11 +831,13 @@ private struct DeleteAccountSheet: View {
                         )
                     )
                     .disabled(model.isDeleting)
+                    .accessibilityIdentifier("account.delete.confirm")
 
                     Button(copy.cancelAction) {
                         model.cancelDelete()
                     }
                     .buttonStyle(BookclubButtonStyle(variant: .text, size: .lg))
+                    .accessibilityIdentifier("account.delete.cancel")
                 }
             }
             .padding(.horizontal, BookclubSpace.containerMargin)
@@ -838,6 +847,7 @@ private struct DeleteAccountSheet: View {
         .scrollDismissesKeyboard(.interactively)
         .background(BookclubColor.surface)
         .bookclubSheet([.medium, .large])
+        .accessibilityIdentifier("account.delete.sheet")
     }
 
     private func submit() {

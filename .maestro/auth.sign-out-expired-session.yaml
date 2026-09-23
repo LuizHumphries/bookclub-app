@@ -1,0 +1,40 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - regression
+  - platform-ios
+  - platform-android
+  - auth.sign-out.local-convergence
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- runScript:
+    file: ../scripts/maestro/fixture-auth-mode.js
+    env:
+      AUTH_CASE: sign-out-unauthorized
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: deny
+      all: unset
+- runFlow:
+    file: helpers/sign-in-form.yaml
+    env:
+      AUTH_EMAIL: "qa.reader@example.test"
+      AUTH_PASSWORD: "fixture-password-123"
+      AUTH_EXPECTED_ID: shell
+- tapOn:
+    id: tab.account
+- scrollUntilVisible:
+    element:
+      id: account.sign-out
+    direction: DOWN
+- tapOn:
+    id: account.sign-out
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 20000
+- assertNotVisible:
+    id: shell

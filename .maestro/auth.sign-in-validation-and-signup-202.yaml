@@ -12,17 +12,31 @@ tags:
 - runScript: ../scripts/maestro/fixture-reset.js
 - launchApp:
     clearState: true
-- assertVisible:
-    id: auth.landing
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
 - tapOn:
     id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.submit
+    timeout: 10000
 - tapOn:
     id: auth.sign-in.submit
 - assertVisible:
-    text: "Enter a valid email, like you@example.com."
+    text: "Enter a valid email, like you@example.com.|Digite um e-mail válido, como voce@exemplo.com."
 - back
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
 - tapOn:
     id: auth.create-account.open
+- extendedWaitUntil:
+    visible:
+      id: auth.create-account.name
+    timeout: 10000
 - tapOn:
     id: auth.create-account.name
 - inputText: "QA Reader"

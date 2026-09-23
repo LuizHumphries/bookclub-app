@@ -1,0 +1,48 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - regression
+  - platform-ios
+  - platform-android
+  - auth.account.email-verification
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- runScript:
+    file: ../scripts/maestro/fixture-auth-mode.js
+    env:
+      AUTH_CASE: signed-in-unverified
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: deny
+      all: unset
+- runFlow:
+    file: helpers/sign-in-form.yaml
+    env:
+      AUTH_EMAIL: "qa.reader@example.test"
+      AUTH_PASSWORD: "fixture-password-123"
+      AUTH_EXPECTED_ID: shell
+- tapOn:
+    id: tab.account
+- scrollUntilVisible:
+    element:
+      id: account.verify-email.submit
+    direction: DOWN
+- runScript:
+    file: ../scripts/maestro/fixture-auth-mode.js
+    env:
+      AUTH_CASE: account-verification-failure
+- tapOn:
+    id: account.verify-email.submit
+- extendedWaitUntil:
+    visible:
+      text: "Something went wrong on our side. Try again later.|Algo deu errado do nosso lado. Tente novamente mais tarde."
+    timeout: 10000
+- tapOn:
+    id: account.verify-email.submit
+- extendedWaitUntil:
+    visible:
+      text: "Confirmation sent. Open the link in your inbox.|Confirmação enviada. Abra o link na sua caixa de entrada."
+    timeout: 10000

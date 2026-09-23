@@ -138,7 +138,10 @@ struct SignInView: View {
                 .focused($focusedField, equals: .password)
                 .onChange(of: model.password) { model.fieldDidChange(.password) }
 
-                AccountInlineLink(title: copy.signInForgotPassword) {
+                AccountInlineLink(
+                    title: copy.signInForgotPassword,
+                    accessibilityIdentifier: "auth.sign-in.forgot-password"
+                ) {
                     onNavigate(.forgotPassword)
                 }
             }
@@ -355,6 +358,7 @@ struct PasswordResetView: View {
                 label: copy.emailLabel,
                 placeholder: copy.emailPlaceholder,
                 text: $model.email,
+                inputAccessibilityIdentifier: "auth.reset-request.email",
                 isFocused: isFocused,
                 errorMessage: model.invalidField == .email ? model.validationMessage : nil,
                 keyboardType: .emailAddress,
@@ -367,10 +371,12 @@ struct PasswordResetView: View {
 
             if model.invalidField == nil, let validationMessage = model.validationMessage {
                 BookclubNotice(text: validationMessage, isError: true)
+                    .accessibilityIdentifier("auth.reset-request.message")
             }
 
             if let infoMessage = model.infoMessage {
                 BookclubNotice(text: infoMessage, isError: false)
+                    .accessibilityIdentifier("auth.reset-request.message")
             }
 
             Button(copy.sendResetLink, action: submit)
@@ -378,12 +384,14 @@ struct PasswordResetView: View {
                     BookclubButtonStyle(variant: .solid, size: .lg, isLoading: model.isSubmitting)
                 )
                 .disabled(model.isSubmitting)
+                .accessibilityIdentifier("auth.reset-request.submit")
 
             Text(copy.resetSecurityNote)
                 .bookclubText(.labelSm)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .accessibilityIdentifier("auth.reset-request")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -432,20 +440,24 @@ struct EmailVerificationView: View {
                     Task { await model.resendEmailVerification(language: settings.language) }
                 }
                 .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
+                .accessibilityIdentifier("auth.email-instructions.resend")
             }
 
             if let message = model.infoMessage {
                 BookclubNotice(text: message, isError: false)
+                    .accessibilityIdentifier("auth.email-instructions.message")
             }
             if model.invalidField == nil,
                let message = model.validationMessage {
                 BookclubNotice(text: message, isError: true)
+                    .accessibilityIdentifier("auth.email-instructions.message")
             }
 
             Button(copy.returnToSignIn) {
                 onReturnToSignIn()
             }
             .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
+            .accessibilityIdentifier("auth.email-instructions.return-to-sign-in")
         }
         .accessibilityIdentifier("auth.email-instructions")
         .navigationBarTitleDisplayMode(.inline)
@@ -502,19 +514,24 @@ struct EmailNotVerifiedView: View {
                 }
                 .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
                 .disabled(model.email.isEmpty)
+                .accessibilityIdentifier("auth.email-not-verified.resend")
             }
 
             if let message = model.infoMessage {
                 BookclubNotice(text: message, isError: false)
+                    .accessibilityIdentifier("auth.email-not-verified.message")
             }
             if model.invalidField == nil,
                let message = model.validationMessage {
                 BookclubNotice(text: message, isError: true)
+                    .accessibilityIdentifier("auth.email-not-verified.message")
             }
 
             Button(copy.returnToSignIn, action: onReturnToSignIn)
                 .buttonStyle(BookclubButtonStyle(variant: .text, size: .md))
+                .accessibilityIdentifier("auth.email-not-verified.return-to-sign-in")
         }
+        .accessibilityIdentifier("auth.email-not-verified")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -523,10 +540,12 @@ struct EmailNotVerifiedView: View {
 /// control; a link inside a form has to line up with the leading edge instead.
 private struct AccountInlineLink: View {
     let title: String
+    let accessibilityIdentifier: String
     let onTap: () -> Void
 
     var body: some View {
         Button(title, action: onTap)
+            .accessibilityIdentifier(accessibilityIdentifier)
             .buttonStyle(.plain)
             .bookclubText(.labelBold)
             .foregroundStyle(BookclubColor.primary)

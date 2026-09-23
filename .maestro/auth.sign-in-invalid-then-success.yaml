@@ -1,0 +1,56 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - regression
+  - platform-ios
+  - platform-android
+  - auth.sign-in.invalid-credentials
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: deny
+      all: unset
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "invalid@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "fixture-password-123"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
+- assertVisible:
+    text: "That email and password don't match. Check both and try again.|Esse e-mail e senha não conferem. Revise os dois e tente de novo."
+- assertNotVisible:
+    id: shell
+- tapOn:
+    id: auth.sign-in.email
+- eraseText
+- inputText: "qa.reader@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- eraseText
+- inputText: "fixture-password-123"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: tab.home
+    timeout: 30000
+- assertVisible:
+    id: shell

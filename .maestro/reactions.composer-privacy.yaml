@@ -10,8 +10,16 @@ tags:
 - runScript: ../scripts/maestro/fixture-reset.js
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
 - tapOn:
     id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
 - tapOn:
     id: auth.sign-in.email
 - inputText: "qa.reader@example.test"
@@ -25,8 +33,16 @@ tags:
     commands:
       - tapOn: "Continue"
 - pressKey: enter
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 20000
 - tapOn:
     id: tab.search
+- extendedWaitUntil:
+    visible:
+      id: search.field
+    timeout: 10000
 - tapOn:
     id: search.field
 - inputText: "Field"
@@ -35,6 +51,10 @@ tags:
     id: search.add.field-guide-to-wonder
 - tapOn:
     id: tab.library
+- extendedWaitUntil:
+    visible:
+      text: "A Field Guide to Wonder"
+    timeout: 10000
 - tapOn:
     text: "A Field Guide to Wonder"
 - tapOn:

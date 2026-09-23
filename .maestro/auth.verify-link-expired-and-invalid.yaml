@@ -1,0 +1,48 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - regression
+  - platform-ios
+  - platform-android
+  - auth.link.recovery-results
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: deny
+      all: unset
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- openLink: "bookclub://auth/verify-email?token=fixture-verification-expired"
+- extendedWaitUntil:
+    visible:
+      text: "Request a new verification link|Pedir um novo link de confirmação"
+    timeout: 15000
+- assertVisible:
+    text: "This link has expired or was already used. Enter your email to request a new one.|Este link expirou ou já foi usado. Informe seu e-mail para pedir um novo."
+- tapOn:
+    text: "Request a new verification link|Pedir um novo link de confirmação"
+- assertVisible:
+    id: auth.verification-recovery.email
+- tapOn:
+    id: auth.verification-recovery.email
+- inputText: "qa.reader@example.test"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      text: "Request sent. Check your inbox and spam folder.|Solicitação enviada. Confira sua caixa de entrada e a pasta de spam."
+    timeout: 10000
+- openLink: "bookclub://auth/verify-email?token=fixture-verification-invalid"
+- extendedWaitUntil:
+    visible:
+      text: "Request a new verification link|Pedir um novo link de confirmação"
+    timeout: 15000
+- assertVisible:
+    text: "This verification link is invalid. Enter your email to request a new one.|Este link de confirmação é inválido. Informe seu e-mail para pedir um novo."
+- assertNotVisible:
+    text: "Try again|Tentar novamente"

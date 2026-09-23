@@ -10,8 +10,16 @@ tags:
 - runScript: ../scripts/maestro/fixture-reset.js
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
 - tapOn:
     id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
 - tapOn:
     id: auth.sign-in.email
 - inputText: "qa.club-owner@example.test"
@@ -25,10 +33,18 @@ tags:
     commands:
       - tapOn: "Continue"
 - pressKey: enter
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 20000
 - tapOn:
     id: tab.clubs
+- extendedWaitUntil:
+    visible:
+      text: "Create a club|Criar um clube"
+    timeout: 10000
 - tapOn:
-    id: club.create.open
+    text: "Create a club|Criar um clube"
 - tapOn:
     id: club.create.name
 - inputText: "Smoke club"

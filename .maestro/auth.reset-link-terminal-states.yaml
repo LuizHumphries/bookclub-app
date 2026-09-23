@@ -1,0 +1,74 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - regression
+  - platform-ios
+  - platform-android
+  - auth.link.recovery-results
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: deny
+      all: unset
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- openLink: "bookclub://auth/password-reset?token=fixture-reset-expired"
+- extendedWaitUntil:
+    visible:
+      text: "Password|Senha"
+      index: 1
+    timeout: 15000
+- tapOn:
+    text: "Password|Senha"
+    index: 1
+- inputText: "new-fixture-password-123"
+- tapOn:
+    text: "Confirm password|Confirmar senha"
+    index: 1
+- inputText: "mismatch-password"
+- pressKey: Enter
+- assertVisible:
+    text: "The passwords don't match.|As senhas não são iguais."
+- tapOn:
+    text: "Confirm password|Confirmar senha"
+    index: 1
+- eraseText
+- inputText: "new-fixture-password-123"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      text: "Request a new reset link|Pedir um novo link"
+    timeout: 15000
+- assertVisible:
+    text: "Password reset link expired|O link de redefinição expirou"
+- tapOn:
+    text: "Request a new reset link|Pedir um novo link"
+- assertVisible:
+    id: auth.reset-request.email
+- openLink: "bookclub://auth/password-reset?token=fixture-reset-invalid"
+- extendedWaitUntil:
+    visible:
+      text: "Password|Senha"
+      index: 1
+    timeout: 15000
+- tapOn:
+    text: "Password|Senha"
+    index: 1
+- inputText: "new-fixture-password-123"
+- tapOn:
+    text: "Confirm password|Confirmar senha"
+    index: 1
+- inputText: "new-fixture-password-123"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      text: "Request a new reset link|Pedir um novo link"
+    timeout: 15000
+- assertVisible:
+    text: "Invalid password reset link|Link de redefinição inválido"

@@ -1,0 +1,22 @@
+appId: ${APP_ID}
+
+---
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.email
+- inputText: ${AUTH_EMAIL}
+- tapOn:
+    id: auth.sign-in.password
+- inputText: ${AUTH_PASSWORD}
+- pressKey: Enter
+- assertVisible:
+    id: ${AUTH_EXPECTED_ID}

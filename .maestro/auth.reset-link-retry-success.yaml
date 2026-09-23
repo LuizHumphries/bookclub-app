@@ -1,0 +1,64 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - regression
+  - platform-ios
+  - platform-android
+  - auth.link.recovery-results
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- runScript:
+    file: ../scripts/maestro/fixture-auth-mode.js
+    env:
+      AUTH_CASE: reset-confirm-retry
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: deny
+      all: unset
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- openLink: "bookclub://auth/password-reset?token=fixture-reset-valid"
+- extendedWaitUntil:
+    visible:
+      text: "Password|Senha"
+      index: 1
+    timeout: 15000
+- tapOn:
+    text: "Password|Senha"
+    index: 1
+- inputText: "new-fixture-password-123"
+- tapOn:
+    text: "Confirm password|Confirmar senha"
+    index: 1
+- inputText: "new-fixture-password-123"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      text: "Try again|Tentar novamente"
+    timeout: 15000
+- tapOn:
+    text: "Try again|Tentar novamente"
+- extendedWaitUntil:
+    visible:
+      text: "Password updated|Senha atualizada"
+    timeout: 15000
+- tapOn:
+    text: "Back to log in|Voltar ao login"
+- assertVisible:
+    id: auth.sign-in.email
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "qa.reader@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "new-fixture-password-123"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 30000

@@ -1,0 +1,64 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - regression
+  - platform-ios
+  - platform-android
+  - auth.registration.mailbox-setup
+  - auth.email-verification.resend-retry
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: deny
+      all: unset
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.create-account.open
+- extendedWaitUntil:
+    visible:
+      id: auth.create-account.name
+    timeout: 10000
+- tapOn:
+    id: auth.create-account.name
+- inputText: "QA Reader"
+- tapOn:
+    id: auth.create-account.email
+- inputText: "qa.resend@example.test"
+- tapOn:
+    id: auth.create-account.password
+- inputText: "fixture-password-123"
+- tapOn:
+    id: auth.create-account.confirm-password
+- inputText: "fixture-password-123"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: auth.email-instructions.resend
+    timeout: 15000
+- runScript:
+    file: ../scripts/maestro/fixture-auth-mode.js
+    env:
+      AUTH_CASE: verification-resend-retry
+- tapOn:
+    id: auth.email-instructions.resend
+- extendedWaitUntil:
+    visible:
+      id: auth.email-instructions.message
+    timeout: 10000
+- assertVisible:
+    text: "Something went wrong on our side. Try again later.|Algo deu errado do nosso lado. Tente novamente mais tarde."
+- tapOn:
+    id: auth.email-instructions.resend
+- extendedWaitUntil:
+    visible:
+      text: "Request sent. Check your inbox and spam folder.|Solicitação enviada. Confira sua caixa de entrada e a pasta de spam."
+    timeout: 10000
+- assertNotVisible:
+    id: shell

@@ -1,0 +1,72 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - regression
+  - platform-ios
+  - platform-android
+  - auth.delete.requires-password
+  - auth.delete.rejection-recovery
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: deny
+      all: unset
+- runFlow:
+    file: helpers/sign-in-form.yaml
+    env:
+      AUTH_EMAIL: "qa.reader@example.test"
+      AUTH_PASSWORD: "fixture-password-123"
+      AUTH_EXPECTED_ID: shell
+- tapOn:
+    id: tab.account
+- scrollUntilVisible:
+    element:
+      id: account.delete.open
+    direction: DOWN
+- tapOn:
+    text: "Delete account|Excluir conta"
+- assertVisible:
+    id: account.delete.confirm
+- tapOn:
+    id: account.delete.confirm
+- assertVisible:
+    text: "Enter your password.|Digite sua senha."
+- tapOn:
+    id: account.delete.password
+- inputText: "wrong-password"
+- runScript:
+    file: ../scripts/maestro/fixture-auth-mode.js
+    env:
+      AUTH_CASE: delete-invalid-password
+- tapOn:
+    id: account.delete.confirm
+- extendedWaitUntil:
+    visible:
+      text: "That password isn't right.|Essa senha não confere."
+    timeout: 10000
+- runScript:
+    file: ../scripts/maestro/fixture-auth-mode.js
+    env:
+      AUTH_CASE: delete-club-owner
+- tapOn:
+    id: account.delete.confirm
+- extendedWaitUntil:
+    visible:
+      text: "You still own a club. Hand it to another member or delete the club first.|Você ainda é dono de um clube. Passe para outro membro ou exclua o clube antes."
+    timeout: 10000
+- runScript:
+    file: ../scripts/maestro/fixture-auth-mode.js
+    env:
+      AUTH_CASE: default
+- tapOn:
+    id: account.delete.confirm
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 20000
+- assertNotVisible:
+    id: shell
