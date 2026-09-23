@@ -90,6 +90,7 @@ struct AccountTabView: View {
                         ProgressView().tint(BookclubColor.primary)
                     }
                 }
+                .accessibilityIdentifier("account.sign-out")
                 .disabled(model.isSigningOut)
 
                 BookclubRowDivider()

@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
@@ -328,6 +329,7 @@ fun AccountScreen(
                         strokeWidth = BookclubRadius.ghostBorder,
                     )
                 }) else null,
+                modifier = Modifier.testTag("account.sign-out"),
             )
             BookclubDivider()
             BookclubSettingsRow(

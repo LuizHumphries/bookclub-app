@@ -1,0 +1,54 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - regression
+  - platform-ios
+  - platform-android
+  - auth.sign-in.validation
+  - auth.registration.mailbox-setup
+
+# Synthetic values are accepted only by scripts/maestro/fixture_server.py.
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: auth.landing
+- tapOn:
+    id: auth.sign-in.open
+- tapOn:
+    id: auth.sign-in.submit
+- assertVisible:
+    text: "Enter a valid email, like you@example.com."
+- back
+- tapOn:
+    id: auth.create-account.open
+- tapOn:
+    id: auth.create-account.name
+- inputText: "QA Reader"
+- tapOn:
+    id: auth.create-account.email
+- inputText: "qa.signup@example.test"
+- tapOn:
+    id: auth.create-account.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- tapOn:
+    id: auth.create-account.confirm-password
+- inputText: "fixture-password-123"
+- pressKey: enter
+- assertVisible:
+    text: "Check your email"
+- assertVisible:
+    text: "qa.signup@example.test"
+- assertVisible:
+    id: auth.email-instructions
+- assertNotVisible:
+    id: shell
+- assertVisible:
+    id: auth.landing

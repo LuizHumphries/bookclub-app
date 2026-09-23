@@ -1,0 +1,38 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - regression
+  - platform-ios
+  - platform-android
+  - library.partial-domain-load
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+- tapOn:
+    id: auth.sign-in.open
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "qa.reader@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- runScript: ../scripts/maestro/fixture-fail-next.js
+- pressKey: enter
+- assertVisible:
+    id: shell
+- tapOn:
+    id: tab.library
+- assertVisible:
+    text: "Try again"
+- tapOn:
+    text: "Try again"
+- assertVisible:
+    id: tab.library.content

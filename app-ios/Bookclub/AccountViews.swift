@@ -28,6 +28,7 @@ struct AccountLandingView: View {
                         .bookclubText(.displayLg)
                         .foregroundStyle(BookclubColor.onSurface)
                         .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("auth.landing")
 
                     Text(copy.landingSubtitle)
                         .bookclubText(.bodyLg)
@@ -43,11 +44,13 @@ struct AccountLandingView: View {
                         onNavigate(.createAccount)
                     }
                     .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
+                    .accessibilityIdentifier("auth.create-account.open")
 
                     Button(copy.signInAction) {
                         onNavigate(.signIn)
                     }
                     .buttonStyle(BookclubButtonStyle(variant: .text, size: .lg))
+                    .accessibilityIdentifier("auth.sign-in.open")
                 }
 
                 LegalAccessLinks(legalAccess: legalAccess, copy: copy, centered: true, showsSupport: true)
@@ -105,6 +108,7 @@ struct SignInView: View {
                     label: copy.emailLabel,
                     placeholder: copy.emailPlaceholder,
                     text: $model.email,
+                    inputAccessibilityIdentifier: "auth.sign-in.email",
                     isFocused: focusedField == .email,
                     errorMessage: message(for: .email),
                     keyboardType: .emailAddress,
@@ -119,6 +123,7 @@ struct SignInView: View {
                     label: copy.passwordLabel,
                     placeholder: "",
                     text: $model.password,
+                    inputAccessibilityIdentifier: "auth.sign-in.password",
                     isFocused: focusedField == .password,
                     errorMessage: message(for: .password),
                     isSecure: true,
@@ -153,6 +158,7 @@ struct SignInView: View {
             .buttonStyle(
                 BookclubButtonStyle(variant: .solid, size: .lg, isLoading: model.isSubmitting)
             )
+            .accessibilityIdentifier("auth.sign-in.submit")
             .disabled(model.isSubmitting)
 
             AccountFooterLink(
@@ -162,6 +168,7 @@ struct SignInView: View {
                 onNavigate(.createAccount)
             }
         }
+        .accessibilityIdentifier("auth.sign-in")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .toolbar {
@@ -220,6 +227,7 @@ struct CreateAccountView: View {
                     label: copy.nameLabel,
                     placeholder: copy.namePlaceholder,
                     text: $model.name,
+                    inputAccessibilityIdentifier: "auth.create-account.name",
                     isFocused: focusedField == .name,
                     errorMessage: message(for: .name),
                     textContentType: .name,
@@ -234,6 +242,7 @@ struct CreateAccountView: View {
                     label: copy.emailLabel,
                     placeholder: copy.emailPlaceholder,
                     text: $model.email,
+                    inputAccessibilityIdentifier: "auth.create-account.email",
                     isFocused: focusedField == .email,
                     errorMessage: message(for: .email),
                     keyboardType: .emailAddress,
@@ -248,6 +257,7 @@ struct CreateAccountView: View {
                     label: copy.passwordLabel,
                     placeholder: copy.passwordMinimumPlaceholder,
                     text: $model.password,
+                    inputAccessibilityIdentifier: "auth.create-account.password",
                     isFocused: focusedField == .password,
                     errorMessage: message(for: .password),
                     isSecure: true,
@@ -266,6 +276,7 @@ struct CreateAccountView: View {
                     label: copy.confirmPasswordLabel,
                     placeholder: copy.confirmPasswordPlaceholder,
                     text: $model.confirmPassword,
+                    inputAccessibilityIdentifier: "auth.create-account.confirm-password",
                     isFocused: focusedField == .confirmPassword,
                     errorMessage: message(for: .confirmPassword),
                     isSecure: true,
@@ -291,6 +302,7 @@ struct CreateAccountView: View {
             .buttonStyle(
                 BookclubButtonStyle(variant: .solid, size: .lg, isLoading: model.isSubmitting)
             )
+            .accessibilityIdentifier("auth.create-account.submit")
             .disabled(model.isSubmitting)
 
             LegalAccessLinks(
@@ -306,6 +318,7 @@ struct CreateAccountView: View {
                 onNavigate(.signIn)
             }
         }
+        .accessibilityIdentifier("auth.create-account")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -434,6 +447,7 @@ struct EmailVerificationView: View {
             }
             .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
         }
+        .accessibilityIdentifier("auth.email-instructions")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

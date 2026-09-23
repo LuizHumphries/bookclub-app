@@ -116,6 +116,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
@@ -337,6 +338,7 @@ private fun ClubsFloatingActions(
     val createClub = @Composable {
         BookclubFloatingActionButton(
             onClick = onCreateClub,
+            modifier = Modifier.testTag("club.create.open"),
             size = BookclubSpace.floatingActionProminent,
             containerColor = BookclubThemeValues.colors.primary,
             contentColor = BookclubThemeValues.colors.onPrimary,
@@ -508,6 +510,7 @@ fun CreateClubScreen(state: BookclubUiState, copy: ProductCopy, actions: Bookclu
                 value = clubs.createName,
                 onValueChange = actions.updateCreateClubName,
                 errorMessage = clubs.createError?.takeIf { clubs.createName.isBlank() },
+                modifier = Modifier.testTag("club.create.name"),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             )
             BookclubField(
@@ -588,6 +591,7 @@ fun CreateClubScreen(state: BookclubUiState, copy: ProductCopy, actions: Bookclu
         BookclubButton(
             copy.text("clubCreateSubmit", language),
             actions.createClub,
+            modifier = Modifier.testTag("club.create.submit"),
             isLoading = clubs.isCreating,
         )
     }
@@ -1093,6 +1097,7 @@ fun ClubDetailScreen(
             if (capabilities.canInvite) {
                 BookclubFloatingActionButton(
                     onClick = { actions.showSheet(ProductSheet.ClubInvite(clubId)) },
+                    modifier = Modifier.testTag("club.invite.open"),
                     size = BookclubSpace.floatingActionCompact,
                     containerColor = BookclubThemeValues.colors.primaryFixed,
                     contentColor = BookclubThemeValues.colors.onPrimaryFixedVariant,

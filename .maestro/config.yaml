@@ -1,0 +1,3 @@
+# Shared workspace defaults. Each flow repeats its tags and appId so it can be
+# replayed independently; CI selects the smoke tag at invocation time.
+appId: ${APP_ID}

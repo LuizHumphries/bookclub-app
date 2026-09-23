@@ -83,6 +83,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -642,7 +643,7 @@ fun BookclubField(
     val resolvedMaxLines = maxLines.coerceIn(resolvedMinLines, 6)
     val isSingleLine = resolvedMinLines == 1 && resolvedMaxLines == 1
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
     ) {
         Text(
@@ -653,7 +654,7 @@ fun BookclubField(
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
                 .heightIn(min = BookclubSpace.controlHeight)
                 .semantics { contentDescription = label },
@@ -1344,6 +1345,7 @@ fun BookclubTabBar(
                     )
                     Column(
                         modifier = Modifier
+                            .testTag("tab.${item.tab.name.lowercase()}")
                             .weight(1f)
                             .bookclubSelectable(
                                 selected = selected,

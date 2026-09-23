@@ -1,0 +1,51 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - regression
+  - platform-ios
+  - platform-android
+  - search.serialized-add-handoff
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+- tapOn:
+    id: auth.sign-in.open
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "qa.reader@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- pressKey: enter
+- tapOn:
+    id: tab.search
+- tapOn:
+    id: search.field
+- inputText: "Field"
+- pressKey: ENTER
+- assertVisible:
+    text: "A Field Guide to Wonder"
+- tapOn:
+    id: search.add.field-guide-to-wonder
+- assertVisible:
+    text: "In your library"
+- tapOn:
+    id: tab.library
+- assertVisible:
+    id: tab.library.content
+- assertVisible:
+    text: "A Field Guide to Wonder"
+- stopApp
+- launchApp
+- tapOn:
+    id: tab.library
+- assertVisible:
+    text: "A Field Guide to Wonder"

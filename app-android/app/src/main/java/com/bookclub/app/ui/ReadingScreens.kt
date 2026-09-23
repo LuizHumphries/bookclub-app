@@ -77,6 +77,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -1021,6 +1022,7 @@ fun LibraryScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAc
     BookclubPage(
         flow = BookclubPageFlow.Page,
         backdrop = PageBackdrop.None,
+        modifier = Modifier.testTag("tab.library.content"),
         isRefreshing = library.isLoading && !library.isInitialLoad,
         onRefresh = { actions.loadProduct(true) },
     ) {
@@ -2057,7 +2059,11 @@ private fun LibraryStatusSlot(
 fun SearchScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubActions) {
     val language = state.language
     val search = state.product.search
-    BookclubPage(flow = BookclubPageFlow.Page, backdrop = PageBackdrop.None) {
+    BookclubPage(
+        flow = BookclubPageFlow.Page,
+        backdrop = PageBackdrop.None,
+        modifier = Modifier.testTag("tab.search.content"),
+    ) {
         Text(copy.text("searchTitle", language), style = BookclubThemeValues.type.headlineLarge)
         BookclubSearchField(
             placeholder = copy.text("searchPlaceholder", language),
@@ -2065,6 +2071,7 @@ fun SearchScreen(state: BookclubUiState, copy: ProductCopy, actions: BookclubAct
             onValueChange = actions.updateSearchTerm,
             clearLabel = copy.text("searchClear", language),
             onSubmit = actions.submitSearch,
+            modifier = Modifier.testTag("search.field"),
         )
         search.addErrorMessage?.let { BookclubNotice(it, true) }
 
@@ -2281,6 +2288,7 @@ private fun SearchAddControl(
         item.isAddable -> BookclubButton(
             label = copy.text("searchAddAction", language),
             onClick = { actions.addSearchBook(item.id) },
+            modifier = Modifier.testTag("search.add.${item.id}"),
             enabled = !addingAny,
             variant = BookclubButtonVariant.Tonal,
             size = BookclubButtonSize.Small,
