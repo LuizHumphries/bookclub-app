@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="A public preview of Bookclub’s planned reading calendar for reading days, streaks, and pages read." />
+    <meta name="theme-color" content="#f8f9fa" />
+    <link rel="canonical" href="https://readingbookclub.app/updates/reading-calendar/" />
+    <title>Your reading, day by day. — Bookclub</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --surface: #f8f9fa;
+        --card: #ffffff;
+        --ink: #191c1d;
+        --muted: #414755;
+        --primary: #2447e0;
+        --primary-dark: #1636b8;
+        --primary-soft: #dde3ff;
+        --coral: #fe7d5e;
+        --coral-soft: #fff0eb;
+        --outline: #c6cad8;
+        --shadow: 0 18px 48px rgba(36, 71, 224, 0.12);
+      }
+
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        min-width: 320px;
+        background: var(--surface);
+        color: var(--ink);
+        font-family: "Plus Jakarta Sans", Arial, Helvetica, sans-serif;
+        line-height: 1.6;
+      }
+      a { color: inherit; text-underline-offset: 0.18em; }
+      a:focus-visible { outline: 3px solid var(--coral); outline-offset: 4px; }
+      .shell { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+      .skip-link {
+        position: absolute;
+        z-index: 2;
+        top: 8px;
+        left: 8px;
+        padding: 10px 14px;
+        transform: translateY(-150%);
+        border-radius: 8px;
+        background: var(--card);
+        color: var(--primary);
+      }
+      .skip-link:focus { transform: translateY(0); }
+      .site-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 24px 0;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--ink);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        text-decoration: none;
+      }
+      .brand-mark {
+        display: grid;
+        width: 36px;
+        height: 36px;
+        place-items: center;
+        border-radius: 12px;
+        background: var(--primary);
+        color: #fff;
+        font-family: Fraunces, Georgia, "Times New Roman", serif;
+        font-size: 20px;
+      }
+      nav { display: flex; flex-wrap: wrap; gap: 18px; }
+      nav a { color: var(--primary); font-size: 14px; font-weight: 800; }
+      main { padding: 48px 0 88px; }
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 0.86fr) minmax(340px, 1.14fr);
+        gap: clamp(32px, 6vw, 76px);
+        align-items: center;
+      }
+      .eyebrow {
+        display: inline-block;
+        margin: 0 0 18px;
+        padding: 7px 12px;
+        border-radius: 999px;
+        background: var(--primary-soft);
+        color: var(--primary-dark);
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      h1, h2, h3 {
+        font-family: Fraunces, Georgia, "Times New Roman", serif;
+        letter-spacing: -0.035em;
+        line-height: 1.08;
+      }
+      h1 { max-width: 610px; margin: 0; font-size: clamp(46px, 7vw, 78px); }
+      .lede { max-width: 600px; margin: 24px 0 0; color: var(--muted); font-size: 19px; line-height: 1.6; }
+      .target {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        max-width: 520px;
+        margin: 28px 0 0;
+        padding: 16px 18px;
+        border-left: 4px solid var(--coral);
+        border-radius: 0 14px 14px 0;
+        background: var(--coral-soft);
+      }
+      .target strong { display: block; margin-bottom: 2px; }
+      .target span { color: var(--muted); font-size: 14px; }
+      .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+      .button {
+        display: inline-flex;
+        min-height: 50px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 999px;
+        padding: 0 24px;
+        font-size: 15px;
+        font-weight: 800;
+        text-decoration: none;
+      }
+      .button-primary { background: var(--primary); color: #fff; box-shadow: 0 12px 28px rgba(36, 71, 224, 0.22); }
+      .button-ghost { border: 2px solid var(--primary); color: var(--primary); }
+      .hero-art { overflow: hidden; border-radius: 30px; background: var(--card); box-shadow: var(--shadow); }
+      .hero-art img { display: block; width: 100%; height: auto; }
+      .section { padding-top: 104px; }
+      .section-heading { max-width: 700px; margin-bottom: 30px; }
+      .section-heading h2 { margin: 0; font-size: clamp(34px, 5vw, 50px); }
+      .section-heading p { margin: 14px 0 0; color: var(--muted); font-size: 17px; }
+      .feature-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+      .feature {
+        min-height: 190px;
+        padding: 24px;
+        border: 1px solid var(--outline);
+        border-radius: 22px;
+        background: var(--card);
+      }
+      .feature-number { color: var(--coral); font-size: 14px; font-weight: 900; letter-spacing: 0.08em; }
+      .feature h3 { margin: 14px 0 8px; font-size: 27px; }
+      .feature p { margin: 0; color: var(--muted); font-size: 15px; }
+      .visual-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+      .visual-card { margin: 0; padding: 14px; border-radius: 26px; background: var(--card); box-shadow: 0 10px 30px rgba(36, 71, 224, 0.08); }
+      .visual-card img { display: block; width: 100%; height: auto; border-radius: 18px; }
+      .visual-card figcaption { padding: 17px 8px 5px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+      .visual-card strong { display: block; margin-bottom: 4px; color: var(--ink); }
+      .closing {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 24px;
+        align-items: center;
+        padding: 32px;
+        border-radius: 26px;
+        background: var(--primary);
+        color: #fff;
+      }
+      .closing h2 { margin: 0; font-size: clamp(30px, 4vw, 42px); }
+      .closing p { max-width: 620px; margin: 10px 0 0; color: #e9edff; }
+      .closing .button { background: #fff; color: var(--primary); white-space: nowrap; }
+      footer { padding: 24px 0 40px; border-top: 1px solid var(--outline); color: var(--muted); font-size: 14px; }
+      footer nav { margin-top: 8px; }
+      @media (max-width: 760px) {
+        .site-header { align-items: flex-start; flex-direction: column; }
+        .hero { grid-template-columns: 1fr; gap: 32px; }
+        .hero-art { order: -1; }
+        .feature-grid, .visual-grid { grid-template-columns: 1fr; }
+        .section { padding-top: 72px; }
+        .closing { grid-template-columns: 1fr; padding: 26px; }
+        .closing .button { justify-self: start; }
+      }
+      @media (max-width: 460px) {
+        .shell { width: min(100% - 28px, 1120px); }
+        main { padding-top: 28px; }
+        h1 { font-size: clamp(44px, 15vw, 62px); }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#content">Skip to content</a>
+    <header class="shell site-header">
+      <a class="brand" href="/" aria-label="Bookclub home"><span class="brand-mark" aria-hidden="true">B</span><span>Bookclub</span></a>
+      <nav aria-label="Primary navigation">
+        <a href="/archive/">Updates</a>
+        <a href="/">Home</a>
+      </nav>
+    </header>
+    <main id="content">
+      <section class="shell hero" aria-labelledby="hero-title">
+        <div>
+          <p class="eyebrow">Reading calendar · public preview</p>
+          <h1 id="hero-title">Your reading, day by day.</h1>
+          <p class="lede">We’re testing a clearer way to look back at your reading. The planned calendar will show the exact days you read, the streaks you built, and the pages you read each day.</p>
+          <div class="target" role="note">
+            <div aria-hidden="true">✦</div>
+            <div><strong>Current target: Wednesday, September 30, 2026</strong><span>This is a planned roadmap target while testing continues this week.</span></div>
+          </div>
+          <div class="actions">
+            <a class="button button-primary" href="#preview">See the preview</a>
+            <a class="button button-ghost" href="/archive/">Back to updates</a>
+          </div>
+        </div>
+        <div class="hero-art">
+          <img src="/email/reading-calendar-hero.jpg" width="1200" height="800" alt="A friendly cobalt-blue bear reading an open book beside a marked calendar." />
+        </div>
+      </section>
+
+      <section class="shell section" aria-labelledby="why-title">
+        <div class="section-heading">
+          <h2 id="why-title">A calmer view of your progress.</h2>
+          <p>The calendar is designed to make the shape of a reading habit easy to understand at a glance.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature"><span class="feature-number">01</span><h3>Exact reading days</h3><p>See the days you opened a book, with your reading activity grounded in the calendar.</p></article>
+          <article class="feature"><span class="feature-number">02</span><h3>Streaks with context</h3><p>Follow a run of reading days without reducing the habit to a single number.</p></article>
+          <article class="feature"><span class="feature-number">03</span><h3>Pages per day</h3><p>Look back at the pages you read each day and notice the rhythm behind your progress.</p></article>
+        </div>
+      </section>
+
+      <section id="preview" class="shell section" aria-labelledby="preview-title">
+        <div class="section-heading">
+          <h2 id="preview-title">A first look at the idea.</h2>
+          <p>These mobile visuals are preview/concept examples for the calendar. They are not live UI.</p>
+        </div>
+        <div class="visual-grid">
+          <figure class="visual-card">
+            <img src="/email/reading-calendar-screen.jpg" width="800" height="1200" alt="Preview concept of the Bookclub reading calendar screen showing a month with reading days and a streak summary." />
+            <figcaption><strong>Calendar overview</strong>Preview/concept example — not live UI.</figcaption>
+          </figure>
+          <figure class="visual-card">
+            <img src="/email/reading-calendar-edit-screen.jpg" width="800" height="1200" alt="Preview concept of editing a past reading entry in the Bookclub calendar, including a reading date and pages read." />
+            <figcaption><strong>Past entry editing</strong>Preview/concept example — not live UI. Readers will be able to add or edit past entries.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="shell section" aria-labelledby="next-title">
+        <div class="closing">
+          <div><h2 id="next-title">We’re making room for the whole story.</h2><p>Testing continues this week, with Wednesday, September 30, 2026 as the current planned target for the reading calendar.</p></div>
+          <a class="button" href="/">Back to Bookclub</a>
+        </div>
+      </section>
+    </main>
+    <footer class="shell">Bookclub · Read together, at your own pace.<nav aria-label="Footer navigation"><a href="/archive/">Updates</a></nav></footer>
+  </body>
+</html>

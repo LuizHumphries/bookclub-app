@@ -1,0 +1,24 @@
+Subject: A calendar for your reading is coming to Bookclub
+Preheader: See your reading days, streaks, and pages read day by day.
+
+Your reading, day by day.
+
+We’re testing a new reading calendar this week — a simple way to see your exact reading days, the streaks you built, and the pages you read day by day.
+
+The calendar is planned to include:
+- Exact reading days
+- Streaks with context
+- Pages read per day
+
+Readers will also be able to add or edit past entries, so the calendar can reflect the reading they actually did.
+
+Current planned target: Wednesday, September 30, 2026. This roadmap target may move as testing continues.
+
+The mobile visuals in the email are preview/concept examples, not live UI.
+
+See the public preview:
+https://readingbookclub.app/updates/reading-calendar/
+
+You’re receiving this Bookclub product update.
+Unsubscribe: {{{RESEND_UNSUBSCRIBE_URL}}}
+{{{BUSINESS_ADDRESS}}}
