@@ -2,15 +2,61 @@ name: Native parity
 
 on:
   pull_request:
+  schedule:
+    # Nightly full run: slow emulator and Maestro suites are path-filtered on pull requests.
+    - cron: "43 4 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
   pull-requests: read
 
+concurrency:
+  group: native-parity-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  changes:
+    name: Detect changed platforms
+    runs-on: ubuntu-latest
+    outputs:
+      ios: ${{ steps.filter.outputs.ios }}
+      android: ${{ steps.filter.outputs.android }}
+    steps:
+      - name: Check out application repository
+        uses: actions/checkout@v6
+
+      - name: Filter changed paths
+        id: filter
+        if: github.event_name == 'pull_request'
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            ios:
+              - 'app-ios/**'
+              - 'contracts/**'
+              - 'scripts/**'
+              - 'fixtures/**'
+              - 'assets/**'
+              - 'docs/**'
+              - 'design-system/**'
+              - '.maestro/**'
+              - '.github/workflows/native-parity.yml'
+            android:
+              - 'app-android/**'
+              - 'contracts/**'
+              - 'scripts/**'
+              - 'fixtures/**'
+              - 'assets/**'
+              - 'docs/**'
+              - 'design-system/**'
+              - '.maestro/**'
+              - '.github/workflows/native-parity.yml'
+
   ios-functional:
     name: iOS functional and contract tests
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.ios == 'true'
     runs-on: macos-26
     steps:
       - name: Check out application repository
@@ -33,6 +79,8 @@ jobs:
 
   ios-product-contract:
     name: iOS product contract and goldens
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.ios == 'true' || needs.changes.outputs.android == 'true'
     runs-on: macos-26
     steps:
       - name: Check out application repository
@@ -65,6 +113,8 @@ jobs:
 
   ios-maestro-smoke:
     name: iOS Maestro smoke
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.ios == 'true'
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -99,6 +149,8 @@ jobs:
 
   android-foundation:
     name: Android build, tests, and goldens
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check out application repository
@@ -169,6 +221,8 @@ jobs:
 
   android-reading-mutation-refresh:
     name: Android reading mutation refresh instrumentation
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -213,6 +267,8 @@ jobs:
 
   android-maestro-smoke:
     name: Android Maestro smoke
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
