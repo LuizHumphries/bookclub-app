@@ -286,7 +286,7 @@ jobs:
         with:
           packages: >-
             platform-tools
-            platforms;android-37
+            platforms;android-37.0
             build-tools;36.0.0
 
       - name: Validate wrapper and configure Gradle cache
