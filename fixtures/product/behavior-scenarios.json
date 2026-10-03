@@ -434,7 +434,7 @@
       "given": ["the Club book Notes/Annotations section is displayed"],
       "action": "render the Club book view",
       "expect": ["show one separately titled Reactions section after the complete Club annotations feed using shared page-section and title-to-content spacing", "expose the localized See all / Ver todas capsule as one accessible navigation target", "resolve a typed ClubBook Reactions route and load the complete annotation chain without undocumented page filters", "render the same shared card in the personal book's own Reactions section after Notes, not inside the Annotations subsection"],
-      "iosEvidence": ["ClubVaultView.content", "ClubReactionsCard", "ReactionsView", "BookclubTests.testClubReactionsCardCopyAndStaticLabelContrast", "ParityGoldenTests.testIOSClubVaultReactionsGoldenMatchesCurrentView"],
+      "iosEvidence": ["ClubVaultView.content", "ClubReactionsCard", "ReactionsView", "ParityGoldenTests.testIOSProductGoldensMatchCurrentViews"],
       "androidEvidence": ["ClubVaultScreen", "ClubReactionsCard", "ReactionsScreen", "ClubVaultReactionsEnglishLightPreview"]
     },
     {
@@ -452,7 +452,7 @@
       "given": ["the viewer owns a personal book or has a ClubBook route", "the composer opens from Add reaction"],
       "action": "choose an audience, single page, blank content, and review; submit, including a recoverable failed request",
       "expect": ["start with Only you, Everyone (all_clubs), or Personalized after successful ClubBook eligibility loading", "open Personalized in a separate native picker that lists only eligible ClubBooks; apply a temporary selection with Done, discard it with Cancel, and reopen with the last valid selection summary", "keep Personalized unavailable while eligibility is loading or failed, and prevent empty or stale clubBookIds from publishing when options change", "allow one validated single page from the Book page count without a readingRecordID", "compose blank text or Unicode emoji through the system keyboard, image, or animated GIF with required media alt text and optional caption", "cap text and media captions at 280 Unicode scalars and media alt text at 300 without splitting input", "review audience, page, and content with per-section edits; publish only from the final step", "retain the draft and exact mutation identity for retry after a failed request, then close and refresh the visible PageReaction projection after success"],
-      "iosEvidence": ["PageReactionComposerSheet", "PageReactionPersonalizedClubPicker", "LibraryStore.addPageReaction", "ParityGoldenTests.testIOSReactionsComposerCurrentViewCandidates", "ParityGoldenTests.testIOSReactionsComposerGoldensMatchCurrentViews", "ParityGoldenTests.testIOSReactionComposerSheetPresentsLargeAndCanReopen", "PageReactionTransportTests"],
+      "iosEvidence": ["PageReactionComposerSheet", "PageReactionPersonalizedClubPicker", "LibraryStore.addPageReaction", "ParityGoldenTests.testIOSReactionsComposerGoldensMatchCurrentViews", "ParityGoldenTests.testIOSReactionComposerSheetPresentsLargeAndCanReopen", "PageReactionTransportTests"],
       "androidEvidence": ["PageReactionComposerDialog", "PageReactionPersonalizedClubPickerDialog", "ProductRepository.createPageReaction", "PageReactionServiceTest", "ParityScreenshotPreviews"]
     },
     {

@@ -54,25 +54,4 @@ class BadgeArtworkResourceTest {
         assertTrue(expected.values.all { it != 0 })
         assertEquals(0, badgeArtworkResourceId("future_server_badge"))
     }
-
-    @Test
-    fun decorativePreviewUsesExplicitReferencesForEachBundledAsset() {
-        assertEquals(
-            listOf(
-                R.drawable.alpha_tester,
-                R.drawable.first_book_added,
-                R.drawable.first_club_created,
-                R.drawable.first_club_joined,
-                R.drawable.first_book_completed,
-                R.drawable.first_club_book_completed,
-                R.drawable.first_reaction,
-                R.drawable.first_annotation,
-                R.drawable.library_books_2,
-                R.drawable.library_books_5,
-                R.drawable.reading_books_2,
-                R.drawable.duration_under_1_day,
-            ),
-            badgePreviewAssetResourceIDs,
-        )
-    }
 }

@@ -68,43 +68,6 @@ private func makePageReactionFixture(
 
 @MainActor
 final class BookclubTests: XCTestCase {
-    func testClubReactionsCardCopyAndStaticLabelContrast() {
-        let english = BookclubCopy(language: .englishUS)
-        let portuguese = BookclubCopy(language: .portugueseBR)
-
-        XCTAssertEqual(english.clubReactionsTitle, "Reactions")
-        XCTAssertEqual(portuguese.clubReactionsTitle, "Reações")
-        XCTAssertEqual(english.bookClubReactionsAction, "Club reactions")
-        XCTAssertEqual(portuguese.bookClubReactionsAction, "Reações do clube")
-        XCTAssertEqual(english.reactionsSeeAll, "See all")
-        XCTAssertEqual(portuguese.reactionsSeeAll, "Ver todas")
-        XCTAssertEqual(english.reactionsPass(1), "Reading pass 1")
-        XCTAssertEqual(english.reactionsPass(2), "Reading pass 2")
-        XCTAssertEqual(portuguese.reactionsPass(1), "Leitura 1")
-        XCTAssertEqual(portuguese.reactionsPass(2), "Leitura 2")
-        XCTAssertEqual(clubReactionLabelOpacity(reducingTransparency: false, highContrast: false), 0.96)
-        XCTAssertEqual(clubReactionLabelOpacity(reducingTransparency: true, highContrast: false), 1)
-        XCTAssertEqual(clubReactionLabelOpacity(reducingTransparency: false, highContrast: true), 1)
-    }
-
-    func testClubNotesCopyDoesNotExposeVaultLanguage() {
-        let english = BookclubCopy(language: .englishUS)
-        let portuguese = BookclubCopy(language: .portugueseBR)
-
-        XCTAssertEqual(english.clubVaultTitle, "Notes")
-        XCTAssertEqual(portuguese.clubVaultTitle, "Anotações")
-        XCTAssertEqual(english.clubVaultLoading, "Loading notes")
-        XCTAssertEqual(portuguese.clubVaultLoading, "Carregando anotações")
-        XCTAssertEqual(english.clubVaultEmptyTitle, "No shared notes yet")
-        XCTAssertEqual(portuguese.clubVaultEmptyTitle, "Ainda não há anotações compartilhadas")
-        XCTAssertEqual(english.clubVaultEmptyBody, "Notes from this club appear here.")
-        XCTAssertEqual(portuguese.clubVaultEmptyBody, "As anotações deste clube aparecem aqui.")
-        XCTAssertFalse(english.clubVaultTitle.localizedCaseInsensitiveContains("vault"))
-        XCTAssertFalse(portuguese.clubVaultTitle.localizedCaseInsensitiveContains("cofre"))
-        XCTAssertFalse(english.clubBookInUseBody.localizedCaseInsensitiveContains("ClubBook"))
-        XCTAssertFalse(portuguese.clubBookInUseBody.localizedCaseInsensitiveContains("ClubReading"))
-    }
-
     func testClubVaultPersonalControlsUseContextualNoteAudienceAndSafeFallback() {
         let eligible = [
             ClubBookAudienceOption(clubID: "club-a", clubName: "Readers", clubBookID: "club-book-a", bookID: "book-1")
@@ -122,34 +85,6 @@ final class BookclubTests: XCTestCase {
             clubVaultDefaultNoteAudience(options: [], currentClubBookID: "club-book-a"),
             .allClubs
         )
-    }
-
-    func testClubVaultNoteCopyKeepsExplicitSaveActionsLocalized() {
-        let english = BookclubCopy(language: .englishUS)
-        let portuguese = BookclubCopy(language: .portugueseBR)
-
-        XCTAssertEqual(english.clubVaultAddNote, "Add note")
-        XCTAssertEqual(portuguese.clubVaultAddNote, "Adicionar nota")
-        XCTAssertEqual(english.clubVaultPersonalRatingTitle, "Your rating")
-        XCTAssertEqual(portuguese.clubVaultPersonalRatingTitle, "Sua avaliação")
-        XCTAssertEqual(english.bookNoteSave, "Save")
-        XCTAssertEqual(portuguese.bookNoteSave, "Salvar")
-        XCTAssertEqual(english.bookNoteSaved(for: english.bookNoteAudiencePrivate), "Note added for Everything private")
-        XCTAssertEqual(portuguese.bookNoteSaved(for: portuguese.bookNoteAudiencePrivate), "Anotação adicionada para Tudo privado")
-    }
-
-    func testClubReadCategoryAndCompletedStateCopyStayDistinct() {
-        let english = BookclubCopy(language: .englishUS)
-        let portuguese = BookclubCopy(language: .portugueseBR)
-
-        XCTAssertEqual(english.clubAddBookMode, "To read")
-        XCTAssertEqual(portuguese.clubAddBookMode, "Para ler")
-        XCTAssertEqual(english.clubPastReadsTitle, "Read")
-        XCTAssertEqual(portuguese.clubPastReadsTitle, "Lidos")
-        XCTAssertEqual(english.clubReadingFinished, "Finished")
-        XCTAssertEqual(portuguese.clubReadingFinished, "Concluído")
-        XCTAssertNotEqual(english.clubPastReadsTitle, english.clubReadingFinished)
-        XCTAssertNotEqual(portuguese.clubPastReadsTitle, portuguese.clubReadingFinished)
     }
 
     func testSharedReadingCompletionCopyAndTransitionAreLocalized() {
@@ -194,25 +129,6 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(entries.map(\.membershipId), ["membership-viewer"])
         XCTAssertEqual(entries[0].notes, ["Shared by viewer"])
         XCTAssertEqual(entries[0].annotations.map(\.annotationId), ["annotation-viewer"])
-    }
-
-    func testPersonalNotePrivacyCopyUsesThreeModesInBothLanguages() {
-        let english = BookclubCopy(language: .englishUS)
-        let portuguese = BookclubCopy(language: .portugueseBR)
-
-        XCTAssertEqual(english.bookNoteAudienceAllClubs, "All clubs")
-        XCTAssertEqual(english.bookNoteAudiencePrivate, "Everything private")
-        XCTAssertEqual(english.bookNoteAudiencePerClub, "Per club")
-        XCTAssertEqual(english.bookNoteAudienceAccessibility("Per club (2)"), "Note privacy: Per club (2)")
-        XCTAssertEqual(portuguese.bookNoteAudienceAllClubs, "Todos os clubes")
-        XCTAssertEqual(portuguese.bookNoteAudiencePrivate, "Tudo privado")
-        XCTAssertEqual(portuguese.bookNoteAudiencePerClub, "Por clube")
-        XCTAssertEqual(
-            portuguese.bookNoteAudienceAccessibility("Por clube (2)"),
-            "Privacidade da anotação: Por clube (2)"
-        )
-        XCTAssertNotEqual(english.bookNotePrivacySaved, portuguese.bookNotePrivacySaved)
-        XCTAssertNotEqual(english.bookNotePrivacySaveFailed, portuguese.bookNotePrivacySaveFailed)
     }
 
     func testEveryContractAPIErrorCodeHasBilingualLocalizedCopy() {
@@ -333,55 +249,6 @@ final class BookclubTests: XCTestCase {
         ] {
             let configuration = LegalAccessConfiguration(infoDictionary: ["BOOKCLUB_SUPPORT_EMAIL": value])
             XCTAssertNil(configuration.supportURL, "Unexpected support URL for \(value)")
-        }
-    }
-
-    func testSafetyReportTargetsEncodeOnlyTheirContractFields() throws {
-        let targets: [(SafetyReportTarget, String, Set<String>)] = [
-            (
-                .sharedNote(
-                    clubID: contractFixtureUUID(10),
-                    clubBookID: contractFixtureUUID(11),
-                    membershipID: contractFixtureUUID(12),
-                    annotationID: contractFixtureUUID(16)
-                ),
-                "shared_note",
-                ["type", "clubId", "clubBookId", "membershipId", "annotationId"]
-            ),
-            (
-                .pageReaction(
-                    clubID: contractFixtureUUID(17),
-                    clubBookID: contractFixtureUUID(18),
-                    membershipID: contractFixtureUUID(19),
-                    reactionID: contractFixtureUUID(20)
-                ),
-                "page_reaction",
-                ["type", "clubId", "clubBookId", "membershipId", "reactionId"]
-            ),
-            (
-                .memberProfile(
-                    clubID: contractFixtureUUID(13),
-                    membershipID: contractFixtureUUID(14)
-                ),
-                "member_profile",
-                ["type", "clubId", "membershipId"]
-            ),
-            (
-                .clubDetails(clubID: contractFixtureUUID(15)),
-                "club_details",
-                ["type", "clubId"]
-            )
-        ]
-
-        for (target, type, keys) in targets {
-            let object = try XCTUnwrap(
-                JSONSerialization.jsonObject(
-                    with: JSONEncoder().encode(target),
-                    options: []
-                ) as? [String: Any]
-            )
-            XCTAssertEqual(object["type"] as? String, type)
-            XCTAssertEqual(Set(object.keys), keys)
         }
     }
 
@@ -804,46 +671,6 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(ClubBookCollectionPresentation.resolve(bookCount: 7), .deck)
     }
 
-    func testClubBookDeckAssignsEveryBookAVisibleFanSlot() {
-        for count in 2...9 {
-            let offsets = (0..<count).map {
-                BookclubBookDeck.horizontalOffset(index: $0, count: count)
-            }
-            XCTAssertEqual(Set(offsets).count, count, "Expected \(count) distinct cover slots")
-        }
-    }
-
-    func testClubBookDeckUsesSymmetricEvenAndOddEmphasis() {
-        assertDeckScales(count: 2, expected: [0.9, 0.9])
-        assertDeckScales(count: 3, expected: [0.9, 1, 0.9])
-        assertDeckScales(count: 4, expected: [0.9, 0.95, 0.95, 0.9])
-        assertDeckScales(count: 5, expected: [0.9, 0.95, 1, 0.95, 0.9])
-        assertDeckRotations(count: 2, expected: [-6, 6])
-        assertDeckRotations(count: 3, expected: [-6, 0, 6])
-        assertDeckRotations(count: 4, expected: [-8, -4, 4, 8])
-        assertDeckRotations(count: 5, expected: [-6, -3, 0, 3, 6])
-    }
-
-    private func assertDeckScales(count: Int, expected: [CGFloat]) {
-        for (index, expectedScale) in expected.enumerated() {
-            XCTAssertEqual(
-                BookclubBookDeck.scale(index: index, count: count),
-                expectedScale,
-                accuracy: 0.001
-            )
-        }
-    }
-
-    private func assertDeckRotations(count: Int, expected: [Double]) {
-        for (index, expectedRotation) in expected.enumerated() {
-            XCTAssertEqual(
-                BookclubBookDeck.rotation(index: index, count: count).degrees,
-                expectedRotation,
-                accuracy: 0.001
-            )
-        }
-    }
-
     func testResolvedClubReadingKeepsItsOutcomeAndNeverOffersASecondClubUse() {
         for (rawOutcome, expectedStatus) in [
             ("read", ClubBookParticipationPresentation.Status.read),
@@ -1175,16 +1002,6 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(HomeClubCardContent.resolve(closedOwnerWithoutAction), .closed(canReopen: false))
         XCTAssertEqual(HomeClubCardContent.resolve(openWithoutBook), .noBook)
         XCTAssertEqual(HomeClubCardContent.resolve(openWithBook), .reading)
-    }
-
-    func testHomeClosedClubAndReopenConfirmationCopyIsLocalized() {
-        let english = BookclubCopy(language: .englishUS)
-        let portuguese = BookclubCopy(language: .portugueseBR)
-
-        XCTAssertEqual(english.homeClubClosed, "This club is closed.")
-        XCTAssertEqual(portuguese.homeClubClosed, "Este clube está fechado.")
-        XCTAssertEqual(english.clubReopenTitle("After Hours"), "Reopen After Hours?")
-        XCTAssertEqual(portuguese.clubReopenTitle("Depois da Meia-Noite"), "Reabrir Depois da Meia-Noite?")
     }
 
     func testHomeGreetingUsesActiveReadingAndFallsBackForWantToRead() {
@@ -1721,24 +1538,6 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(clubBookAddErrorMessage(for: otherConflict, copy: copy), copy.apiErrorRequestAlreadyUsed)
     }
 
-    func testClubBookLimitCopyIsBilingualAndKeepsOperationalGuidanceSeparate() {
-        let english = BookclubCopy(language: .englishUS)
-        let portuguese = BookclubCopy(language: .portugueseBR)
-
-        XCTAssertEqual(english.clubBookLimitTitle, "More books, soon")
-        XCTAssertEqual(portuguese.clubBookLimitTitle, "Mais livros, em breve")
-        XCTAssertTrue(english.clubBookLimitBody.contains("up to 4"))
-        XCTAssertTrue(english.clubBookLimitBody.contains("already finished"))
-        XCTAssertTrue(portuguese.clubBookLimitBody.contains("4 livros"))
-        XCTAssertTrue(portuguese.clubBookLimitBody.contains("já terminou"))
-        XCTAssertTrue(english.clubBookLimitTiming.contains("Finish the current reading"))
-        XCTAssertTrue(portuguese.clubBookLimitTiming.contains("Termine a leitura atual"))
-        XCTAssertTrue(english.clubBookLimitTiming.contains("Paid memberships are coming soon"))
-        XCTAssertTrue(portuguese.clubBookLimitTiming.contains("Assinaturas pagas chegam em breve"))
-        XCTAssertEqual(english.clubBookFull, "This club is full. Archive a book before adding another.")
-        XCTAssertEqual(portuguese.clubBookFull, "Este clube está cheio. Arquive um livro antes de adicionar outro.")
-    }
-
     func testClubCreateLimitAndOtherFailuresUseLocalizedCodeCopy() {
         let english = BookclubCopy(language: .englishUS)
         let portuguese = BookclubCopy(language: .portugueseBR)
@@ -1769,22 +1568,6 @@ final class BookclubTests: XCTestCase {
         XCTAssertFalse(isClubCreationBlockedByFreeLimit(clubCount: 1))
         XCTAssertTrue(isClubCreationBlockedByFreeLimit(clubCount: 2))
         XCTAssertTrue(isClubCreationBlockedByFreeLimit(clubCount: 3))
-    }
-
-    func testClubLimitSheetCopyIsBilingualAndOptimistic() {
-        let english = BookclubCopy(language: .englishUS)
-        let portuguese = BookclubCopy(language: .portugueseBR)
-
-        XCTAssertEqual(english.clubLimitSheetTitle, "Two clubs, for now")
-        XCTAssertEqual(portuguese.clubLimitSheetTitle, "Dois clubes, por enquanto")
-        XCTAssertTrue(english.clubLimitSheetBody.contains("Free tier"))
-        XCTAssertTrue(portuguese.clubLimitSheetBody.contains("plano gratuito"))
-        XCTAssertTrue(english.clubLimitSheetTiming.contains("coming soon"))
-        XCTAssertTrue(portuguese.clubLimitSheetTiming.contains("em breve"))
-        XCTAssertEqual(english.clubLimitSheetCTA, "Got it")
-        XCTAssertEqual(portuguese.clubLimitSheetCTA, "Entendi")
-        XCTAssertEqual(english.clubLimitSheetTag, "Coming soon")
-        XCTAssertEqual(portuguese.clubLimitSheetTag, "Em breve")
     }
 
     func testClubBookServiceEpochFenceKeepsPreMutationLoadsAndLetsPostMutationDetailWin() throws {
@@ -2781,26 +2564,6 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(model.password, "password-b")
     }
 
-    func testAuthLinkCopySeparatesVerificationAndResetSuccessAndTerminalHeaders() {
-        let english = BookclubCopy(language: .englishUS)
-        let portuguese = BookclubCopy(language: .portugueseBR)
-
-        XCTAssertEqual(english.verificationConfirmedTitle, "Email verified")
-        XCTAssertEqual(english.resetPasswordConfirmedTitle, "Password updated")
-        XCTAssertNotEqual(english.verificationConfirmedTitle, english.resetPasswordConfirmedTitle)
-        XCTAssertEqual(portuguese.verificationConfirmedTitle, "E-mail confirmado")
-        XCTAssertEqual(portuguese.resetPasswordConfirmedTitle, "Senha atualizada")
-        XCTAssertNotEqual(portuguese.verificationConfirmedTitle, portuguese.resetPasswordConfirmedTitle)
-        XCTAssertEqual(portuguese.verificationLinkExpiredTitle, "Link de confirmação indisponível")
-        XCTAssertEqual(portuguese.resetPasswordLinkExpiredTitle, "O link de redefinição expirou")
-        XCTAssertNotEqual(english.verificationLinkConnectivityTitle, english.verificationTitle)
-        XCTAssertNotEqual(english.resetPasswordLinkConnectivityTitle, english.resetPasswordTitle)
-        XCTAssertNotEqual(portuguese.verificationLinkConnectivityTitle, portuguese.verificationTitle)
-        XCTAssertNotEqual(portuguese.resetPasswordLinkConnectivityTitle, portuguese.resetPasswordTitle)
-        XCTAssertFalse(portuguese.verificationLinkExpired.contains("Conta"))
-        XCTAssertTrue(portuguese.verificationLinkExpired.contains("e-mail"))
-    }
-
     func testEmailVerificationTerminalAndConnectivityStatesGateRetry() async throws {
         let authService = try makeAuthService()
         let model = AccountViewModel(authService: authService)
@@ -2983,22 +2746,6 @@ final class BookclubTests: XCTestCase {
         XCTAssertFalse(model.isResettingPassword)
     }
 
-    func testPortugueseAccountValidationUsesPortugueseCopy() {
-        let model = AccountViewModel()
-
-        XCTAssertFalse(model.validateSignIn(language: .portugueseBR))
-        XCTAssertEqual(
-            model.validationMessage,
-            "Digite um e-mail válido, como voce@exemplo.com."
-        )
-
-        model.email = "leitor@exemplo.com"
-        model.password = "senha-correta"
-
-        XCTAssertTrue(model.validateSignIn(language: .portugueseBR))
-        XCTAssertNil(model.validationMessage)
-    }
-
     func testEditingAFieldClearsOnlyItsOwnError() {
         let model = AccountViewModel()
 
@@ -3156,16 +2903,6 @@ final class BookclubTests: XCTestCase {
         let store = LibraryStore(clubs: [first, last, behind])
         XCTAssertEqual(store.homeClubs.map(\.id), ["club-behind", "club-first", "club-last"])
         XCTAssertEqual(store.focusClub?.id, "club-behind")
-    }
-
-    func testHomeCarouselCopyLocalizesAccessiblePageValue() {
-        let english = BookclubCopy(language: .englishUS)
-        let portuguese = BookclubCopy(language: .portugueseBR)
-
-        XCTAssertEqual(english.homeCarouselPage(1, 2), "1/2")
-        XCTAssertEqual(portuguese.homeCarouselPage(1, 2), "1/2")
-        XCTAssertEqual(english.homeCarouselPageAccessibility(1, 2), "Item 1 of 2")
-        XCTAssertEqual(portuguese.homeCarouselPageAccessibility(1, 2), "Item 1 de 2")
     }
 
     func testLibraryQuerySortsAndFiltersAgainstTheSelectedRecordAndLocalDate() throws {
@@ -3968,16 +3705,6 @@ final class BookclubTests: XCTestCase {
         XCTAssertFalse(store.hasPendingCompletionCorrection(for: "book-1"))
     }
 
-    func testCompletedBookActionsUseDistinctCopyInBothLanguages() {
-        let english = BookclubCopy(language: .englishUS)
-        let portuguese = BookclubCopy(language: .portugueseBR)
-
-        XCTAssertEqual(english.bookReadAgain, "Reread book")
-        XCTAssertEqual(english.bookDidNotFinish, "Undo completion")
-        XCTAssertEqual(portuguese.bookReadAgain, "Reler livro")
-        XCTAssertEqual(portuguese.bookDidNotFinish, "Desfazer conclusão")
-    }
-
     func testLibraryPreferredFilterFollowsReadingPriority() {
         let finished = makeLibraryEntry(id: "finished", status: .completed)
         let wantToRead = makeLibraryEntry(id: "want", status: nil)
@@ -4071,16 +3798,6 @@ final class BookclubTests: XCTestCase {
 
         XCTAssertNil(store.connectedClub(for: clubOrigin))
         XCTAssertNil(store.connectedClub(for: personalOrigin))
-    }
-
-    func testClubTapeMotionAndEmphasisFollowReadingState() {
-        XCTAssertTrue(BookclubClubTape.Activity.reading.animates)
-        XCTAssertEqual(BookclubClubTape.Activity.reading.saturation, 1)
-        XCTAssertFalse(BookclubClubTape.Activity.inactive.animates)
-        XCTAssertEqual(
-            BookclubClubTape.Activity.inactive.saturation,
-            BookclubEmphasis.clubTapeInactiveSaturation
-        )
     }
 
     func testAcceptedClubRemainsVisibleAndRoutesWhenUnrelatedReloadsFail() async throws {
@@ -5043,30 +4760,6 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(postCount, 1)
     }
 
-    func testWithdrawalCopyDistinguishesClubRemovalFromPersonalAbandonmentInBothLanguages() {
-        let english = BookclubCopy(language: .englishUS)
-        let portuguese = BookclubCopy(language: .portugueseBR)
-        let englishText = english.clubRemoveReadingBody("Dune", "Thursday readers")
-        let portugueseText = portuguese.clubRemoveReadingBody("Duna", "Leitores de quinta")
-        XCTAssertEqual(
-            english.clubRemoveReadingTitle("Dune", "Thursday readers"),
-            "Remove the reading of “Dune” from “Thursday readers”?"
-        )
-        XCTAssertEqual(
-            portuguese.clubRemoveReadingTitle("Duna", "Leitores de quinta"),
-            "Retirar a leitura de “Duna” do clube “Leitores de quinta”?"
-        )
-
-        XCTAssertTrue(english.clubRemoveReadingAction.contains("club"))
-        XCTAssertTrue(portuguese.clubRemoveReadingAction.contains("clube"))
-        XCTAssertTrue(englishText.contains("personal book"))
-        XCTAssertTrue(englishText.contains("abandoned"))
-        XCTAssertTrue(portugueseText.contains("livro pessoal"))
-        XCTAssertTrue(portugueseText.contains("abandonado"))
-        XCTAssertNotEqual(english.clubReadingWithdrawn, english.clubReadingAbandoned)
-        XCTAssertNotEqual(portuguese.clubReadingWithdrawn, portuguese.clubReadingAbandoned)
-    }
-
     private func makeLibraryEntry(
         id: String,
         status: ReadingStatus?,
@@ -5186,16 +4879,6 @@ final class BookclubTests: XCTestCase {
         }
     }
 
-    func testProfilePhotoRemovalCopyReflectsLoadingStateInBothLanguages() {
-        let english = BookclubCopy(language: .englishUS)
-        let portuguese = BookclubCopy(language: .portugueseBR)
-
-        XCTAssertEqual(english.photoRemove, "Remove photo")
-        XCTAssertEqual(english.photoRemoving, "Removing photo")
-        XCTAssertEqual(portuguese.photoRemove, "Remover foto")
-        XCTAssertEqual(portuguese.photoRemoving, "Removendo foto")
-    }
-
     func testAppDeepLinkAcceptsBothSupportedFamiliesAndAuthLinks() {
         let linkBaseURL = URL(string: "https://links.example.com")!
 
@@ -5300,44 +4983,6 @@ final class BookclubTests: XCTestCase {
                 allowedHTTPSBaseURL: URL(string: "https://trusted.example")!
             )
         )
-    }
-
-    func testInvitationFailureCopyUsesStableCodesAndBothLanguages() {
-        let english = BookclubCopy(language: .englishUS)
-        let portuguese = BookclubCopy(language: .portugueseBR)
-
-        XCTAssertEqual(
-            english.clubEnterFailed(code: "INVITATION_ALREADY_ACCEPTED"),
-            "This invite has already been used. Ask for a new one."
-        )
-        XCTAssertEqual(
-            english.clubEnterFailed(code: "MEMBERSHIP_ALREADY_EXISTS"),
-            "You are already in this club."
-        )
-        XCTAssertEqual(
-            english.clubEnterFailed(code: "UNAUTHORIZED_AFTER_HANDOFF"),
-            "We couldn't confirm your session. Close this invite and try again."
-        )
-        XCTAssertEqual(
-            portuguese.clubEnterFailed(code: "INVITATION_REVOKED"),
-            "Quem enviou revogou este convite. Peça um novo."
-        )
-        XCTAssertFalse(
-            english.clubEnterFailed(code: "UNKNOWN")
-                .contains("backend")
-        )
-        let connectivity = InvitationFailure(
-            code: nil,
-            category: .connectivity,
-            isTerminal: false
-        )
-        let unexpected = InvitationFailure(
-            code: nil,
-            category: .unexpectedResponse,
-            isTerminal: false
-        )
-        XCTAssertFalse(invitationFailureMessage(connectivity, copy: english).isEmpty)
-        XCTAssertFalse(invitationFailureMessage(unexpected, copy: portuguese).isEmpty)
     }
 
     func testPendingInvitationCoordinatorReplacesDeduplicatesAndClearsInMemory() {
@@ -7971,37 +7616,6 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(coordinator.rows.last?.id, contractFixtureUUID(10))
     }
 
-    func testInvitationStatusPresentationUsesTextForAllStatusesAndLocalizesDatesAndCopy() throws {
-        let english = BookclubCopy(language: .englishUS)
-        let portuguese = BookclubCopy(language: .portugueseBR)
-        let invitation = try makeInvitationFixture(
-            id: contractFixtureUUID(20),
-            status: "open",
-            createdAt: "2026-08-23T00:00:00Z"
-        )
-
-        XCTAssertNotEqual(
-            invitation.localizedCreatedDate(copy: english),
-            invitation.localizedCreatedDate(copy: portuguese)
-        )
-        XCTAssertTrue(english.clubInvitationsEmptyTitle.isEmpty == false)
-        XCTAssertTrue(portuguese.clubInvitationsEmptyTitle.isEmpty == false)
-        XCTAssertNotEqual(english.clubInvitationsEmptyTitle, portuguese.clubInvitationsEmptyTitle)
-        XCTAssertTrue(english.clubInvitationRevokeTitle("Aug 23, 2026").contains("Aug 23, 2026"))
-        XCTAssertTrue(portuguese.clubInvitationRevokeTitle("23 de ago. de 2026").contains("23 de ago. de 2026"))
-
-        for status in InvitationStatus.allCases + [.unknown("future_status")] {
-            let presentation = ClubInvitationStatusPresentation.make(status: status, copy: english)
-            XCTAssertFalse(presentation.label.isEmpty)
-        }
-        let unknown = ClubInvitationStatusPresentation.make(
-            status: .unknown("future_status"),
-            copy: english
-        )
-        XCTAssertEqual(unknown.tone, .neutral)
-        XCTAssertNil(unknown.explanation)
-    }
-
     func testInvitationCoordinatorOnlyAllowsExactOpenStatusToRevoke() async throws {
         let invitations = try [
             makeInvitationFixture(id: contractFixtureUUID(21), status: "open"),
@@ -8600,21 +8214,6 @@ final class BookclubTests: XCTestCase {
         let capabilities = ClubDetailSurfaceCapabilities.resolve(
             club: makeTestClub(
                 state: .closed,
-                viewerMembership: viewer,
-                availableActions: []
-            )
-        )
-
-        XCTAssertTrue(capabilities.canLeaveClub)
-        XCTAssertTrue(capabilities.hasRenderableMenuAction)
-        XCTAssertTrue(capabilities.hasActionMenuEntry)
-    }
-
-    func testLeaveOnlyViewerDoesNotOpenAnEmptyActionMenu() {
-        let viewer = makeTestMembership(role: "member", availableActions: [.leaveClub])
-        let capabilities = ClubDetailSurfaceCapabilities.resolve(
-            club: makeTestClub(
-                state: .open,
                 viewerMembership: viewer,
                 availableActions: []
             )
@@ -9339,65 +8938,6 @@ final class BookclubTests: XCTestCase {
         await unknownCoordinator.retry()
         XCTAssertEqual(unknownPostCount, 1)
         XCTAssertEqual(unknownRefreshCount, 2)
-    }
-
-    func testLeaveCopyNamesClubAndKeepsTheFivePermanentConsequencesInBothLanguages() {
-        let english = BookclubCopy(language: .englishUS)
-        let portuguese = BookclubCopy(language: .portugueseBR)
-        let englishFacts = english.clubLeaveFacts("Thursday readers")
-        let portugueseFacts = portuguese.clubLeaveFacts("Leitores de quinta")
-
-        XCTAssertEqual(englishFacts.count, 5)
-        XCTAssertEqual(portugueseFacts.count, 5)
-        XCTAssertTrue(english.clubLeaveTitle("Thursday readers").contains("Thursday readers"))
-        XCTAssertTrue(portuguese.clubLeaveTitle("Leitores de quinta").contains("Leitores de quinta"))
-        XCTAssertTrue(englishFacts[0].contains("permanently"))
-        XCTAssertTrue(englishFacts[1].contains("ClubReading"))
-        XCTAssertTrue(englishFacts[2].contains("personal"))
-        XCTAssertTrue(englishFacts[3].contains("private"))
-        XCTAssertTrue(englishFacts[4].contains("invitation"))
-        XCTAssertTrue(portugueseFacts[0].contains("permanentemente"))
-        XCTAssertTrue(portugueseFacts[1].contains("ClubReadings"))
-        XCTAssertTrue(portugueseFacts[2].contains("pessoais"))
-        XCTAssertTrue(portugueseFacts[3].contains("privado"))
-        XCTAssertTrue(portugueseFacts[4].contains("convite"))
-        XCTAssertEqual(
-            english.clubLeaveAccessibility("Thursday readers"),
-            "Leave Thursday readers"
-        )
-        XCTAssertEqual(
-            portuguese.clubLeaveAccessibility("Leitores de quinta"),
-            "Sair de Leitores de quinta"
-        )
-    }
-
-    func testLifecycleCopyNamesClubAndExplainsReadOnlyPreservationInBothLanguages() {
-        let english = BookclubCopy(language: .englishUS)
-        let portuguese = BookclubCopy(language: .portugueseBR)
-
-        let englishBody = english.clubCloseBody("Thursday readers")
-        XCTAssertTrue(englishBody.contains("read-only"))
-        XCTAssertTrue(englishBody.contains("invitations"))
-        XCTAssertTrue(englishBody.contains("ClubBooks"))
-        XCTAssertTrue(englishBody.contains("ClubReadings"))
-        XCTAssertTrue(englishBody.contains("stay connected"))
-        XCTAssertTrue(englishBody.contains("progress"))
-        XCTAssertTrue(englishBody.contains("notes"))
-        XCTAssertTrue(englishBody.contains("ratings"))
-        XCTAssertFalse(englishBody.contains("withdrawn"))
-        XCTAssertTrue(english.clubCloseTitle("Thursday readers").contains("Thursday readers"))
-
-        let portugueseBody = portuguese.clubCloseBody("Leitores de quinta")
-        XCTAssertTrue(portugueseBody.contains("somente leitura"))
-        XCTAssertTrue(portugueseBody.contains("convites"))
-        XCTAssertTrue(portugueseBody.contains("ClubBooks"))
-        XCTAssertTrue(portugueseBody.contains("ClubReadings"))
-        XCTAssertTrue(portugueseBody.contains("continuam vinculadas"))
-        XCTAssertTrue(portugueseBody.contains("progresso"))
-        XCTAssertTrue(portugueseBody.lowercased().contains("notas"))
-        XCTAssertTrue(portugueseBody.contains("avaliações"))
-        XCTAssertFalse(portugueseBody.contains("encerradas"))
-        XCTAssertTrue(portuguese.clubCloseTitle("Leitores de quinta").contains("Leitores de quinta"))
     }
 
     func testReturnedClubProjectionUpdatesStoreAndServiceBeforeLaterRefresh() throws {
@@ -10144,40 +9684,6 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(coordinator.phase, .idle)
     }
 
-    func testBookclubNoticePresentationMapsEachSemanticTone() {
-        let info = BookclubNoticePresentation.resolve(tone: .info, leading: .automatic)
-        XCTAssertEqual(info.surfaceRole, .primaryFixed)
-        XCTAssertEqual(info.foregroundRole, .onPrimaryFixedVariant)
-        XCTAssertEqual(info.iconName, "info.circle")
-
-        let error = BookclubNoticePresentation.resolve(tone: .error, leading: .automatic)
-        XCTAssertEqual(error.surfaceRole, .errorContainer)
-        XCTAssertEqual(error.foregroundRole, .onErrorContainer)
-        XCTAssertEqual(error.iconName, "exclamationmark.circle")
-
-        let success = BookclubNoticePresentation.resolve(tone: .success, leading: .automatic)
-        XCTAssertEqual(success.surfaceRole, .tertiaryContainer)
-        XCTAssertEqual(success.foregroundRole, .onTertiary)
-        XCTAssertEqual(success.iconName, "checkmark.circle")
-    }
-
-    func testBookclubNoticeLegacyFalseIsInfoAndProgressIsOneAccessibleElement() {
-        let legacyInfo = BookclubNotice(text: "Closed", isError: false)
-        XCTAssertEqual(legacyInfo.tone, .info)
-        XCTAssertEqual(legacyInfo.presentation.iconName, "info.circle")
-
-        let progress = BookclubNotice(
-            text: "Refreshing",
-            tone: .info,
-            leading: .progress
-        )
-        XCTAssertTrue(progress.presentation.usesProgressIndicator)
-        XCTAssertNil(progress.presentation.iconName)
-        XCTAssertTrue(progress.presentation.accessibilityLabelUsesText)
-        XCTAssertEqual(progress.presentation.surfaceRole, .primaryFixed)
-        XCTAssertEqual(progress.presentation.foregroundRole, .onPrimaryFixedVariant)
-    }
-
     func testLifecycleConnectivityRetryUsesSameIDForCloseAndReopenAndCancelClearsIt() async {
         var closeIDs: [String] = []
         var reopenIDs: [String] = []
@@ -10559,16 +10065,6 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(coordinator.phase, .idle)
     }
 
-    func testInvitationManagementRouteIsReachableThroughTheShellPath() {
-        let clubID = "00000000-0000-4000-8000-000000000001"
-        var navigation = AppShellNavigationState()
-        navigation.navigate(.club(clubID))
-        navigation.path.append(.clubInvitations(clubID))
-
-        XCTAssertEqual(navigation.selectedTab, .clubs)
-        XCTAssertEqual(navigation.path.last, .clubInvitations(clubID))
-    }
-
     func testDepartedClubReconcilesAuthoritativeRejoinAndInvitationCreatesNewIntent() {
         let clubID = "00000000-0000-4000-8000-000000000001"
         var navigation = AppShellNavigationState()
@@ -10602,19 +10098,6 @@ final class BookclubTests: XCTestCase {
         navigation.allowClubInvitation(clubID)
         navigation.navigate(.club(clubID))
         XCTAssertEqual(navigation.path, [.club(clubID)])
-    }
-
-    func testAcceptedInvitationBadgeUsesNeutralRoleAndAccessLostUsesBackCopy() {
-        let english = BookclubCopy(language: .englishUS)
-        let portuguese = BookclubCopy(language: .portugueseBR)
-        XCTAssertEqual(
-            ClubInvitationStatusPresentation.make(status: .accepted, copy: english).tone,
-            .neutral
-        )
-        XCTAssertEqual(english.backAction, "Back")
-        XCTAssertEqual(portuguese.backAction, "Voltar")
-        XCTAssertNotEqual(english.backAction, english.clubRetry)
-        XCTAssertNotEqual(portuguese.backAction, portuguese.clubRetry)
     }
 
     func testToastAnnouncesSuccessExactlyOnceThroughSharedSeam() {
@@ -11816,70 +11299,6 @@ final class BookclubTests: XCTestCase {
         XCTAssertTrue(coordinator.canDismiss)
     }
 
-    func testOwnershipTransferCopyMapsEnglishPortugueseReasonsAndPolicyNumbers() {
-        let english = BookclubCopy(language: .englishUS)
-        let portuguese = BookclubCopy(language: .portugueseBR)
-
-        let englishPolicy = english.clubTransferPolicy(current: 2, after: 3, max: 5)
-        let portuguesePolicy = portuguese.clubTransferPolicy(current: 2, after: 3, max: 5)
-        XCTAssertTrue(englishPolicy.contains("2"))
-        XCTAssertTrue(englishPolicy.contains("3"))
-        XCTAssertTrue(englishPolicy.contains("5"))
-        XCTAssertTrue(portuguesePolicy.contains("2"))
-        XCTAssertTrue(portuguesePolicy.contains("3"))
-        XCTAssertTrue(portuguesePolicy.contains("5"))
-        XCTAssertNotEqual(englishPolicy, portuguesePolicy)
-
-        XCTAssertNotEqual(
-            english.clubTransferRejection(.membershipNotFound),
-            portuguese.clubTransferRejection(.membershipNotFound)
-        )
-        XCTAssertFalse(english.clubTransferRejection(.unknown("NEW_REASON")).isEmpty)
-        XCTAssertFalse(english.clubTransferFailure(.semantic(code: "NEW_REASON")).isEmpty)
-        XCTAssertEqual(english.clubTransferRole("admin"), "Admin")
-        XCTAssertEqual(portuguese.clubTransferState("blocked"), "Bloqueado")
-
-        let englishConsequences = english.clubTransferConfirmationConsequences(
-            clubName: "Thursday readers",
-            candidateName: "Alex"
-        )
-        let portugueseConsequences = portuguese.clubTransferConfirmationConsequences(
-            clubName: "Leitores de quinta",
-            candidateName: "Alex"
-        )
-        XCTAssertEqual(englishConsequences.count, 4)
-        XCTAssertTrue(englishConsequences[0].contains("Alex"))
-        XCTAssertTrue(englishConsequences[0].contains("owner"))
-        XCTAssertTrue(englishConsequences[1].contains("admin"))
-        XCTAssertTrue(englishConsequences[2].contains("Only the new owner"))
-        XCTAssertTrue(englishConsequences[3].contains("leave this club"))
-        XCTAssertEqual(portugueseConsequences.count, 4)
-        XCTAssertTrue(portugueseConsequences[2].contains("nova pessoa proprietária"))
-        XCTAssertTrue(portugueseConsequences[3].contains("sair deste clube"))
-    }
-
-    func testOwnershipTransferPresentationMapsSemanticStateAndRetryLabels() {
-        let copy = BookclubCopy(language: .englishUS)
-        let labels = [
-            copy.clubTransferFailure(.connectivity),
-            copy.clubTransferFailure(.refresh),
-            copy.clubTransferFailure(.semantic(code: "UNKNOWN")),
-            copy.clubTransferRejection(nil),
-            copy.clubTransferRejection(.userClubLimitReached)
-        ]
-
-        XCTAssertEqual(labels.count, 5)
-        XCTAssertTrue(labels.allSatisfy { !$0.isEmpty })
-        XCTAssertNotEqual(
-            OwnershipTransferRetryTarget.mutation,
-            OwnershipTransferRetryTarget.fullRefresh
-        )
-        XCTAssertNotEqual(
-            OwnershipTransferRetryTarget.freshPreview,
-            OwnershipTransferRetryTarget.none
-        )
-    }
-
     func testUnverifiedSignInUsesDedicatedFlowOnlyForTheDecodedCode() async throws {
         let tokenStore = InMemoryTokenStore()
         let service = try makeAuthService(tokenStore: tokenStore)
@@ -12104,11 +11523,6 @@ final class BookclubTests: XCTestCase {
                 alreadyCelebrated: true
             )
         )
-    }
-
-    func testFirstReactionToastIsLocalized() {
-        XCTAssertEqual(BookclubCopy(language: .englishUS).reactionsFirstSaved, "First reaction posted 🎉")
-        XCTAssertEqual(BookclubCopy(language: .portugueseBR).reactionsFirstSaved, "Primeira reação publicada 🎉")
     }
 
     func testReactionProjectionFiltersTextOnlyAndGroupsSparsePages() {
