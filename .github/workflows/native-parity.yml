@@ -101,7 +101,7 @@ jobs:
               - 'app-ios/**'
 
       - name: Validate deterministic iOS goldens and Debug-only guards
-        if: github.event_name == 'workflow_dispatch' || steps.ios_paths.outputs.native == 'true'
+        if: github.event_name != 'pull_request' || steps.ios_paths.outputs.native == 'true'
         working-directory: app-ios
         run: |
           xcodebuild -project Bookclub.xcodeproj -scheme Bookclub \
@@ -204,7 +204,7 @@ jobs:
               - 'app-android/app/src/main/**'
 
       - name: Validate Android parity goldens
-        if: github.event_name == 'workflow_dispatch' || steps.android_paths.outputs.native == 'true'
+        if: github.event_name != 'pull_request' || steps.android_paths.outputs.native == 'true'
         working-directory: app-android
         run: ./gradlew --no-daemon validateDebugScreenshotTest
 
