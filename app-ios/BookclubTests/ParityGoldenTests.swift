@@ -438,35 +438,6 @@ final class ParityGoldenTests: XCTestCase {
         try assertGoldens(makeCases())
     }
 
-    func testIOSClubVaultReactionsGoldenMatchesCurrentView() throws {
-        try assertGoldens(makeCases().filter { $0.name == "club-vault-reactions-en-light" })
-    }
-
-    func testIOSClubVaultPendingGoldenMatchesCurrentView() throws {
-        try assertGoldens(makeHomeClubCases().filter { $0.name == "club-vault-pending-en-light" })
-    }
-
-    func testIOSReactionsGoldensMatchCurrentViews() throws {
-        try assertGoldens(makeCases().filter { $0.name.hasPrefix("reactions-") })
-    }
-
-    /// Candidate renders keep a review-friendly export alongside the committed references.
-    /// They exercise the production composer with seeded state so every step can be inspected
-    /// without a second mock implementation.
-    func testIOSReactionsComposerCurrentViewCandidates() throws {
-        let directory = URL(fileURLWithPath: "/private/tmp/bookclub-reactions-composer-candidates", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        for golden in makeComposerCases() {
-            let image = try render(golden)
-            let data = try XCTUnwrap(image.pngData())
-            try data.write(to: directory.appendingPathComponent("\(golden.name).png"), options: .atomic)
-            let attachment = XCTAttachment(image: image)
-            attachment.name = golden.name
-            attachment.lifetime = .keepAlways
-            add(attachment)
-        }
-    }
-
     func testIOSReactionsComposerGoldensMatchCurrentViews() throws {
         try assertGoldens(makeComposerCases())
     }
@@ -510,63 +481,6 @@ final class ParityGoldenTests: XCTestCase {
         let reopenedSheet = try await waitForPresentedViewController(from: host)
         let reopenedPresentation = try XCTUnwrap(reopenedSheet.sheetPresentationController)
         XCTAssertEqual(reopenedPresentation.selectedDetentIdentifier, .large)
-    }
-
-    /// Export the two production ClubBook art contexts before an intentional baseline update.
-    /// Both renders use the same fixture closures as the committed product goldens.
-    func testIOSReactionArtCurrentViewCandidates() throws {
-        let directory = URL(fileURLWithPath: "/private/tmp/bookclub-reactions-art-candidates", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let names = Set(["club-vault-reactions-en-light", "club-vault-pending-en-light"])
-        for golden in (makeCases() + makeHomeClubCases()) where names.contains(golden.name) {
-            let image = try render(golden)
-            let data = try XCTUnwrap(image.pngData())
-            try data.write(to: directory.appendingPathComponent("\(golden.name).png"), options: .atomic)
-            let attachment = XCTAttachment(image: image)
-            attachment.name = golden.name
-            attachment.lifetime = .keepAlways
-            add(attachment)
-        }
-    }
-
-    /// Export the current typed Reactions feed renders to inspect visual drift before
-    /// updating their reviewed references.
-    func testIOSReactionFeedCurrentViewCandidates() throws {
-        let directory = URL(fileURLWithPath: "/private/tmp/bookclub-reactions-feed-candidates", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let names = Set([
-            "reactions-yours-en-light",
-            "reactions-club-en-light",
-            "reactions-yours-narrow-en-light",
-            "reactions-yours-accessibility-en-light",
-            "reactions-club-typed-en-light",
-            "reactions-club-typed-expanded-en-light"
-        ])
-        for golden in makeCases() where names.contains(golden.name) {
-            let image = try render(golden)
-            let data = try XCTUnwrap(image.pngData())
-            try data.write(to: directory.appendingPathComponent("\(golden.name).png"), options: .atomic)
-            let attachment = XCTAttachment(image: image)
-            attachment.name = golden.name
-            attachment.lifetime = .keepAlways
-            add(attachment)
-        }
-    }
-
-    func testIOSReactionFeedGoldensMatchCurrentViews() throws {
-        let names = Set([
-            "reactions-yours-en-light",
-            "reactions-club-en-light",
-            "reactions-yours-narrow-en-light",
-            "reactions-yours-accessibility-en-light",
-            "reactions-club-typed-en-light",
-            "reactions-club-typed-expanded-en-light"
-        ])
-        try assertGoldens(makeCases().filter { names.contains($0.name) })
-    }
-
-    func testIOSLandingLegalAlignmentGoldens() throws {
-        try assertGoldens(makeCases().filter { $0.name.hasPrefix("auth-landing-") })
     }
 
     func testIOSLegalAccessGoldens() throws {

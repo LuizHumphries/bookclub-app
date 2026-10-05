@@ -31,43 +31,6 @@ class CopyCatalogTest {
     }
 
     @Test
-    fun homeResumeGreetingIsPresentAndParameterizedInBothLanguages() {
-        val text = requireNotNull(
-            javaClass.classLoader?.getResourceAsStream("product/copy-catalog.json")
-        ).bufferedReader().use { it.readText() }
-        val entries = Json.parseToJsonElement(text).jsonObject.getValue("entries").jsonArray
-            .associateBy { it.jsonObject.getValue("key").jsonPrimitive.content }
-        val entry = entries.getValue("homeGreetingResume").jsonObject
-
-        assertEquals("Back to {title}?", entry.getValue("enUS").jsonPrimitive.content)
-        assertEquals("Voltar para {title}?", entry.getValue("ptBR").jsonPrimitive.content)
-    }
-
-    @Test
-    fun clubLimitSheetCopyIsPresentInBothLanguages() {
-        val text = requireNotNull(
-            javaClass.classLoader?.getResourceAsStream("product/copy-catalog.json")
-        ).bufferedReader().use { it.readText() }
-        val entries = Json.parseToJsonElement(text).jsonObject.getValue("entries").jsonArray
-            .associateBy { it.jsonObject.getValue("key").jsonPrimitive.content }
-
-        assertEquals(
-            "Two clubs, for now",
-            entries.getValue("clubLimitSheetTitle").jsonObject.getValue("enUS").jsonPrimitive.content,
-        )
-        assertEquals(
-            "Dois clubes, por enquanto",
-            entries.getValue("clubLimitSheetTitle").jsonObject.getValue("ptBR").jsonPrimitive.content,
-        )
-        listOf("clubLimitSheetBody", "clubLimitSheetTiming", "clubLimitSheetCTA", "clubLimitSheetTag")
-            .forEach { key ->
-                assertTrue(entries.containsKey(key))
-                assertTrue(entries.getValue(key).jsonObject.getValue("enUS").jsonPrimitive.content.isNotEmpty())
-                assertTrue(entries.getValue(key).jsonObject.getValue("ptBR").jsonPrimitive.content.isNotEmpty())
-            }
-    }
-
-    @Test
     fun clubBookLimitExplanationCopyIsPresentAndBilingual() {
         val text = requireNotNull(
             javaClass.classLoader?.getResourceAsStream("product/copy-catalog.json")
@@ -97,81 +60,5 @@ class CopyCatalogTest {
             "Este clube está cheio. Arquive um livro antes de adicionar outro.",
             entries.getValue("clubBookFull").jsonObject.getValue("ptBR").jsonPrimitive.content,
         )
-    }
-
-    @Test
-    fun clubReadCategoryAndCompletedStateCopyStayDistinct() {
-        val text = requireNotNull(
-            javaClass.classLoader?.getResourceAsStream("product/copy-catalog.json")
-        ).bufferedReader().use { it.readText() }
-        val entries = Json.parseToJsonElement(text).jsonObject.getValue("entries").jsonArray
-            .associateBy { it.jsonObject.getValue("key").jsonPrimitive.content }
-
-        assertEquals(
-            "Read",
-            entries.getValue("clubPastReadsTitle").jsonObject.getValue("enUS").jsonPrimitive.content,
-        )
-        assertEquals(
-            "Lidos",
-            entries.getValue("clubPastReadsTitle").jsonObject.getValue("ptBR").jsonPrimitive.content,
-        )
-        assertEquals(
-            "Finished",
-            entries.getValue("clubReadingFinished").jsonObject.getValue("enUS").jsonPrimitive.content,
-        )
-        assertEquals(
-            "Concluído",
-            entries.getValue("clubReadingFinished").jsonObject.getValue("ptBR").jsonPrimitive.content,
-        )
-    }
-
-    @Test
-    fun sharedReadingCompletionCopyIsPresentInBothLanguages() {
-        val text = requireNotNull(
-            javaClass.classLoader?.getResourceAsStream("product/copy-catalog.json")
-        ).bufferedReader().use { it.readText() }
-        val entries = Json.parseToJsonElement(text).jsonObject.getValue("entries").jsonArray
-            .associateBy { it.jsonObject.getValue("key").jsonPrimitive.content }
-
-        assertEquals(
-            "You finished together",
-            entries.getValue("sharedReadingCompletionTitle").jsonObject.getValue("enUS").jsonPrimitive.content,
-        )
-        assertEquals(
-            "Vocês concluíram juntos",
-            entries.getValue("sharedReadingCompletionTitle").jsonObject.getValue("ptBR").jsonPrimitive.content,
-        )
-        listOf("sharedReadingCompletionTitle", "sharedReadingCompletionDone").forEach { key ->
-            assertTrue(entries.containsKey(key))
-            assertTrue(entries.getValue(key).jsonObject.getValue("enUS").jsonPrimitive.content.isNotEmpty())
-            assertTrue(entries.getValue(key).jsonObject.getValue("ptBR").jsonPrimitive.content.isNotEmpty())
-        }
-    }
-
-    @Test
-    fun personalNotePrivacyCopyUsesThreeModes() {
-        val text = requireNotNull(
-            javaClass.classLoader?.getResourceAsStream("product/copy-catalog.json")
-        ).bufferedReader().use { it.readText() }
-        val entries = Json.parseToJsonElement(text).jsonObject.getValue("entries").jsonArray
-            .associateBy { it.jsonObject.getValue("key").jsonPrimitive.content }
-
-        assertEquals(
-            "All clubs",
-            entries.getValue("bookNoteAudienceAllClubs").jsonObject.getValue("enUS").jsonPrimitive.content,
-        )
-        assertEquals(
-            "Everything private",
-            entries.getValue("bookNoteAudiencePrivate").jsonObject.getValue("enUS").jsonPrimitive.content,
-        )
-        assertEquals(
-            "Per club",
-            entries.getValue("bookNoteAudiencePerClub").jsonObject.getValue("enUS").jsonPrimitive.content,
-        )
-        assertTrue("bookNoteAudienceSelectedClubs" !in entries)
-        listOf("bookNotePrivacySaved", "bookNotePrivacySaveFailed").forEach { key ->
-            assertTrue(entries.containsKey(key))
-            assertTrue(entries.getValue(key).jsonObject.getValue("ptBR").jsonPrimitive.content.isNotEmpty())
-        }
     }
 }

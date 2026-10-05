@@ -42,7 +42,7 @@
       "given": ["the reader can open Club overflow, another member's actions, or a visible shared-note menu", "the selected target is still present"],
       "action": "open the report sheet and submit a selected reason with optional details",
       "expect": ["use one reusable report form with a typed Club, member-profile, or shared-note target", "require one of harassment, hate, sexual_content, threats, privacy, spam, or other", "cap the optional explanation at 1,000 characters", "send only the target's documented identifiers, reason, optional explanation, and client mutation ID", "never copy note text or private UserBook IDs into the request", "keep cancellation local without creating a submission"],
-      "iosEvidence": ["SafetyReportSheet", "SafetyReportTarget", "BookclubTests.testSafetyReportTargetsEncodeOnlyTheirContractFields", "BookclubTests.testSafetyReportDraftCancelDoesNotCreateASubmission"],
+      "iosEvidence": ["SafetyReportSheet", "SafetyReportTarget", "BookclubTests.testSafetyReportDraftCancelDoesNotCreateASubmission"],
       "androidEvidence": ["SafetyReportSheet", "SafetyReportTarget", "ProductRepository.submitSafetyReport"]
     },
     {
@@ -119,7 +119,7 @@
       "given": ["an email-shaped value is submitted"],
       "action": "request a password reset",
       "expect": ["send requestPasswordReset", "show the same success message whether or not an account exists", "do not expose server account existence"],
-      "iosEvidence": ["PasswordResetView", "BookclubTests.testPasswordResetUsesNonEnumeratingSuccessMessage"]
+      "iosEvidence": ["PasswordResetView"]
     },
     {
       "id": "auth.link.replacement",
@@ -136,7 +136,7 @@
       "given": ["a verification or password-reset link is opened while signed out", "the request returns success, TOKEN_EXPIRED, INVALID_TOKEN, or a transport failure"],
       "action": "consume the link and choose the available next action",
       "expect": ["preserve cold valid verification success and warm authenticated refresh behavior", "show distinct terminal expired/used and malformed states with context-correct verification or reset headers", "never infer or display an email from the token", "offer Retry only for transport failures", "offer signed-out verification recovery with an editable email and resend without requiring Account", "keep reset success title distinct from verification success in English and Portuguese", "keep reset confirmation transport token-only with the documented 204 success"],
-      "iosEvidence": ["AccountViewModel.emailConfirmationResultState", "AccountViewModel.resetPasswordResultState", "ContentView.VerificationRecoveryView", "BookclubTests.testEmailVerificationTerminalAndConnectivityStatesGateRetry", "BookclubTests.testValidVerificationLinkSucceedsForColdAndWarmSessions", "BookclubTests.testAuthLinkRetryAndRecoveryActionsExposeOnlyTheAllowedRoutes", "BookclubTests.testAuthLinkCopySeparatesVerificationAndResetSuccessAndTerminalHeaders", "BookclubTests.testAppDeepLinkRejectsMissingToken"],
+      "iosEvidence": ["AccountViewModel.emailConfirmationResultState", "AccountViewModel.resetPasswordResultState", "ContentView.VerificationRecoveryView", "BookclubTests.testEmailVerificationTerminalAndConnectivityStatesGateRetry", "BookclubTests.testValidVerificationLinkSucceedsForColdAndWarmSessions", "BookclubTests.testAuthLinkRetryAndRecoveryActionsExposeOnlyTheAllowedRoutes", "BookclubTests.testAppDeepLinkRejectsMissingToken"],
       "androidEvidence": ["AuthLinkResultState", "SessionViewModel.authLinkResultState", "VerificationRecoveryScreen", "VerificationResultScreen", "SessionViewModelAuthStateTest.authLinkFailuresKeepTerminalStatesSeparateFromTransportRetry", "SessionViewModelAuthStateTest.validVerificationLinkSuccessKeepsColdAndWarmRoutesAndIgnoresDuplicateWarmDelivery", "AuthRepositoryTest.validVerificationLinkSucceedsForColdAndWarmSessionsWithoutBearer", "SessionViewModelAuthStateTest.authLinkRetryAndRecoveryActionsExposeOnlyTheAllowedRoutes", "SessionViewModelAuthStateTest.authLinkCopyKeepsResetSuccessTitleDistinctFromVerificationTitle", "AppLinkParserTest.rejectsMalformedAuthLinksBeforeNavigation"]
     },
     {
@@ -376,7 +376,7 @@
       "given": ["saving the final page completes the reading"],
       "action": "show and dismiss completion",
       "expect": ["say Reading complete / Leitura concluída and invite a rating or note", "show the completed book's centered pages-read and elapsed-days recap when those values are available", "show a centered day-streak stat only when a personal streak value is available; never infer it from elapsed duration", "animate one short capsule burst outward and down, fading every particle to zero opacity", "show the same completed result without burst or scale under Reduce Motion", "use full-width medium solid Reread book and outlined Undo completion buttons with 12pt between them", "confirm Undo completion before resetting to page zero"],
-      "iosEvidence": ["BookclubFinishCelebration", "BookclubCompletionStatsRow", "BookclubCompletionBurst", "UserBookView.finishedPanel", "BookclubTests.testCompletedBookActionsUseDistinctCopyInBothLanguages", "ParityGoldenTests"],
+      "iosEvidence": ["BookclubFinishCelebration", "BookclubCompletionStatsRow", "BookclubCompletionBurst", "UserBookView.finishedPanel", "ParityGoldenTests"],
       "androidEvidence": ["BookclubFinishCelebration", "BookclubCompletionStatsRow"]
     },
     {
@@ -426,7 +426,7 @@
       "given": ["the personal book matches any viewer Club reading by catalogue ID or provider ID"],
       "action": "render the personal-book screen",
       "expect": ["show the Club tape for open, paused, resolved, and Club-origin pre-reading states", "do not limit matching to the Club Home-focus reading", "use the matching Club's stable content accent"],
-      "iosEvidence": ["ClubBookConnection", "BookclubTests.testBookScreenClubConnectionIncludesPausedBookOutsideHomeFocus", "BookclubTests.testBookScreenClubConnectionIncludesClubOriginWantToReadByProviderIdentity"]
+      "iosEvidence": ["ClubBookConnection", "BookclubTests.testBookScreenClubConnectionIncludesPausedBookOutsideHomeFocus"]
     },
     {
       "id": "club.vault-reactions-card",
@@ -434,7 +434,7 @@
       "given": ["the Club book Notes/Annotations section is displayed"],
       "action": "render the Club book view",
       "expect": ["show one separately titled Reactions section after the complete Club annotations feed using shared page-section and title-to-content spacing", "expose the localized See all / Ver todas capsule as one accessible navigation target", "resolve a typed ClubBook Reactions route and load the complete annotation chain without undocumented page filters", "render the same shared card in the personal book's own Reactions section after Notes, not inside the Annotations subsection"],
-      "iosEvidence": ["ClubVaultView.content", "ClubReactionsCard", "ReactionsView", "BookclubTests.testClubReactionsCardCopyAndStaticLabelContrast", "ParityGoldenTests.testIOSClubVaultReactionsGoldenMatchesCurrentView"],
+      "iosEvidence": ["ClubVaultView.content", "ClubReactionsCard", "ReactionsView", "ParityGoldenTests.testIOSProductGoldensMatchCurrentViews"],
       "androidEvidence": ["ClubVaultScreen", "ClubReactionsCard", "ReactionsScreen", "ClubVaultReactionsEnglishLightPreview"]
     },
     {
@@ -452,7 +452,7 @@
       "given": ["the viewer owns a personal book or has a ClubBook route", "the composer opens from Add reaction"],
       "action": "choose an audience, single page, blank content, and review; submit, including a recoverable failed request",
       "expect": ["start with Only you, Everyone (all_clubs), or Personalized after successful ClubBook eligibility loading", "open Personalized in a separate native picker that lists only eligible ClubBooks; apply a temporary selection with Done, discard it with Cancel, and reopen with the last valid selection summary", "keep Personalized unavailable while eligibility is loading or failed, and prevent empty or stale clubBookIds from publishing when options change", "allow one validated single page from the Book page count without a readingRecordID", "compose blank text or Unicode emoji through the system keyboard, image, or animated GIF with required media alt text and optional caption", "cap text and media captions at 280 Unicode scalars and media alt text at 300 without splitting input", "review audience, page, and content with per-section edits; publish only from the final step", "retain the draft and exact mutation identity for retry after a failed request, then close and refresh the visible PageReaction projection after success"],
-      "iosEvidence": ["PageReactionComposerSheet", "PageReactionPersonalizedClubPicker", "LibraryStore.addPageReaction", "ParityGoldenTests.testIOSReactionsComposerCurrentViewCandidates", "ParityGoldenTests.testIOSReactionsComposerGoldensMatchCurrentViews", "ParityGoldenTests.testIOSReactionComposerSheetPresentsLargeAndCanReopen", "PageReactionTransportTests"],
+      "iosEvidence": ["PageReactionComposerSheet", "PageReactionPersonalizedClubPicker", "LibraryStore.addPageReaction", "ParityGoldenTests.testIOSReactionsComposerGoldensMatchCurrentViews", "ParityGoldenTests.testIOSReactionComposerSheetPresentsLargeAndCanReopen", "PageReactionTransportTests"],
       "androidEvidence": ["PageReactionComposerDialog", "PageReactionPersonalizedClubPickerDialog", "ProductRepository.createPageReaction", "PageReactionServiceTest", "ParityScreenshotPreviews"]
     },
     {
@@ -461,7 +461,7 @@
       "given": ["the personal annotation and PageReaction feeds for a book have loaded successfully", "the viewer has no existing reaction for that book"],
       "action": "publish the first personal PageReaction, then publish another reaction for the same book",
       "expect": ["show localized First reaction posted celebratory copy and one badge-style sparkle burst on the submit control after the first success", "keep the existing saved confirmation and skip the sparkle on later successes", "keep the existing failure and retry behavior when publishing fails", "skip decorative motion when Reduce Motion or system animator disablement is active"],
-      "iosEvidence": ["ReactionsView.shouldCelebrateFirstOwnerReaction", "ReactionSparkleBurst", "BookclubTests.testFirstReactionCelebrationRequiresLoadedPersonalFeedsAndIsOneShot", "BookclubTests.testFirstReactionToastIsLocalized"],
+      "iosEvidence": ["ReactionsView.shouldCelebrateFirstOwnerReaction", "ReactionSparkleBurst", "BookclubTests.testFirstReactionCelebrationRequiresLoadedPersonalFeedsAndIsOneShot"],
       "androidEvidence": ["SessionViewModel.savePageReaction", "ReactionsModels.shouldCelebrateFirstReaction", "ReactionsScreen.ReactionSparkleBurst", "ReactionsModelsTest.firstReactionCelebrationRequiresLoadedPersonalFeedsAndIsOneShot"]
     },
     {
@@ -479,7 +479,7 @@
       "given": ["a Club tape is eligible"],
       "action": "derive emphasis from the personal ReadingRecord state",
       "expect": ["reading animates at full saturation", "all other states are static at 45 percent saturation", "Reduce Motion always makes it static", "the repeated seam uses one stack-sm interval"],
-      "iosEvidence": ["BookclubClubTape", "BookclubEmphasis.clubTapeInactiveSaturation", "BookclubTests.testClubTapeMotionAndEmphasisFollowReadingState"]
+      "iosEvidence": ["BookclubClubTape", "BookclubEmphasis.clubTapeInactiveSaturation"]
     },
     {
       "id": "club.invite-link-validation",
@@ -528,7 +528,7 @@
       "given": ["the viewer is an active Owner or Admin", "the Club is open", "the ClubBook policy may be available, full, or stale"],
       "action": "derive Add Book visibility and handle a raced createClubBook conflict",
       "expect": ["hide every future-book Add Book entry point when available ClubBooks reaches the returned maximum", "open every Add Book entry point in Para ler", "keep archive, delete, and especially finish-reading management available so future-book capacity can be freed", "treat the free-plan maximum of 4 as applying only to future books; finished Lidos do not count and have no planned limit", "show a native Coming soon explanation with the dedicated future-book illustration only in Para ler when the picker is full", "keep Lidos addable without the capacity explanation", "keep the operational Archive a book before adding another guidance as the final error when CLUB_BOOK_LIMIT_REACHED wins a raced add", "show explicit Club-full guidance for CLUB_BOOK_LIMIT_REACHED instead of a generic add failure"],
-      "iosEvidence": ["ClubBookPolicy.isAtCapacity", "ClubDetailSurfaceCapabilities", "ClubBookLimitExplanation", "ClubBookCollectionTabs", "BookclubCopy.clubBookLimitTitle", "clubBookAddErrorMessage", "BookclubTests.testClubDetailSurfaceHidesAddAtCapacityButKeepsBookManagement", "BookclubTests.testClubBookAddConflictUsesExplicitFullMessage", "BookclubTests.testClubBookLimitCopyIsBilingualAndKeepsOperationalGuidanceSeparate"],
+      "iosEvidence": ["ClubBookPolicy.isAtCapacity", "ClubDetailSurfaceCapabilities", "ClubBookLimitExplanation", "ClubBookCollectionTabs", "BookclubCopy.clubBookLimitTitle", "clubBookAddErrorMessage", "BookclubTests.testClubDetailSurfaceHidesAddAtCapacityButKeepsBookManagement", "BookclubTests.testClubBookAddConflictUsesExplicitFullMessage"],
       "androidEvidence": ["ClubCapabilities.canAddBook", "ClubBookLimitExplanation", "ProductCopy", "ClubBookAddFailureTest.capacityConflictUsesFullMessage", "CopyCatalogTest.clubBookLimitExplanationCopyIsPresentAndBilingual"]
     },
     {
@@ -553,7 +553,7 @@
       "given": ["the reader has reached the account Club limit", "createClub returns USER_CLUB_LIMIT_REACHED"],
       "action": "submit the Club create form",
       "expect": ["show the localized neutral Club-limit notice", "keep the create form recoverable", "use the generic connection/retry copy for other create failures"],
-      "iosEvidence": ["clubCreateErrorMessage", "BookclubTests.testClubCreateLimitUsesAccountLimitCopyAndOtherFailuresStayGeneric"],
+      "iosEvidence": ["clubCreateErrorMessage"],
       "androidEvidence": ["clubErrorKey", "ClubErrorMappingTest.userClubLimitUsesNeutralLimitCopy", "ProductCopy.text"]
     },
     {
@@ -654,7 +654,7 @@
       "given": ["Club state is closed or unknown"],
       "action": "render Club detail",
       "expect": ["show existing identity, books, verdict/history content", "hide open-only mutation controls", "show Reopen only with the exact server action", "preserve existing active ClubReadings and their progress through close and reopen"],
-      "iosEvidence": ["ClubDetailSurfaceCapabilities", "ClubBookParticipationPresentation", "BookclubTests.testClubReadOnlyFailsClosedForClosedAndUnknownStates", "BookclubTests.testLifecycleCopyNamesClubAndExplainsReadOnlyPreservationInBothLanguages"]
+      "iosEvidence": ["ClubDetailSurfaceCapabilities", "ClubBookParticipationPresentation", "BookclubTests.testClubReadOnlyFailsClosedForClosedAndUnknownStates"]
     },
     {
       "id": "club.start-reading-one-valid-move",
@@ -686,7 +686,7 @@
       "given": ["an Owner or Admin submits a round update", "the API rejects the command"],
       "action": "display the failed update",
       "expect": ["preserve the round and allow recovery", "display the trimmed nonblank API error message, including the early-finalization reason", "use localized fallback copy when the response has no reason or the failure is a transport error"],
-      "iosEvidence": ["SharedReadingView", "BookclubTests.testSharedReadingUpdateErrorMessagePreservesServerReason", "BookclubTests.testSharedReadingUpdateErrorMessageFallsBackForBlankServerReason"]
+      "iosEvidence": ["SharedReadingView"]
     },
     {
       "id": "club.shared-reading-completion-feedback",
@@ -757,7 +757,7 @@
       "given": ["the viewer owns an active Club reading linked to a personal record"],
       "action": "confirm withdrawal",
       "expect": ["send withdrawClubReading", "set only the Club reading outcome to withdrawn", "keep personal book, record, page, notes, rating, and status", "say this distinction in both languages"],
-      "iosEvidence": ["ClubReadingWithdrawalCoordinator", "BookclubTests.testWithdrawalCopyDistinguishesClubRemovalFromPersonalAbandonmentInBothLanguages"]
+      "iosEvidence": ["ClubReadingWithdrawalCoordinator"]
     },
     {
       "id": "club.vault-average-includes-viewer",

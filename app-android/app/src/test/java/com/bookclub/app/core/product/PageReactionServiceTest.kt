@@ -47,7 +47,7 @@ class PageReactionServiceTest {
     }
 
     @Test
-    fun createOmitsSinglePageEndAndEncodesCaptionAndAudience() = runBlocking {
+    fun createOmitsSinglePageEndAndEncodesCaptionAndAudience(): Unit = runBlocking {
         server.enqueue(MockResponse.Builder().code(201).body(ownerReactionJson()).build())
 
         service.createOwner(
@@ -133,7 +133,7 @@ class PageReactionServiceTest {
     }
 
     @Test
-    fun paginationAcceptsEmptyFirstPageWhenTerminal() = runBlocking {
+    fun paginationAcceptsEmptyFirstPageWhenTerminal(): Unit = runBlocking {
         server.enqueue(MockResponse.Builder().code(200).body(ownerPageJson(1, emptyList(), false)).build())
 
         assertEquals(emptyList<APIUserBookPageReaction>(), service.listOwner("book-1", pageLimit = 1))
@@ -141,7 +141,7 @@ class PageReactionServiceTest {
     }
 
     @Test
-    fun paginationAcceptsEmptyTerminalPageOnClubFeed() = runBlocking {
+    fun paginationAcceptsEmptyTerminalPageOnClubFeed(): Unit = runBlocking {
         server.enqueue(MockResponse.Builder().code(200).body(clubPageJson(1, listOf("reaction-1"), true)).build())
         server.enqueue(MockResponse.Builder().code(200).body(clubPageJson(2, emptyList(), false)).build())
 
@@ -156,7 +156,7 @@ class PageReactionServiceTest {
     }
 
     @Test
-    fun paginationRejectsEmptyPageWithNextPage() = runBlocking {
+    fun paginationRejectsEmptyPageWithNextPage(): Unit = runBlocking {
         server.enqueue(MockResponse.Builder().code(200).body(ownerPageJson(1, emptyList(), true)).build())
 
         assertThrows(PageReactionValidationException::class.java) {
@@ -165,7 +165,7 @@ class PageReactionServiceTest {
     }
 
     @Test
-    fun paginationRejectsBlankReactionId() = runBlocking {
+    fun paginationRejectsBlankReactionId(): Unit = runBlocking {
         server.enqueue(MockResponse.Builder().code(200).body(ownerPageJson(1, listOf("  "), false)).build())
 
         assertThrows(PageReactionValidationException::class.java) {
@@ -174,7 +174,7 @@ class PageReactionServiceTest {
     }
 
     @Test
-    fun paginationRejectsSamePageDuplicateAlongsideDistinctId() = runBlocking {
+    fun paginationRejectsSamePageDuplicateAlongsideDistinctId(): Unit = runBlocking {
         server.enqueue(
             MockResponse.Builder().code(200)
                 .body(ownerPageJson(1, listOf("reaction-1", "reaction-1", "reaction-2"), false))
@@ -187,7 +187,7 @@ class PageReactionServiceTest {
     }
 
     @Test
-    fun paginationRejectsMixedNewAndCrossPageDuplicate() = runBlocking {
+    fun paginationRejectsMixedNewAndCrossPageDuplicate(): Unit = runBlocking {
         server.enqueue(MockResponse.Builder().code(200).body(ownerPageJson(1, listOf("reaction-1"), true)).build())
         server.enqueue(
             MockResponse.Builder().code(200)
@@ -201,7 +201,7 @@ class PageReactionServiceTest {
     }
 
     @Test
-    fun ordinarySingleCharacterCannotBeSubmittedAsEmoji() = runBlocking {
+    fun ordinarySingleCharacterCannotBeSubmittedAsEmoji(): Unit = runBlocking {
         assertThrows(PageReactionValidationException::class.java) {
             runBlocking {
                 service.createOwner(
@@ -239,7 +239,7 @@ class PageReactionServiceTest {
     }
 
     @Test
-    fun binaryHelperRejectsNonMediaOperation() = runBlocking {
+    fun binaryHelperRejectsNonMediaOperation(): Unit = runBlocking {
         val client = ApiClient(server.url("/"), OkHttpClient(), credentials)
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking { client.executeBytes(OperationId.GET_SESSION) }
