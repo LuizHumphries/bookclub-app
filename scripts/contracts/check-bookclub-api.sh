@@ -92,7 +92,18 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" '
 ' "${CONTRACT_FILE}" >/dev/null
 
 jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLUB_ACTIONS}" --argjson membership "${EXPECTED_MEMBERSHIP_ACTIONS}" --argjson statuses "${EXPECTED_INVITATION_STATUSES}" --argjson club_fields "${EXPECTED_CLUB_FIELDS}" --argjson club_required "${EXPECTED_CLUB_REQUIRED_FIELDS}" --argjson club_list_fields "${EXPECTED_CLUB_LIST_FIELDS}" --argjson club_list_required "${EXPECTED_CLUB_LIST_REQUIRED_FIELDS}" '
-  . as $doc
+  def inline_refs($root):
+    if type == "object" then
+      if has("$ref") then
+        (.["$ref"] | ltrimstr("#/") | split("/")) as $path
+        | ($root | getpath($path)) as $target
+        | ($target | inline_refs($root)) + (del(.["$ref"]) | map_values(inline_refs($root)))
+      else map_values(inline_refs($root)) end
+    elif type == "array" then map(inline_refs($root))
+    else . end;
+  . as $raw
+  | inline_refs($raw)
+  | . as $doc
   | def operation($id;$method;$path): $doc.paths[$path][$method] // {};
   def schema($id;$method;$path;$status):
     (operation($id;$method;$path).responses[$status].content["application/json"].schema) // null;
@@ -121,8 +132,8 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLU
   def club_book_terminal($value):
     exact_fields(
       $value;
-      ["id", "clubId", "state", "registeredAt", "archivedAt", "pastReadAt", "readOn", "shelfGraceEndsAt", "createdAt", "updatedAt", "book", "pastReadMembers"];
-      ["id", "clubId", "state", "registeredAt", "archivedAt", "pastReadAt", "readOn", "shelfGraceEndsAt", "createdAt", "updatedAt", "book", "pastReadMembers"]
+      ["id", "clubId", "state", "registeredAt", "archivedAt", "pastReadAt", "readOn", "readOnPrecision", "shelfGraceEndsAt", "createdAt", "updatedAt", "book", "pastReadMembers"];
+      ["id", "clubId", "state", "registeredAt", "archivedAt", "pastReadAt", "readOn", "readOnPrecision", "shelfGraceEndsAt", "createdAt", "updatedAt", "book", "pastReadMembers"]
     )
     and ($value.properties.state.type == "string")
     and ($value.properties.state.enum == ["available", "archived", "past_read"]);
@@ -222,7 +233,7 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLU
   # payload that silently marks every member read.
   | (operation("createPastReadClubBook";"post";"/v1/clubs/{clubId}/past-reads").requestBody.content["application/json"].schema) as $past_read_body
   | if (($past_read_body.required | sort) == (["source", "externalId", "memberCompletion", "clientMutationId"] | sort)
-      and (($past_read_body.properties | keys | sort) == (["source", "externalId", "readOn", "memberCompletion", "rereadMembershipIds", "clientMutationId"] | sort))
+      and (($past_read_body.properties | keys | sort) == (["source", "externalId", "readOn", "readOnPrecision", "memberCompletion", "rereadMembershipIds", "clientMutationId"] | sort))
       and (($past_read_body.properties.memberCompletion.oneOf | length) == 2)
       and (($past_read_body.properties.memberCompletion.oneOf | map(.properties.selection.enum[0]) | sort) == (["all_read", "some_not_read"] | sort))
       and (($past_read_body.properties.memberCompletion.oneOf | map(.additionalProperties) | unique) == [false])
@@ -230,15 +241,25 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLU
       and ($past_read_body.properties.readOn.anyOf | map(.type) | sort == (["null", "string"] | sort))
       and ($past_read_body.properties.rereadMembershipIds.type == "array")
     ) then . else error("past-read creation request schema drift") end
+  # Partial read dates: a progress page may carry a calendar date and its precision,
+  # and the record history is ordered by recorded or read date.
+  | (operation("recordReadingProgress";"post";"/v1/reading-records/{readingRecordId}/progress").requestBody.content["application/json"].schema) as $progress_body
+  | (operation("getReadingRecord";"get";"/v1/reading-records/{readingRecordId}").parameters | map(select(.name == "order")) | first) as $history_order
+  | if (($progress_body.required | sort) == (["page", "clientMutationId"] | sort)
+      and (($progress_body.properties | keys | sort) == (["page", "annotation", "readAt", "readAtPrecision", "clientMutationId"] | sort))
+      and ($progress_body.properties.readAt.anyOf | map(.type) | sort == (["null", "string"] | sort))
+      and ($progress_body.properties.readAtPrecision."$ref" == "#/components/schemas/DatePrecision" or $progress_body.properties.readAtPrecision.enum == ["day", "month", "year"])
+      and ($history_order.schema.enum == ["recorded", "read"])
+    ) then . else error("progress read-date schema drift") end
   # Review projections are self-scoped by the backend. Keep the exact fields in
   # the contract so a client cannot accidentally surface another member record.
   | (schema("listPastReadReviews";"get";"/v1/clubs/{clubId}/past-read-reviews";"200")) as $review_page
   | (schema("resolvePastReadReview";"post";"/v1/clubs/{clubId}/past-read-reviews/{clubBookId}";"200")) as $review
   | if (($review_page.required | sort) == (["page", "limit", "hasNextPage", "reviews"] | sort)
       and (($review_page.properties | keys | sort) == (["page", "limit", "hasNextPage", "reviews"] | sort))
-      and (($review_page.properties.reviews.items.required | sort) == (["clubBookId", "membershipId", "outcome", "pendingReview", "readingRecordId", "readOn", "pastReadAt", "book"] | sort))
-      and (($review_page.properties.reviews.items.properties | keys | sort) == (["clubBookId", "membershipId", "outcome", "pendingReview", "readingRecordId", "readOn", "pastReadAt", "book"] | sort))
-      and (($review.required | sort) == (["clubBookId", "membershipId", "outcome", "pendingReview", "readingRecordId", "readOn", "pastReadAt", "book"] | sort))
+      and (($review_page.properties.reviews.items.required | sort) == (["clubBookId", "membershipId", "outcome", "pendingReview", "readingRecordId", "readOn", "readOnPrecision", "pastReadAt", "book"] | sort))
+      and (($review_page.properties.reviews.items.properties | keys | sort) == (["clubBookId", "membershipId", "outcome", "pendingReview", "readingRecordId", "readOn", "readOnPrecision", "pastReadAt", "book"] | sort))
+      and (($review.required | sort) == (["clubBookId", "membershipId", "outcome", "pendingReview", "readingRecordId", "readOn", "readOnPrecision", "pastReadAt", "book"] | sort))
     ) then . else error("past-read review projection schema drift") end
   | (operation("resolvePastReadReview";"post";"/v1/clubs/{clubId}/past-read-reviews/{clubBookId}").requestBody.content["application/json"].schema) as $review_body
   | if (($review_body.required | sort) == (["outcome", "clientMutationId"] | sort)
