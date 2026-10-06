@@ -1,6 +1,8 @@
 package com.bookclub.app.ui
 
 import com.bookclub.app.ui.components.BookclubSkeletonCircle
+import com.bookclub.app.ui.components.BookclubStatStrip
+import com.bookclub.app.ui.components.BookclubStatTileSpec
 import com.bookclub.app.ui.components.BookclubSkeletonCover
 import com.bookclub.app.ui.components.BookclubSkeletonLine
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -1010,7 +1012,11 @@ fun ClubDetailScreen(
                         )
                     }
                     clubsState.mutationMessage?.let { BookclubNotice(it, clubsState.mutationFailed) }
-                    ClubStats(snapshot, copy, language)
+                    ClubStats(
+                        snapshot, copy, language,
+                        onOpenMembers = { actions.openDetail(AppRoute.ClubMembers(clubId)) },
+                        onOpenBooks = { actions.showSheet(ProductSheet.ClubBooks(clubId)) },
+                    )
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
@@ -1339,6 +1345,63 @@ private fun ClubDetailTopBar(
     )
 }
 
+/** The Club's whole roster on its own route: the same rows and member actions as the detail section. */
+@Composable
+fun ClubMembersScreen(
+    clubId: String,
+    state: BookclubUiState,
+    copy: ProductCopy,
+    actions: BookclubActions,
+) {
+    val language = state.language
+    val clubsState = state.product.clubs
+    val snapshot = clubsState.snapshots[clubId]
+    val isLoading = clubId in clubsState.loadingClubIds
+    val error = clubsState.detailErrors[clubId]
+    // A Club that no longer exists is removed with this route by the load itself.
+    LaunchedEffect(clubId) { actions.loadClub(clubId, true) }
+
+    BookclubPage(
+        flow = BookclubPageFlow.Page,
+        backdrop = PageBackdrop.ClubDetail,
+        isRefreshing = isLoading && snapshot != null,
+        onRefresh = { actions.loadClub(clubId, true) },
+        bottomPadding = BookclubSpace.s1,
+        modifier = Modifier.testTag("club.members.screen"),
+    ) {
+        BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
+        Text(
+            copy.text("clubMembersTitle", language),
+            style = BookclubThemeValues.type.headlineLarge,
+            modifier = Modifier.semantics { heading() },
+        )
+        if (error != null) {
+            BookclubNotice(error, true)
+            BookclubButton(
+                copy.text("clubRetry", language),
+                onClick = { actions.loadClub(clubId, true) },
+                variant = BookclubButtonVariant.Text,
+                enabled = !isLoading,
+                isLoading = isLoading,
+            )
+        }
+        if (snapshot == null) {
+            if (error == null) ClubDetailLoadingState(copy.text("clubLoading", language))
+        } else {
+            Box(Modifier.testTag("club.members.list")) {
+                ClubMembersSection(
+                    snapshot,
+                    clubCapabilities(snapshot),
+                    copy,
+                    language,
+                    (state.session as? SessionState.Authenticated)?.user?.id,
+                    actions,
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun ClubIdentity(snapshot: ClubSnapshot, copy: ProductCopy, language: ProductLanguage) {
     val club = snapshot.club
@@ -1370,42 +1433,47 @@ private fun ClubIdentity(snapshot: ClubSnapshot, copy: ProductCopy, language: Pr
 }
 
 @Composable
-private fun ClubStats(snapshot: ClubSnapshot, copy: ProductCopy, language: ProductLanguage) {
+private fun ClubStats(
+    snapshot: ClubSnapshot,
+    copy: ProductCopy,
+    language: ProductLanguage,
+    onOpenMembers: () -> Unit,
+    onOpenBooks: () -> Unit,
+) {
     val pages = snapshot.readings.filter { it.outcome != "withdrawn" }.sumOf { it.trackedPages ?: 0 }
     val days = snapshot.club.createdAt?.let { runCatching { Instant.parse(it) }.getOrNull() }
         ?.let { Duration.between(it.atZone(ZoneId.systemDefault()).toLocalDate().atStartOfDay(), LocalDate.now().atStartOfDay()).toDays().toInt() + 1 }
         ?.coerceAtLeast(1) ?: 1
-    val values = listOf(
-        snapshot.memberships.count { it.state == "active" } to copy.text("clubStatsMembers", language),
-        snapshot.books.size to copy.text("clubStatsBooks", language),
-        pages to copy.text("clubStatsPages", language),
-        days to copy.text("clubStatsDays", language),
-    )
     BookclubCard(contentPadding = BookclubSpace.cardPadding) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-            values.forEachIndexed { index, (value, label) ->
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
-                ) {
-                    Text(
-                        value.toString(),
-                        modifier = Modifier.fillMaxWidth(),
-                        style = BookclubThemeValues.type.headlineMedium,
-                        color = if (index == 2) BookclubThemeValues.colors.tertiary else BookclubThemeValues.colors.onSurface,
-                        textAlign = TextAlign.Center,
-                    )
-                    Text(
-                        label,
-                        modifier = Modifier.fillMaxWidth(),
-                        style = BookclubThemeValues.type.labelSmall,
-                        color = BookclubThemeValues.colors.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-        }
+        BookclubStatStrip(
+            listOf(
+                BookclubStatTileSpec(
+                    value = snapshot.memberships.count { it.state == "active" },
+                    label = copy.text("clubStatsMembers", language),
+                    testTag = "club.stat.members",
+                    hint = copy.text("clubStatsOpensMembers", language),
+                    onClick = onOpenMembers,
+                ),
+                BookclubStatTileSpec(
+                    value = snapshot.books.size,
+                    label = copy.text("clubStatsBooks", language),
+                    testTag = "club.stat.books",
+                    hint = copy.text("clubStatsOpensBooks", language),
+                    onClick = onOpenBooks,
+                ),
+                BookclubStatTileSpec(
+                    value = pages,
+                    label = copy.text("clubStatsPages", language),
+                    testTag = "club.stat.pages",
+                    ink = BookclubThemeValues.colors.tertiary,
+                ),
+                BookclubStatTileSpec(
+                    value = days,
+                    label = copy.text("clubStatsDays", language),
+                    testTag = "club.stat.days",
+                ),
+            ),
+        )
     }
 }
 
@@ -2847,7 +2915,7 @@ private fun ClubLeaderboard(snapshot: ClubSnapshot, copy: ProductCopy, language:
 }
 
 @Composable
-private fun ClubMembersSection(
+internal fun ClubMembersSection(
     snapshot: ClubSnapshot,
     capabilities: ClubCapabilities,
     copy: ProductCopy,

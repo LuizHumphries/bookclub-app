@@ -111,6 +111,8 @@ import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubCard
+import com.bookclub.app.ui.components.BookclubStatStrip
+import com.bookclub.app.ui.components.BookclubStatTileSpec
 import com.bookclub.app.ui.components.BookclubChip
 import com.bookclub.app.ui.components.BookclubClubMark
 import com.bookclub.app.ui.components.BookclubCover
@@ -191,7 +193,7 @@ fun HomeScreen(
         if (library.isInitialLoad && library.entries.isEmpty() && library.clubs.isEmpty()) {
             HomeLoadingState(copy.text("homeLoading", language))
         } else {
-            HomeStats(library.entries, copy, language)
+            HomeStats(library.entries, copy, language, actions)
 
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
                 HomeReadingCarousel(
@@ -567,66 +569,44 @@ internal fun HomeLoadingState(label: String) {
 }
 
 @Composable
-private fun HomeStats(entries: List<LibraryEntry>, copy: ProductCopy, language: ProductLanguage) {
-    val onTheGo = entries.count { it.status == ReadingStatus.Reading || it.status == ReadingStatus.Paused }
-    val want = entries.count(LibraryEntry::isWantToRead)
-    val finished = entries.count(LibraryEntry::isFinished)
+private fun HomeStats(
+    entries: List<LibraryEntry>,
+    copy: ProductCopy,
+    language: ProductLanguage,
+    actions: BookclubActions,
+) {
+    val onTheGo = entries.count(LibraryFilter.OnTheGo::matches)
+    val want = entries.count(LibraryFilter.WantToRead::matches)
+    val finished = entries.count(LibraryFilter.Finished::matches)
     val pages = entries.sumOf { it.currentPage.coerceAtLeast(0) }
-    val stats = listOf(
-        Triple(onTheGo, copy.text("homeStatsReading", language), BookclubThemeValues.colors.onSurface),
-        Triple(want, copy.text("homeStatsWantToRead", language), BookclubThemeValues.colors.onSurface),
-        Triple(finished, copy.text("homeStatsFinished", language), BookclubThemeValues.colors.onSurface),
-        Triple(pages, copy.text("homeStatsPages", language), BookclubThemeValues.colors.tertiary),
+    fun filterTile(filter: LibraryFilter, value: Int, label: String, tag: String) = BookclubStatTileSpec(
+        value = value,
+        label = label,
+        testTag = tag,
+        hint = copy.text("homeStatsOpensLibrary", language, parameters = mapOf("label" to label)),
+        onClick = { openLibraryOnFilter(actions, filter) },
     )
-    val stackStats = androidx.compose.ui.platform.LocalDensity.current.fontScale >=
-        BookclubLayout.accessibilityStackFontScale
     BookclubCard {
-        if (stackStats) {
-            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.relatedSiblings)) {
-                stats.chunked(2).forEach { rowStats ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.relatedSiblings),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        rowStats.forEach { (value, label, color) ->
-                            BookclubStat(value, label, Modifier.weight(1f), color)
-                        }
-                    }
-                }
-            }
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.sectionContent),
-                verticalAlignment = Alignment.Top,
-            ) {
-                stats.forEach { (value, label, color) ->
-                    BookclubStat(value, label, Modifier.weight(1f), color)
-                }
-            }
-        }
+        BookclubStatStrip(
+            listOf(
+                filterTile(LibraryFilter.OnTheGo, onTheGo, copy.text("homeStatsReading", language), "home.stat.onTheGo"),
+                filterTile(LibraryFilter.WantToRead, want, copy.text("homeStatsWantToRead", language), "home.stat.wantToRead"),
+                filterTile(LibraryFilter.Finished, finished, copy.text("homeStatsFinished", language), "home.stat.finished"),
+                BookclubStatTileSpec(
+                    value = pages,
+                    label = copy.text("homeStatsPages", language),
+                    testTag = "home.stat.pages",
+                    ink = BookclubThemeValues.colors.tertiary,
+                ),
+            ),
+        )
     }
 }
 
-@Composable
-internal fun BookclubStat(value: Int, label: String, modifier: Modifier, color: Color = BookclubThemeValues.colors.onSurface) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            value.toString(),
-            modifier = Modifier.fillMaxWidth(),
-            style = BookclubThemeValues.type.headlineMedium,
-            color = color,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            label,
-            modifier = Modifier.fillMaxWidth(),
-            style = BookclubThemeValues.type.labelSmall,
-            color = BookclubThemeValues.colors.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
+/** A Home stat tile opens the Library on the filter that produced its count, even when that is empty. */
+internal fun openLibraryOnFilter(actions: BookclubActions, filter: LibraryFilter) {
+    actions.selectLibraryFilter(filter)
+    actions.selectTab(AppTab.Library)
 }
 
 @Composable
@@ -1844,6 +1824,7 @@ private fun libraryFilterLabel(copy: ProductCopy, language: ProductLanguage, fil
     when (filter) {
         LibraryFilter.Reading -> "libraryFilterReading"
         LibraryFilter.Paused -> "libraryFilterPaused"
+        LibraryFilter.OnTheGo -> "libraryFilterOnTheGo"
         LibraryFilter.WantToRead -> "libraryFilterWantToRead"
         LibraryFilter.Finished -> "libraryFilterFinished"
         LibraryFilter.All -> "libraryFilterAll"
@@ -1858,6 +1839,7 @@ private fun libraryFilterAccent(filter: LibraryFilter): BookclubAccent =
         when (filter) {
             LibraryFilter.Reading -> "reading"
             LibraryFilter.Paused -> "paused"
+            LibraryFilter.OnTheGo -> "on_the_go"
             LibraryFilter.WantToRead -> "want_to_read"
             LibraryFilter.Finished -> "finished"
             LibraryFilter.All -> "all"
@@ -1874,6 +1856,7 @@ private fun LibraryFilteredEmpty(
     val titleKey = when (filter) {
         LibraryFilter.Reading -> "libraryReadingEmptyTitle"
         LibraryFilter.Paused -> "libraryPausedEmptyTitle"
+        LibraryFilter.OnTheGo -> "libraryOnTheGoEmptyTitle"
         LibraryFilter.WantToRead -> "libraryWantToReadEmptyTitle"
         LibraryFilter.Finished -> "libraryFinishedEmptyTitle"
         LibraryFilter.All -> "libraryEmptyTitle"

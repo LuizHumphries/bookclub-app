@@ -296,17 +296,7 @@ internal fun resendVerificationState(
  * both the load path and unit tests exercise the same exact priority, including an empty shelf.
  */
 internal fun preferredLibraryFilter(entries: List<LibraryEntry>): LibraryFilter {
-    val hasEntries: (LibraryFilter) -> Boolean = { filter ->
-        when (filter) {
-            LibraryFilter.All -> entries.isNotEmpty()
-            LibraryFilter.Reading -> entries.any {
-                it.status == ReadingStatus.Reading || it.status == ReadingStatus.Unknown
-            }
-            LibraryFilter.Paused -> entries.any { it.status == ReadingStatus.Paused }
-            LibraryFilter.WantToRead -> entries.any(LibraryEntry::isWantToRead)
-            LibraryFilter.Finished -> entries.any(LibraryEntry::isFinished)
-        }
-    }
+    val hasEntries: (LibraryFilter) -> Boolean = { filter -> entries.any(filter::matches) }
     return listOf(
         LibraryFilter.Reading,
         LibraryFilter.WantToRead,
@@ -321,15 +311,7 @@ internal fun resolveInitialLibraryFilter(
     current: LibraryFilter,
     entries: List<LibraryEntry>,
 ): LibraryFilter {
-    val currentHasEntries = when (current) {
-        LibraryFilter.All -> entries.isNotEmpty()
-        LibraryFilter.Reading -> entries.any {
-            it.status == ReadingStatus.Reading || it.status == ReadingStatus.Unknown
-        }
-        LibraryFilter.Paused -> entries.any { it.status == ReadingStatus.Paused }
-        LibraryFilter.WantToRead -> entries.any(LibraryEntry::isWantToRead)
-        LibraryFilter.Finished -> entries.any(LibraryEntry::isFinished)
-    }
+    val currentHasEntries = entries.any(current::matches)
     return if (currentHasEntries) current else preferredLibraryFilter(entries)
 }
 
@@ -351,6 +333,33 @@ internal fun safetyReportErrorMessage(
         }
         else -> copy.text("safetyReportFailed", language)
     }
+}
+
+/**
+ * The cached roster after an accepted member action (null [updated] removes the member), with the
+ * Clubs-list member count recomputed from it and no Club load left pending for it: a load already in
+ * flight was requested before the action.
+ */
+internal fun ClubsUiState.applyingMembershipChange(
+    clubId: String,
+    membershipId: String,
+    updated: ClubMembership?,
+): ClubsUiState {
+    val snapshot = snapshots[clubId] ?: return copy(loadingClubIds = loadingClubIds - clubId)
+    val memberships = if (updated == null) {
+        snapshot.memberships.filterNot { it.id == membershipId }
+    } else {
+        snapshot.memberships.map { if (it.id == updated.id) updated else it }
+            .let { rows -> if (rows.none { it.id == updated.id }) rows + updated else rows }
+    }
+    val summary = summaries[clubId]
+    return copy(
+        snapshots = snapshots + (clubId to snapshot.copy(memberships = memberships)),
+        summaries = if (summary == null) summaries else summaries + (
+            clubId to summary.copy(memberCount = memberships.count { it.state == "active" })
+        ),
+        loadingClubIds = loadingClubIds - clubId,
+    )
 }
 
 /** Every bottom-tab press is a root transition, including a press on the active tab. */
@@ -757,6 +766,7 @@ class SessionViewModel(
                 is AppRoute.Club,
                 is AppRoute.SharedReading,
                 is AppRoute.ClubBook,
+                is AppRoute.ClubMembers,
                 is AppRoute.ClubInvitations,
                 is AppRoute.ClubOwnershipTransfer,
                 AppRoute.CreateClub,
@@ -4851,7 +4861,7 @@ class SessionViewModel(
             sessionRunCatching { productRepository.changeMembership(clubId, membershipId, action, mutationId) }
                 .onSuccess { membership ->
                     mutationIntents.complete(intent)
-                    replaceMembership(clubId, membership)
+                    publishMembershipChange(clubId, membership.id, membership)
                     setClubMutation(active = false)
                     closeAllSheets()
                     showToast(
@@ -4879,19 +4889,11 @@ class SessionViewModel(
             sessionRunCatching { productRepository.removeMembership(clubId, membershipId, mutationId) }
                 .onSuccess {
                     mutationIntents.complete(intent)
+                    publishMembershipChange(clubId, membershipId, updated = null)
                     mutableState.update { current ->
-                        val snapshot = current.product.clubs.snapshots[clubId]
                         current.copy(
                             product = current.product.copy(
-                                clubs = current.product.clubs.copy(
-                                    isMutating = false,
-                                    snapshots = if (snapshot == null) current.product.clubs.snapshots else
-                                        current.product.clubs.snapshots + (
-                                            clubId to snapshot.copy(
-                                                memberships = snapshot.memberships.filterNot { it.id == membershipId }
-                                            )
-                                        ),
-                                ),
+                                clubs = current.product.clubs.copy(isMutating = false),
                                 sheet = null,
                                 sheetBackStack = emptyList(),
                                 toast = copy.text("clubMemberRemovedToast", current.language),
@@ -7004,22 +7006,25 @@ class SessionViewModel(
         }
     }
 
-    private fun replaceMembership(clubId: String, membership: ClubMembership) {
+    /**
+     * Publishes an accepted member action to the shared Club snapshot, so every screen that reads
+     * it agrees whether or not a later refresh succeeds. A null [updated] means the member was
+     * removed. The roster is retired from any Club load already in flight: that response was
+     * requested before this action and would put the old roster back.
+     */
+    private fun publishMembershipChange(clubId: String, membershipId: String, updated: ClubMembership?) {
+        clubLoadGenerations[clubId] = (clubLoadGenerations[clubId] ?: 0L) + 1L
         mutableState.update { current ->
-            val snapshot = current.product.clubs.snapshots[clubId] ?: return@update current
-            val memberships = snapshot.memberships.map {
-                if (it.id == membership.id) membership else it
-            }.let { rows -> if (rows.none { it.id == membership.id }) rows + membership else rows }
             current.copy(
                 product = current.product.copy(
-                    clubs = current.product.clubs.copy(
-                        snapshots = current.product.clubs.snapshots +
-                            (clubId to snapshot.copy(memberships = memberships))
-                    )
+                    clubs = current.product.clubs.applyingMembershipChange(clubId, membershipId, updated),
                 )
             )
         }
     }
+
+    private fun replaceMembership(clubId: String, membership: ClubMembership) =
+        publishMembershipChange(clubId, membership.id, membership)
 
     private fun replaceClubBook(
         clubId: String,
@@ -7238,6 +7243,7 @@ private fun AppRoute.clubIdOrNull(): String? = when (this) {
     is AppRoute.Club -> clubId
     is AppRoute.SharedReading -> clubId
     is AppRoute.ClubBook -> clubId
+    is AppRoute.ClubMembers -> clubId
     is AppRoute.ClubInvitations -> clubId
     is AppRoute.ClubOwnershipTransfer -> clubId
     is AppRoute.Reactions -> route.clubId

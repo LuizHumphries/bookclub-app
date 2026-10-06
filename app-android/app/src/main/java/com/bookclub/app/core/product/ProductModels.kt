@@ -924,12 +924,25 @@ data class LibraryEntry(
             .maxOrNull()
 }
 
+/** Declaration order is the chip order. [matches] is the one status predicate: the Library list,
+ * the Home stat counts and the initial-filter choice all read it, so a tile can never promise a
+ * different number of books than the filter it opens shows. */
 enum class LibraryFilter {
     Reading,
     Paused,
+    OnTheGo,
     WantToRead,
     Finished,
-    All,
+    All;
+
+    fun matches(entry: LibraryEntry): Boolean = when (this) {
+        All -> true
+        Reading -> entry.status == ReadingStatus.Reading || entry.status == ReadingStatus.Unknown
+        Paused -> entry.status == ReadingStatus.Paused
+        OnTheGo -> Reading.matches(entry) || Paused.matches(entry)
+        WantToRead -> entry.isWantToRead
+        Finished -> entry.isFinished
+    }
 }
 
 enum class LibrarySortOption {
@@ -971,15 +984,7 @@ data class LibraryQuery(
         zoneId: ZoneId = ZoneId.systemDefault(),
     ): List<LibraryEntry> = entries
         .asSequence()
-        .filter { entry ->
-            when (filter) {
-                LibraryFilter.Reading -> entry.status == ReadingStatus.Reading || entry.status == ReadingStatus.Unknown
-                LibraryFilter.Paused -> entry.status == ReadingStatus.Paused
-                LibraryFilter.WantToRead -> entry.isWantToRead
-                LibraryFilter.Finished -> entry.isFinished
-                LibraryFilter.All -> true
-            }
-        }
+        .filter(filter::matches)
         .filter { entry ->
             when (val selected = genre) {
                 LibraryGenreFilter.All -> true
