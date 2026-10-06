@@ -741,6 +741,16 @@
       "dismissal": "Dismiss and the final Done both write the acknowledgement, so a reader who declines the tour is never asked about this release again. Outside tap, back gesture, and drag still consume nothing, and the pending marker survives until a write succeeds."
     },
     "tabBar": { "count": 5, "items": ["Home", "Library", "Clubs", "Search", "Account"], "height": { "ref": "primitives.size.tabBarHeight" }, "fill": { "ref": "semantic.color.surfaceContainerLowest" }, "materialSurfaceOpacity": { "ref": "primitives.opacity.navigationChromeSurface" }, "topEdge": { "ref": "semantic.shape.hairline" }, "active": { "foreground": { "ref": "semantic.color.primary" }, "indicator": { "ref": "semantic.color.tints.primary10" } }, "inactive": { "foreground": { "ref": "semantic.color.onSurfaceVariant" } }, "accessibilityFallback": "Use the opaque fill when Reduce Transparency or increased contrast is enabled.", "selectionRule": "Every tab press selects that tab and clears the shared pushed-route path, including a press on the already-selected tab.", "rule": "Order and count are product invariants; Badges is a pushed route." },
+    "partialDatePicker": {
+      "gap": { "ref": "primitives.space.stackSm" },
+      "labelControlGap": { "ref": "semantic.space.labelControl" },
+      "label": { "ref": "semantic.typography.labelBold" },
+      "minimumTargetIos": { "ref": "semantic.size.minimumTargetIos" },
+      "minimumTargetAndroid": { "ref": "semantic.size.minimumTargetAndroid" },
+      "precisions": ["day", "month", "year"],
+      "earliestYear": 1900,
+      "rule": "A not-set state, a segmented Day, Month, Year selector, then one native control: a date picker, month and year wheels, or a year wheel. The range ends at the reader's local today. The value is calendar components normalised to the first day of the period, never an instant, and no text field accepts a date."
+    },
     "progressBar": { "trackHeight": { "ref": "primitives.size.progressBarHeight" }, "track": { "ref": "semantic.color.surfaceContainerHigh" }, "fill": { "ref": "semantic.color.tertiary" }, "value": "Always show numeric/state text in addition to color." },
     "bookCover": { "shape": { "ref": "semantic.shape.cover" }, "heightToWidthRatio": { "ref": "primitives.ratio.bookCoverHeightToWidth" }, "sizes": { "large": { "ref": "primitives.size.coverLarge" }, "hero": { "ref": "primitives.size.coverHero" }, "medium": { "ref": "primitives.size.coverMedium" }, "small": { "ref": "primitives.size.coverSmall" } }, "placeholder": "stable title-derived accent fill/ink; never a gradient", "edge": "0.5px on-surface tint only to preserve pale artwork", "imageFit": "aspect-fill and crop inside the cover slot; source-image dimensions never participate in layout", "rule": "One large/hero cover at most per screen." },
     "libraryBookCard": {

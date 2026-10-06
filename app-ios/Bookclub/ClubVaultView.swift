@@ -244,8 +244,8 @@ struct ClubVaultView: View {
         }
         .sheet(isPresented: $isEditingPage) {
             if let entry = localBook {
-                BookPageSheet(entry: entry, copy: copy) { page, finish in
-                    await savePage(page, finishing: finish, for: entry.id)
+                BookPageSheet(entry: entry, copy: copy) { page, finish, readAt in
+                    await savePage(page, readAt: readAt, finishing: finish, for: entry.id)
                 }
                 .bookclubSheet([.medium, .large])
             }
@@ -795,11 +795,11 @@ struct ClubVaultView: View {
         )
     }
 
-    private func savePage(_ page: Int, finishing: Bool, for bookID: String) async -> Bool {
+    private func savePage(_ page: Int, readAt: PartialDate?, finishing: Bool, for bookID: String) async -> Bool {
         pageError = nil
 
         do {
-            let updated = try await store.setPage(page, for: bookID)
+            let updated = try await store.setPage(page, readAt: readAt, for: bookID)
             if finishing, updated?.isFinished != true {
                 _ = try await store.transition(id: bookID, to: .complete)
             }

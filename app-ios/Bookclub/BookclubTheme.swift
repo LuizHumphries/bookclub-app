@@ -399,6 +399,14 @@ enum BookclubAppIconPickerMetric {
     static let previewRadius = BookclubRadius.sm
 }
 
+/// `components.partialDatePicker` — spacing and bounds shared by every partial-date field.
+enum BookclubPartialDatePickerMetric {
+    static let gap = BookclubSpace.stackSm
+    static let labelControlGap = BookclubSpace.labelControl
+    static let minimumTarget = BookclubSpace.tapTarget
+    static let earliestYear = PartialDate.earliestYear
+}
+
 /// `design-system/foundations.md` — Shape.
 enum BookclubRadius {
     /// Checkbox — the single non-pill control.

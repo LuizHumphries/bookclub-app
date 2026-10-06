@@ -706,9 +706,11 @@ final class BookclubContractTests: XCTestCase {
         let service = try makeService(status: 201, data: Self.pastReadClubBookFixture) { request in
             let body = try Self.body(request)
             XCTAssertEqual(Set(body.keys), Set([
-                "source", "externalId", "readOn", "memberCompletion", "rereadMembershipIds", "clientMutationId"
+                "source", "externalId", "readOn", "readOnPrecision", "memberCompletion",
+                "rereadMembershipIds", "clientMutationId"
             ]))
             XCTAssertEqual(body["readOn"] as? String, "2026-08-25")
+            XCTAssertEqual(body["readOnPrecision"] as? String, "day")
             XCTAssertEqual(body["rereadMembershipIds"] as? [String], [rereadID])
             let completion = try XCTUnwrap(body["memberCompletion"] as? [String: Any])
             XCTAssertEqual(completion["selection"] as? String, "some_not_read")
@@ -720,10 +722,29 @@ final class BookclubContractTests: XCTestCase {
             externalID: "external-replay",
             memberCompletion: "some_not_read",
             notReadMembershipIds: [notReadID],
-            readOn: "2026-08-25",
+            readOn: PartialDate(year: 2026, month: 8, day: 25, precision: .day),
             rereadMembershipIds: [rereadID],
             clientMutationId: mutationID
         )
+    }
+
+    func testCreatePastReadClubBookSendsTheFirstDayOfAMonthOrYearWithItsPrecision() async throws {
+        for (readOn, wire, precision) in [
+            (PartialDate(year: 2026, month: 3, day: 17, precision: .month), "2026-03-01", "month"),
+            (PartialDate(year: 2024, month: 7, day: 9, precision: .year), "2024-01-01", "year"),
+        ] {
+            let service = try makeService(status: 201, data: Self.pastReadClubBookFixture) { request in
+                let body = try Self.body(request)
+                XCTAssertEqual(body["readOn"] as? String, wire)
+                XCTAssertEqual(body["readOnPrecision"] as? String, precision)
+            }
+            _ = try await service.createPastReadClubBook(
+                clubID: "00000000-0000-4000-8000-000000000001",
+                externalID: "external-replay",
+                readOn: readOn,
+                clientMutationId: mutationID
+            )
+        }
     }
 
     func testPastReadReviewsFetchEveryPageAndResolveWithMutationID() async throws {
