@@ -2,6 +2,7 @@ package com.bookclub.app.app
 
 import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiFailure
+import com.bookclub.app.core.product.PartialDate
 import com.bookclub.app.core.product.ProductRepository
 import com.bookclub.app.core.product.PageReactionContentInput
 import com.bookclub.app.core.product.semanticFingerprint
@@ -559,8 +560,12 @@ internal fun userBookRatingIntent(userBookId: String, rating: Double?) =
     MutationIntent.safe("user-book.rating", userBookId, rating?.toString() ?: "nil")
 internal fun userBookDeleteIntent(userBookId: String) = MutationIntent.safe("user-book.delete", userBookId)
 internal fun readingCreateIntent(userBookId: String) = MutationIntent.safe("reading.create", userBookId)
-internal fun readingProgressIntent(recordId: String, page: Int) =
-    MutationIntent.safe("reading.progress", recordId, page.toString())
+internal fun readingProgressIntent(recordId: String, page: Int, readAt: PartialDate? = null) =
+    MutationIntent.safe(
+        "reading.progress",
+        recordId,
+        page.toString() + readAt?.let { ":${it.wireValue}:${it.precision.wireValue}" }.orEmpty(),
+    )
 internal fun readingTransitionIntent(recordId: String, transition: String) =
     MutationIntent.safe("reading.transition", recordId, transition)
 internal fun readingDeleteIntent(recordId: String) = MutationIntent.safe("reading.delete", recordId)

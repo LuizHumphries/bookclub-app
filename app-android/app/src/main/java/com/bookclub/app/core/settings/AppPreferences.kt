@@ -9,9 +9,16 @@ enum class BookclubAppearance {
     Dark,
 }
 
+/** The wire value is the API `order` query parameter. */
+enum class ProgressHistorySort(val wireValue: String) {
+    Recorded("recorded"),
+    Read("read"),
+}
+
 data class PreferenceSnapshot(
     val language: ProductLanguage,
     val appearance: BookclubAppearance,
+    val progressHistorySort: ProgressHistorySort = ProgressHistorySort.Recorded,
 )
 
 /** Non-secret reader choices. Authentication and FCM tokens never enter this store. */
@@ -26,7 +33,10 @@ class AppPreferences(context: Context) {
         val appearance = preferences.getString(AppearanceKey, null)
             ?.let { raw -> BookclubAppearance.entries.firstOrNull { it.name == raw } }
             ?: BookclubAppearance.Light
-        return PreferenceSnapshot(language, appearance)
+        val progressHistorySort = preferences.getString(ProgressHistorySortKey, null)
+            ?.let { raw -> ProgressHistorySort.entries.firstOrNull { it.wireValue == raw } }
+            ?: ProgressHistorySort.Recorded
+        return PreferenceSnapshot(language, appearance, progressHistorySort)
     }
 
     fun setLanguage(language: ProductLanguage) {
@@ -35,6 +45,10 @@ class AppPreferences(context: Context) {
 
     fun setAppearance(appearance: BookclubAppearance) {
         preferences.edit().putString(AppearanceKey, appearance.name).apply()
+    }
+
+    fun setProgressHistorySort(sort: ProgressHistorySort) {
+        preferences.edit().putString(ProgressHistorySortKey, sort.wireValue).apply()
     }
 
     /**
@@ -59,6 +73,7 @@ class AppPreferences(context: Context) {
         const val Name = "bookclub.preferences"
         const val LanguageKey = "language"
         const val AppearanceKey = "appearance"
+        const val ProgressHistorySortKey = "progress_history_sort"
         const val NotificationPermissionPromptV1AttemptedKey =
             "notification_permission_prompt_v1_attempted"
     }

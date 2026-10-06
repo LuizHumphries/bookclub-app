@@ -177,6 +177,7 @@ data class ReadingRecord(
     val completedAt: String? = null,
     val abandonedAt: String? = null,
     val declaredCompletionDate: String? = null,
+    val declaredCompletionDatePrecision: String = "day",
     val entryMode: String? = null,
     val origin: String? = null,
     val confirmationPending: Boolean = false,
@@ -501,6 +502,7 @@ data class ClubBook(
     val archivedAt: String? = null,
     val pastReadAt: String? = null,
     val readOn: String? = null,
+    val readOnPrecision: String = "day",
     val pastReadMembers: List<PastReadMember> = emptyList(),
     val shelfGraceEndsAt: String? = null,
     val createdAt: String? = null,
@@ -518,7 +520,7 @@ data class PastReadMember(
 data class PastReadImportDraft(
     val memberCompletionSelection: String = "all_read",
     val notReadMembershipIds: List<String> = emptyList(),
-    val readOn: String? = null,
+    val readOn: PartialDate? = null,
     val rereadMembershipIds: List<String> = emptyList(),
 ) {
     init {
@@ -537,6 +539,7 @@ data class PastReadReview(
     val pendingReview: Boolean,
     val readingRecordId: String? = null,
     val readOn: String? = null,
+    val readOnPrecision: String = "day",
     val pastReadAt: String,
     val book: CatalogBook,
 ) {

@@ -289,6 +289,7 @@ insets. Club metric values and wrapped labels are centered within equal-width co
 | iOS presentation | Android substitution | Invariant |
 | --- | --- | --- |
 | SF Symbols | Material Icons/vector assets with the closest semantic glyph | Meaning, selected state, localized content description, and target size. |
+| Segmented `Picker`, wheel `Picker`s and the native `DatePicker` in `BookclubPartialDatePicker` | `SingleChoiceSegmentedButtonRow` for Day/Month/Year and the page-history sort; the Material `DatePickerDialog` for Day; a menu of month names or years (1900 to the local current year, newest first) for Month and Year, since Material has no wheel | Not-set switch first; the range ends at the reader's local today; the value is ISO calendar components normalised to the first day of the period, never an instant or typed text; 48dp targets and labelled controls. |
 | `NavigationStack` back control | Predictive/system back plus Material back glyph | Same route exit and unsaved-work rule. |
 | `TabView`-style custom inset bar | Custom Compose solid bar with active tonal capsule | Five items, exact order, tab/path reset rules, labels, and selected meaning. |
 | `sheet` | Material modal bottom sheet or full-screen dialog according to content height | Same decision, state lifetime, dismissal, action order, and retry ownership. The invitation sheet expands when the issued-link state grows, and the compact member sheet suppresses overscroll while retaining genuine overflow. |

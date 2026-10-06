@@ -53,8 +53,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.Switch
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -93,7 +91,9 @@ import com.bookclub.app.core.product.ClubBookMutation
 import com.bookclub.app.core.product.ClubMembership
 import com.bookclub.app.core.product.ClubSnapshot
 import com.bookclub.app.core.product.MembershipMutation
+import com.bookclub.app.core.product.PartialDate
 import com.bookclub.app.core.product.PastReadImportDraft
+import com.bookclub.app.ui.components.BookclubPartialDatePicker
 import com.bookclub.app.core.product.PastReadReview
 import com.bookclub.app.core.product.ReadingRecord
 import com.bookclub.app.core.product.ReadingStatus
@@ -132,10 +132,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
-import java.util.Locale
-import java.time.format.FormatStyle
-import java.time.format.DateTimeFormatter
-import java.time.LocalDate
 
 @Composable
 fun ClubSheet(
@@ -1426,8 +1422,7 @@ private fun ClubBookPickerSheet(
     var memberCompletionSelection by remember(clubId) { mutableStateOf("all_read") }
     var notReadMembershipIds by remember(clubId) { mutableStateOf<Set<String>>(emptySet()) }
     // null is "date unknown"; a known date is calendar components, never an instant.
-    var readOn by remember(clubId) { mutableStateOf<LocalDate?>(null) }
-    var isDatePickerPresented by remember(clubId) { mutableStateOf(false) }
+    var readOn by remember(clubId) { mutableStateOf<PartialDate?>(null) }
     val clubs = state.product.clubs
     ClubSheetColumn {
         Text(
@@ -1510,48 +1505,17 @@ private fun ClubBookPickerSheet(
                         BookclubNotice(copy.text("clubRuleImportNotAllowedInfoExplanation", language), true)
                     }
                 }
-                val dateEnabled = clubs.bookPickerAddingId == null
-                val dateUnknownLabel = copy.text("clubPastReadDateUnknown", language)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = BookclubSpace.controlHeight)
-                        .testTag("club.past-read.date-unknown")
-                        .toggleable(
-                            value = readOn == null,
-                            enabled = dateEnabled,
-                            role = Role.Switch,
-                            onValueChange = { unknown -> readOn = if (unknown) null else LocalDate.now() },
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
-                ) {
-                    Text(dateUnknownLabel, modifier = Modifier.weight(1f), style = BookclubThemeValues.type.bodyMedium)
-                    Switch(checked = readOn == null, onCheckedChange = null, enabled = dateEnabled)
-                }
-                readOn?.let { date ->
-                    val locale = if (language == ProductLanguage.PortugueseBR) Locale.forLanguageTag("pt-BR") else Locale.US
-                    BookclubButton(
-                        label = "${copy.text("clubPastReadDateLabel", language)} " +
-                            date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)),
-                        onClick = { isDatePickerPresented = true },
-                        modifier = Modifier.testTag("club.past-read.date"),
-                        variant = BookclubButtonVariant.Tonal,
-                        enabled = dateEnabled,
-                    )
-                    if (isDatePickerPresented) {
-                        PastDatePickerDialog(
-                            initial = date,
-                            copy = copy,
-                            language = language,
-                            onDismiss = { isDatePickerPresented = false },
-                            onConfirm = {
-                                readOn = it
-                                isDatePickerPresented = false
-                            },
-                        )
-                    }
-                }
+                BookclubPartialDatePicker(
+                    title = copy.text("clubPastReadDateLabel", language),
+                    notSetLabel = copy.text("clubPastReadDateUnknown", language),
+                    copy = copy,
+                    language = language,
+                    identifier = "club.past-read.date",
+                    notSetIdentifier = "club.past-read.date-unknown",
+                    value = readOn,
+                    onValueChange = { readOn = it },
+                    enabled = clubs.bookPickerAddingId == null,
+                )
             }
             BookclubSearchField(
                 placeholder = copy.text(if (addingPastRead) "clubAddPastReadTitle" else "clubBookSearchPlaceholder", language),
@@ -1585,7 +1549,7 @@ private fun ClubBookPickerSheet(
                             addingPastRead,
                             memberCompletionSelection,
                             notReadMembershipIds,
-                            readOn?.toString().orEmpty(),
+                            readOn,
                             state,
                             copy,
                             language,
@@ -1610,7 +1574,7 @@ private fun ClubBookSearchRow(
     addingPastRead: Boolean,
     memberCompletionSelection: String,
     notReadMembershipIds: Set<String>,
-    readOn: String,
+    readOn: PartialDate?,
     state: BookclubUiState,
     copy: ProductCopy,
     language: ProductLanguage,
@@ -1677,7 +1641,7 @@ private fun ClubBookSearchRow(
                                         PastReadImportDraft(
                                             memberCompletionSelection = memberCompletionSelection,
                                             notReadMembershipIds = notReadMembershipIds.toList(),
-                                            readOn = readOn.trim().ifBlank { null },
+                                            readOn = readOn,
                                         ),
                                     )
                                 }

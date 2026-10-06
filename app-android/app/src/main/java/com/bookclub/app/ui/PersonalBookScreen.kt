@@ -71,6 +71,8 @@ import com.bookclub.app.app.ProductSheet
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.Club
+import com.bookclub.app.core.product.PartialDate
+import com.bookclub.app.ui.components.BookclubPartialDatePicker
 import com.bookclub.app.core.product.ClubBookAudienceOption
 import com.bookclub.app.core.product.BookNoteDeletion
 import com.bookclub.app.core.product.UserBookAnnotationAudience
@@ -377,6 +379,17 @@ fun PersonalBookScreen(
                     }
                 }
             }
+        }
+
+        entry.currentRecord?.let { record ->
+            ProgressHistorySection(
+                recordId = record.id,
+                refreshToken = record.updatedAt,
+                sort = state.progressHistorySort,
+                copy = copy,
+                language = language,
+                actions = actions,
+            )
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
@@ -1243,6 +1256,7 @@ private fun PageSheet(
     var page by remember(entry.id, entry.currentPage) { mutableFloatStateOf(entry.currentPage.toFloat()) }
     val current = page.roundToInt().coerceIn(0, maximum)
     val isSaving = entry.id in state.product.library.mutatingIds
+    var readAt by remember(entry.id) { mutableStateOf<PartialDate?>(null) }
     SheetColumn {
         Column {
             Text(
@@ -1265,7 +1279,7 @@ private fun PageSheet(
             Spacer(Modifier.weight(1f))
             BookclubButton(
                 label = copy.text("bookFinishAction", language),
-                onClick = { actions.updateBookPage(entry.id, entry.pageCount, true) },
+                onClick = { actions.updateBookPage(entry.id, entry.pageCount, true, readAt) },
                 variant = BookclubButtonVariant.Text,
                 size = BookclubButtonSize.Small,
                 fullWidth = false,
@@ -1308,9 +1322,19 @@ private fun PageSheet(
                 )
             }
         }
+        BookclubPartialDatePicker(
+            title = copy.text("bookPageReadDateLabel", language),
+            notSetLabel = copy.text("partialDateNotSet", language),
+            copy = copy,
+            language = language,
+            identifier = "reading.progress.read-date",
+            value = readAt,
+            onValueChange = { readAt = it },
+            enabled = !isSaving,
+        )
         BookclubButton(
             copy.text("bookSavePage", language),
-            onClick = { actions.updateBookPage(entry.id, current, !entry.isFinished && current >= entry.pageCount) },
+            onClick = { actions.updateBookPage(entry.id, current, !entry.isFinished && current >= entry.pageCount, readAt) },
             modifier = Modifier.testTag("reading.progress.save"),
             enabled = !isSaving,
             isLoading = isSaving,

@@ -1,5 +1,5 @@
-const fixtureHost = maestro.platform === "android"
-  ? "http://10.0.2.2:38765"
-  : "http://127.0.0.1:38765";
+// Maestro scripts run on the CLI host, where the fixture server listens on loopback.
+// (10.0.2.2 is only the emulator's alias for the host, used by the app itself.)
+const fixtureHost = "http://127.0.0.1:38765";
 
 http.post(fixtureHost + "/__fixture/expire", {body: "{}"});

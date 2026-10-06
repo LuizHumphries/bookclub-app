@@ -4,6 +4,7 @@ import com.bookclub.app.core.network.ApiCallException
 import com.bookclub.app.core.network.ApiClient
 import com.bookclub.app.core.network.ApiFailure
 import com.bookclub.app.core.security.InMemoryCredentialStore
+import com.bookclub.app.core.settings.ProgressHistorySort
 import com.bookclub.app.core.security.CredentialKey
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -459,7 +460,7 @@ class ProductRepositoryTest {
             mutationId = "past-read-selection",
             memberCompletionSelection = "some_not_read",
             notReadMembershipIds = listOf("member-2"),
-            readOn = "2026-08-15",
+            readOn = PartialDate.of(2026, 8, 1, precision = DatePrecision.Month),
             rereadMembershipIds = listOf("member-1"),
         )
 
@@ -470,13 +471,17 @@ class ProductRepositoryTest {
             body["memberCompletion"]?.jsonObject?.get("notReadMembershipIds")?.toString()
                 ?.trim('[', ']', '"'),
         )
-        assertEquals("2026-08-15", body["readOn"]?.toString()?.trim('"'))
+        assertEquals("2026-08-01", body["readOn"]?.toString()?.trim('"'))
+        assertEquals("month", body["readOnPrecision"]?.toString()?.trim('"'))
         assertEquals("[\"member-1\"]", body["rereadMembershipIds"]?.toString())
     }
 
     @Test
-    fun pastReadCreateRejectsMalformedAndFutureReadDates() = runBlocking {
-        listOf("next week", "2026-13-40", LocalDate.now().plusDays(1).toString()).forEach { readOn ->
+    fun pastReadCreateRejectsFutureAndPreEpochReadDates() = runBlocking {
+        val tomorrow = PartialDate.of(LocalDate.now().plusDays(1), DatePrecision.Day)
+        val nextYear = PartialDate.of(LocalDate.now().year + 1, precision = DatePrecision.Year)!!
+        val tooEarly = PartialDate.of(1899, 12, 31)!!
+        listOf(tomorrow, nextYear, tooEarly).forEach { readOn ->
             assertThrows(Exception::class.java) {
                 runBlocking {
                     repository.createPastReadClubBook(clubId = "club-1", externalId = "external-1", readOn = readOn)
@@ -484,6 +489,65 @@ class ProductRepositoryTest {
             }
         }
         assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun pastReadCreateSendsYearAsFirstOfJanuary() = runBlocking {
+        server.enqueue(MockResponse.Builder().code(201).body(pastReadClubBookJson()).build())
+
+        repository.createPastReadClubBook(
+            clubId = "club-1",
+            externalId = "external-1",
+            readOn = PartialDate.of(2019, 7, 23, DatePrecision.Year),
+        )
+
+        val body = Json.parseToJsonElement(requireNotNull(server.takeRequest().body).utf8()).jsonObject
+        assertEquals("2019-01-01", body["readOn"]?.toString()?.trim('"'))
+        assertEquals("year", body["readOnPrecision"]?.toString()?.trim('"'))
+    }
+
+    @Test
+    fun recordProgressSendsReadAtWithPrecisionOnlyWhenSet() = runBlocking {
+        server.enqueue(MockResponse.Builder().code(200).body(readingRecordJson("record-1")).build())
+        server.enqueue(MockResponse.Builder().code(200).body(readingRecordJson("record-1")).build())
+
+        repository.recordProgress("record-1", 40, "progress-1")
+        repository.recordProgress("record-1", 50, "progress-2", PartialDate.of(2026, 3, 19, DatePrecision.Month))
+
+        val plain = Json.parseToJsonElement(requireNotNull(server.takeRequest().body).utf8()).jsonObject
+        assertEquals(setOf("page", "clientMutationId"), plain.keys)
+        val dated = Json.parseToJsonElement(requireNotNull(server.takeRequest().body).utf8()).jsonObject
+        assertEquals("2026-03-01", dated["readAt"]?.toString()?.trim('"'))
+        assertEquals("month", dated["readAtPrecision"]?.toString()?.trim('"'))
+    }
+
+    @Test
+    fun progressHistoryAsksTheApiForTheSortAndPage() = runBlocking {
+        server.enqueue(
+            MockResponse.Builder().code(200).body(
+                """{"id":"record-1","progressEntries":[{"id":"p1","page":10,"recordedAt":"2026-03-02T10:00:00Z","readAt":"2026-03-01","readAtPrecision":"month"},{"id":"p2","page":5,"recordedAt":"2026-03-01T10:00:00Z"}],"hasMoreProgress":true}""",
+            ).build(),
+        )
+
+        val history = repository.progressHistory("record-1", ProgressHistorySort.Read, page = 2)
+
+        val request = server.takeRequest()
+        assertEquals("/v1/reading-records/record-1", request.url.encodedPath)
+        assertEquals("read", request.url.queryParameter("order"))
+        assertEquals("2", request.url.queryParameter("page"))
+        assertEquals("20", request.url.queryParameter("limit"))
+        assertTrue(history.hasMoreProgress)
+        assertEquals(DatePrecision.Month, history.progressEntries[0].readDate?.precision)
+        assertEquals(null, history.progressEntries[1].readDate)
+    }
+
+    @Test
+    fun existingStringDatesDecodeWithDayPrecision() {
+        val json = Json { ignoreUnknownKeys = true }
+        val club = json.decodeFromString<ClubBook>(pastReadClubBookJson().replace("\"state\"", "\"readOn\":\"2026-08-15\",\"state\""))
+        assertEquals("day", club.readOnPrecision)
+        assertEquals("2026-08-15", club.readOn)
+        assertEquals("day", json.decodeFromString<ReadingRecord>(readingRecordJson("r")).declaredCompletionDatePrecision)
     }
 
     @Test
