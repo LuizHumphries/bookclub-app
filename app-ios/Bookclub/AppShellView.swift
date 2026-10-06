@@ -553,7 +553,14 @@ struct AppShellView: View {
             )
             .bookclubTabBarInset(tabBarHeight)
         case let .clubMembers(id):
-            ClubMembersView(clubID: id, service: clubService)
+            ClubMembersView(
+                clubID: id,
+                service: clubService,
+                onDeparted: {
+                    store.removeClub(id: id)
+                    navigation.markClubDeparted(id)
+                }
+            )
                 .bookclubTabBarInset(tabBarHeight)
         case let .clubBook(clubID, bookID):
             ClubVaultView(

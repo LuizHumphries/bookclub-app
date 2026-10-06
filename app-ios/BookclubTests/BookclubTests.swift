@@ -1570,6 +1570,47 @@ final class BookclubTests: XCTestCase {
         XCTAssertTrue(isClubCreationBlockedByFreeLimit(clubCount: 3))
     }
 
+    func testMemberChangeIsPublishedToTheSharedClubSnapshot() throws {
+        let service = ClubService(client: try makeAuthService().apiClient)
+        let owner = makeTestMembership(role: "owner")
+        let member = makeTestMembership(id: contractFixtureUUID(4), role: "member")
+        let club = makeTestClub(viewerMembership: owner)
+        _ = service.store(ClubSnapshot(
+            club: club,
+            memberships: [owner, member],
+            membershipPolicy: ClubMembershipPolicy(maxMembershipsPerClub: 10, totalMemberships: 2),
+            books: [],
+            readings: []
+        ))
+
+        let blocked = makeTestMembership(id: member.id, role: "member", state: "blocked")
+        service.applyMemberChange(clubID: club.id, membershipID: member.id, updated: blocked)
+        XCTAssertEqual(service.snapshot(for: club.id)?.memberships.last?.state, "blocked")
+        XCTAssertEqual(service.snapshot(for: club.id)?.membershipPolicy?.totalMemberships, 2)
+
+        service.applyMemberChange(clubID: club.id, membershipID: member.id, updated: nil)
+        XCTAssertEqual(service.snapshot(for: club.id)?.memberships.map(\.id), [owner.id])
+        XCTAssertEqual(service.snapshot(for: club.id)?.membershipPolicy?.totalMemberships, 1)
+    }
+
+    func testMembersRefreshNotFoundIsTerminalAndForgetsTheClub() throws {
+        XCTAssertTrue(ClubMemberChange.isClubGone(
+            APIClientError.http(status: 404, code: .known("NOT_FOUND"), message: "gone")
+        ))
+        XCTAssertFalse(ClubMemberChange.isClubGone(
+            APIClientError.http(status: 500, code: .known("INTERNAL_ERROR"), message: "boom")
+        ))
+
+        let service = ClubService(client: try makeAuthService().apiClient)
+        let owner = makeTestMembership(role: "owner")
+        let club = makeTestClub(viewerMembership: owner)
+        _ = service.store(ClubSnapshot(
+            club: club, memberships: [owner], membershipPolicy: nil, books: [], readings: []
+        ))
+        service.forgetSnapshot(for: club.id)
+        XCTAssertNil(service.snapshot(for: club.id))
+    }
+
     func testClubBookServiceEpochFenceKeepsPreMutationLoadsAndLetsPostMutationDetailWin() throws {
         let service = ClubService(client: try makeAuthService().apiClient)
         let owner = makeTestMembership(role: "owner")

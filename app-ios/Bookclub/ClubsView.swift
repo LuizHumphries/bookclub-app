@@ -1832,6 +1832,43 @@ final class ClubService {
         }
     }
 
+    /// Publishes an accepted member action to the cached Club so every screen that reads
+    /// the snapshot agrees, even when the follow-up refresh fails. `nil` means removed.
+    @discardableResult
+    func applyMemberChange(
+        clubID: String,
+        membershipID: String,
+        updated: APIClubMembership?
+    ) -> ClubSnapshot? {
+        guard let snapshot = snapshots[clubID] else { return nil }
+        var memberships = snapshot.memberships
+        var policy = snapshot.membershipPolicy
+        if let updated {
+            guard let index = memberships.firstIndex(where: { $0.id == updated.id }) else { return snapshot }
+            memberships[index] = updated
+        } else {
+            memberships.removeAll { $0.id == membershipID }
+            if let current = policy, let total = current.totalMemberships {
+                policy = ClubMembershipPolicy(
+                    maxMembershipsPerClub: current.maxMembershipsPerClub,
+                    totalMemberships: max(0, total - 1)
+                )
+            }
+        }
+        let next = ClubSnapshot(
+            club: snapshot.club,
+            memberships: memberships,
+            membershipPolicy: policy,
+            clubBookPolicy: snapshot.clubBookPolicy,
+            clubBookLoadEpoch: snapshot.clubBookLoadEpoch,
+            clubBookLoadGeneration: snapshot.clubBookLoadGeneration,
+            books: snapshot.books,
+            readings: snapshot.readings
+        )
+        snapshots[clubID] = next
+        return next
+    }
+
     func forgetSnapshot(for clubID: String) {
         snapshotTasks[clubID]?.cancel()
         snapshotTasks.removeValue(forKey: clubID)
@@ -4943,6 +4980,10 @@ struct ClubDetailView: View {
                 hasAppeared = true
                 return
             }
+            if let cached = service.snapshot(for: clubID) {
+                projection.memberships = cached.memberships
+                projection.membershipPolicy = cached.membershipPolicy
+            }
             Task {
                 await refreshClubDetail()
                 await loadPastReadReviews()
@@ -5696,6 +5737,7 @@ struct ClubDetailView: View {
                     projection.memberships.removeAll { $0.id == membership.id }
                     decrementMembershipCapacity()
                 }
+                service.applyMemberChange(clubID: clubID, membershipID: membership.id, updated: updatedMembership)
                 if let message = ClubMemberChange.toast(from: membership, to: updatedMembership, copy: copy) {
                     toasts.show(message)
                 }

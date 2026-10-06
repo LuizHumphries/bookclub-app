@@ -1,6 +1,11 @@
 import SwiftUI
 
 enum ClubMemberChange {
+    /// A deleted Club or revoked membership is terminal, as it is on the Club detail.
+    static func isClubGone(_ error: Error) -> Bool {
+        (error as? APIClientError)?.errorCode?.rawValue == "NOT_FOUND"
+    }
+
     /// Four actions return through one callback, and only the row that was tapped says
     /// which one it was: promote and demote move the role, block and unblock the state.
     static func toast(
@@ -26,10 +31,12 @@ enum ClubMemberChange {
 struct ClubMembersView: View {
     let clubID: String
     let service: ClubService
+    let onDeparted: () -> Void
 
     @Environment(AppSettings.self) private var settings
     @Environment(BookclubToastCenter.self) private var toasts
     @Environment(AuthService.self) private var authService
+    @Environment(\.dismiss) private var dismiss
     @State private var projection: ClubDetailProjection
     @State private var isRefreshing = false
     @State private var selectedMembership: APIClubMembership?
@@ -37,9 +44,10 @@ struct ClubMembersView: View {
     @State private var safetyReportTarget: SafetyReportTarget?
     @State private var isShowingSafetyReport = false
 
-    init(clubID: String, service: ClubService) {
+    init(clubID: String, service: ClubService, onDeparted: @escaping () -> Void = {}) {
         self.clubID = clubID
         self.service = service
+        self.onDeparted = onDeparted
         _projection = State(initialValue: ClubDetailProjection(snapshot: service.snapshot(for: clubID)))
     }
 
@@ -74,6 +82,12 @@ struct ClubMembersView: View {
         } catch is CancellationError {
             return
         } catch {
+            if ClubMemberChange.isClubGone(error) {
+                service.forgetSnapshot(for: clubID)
+                onDeparted()
+                dismiss()
+                return
+            }
             projection.loadError = copy.clubLoadFailedTitle
         }
     }
@@ -143,12 +157,13 @@ struct ClubMembersView: View {
                     selectedMembership = nil
                 }
             ) { updatedMembership in
-                if let updatedMembership {
-                    if let index = projection.memberships.firstIndex(where: { $0.id == updatedMembership.id }) {
-                        projection.memberships[index] = updatedMembership
-                    }
-                } else {
-                    projection.memberships.removeAll { $0.id == membership.id }
+                if let published = service.applyMemberChange(
+                    clubID: clubID,
+                    membershipID: membership.id,
+                    updated: updatedMembership
+                ) {
+                    projection.memberships = published.memberships
+                    projection.membershipPolicy = published.membershipPolicy
                 }
                 if let message = ClubMemberChange.toast(from: membership, to: updatedMembership, copy: copy) {
                     toasts.show(message)
