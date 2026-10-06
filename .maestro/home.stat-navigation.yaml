@@ -1,0 +1,67 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - home.stat-navigation
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "qa.reader@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- pressKey: enter
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 20000
+- tapOn:
+    id: tab.search
+- extendedWaitUntil:
+    visible:
+      id: search.field
+    timeout: 10000
+- tapOn:
+    id: search.field
+- inputText: "Field"
+- pressKey: ENTER
+- tapOn:
+    id: search.add.field-guide-to-wonder
+- tapOn:
+    id: tab.home
+- tapOn:
+    id: home.stat.wantToRead
+- assertVisible:
+    text: "Make room for a maybe|Abra espaço para um talvez"
+- tapOn:
+    id: tab.home
+- tapOn:
+    id: home.stat.finished
+- assertVisible:
+    text: "The finished pages will land here|As páginas concluídas vão ficar aqui"
+- tapOn:
+    id: tab.home
+- tapOn:
+    id: home.stat.onTheGo
+- assertVisible:
+    text: "A Field Guide to Wonder"

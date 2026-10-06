@@ -197,6 +197,11 @@ split into independently coloured bands. Mint is semantic here: this surface edi
 progress, so the disclosure indicator uses `tertiary` too. Home stat values and their labels are
 centered inside equal-width cells.
 
+`statCard` is the one number-over-label tile behind the Home and Club stat strips. Given a
+destination it is a single press-scaled button; without one it is plain text. Home On the go,
+Want to read and Finished open the Library on their filter, Club Members opens the roster and
+Club Books opens the Club book list; Pages and Days are not tappable.
+
 The ring and bar fill follow the same reading milestones using existing palette roles: secondary
 (sunset) below 25%, amber ink from 25%, primary (cobalt) from 50%, and tertiary (mint) from 75%
 through completion. The ring track and progress-card background retain their existing mint roles.
