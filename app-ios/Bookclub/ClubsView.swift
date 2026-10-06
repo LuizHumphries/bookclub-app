@@ -9169,8 +9169,10 @@ private struct PastReadSetupSheet: View {
                 get: { !hasKnownDate },
                 set: { hasKnownDate = !$0 }
             ))
+            .accessibilityIdentifier("club.past-read.date-unknown")
             if hasKnownDate {
-                DatePicker(copy.clubPastReadDateLabel, selection: $readOn, displayedComponents: .date)
+                DatePicker(copy.clubPastReadDateLabel, selection: $readOn, in: ...Date(), displayedComponents: .date)
+                    .accessibilityIdentifier("club.past-read.date")
             }
         }
     }

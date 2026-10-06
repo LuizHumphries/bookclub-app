@@ -1,0 +1,77 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - platform-android
+  - club.past-read-date
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "qa.reader@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- pressKey: enter
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 20000
+- tapOn:
+    id: tab.clubs
+- extendedWaitUntil:
+    visible:
+      text: "Thursday readers"
+    timeout: 10000
+- tapOn:
+    text: "Thursday readers"
+- tapOn:
+    text: "Add book|Adicionar livro"
+- tapOn:
+    text: "Read|Lidos"
+# iOS opens the setup sheet after a result is chosen; Android shows the same controls above the results.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Add a past read|Adicionar leitura anterior"
+          index: 1
+      - inputText: "Field"
+      - pressKey: ENTER
+      - tapOn:
+          text: "A Field Guide to Wonder"
+- extendedWaitUntil:
+    visible:
+      id: club.past-read.date-unknown
+    timeout: 10000
+# The date starts unknown and is never free text: clearing it removes the picker entry point.
+- assertNotVisible:
+    id: club.past-read.date
+- tapOn:
+    id: club.past-read.date-unknown
+- assertVisible:
+    id: club.past-read.date
+- tapOn:
+    id: club.past-read.date-unknown
+- assertNotVisible:
+    id: club.past-read.date

@@ -475,6 +475,18 @@ class ProductRepositoryTest {
     }
 
     @Test
+    fun pastReadCreateRejectsMalformedAndFutureReadDates() = runBlocking {
+        listOf("next week", "2026-13-40", LocalDate.now().plusDays(1).toString()).forEach { readOn ->
+            assertThrows(Exception::class.java) {
+                runBlocking {
+                    repository.createPastReadClubBook(clubId = "club-1", externalId = "external-1", readOn = readOn)
+                }
+            }
+        }
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
     fun pastReadReviewsFollowPaginationAndConfirmImportUsesTheRecordId() = runBlocking {
         server.enqueue(MockResponse.Builder().code(200).body(pastReadReviewPage(1, true, "club-book-1", true)).build())
         server.enqueue(MockResponse.Builder().code(200).body(pastReadReviewPage(2, false, "club-book-2", false)).build())
