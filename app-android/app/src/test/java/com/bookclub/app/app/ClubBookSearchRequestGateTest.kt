@@ -42,4 +42,19 @@ class ClubBookSearchRequestGateTest {
             gate.begin("new query"),
         )
     }
+
+    @Test
+    fun cachedResultsExpireAfterTheLifetime() {
+        var now = 1_000L
+        val gate = ClubBookSearchRequestGate(nowMillis = { now })
+
+        assertEquals(ClubBookSearchRequestDecision.Start, gate.begin("a book"))
+        assertTrue(gate.complete("a book", listOf(result)))
+
+        now += ClubBookSearchRequestGate.CACHE_LIFETIME_MILLIS - 1
+        assertEquals(ClubBookSearchRequestDecision.Cached(listOf(result)), gate.begin("a book"))
+
+        now += 2
+        assertEquals(ClubBookSearchRequestDecision.Start, gate.begin("a book"))
+    }
 }

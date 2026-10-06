@@ -40,6 +40,7 @@ import com.bookclub.app.core.product.ChangelogPresentation
 import com.bookclub.app.core.product.ChangelogPresentationState
 import com.bookclub.app.core.product.CatalogBook
 import com.bookclub.app.core.product.AnnotationPatch
+import com.bookclub.app.core.product.CommunityNote
 import com.bookclub.app.core.product.ReactionKind
 import com.bookclub.app.core.product.ReactionsUiState
 import com.bookclub.app.core.product.PageReactionAudienceUpdateRequest
@@ -440,6 +441,7 @@ class SessionViewModel(
     private val annotationAudienceLoadGenerations = mutableMapOf<String, Long>()
     private var searchJob: Job? = null
     private var searchGeneration = 0L
+    private val communityNotesGenerations = mutableMapOf<String, Long>()
     private var authorSearchJob: Job? = null
     private var authorSearchGeneration = 0L
     private var clubBookSearchJob: Job? = null
@@ -2392,12 +2394,13 @@ class SessionViewModel(
         userBookId: String,
         notes: List<String>,
         audience: UserBookAnnotationAudience,
+        sharedWithCommunity: Boolean = false,
     ) {
         val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId }
         if (entry?.userBook?.annotations == null) return
         val current = entry.notes
         if (notes.size == current.size + 1 && notes.dropLast(1) == current) {
-            addBookNote(userBookId, notes.last(), audience)
+            addBookNote(userBookId, notes.last(), audience, sharedWithCommunity)
         }
     }
 
@@ -2405,10 +2408,17 @@ class SessionViewModel(
         userBookId: String,
         text: String,
         audience: UserBookAnnotationAudience = UserBookAnnotationAudience.AllClubs,
+        sharedWithCommunity: Boolean = false,
     ) {
         val trimmed = text.trim()
         if (trimmed.isEmpty() || userBookId in mutableState.value.product.library.mutatingIds) return
-        val intent = userBookAnnotationCreateIntent(userBookId, trimmed, audience.mutationKey)
+        // A private note is never shared; the flag is dropped rather than sent and rejected.
+        val shares = sharedWithCommunity && audience.visibility.isSharableWithCommunity
+        val intent = userBookAnnotationCreateIntent(
+            userBookId,
+            trimmed,
+            if (shares) "${audience.mutationKey}:community" else audience.mutationKey,
+        )
         val mutationId = mutationIdOrNull(intent) ?: return
         setLibraryMutation(userBookId, true)
         viewModelScope.launch {
@@ -2417,6 +2427,7 @@ class SessionViewModel(
                     userBookId = userBookId,
                     text = trimmed,
                     audience = audience,
+                    sharedWithCommunity = shares,
                     mutationId = mutationId,
                 )
             }.onSuccess { annotation ->
@@ -2476,6 +2487,35 @@ class SessionViewModel(
                 mutationIntents.fail(intent, error)
                 setLibraryError(userBookId, error, "bookNotePrivacySaveFailed")
                 showToast("bookNotePrivacySaveFailed")
+            }
+        }
+    }
+
+    /** PATCHes only the flag, so text and audience are untouched. The accepted response replaces the note. */
+    fun setBookNoteSharedWithCommunity(userBookId: String, annotationId: String, shared: Boolean) {
+        if (userBookId in mutableState.value.product.library.mutatingIds) return
+        val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId } ?: return
+        val annotation = entry.noteAnnotations.firstOrNull { it.annotationId == annotationId } ?: return
+        if (shared && !annotation.canShareWithCommunity) return
+        val intent = userBookAnnotationUpdateIntent(userBookId, annotationId, "community:$shared")
+        val mutationId = mutationIdOrNull(intent) ?: return
+        setLibraryMutation(userBookId, true)
+        viewModelScope.launch {
+            sessionRunCatching {
+                productRepository.updateUserBookAnnotation(
+                    userBookId = userBookId,
+                    annotationId = annotationId,
+                    sharedWithCommunity = shared,
+                    mutationId = mutationId,
+                )
+            }.onSuccess { updated ->
+                mutationIntents.complete(intent)
+                applyAnnotation(userBookId, updated)
+                finishLibraryMutation(userBookId, null)
+            }.onFailure { error ->
+                mutationIntents.fail(intent, error)
+                setLibraryError(userBookId, error, "shareWithCommunityFailed")
+                showToast("shareWithCommunityFailed")
             }
         }
     }
@@ -3019,6 +3059,100 @@ class SessionViewModel(
                     )
                 }
             }
+        }
+    }
+
+    /** Starts over from page one. A reload makes any older in-flight request stale. */
+    fun loadCommunityNotes(bookId: String) {
+        val generation = (communityNotesGenerations[bookId] ?: 0L) + 1L
+        communityNotesGenerations[bookId] = generation
+        updateCommunityNotes(bookId) {
+            it.copy(
+                phase = CommunityNotesPhase.Loading,
+                nextPage = 1,
+                isLoadingMore = false,
+                loadMoreFailed = false,
+            )
+        }
+        viewModelScope.launch {
+            sessionRunCatching {
+                productRepository.listBookCommunityNotes(bookId, 1, COMMUNITY_NOTES_PAGE_SIZE)
+            }.onSuccess { page ->
+                if (communityNotesGenerations[bookId] != generation) return@onSuccess
+                updateCommunityNotes(bookId) {
+                    it.copy(
+                        notes = page.items.distinctBy(CommunityNote::noteId),
+                        phase = CommunityNotesPhase.Loaded,
+                        hasNextPage = page.hasNextPage,
+                        nextPage = page.page + 1,
+                    )
+                }
+            }.onFailure { error ->
+                if (communityNotesGenerations[bookId] != generation) return@onFailure
+                settleCommunityNotesFailure(bookId, error, isFirstPage = true)
+            }
+        }
+    }
+
+    /** A response for any page other than the one expected next is dropped, so no page appends twice. */
+    fun loadMoreCommunityNotes(bookId: String) {
+        val state = mutableState.value.product.communityNotes[bookId] ?: return
+        if (state.phase != CommunityNotesPhase.Loaded || !state.hasNextPage || state.isLoadingMore) return
+        val generation = communityNotesGenerations[bookId] ?: return
+        val requested = state.nextPage
+        updateCommunityNotes(bookId) { it.copy(isLoadingMore = true, loadMoreFailed = false) }
+        viewModelScope.launch {
+            sessionRunCatching {
+                productRepository.listBookCommunityNotes(bookId, requested, COMMUNITY_NOTES_PAGE_SIZE)
+            }.onSuccess { page ->
+                if (communityNotesGenerations[bookId] != generation) return@onSuccess
+                updateCommunityNotes(bookId) { current ->
+                    if (requested != current.nextPage) return@updateCommunityNotes current
+                    val known = current.notes.mapTo(mutableSetOf(), CommunityNote::noteId)
+                    current.copy(
+                        notes = current.notes + page.items.distinctBy(CommunityNote::noteId)
+                            .filter { it.noteId !in known },
+                        isLoadingMore = false,
+                        hasNextPage = page.hasNextPage,
+                        nextPage = page.page + 1,
+                    )
+                }
+            }.onFailure { error ->
+                if (communityNotesGenerations[bookId] != generation) return@onFailure
+                updateCommunityNotes(bookId) { it.copy(isLoadingMore = false) }
+                settleCommunityNotesFailure(bookId, error, isFirstPage = false)
+            }
+        }
+    }
+
+    /** A 404 is terminal: the book is gone, so nothing already shown for it is kept. */
+    private fun settleCommunityNotesFailure(bookId: String, error: Throwable, isFirstPage: Boolean) {
+        val code = ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)?.code?.rawValue
+        updateCommunityNotes(bookId) { current ->
+            when {
+                code == "NOT_FOUND" -> current.copy(
+                    notes = emptyList(),
+                    hasNextPage = false,
+                    phase = CommunityNotesPhase.NotFound,
+                )
+                isFirstPage -> current.copy(
+                    notes = emptyList(),
+                    hasNextPage = false,
+                    phase = CommunityNotesPhase.Failed,
+                )
+                else -> current.copy(loadMoreFailed = true)
+            }
+        }
+    }
+
+    private fun updateCommunityNotes(bookId: String, transform: (CommunityNotesUiState) -> CommunityNotesUiState) {
+        mutableState.update { current ->
+            val notes = current.product.communityNotes
+            current.copy(
+                product = current.product.copy(
+                    communityNotes = notes + (bookId to transform(notes[bookId] ?: CommunityNotesUiState())),
+                )
+            )
         }
     }
 
@@ -6262,6 +6396,7 @@ class SessionViewModel(
             sessionGeneration += 1L
             changelogPresentationState = ChangelogPresentationState()
             pastReadReviewLoadGenerations.clear()
+            communityNotesGenerations.clear()
         }
         if (result is AuthResult.Authenticated) {
             mutationIntents.setAccount(result.user.id)
@@ -6287,6 +6422,7 @@ class SessionViewModel(
                             notificationError = null,
                         ),
                         library = current.product.library.copy(isInitialLoad = !productHasLoaded),
+                        communityNotes = emptyMap(),
                         clubs = current.product.clubs.copy(
                             settingsDraft = null,
                             settingsImageReferences = emptyMap(),
@@ -6499,7 +6635,7 @@ class SessionViewModel(
         }
     }
 
-    private fun finishLibraryMutation(id: String, toast: String) {
+    private fun finishLibraryMutation(id: String, toast: String?) {
         mutableState.update { current ->
             val library = current.product.library
             current.copy(
@@ -6509,7 +6645,7 @@ class SessionViewModel(
                         operationErrors = library.operationErrors - id,
                         pendingCompletionCorrectionIds = pendingCompletionCorrectionBookIds(),
                     ),
-                    toast = toast,
+                    toast = toast ?: current.product.toast,
                 )
             )
         }
@@ -7168,6 +7304,7 @@ class SessionViewModel(
     private companion object {
         const val CREATE_CLUB_IMAGE_KEY = "__create__"
         const val PAGE_REACTION_MAX_MEDIA_BYTES = 1_000_000
+        const val COMMUNITY_NOTES_PAGE_SIZE = 20
     }
 
     class Factory(
@@ -7262,8 +7399,17 @@ internal sealed interface ClubBookSearchRequestDecision {
     data class Cached(val items: List<SearchBook>) : ClubBookSearchRequestDecision
 }
 
-internal class ClubBookSearchRequestGate {
-    private val cache = mutableMapOf<String, List<SearchBook>>()
+/**
+ * Community ratings change whenever any reader rates, so a cached answer is only
+ * reusable briefly; after that the term is searched again.
+ */
+internal class ClubBookSearchRequestGate(
+    private val nowMillis: () -> Long = System::currentTimeMillis,
+    private val lifetimeMillis: Long = CACHE_LIFETIME_MILLIS,
+) {
+    private class CachedResults(val items: List<SearchBook>, val storedAtMillis: Long)
+
+    private val cache = mutableMapOf<String, CachedResults>()
     private var inFlightQuery: String? = null
 
     fun begin(query: String): ClubBookSearchRequestDecision {
@@ -7271,8 +7417,11 @@ internal class ClubBookSearchRequestGate {
 
         val cached = cache[query]
         if (cached != null) {
-            inFlightQuery = null
-            return ClubBookSearchRequestDecision.Cached(cached)
+            if (nowMillis() - cached.storedAtMillis < lifetimeMillis) {
+                inFlightQuery = null
+                return ClubBookSearchRequestDecision.Cached(cached.items)
+            }
+            cache.remove(query)
         }
 
         inFlightQuery = query
@@ -7281,7 +7430,7 @@ internal class ClubBookSearchRequestGate {
 
     fun complete(query: String, items: List<SearchBook>): Boolean {
         if (inFlightQuery != query) return false
-        cache[query] = items
+        cache[query] = CachedResults(items, nowMillis())
         inFlightQuery = null
         return true
     }
@@ -7294,6 +7443,10 @@ internal class ClubBookSearchRequestGate {
 
     fun cancel() {
         inFlightQuery = null
+    }
+
+    companion object {
+        const val CACHE_LIFETIME_MILLIS = 60_000L
     }
 }
 

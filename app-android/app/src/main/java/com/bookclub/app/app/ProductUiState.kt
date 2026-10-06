@@ -16,6 +16,7 @@ import com.bookclub.app.core.product.SearchBook
 import com.bookclub.app.core.product.SharedClubBookEntry
 import com.bookclub.app.core.product.SharedReadingPoll
 import com.bookclub.app.core.product.SharedReadingRound
+import com.bookclub.app.core.product.CommunityNote
 import com.bookclub.app.core.product.SafetyReportReceipt
 import com.bookclub.app.core.product.SafetyReportReason
 import com.bookclub.app.core.product.SafetyReportTarget
@@ -146,6 +147,18 @@ data class AuthorBooksUiState(
     val isLoadingMore: Boolean = false,
     val errorMessage: String? = null,
 )
+
+/** Paginated, anonymous "Notes from readers" for one book. */
+data class CommunityNotesUiState(
+    val notes: List<CommunityNote> = emptyList(),
+    val phase: CommunityNotesPhase = CommunityNotesPhase.Idle,
+    val hasNextPage: Boolean = false,
+    val nextPage: Int = 1,
+    val isLoadingMore: Boolean = false,
+    val loadMoreFailed: Boolean = false,
+)
+
+enum class CommunityNotesPhase { Idle, Loading, Loaded, Failed, NotFound }
 
 data class SearchUiState(
     val term: String = "",
@@ -284,6 +297,8 @@ data class ProductUiState(
     val account: AccountUiState = AccountUiState(),
     val library: LibraryUiState = LibraryUiState(),
     val search: SearchUiState = SearchUiState(),
+    /** Keyed by book id, shared by the search detail and the personal book screen. */
+    val communityNotes: Map<String, CommunityNotesUiState> = emptyMap(),
     val clubs: ClubsUiState = ClubsUiState(),
     val badges: BadgesUiState = BadgesUiState(),
     val sheet: ProductSheet? = null,

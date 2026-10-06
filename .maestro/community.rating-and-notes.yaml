@@ -2,6 +2,7 @@ appId: ${APP_ID}
 tags:
   - regression
   - platform-ios
+  - platform-android
   - community.rating-and-notes
 
 ---
@@ -65,8 +66,9 @@ tags:
       id: community-notes
 - assertVisible:
     text: "The ending changed how I read the first chapter."
-- assertVisible:
-    text: "(This note isn't available.|Esta anotação não está disponível.)"
+- scrollUntilVisible:
+    element:
+      text: "(This note isn't available.|Esta anotação não está disponível.)"
 - assertVisible:
     text: "(Report|Denunciar)"
 - scrollUntilVisible:

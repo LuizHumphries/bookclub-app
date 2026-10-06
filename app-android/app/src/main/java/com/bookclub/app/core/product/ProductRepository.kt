@@ -317,6 +317,7 @@ class ProductRepository(private val client: ApiClient) {
         audience: UserBookAnnotationAudience = UserBookAnnotationAudience.AllClubs,
         page: Int? = null,
         readingRecordId: String? = null,
+        sharedWithCommunity: Boolean = false,
         mutationId: String = mutationId(),
     ): UserBookAnnotation {
         val trimmedText = text?.trim()?.takeIf(String::isNotEmpty)
@@ -330,6 +331,9 @@ class ProductRepository(private val client: ApiClient) {
         require(page == null || page >= 0) { "annotation page must be non-negative" }
         require(page != null || readingRecordId == null) { "whole-book annotation cannot include a reading record" }
         require(page == null || !readingRecordId.isNullOrBlank()) { "page annotation needs a reading record" }
+        require(!sharedWithCommunity || audience.visibility != UserBookAnnotationVisibility.Private) {
+            "a private note cannot be shared with the community"
+        }
         return client.executeDecoded(
             operation = OperationId.CREATE_USER_BOOK_ANNOTATION,
             pathParameters = mapOf("userBookId" to userBookId),
@@ -340,6 +344,7 @@ class ProductRepository(private val client: ApiClient) {
                 put("clubBookIds", JsonArray(audience.canonicalClubBookIds.map(::JsonPrimitive)))
                 page?.let { put("page", it) }
                 readingRecordId?.let { put("readingRecordId", it) }
+                if (sharedWithCommunity) put("sharedWithCommunity", true)
                 put("clientMutationId", mutationId)
             }.toString(),
         )
@@ -381,6 +386,7 @@ class ProductRepository(private val client: ApiClient) {
         text: AnnotationPatch = AnnotationPatch.Omit,
         reaction: AnnotationPatch = AnnotationPatch.Omit,
         audience: UserBookAnnotationAudience? = null,
+        sharedWithCommunity: Boolean? = null,
         mutationId: String = mutationId(),
     ): UserBookAnnotation = client.executeDecoded(
         operation = OperationId.UPDATE_USER_BOOK_ANNOTATION,
@@ -400,6 +406,7 @@ class ProductRepository(private val client: ApiClient) {
                 put("visibility", it.visibility.wireValue)
                 put("clubBookIds", JsonArray(it.canonicalClubBookIds.map(::JsonPrimitive)))
             }
+            sharedWithCommunity?.let { put("sharedWithCommunity", it) }
             put("clientMutationId", mutationId)
         }.toString(),
     )
@@ -422,6 +429,13 @@ class ProductRepository(private val client: ApiClient) {
                 "page" to page.toString(),
                 "limit" to limit.toString(),
             ),
+        )
+
+    suspend fun listBookCommunityNotes(bookId: String, page: Int, limit: Int = 20): PagedResponse<CommunityNote> =
+        client.executeDecoded(
+            OperationId.LIST_BOOK_COMMUNITY_NOTES,
+            pathParameters = mapOf("id" to bookId),
+            queryParameters = listOf("page" to page.toString(), "limit" to limit.toString()),
         )
 
     suspend fun addUserBook(externalId: String, mutationId: String = mutationId()): UserBook =
@@ -567,14 +581,18 @@ class ProductRepository(private val client: ApiClient) {
         explanation: String? = null,
         mutationId: String,
     ): SafetyReportReceipt {
-        require(target.clubId.isNotBlank())
+        require(target.clubId?.isNotBlank() != false)
         return client.executeDecoded(
             OperationId.CREATE_SAFETY_REPORT,
             jsonBody = buildJsonObject {
                 put("target", buildJsonObject {
                     put("type", target.type)
-                    put("clubId", target.clubId)
+                    target.clubId?.let { put("clubId", it) }
                     when (target) {
+                        is SafetyReportTarget.CommunityNote -> {
+                            put("bookId", target.bookId)
+                            put("noteId", target.noteId)
+                        }
                         is SafetyReportTarget.SharedNote -> {
                             put("clubBookId", target.clubBookId)
                             put("membershipId", target.membershipId)

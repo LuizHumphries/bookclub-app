@@ -81,6 +81,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.TextStyle
@@ -92,6 +93,9 @@ import androidx.compose.ui.window.Dialog
 import com.bookclub.app.ui.theme.BookclubCompletion
 import com.bookclub.app.ui.theme.BookclubCoverMetric
 import com.bookclub.app.ui.theme.BookclubEmphasis
+import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.core.copy.ProductLanguage
+import com.bookclub.app.core.product.CommunityRating
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubMotion
@@ -711,6 +715,81 @@ private fun formatRatingBadgeValue(value: Double): String = if (value % 1.0 == 0
 } else {
     String.format(java.util.Locale.getDefault(), "%.1f", value)
 }
+
+/**
+ * What Bookclub readers think of a book, as its own element: a cobalt-tinted rounded
+ * rectangle that spells out "Bookclub", then the star value and the voter count. It is not
+ * a [BookclubStatusBadge]: that pill is reserved for status facts and the amber one beside
+ * it is Google's rating. Drawn only when the API sent a rating; there is no zero state.
+ * One accessibility element, because the label, value and count are one sentence.
+ */
+@Composable
+fun BookclubCommunityRating(
+    rating: CommunityRating,
+    copy: ProductCopy,
+    language: ProductLanguage,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .heightIn(min = BookclubSpace.badgeHeight)
+            .clip(RoundedCornerShape(BookclubRadius.small))
+            .background(BookclubThemeValues.colors.primaryFixed)
+            .padding(horizontal = BookclubSpace.stackSm, vertical = BookclubSpace.inlineIconLabel)
+            .clearAndSetSemantics {
+                contentDescription = communityRatingAccessibility(rating, copy, language)
+                testTag = "community-rating"
+            },
+        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.inlineIconLabel),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val style = BookclubThemeValues.type.labelSmall
+        val color = BookclubThemeValues.colors.onPrimaryFixedVariant
+        Text(
+            copy.text("communityRatingLabel", language),
+            style = style.copy(fontWeight = FontWeight.Bold),
+            color = color,
+        )
+        Icon(
+            imageVector = Icons.Filled.Star,
+            contentDescription = null,
+            modifier = Modifier.size(BookclubIconSize.extraSmall),
+            tint = color,
+        )
+        Text(
+            "${communityRatingAverageText(rating.average, language)} \u00B7 ${communityRatingVotersText(rating.count, copy, language)}",
+            style = style,
+            color = color,
+        )
+    }
+}
+
+internal fun communityRatingAverageText(average: Double, language: ProductLanguage): String =
+    java.text.NumberFormat.getNumberInstance(java.util.Locale.forLanguageTag(language.tag)).apply {
+        minimumFractionDigits = 0
+        maximumFractionDigits = 1
+    }.format(average)
+
+internal fun communityRatingVotersText(count: Int, copy: ProductCopy, language: ProductLanguage): String =
+    copy.text(
+        "communityRatingVoters",
+        language,
+        variant = if (count == 1) 1 else 2,
+        parameters = mapOf("count" to count.toString()),
+    )
+
+internal fun communityRatingAccessibility(
+    rating: CommunityRating,
+    copy: ProductCopy,
+    language: ProductLanguage,
+): String = copy.text(
+    "communityRatingAccessibility",
+    language,
+    parameters = mapOf(
+        "value" to communityRatingAverageText(rating.average, language),
+        "communityRatingVoters(count)" to communityRatingVotersText(rating.count, copy, language),
+    ),
+)
 
 @Composable
 fun BookclubFlameMark(accessibilityLabel: String, modifier: Modifier = Modifier) {

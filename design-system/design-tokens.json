@@ -660,7 +660,7 @@
     },
     "communityRating": {
       "status": "current",
-      "platforms": ["ios"],
+      "platforms": ["ios", "android"],
       "name": "BookclubCommunityRating",
       "fill": { "ref": "semantic.color.primaryFixed" },
       "foreground": { "ref": "semantic.color.onPrimaryFixedVariant" },
