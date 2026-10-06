@@ -261,6 +261,7 @@
       "notificationCategoriesDisabled": 0.70,
       "sectionHeaderCount": 0.60,
       "homeCarouselInactiveDot": 0.90,
+      "emptyIllustration": 0.60,
       "backdropPerceivedMaximum": 0.08
     },
     "elevation": {
@@ -785,7 +786,7 @@
       "geometryRule": "Loaded remote art, typeset fallback art, missing-art placeholders, and loading skeletons occupy the same cover slot. One-line and two-line titles occupy the same exact metadata slot. Reading, finished, and want-to-read states occupy the same footer slot."
     },
     "sectionHeader": { "typography": { "ref": "semantic.typography.headlineLg" }, "gapToContent": { "ref": "semantic.space.sectionContent" }, "foreground": { "ref": "semantic.color.onSurface" }, "countOpacity": { "ref": "primitives.opacity.sectionHeaderCount" }, "rule": "Sentence case, no all-caps eyebrow, optional subordinate count after the title in label-sm at 60% opacity with s1 spacing, and optional text action." },
-    "emptyState": { "shape": { "ref": "semantic.shape.card" }, "inset": { "ref": "semantic.space.denseCardInset" }, "title": { "ref": "semantic.typography.headlineSm" }, "body": { "ref": "semantic.typography.bodyMd" }, "glyphTile": { "size": { "ref": "primitives.size.emptyArtwork" }, "shape": { "ref": "semantic.shape.small" }, "icon": { "ref": "primitives.size.emptyIcon" } }, "illustration": { "size": { "ref": "primitives.size.emptyIllustration" }, "placement": "Centered above the title with semantic.space.formFlow separation; replaces glyphTile when provided." }, "actions": "At most one solid and one text action." },
+    "emptyState": { "shape": { "ref": "semantic.shape.card" }, "inset": { "ref": "semantic.space.denseCardInset" }, "title": { "ref": "semantic.typography.headlineSm" }, "body": { "ref": "semantic.typography.bodyMd" }, "glyphTile": { "size": { "ref": "primitives.size.emptyArtwork" }, "shape": { "ref": "semantic.shape.small" }, "icon": { "ref": "primitives.size.emptyIcon" } }, "illustration": { "size": { "ref": "primitives.size.emptyIllustration" }, "opacity": { "ref": "primitives.opacity.emptyIllustration" }, "placement": "Decorative backdrop of the card's top band: full card width, size is the band height, clipped to the card shape, cropped to the artwork's focal area, faded into the card surface so copy never overlaps it; replaces glyphTile when provided." }, "actions": "At most one solid and one text action." },
     "settingsGroup": { "headingTypography": { "ref": "semantic.typography.headlineLg" }, "headingGap": { "ref": "semantic.space.sectionContent" }, "rows": "One opaque card with hairline separators; no card per row." },
     "settingsRow": { "minimumHeight": { "ref": "semantic.size.minimumTargetIos" }, "title": { "ref": "semantic.typography.bodyMd" }, "note": { "ref": "semantic.typography.labelSm" }, "rule": "Values wrap/move below labels; no silent truncation of names or email." },
     "appIconPicker": {

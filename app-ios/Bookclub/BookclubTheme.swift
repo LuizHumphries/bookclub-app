@@ -107,6 +107,8 @@ enum BookclubEmphasis {
     static let sectionHeaderCountOpacity: Double = 0.60
     /// Inactive Home carousel dots keep the muted label color at 90% opacity.
     static let homeCarouselInactiveDotOpacity: Double = 0.90
+    /// Empty-state illustration backdrop opacity (design-tokens `primitives.opacity.emptyIllustration`).
+    static let emptyIllustrationOpacity: Double = 0.60
     /// Shared disabled-state opacity from the design-system interaction token.
     static let disabledOpacity = 0.38
 }
@@ -353,7 +355,7 @@ enum BookclubSpace {
 enum BookclubSize {
     /// Compact Library list progress width; wider than the base spacing scale for readable progress.
     static let libraryCompactProgressWidth: CGFloat = 56
-    /// Optional empty-state illustration frame, centered above the title.
+    /// Height of the optional empty-state illustration band at the top of the card.
     static let emptyIllustration: CGFloat = 160
 }
 
@@ -3191,42 +3193,78 @@ struct BookclubEmptyState<Actions: View>: View {
     }
 
     var body: some View {
-        BookclubCard(padding: BookclubSpace.cardPaddingLg) {
-            VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+        BookclubCard {
+            VStack(alignment: .leading, spacing: 0) {
                 if let illustration {
-                    illustration
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: BookclubSize.emptyIllustration, height: BookclubSize.emptyIllustration)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.bottom, BookclubSpace.s3 - BookclubSpace.stackSm)
-                        .accessibilityHidden(true)
-                } else if let glyph {
-                    Image(systemName: glyph)
-                        .font(.system(size: 22, weight: .medium))
-                        .foregroundStyle(tone.ink)
-                        .frame(width: 48, height: 48)
-                        .background(tone.fill)
-                        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
-                        .padding(.bottom, 4)
-                        .accessibilityHidden(true)
+                    BookclubEmptyStateBackdrop(image: illustration)
                 }
 
-                Text(title)
-                    .bookclubText(.headlineSm)
-                    .foregroundStyle(BookclubColor.onSurface)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    if illustration == nil, let glyph {
+                        Image(systemName: glyph)
+                            .font(.system(size: 22, weight: .medium))
+                            .foregroundStyle(tone.ink)
+                            .frame(width: 48, height: 48)
+                            .background(tone.fill)
+                            .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+                            .padding(.bottom, 4)
+                            .accessibilityHidden(true)
+                    }
 
-                Text(message)
-                    .bookclubText(.bodyMd)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    .fixedSize(horizontal: false, vertical: true)
+                    Text(title)
+                        .bookclubText(.headlineSm)
+                        .foregroundStyle(BookclubColor.onSurface)
+                        .fixedSize(horizontal: false, vertical: true)
 
-                actions()
-                    .padding(.top, 4)
+                    Text(message)
+                        .bookclubText(.bodyMd)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    actions()
+                        .padding(.top, 4)
+                }
+                .padding(.horizontal, BookclubSpace.cardPaddingLg)
+                .padding(.bottom, BookclubSpace.cardPaddingLg)
+                .padding(.top, illustration == nil ? BookclubSpace.cardPaddingLg : BookclubSpace.stackSm)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+}
+
+/// The empty-state illustration as the card's top-band backdrop. The card clips it to its
+/// rounded top; the band dissolves into the card surface so the copy below sits on paper.
+private struct BookclubEmptyStateBackdrop: View {
+    let image: Image
+
+    /// Share of the artwork's height cropped from the top so the band frames the focal area.
+    private let topCropFraction: CGFloat = 0.10
+
+    var body: some View {
+        GeometryReader { proxy in
+            image
+                .resizable()
+                .scaledToFill()
+                .frame(width: proxy.size.width, height: proxy.size.width)
+                .offset(y: -proxy.size.width * topCropFraction)
+                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
+                .clipped()
+                .opacity(BookclubEmphasis.emptyIllustrationOpacity)
+                .overlay {
+                    LinearGradient(
+                        stops: [
+                            .init(color: BookclubColor.surfaceContainerLowest.opacity(0), location: 0.5),
+                            .init(color: BookclubColor.surfaceContainerLowest, location: 1)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
+        }
+        .frame(height: BookclubSize.emptyIllustration)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

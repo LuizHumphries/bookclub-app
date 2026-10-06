@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -76,6 +77,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -86,6 +88,7 @@ import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -106,6 +109,7 @@ import com.bookclub.app.R
 import com.bookclub.app.ui.theme.BookclubAccent
 import com.bookclub.app.app.AppTab
 import com.bookclub.app.ui.theme.BookclubChangelogMetric
+import com.bookclub.app.ui.theme.BookclubEmphasis
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubLayout
 import com.bookclub.app.ui.theme.BookclubMotion
@@ -1235,59 +1239,94 @@ fun BookclubEmptyState(
         color = colors.surfaceContainerLowest,
         shadowElevation = BookclubShadows.level1().elevation,
     ) {
-        Column(
-            modifier = Modifier.padding(BookclubSpace.cardPaddingLg),
-            horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
-        ) {
+        Column(horizontalAlignment = Alignment.Start) {
             if (illustration != null) {
-                Image(
-                    painter = painterResource(illustration),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(BookclubSize.emptyIllustration)
-                        .align(Alignment.CenterHorizontally)
-                        .padding(bottom = BookclubSpace.s3 - BookclubSpace.stackSm),
-                    contentScale = ContentScale.Fit,
+                BookclubEmptyStateBackdrop(illustration)
+            }
+            Column(
+                modifier = Modifier
+                    .padding(horizontal = BookclubSpace.cardPaddingLg)
+                    .padding(
+                        top = if (illustration == null) BookclubSpace.cardPaddingLg else BookclubSpace.stackSm,
+                        bottom = BookclubSpace.cardPaddingLg,
+                    ),
+                horizontalAlignment = Alignment.Start,
+                verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+            ) {
+                if (illustration == null) {
+                    Box(
+                        modifier = Modifier
+                            .size(BookclubSpace.emptyArtwork)
+                            .background(artworkFill, RoundedCornerShape(BookclubRadius.small)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(BookclubSpace.emptyIcon),
+                            tint = artworkInk,
+                        )
+                    }
+                }
+                Text(
+                    title,
+                    style = BookclubThemeValues.type.headlineSmall,
+                    color = BookclubThemeValues.colors.onSurface,
                 )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(BookclubSpace.emptyArtwork)
-                        .background(artworkFill, RoundedCornerShape(BookclubRadius.small)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(BookclubSpace.emptyIcon),
-                        tint = artworkInk,
+                Text(
+                    body,
+                    style = BookclubThemeValues.type.bodyMedium,
+                    color = BookclubThemeValues.colors.onSurfaceVariant,
+                )
+                if (action != null && onAction != null) {
+                    BookclubButton(
+                        label = action,
+                        onClick = onAction,
+                        modifier = Modifier.padding(top = BookclubSpace.micro),
+                        variant = actionVariant,
+                        size = BookclubButtonSize.Medium,
+                        fullWidth = false,
+                        enabled = !isLoading,
+                        isLoading = isLoading,
                     )
                 }
             }
-            Text(
-                title,
-                style = BookclubThemeValues.type.headlineSmall,
-                color = BookclubThemeValues.colors.onSurface,
-            )
-            Text(
-                body,
-                style = BookclubThemeValues.type.bodyMedium,
-                color = BookclubThemeValues.colors.onSurfaceVariant,
-            )
-            if (action != null && onAction != null) {
-                BookclubButton(
-                    label = action,
-                    onClick = onAction,
-                    modifier = Modifier.padding(top = BookclubSpace.micro),
-                    variant = actionVariant,
-                    size = BookclubButtonSize.Medium,
-                    fullWidth = false,
-                    enabled = !isLoading,
-                    isLoading = isLoading,
-                )
-            }
         }
+    }
+}
+
+/** The empty-state illustration as the card's top-band backdrop, faded into the card surface. */
+@Composable
+private fun BookclubEmptyStateBackdrop(@DrawableRes illustration: Int) {
+    val surface = BookclubThemeValues.colors.surfaceContainerLowest
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(BookclubSize.emptyIllustration)
+            .clipToBounds()
+            .clearAndSetSemantics {},
+    ) {
+        // The artwork is square; crop its top so the band frames the focal area.
+        Image(
+            painter = painterResource(illustration),
+            contentDescription = null,
+            modifier = Modifier
+                .requiredSize(maxWidth)
+                .align(Alignment.TopStart)
+                .offset(y = -maxWidth * 0.10f)
+                .alpha(BookclubEmphasis.emptyIllustrationOpacity),
+            contentScale = ContentScale.Crop,
+        )
+        Box(
+            Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.5f to surface.copy(alpha = 0f),
+                        1f to surface,
+                    ),
+                ),
+        )
     }
 }
 

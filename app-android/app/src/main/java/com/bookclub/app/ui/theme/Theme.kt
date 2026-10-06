@@ -83,6 +83,8 @@ object BookclubEmphasis {
     const val sectionHeaderCountOpacity = 0.60f
     /** Inactive Home carousel dots keep the muted label color at 90% opacity. */
     const val homeCarouselInactiveDotOpacity = 0.90f
+    /** Empty-state illustration backdrop opacity (design-tokens `primitives.opacity.emptyIllustration`). */
+    const val emptyIllustrationOpacity = 0.60f
 }
 
 /** Neutral art and capsule colors from `components.clubReactionCard`. */
@@ -360,7 +362,7 @@ object BookclubSpace {
 object BookclubSize {
     /** Compact Library list progress width; wider than the base spacing scale for readable progress. */
     val libraryCompactProgressWidth = 56.dp
-    /** Optional empty-state illustration frame, centered above the title. */
+    /** Height of the optional empty-state illustration band at the top of the card. */
     val emptyIllustration = 160.dp
 }
 
