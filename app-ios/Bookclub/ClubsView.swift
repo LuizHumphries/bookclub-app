@@ -3980,6 +3980,7 @@ struct ClubDetailView: View {
     let service: ClubService
     let bookSearchService: BookSearchService
     let onOpenClubBook: (String) -> Void
+    let onOpenMembers: () -> Void
     let onDeparted: () -> Void
 
     @Environment(AppSettings.self) private var settings
@@ -4039,9 +4040,11 @@ struct ClubDetailView: View {
         service: ClubService,
         bookSearchService: BookSearchService,
         onOpenClubBook: @escaping (String) -> Void,
+        onOpenMembers: @escaping () -> Void = {},
         onDeparted: @escaping () -> Void = {}
     ) {
         self.clubID = clubID
+        self.onOpenMembers = onOpenMembers
         self.store = store
         self.service = service
         self.bookSearchService = bookSearchService
@@ -5366,7 +5369,9 @@ struct ClubDetailView: View {
                     bookCount: books.count,
                     pageCount: clubPages,
                     dayCount: clubDays(since: club.createdAt),
-                    copy: copy
+                    copy: copy,
+                    onOpenMembers: onOpenMembers,
+                    onOpenBooks: { isShowingAllClubBooks = true }
                 )
             }
 
@@ -5687,26 +5692,12 @@ struct ClubDetailView: View {
                     if let index = self.memberships.firstIndex(where: { $0.id == updatedMembership.id }) {
                         projection.memberships[index] = updatedMembership
                     }
-                    // Four actions come back through one callback, and the row itself is
-                    // the only thing that says which one the reader tapped: promote and
-                    // demote move the role, block and unblock move the state.
-                    if updatedMembership.role != membership.role {
-                        toasts.show(
-                            ClubAccess.canManage(role: updatedMembership.role)
-                                ? copy.clubMemberPromotedToast
-                                : copy.clubMemberDemotedToast
-                        )
-                    } else if updatedMembership.state != membership.state {
-                        toasts.show(
-                            updatedMembership.state == "blocked"
-                                ? copy.clubMemberBlockedToast
-                                : copy.clubMemberUnblockedToast
-                        )
-                    }
                 } else {
                     projection.memberships.removeAll { $0.id == membership.id }
                     decrementMembershipCapacity()
-                    toasts.show(copy.clubMemberRemovedToast)
+                }
+                if let message = ClubMemberChange.toast(from: membership, to: updatedMembership, copy: copy) {
+                    toasts.show(message)
                 }
             }
         }
@@ -6012,22 +6003,40 @@ private struct ClubStatsStrip: View {
     let pageCount: Int
     let dayCount: Int
     let copy: BookclubCopy
+    let onOpenMembers: () -> Void
+    let onOpenBooks: () -> Void
 
     var body: some View {
         BookclubCard(padding: BookclubSpace.cardPadding) {
-            HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
-                ClubMetric(value: memberCount, label: copy.clubStatsMembers)
-                ClubMetric(value: bookCount, label: copy.clubStatsBooks)
+            BookclubStatStrip {
+                BookclubStatTile(
+                    value: memberCount,
+                    label: copy.clubStatsMembers,
+                    hint: copy.clubStatsOpensMembers,
+                    accessibilityID: "club.stat.members",
+                    action: onOpenMembers
+                )
+                BookclubStatTile(
+                    value: bookCount,
+                    label: copy.clubStatsBooks,
+                    hint: copy.clubStatsOpensBooks,
+                    accessibilityID: "club.stat.books",
+                    action: onOpenBooks
+                )
                 // Pages are the club's own progress, so mint — the same ink that draws
                 // reading progress everywhere else. Days are context, not achievement.
-                ClubMetric(
+                BookclubStatTile(
                     value: pageCount,
                     label: copy.clubStatsPages,
-                    ink: BookclubColor.tertiary
+                    ink: BookclubColor.tertiary,
+                    accessibilityID: "club.stat.pages"
                 )
-                ClubMetric(value: dayCount, label: copy.clubStatsDays)
+                BookclubStatTile(
+                    value: dayCount,
+                    label: copy.clubStatsDays,
+                    accessibilityID: "club.stat.days"
+                )
             }
-            .frame(maxWidth: .infinity)
         }
     }
 }
@@ -8895,40 +8904,6 @@ private struct ClubDeleteSheet: View {
     }
 }
 
-private struct ClubMetric: View {
-    let value: Int
-    let label: String
-    var ink: Color = BookclubColor.onSurface
-
-    // Centred, which the rest of the app is not. Four columns of a fixed width each
-    // with a number of a different length in it read as ragged when they are flushed
-    // left: "128" and "4" start together and end nowhere near each other, and the label
-    // under each one is wider than most of the numbers. Centring the pair puts each
-    // number over its own label, which is the only alignment the column has.
-    var body: some View {
-        VStack(alignment: .center, spacing: BookclubSpace.s1) {
-            // Four metrics share the card and pages can reach five digits, so the
-            // number shrinks a little rather than becoming "12,4…".
-            Text(value.formatted())
-                .bookclubText(.headlineMd)
-                .foregroundStyle(ink)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-
-            Text(label)
-                .bookclubText(.labelSm)
-                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                .multilineTextAlignment(.center)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .allowsTightening(true)
-        }
-        .frame(maxWidth: .infinity, alignment: .center)
-        .accessibilityElement(children: .combine)
-    }
-}
-
 private struct PastReadReviewSheet: View {
     let reviews: [APIPastReadReview]
     let copy: BookclubCopy
@@ -10077,7 +10052,7 @@ struct ClubMemberRow: View {
     }
 }
 
-private struct ClubMemberActionsSheet: View {
+struct ClubMemberActionsSheet: View {
     let clubID: String
     let membership: APIClubMembership
     let service: ClubService

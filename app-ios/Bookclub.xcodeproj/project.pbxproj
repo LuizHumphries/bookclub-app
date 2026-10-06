@@ -13,6 +13,8 @@
 		A100000000000000000000037 /* UserBookService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000037 /* UserBookService.swift */; };
 		A100000000000000000000038 /* UserBookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000038 /* UserBookView.swift */; };
 		A10000000000000000000070 /* PartialDate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000070 /* PartialDate.swift */; };
+		A10000000000000000000074 /* BookclubStatTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000074 /* BookclubStatTile.swift */; };
+		A10000000000000000000075 /* ClubMembersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000075 /* ClubMembersView.swift */; };
 		A10000000000000000000071 /* BookclubPartialDatePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000071 /* BookclubPartialDatePicker.swift */; };
 		A10000000000000000000072 /* ProgressHistorySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000072 /* ProgressHistorySection.swift */; };
 		A10000000000000000000073 /* PartialDateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000073 /* PartialDateTests.swift */; };
@@ -84,6 +86,8 @@
 		A200000000000000000000037 /* UserBookService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserBookService.swift; sourceTree = "<group>"; };
 		A200000000000000000000038 /* UserBookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserBookView.swift; sourceTree = "<group>"; };
 		A20000000000000000000070 /* PartialDate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartialDate.swift; sourceTree = "<group>"; };
+		A20000000000000000000074 /* BookclubStatTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookclubStatTile.swift; sourceTree = "<group>"; };
+		A20000000000000000000075 /* ClubMembersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubMembersView.swift; sourceTree = "<group>"; };
 		A20000000000000000000071 /* BookclubPartialDatePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookclubPartialDatePicker.swift; sourceTree = "<group>"; };
 		A20000000000000000000072 /* ProgressHistorySection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressHistorySection.swift; sourceTree = "<group>"; };
 		A20000000000000000000073 /* PartialDateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartialDateTests.swift; sourceTree = "<group>"; };
@@ -209,6 +213,8 @@
 				A20000000000000000000036 /* BookSearch.swift */,
 				A200000000000000000000038 /* UserBookView.swift */,
 				A20000000000000000000070 /* PartialDate.swift */,
+				A20000000000000000000074 /* BookclubStatTile.swift */,
+				A20000000000000000000075 /* ClubMembersView.swift */,
 				A20000000000000000000071 /* BookclubPartialDatePicker.swift */,
 				A20000000000000000000072 /* ProgressHistorySection.swift */,
 				A200000000000000000000037 /* UserBookService.swift */,
@@ -432,6 +438,8 @@
 				A10000000000000000000036 /* BookSearch.swift in Sources */,
 				A100000000000000000000038 /* UserBookView.swift in Sources */,
 				A10000000000000000000070 /* PartialDate.swift in Sources */,
+				A10000000000000000000074 /* BookclubStatTile.swift in Sources */,
+				A10000000000000000000075 /* ClubMembersView.swift in Sources */,
 				A10000000000000000000071 /* BookclubPartialDatePicker.swift in Sources */,
 				A10000000000000000000072 /* ProgressHistorySection.swift in Sources */,
 				A100000000000000000000037 /* UserBookService.swift in Sources */,

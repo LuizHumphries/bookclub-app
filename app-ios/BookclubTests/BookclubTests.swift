@@ -3705,6 +3705,76 @@ final class BookclubTests: XCTestCase {
         XCTAssertFalse(store.hasPendingCompletionCorrection(for: "book-1"))
     }
 
+    func testHomeStatCountsAgreeWithTheLibraryListForEveryTappableTile() {
+        let books = [
+            makeLibraryEntry(id: "r", status: .reading),
+            makeLibraryEntry(id: "u", status: .unknown),
+            makeLibraryEntry(id: "p", status: .paused),
+            makeLibraryEntry(id: "w1", status: nil),
+            makeLibraryEntry(id: "w2", status: nil),
+            makeLibraryEntry(id: "f", status: .completed),
+            makeLibraryEntry(id: "a", status: .abandoned)
+        ]
+        let store = LibraryStore(books: books)
+        let counts = HomeStatCounts(books: books)
+
+        XCTAssertEqual(counts.onTheGo, store.entries(for: .onTheGo).count)
+        XCTAssertEqual(counts.wantToRead, store.entries(for: .wantToRead).count)
+        XCTAssertEqual(counts.finished, store.entries(for: .finished).count)
+        XCTAssertEqual(Set(store.entries(for: .onTheGo).map(\.id)), ["r", "u", "p"])
+        XCTAssertEqual(counts.onTheGo, 3)
+        XCTAssertEqual(counts.wantToRead, 2)
+        XCTAssertEqual(counts.finished, 1)
+    }
+
+    func testOnTheGoChipFollowsPausedAndStaysOutOfThePreferredOrder() {
+        XCTAssertEqual(
+            LibraryFilter.allCases,
+            [.reading, .paused, .onTheGo, .wantToRead, .finished, .all]
+        )
+        let store = LibraryStore(books: [makeLibraryEntry(id: "paused", status: .paused)])
+        XCTAssertEqual(store.preferredLibraryFilter, .paused)
+    }
+
+    func testHomeStatRouteSetsTheLibraryFilterInTheSameTransition() {
+        var navigation = AppShellNavigationState()
+        XCTAssertFalse(navigation.isLibraryFilterRequested)
+
+        navigation.navigate(.library(filter: .onTheGo))
+
+        XCTAssertEqual(navigation.selectedTab, .library)
+        XCTAssertEqual(navigation.libraryFilter, .onTheGo)
+        XCTAssertTrue(navigation.isLibraryFilterRequested)
+        XCTAssertTrue(navigation.path.isEmpty)
+    }
+
+    func testMembersRouteIsRemovedWhenItsClubDeparts() {
+        var navigation = AppShellNavigationState(
+            selectedTab: .clubs,
+            path: [.club("a"), .clubMembers("a")]
+        )
+
+        navigation.markClubDeparted("a")
+
+        XCTAssertTrue(navigation.path.isEmpty)
+    }
+
+    func testMemberChangeToastNamesTheActionThatHappened() {
+        let copy = BookclubCopy(language: .englishUS)
+        let member = makeMembership(role: "member", state: "active")
+
+        XCTAssertEqual(
+            ClubMemberChange.toast(from: member, to: makeMembership(role: "admin", state: "active"), copy: copy),
+            copy.clubMemberPromotedToast
+        )
+        XCTAssertEqual(
+            ClubMemberChange.toast(from: member, to: makeMembership(role: "member", state: "blocked"), copy: copy),
+            copy.clubMemberBlockedToast
+        )
+        XCTAssertEqual(ClubMemberChange.toast(from: member, to: nil, copy: copy), copy.clubMemberRemovedToast)
+        XCTAssertNil(ClubMemberChange.toast(from: member, to: member, copy: copy))
+    }
+
     func testLibraryPreferredFilterFollowsReadingPriority() {
         let finished = makeLibraryEntry(id: "finished", status: .completed)
         let wantToRead = makeLibraryEntry(id: "want", status: nil)
@@ -4758,6 +4828,20 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(coordinator.snapshot.readings.first?.outcome, "abandoned")
         await coordinator.retry()
         XCTAssertEqual(postCount, 1)
+    }
+
+    private func makeMembership(role: String, state: String) -> APIClubMembership {
+        APIClubMembership(
+            id: "membership",
+            role: role,
+            state: state,
+            joinedAt: nil,
+            blockedAt: nil,
+            createdAt: "2026-01-01T00:00:00Z",
+            updatedAt: "2026-01-01T00:00:00Z",
+            user: nil,
+            availableActions: nil
+        )
     }
 
     private func makeLibraryEntry(

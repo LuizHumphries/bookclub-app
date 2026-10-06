@@ -751,6 +751,16 @@
       "earliestYear": 1900,
       "rule": "A not-set state, a segmented Day, Month, Year selector, then one native control: a date picker, month and year wheels, or a year wheel. The range ends at the reader's local today. The value is calendar components normalised to the first day of the period, never an instant, and no text field accepts a date."
     },
+    "statCard": {
+      "valueLabelGap": { "ref": "primitives.space.s1" },
+      "stripGap": { "ref": "primitives.space.stackSm" },
+      "reflowGap": { "ref": "semantic.space.relatedSiblings" },
+      "value": { "ref": "semantic.typography.headlineMd" },
+      "label": { "ref": "semantic.typography.labelSm" },
+      "minimumTargetIos": { "ref": "semantic.size.minimumTargetIos" },
+      "pressScale": { "ref": "primitives.motion.pressScale" },
+      "rule": "One tile for every stat strip: a number over its label, centred. A tile with a destination is one button whose accessible name is the label and the value together, with a hint naming the destination; a tile without one is plain text and carries no button trait. At accessibility Dynamic Type sizes the strip reflows to two columns. Only counts that map to a real list are tappable; Pages and Days are not."
+    },
     "progressBar": { "trackHeight": { "ref": "primitives.size.progressBarHeight" }, "track": { "ref": "semantic.color.surfaceContainerHigh" }, "fill": { "ref": "semantic.color.tertiary" }, "value": "Always show numeric/state text in addition to color." },
     "bookCover": { "shape": { "ref": "semantic.shape.cover" }, "heightToWidthRatio": { "ref": "primitives.ratio.bookCoverHeightToWidth" }, "sizes": { "large": { "ref": "primitives.size.coverLarge" }, "hero": { "ref": "primitives.size.coverHero" }, "medium": { "ref": "primitives.size.coverMedium" }, "small": { "ref": "primitives.size.coverSmall" } }, "placeholder": "stable title-derived accent fill/ink; never a gradient", "edge": "0.5px on-surface tint only to preserve pale artwork", "imageFit": "aspect-fill and crop inside the cover slot; source-image dimensions never participate in layout", "rule": "One large/hero cover at most per screen." },
     "libraryBookCard": {

@@ -116,7 +116,7 @@ struct HomeView: View {
 
     @ViewBuilder
     private var loaded: some View {
-        ReadingStats(store: store, copy: copy)
+        ReadingStats(store: store, copy: copy) { onNavigate(.library(filter: $0)) }
 
         HomeReadingCarousel(
             readings: store.homeReadings,
@@ -837,95 +837,57 @@ private struct ReadingCard: View {
 ///
 /// Every one of them is counted from the library already on this device. The API has no
 /// aggregate stats, streaks or badges, so nothing here is invented to fill the row.
-private struct ReadingStats: View {
-    let store: LibraryStore
-    let copy: BookclubCopy
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    /// Counted in one pass. These were four computed properties plus a fifth read by
-    /// `.animation(value:)`, so every render walked the whole library five times and
-    /// allocated four intermediate arrays doing it — `filter { }.count` builds the array
-    /// before it counts it.
-    private struct Counts: Equatable {
+    /// Counted in one pass, through the same predicate the Library list filters with.
+struct HomeStatCounts: Equatable {
         var onTheGo = 0
         var wantToRead = 0
         var finished = 0
         var pages = 0
+
+        init(books: [LibraryBook]) {
+            for book in books {
+                if LibraryFilter.onTheGo.matches(book) { onTheGo += 1 }
+                if LibraryFilter.finished.matches(book) { finished += 1 }
+                if LibraryFilter.wantToRead.matches(book) { wantToRead += 1 }
+                pages += max(0, book.currentPage)
+            }
+        }
     }
 
-    private var counts: Counts {
-        var counts = Counts()
-        for book in store.books {
-            if book.status == .reading || book.status == .paused { counts.onTheGo += 1 }
-            if book.isFinished { counts.finished += 1 }
-            if !book.hasStarted { counts.wantToRead += 1 }
-            counts.pages += max(0, book.currentPage)
-        }
-        return counts
-    }
+private struct ReadingStats: View {
+    let store: LibraryStore
+    let copy: BookclubCopy
+    let onOpenLibrary: (LibraryFilter) -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let counts = counts
+        let counts = HomeStatCounts(books: store.books)
 
         BookclubCard(padding: BookclubSpace.cardPaddingLg) {
-            if dynamicTypeSize.isBookclubAccessibilitySize {
-                LazyVGrid(
-                    columns: [
-                        GridItem(.flexible(), spacing: BookclubSpace.relatedSiblings),
-                        GridItem(.flexible())
-                    ],
-                    alignment: .center,
-                    spacing: BookclubSpace.relatedSiblings
-                ) {
-                    tiles(counts)
-                }
-            } else {
-                HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
-                    tiles(counts)
-                }
-                .frame(maxWidth: .infinity)
+            BookclubStatStrip {
+                filterTile(.onTheGo, counts.onTheGo, copy.homeStatsReading, id: "home.stat.onTheGo")
+                filterTile(.wantToRead, counts.wantToRead, copy.homeStatsWantToRead, id: "home.stat.wantToRead")
+                filterTile(.finished, counts.finished, copy.homeStatsFinished, id: "home.stat.finished")
+                BookclubStatTile(
+                    value: counts.pages,
+                    label: copy.homeStatsPages,
+                    ink: BookclubColor.tertiary,
+                    accessibilityID: "home.stat.pages"
+                )
             }
         }
         .animation(reduceMotion ? nil : BookclubMotion.expressive, value: counts)
     }
 
-    @ViewBuilder
-    private func tiles(_ counts: Counts) -> some View {
-        tile(counts.onTheGo, copy.homeStatsReading, ink: BookclubColor.onSurface)
-        tile(counts.wantToRead, copy.homeStatsWantToRead, ink: BookclubColor.onSurface)
-        tile(counts.finished, copy.homeStatsFinished, ink: BookclubColor.onSurface)
-        tile(counts.pages, copy.homeStatsPages, ink: BookclubColor.tertiary)
-    }
-
-    private func tile(_ value: Int, _ label: String, ink: Color) -> some View {
-        BookclubStat(value: value, label: label, ink: ink)
-    }
-}
-
-struct BookclubStat: View {
-    let value: Int
-    let label: String
-    var ink: Color = BookclubColor.onSurface
-
-    var body: some View {
-        VStack(alignment: .center, spacing: 0) {
-            Text(value.formatted())
-                .bookclubText(.headlineMd)
-                .foregroundStyle(ink)
-                .monospacedDigit()
-                .contentTransition(.numericText(value: Double(value)))
-                .frame(maxWidth: .infinity, alignment: .center)
-
-            Text(label)
-                .bookclubText(.labelSm)
-                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .center)
-        .accessibilityElement(children: .combine)
+    private func filterTile(_ filter: LibraryFilter, _ value: Int, _ label: String, id: String) -> some View {
+        BookclubStatTile(
+            value: value,
+            label: label,
+            hint: copy.homeStatsOpensLibrary(label),
+            accessibilityID: id,
+            action: { onOpenLibrary(filter) }
+        )
     }
 }
 

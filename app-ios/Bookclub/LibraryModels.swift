@@ -314,11 +314,25 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
 enum LibraryFilter: String, CaseIterable, Hashable, Identifiable, Sendable {
     case reading
     case paused
+    case onTheGo = "on_the_go"
     case wantToRead = "want_to_read"
     case finished
     case all
 
     var id: String { rawValue }
+
+    /// The one status predicate. The Library list and the Home stat counts both read it,
+    /// so a tile can never promise a different number of books than its filter shows.
+    func matches(_ entry: LibraryBook) -> Bool {
+        switch self {
+        case .all: return true
+        case .reading: return entry.status == .reading || entry.status == .unknown
+        case .paused: return entry.status == .paused
+        case .onTheGo: return LibraryFilter.reading.matches(entry) || LibraryFilter.paused.matches(entry)
+        case .wantToRead: return entry.isWantToRead
+        case .finished: return entry.isFinished
+        }
+    }
 }
 
 enum LibrarySortOption: String, CaseIterable, Hashable, Identifiable, Sendable {
@@ -424,14 +438,7 @@ struct LibraryQuery: Hashable, Sendable {
 
     func applying(to books: [LibraryBook], filter: LibraryFilter, calendar: Calendar = .current) -> [LibraryBook] {
         let filtered = books.filter { entry in
-            let statusMatches: Bool
-            switch filter {
-            case .all: statusMatches = true
-            case .reading: statusMatches = entry.status == .reading || entry.status == .unknown
-            case .paused: statusMatches = entry.status == .paused
-            case .wantToRead: statusMatches = entry.isWantToRead
-            case .finished: statusMatches = entry.isFinished
-            }
+            let statusMatches = filter.matches(entry)
 
             guard statusMatches else { return false }
             switch genre {
