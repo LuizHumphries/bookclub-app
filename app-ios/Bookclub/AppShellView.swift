@@ -350,6 +350,7 @@ struct AppShellView: View {
             }
         }
         .environment(toasts)
+        .environment(\.bookCommunityServices, BookCommunityServices(notes: bookSearchService, safety: clubService.contractService))
         .bookclubToast(toasts, bottomInset: tabBarHeight)
         .overlay {
             if canPresentChangelog {

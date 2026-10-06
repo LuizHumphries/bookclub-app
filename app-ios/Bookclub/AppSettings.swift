@@ -1344,6 +1344,7 @@ struct BookclubCopy {
     var safetyReportTargetMember: String { localized("About this member", "Sobre este integrante") }
     var safetyReportTargetNote: String { localized("About these shared notes", "Sobre estas anotações compartilhadas") }
     var safetyReportTargetPageReaction: String { localized("About this page reaction", "Sobre esta reação de página") }
+    var safetyReportTargetCommunityNote: String { localized("About this community note", "Sobre esta anotação da comunidade") }
     var safetyReportReasonLabel: String { localized("Reason", "Motivo") }
     var safetyReportExplanationLabel: String { localized("Details (optional)", "Detalhes (opcional)") }
     var safetyReportExplanationPlaceholder: String { localized("Tell us what happened", "Conte o que aconteceu") }
@@ -3408,6 +3409,62 @@ struct BookclubCopy {
         count == 1
             ? localized("1 rating", "1 avaliação")
             : localized("\(count) ratings", "\(count) avaliações")
+    }
+
+    // MARK: Community rating and notes
+
+    /// The name of the rating, always spelled out: a bare star would read as the Google
+    /// rating beside it.
+    var communityRatingLabel: String { localized("Bookclub", "Bookclub") }
+    func communityRatingAverage(_ average: Double) -> String {
+        average.formatted(.number.precision(.fractionLength(0...1)).locale(language.locale))
+    }
+    func communityRatingVoters(_ count: Int) -> String {
+        count == 1
+            ? localized("1 voter", "1 voto")
+            : localized("\(count) voters", "\(count) votos")
+    }
+    func communityRatingAccessibility(average: Double, count: Int) -> String {
+        let value = communityRatingAverage(average)
+        return localized(
+            "Bookclub rating \(value) out of 5 from \(communityRatingVoters(count))",
+            "Avaliação do Bookclub \(value) de 5 com \(communityRatingVoters(count))"
+        )
+    }
+    var communityNotesTitle: String { localized("Notes from readers", "Anotações de leitores") }
+    var communityNotesIntro: String {
+        localized(
+            "Shared anonymously by Bookclub readers.",
+            "Compartilhadas de forma anônima por leitores do Bookclub."
+        )
+    }
+    var communityNotesLoading: String { localized("Loading notes from readers", "Carregando anotações de leitores") }
+    var communityNotesEmpty: String {
+        localized("No readers have shared a note on this book yet.", "Nenhum leitor compartilhou uma anotação neste livro ainda.")
+    }
+    var communityNotesError: String {
+        localized("We couldn't load notes from readers.", "Não foi possível carregar as anotações de leitores.")
+    }
+    var communityNotesNotFound: String {
+        localized("This book isn't available anymore.", "Este livro não está mais disponível.")
+    }
+    var communityNotesRetry: String { localized("Try again", "Tentar de novo") }
+    var communityNotesLoadMore: String { localized("Show more notes", "Mostrar mais anotações") }
+    var communityNotesRestricted: String {
+        localized("This note isn't available.", "Esta anotação não está disponível.")
+    }
+    var communityNotesReportHint: String {
+        localized("Report this note from a reader", "Denunciar esta anotação de um leitor")
+    }
+    var shareWithCommunityLabel: String { localized("Share with community", "Compartilhar com a comunidade") }
+    var shareWithCommunityHelp: String {
+        localized(
+            "Shows this note to other readers of the book without your name. Turn it off to take it back down.",
+            "Mostra esta anotação a outros leitores do livro sem o seu nome. Desative para retirá-la."
+        )
+    }
+    var shareWithCommunityFailed: String {
+        localized("We couldn't change sharing for this note.", "Não foi possível alterar o compartilhamento desta anotação.")
     }
 
     func searchPageCount(_ pages: Int) -> String {

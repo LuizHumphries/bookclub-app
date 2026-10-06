@@ -617,9 +617,12 @@ enum SafetyReportTarget: Encodable, Hashable, Sendable {
     case pageReaction(clubID: String, clubBookID: String, membershipID: String, reactionID: String)
     case memberProfile(clubID: String, membershipID: String)
     case clubDetails(clubID: String)
+    /// A community note is addressed by book and opaque note id only; the author is never
+    /// part of the request, so reporting cannot reveal who wrote it.
+    case communityNote(bookID: String, noteID: String)
 
     private enum CodingKeys: String, CodingKey {
-        case type, clubId, clubBookId, membershipId, annotationId, reactionId
+        case type, clubId, clubBookId, membershipId, annotationId, reactionId, bookId, noteId
     }
 
     func encode(to encoder: Encoder) throws {
@@ -644,6 +647,10 @@ enum SafetyReportTarget: Encodable, Hashable, Sendable {
         case let .clubDetails(clubID):
             try container.encode("club_details", forKey: .type)
             try container.encode(clubID, forKey: .clubId)
+        case let .communityNote(bookID, noteID):
+            try container.encode("community_note", forKey: .type)
+            try container.encode(bookID, forKey: .bookId)
+            try container.encode(noteID, forKey: .noteId)
         }
     }
 }

@@ -2223,6 +2223,44 @@ struct BookclubStatusBadge: View {
     }
 }
 
+/// `design-system/components.md` — Community rating.
+///
+/// What Bookclub readers think of a book, as its own element: a cobalt-tinted rounded
+/// rectangle that spells out "Bookclub", then the star value and the voter count. It is
+/// deliberately not a `BookclubStatusBadge`: that is a pill reserved for status facts and
+/// the amber pill beside it is Google's rating, so a lone star here would be ambiguous.
+/// The count is part of the fact, so it is always drawn with the average ("1 voter").
+///
+/// Drawn only when the API sent a rating; there is no zero state. One accessibility
+/// element, because the label, value and count are one sentence.
+struct BookclubCommunityRating: View {
+    let rating: CommunityRating
+    var language: AppLanguage
+
+    private var copy: BookclubCopy { BookclubCopy(language: language) }
+
+    var body: some View {
+        (
+            Text(copy.communityRatingLabel).bold()
+            + Text("  ")
+            + Text(Image(systemName: "star.fill"))
+            + Text(" \(copy.communityRatingAverage(rating.average))")
+            + Text(" \u{00B7} \(copy.communityRatingVoters(rating.count))")
+        )
+        .bookclubText(.labelSm)
+        .foregroundStyle(BookclubColor.onPrimaryFixedVariant)
+        .padding(.horizontal, BookclubSpace.stackSm)
+        .padding(.vertical, BookclubSpace.inlineIconLabel)
+        .frame(minHeight: BookclubSpace.badgeHeight)
+        .background(BookclubColor.primaryFixed)
+        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(copy.communityRatingAccessibility(average: rating.average, count: rating.count))
+        .accessibilityIdentifier("community-rating")
+    }
+}
+
 private struct BookclubTapeWidthKey: PreferenceKey {
     static let defaultValue: CGFloat = 0
 

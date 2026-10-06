@@ -7312,6 +7312,10 @@ final class BookclubTests: XCTestCase {
                 case let .clubDetails(clubID):
                     XCTAssertEqual(targetJSON["type"] as? String, "club_details")
                     XCTAssertEqual(targetJSON["clubId"] as? String, clubID)
+                case let .communityNote(bookID, noteID):
+                    XCTAssertEqual(targetJSON["type"] as? String, "community_note")
+                    XCTAssertEqual(targetJSON["bookId"] as? String, bookID)
+                    XCTAssertEqual(targetJSON["noteId"] as? String, noteID)
                 }
                 return (try Self.emptyResponse(for: request, status: 201), receipt)
             }
