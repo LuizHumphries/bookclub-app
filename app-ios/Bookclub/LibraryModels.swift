@@ -1090,7 +1090,7 @@ final class LibraryStore {
     /// Starts the book if it was never opened, then moves it to `page`. The two-step is
     /// the API's shape: a page belongs to a reading record, and an unopened book has none.
     @discardableResult
-    func setPage(_ page: Int, for id: String) async throws -> LibraryBook? {
+    func setPage(_ page: Int, readAt: PartialDate? = nil, for id: String) async throws -> LibraryBook? {
         guard let service, let entry = book(id: id) else { return nil }
         let record: APIReadingRecord
         var acceptedStartGeneration: UInt64? = nil
@@ -1109,12 +1109,15 @@ final class LibraryStore {
             completeMutation(startKey)
             record = started
         }
+        // A different read date is a different command, so it must not replay the old id.
         let progressKey = "reading-progress:\(record.id):\(page)"
+            + (readAt.map { ":\($0.wireValue):\($0.precision.rawValue)" } ?? "")
         let updated: APIReadingRecord
         do {
             updated = try await service.setPage(
                 recordId: record.id,
                 page: page,
+                readAt: readAt,
                 mutationID: try mutationID(for: progressKey)
             )
         } catch {
@@ -2129,6 +2132,15 @@ final class LibraryStore {
             throw BookNoteDeletionError.unavailable
         }
         return try await addNote(notes.last ?? "", for: id)
+    }
+
+    func progressHistory(
+        recordID: String,
+        order: ProgressHistorySort,
+        page: Int
+    ) async throws -> APIProgressHistory {
+        guard let service else { return APIProgressHistory(progressEntries: [], hasMoreProgress: false) }
+        return try await service.progressHistory(recordID: recordID, order: order, page: page)
     }
 
     func loadBookDetails(id: String) async throws {

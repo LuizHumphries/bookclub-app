@@ -9057,15 +9057,14 @@ private struct PastReadSetupSheet: View {
     let item: BookSearchItem
     let service: ClubService
     let copy: BookclubCopy
-    let onSubmit: (String, [String], String?) async -> Bool
+    let onSubmit: (String, [String], PartialDate?) async -> Bool
 
     @Environment(\.dismiss) private var dismiss
     @Binding private var submissionErrorMessage: String?
     @State private var members: [APIClubMembership] = []
     @State private var notReadMembershipIDs: Set<String> = []
     @State private var memberCompletion = "all_read"
-    @State private var hasKnownDate = false
-    @State private var readOn = Date()
+    @State private var readOn: PartialDate?
     @State private var isLoadingMembers = true
     @State private var isSubmitting = false
     @State private var memberLoadErrorMessage: String?
@@ -9076,7 +9075,7 @@ private struct PastReadSetupSheet: View {
         service: ClubService,
         copy: BookclubCopy,
         submissionErrorMessage: Binding<String?>,
-        onSubmit: @escaping (String, [String], String?) async -> Bool
+        onSubmit: @escaping (String, [String], PartialDate?) async -> Bool
     ) {
         self.clubID = clubID
         self.item = item
@@ -9165,15 +9164,14 @@ private struct PastReadSetupSheet: View {
 
     private var dateSection: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-            Toggle(copy.clubPastReadDateUnknown, isOn: Binding(
-                get: { !hasKnownDate },
-                set: { hasKnownDate = !$0 }
-            ))
-            .accessibilityIdentifier("club.past-read.date-unknown")
-            if hasKnownDate {
-                DatePicker(copy.clubPastReadDateLabel, selection: $readOn, in: ...Date(), displayedComponents: .date)
-                    .accessibilityIdentifier("club.past-read.date")
-            }
+            BookclubPartialDatePicker(
+                title: copy.clubPastReadDateLabel,
+                notSetLabel: copy.clubPastReadDateUnknown,
+                copy: copy,
+                identifier: "club.past-read.date",
+                notSetIdentifier: "club.past-read.date-unknown",
+                value: $readOn
+            )
         }
     }
 
@@ -9213,22 +9211,12 @@ private struct PastReadSetupSheet: View {
         isSubmitting = true
         submissionErrorMessage = nil
         defer { isSubmitting = false }
-        let date = hasKnownDate ? Self.dateString(readOn) : nil
         let success = await onSubmit(
             memberCompletion,
             Array(notReadMembershipIDs).sorted(),
-            date
+            readOn
         )
         if success { dismiss() }
-    }
-
-    private static func dateString(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = .current
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: date)
     }
 }
 
@@ -9537,7 +9525,7 @@ struct ClubBookPickerView: View {
         _ item: BookSearchItem,
         memberCompletion: String,
         notReadMembershipIDs: [String],
-        readOn: String?
+        readOn: PartialDate?
     ) async -> Bool {
         guard addingID == nil,
               canAddPastRead,
@@ -9549,7 +9537,7 @@ struct ClubBookPickerView: View {
 
         let mutationKey = [
             "past", externalID, memberCompletion,
-            notReadMembershipIDs.joined(separator: ","), readOn ?? ""
+            notReadMembershipIDs.joined(separator: ","), readOn.map { "\($0.wireValue)/\($0.precision.rawValue)" } ?? ""
         ].joined(separator: ":")
         let mutationID = addingMutationKey == mutationKey
             ? (addingMutationID ?? UUID().uuidString)

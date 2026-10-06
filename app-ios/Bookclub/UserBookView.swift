@@ -86,8 +86,8 @@ struct UserBookView: View {
         )
         .sheet(isPresented: $isEditingPage) {
             if let entry {
-                BookPageSheet(entry: entry, copy: copy) { page, finish in
-                    await save(page: page, finishing: finish)
+                BookPageSheet(entry: entry, copy: copy) { page, finish, readAt in
+                    await save(page: page, readAt: readAt, finishing: finish)
                 }
                 .bookclubSheet([.medium, .large])
             }
@@ -139,6 +139,14 @@ struct UserBookView: View {
 
             if !entry.previousReadings.isEmpty {
                 readingHistorySection(entry)
+            }
+
+            if let record = entry.record {
+                ProgressHistorySection(
+                    recordID: record.id,
+                    refreshToken: record.updatedAt,
+                    store: store
+                )
             }
 
             ratingSection(entry)
@@ -1072,10 +1080,10 @@ struct UserBookView: View {
 
     // MARK: Writing
 
-    private func save(page: Int, finishing: Bool) async -> Bool {
+    private func save(page: Int, readAt: PartialDate?, finishing: Bool) async -> Bool {
         errorMessage = nil
         do {
-            var updated = try await store.setPage(page, for: bookID)
+            var updated = try await store.setPage(page, readAt: readAt, for: bookID)
             if finishing, updated?.isFinished != true {
                 updated = try await store.transition(id: bookID, to: .complete)
             }
@@ -1363,14 +1371,15 @@ private struct BookclubCompletionStatsRow: View {
 struct BookPageSheet: View {
     let entry: LibraryBook
     let copy: BookclubCopy
-    let onSave: (Int, Bool) async -> Bool
+    let onSave: (Int, Bool, PartialDate?) async -> Bool
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var page: Double
+    @State private var readAt: PartialDate?
     @State private var isSaving = false
 
-    init(entry: LibraryBook, copy: BookclubCopy, onSave: @escaping (Int, Bool) async -> Bool) {
+    init(entry: LibraryBook, copy: BookclubCopy, onSave: @escaping (Int, Bool, PartialDate?) async -> Bool) {
         self.entry = entry
         self.copy = copy
         self.onSave = onSave
@@ -1385,6 +1394,14 @@ struct BookPageSheet: View {
     }
 
     var body: some View {
+        ScrollView {
+            content
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .background(BookclubColor.surface)
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.hasStarted ? copy.bookUpdatePrompt : copy.bookStartPrompt)
@@ -1449,6 +1466,15 @@ struct BookPageSheet: View {
                 }
             }
 
+            BookclubPartialDatePicker(
+                title: copy.bookPageReadDateLabel,
+                notSetLabel: copy.partialDateNotSet,
+                copy: copy,
+                identifier: "reading.progress.read-date",
+                value: $readAt
+            )
+            .disabled(isSaving)
+
             Button(copy.bookSavePage) {
                 save(page: current, finishing: savesAtLastPage)
             }
@@ -1458,7 +1484,6 @@ struct BookPageSheet: View {
         }
         .padding(BookclubSpace.containerMargin)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(BookclubColor.surface)
     }
 
     private func save(page target: Int, finishing: Bool) {
@@ -1466,7 +1491,7 @@ struct BookPageSheet: View {
         isSaving = true
 
         Task {
-            let didSave = await onSave(target, finishing)
+            let didSave = await onSave(target, finishing, readAt)
             isSaving = false
             if didSave {
                 dismiss()

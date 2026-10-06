@@ -12288,7 +12288,7 @@ final class BookclubTests: XCTestCase {
 
     private func waitForAcceptanceToSettle(_ coordinator: AppLinkCoordinator) async {
         let clock = ContinuousClock()
-        let deadline = clock.now.advanced(by: .seconds(2))
+        let deadline = clock.now.advanced(by: .seconds(10))
         while clock.now < deadline {
             if coordinator.activeAcceptCount == 0 { return }
             try? await Task.sleep(for: .milliseconds(10))

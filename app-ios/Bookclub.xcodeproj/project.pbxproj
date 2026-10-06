@@ -12,6 +12,10 @@
 		A10000000000000000000003 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* ContentView.swift */; };
 		A100000000000000000000037 /* UserBookService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000037 /* UserBookService.swift */; };
 		A100000000000000000000038 /* UserBookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A200000000000000000000038 /* UserBookView.swift */; };
+		A10000000000000000000070 /* PartialDate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000070 /* PartialDate.swift */; };
+		A10000000000000000000071 /* BookclubPartialDatePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000071 /* BookclubPartialDatePicker.swift */; };
+		A10000000000000000000072 /* ProgressHistorySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000072 /* ProgressHistorySection.swift */; };
+		A10000000000000000000073 /* PartialDateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000073 /* PartialDateTests.swift */; };
 		A10000000000000000000004 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* Assets.xcassets */; };
 		A10000000000000000000005 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000005 /* PrivacyInfo.xcprivacy */; };
 		A10000000000000000000006 /* BookclubTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000006 /* BookclubTests.swift */; };
@@ -79,6 +83,10 @@
 		A20000000000000000000003 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		A200000000000000000000037 /* UserBookService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserBookService.swift; sourceTree = "<group>"; };
 		A200000000000000000000038 /* UserBookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserBookView.swift; sourceTree = "<group>"; };
+		A20000000000000000000070 /* PartialDate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartialDate.swift; sourceTree = "<group>"; };
+		A20000000000000000000071 /* BookclubPartialDatePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookclubPartialDatePicker.swift; sourceTree = "<group>"; };
+		A20000000000000000000072 /* ProgressHistorySection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressHistorySection.swift; sourceTree = "<group>"; };
+		A20000000000000000000073 /* PartialDateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartialDateTests.swift; sourceTree = "<group>"; };
 		A20000000000000000000004 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A20000000000000000000005 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A20000000000000000000006 /* BookclubTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookclubTests.swift; sourceTree = "<group>"; };
@@ -200,6 +208,9 @@
 				A20000000000000000000035 /* SearchView.swift */,
 				A20000000000000000000036 /* BookSearch.swift */,
 				A200000000000000000000038 /* UserBookView.swift */,
+				A20000000000000000000070 /* PartialDate.swift */,
+				A20000000000000000000071 /* BookclubPartialDatePicker.swift */,
+				A20000000000000000000072 /* ProgressHistorySection.swift */,
 				A200000000000000000000037 /* UserBookService.swift */,
 				A20000000000000000000034 /* ClubsView.swift */,
 				A20000000000000000000039 /* ClubContractTransport.swift */,
@@ -235,6 +246,7 @@
 				A20000000000000000000040 /* BookclubContractTests.swift */,
 				A20000000000000000000048 /* ParityGoldenTests.swift */,
 				A20000000000000000000053 /* LibraryClubRefreshTests.swift */,
+				A20000000000000000000073 /* PartialDateTests.swift */,
 				A20000000000000000000057 /* PushNotificationsTests.swift */,
 				A20000000000000000000058 /* PushPayloadTests.swift */,
 			);
@@ -419,6 +431,9 @@
 				A10000000000000000000035 /* SearchView.swift in Sources */,
 				A10000000000000000000036 /* BookSearch.swift in Sources */,
 				A100000000000000000000038 /* UserBookView.swift in Sources */,
+				A10000000000000000000070 /* PartialDate.swift in Sources */,
+				A10000000000000000000071 /* BookclubPartialDatePicker.swift in Sources */,
+				A10000000000000000000072 /* ProgressHistorySection.swift in Sources */,
 				A100000000000000000000037 /* UserBookService.swift in Sources */,
 				A10000000000000000000034 /* ClubsView.swift in Sources */,
 				A10000000000000000000039 /* ClubContractTransport.swift in Sources */,
@@ -454,6 +469,7 @@
 				A10000000000000000000040 /* BookclubContractTests.swift in Sources */,
 				A10000000000000000000048 /* ParityGoldenTests.swift in Sources */,
 				A10000000000000000000053 /* LibraryClubRefreshTests.swift in Sources */,
+				A10000000000000000000073 /* PartialDateTests.swift in Sources */,
 				A10000000000000000000060 /* PushNotificationsTests.swift in Sources */,
 				A10000000000000000000061 /* PushPayloadTests.swift in Sources */,
 			);

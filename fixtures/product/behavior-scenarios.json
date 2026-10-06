@@ -1047,6 +1047,22 @@
       "expect": ["center the Yours and Club scope tabs", "merge same-page legacy and typed rows under one page/count header", "start sections collapsed with no row preview, then reveal every row on tap and collapse on the next tap", "preserve ranges as one section and keep whole-book rows last", "show stable per-member accent message cards for the viewer and other members with page header separators and no row borders while preserving trailing alignment", "keep another member's card on that member's stable accent and preserve report/restriction permissions"],
       "iosEvidence": ["ReactionsFeedSection", "reactionFeedSectionRows", "ReactionsView"],
       "androidEvidence": ["MergedReactionsSection", "mergedReactionSectionRows", "ReactionsScreen"]
+    },
+    {
+      "id": "reading.partial-date-picker",
+      "area": "personal-reading",
+      "given": ["a reader sets a read date on the page report or the past-read setup sheet"],
+      "action": "choose a Day, Month, or Year precision and a date",
+      "expect": ["start not set and offer an explicit not-set state that sends no date or precision", "show a native control per precision and never a free-text date field", "bound the range from 1900 to local today", "send the first day of the chosen period with its precision using calendar components and no UTC conversion", "display the date in the viewer's locale at its precision"],
+      "iosEvidence": ["BookclubPartialDatePicker", "PartialDate", "PartialDateTests.testEachPrecisionNormalisesToTheFirstDayOfItsPeriod", "BookclubContractTests.testCreatePastReadClubBookSendsTheFirstDayOfAMonthOrYearWithItsPrecision"]
+    },
+    {
+      "id": "reading.progress-history-sort",
+      "area": "personal-reading",
+      "given": ["a personal reading record has progress entries"],
+      "action": "choose Date added or Read date in the page history",
+      "expect": ["default to Date added", "request listReadingRecord progress with order recorded or read", "persist the choice locally", "list undated entries last under Read date", "show each entry's read date at its precision when present"],
+      "iosEvidence": ["ProgressHistorySection", "AppSettings.progressHistorySort", "PartialDateTests.testProgressHistorySortDefaultsToDateAddedAndPersists"]
     }
   ]
 }

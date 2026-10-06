@@ -345,20 +345,21 @@ private struct PastReadMemberCompletionRequest: Encodable {
 private struct PastReadClubBookRequest: Encodable {
     let source: String
     let externalId: String
-    let readOn: String?
+    let readOn: PartialDate?
     let memberCompletion: PastReadMemberCompletionRequest
     let rereadMembershipIds: [String]
     let clientMutationId: String
 
     private enum CodingKeys: String, CodingKey {
-        case source, externalId, readOn, memberCompletion, rereadMembershipIds, clientMutationId
+        case source, externalId, readOn, readOnPrecision, memberCompletion, rereadMembershipIds, clientMutationId
     }
 
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(source, forKey: .source)
         try container.encode(externalId, forKey: .externalId)
-        try container.encodeIfPresent(readOn, forKey: .readOn)
+        try container.encodeIfPresent(readOn?.wireValue, forKey: .readOn)
+        try container.encodeIfPresent(readOn?.precision.rawValue, forKey: .readOnPrecision)
         try container.encode(memberCompletion, forKey: .memberCompletion)
         if !rereadMembershipIds.isEmpty {
             try container.encode(rereadMembershipIds, forKey: .rereadMembershipIds)
@@ -1123,7 +1124,7 @@ final class ClubContractService {
         externalID: String,
         memberCompletion: String = "all_read",
         notReadMembershipIds: [String] = [],
-        readOn: String? = nil,
+        readOn: PartialDate? = nil,
         rereadMembershipIds: [String] = [],
         clientMutationId: String
     ) async throws -> APIClubBook {

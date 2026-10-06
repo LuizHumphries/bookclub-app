@@ -341,6 +341,25 @@ enum APITimestamp {
     }
 }
 
+struct APIProgressEntry: Decodable, Identifiable, Hashable, Sendable {
+    let id: String
+    let page: Int
+    let recordedAt: String
+    let readAt: String?
+    let readAtPrecision: String
+
+    var readDate: PartialDate? {
+        guard let readAt, let precision = DatePrecision(rawValue: readAtPrecision) else { return nil }
+        return PartialDate(wire: readAt, precision: precision)
+    }
+}
+
+/// The Progress Entries of a Reading Record. The record's own fields are not needed here.
+struct APIProgressHistory: Decodable, Sendable {
+    let progressEntries: [APIProgressEntry]
+    let hasMoreProgress: Bool
+}
+
 // MARK: - Requests
 
 private struct MutationRequest: Encodable {
@@ -426,9 +445,18 @@ private struct UpdateAnnotationRequest: Encodable {
     }
 }
 
-private struct ProgressRequest: Encodable {
+struct ProgressRequest: Encodable {
     let page: Int
+    let readAt: String?
+    let readAtPrecision: String?
     let clientMutationId: String
+
+    init(page: Int, readAt: PartialDate?, clientMutationId: String) {
+        self.page = page
+        self.readAt = readAt?.wireValue
+        self.readAtPrecision = readAt?.precision.rawValue
+        self.clientMutationId = clientMutationId
+    }
 }
 
 /// Both fields are optional on the wire, and omitting one leaves it alone. Sending
@@ -712,6 +740,27 @@ final class UserBookService {
             path: "v1/user-books/\(userBookId)/annotations",
             pageLimit: pageLimit
         )
+    }
+
+    // MARK: Progress history
+
+    /// One page of the record's Progress Entries. The server owns the ordering.
+    func progressHistory(
+        recordID: String,
+        order: ProgressHistorySort,
+        page: Int,
+        limit: Int = 20
+    ) async throws -> APIProgressHistory {
+        try await client.get(
+            path: "v1/reading-records/\(recordID)",
+            query: [
+                URLQueryItem(name: "page", value: String(page)),
+                URLQueryItem(name: "limit", value: String(limit)),
+                URLQueryItem(name: "order", value: order.rawValue),
+            ],
+            response: APIProgressHistory.self,
+            authenticated: true
+        ).value
     }
 
     // MARK: PageReaction
@@ -1017,10 +1066,15 @@ final class UserBookService {
         ).value
     }
 
-    func setPage(recordId: String, page: Int, mutationID: String) async throws -> APIReadingRecord {
+    func setPage(
+        recordId: String,
+        page: Int,
+        readAt: PartialDate? = nil,
+        mutationID: String
+    ) async throws -> APIReadingRecord {
         try await client.post(
             path: "v1/reading-records/\(recordId)/progress",
-            body: ProgressRequest(page: page, clientMutationId: mutationID),
+            body: ProgressRequest(page: page, readAt: readAt, clientMutationId: mutationID),
             response: APIReadingRecord.self,
             authenticated: true
         ).value

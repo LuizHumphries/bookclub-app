@@ -64,14 +64,14 @@ extension ClubService {
         externalID: String,
         memberCompletion: String = "all_read",
         notReadMembershipIds: [String] = [],
-        readOn: String? = nil,
+        readOn: PartialDate? = nil,
         rereadMembershipIds: [String] = [],
         mutationID: String
     ) async throws -> APIClubBook {
         let payloadKey = [
             memberCompletion,
             notReadMembershipIds.joined(separator: ","),
-            readOn ?? "",
+            readOn.map { "\($0.wireValue)/\($0.precision.rawValue)" } ?? "",
             rereadMembershipIds.joined(separator: ",")
         ].joined(separator: "|")
         return try await command("createPastReadClubBook:\(clubID):\(externalID):\(payloadKey)") {

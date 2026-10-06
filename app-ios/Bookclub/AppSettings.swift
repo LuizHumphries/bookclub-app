@@ -33,6 +33,12 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// How the page history is ordered. Raw values are the API `order` query values.
+enum ProgressHistorySort: String, CaseIterable, Sendable {
+    case recorded
+    case read
+}
+
 /// Resolves the region the reader is in.
 ///
 /// The authoritative source is the API, which can read the region off the request IP
@@ -189,6 +195,7 @@ final class AppSettings {
     private enum Key {
         static let language = "settings.language"
         static let theme = "settings.theme"
+        static let progressHistorySort = "settings.progressHistorySort"
         /// Device-local, versioned guard for the one-time native notification prompt.
         /// This is deliberately not account state: the OS permission belongs to the app
         /// installation, even when the reader signs out or changes accounts.
@@ -204,6 +211,15 @@ final class AppSettings {
         didSet {
             guard theme != oldValue else { return }
             defaults.set(theme.rawValue, forKey: Key.theme)
+        }
+    }
+
+    /// Device-local view preference for the page history; the API `order` parameter does
+    /// the sorting.
+    var progressHistorySort: ProgressHistorySort {
+        didSet {
+            guard progressHistorySort != oldValue else { return }
+            defaults.set(progressHistorySort.rawValue, forKey: Key.progressHistorySort)
         }
     }
 
@@ -229,6 +245,8 @@ final class AppSettings {
         hasChosenLanguage = stored != nil
         language = stored ?? .forRegion(Locale.current.region?.identifier)
         theme = defaults.string(forKey: Key.theme).flatMap(AppTheme.init(rawValue:)) ?? .light
+        progressHistorySort = defaults.string(forKey: Key.progressHistorySort)
+            .flatMap(ProgressHistorySort.init(rawValue:)) ?? .recorded
         icon = .forAlternateName(UIApplication.shared.alternateIconName)
         profileImage = profileImages.load().flatMap(UIImage.init(data:))
         notificationPermissionPromptV1Attempted = defaults.bool(
@@ -1674,6 +1692,17 @@ struct BookclubCopy {
     var clubPastReadMemberSelectionLabel: String { localized("Which members?", "Quais membros?") }
     var clubPastReadDateLabel: String { localized("When did the club read it?", "Quando o clube leu?") }
     var clubPastReadDateUnknown: String { localized("Date unknown", "Data desconhecida") }
+    var partialDateNotSet: String { localized("Not set", "Não definida") }
+    var partialDatePrecisionLabel: String { localized("Precision", "Precisão") }
+    func partialDatePrecision(_ precision: DatePrecision) -> String {
+        switch precision {
+        case .day: return localized("Day", "Dia")
+        case .month: return localized("Month", "Mês")
+        case .year: return localized("Year", "Ano")
+        }
+    }
+    var partialDateMonthLabel: String { localized("Month", "Mês") }
+    var partialDateYearLabel: String { localized("Year", "Ano") }
     var clubPastReadSave: String { localized("Add past read", "Adicionar leitura anterior") }
     var clubPastReadMembersLoading: String { localized("Loading current members…", "Carregando membros atuais…") }
     var clubPastReadMembersFailed: String { localized("Members could not be loaded. Try again.", "Não foi possível carregar os membros. Tente de novo.") }
@@ -3147,6 +3176,23 @@ struct BookclubCopy {
         )
     }
     var bookReadingHistoryTitle: String { localized("Reading history", "Histórico de leitura") }
+    var bookPageReadDateLabel: String { localized("Date read", "Data da leitura") }
+    var bookProgressHistoryTitle: String { localized("Page history", "Histórico de páginas") }
+    var bookProgressHistoryLoading: String { localized("Loading page history", "Carregando histórico de páginas") }
+    var bookProgressHistoryEmpty: String { localized("No pages recorded yet", "Nenhuma página registrada ainda") }
+    var bookProgressHistoryFailed: String {
+        localized("Page history could not be loaded.", "Não foi possível carregar o histórico de páginas.")
+    }
+    var bookProgressHistoryMore: String { localized("Show more", "Mostrar mais") }
+    var bookProgressSortLabel: String { localized("Sort by", "Ordenar por") }
+    var bookProgressSortRead: String { localized("Read date", "Data da leitura") }
+    var bookProgressSortRecorded: String { localized("Date added", "Data de registro") }
+    func bookProgressEntryPage(_ page: Int) -> String { localized("Page \(page)", "Página \(page)") }
+    func bookProgressReadOn(_ label: String) -> String { localized("Read: \(label)", "Leitura: \(label)") }
+    func bookProgressRecordedOn(_ date: Date) -> String {
+        let formatted = date.formatted(.dateTime.day().month(.abbreviated).year().locale(language.locale))
+        return localized("Added \(formatted)", "Registrada em \(formatted)")
+    }
     func bookPreviousReading(_ number: Int) -> String {
         localized("Previous reading \(number)", "Leitura anterior \(number)")
     }
@@ -3752,6 +3798,7 @@ struct BookclubCopy {
         case "PASSWORD_TOO_SHORT": return passwordTooShort
         case "PAYLOAD_TOO_LARGE": return apiErrorPayloadTooLarge
         case "READING_RECORD_CONNECTED": return apiErrorReadingConnected
+        case "SERVICE_UNAVAILABLE": return apiErrorBadGateway
         case "SHARED_READING_DEADLINE": return apiErrorRoundDeadline
         case "SHARED_READING_DEADLINE_PASSED": return sharedReadingDeadlinePassed
         case "SHARED_READING_POLL_ALREADY_OPEN": return apiErrorPollAlreadyOpen
@@ -3764,7 +3811,6 @@ struct BookclubCopy {
         case "SHARED_READING_ROUND_FINALIZED": return apiErrorRoundFinalized
         case "SHARED_READING_ROUND_GATE_OPEN": return apiErrorRoundGateOpen
         case "SHARED_READING_ROUND_MODE_CONFLICT": return apiErrorRoundModeConflict
-        case "SHARED_READING_ROUND_NOT_FINALIZED": return apiErrorRoundNotFinalized
         case "SHARED_READING_ROUND_NOT_FOUND": return apiErrorRoundNotFound
         case "SHARED_READING_ROUND_REQUIRED": return apiErrorRoundRequired
         case "SHARED_READING_ROUND_SCHEDULED": return apiErrorRoundScheduled
@@ -3905,9 +3951,6 @@ struct BookclubCopy {
     }
     var apiErrorRoundModeConflict: String {
         localized("That action doesn't match this club's reading mode.", "Essa ação não combina com o modo de leitura deste clube.")
-    }
-    var apiErrorRoundNotFinalized: String {
-        localized("This round is not ready to reopen yet.", "Esta rodada ainda não está pronta para ser reaberta.")
     }
     var apiErrorRoundNotFound: String {
         localized("This round is no longer available. Refresh and try again.", "Esta rodada não está mais disponível. Atualize e tente novamente.")

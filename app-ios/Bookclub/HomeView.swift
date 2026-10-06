@@ -750,17 +750,17 @@ private struct ReadingCard: View {
         .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
         .bookclubShadow(.level2)
         .sheet(isPresented: $isEditingPage) {
-            BookPageSheet(entry: reading, copy: copy) { page, finish in
-                await save(page: page, finishing: finish)
+            BookPageSheet(entry: reading, copy: copy) { page, finish, readAt in
+                await save(page: page, readAt: readAt, finishing: finish)
             }
             .bookclubSheet([.medium, .large])
         }
     }
 
-    private func save(page: Int, finishing: Bool) async -> Bool {
+    private func save(page: Int, readAt: PartialDate?, finishing: Bool) async -> Bool {
         errorMessage = nil
         do {
-            var updated = try await store.setPage(page, for: reading.id)
+            var updated = try await store.setPage(page, readAt: readAt, for: reading.id)
             if finishing, updated?.isFinished != true {
                 updated = try await store.transition(id: reading.id, to: .complete)
             }
