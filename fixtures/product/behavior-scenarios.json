@@ -194,7 +194,8 @@
       "given": ["Home shows On the go, Want to read, Finished, and Pages stat cards for the loaded library"],
       "action": "tap a stat card",
       "expect": ["select the Library tab and its matching filter in the same transition", "show the Library list whose length equals the tapped count because both read one status predicate", "keep the requested filter and its own empty state when the count is zero", "leave Pages as plain text with no button trait", "expose each tappable card as one element reading its label and value with a hint naming the filter"],
-      "iosEvidence": ["AppShellNavigationState.navigate", "LibraryFilter.matches", "HomeStatCounts", "BookclubStatTile", "BookclubTests.testHomeStatRouteSetsTheLibraryFilterInTheSameTransition", "BookclubTests.testHomeStatCountsAgreeWithTheLibraryListForEveryTappableTile"]
+      "iosEvidence": ["AppShellNavigationState.navigate", "LibraryFilter.matches", "HomeStatCounts", "BookclubStatTile", "BookclubTests.testHomeStatRouteSetsTheLibraryFilterInTheSameTransition", "BookclubTests.testHomeStatCountsAgreeWithTheLibraryListForEveryTappableTile"],
+      "androidEvidence": ["openLibraryOnFilter", "LibraryFilter.matches", "BookclubStatTile", "StatCardNavigationTest.everyFilterCountEqualsTheLibraryListItOpens", "StatCardNavigationTest.homeTilesOpenLibraryOnTheirFilterEvenWhenTheListIsEmpty", "home.stat-navigation"]
     },
     {
       "id": "navigation.club-stat-opens-members-or-books",
@@ -202,7 +203,8 @@
       "given": ["a Club detail shows Members, Books, Pages, and Days stat cards"],
       "action": "tap the Members or Books stat card",
       "expect": ["Members pushes the Club roster screen with the same member rows and actions as the detail roster", "Books opens the full Club book list", "Pages and Days stay plain text with no button trait", "departing the Club removes the roster route"],
-      "iosEvidence": ["ClubMembersView", "ClubMemberChange.toast", "ClubStatsStrip", "AppShellNavigationState.markClubDeparted", "BookclubTests.testMembersRouteIsRemovedWhenItsClubDeparts", "BookclubTests.testMemberChangeToastNamesTheActionThatHappened"]
+      "iosEvidence": ["ClubMembersView", "ClubMemberChange.toast", "ClubStatsStrip", "AppShellNavigationState.markClubDeparted", "BookclubTests.testMembersRouteIsRemovedWhenItsClubDeparts", "BookclubTests.testMemberChangeToastNamesTheActionThatHappened"],
+      "androidEvidence": ["ClubMembersScreen", "ClubStats", "ClubsUiState.applyingMembershipChange", "StatCardNavigationTest.acceptedMemberActionIsPublishedToTheSnapshotAndTheClubsListCount", "club.stat-navigation"]
     },
     {
       "id": "navigation.book-preserves-origin-tab",
