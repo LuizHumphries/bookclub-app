@@ -70,6 +70,9 @@ import com.bookclub.app.core.settings.AppPreferences
 import com.bookclub.app.core.settings.AppIconManager
 import com.bookclub.app.core.settings.BookclubAppIcon
 import com.bookclub.app.core.settings.BookclubAppearance
+import com.bookclub.app.core.settings.ProgressHistorySort
+import com.bookclub.app.core.product.PartialDate
+import com.bookclub.app.core.product.ProgressHistory
 import com.bookclub.app.core.settings.ProfileImageStore
 import com.bookclub.app.core.settings.ProfileImageException
 import kotlinx.coroutines.Dispatchers
@@ -182,6 +185,7 @@ data class BookclubUiState(
     val detailRoute: AppRoute? = null,
     val detailBackStack: List<AppRoute> = emptyList(),
     val appearance: BookclubAppearance = BookclubAppearance.Light,
+    val progressHistorySort: ProgressHistorySort = ProgressHistorySort.Recorded,
     val appIcon: BookclubAppIcon = BookclubAppIcon.NooklingA1,
     val product: ProductUiState = ProductUiState(),
     val reactions: ReactionsUiState = ReactionsUiState(),
@@ -393,6 +397,7 @@ class SessionViewModel(
         BookclubUiState(
             language = initialPreferences.language,
             appearance = initialPreferences.appearance,
+            progressHistorySort = initialPreferences.progressHistorySort,
             appIcon = appIconManager.current(),
         )
     )
@@ -723,6 +728,14 @@ class SessionViewModel(
         preferences.setLanguage(language)
         mutableState.update { it.copy(language = language) }
     }
+
+    fun setProgressHistorySort(sort: ProgressHistorySort) {
+        preferences.setProgressHistorySort(sort)
+        mutableState.update { it.copy(progressHistorySort = sort) }
+    }
+
+    suspend fun loadProgressHistory(recordId: String, order: ProgressHistorySort, page: Int): ProgressHistory =
+        productRepository.progressHistory(recordId, order, page)
 
     fun setAppearance(appearance: BookclubAppearance) {
         preferences.setAppearance(appearance)
@@ -2002,7 +2015,7 @@ class SessionViewModel(
         }
     }
 
-    fun updateBookPage(userBookId: String, page: Int, finish: Boolean) {
+    fun updateBookPage(userBookId: String, page: Int, finish: Boolean, readAt: PartialDate? = null) {
         val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId } ?: return
         if (userBookId in mutableState.value.product.library.mutatingIds) return
         val bounded = page.coerceIn(0, entry.pageCount.coerceAtLeast(0))
@@ -2029,11 +2042,12 @@ class SessionViewModel(
                     applyReadingRecord(it)
                     refreshClubProjectionsAfterLibraryMutation(userBookId)
                 }
-                progressIntent = readingProgressIntent(startingRecord.id, bounded)
+                progressIntent = readingProgressIntent(startingRecord.id, bounded, readAt)
                 val progressed = productRepository.recordProgress(
                     startingRecord.id,
                     bounded,
                     mutationIntents.idFor(progressIntent),
+                    readAt,
                 )
                 // Retire the progress intent as soon as its response is accepted. If the
                 // optional Complete phase fails, a retry must continue from this confirmed
@@ -7207,7 +7221,7 @@ private fun pastReadCreateIntent(
         externalId,
         draft.memberCompletionSelection,
         draft.notReadMembershipIds.distinct().sorted().joinToString(","),
-        draft.readOn.orEmpty(),
+        draft.readOn?.let { "${it.wireValue}:${it.precision.wireValue}" }.orEmpty(),
         draft.rereadMembershipIds.distinct().sorted().joinToString(","),
     ).joinToString("|"),
 )

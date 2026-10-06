@@ -5,9 +5,9 @@ import com.bookclub.app.core.network.ApiBinaryResponse
 import com.bookclub.app.core.network.OperationId
 import com.bookclub.app.core.network.executeDecoded
 import com.bookclub.app.core.network.executeEmpty
+import com.bookclub.app.core.settings.ProgressHistorySort
 import java.util.UUID
 import java.util.LinkedHashMap
-import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -471,12 +471,33 @@ class ProductRepository(private val client: ApiClient) {
         recordId: String,
         page: Int,
         mutationId: String = mutationId(),
+        readAt: PartialDate? = null,
     ): ReadingRecord = client.executeDecoded(
         OperationId.RECORD_READING_PROGRESS,
         pathParameters = mapOf("readingRecordId" to recordId),
-        jsonBody = body(
-            "page" to JsonPrimitive(page),
-            "clientMutationId" to JsonPrimitive(mutationId),
+        jsonBody = buildJsonObject {
+            put("page", page)
+            readAt?.let {
+                require(it.isSelectable()) { "readAt cannot be in the future" }
+                put("readAt", it.wireValue)
+                put("readAtPrecision", it.precision.wireValue)
+            }
+            put("clientMutationId", mutationId)
+        }.toString(),
+    )
+
+    suspend fun progressHistory(
+        recordId: String,
+        order: ProgressHistorySort,
+        page: Int,
+        limit: Int = ProgressHistoryPageSize,
+    ): ProgressHistory = client.executeDecoded(
+        OperationId.GET_READING_RECORD,
+        pathParameters = mapOf("readingRecordId" to recordId),
+        queryParameters = listOf(
+            "page" to page.toString(),
+            "limit" to limit.toString(),
+            "order" to order.wireValue,
         ),
     )
 
@@ -780,7 +801,7 @@ class ProductRepository(private val client: ApiClient) {
         mutationId: String = mutationId(),
         memberCompletionSelection: String = "all_read",
         notReadMembershipIds: List<String> = emptyList(),
-        readOn: String? = null,
+        readOn: PartialDate? = null,
         rereadMembershipIds: List<String> = emptyList(),
     ): ClubBook = client.executeDecoded(
         OperationId.CREATE_PAST_READ_CLUB_BOOK,
@@ -793,8 +814,9 @@ class ProductRepository(private val client: ApiClient) {
                 require(notReadMembershipIds.isNotEmpty()) { "some_not_read requires members" }
             }
             readOn?.let {
-                require(!LocalDate.parse(it).isAfter(LocalDate.now())) { "readOn cannot be in the future" }
-                put("readOn", it)
+                require(it.isSelectable()) { "readOn cannot be in the future" }
+                put("readOn", it.wireValue)
+                put("readOnPrecision", it.precision.wireValue)
             }
             put("source", "google_books")
             put("externalId", externalId)
@@ -1292,6 +1314,7 @@ class ProductRepository(private val client: ApiClient) {
 
     companion object {
         const val MAX_PAGES = 1_000
+        const val ProgressHistoryPageSize = 20
         private const val CLUB_IMAGE_CACHE_LIMIT = 4
         private const val CLUB_IMAGE_MAX_CONCURRENCY = 4
         fun mutationId(): String = UUID.randomUUID().toString()
