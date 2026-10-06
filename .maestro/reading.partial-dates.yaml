@@ -2,6 +2,7 @@ appId: ${APP_ID}
 tags:
   - regression
   - platform-ios
+  - platform-android
   - reading.partial-dates
 
 ---
@@ -54,6 +55,9 @@ tags:
 # The date read starts not set and is never free text.
 - tapOn:
     id: reading.progress.open
+- scrollUntilVisible:
+    element:
+      id: reading.progress.read-date.not-set
 - assertVisible:
     id: reading.progress.read-date.not-set
 - assertNotVisible:
@@ -63,7 +67,7 @@ tags:
     point: "92%,50%"
 - assertVisible:
     id: reading.progress.read-date.precision
-# Day shows the native date picker; Month the month and year wheels; Year the year wheel.
+# Day shows the date picker; Month the month and year controls; Year the year control.
 - assertVisible:
     id: reading.progress.read-date
 - tapOn:
