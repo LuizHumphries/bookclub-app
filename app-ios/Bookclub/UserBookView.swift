@@ -25,6 +25,7 @@ struct UserBookView: View {
     @State private var noteToDelete: BookNoteDeletion?
     @State private var readingRecordToDelete: APIReadingRecord?
     @State private var draftNote = ""
+    @State private var draftSharesWithCommunity = false
     /// Section-level UI policy. This is not persisted and never stands in for a
     /// saved annotation's server audience.
     @State private var notePrivacyMode = UserBookNotePrivacyMode.allClubs
@@ -151,7 +152,13 @@ struct UserBookView: View {
 
             ratingSection(entry)
 
+            if let community = entry.book.communityRating {
+                BookclubCommunityRating(rating: community, language: settings.language)
+            }
+
             notesSection(entry)
+
+            BookCommunityNotesSection(bookID: entry.book.id)
 
             reactionsSection(entry)
 
@@ -807,9 +814,19 @@ struct UserBookView: View {
                     }
                     .padding(.top, entry.notes.isEmpty ? 0 : BookclubSpace.micro)
                     .disabled(!entry.notesLoaded)
+
+                    if CommunityShareRules.isOffered(forNewNoteIn: notePrivacyMode) {
+                        shareWithCommunityToggle(
+                            isOn: $draftSharesWithCommunity,
+                            identifier: "note.share-community.draft"
+                        )
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .disabled(isWorking)
+            }
+            .onChange(of: notePrivacyMode) { _, mode in
+                draftSharesWithCommunity = CommunityShareRules.draft(draftSharesWithCommunity, afterChangingTo: mode)
             }
             .confirmationDialog(
                 copy.bookDeleteNoteTitle,
@@ -924,6 +941,28 @@ struct UserBookView: View {
                     .bookclubText(.bodyMd)
                     .foregroundStyle(accent.ink)
                     .fixedSize(horizontal: false, vertical: true)
+
+                if let annotation, CommunityShareRules.isOffered(for: annotation) {
+                    shareWithCommunityToggle(
+                        isOn: Binding(
+                            get: { annotation.sharedWithCommunity },
+                            set: { shared in
+                                run(
+                                    confirming: true,
+                                    failureMessage: copy.shareWithCommunityFailed,
+                                    showsFailureToast: true
+                                ) {
+                                    try await store.setNoteSharedWithCommunity(
+                                        shared,
+                                        annotationID: annotation.annotationId,
+                                        for: bookID
+                                    )
+                                }
+                            }
+                        ),
+                        identifier: "note.share-community.\(annotation.annotationId)"
+                    )
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -988,6 +1027,22 @@ struct UserBookView: View {
         .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
     }
 
+    /// Plain switch, off by default. The help line says what it does and that it can be
+    /// turned off again; turning it off is the whole of the undo.
+    private func shareWithCommunityToggle(isOn: Binding<Bool>, identifier: String) -> some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.micro) {
+            Toggle(copy.shareWithCommunityLabel, isOn: isOn)
+                .bookclubText(.labelBold)
+                .tint(BookclubColor.primary)
+                .disabled(isWorking)
+                .accessibilityIdentifier(identifier)
+            Text(copy.shareWithCommunityHelp)
+                .bookclubText(.labelSm)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     private var trimmedDraft: String {
         draftNote.trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -996,8 +1051,14 @@ struct UserBookView: View {
         let note = trimmedDraft
         guard !note.isEmpty else { return }
         run {
-            try await store.addNote(note, for: bookID, audience: notePrivacyMode.defaultNewNoteAudience)
+            try await store.addNote(
+                note,
+                for: bookID,
+                audience: notePrivacyMode.defaultNewNoteAudience,
+                sharedWithCommunity: CommunityShareRules.draft(draftSharesWithCommunity, afterChangingTo: notePrivacyMode)
+            )
             draftNote = ""
+            draftSharesWithCommunity = false
         }
     }
 

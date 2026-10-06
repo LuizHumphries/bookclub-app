@@ -1743,19 +1743,23 @@ final class LibraryStore {
     func addNote(
         _ text: String,
         for id: String,
-        audience: UserBookAnnotationAudience = .allClubs
+        audience: UserBookAnnotationAudience = .allClubs,
+        sharedWithCommunity: Bool = false
     ) async throws -> LibraryBook? {
         guard let current = book(id: id), current.userBook.annotations != nil, let service else {
             throw BookNoteDeletionError.unavailable
         }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, audience.isValid else { throw BookNoteDeletionError.unavailable }
-        let key = "user-book-annotation-create:\(id):\(audience.mutationKey):\(trimmed)"
+        // A private note is never shared; the flag is dropped rather than sent and rejected.
+        let shares = sharedWithCommunity && audience.visibility != .private
+        let key = "user-book-annotation-create:\(id):\(audience.mutationKey):\(shares):\(trimmed)"
         let annotation = try await service.createAnnotation(
             userBookId: id,
             text: trimmed,
             mutationID: try mutationID(for: key),
-            audience: audience
+            audience: audience,
+            sharedWithCommunity: shares ? true : nil
         )
         completeMutation(key)
         let acceptedGeneration = acceptPersonalMutationBoundary()
@@ -2029,6 +2033,46 @@ final class LibraryStore {
                 reaction: .omit,
                 mutationID: mutationID,
                 audience: audience
+            )
+        } catch {
+            settleFailedMutation(key, error: error)
+            throw error
+        }
+        completeMutation(key)
+        let acceptedGeneration = acceptPersonalMutationBoundary()
+        let applied = apply(annotation: updated, for: id)
+        if let applied {
+            await refreshClubProjectionsAfterLibraryMutation(for: applied.book, generation: acceptedGeneration)
+        }
+        return applied
+    }
+
+    /// Turns "Share with community" on or off for one saved note. Only PATCHes the flag, so
+    /// text and audience are untouched. The accepted response replaces the snapshot, which
+    /// is what keeps every screen showing the same state.
+    @discardableResult
+    func setNoteSharedWithCommunity(
+        _ shared: Bool,
+        annotationID: String,
+        for id: String
+    ) async throws -> LibraryBook? {
+        guard let current = book(id: id),
+              let annotation = current.noteAnnotations.first(where: { $0.annotationId == annotationID }),
+              annotation.canShareWithCommunity || !shared,
+              let service else {
+            throw BookNoteDeletionError.unavailable
+        }
+        let key = "user-book-annotation-share:\(id):\(annotationID):\(shared)"
+        let mutationID = try mutationID(for: key)
+        let updated: APIUserBookAnnotation
+        do {
+            updated = try await service.updateAnnotation(
+                userBookId: id,
+                annotationID: annotationID,
+                text: .omit,
+                reaction: .omit,
+                mutationID: mutationID,
+                sharedWithCommunity: shared
             )
         } catch {
             settleFailedMutation(key, error: error)

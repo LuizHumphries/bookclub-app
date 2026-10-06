@@ -291,9 +291,10 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLU
       and ($report_body.properties.explanation.type == "string")
       and ($report_body.properties.explanation.maxLength == 1000)
       and (($report_body.properties.reason.enum | sort) == (["harassment", "hate", "sexual_content", "threats", "privacy", "spam", "other"] | sort))
-      and (($report_body.properties.target.oneOf | map(.properties.type.enum[0]) | sort) == (["shared_note", "page_reaction", "member_profile", "club_details"] | sort))
+      and (($report_body.properties.target.oneOf | map(.properties.type.enum[0]) | sort) == (["shared_note", "page_reaction", "member_profile", "club_details", "community_note"] | sort))
       and (($report_body.properties.target.oneOf | map({type: .properties.type.enum[0], required: (.required | sort), properties: (.properties | keys | sort)}) | sort_by(.type)) == [
         {type:"club_details", required:["clubId","type"], properties:["clubId","type"]},
+        {type:"community_note", required:["bookId","noteId","type"], properties:["bookId","noteId","type"]},
         {type:"member_profile", required:["clubId","membershipId","type"], properties:["clubId","membershipId","type"]},
         {type:"page_reaction", required:["clubBookId","clubId","membershipId","reactionId","type"], properties:["clubBookId","clubId","membershipId","reactionId","type"]},
         {type:"shared_note", required:["annotationId","clubBookId","clubId","membershipId","type"], properties:["annotationId","clubBookId","clubId","membershipId","type"]}
@@ -320,6 +321,23 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLU
       schema("getClubLeaderboard";"get";"/v1/clubs/{clubId}/leaderboard";"200").properties.entries.items.properties.user
     ][]; . as $s | if ($s.properties | has("notesRestricted")) then ($s.properties.notesRestricted.type == "boolean") else optional_property($s;"isRestricted") end) then .
     else error("restriction flag schema drift") end
+  # Community rating is optional everywhere and carries only {average,count};
+  # Community Notes are anonymous (no author fields) and paginated.
+  | (schema("searchBooks";"get";"/v1/books/search";"200").properties.items.items) as $hit
+  | if (($hit.required | index("communityRating")) == null
+      and ($hit.properties.communityRating.properties | keys | sort) == ["average","count"]
+      and ($hit.properties.communityRating.required | sort) == ["average","count"]
+      and ($hit.required | index("existsLocally")) != null
+    ) then . else error("search community rating schema drift") end
+  | (schema("listBookCommunityNotes";"get";"/v1/books/{id}/community-notes";"200")) as $notes
+  | if (($notes.required | sort) == (["hasNextPage","items","limit","page"])
+      and ($notes.properties.items.items.required | sort) == (["createdAt","noteId","restricted","text","updatedAt"])
+      and ($notes.properties.items.items.properties | keys | sort) == (["createdAt","noteId","restricted","text","updatedAt"])
+    ) then . else error("community notes schema drift") end
+  | (operation("createUserBookAnnotation";"post";"/v1/user-books/{userBookId}/annotations").requestBody.content["application/json"].schema) as $annotation_body
+  | if (($annotation_body.properties.sharedWithCommunity.type == "boolean")
+      and (($annotation_body.required | index("sharedWithCommunity")) == null)
+    ) then . else error("annotation sharedWithCommunity request drift") end
   | true
 ' "${CONTRACT_FILE}" >/dev/null
 

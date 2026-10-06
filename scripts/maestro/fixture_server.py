@@ -26,12 +26,23 @@ RECORD_ID = "00000000-0000-4000-8000-000000000006"
 CREATED_CLUB_ID = "00000000-0000-4000-8000-000000000007"
 INVITATION_ID = "00000000-0000-4000-8000-000000000008"
 REACTION_ID = "00000000-0000-4000-8000-000000000009"
+# Books that carry community data. COMMUNITY_BOOK_ID has a rating (1 voter) and notes;
+# CROWD_BOOK_ID has a rating (12 voters) and no notes. "field-guide-to-wonder" has neither.
+COMMUNITY_BOOK_ID = "00000000-0000-4000-8000-00000000000a"
+CROWD_BOOK_ID = "00000000-0000-4000-8000-00000000000b"
 # Keep the fixture's onboarding response aligned with the current native clients.
 # iOS ChangelogPresentation.currentSequence and Android CurrentSequence are both 2.
 CURRENT_CHANGELOG_SEQUENCE = 2
 
 
 def book(external_id: str = "field-guide-to-wonder") -> dict:
+    community = {}
+    if external_id == "community-reads":
+        community = {
+            "id": COMMUNITY_BOOK_ID,
+            "title": "Community Reads",
+            "communityRating": {"average": 4.5, "count": 1},
+        }
     return {
         "id": BOOK_ID,
         "source": "google_books",
@@ -51,7 +62,35 @@ def book(external_id: str = "field-guide-to-wonder") -> dict:
         "ratingsCount": None,
         "isbn10": None,
         "isbn13": None,
+        **community,
     }
+
+
+def community_search_items() -> list[dict]:
+    base = {"source": "google_books", "subtitle": None, "description": None, "pageCount": 200,
+            "publisher": "Bookclub Press", "publishedDate": "2026", "categories": [], "coverImageUrl": None,
+            "language": "en", "averageRating": None, "ratingsCount": None, "isbn10": None, "isbn13": None,
+            "existsLocally": True}
+    return [
+        {**base, "id": COMMUNITY_BOOK_ID, "externalId": "community-reads", "title": "Community Reads",
+         "authors": ["Ines Rowe"], "communityRating": {"average": 4.5, "count": 1}},
+        {**base, "id": CROWD_BOOK_ID, "externalId": "crowded-shelf", "title": "Crowded Shelf",
+         "authors": ["Ines Rowe"], "communityRating": {"average": 3.5, "count": 12}},
+    ]
+
+
+def community_notes(book_id: str, page: int) -> dict:
+    stamp = "2026-10-01T10:00:00Z"
+    if book_id != COMMUNITY_BOOK_ID:
+        return {"page": 1, "limit": 20, "hasNextPage": False, "items": []}
+    if page == 1:
+        return {"page": 1, "limit": 20, "hasNextPage": True, "items": [
+            {"noteId": "note-1", "text": "The ending changed how I read the first chapter.", "restricted": False, "createdAt": stamp, "updatedAt": stamp},
+            {"noteId": "note-2", "text": None, "restricted": True, "createdAt": stamp, "updatedAt": stamp},
+        ]}
+    return {"page": page, "limit": 20, "hasNextPage": False, "items": [
+        {"noteId": "note-3", "text": "A slow start that pays off.", "restricted": False, "createdAt": stamp, "updatedAt": stamp},
+    ]}
 
 
 def user_book(external_id: str = "field-guide-to-wonder") -> dict:
@@ -291,7 +330,13 @@ class FixtureHandler(BaseHTTPRequestHandler):
                     "source": "google_books",
                 }
                 items = [item] if not query or "field" in query or "wonder" in query else []
+                if "community" in query:
+                    items = community_search_items()
                 self._write(200, {"items": items, "page": 1, "limit": 20, "hasNextPage": False})
+            elif path.startswith("/v1/books/") and path.endswith("/community-notes"):
+                book_id = path.split("/")[3]
+                page = int(parse_qs(parsed.query).get("page", ["1"])[0])
+                self._write(200, community_notes(book_id, page))
             elif path == "/v1/badges":
                 self._write(200, {"items": [], "families": []})
             elif path == "/v1/engagement-settings":

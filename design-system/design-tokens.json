@@ -658,6 +658,20 @@
       "tones": ["primary", "tertiary", "error", "neutral"],
       "semantics": "Noninteractive fact such as Verified or Read; never an achievement, never a count of attention."
     },
+    "communityRating": {
+      "status": "current",
+      "platforms": ["ios"],
+      "name": "BookclubCommunityRating",
+      "fill": { "ref": "semantic.color.primaryFixed" },
+      "foreground": { "ref": "semantic.color.onPrimaryFixedVariant" },
+      "minimumHeight": { "ref": "semantic.size.statusBadgePaint" },
+      "shape": { "ref": "semantic.shape.small" },
+      "typography": { "ref": "semantic.typography.labelSm" },
+      "label": "Bookclub",
+      "content": ["label", "star", "average", "voterCount"],
+      "copyKeys": ["communityRatingLabel", "communityRatingVoters", "communityRatingAccessibility"],
+      "semantics": "What Bookclub readers rated a book. Not a status badge and never the amber Google rating pill; the label is spelled out and the voter count is always shown (1 voter / 1 voto). Hidden when the API sends no rating."
+    },
     "achievementMedallion": {
       "status": "implemented",
       "artSize": { "ref": "primitives.size.badgeArt" },

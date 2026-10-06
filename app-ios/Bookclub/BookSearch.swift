@@ -75,6 +75,12 @@ struct BookSearchItem: Identifiable, Equatable, Sendable, Decodable {
     let language: String?
     let isbn10: String?
     let isbn13: String?
+    /// Bookclub readers' own rating. Absent when nobody has rated the book; the API never
+    /// sends a zero-voter value, so presence alone decides whether the element is drawn.
+    var communityRating: CommunityRating?
+    /// Whether the API already stores this row. Older payloads omit it, which reads as
+    /// "unknown", not "stored": community notes are only offered when it is true.
+    let existsLocally: Bool?
 
     enum Source: Equatable, Decodable, Sendable {
         case googleBooks
@@ -191,6 +197,8 @@ struct BookSearchItem: Identifiable, Equatable, Sendable, Decodable {
         case language
         case isbn10
         case isbn13
+        case communityRating
+        case existsLocally
     }
 
     init(from decoder: any Decoder) throws {
@@ -213,7 +221,70 @@ struct BookSearchItem: Identifiable, Equatable, Sendable, Decodable {
         language = try container.decodeIfPresent(String.self, forKey: .language)
         isbn10 = try container.decodeIfPresent(String.self, forKey: .isbn10)
         isbn13 = try container.decodeIfPresent(String.self, forKey: .isbn13)
+        communityRating = try container.decodeIfPresent(CommunityRating.self, forKey: .communityRating)
+        existsLocally = try container.decodeIfPresent(Bool.self, forKey: .existsLocally)
     }
+
+    /// Same row with another community rating, used when a fresher read of the book
+    /// supersedes what a cached search page said.
+    func replacingCommunityRating(_ rating: CommunityRating?) -> BookSearchItem {
+        var copy = self
+        copy.communityRating = rating
+        return copy
+    }
+}
+
+/// `{ average, count }` from the API: the mean of Bookclub readers' ratings (0 to 5, half
+/// steps) and how many readers gave one. `count` is at least 1 whenever this exists.
+struct CommunityRating: Equatable, Hashable, Sendable, Decodable {
+    let average: Double
+    let count: Int
+
+    init(average: Double, count: Int) {
+        self.average = average
+        self.count = count
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let average = try container.decode(Double.self, forKey: .average)
+        let count = try container.decode(Int.self, forKey: .count)
+        guard (0...5).contains(average), count >= 1 else {
+            throw DecodingError.dataCorrupted(
+                .init(codingPath: decoder.codingPath, debugDescription: "Community rating out of range")
+            )
+        }
+        self.average = average
+        self.count = count
+    }
+
+    private enum CodingKeys: String, CodingKey { case average, count }
+}
+
+// MARK: - Community notes
+
+/// One anonymous note on a book. There is deliberately no author, avatar or club here:
+/// the API does not send them and the screen must not invent them. `text` is nil when the
+/// note is restricted, which the screen shows as a neutral placeholder.
+struct CommunityNote: Equatable, Identifiable, Sendable, Decodable {
+    let noteID: String
+    let text: String?
+    let restricted: Bool
+    let createdAt: String
+    let updatedAt: String
+
+    var id: String { noteID }
+
+    private enum CodingKeys: String, CodingKey {
+        case noteID = "noteId", text, restricted, createdAt, updatedAt
+    }
+}
+
+struct CommunityNotesPage: Equatable, Sendable, Decodable {
+    let page: Int
+    let limit: Int
+    let hasNextPage: Bool
+    let items: [CommunityNote]
 }
 
 struct BookSearchPage: Equatable, Sendable, Decodable {
@@ -250,6 +321,20 @@ final class BookSearchService {
                 URLQueryItem(name: "limit", value: String(limit))
             ],
             response: BookSearchPage.self,
+            authenticated: true
+        ).value
+    }
+
+    func communityNotes(bookID: String, page: Int, limit: Int = 20) async throws -> CommunityNotesPage {
+        let safeID = bookID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))) ?? bookID
+        return try await client.get(
+            path: "v1/books/\(safeID)/community-notes",
+            query: [
+                URLQueryItem(name: "page", value: String(page)),
+                URLQueryItem(name: "limit", value: String(limit))
+            ],
+            cachePolicy: .reloadIgnoringLocalCacheData,
+            response: CommunityNotesPage.self,
             authenticated: true
         ).value
     }
@@ -296,7 +381,18 @@ final class SearchViewModel {
 
     private static let debounce: Duration = .milliseconds(400)
 
-    @ObservationIgnored private var cachedPages: [String: [Int: BookSearchPage]] = [:]
+    /// Search pages carry community ratings, which change whenever any reader rates. A
+    /// page is therefore only reusable for a short while; after that the term is fetched
+    /// again instead of showing a stale average or voter count.
+    nonisolated static let cachedPageLifetime: TimeInterval = 60
+
+    private struct CachedPage {
+        let page: BookSearchPage
+        let storedAt: Date
+    }
+
+    @ObservationIgnored private var cachedPages: [String: [Int: CachedPage]] = [:]
+    @ObservationIgnored private let now: @Sendable () -> Date
     @ObservationIgnored private var searchGeneration = UUID()
     @ObservationIgnored private var pendingAddMutationIDs: [String: String] = [:]
     @ObservationIgnored private let pendingMutationJournal: (any PendingMutationJournal)?
@@ -310,8 +406,10 @@ final class SearchViewModel {
         libraryStore: LibraryStore? = nil,
         pendingMutationJournal: (any PendingMutationJournal)? = nil,
         accountID: String? = nil,
-        pendingMutationAccountScope: PendingMutationAccountScope? = nil
+        pendingMutationAccountScope: PendingMutationAccountScope? = nil,
+        now: @escaping @Sendable () -> Date = { Date() }
     ) {
+        self.now = now
         self.service = service
         self.libraryStore = libraryStore
         self.pendingMutationJournal = pendingMutationJournal
@@ -321,6 +419,19 @@ final class SearchViewModel {
             ((pendingMutationJournal != nil || self.initialAccountID != nil)
                 ? PendingMutationAccountScope(accountID: self.initialAccountID, journal: pendingMutationJournal)
                 : nil)
+    }
+
+    private func cachedPage(_ query: String, _ page: Int) -> BookSearchPage? {
+        guard let entry = cachedPages[query]?[page] else { return nil }
+        guard now().timeIntervalSince(entry.storedAt) < Self.cachedPageLifetime else {
+            cachedPages[query]?[page] = nil
+            return nil
+        }
+        return entry.page
+    }
+
+    private func storePage(_ result: BookSearchPage, query: String, page: Int) {
+        cachedPages[query, default: [:]][page] = CachedPage(page: result, storedAt: now())
     }
 
     func item(withID id: String) -> BookSearchItem? {
@@ -333,7 +444,8 @@ final class SearchViewModel {
             libraryStore: libraryStore,
             pendingMutationJournal: pendingMutationJournal,
             accountID: initialAccountID,
-            pendingMutationAccountScope: pendingMutationAccountScope
+            pendingMutationAccountScope: pendingMutationAccountScope,
+            now: now
         )
     }
 
@@ -460,11 +572,11 @@ final class SearchViewModel {
             }
             do {
                 let result: BookSearchPage
-                if let cached = cachedPages[query]?[nextPage] {
+                if let cached = cachedPage(query, nextPage) {
                     result = cached
                 } else {
                     result = try await service.search(query: query, page: nextPage)
-                    cachedPages[query, default: [:]][nextPage] = result
+                    storePage(result, query: query, page: nextPage)
                 }
                 // A term the reader has since changed must not get its second page
                 // appended to a different search's results.
@@ -559,7 +671,7 @@ final class SearchViewModel {
             return
         }
 
-        if let cached = cachedPages[query]?[1] {
+        if let cached = cachedPage(query, 1) {
             guard generation == searchGeneration else { return }
             submittedTerm = query
             results = cached.items
@@ -581,7 +693,7 @@ final class SearchViewModel {
         do {
             let result = try await service.search(query: query, page: 1)
             guard !Task.isCancelled, generation == searchGeneration else { return }
-            cachedPages[query, default: [:]][1] = result
+            storePage(result, query: query, page: 1)
             submittedTerm = query
             results = result.items
             page = result.page

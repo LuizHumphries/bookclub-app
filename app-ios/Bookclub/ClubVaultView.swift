@@ -2269,6 +2269,7 @@ struct SafetyReportSheet: View {
         case .memberProfile: copy.safetyReportTargetMember
         case .sharedNote: copy.safetyReportTargetNote
         case .pageReaction: copy.safetyReportTargetPageReaction
+        case .communityNote: copy.safetyReportTargetCommunityNote
         }
     }
 

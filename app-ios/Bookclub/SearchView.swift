@@ -149,6 +149,10 @@ private struct SearchResultRow<Destination: Hashable>: View {
                                         )
                                     }
                                 }
+
+                                if let community = item.communityRating {
+                                    BookclubCommunityRating(rating: community, language: copy.language)
+                                }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())
@@ -340,6 +344,10 @@ struct BookSearchDetailView: View {
                 .scrollClipDisabled()
             }
 
+            if let community = item.communityRating {
+                BookclubCommunityRating(rating: community, language: settings.language)
+            }
+
             if let rating = item.averageRating {
                 HStack(spacing: BookclubSpace.s1) {
                     BookclubStatusBadge(
@@ -352,6 +360,11 @@ struct BookSearchDetailView: View {
                             .foregroundStyle(BookclubColor.onSurfaceVariant)
                     }
                 }
+            }
+
+            // Only a row the API already stores has a book id to ask about.
+            if item.existsLocally == true, let bookID = item.bookID {
+                BookCommunityNotesSection(bookID: bookID)
             }
 
             Button {

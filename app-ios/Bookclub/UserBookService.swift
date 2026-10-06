@@ -32,6 +32,8 @@ struct APIBook: Decodable, Hashable, Sendable {
     let language: String?
     let averageRating: BookSearchItem.Rating?
     let ratingsCount: Int?
+    /// Bookclub readers' rating of this book, absent until someone has rated it.
+    var communityRating: CommunityRating? = nil
 
     var authorLine: String {
         authors.isEmpty ? publisher : authors.joined(separator: ", ")
@@ -85,8 +87,67 @@ struct APIUserBookAnnotation: Decodable, Hashable, Sendable, Identifiable {
     let totalPagesSnapshot: Int?
     let createdAt: String
     let updatedAt: String
+    /// Whether the note also appears, anonymously, under "Notes from readers" on the
+    /// book. Only meaningful for `all_clubs` and `club` notes; the server clears it when
+    /// a note becomes private. Older payloads omit it, which reads as not shared.
+    let sharedWithCommunity: Bool
 
     var id: String { annotationId }
+
+    init(
+        annotationId: String,
+        ownerUserBookId: String,
+        readingRecordId: String?,
+        text: String?,
+        reaction: String?,
+        visibility: String,
+        clubBookIds: [String],
+        page: Int?,
+        totalPagesSnapshot: Int?,
+        createdAt: String,
+        updatedAt: String,
+        sharedWithCommunity: Bool = false
+    ) {
+        self.annotationId = annotationId
+        self.ownerUserBookId = ownerUserBookId
+        self.readingRecordId = readingRecordId
+        self.text = text
+        self.reaction = reaction
+        self.visibility = visibility
+        self.clubBookIds = clubBookIds
+        self.page = page
+        self.totalPagesSnapshot = totalPagesSnapshot
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+        self.sharedWithCommunity = sharedWithCommunity
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case annotationId, ownerUserBookId, readingRecordId, text, reaction, visibility
+        case clubBookIds, page, totalPagesSnapshot, createdAt, updatedAt, sharedWithCommunity
+    }
+
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        annotationId = try c.decode(String.self, forKey: .annotationId)
+        ownerUserBookId = try c.decode(String.self, forKey: .ownerUserBookId)
+        readingRecordId = try c.decodeIfPresent(String.self, forKey: .readingRecordId)
+        text = try c.decodeIfPresent(String.self, forKey: .text)
+        reaction = try c.decodeIfPresent(String.self, forKey: .reaction)
+        visibility = try c.decode(String.self, forKey: .visibility)
+        clubBookIds = try c.decode([String].self, forKey: .clubBookIds)
+        page = try c.decodeIfPresent(Int.self, forKey: .page)
+        totalPagesSnapshot = try c.decodeIfPresent(Int.self, forKey: .totalPagesSnapshot)
+        createdAt = try c.decode(String.self, forKey: .createdAt)
+        updatedAt = try c.decode(String.self, forKey: .updatedAt)
+        sharedWithCommunity = try c.decodeIfPresent(Bool.self, forKey: .sharedWithCommunity) ?? false
+    }
+
+    /// The switch is only offered where the server accepts it: a note an audience of
+    /// clubs can already see. A private note can never be shared with the community.
+    var canShareWithCommunity: Bool {
+        UserBookAnnotationVisibility.isSharable(UserBookAnnotationVisibility(rawValue: visibility))
+    }
 
     var audience: UserBookAnnotationAudience {
         UserBookAnnotationAudience(
@@ -373,10 +434,11 @@ private struct CreateAnnotationRequest: Encodable {
     let clubBookIds: [String]
     let page: Int?
     let readingRecordId: String?
+    let sharedWithCommunity: Bool?
     let clientMutationId: String
 
     private enum CodingKeys: String, CodingKey {
-        case text, reaction, visibility, clubBookIds, page, readingRecordId, clientMutationId
+        case text, reaction, visibility, clubBookIds, page, readingRecordId, sharedWithCommunity, clientMutationId
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -387,6 +449,7 @@ private struct CreateAnnotationRequest: Encodable {
         try container.encode(clubBookIds, forKey: .clubBookIds)
         try container.encodeIfPresent(page, forKey: .page)
         try container.encodeIfPresent(readingRecordId, forKey: .readingRecordId)
+        try container.encodeIfPresent(sharedWithCommunity, forKey: .sharedWithCommunity)
         try container.encode(clientMutationId, forKey: .clientMutationId)
     }
 }
@@ -421,10 +484,11 @@ private struct UpdateAnnotationRequest: Encodable {
     let reaction: AnnotationPatch<String>
     let visibility: String?
     let clubBookIds: [String]?
+    let sharedWithCommunity: Bool?
     let clientMutationId: String
 
     private enum CodingKeys: String, CodingKey {
-        case text, reaction, visibility, clubBookIds, clientMutationId
+        case text, reaction, visibility, clubBookIds, sharedWithCommunity, clientMutationId
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -442,6 +506,7 @@ private struct UpdateAnnotationRequest: Encodable {
         }
         try container.encodeIfPresent(visibility, forKey: .visibility)
         try container.encodeIfPresent(clubBookIds, forKey: .clubBookIds)
+        try container.encodeIfPresent(sharedWithCommunity, forKey: .sharedWithCommunity)
     }
 }
 
@@ -912,7 +977,8 @@ final class UserBookService {
         mutationID: String,
         audience: UserBookAnnotationAudience = .allClubs,
         page: Int? = nil,
-        readingRecordID: String? = nil
+        readingRecordID: String? = nil,
+        sharedWithCommunity: Bool? = nil
     ) async throws -> APIUserBookAnnotation {
         guard audience.isValid else {
             throw UserBookAnnotationServiceError.invalidAudience
@@ -924,6 +990,10 @@ final class UserBookService {
         guard (trimmedText?.unicodeScalars.count ?? 0) <= 2_000 else {
             throw UserBookAnnotationServiceError.invalidContent
         }
+        // Mirrors the server rule so a private note never even asks to be shared.
+        if sharedWithCommunity == true, audience.visibility == .private {
+            throw UserBookAnnotationServiceError.invalidAudience
+        }
         return try await client.post(
             path: "v1/user-books/\(userBookId)/annotations",
             body: CreateAnnotationRequest(
@@ -933,6 +1003,7 @@ final class UserBookService {
                 clubBookIds: audience.clubBookIDs,
                 page: page,
                 readingRecordId: readingRecordID,
+                sharedWithCommunity: sharedWithCommunity,
                 clientMutationId: mutationID
             ),
             response: APIUserBookAnnotation.self,
@@ -999,9 +1070,13 @@ final class UserBookService {
         text: AnnotationPatch<String> = .omit,
         reaction: AnnotationPatch<String> = .omit,
         mutationID: String,
-        audience: UserBookAnnotationAudience? = nil
+        audience: UserBookAnnotationAudience? = nil,
+        sharedWithCommunity: Bool? = nil
     ) async throws -> APIUserBookAnnotation {
         if let audience, !audience.isValid {
+            throw UserBookAnnotationServiceError.invalidAudience
+        }
+        if sharedWithCommunity == true, audience?.visibility == .private {
             throw UserBookAnnotationServiceError.invalidAudience
         }
         return try await client.patch(
@@ -1011,6 +1086,7 @@ final class UserBookService {
                 reaction: reaction,
                 visibility: audience?.visibility.rawValue,
                 clubBookIds: audience?.clubBookIDs,
+                sharedWithCommunity: sharedWithCommunity,
                 clientMutationId: mutationID
             ),
             response: APIUserBookAnnotation.self,

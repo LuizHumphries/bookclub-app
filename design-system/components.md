@@ -355,6 +355,17 @@ people's attention and they are not achievements. A warning that something is *w
 filled verification-seal icon. It must not fall back to the low-emphasis neutral badge used for an
 unverified state.
 
+## Community rating
+
+`BookclubCommunityRating` (iOS) shows what Bookclub readers rated a book: a cobalt-tinted
+(`primaryFixed` / `onPrimaryFixedVariant`) rounded rectangle, `label-sm`, 28pt minimum height,
+reading "Bookclub ★ 4.5 · 12 voters" ("1 voter" / "1 voto" for one). It is a separate element from
+`BookclubStatusBadge`: the amber pill is the Google rating, so the community rating always spells
+out "Bookclub" and never relies on a lone star. The voter count is part of the fact and is always
+shown, from a single voter. It is omitted entirely when the API sends no `communityRating`, and
+VoiceOver reads it as one element ("Bookclub rating 4.5 out of 5 from 1 voter"). It appears on the
+search card, book detail, author-books sheet and club book picker. Android has no equivalent yet.
+
 ## Achievement medallion
 
 `BookclubAchievementMedallion` is a round illustrated object representing one reading or
