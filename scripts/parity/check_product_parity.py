@@ -140,6 +140,15 @@ def android_operations() -> set[tuple[object, ...]]:
     return operations
 
 
+def resolve_ref(spec: dict[str, object], node: object) -> object:
+    while isinstance(node, dict) and isinstance(node.get("$ref"), str):
+        target: object = spec
+        for part in node["$ref"].removeprefix("#/").split("/"):
+            target = target[part]
+        node = target
+    return node
+
+
 def contract_error_codes(spec: dict[str, object]) -> set[str]:
     codes: set[str] = set()
     for path_item in spec["paths"].values():
@@ -148,7 +157,8 @@ def contract_error_codes(spec: dict[str, object]) -> set[str]:
                 continue
             for response in operation.get("responses", {}).values():
                 try:
-                    values = response["content"]["application/json"]["schema"]["properties"]["code"]["enum"]
+                    schema = resolve_ref(spec, response["content"]["application/json"]["schema"])
+                    values = schema["properties"]["code"]["enum"]
                 except (KeyError, TypeError):
                     continue
                 codes.update(values)
