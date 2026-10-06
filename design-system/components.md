@@ -729,8 +729,11 @@ The glyph tile is 48 square at `radius-sm`, an accent fill with the glyph in tha
 22pt. It is the one decorative mark in the system, and it exists because a screen of grey cards
 saying "nothing here yet" is the most joyless thing a reading app can show a teenager. One tile
 per empty state, and the glyph names the missing thing — books for a library, people for a club. A
-dedicated illustration is 160 square, centered above the title, and replaces the glyph tile when
-provided; its separation from the title is `s3` (24pt/dp).
+dedicated illustration replaces the glyph tile and is the card's top-section backdrop: full card
+width, 160pt/dp tall, clipped to the card's rounded top, shown at 60% opacity and faded into the
+card surface (`surface-container-lowest`) by its bottom edge. The title starts below the band, so
+copy never sits on artwork in light, dark, large text or right-to-left layouts. It is decorative
+and hidden from assistive technology.
 
 The title says what is missing, the body says what the feature is for, the action starts it. No
 apology, and never a full-width gradient pill. An empty state that cannot be acted on is a Notice
