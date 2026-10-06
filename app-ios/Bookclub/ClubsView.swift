@@ -1288,6 +1288,10 @@ final class ClubService {
     /// started before it. Keep the returned row as an overlay until a post-mutation
     /// authoritative list agrees, so an older load cannot revert archive state.
     private var clubBookOverlays: [String: APIClubBook] = [:]
+    /// An accepted member action is stronger than a roster GET that may lag behind it.
+    /// The row stays overlaid (`nil` = removed) until a fetched roster agrees. Keyed by
+    /// "clubID:membershipID".
+    private var memberOverlays: [String: APIClubMembership?] = [:]
     /// A confirmed delete tombstones the row until a newer list confirms absence.
     /// This prevents an older list response from re-inserting a deleted ClubBook.
     private var clubBookTombstones: Set<String> = []
@@ -1625,7 +1629,7 @@ final class ClubService {
         }
 
         reconcilePostMutationCollection(snapshot)
-        let reconciled = applyingClubBookOverlays(to: snapshot)
+        let reconciled = applyingMemberOverlays(to: applyingClubBookOverlays(to: snapshot))
         snapshots[snapshot.club.id] = reconciled
         return reconciled
     }
@@ -1841,21 +1845,45 @@ final class ClubService {
         updated: APIClubMembership?
     ) -> ClubSnapshot? {
         guard let snapshot = snapshots[clubID] else { return nil }
+        if let updated, !snapshot.memberships.contains(where: { $0.id == updated.id }) {
+            return snapshot
+        }
+        memberOverlays["\(clubID):\(membershipID)"] = .some(updated)
+        let next = applyingMemberOverlays(to: snapshot)
+        snapshots[clubID] = next
+        return next
+    }
+
+    /// Re-applies every unretired member action to a roster, retiring the ones the
+    /// roster already agrees with.
+    private func applyingMemberOverlays(to snapshot: ClubSnapshot) -> ClubSnapshot {
+        let clubID = snapshot.club.id
+        let prefix = "\(clubID):"
         var memberships = snapshot.memberships
         var policy = snapshot.membershipPolicy
-        if let updated {
-            guard let index = memberships.firstIndex(where: { $0.id == updated.id }) else { return snapshot }
-            memberships[index] = updated
-        } else {
-            memberships.removeAll { $0.id == membershipID }
-            if let current = policy, let total = current.totalMemberships {
-                policy = ClubMembershipPolicy(
-                    maxMembershipsPerClub: current.maxMembershipsPerClub,
-                    totalMemberships: max(0, total - 1)
-                )
+        for (key, overlay) in memberOverlays where key.hasPrefix(prefix) {
+            let membershipID = String(key.dropFirst(prefix.count))
+            guard let index = memberships.firstIndex(where: { $0.id == membershipID }) else {
+                memberOverlays.removeValue(forKey: key)
+                continue
+            }
+            if let overlay {
+                if memberships[index].role == overlay.role, memberships[index].state == overlay.state {
+                    memberOverlays.removeValue(forKey: key)
+                } else {
+                    memberships[index] = overlay
+                }
+            } else {
+                memberships.remove(at: index)
+                if let current = policy, let total = current.totalMemberships {
+                    policy = ClubMembershipPolicy(
+                        maxMembershipsPerClub: current.maxMembershipsPerClub,
+                        totalMemberships: max(0, total - 1)
+                    )
+                }
             }
         }
-        let next = ClubSnapshot(
+        return ClubSnapshot(
             club: snapshot.club,
             memberships: memberships,
             membershipPolicy: policy,
@@ -1865,8 +1893,6 @@ final class ClubService {
             books: snapshot.books,
             readings: snapshot.readings
         )
-        snapshots[clubID] = next
-        return next
     }
 
     func forgetSnapshot(for clubID: String) {
@@ -1874,6 +1900,7 @@ final class ClubService {
         snapshotTasks.removeValue(forKey: clubID)
         snapshotTaskGenerations.removeValue(forKey: clubID)
         snapshots[clubID] = nil
+        memberOverlays = memberOverlays.filter { !$0.key.hasPrefix("\(clubID):") }
         invalidatedSnapshotIDs.insert(clubID)
         let prefix = "\(clubID):"
         clubBookOverlays = clubBookOverlays.filter { !$0.key.hasPrefix(prefix) }
@@ -5737,7 +5764,13 @@ struct ClubDetailView: View {
                     projection.memberships.removeAll { $0.id == membership.id }
                     decrementMembershipCapacity()
                 }
-                service.applyMemberChange(clubID: clubID, membershipID: membership.id, updated: updatedMembership)
+                if let published = service.applyMemberChange(
+                    clubID: clubID,
+                    membershipID: membership.id,
+                    updated: updatedMembership
+                ) {
+                    store.updateClubMemberCount(id: clubID, count: published.activeMemberCount)
+                }
                 if let message = ClubMemberChange.toast(from: membership, to: updatedMembership, copy: copy) {
                     toasts.show(message)
                 }

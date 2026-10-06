@@ -758,6 +758,7 @@
       "value": { "ref": "semantic.typography.headlineMd" },
       "label": { "ref": "semantic.typography.labelSm" },
       "minimumTargetIos": { "ref": "semantic.size.minimumTargetIos" },
+      "minimumTargetAndroid": { "ref": "semantic.size.minimumTargetAndroid" },
       "pressScale": { "ref": "primitives.motion.pressScale" },
       "rule": "One tile for every stat strip: a number over its label, centred. A tile with a destination is one button whose accessible name is the label and the value together, with a hint naming the destination; a tile without one is plain text and carries no button trait. At accessibility Dynamic Type sizes the strip reflows to two columns. Only counts that map to a real list are tappable; Pages and Days are not."
     },

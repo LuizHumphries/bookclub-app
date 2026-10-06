@@ -32,6 +32,7 @@ struct ClubMembersView: View {
     let clubID: String
     let service: ClubService
     let onDeparted: () -> Void
+    let onMemberCountChanged: (Int) -> Void
 
     @Environment(AppSettings.self) private var settings
     @Environment(BookclubToastCenter.self) private var toasts
@@ -44,10 +45,12 @@ struct ClubMembersView: View {
     @State private var safetyReportTarget: SafetyReportTarget?
     @State private var isShowingSafetyReport = false
 
-    init(clubID: String, service: ClubService, onDeparted: @escaping () -> Void = {}) {
+    init(clubID: String, service: ClubService, onDeparted: @escaping () -> Void = {},
+         onMemberCountChanged: @escaping (Int) -> Void = { _ in }) {
         self.clubID = clubID
         self.service = service
         self.onDeparted = onDeparted
+        self.onMemberCountChanged = onMemberCountChanged
         _projection = State(initialValue: ClubDetailProjection(snapshot: service.snapshot(for: clubID)))
     }
 
@@ -164,6 +167,7 @@ struct ClubMembersView: View {
                 ) {
                     projection.memberships = published.memberships
                     projection.membershipPolicy = published.membershipPolicy
+                    onMemberCountChanged(published.activeMemberCount)
                 }
                 if let message = ClubMemberChange.toast(from: membership, to: updatedMembership, copy: copy) {
                     toasts.show(message)

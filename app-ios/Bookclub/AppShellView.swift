@@ -559,7 +559,8 @@ struct AppShellView: View {
                 onDeparted: {
                     store.removeClub(id: id)
                     navigation.markClubDeparted(id)
-                }
+                },
+                onMemberCountChanged: { store.updateClubMemberCount(id: id, count: $0) }
             )
                 .bookclubTabBarInset(tabBarHeight)
         case let .clubBook(clubID, bookID):

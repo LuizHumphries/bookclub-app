@@ -277,6 +277,22 @@ struct ClubSummary: Identifiable, Hashable, Sendable {
         self.isRestricted = isRestricted
     }
 
+    func withMemberCount(_ count: Int) -> ClubSummary {
+        ClubSummary(
+            id: id,
+            name: name,
+            memberCount: count,
+            isOwner: isOwner,
+            reading: reading,
+            description: description,
+            bookCount: bookCount,
+            bookConnections: bookConnections,
+            state: state,
+            canReopen: canReopen,
+            isRestricted: isRestricted
+        )
+    }
+
     init(apiClub: APIClub) {
         self.init(apiClub: apiClub, memberCount: 0, reading: nil)
     }
@@ -1493,6 +1509,13 @@ final class LibraryStore {
         } else {
             clubs.insert(summary, at: 0)
         }
+    }
+
+    /// The Clubs tab card shows the active-member count of the cached roster; a member
+    /// action elsewhere changes it without a list reload.
+    func updateClubMemberCount(id: String, count: Int) {
+        guard let index = clubs.firstIndex(where: { $0.id == id }) else { return }
+        clubs[index] = clubs[index].withMemberCount(count)
     }
 
     func consumeClubJoinFeedback(_ feedback: ClubJoinFeedback) {
