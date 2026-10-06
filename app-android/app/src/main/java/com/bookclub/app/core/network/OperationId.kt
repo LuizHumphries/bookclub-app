@@ -50,6 +50,7 @@ enum class OperationId(
     DELETE_USER_BOOK_ANNOTATION("deleteUserBookAnnotation", HttpMethod.DELETE, "/v1/user-books/{userBookId}/annotations/{annotationId}", setOf(204), true),
     DEMOTE_CLUB_MEMBERSHIP("demoteClubMembership", HttpMethod.POST, "/v1/clubs/{clubId}/memberships/{membershipId}/demote", setOf(200)),
     GET_BOOK("getBook", HttpMethod.GET, "/v1/books/{id}", setOf(200)),
+    LIST_BOOK_COMMUNITY_NOTES("listBookCommunityNotes", HttpMethod.GET, "/v1/books/{id}/community-notes", setOf(200)),
     GET_BADGES("getBadges", HttpMethod.GET, "/v1/badges", setOf(200)),
     MARK_BADGE_SEEN("markBadgeSeen", HttpMethod.POST, "/v1/badges/{badgeId}/seen", setOf(200)),
     GET_CLUB("getClub", HttpMethod.GET, "/v1/clubs/{clubId}", setOf(200)),
