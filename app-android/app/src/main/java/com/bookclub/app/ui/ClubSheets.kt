@@ -107,6 +107,7 @@ import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubCard
+import com.bookclub.app.ui.components.BookclubCommunityRating
 import com.bookclub.app.ui.components.BookclubChip
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.components.BookclubDivider
@@ -495,6 +496,7 @@ private fun safetyReportTargetLabel(
     is SafetyReportTarget.MemberProfile -> copy.text("safetyReportTargetMember", language)
     is SafetyReportTarget.SharedNote -> copy.text("safetyReportTargetNote", language)
     is SafetyReportTarget.PageReaction -> copy.text("safetyReportTargetPageReaction", language)
+    is SafetyReportTarget.CommunityNote -> copy.text("safetyReportTargetCommunityNote", language)
 }
 
 private fun safetyReportReasonLabel(
@@ -1598,6 +1600,7 @@ private fun ClubBookSearchRow(
                     color = BookclubThemeValues.colors.onSurfaceVariant,
                     maxLines = 2,
                 )
+                item.communityRating?.let { BookclubCommunityRating(it, copy, language) }
                 when {
                     existing -> Row(
                         modifier = Modifier.padding(top = BookclubSpace.s1),

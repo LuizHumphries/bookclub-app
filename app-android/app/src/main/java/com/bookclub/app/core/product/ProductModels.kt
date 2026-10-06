@@ -41,6 +41,7 @@ data class CatalogBook(
     val ratingsCount: Int? = null,
     val isbn10: String? = null,
     val isbn13: String? = null,
+    val communityRating: CommunityRating? = null,
 ) {
     val authorLine: String get() = authors.takeIf(List<String>::isNotEmpty)?.joinToString(", ") ?: publisher
     val publishedYear: String? get() = publishedDate?.takeIf { it.length >= 4 }?.take(4)
@@ -66,7 +67,13 @@ data class UserBookAnnotation(
     val totalPagesSnapshot: Int? = null,
     val createdAt: String = "",
     val updatedAt: String = "",
+    /** Older payloads omit it, which reads as not shared. Only meaningful for non-private notes. */
+    val sharedWithCommunity: Boolean = false,
 ) {
+    /** The switch is offered where the server accepts it: never for a private note. */
+    val canShareWithCommunity: Boolean
+        get() = UserBookAnnotationVisibility.fromWire(visibility).isSharableWithCommunity
+
     /** Returns a validated mutation audience when the server supplied a known shape. */
     val audience: UserBookAnnotationAudience?
         get() = runCatching {
@@ -83,6 +90,8 @@ enum class UserBookAnnotationVisibility(val wireValue: String) {
     Club("club"),
     Unknown("unknown"),
     ;
+
+    val isSharableWithCommunity: Boolean get() = this == AllClubs || this == Club
 
     companion object {
         fun fromWire(value: String): UserBookAnnotationVisibility =
@@ -105,6 +114,10 @@ enum class UserBookNotePrivacyMode {
         AllClubs -> UserBookAnnotationAudience.AllClubs
         AllPrivate, PerClub -> UserBookAnnotationAudience.Private
     }
+
+    /** "Share with community" is offered for a new note only when it lands in a shareable audience. */
+    val offersCommunityShare: Boolean
+        get() = defaultNewNoteAudience().visibility.isSharableWithCommunity
 }
 
 data class UserBookAnnotationAudience(
@@ -311,6 +324,9 @@ data class SearchBook(
     val language: String? = null,
     val isbn10: String? = null,
     val isbn13: String? = null,
+    val communityRating: CommunityRating? = null,
+    /** Absent reads as unknown, not stored: community notes are only offered when true. */
+    val existsLocally: Boolean? = null,
 ) {
     val id: String get() = bookId ?: externalId ?: title
     val authorLine: String get() = authors.takeIf(List<String>::isNotEmpty)?.joinToString(", ") ?: publisher
@@ -707,9 +723,36 @@ data class SafetyReportReceipt(
     val expiresAt: String,
 )
 
+/** Mean of Bookclub readers' ratings (0 to 5) and how many gave one; `count` is at least 1. */
+@Serializable
+data class CommunityRating(val average: Double, val count: Int) {
+    init {
+        require(average in 0.0..5.0 && count >= 1) { "Community rating out of range" }
+    }
+}
+
+/** Anonymous by design: no author, avatar or club. `text` is null when the note is restricted. */
+@Serializable
+data class CommunityNote(
+    val noteId: String,
+    val text: String? = null,
+    val restricted: Boolean = false,
+    val createdAt: String = "",
+    val updatedAt: String = "",
+)
+
 sealed interface SafetyReportTarget {
     val type: String
-    val clubId: String
+    val clubId: String?
+
+    /** Addressed by book and opaque note id only, so reporting cannot reveal the author. */
+    data class CommunityNote(
+        val bookId: String,
+        val noteId: String,
+    ) : SafetyReportTarget {
+        override val type: String = "community_note"
+        override val clubId: String? = null
+    }
 
     data class SharedNote(
         override val clubId: String,

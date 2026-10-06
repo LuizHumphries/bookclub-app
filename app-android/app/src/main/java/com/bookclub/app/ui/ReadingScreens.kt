@@ -120,6 +120,7 @@ import com.bookclub.app.ui.components.BookclubEmptyState
 import com.bookclub.app.ui.components.BookclubEmptyStateTone
 import com.bookclub.app.ui.components.BookclubIconButton
 import com.bookclub.app.ui.components.BookclubIdentityName
+import com.bookclub.app.ui.components.BookclubCommunityRating
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubPage
 import com.bookclub.app.ui.components.BookclubProgressBar
@@ -2284,6 +2285,7 @@ private fun SearchResultCard(
                             }
                             item.averageRatingValue?.let { BookclubRatingBadge(it) }
                         }
+                        item.communityRating?.let { BookclubCommunityRating(it, copy, language) }
                     }
                     BookclubIconButton(
                         icon = Icons.Outlined.Info,
@@ -2458,6 +2460,7 @@ fun SearchBookDetailScreen(
                 }
             }
         }
+        item.communityRating?.let { BookclubCommunityRating(it, copy, language) }
         BookclubButton(
             label = when {
                 owned -> copy.text("searchAdded", language)
@@ -2468,6 +2471,10 @@ fun SearchBookDetailScreen(
             enabled = !owned && !adding && state.product.search.addingId == null && item.isAddable,
             isLoading = adding,
         )
+        // Only a row the API already stores has a book id to ask about.
+        if (item.existsLocally == true && item.bookId != null) {
+            CommunityNotesSection(item.bookId, state, copy, actions)
+        }
     }
 }
 

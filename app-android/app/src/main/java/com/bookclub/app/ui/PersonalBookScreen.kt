@@ -86,6 +86,7 @@ import com.bookclub.app.ui.components.BookclubBackHeader
 import com.bookclub.app.ui.components.BookclubStatusBadge
 import com.bookclub.app.ui.components.BookclubStatusBadgeTone
 import com.bookclub.app.ui.components.BookclubButton
+import com.bookclub.app.ui.components.BookclubCommunityRating
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubCard
@@ -151,6 +152,7 @@ fun PersonalBookScreen(
     var audienceDialogApplying by remember(userBookId) { mutableStateOf(false) }
     var audienceDialogObservedWorking by remember(userBookId) { mutableStateOf(false) }
     var notePrivacyMode by remember(userBookId) { mutableStateOf(UserBookNotePrivacyMode.AllClubs) }
+    var draftSharesWithCommunity by remember(userBookId) { mutableStateOf(false) }
     var audienceDialogInitialClubBookIds by remember(userBookId) { mutableStateOf<Set<String>>(emptySet()) }
     var audienceDialogAnnotationId by remember(userBookId) { mutableStateOf<String?>(null) }
     val connectedClub = connectedClub(entry, state)
@@ -177,6 +179,7 @@ fun PersonalBookScreen(
             entry.notes.groupingBy { it }.eachCount() == expected.groupingBy { it }.eachCount()
         ) {
             draftNote = ""
+            draftSharesWithCommunity = false
             notesAfterAdding = null
         }
     }
@@ -401,6 +404,8 @@ fun PersonalBookScreen(
             )
         }
 
+        entry.book.communityRating?.let { BookclubCommunityRating(it, copy, language) }
+
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -442,6 +447,7 @@ fun PersonalBookScreen(
                             onClick = {
                                 noteAudienceMenuOpen = false
                                 notePrivacyMode = UserBookNotePrivacyMode.AllClubs
+                                draftSharesWithCommunity = draftSharesWithCommunity && notePrivacyMode.offersCommunityShare
                             },
                         )
                         BookclubDropdownMenuItem(
@@ -450,6 +456,7 @@ fun PersonalBookScreen(
                             onClick = {
                                 noteAudienceMenuOpen = false
                                 notePrivacyMode = UserBookNotePrivacyMode.AllPrivate
+                                draftSharesWithCommunity = draftSharesWithCommunity && notePrivacyMode.offersCommunityShare
                             },
                         )
                         BookclubDropdownMenuItem(
@@ -458,6 +465,7 @@ fun PersonalBookScreen(
                             onClick = {
                                 noteAudienceMenuOpen = false
                                 notePrivacyMode = UserBookNotePrivacyMode.PerClub
+                                draftSharesWithCommunity = draftSharesWithCommunity && notePrivacyMode.offersCommunityShare
                             },
                         )
                         // Keep the header menu a policy selector. The per-note
@@ -506,12 +514,32 @@ fun PersonalBookScreen(
                                 horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
                                 verticalAlignment = Alignment.Top,
                             ) {
-                                Text(
-                                    note,
+                                Column(
                                     modifier = Modifier.weight(1f),
-                                    style = BookclubThemeValues.type.bodyMedium,
-                                    color = accent.ink,
-                                )
+                                    verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                                ) {
+                                    Text(
+                                        note,
+                                        style = BookclubThemeValues.type.bodyMedium,
+                                        color = accent.ink,
+                                    )
+                                    if (annotation != null && annotation.canShareWithCommunity) {
+                                        ShareWithCommunityToggle(
+                                            checked = annotation.sharedWithCommunity,
+                                            onCheckedChange = {
+                                                actions.setBookNoteSharedWithCommunity(
+                                                    entry.id,
+                                                    annotation.annotationId,
+                                                    it,
+                                                )
+                                            },
+                                            identifier = "note.share-community.${annotation.annotationId}",
+                                            copy = copy,
+                                            language = language,
+                                            enabled = !isWorking,
+                                        )
+                                    }
+                                }
                                 Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
                                     if (notePrivacyMode == UserBookNotePrivacyMode.PerClub) {
                                         NotePrivacyIconButton(
@@ -581,6 +609,7 @@ fun PersonalBookScreen(
                                 entry.id,
                                 updatedNotes,
                                 notePrivacyMode.defaultNewNoteAudience(),
+                                draftSharesWithCommunity && notePrivacyMode.offersCommunityShare,
                             )
                         }
                     },
@@ -588,8 +617,20 @@ fun PersonalBookScreen(
                     trailingActionIcon = Icons.Outlined.ArrowUpward,
                     trailingActionEnabled = entry.notesLoaded && note.isNotEmpty() && !isWorking,
                 )
+                if (notePrivacyMode.offersCommunityShare) {
+                    ShareWithCommunityToggle(
+                        checked = draftSharesWithCommunity,
+                        onCheckedChange = { draftSharesWithCommunity = it },
+                        identifier = "note.share-community.draft",
+                        copy = copy,
+                        language = language,
+                        enabled = entry.notesLoaded && !isWorking,
+                    )
+                }
             }
         }
+
+        CommunityNotesSection(entry.book.id, state, copy, actions)
 
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
             BookclubSectionTitle(title = copy.text("reactionsTitle", language))
@@ -1214,7 +1255,7 @@ private fun ClubVaultNoteEditorSheet(
                 onClick = {
                     audience?.let {
                         submittedText = trimmed
-                        actions.setBookNotesAudience(sheet.userBookId, entry.notes + trimmed, it)
+                        actions.setBookNotesAudience(sheet.userBookId, entry.notes + trimmed, it, false)
                     }
                 },
                 enabled = canSave,

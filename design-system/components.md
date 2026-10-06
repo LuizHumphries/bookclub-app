@@ -364,7 +364,7 @@ reading "Bookclub ★ 4.5 · 12 voters" ("1 voter" / "1 voto" for one). It is a 
 out "Bookclub" and never relies on a lone star. The voter count is part of the fact and is always
 shown, from a single voter. It is omitted entirely when the API sends no `communityRating`, and
 VoiceOver reads it as one element ("Bookclub rating 4.5 out of 5 from 1 voter"). It appears on the
-search card, book detail, author-books sheet and club book picker. Android has no equivalent yet.
+search card, book detail, author-books sheet and club book picker. Android `BookclubCommunityRating` mirrors it with Material semantics (one merged TalkBack element, test tag `community-rating`).
 
 ## Achievement medallion
 
