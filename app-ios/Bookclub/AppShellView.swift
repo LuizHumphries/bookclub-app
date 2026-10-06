@@ -22,6 +22,7 @@ enum AppRoute: Hashable {
     case clubInvitations(String)
     case sharedReading(String)
     case badges
+    case clubMembers(String)
 }
 
 /// Owns the tab/path transition rules used by the authenticated shell. Keeping this
@@ -30,6 +31,12 @@ enum AppRoute: Hashable {
 struct AppShellNavigationState: Equatable {
     var selectedTab: AppTab = .home
     var path: [AppRoute] = []
+    /// The Library's status filter lives with the route that sets it, so a Home stat can
+    /// choose it in the same transition that selects the tab. `isLibraryFilterRequested`
+    /// marks the choice as the reader's, which keeps an empty result from being swapped
+    /// for a more populated filter.
+    var libraryFilter: LibraryFilter = .reading
+    private(set) var isLibraryFilterRequested = false
     /// A successful departure invalidates every pending route for that Club. The set is
     /// cleared by a fresh invitation acceptance or by a later ClubStore projection that
     /// authoritatively publishes the membership again, so an old Home card or delayed
@@ -49,7 +56,8 @@ struct AppShellNavigationState: Equatable {
         case let .library(filter):
             selectedTab = .library
             path.removeAll()
-            _ = filter
+            libraryFilter = filter
+            isLibraryFilterRequested = true
         case .createClub:
             selectedTab = .clubs
             path = [.createClub]
@@ -66,7 +74,7 @@ struct AppShellNavigationState: Equatable {
         departedClubIDs.insert(id)
         path.removeAll { route in
             switch route {
-            case let .club(clubID), let .clubInvitations(clubID):
+            case let .club(clubID), let .clubInvitations(clubID), let .clubMembers(clubID):
                 return clubID == id
             case let .clubBook(clubID, _):
                 return clubID == id
@@ -121,7 +129,6 @@ struct AppShellView: View {
     @State private var searchModel: SearchViewModel
     @State private var store: LibraryStore
     @State private var badges: BadgesStore
-    @State private var libraryFilter: LibraryFilter = .reading
     /// Shallow: a club, a club book's vault, a book. A book is still the floor — there
     /// is nothing below one — and the vault is the only screen that sits between.
     /// A safe-area inset applied outside a `NavigationStack` never reaches the screens
@@ -468,7 +475,8 @@ struct AppShellView: View {
             LibraryView(
                 store: store,
                 namespace: covers,
-                filter: $libraryFilter,
+                filter: $navigation.libraryFilter,
+                isFilterRequested: navigation.isLibraryFilterRequested,
                 onNavigate: navigate,
                 onOpenBook: open
             )
@@ -536,11 +544,25 @@ struct AppShellView: View {
                 onOpenClubBook: { bookID in
                     navigation.path.append(.clubBook(club: id, book: bookID))
                 },
+                onOpenMembers: {
+                    navigation.path.append(.clubMembers(id))
+                },
                 onDeparted: {
                     navigation.markClubDeparted(id)
                 }
             )
             .bookclubTabBarInset(tabBarHeight)
+        case let .clubMembers(id):
+            ClubMembersView(
+                clubID: id,
+                service: clubService,
+                onDeparted: {
+                    store.removeClub(id: id)
+                    navigation.markClubDeparted(id)
+                },
+                onMemberCountChanged: { store.updateClubMemberCount(id: id, count: $0) }
+            )
+                .bookclubTabBarInset(tabBarHeight)
         case let .clubBook(clubID, bookID):
             ClubVaultView(
                 clubID: clubID,
@@ -585,9 +607,6 @@ struct AppShellView: View {
     }
 
     private func navigate(_ route: HomeRoute) {
-        if case let .library(filter) = route {
-            libraryFilter = filter
-        }
         navigation.navigate(route)
     }
 

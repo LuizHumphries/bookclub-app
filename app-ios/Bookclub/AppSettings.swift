@@ -647,6 +647,9 @@ struct BookclubCopy {
     var homeStatsWantToRead: String { localized("Want to read", "Quero ler") }
     var homeStatsFinished: String { localized("Finished", "Concluídos") }
     var homeStatsPages: String { localized("Pages read", "Páginas lidas") }
+    func homeStatsOpensLibrary(_ label: String) -> String {
+        localized("Opens your library filtered to \(label)", "Abre sua biblioteca filtrada por \(label)")
+    }
 
     /// One word, because a toast is read on the way past it.
     var savedToast: String { localized("Saved", "Salvo") }
@@ -2267,6 +2270,8 @@ struct BookclubCopy {
     var clubStatsBooks: String { localized("Books", "Livros") }
     var clubStatsPages: String { localized("Pages", "Páginas") }
     var clubStatsDays: String { localized("Days", "Dias") }
+    var clubStatsOpensMembers: String { localized("Opens the member list", "Abre a lista de integrantes") }
+    var clubStatsOpensBooks: String { localized("Opens the club's books", "Abre os livros do clube") }
     var clubSettingsAction: String { localized("Club settings", "Configurações do clube") }
     var clubSettingsTitle: String { localized("Club settings", "Configurações do clube") }
     var clubSettingsSave: String { localized("Save changes", "Salvar alterações") }
@@ -2804,6 +2809,7 @@ struct BookclubCopy {
     var libraryListView: String { localized("List view", "Visualização em lista") }
     var libraryFilterReading: String { localized("Reading", "Lendo") }
     var libraryFilterPaused: String { localized("Paused", "Pausados") }
+    var libraryFilterOnTheGo: String { localized("On the go", "Em andamento") }
     var libraryFilterWantToRead: String { localized("Want to read", "Quero ler") }
     var libraryFilterFinished: String { localized("Finished", "Concluídos") }
     var libraryFilterAll: String { localized("All", "Todos") }
@@ -2847,6 +2853,9 @@ struct BookclubCopy {
     }
     var libraryPausedEmptyTitle: String {
         localized("Nothing is on hold", "Nada está em espera")
+    }
+    var libraryOnTheGoEmptyTitle: String {
+        localized("Nothing in progress", "Nada em andamento")
     }
     var libraryWantToReadEmptyTitle: String {
         localized("Make room for a maybe", "Abra espaço para um talvez")

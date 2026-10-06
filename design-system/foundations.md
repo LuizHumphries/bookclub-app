@@ -282,6 +282,9 @@ Adaptive behavior preserves the same information, action order, and semantic rol
 
 - Four-stat strips use four columns at standard text and a deterministic 2×2 grid at iOS
   accessibility sizes or Android `fontScale >= 1.5`.
+- A stat card with a destination is one button whose accessible name is its label and value
+  together, with a hint naming where it opens, at least 44pt/48dp tall; a stat card without one is
+  plain text with no button trait. Pages and Days are never tappable.
 - Achievement grids use four columns at standard width, three columns when the content width is
   below `360 - 2 × 20`pt/dp, and three columns at accessibility text. Coins are 72pt/dp in the
   collection, 96pt/dp for the single Home feature, and 200pt/dp in the detail sheet; hit targets

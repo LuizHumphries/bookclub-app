@@ -1,0 +1,61 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - club.stat-navigation
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "qa.reader@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- pressKey: enter
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 20000
+- tapOn:
+    id: tab.clubs
+- extendedWaitUntil:
+    visible:
+      text: "Thursday readers"
+    timeout: 10000
+- tapOn:
+    text: "Thursday readers"
+- extendedWaitUntil:
+    visible:
+      id: club.stat.members
+    timeout: 10000
+- assertVisible:
+    id: club.stat.pages
+- tapOn:
+    id: club.stat.members
+- assertVisible:
+    id: club.members.screen
+- assertVisible:
+    id: club.members.list
+- tapOn:
+    text: "Back|Voltar"
+- assertVisible:
+    id: club.stat.books

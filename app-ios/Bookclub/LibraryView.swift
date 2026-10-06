@@ -17,6 +17,9 @@ struct LibraryView: View {
     let store: LibraryStore
     var namespace: Namespace.ID?
     @Binding var filter: LibraryFilter
+    /// A filter chosen by a tapped stat is the reader's explicit request, so an empty
+    /// result keeps it and shows that filter's own empty state instead of being replaced.
+    var isFilterRequested = false
     let onNavigate: (HomeRoute) -> Void
     let onOpenBook: (String) -> Void
 
@@ -45,6 +48,7 @@ struct LibraryView: View {
         switch filter {
         case .reading: return copy.libraryFilterReading
         case .paused: return copy.libraryFilterPaused
+        case .onTheGo: return copy.libraryFilterOnTheGo
         case .wantToRead: return copy.libraryFilterWantToRead
         case .finished: return copy.libraryFilterFinished
         case .all: return copy.libraryFilterAll
@@ -195,7 +199,7 @@ struct LibraryView: View {
 
     private func resolveInitialFilterIfNeeded() {
         guard !hasResolvedInitialFilter, !store.isLoading, !store.loadFailed else { return }
-        if store.entries(for: filter, query: query).isEmpty {
+        if !isFilterRequested, store.entries(for: filter, query: query).isEmpty {
             filter = store.preferredLibraryFilter
         }
         hasResolvedInitialFilter = true
@@ -616,6 +620,7 @@ private struct LibraryFilterEmptyState: View {
         switch filter {
         case .reading: return copy.libraryReadingEmptyTitle
         case .paused: return copy.libraryPausedEmptyTitle
+        case .onTheGo: return copy.libraryOnTheGoEmptyTitle
         case .wantToRead: return copy.libraryWantToReadEmptyTitle
         case .finished: return copy.libraryFinishedEmptyTitle
         case .all: return copy.libraryEmptyTitle

@@ -407,6 +407,15 @@ enum BookclubPartialDatePickerMetric {
     static let earliestYear = PartialDate.earliestYear
 }
 
+/// `components.statCard` — one number over its label, in a strip or a two-column reflow.
+enum BookclubStatCardMetric {
+    static let valueLabelGap = BookclubSpace.s1
+    static let stripGap = BookclubSpace.stackSm
+    static let reflowGap = BookclubSpace.relatedSiblings
+    static let minimumTarget = BookclubSpace.tapTarget
+    static let pressScale = BookclubMotion.pressScale
+}
+
 /// `design-system/foundations.md` — Shape.
 enum BookclubRadius {
     /// Checkbox — the single non-pill control.

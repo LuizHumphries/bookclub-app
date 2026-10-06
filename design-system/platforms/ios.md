@@ -282,7 +282,11 @@ present them.
 - Closed Clubs are read-only. Actions that mutate membership, books, invitations, or readings are
   absent rather than merely disabled when iOS omits them. Closing preserves active ClubReadings,
   their personal ReadingRecord links, pages, notes, and outcomes; reopening exposes those same rows.
-- Home statistics remain computed locally from the loaded library. The versioned reading-stats
+- Home statistics remain computed locally from the loaded library, through the same status
+  predicate the Library filters use, so a tapped stat card lands on exactly that many books.
+  `BookclubStatTile` (`components.statCard`, mirrored by `BookclubStatCardMetric`) is the only
+  stat tile; it is a button with a combined VoiceOver label (“Want to read, 12”) and a hint only
+  when it has a destination. The versioned reading-stats
   operation is registered for transport completeness but is not integrated by this product change.
 - Home Reading now and Club sections use native horizontal paging when they have multiple items.
   The page is the complete card, including the personal update strip or Club progress row; the

@@ -420,6 +420,15 @@ object BookclubPartialDatePickerMetric {
     const val earliestYear = 1900
 }
 
+/** `components.statCard`: one number over its label, in a strip or a two-column reflow. */
+object BookclubStatCardMetric {
+    val valueLabelGap = BookclubSpace.s1
+    val stripGap = BookclubSpace.stackSm
+    val reflowGap = BookclubSpace.relatedSiblings
+    val minimumTarget = BookclubSpace.minimumTouchTarget
+    const val pressScale = BookclubMotion.pressScale
+}
+
 /** `components.libraryBookCard`: one anatomy for loaded, fallback, and loading cards. */
 object BookclubLibraryCardMetric {
     const val gridColumnCount = 2

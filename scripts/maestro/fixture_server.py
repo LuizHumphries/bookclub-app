@@ -281,7 +281,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
                     "hasMoreProgress": start + limit < len(entries),
                 })
             elif path == "/v1/clubs":
-                self._write(200, {"items": STATE.clubs, "page": 1, "limit": 100, "hasNextPage": False})
+                self._write(200, STATE.clubs)
             elif path == "/v1/books/search":
                 query = parse_qs(parsed.query).get("query", [""])[0].lower()
                 item = {
@@ -303,7 +303,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
             elif path == f"/v1/user-books/{USER_BOOK_ID}":
                 self._write(200, STATE.user_books[0] if STATE.user_books else user_book())
             elif path.startswith("/v1/clubs/") and path.endswith("/memberships"):
-                self._write(200, {"memberships": [{"id": MEMBERSHIP_ID, "clubId": CLUB_ID, "userId": USER_ID, "role": "owner", "state": "active", "profile": {"userId": USER_ID, "displayName": "QA Reader", "image": None}, "availableActions": []}], "policy": None})
+                self._write(200, {"memberships": [{"id": MEMBERSHIP_ID, "clubId": CLUB_ID, "role": "owner", "state": "active", "joinedAt": "2026-09-22T00:00:00Z", "blockedAt": None, "createdAt": "2026-09-22T00:00:00Z", "updatedAt": "2026-09-22T00:00:00Z", "user": {"id": USER_ID, "name": "QA Reader", "image": None}, "availableActions": []}], "policy": None})
             elif path.startswith("/v1/clubs/") and path.endswith("/club-books"):
                 self._write(200, {"clubBooks": [], "policy": None, "page": 1, "limit": 100, "hasNextPage": False})
             elif path.startswith("/v1/clubs/") and path.endswith("/readings"):

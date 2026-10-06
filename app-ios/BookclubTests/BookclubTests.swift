@@ -1570,6 +1570,93 @@ final class BookclubTests: XCTestCase {
         XCTAssertTrue(isClubCreationBlockedByFreeLimit(clubCount: 3))
     }
 
+    func testMemberChangeIsPublishedToTheSharedClubSnapshot() throws {
+        let service = ClubService(client: try makeAuthService().apiClient)
+        let owner = makeTestMembership(role: "owner")
+        let member = makeTestMembership(id: contractFixtureUUID(4), role: "member")
+        let club = makeTestClub(viewerMembership: owner)
+        _ = service.store(ClubSnapshot(
+            club: club,
+            memberships: [owner, member],
+            membershipPolicy: ClubMembershipPolicy(maxMembershipsPerClub: 10, totalMemberships: 2),
+            books: [],
+            readings: []
+        ))
+
+        let blocked = makeTestMembership(id: member.id, role: "member", state: "blocked")
+        service.applyMemberChange(clubID: club.id, membershipID: member.id, updated: blocked)
+        XCTAssertEqual(service.snapshot(for: club.id)?.memberships.last?.state, "blocked")
+        XCTAssertEqual(service.snapshot(for: club.id)?.membershipPolicy?.totalMemberships, 2)
+
+        service.applyMemberChange(clubID: club.id, membershipID: member.id, updated: nil)
+        XCTAssertEqual(service.snapshot(for: club.id)?.memberships.map(\.id), [owner.id])
+        XCTAssertEqual(service.snapshot(for: club.id)?.membershipPolicy?.totalMemberships, 1)
+    }
+
+    func testAcceptedMemberChangeSurvivesStaleRosterUntilARosterAgrees() throws {
+        let service = ClubService(client: try makeAuthService().apiClient)
+        let owner = makeTestMembership(role: "owner")
+        let member = makeTestMembership(id: contractFixtureUUID(4), role: "member")
+        let club = makeTestClub(viewerMembership: owner)
+        func roster(_ members: [APIClubMembership]) -> ClubSnapshot {
+            ClubSnapshot(
+                club: club,
+                memberships: members,
+                membershipPolicy: ClubMembershipPolicy(maxMembershipsPerClub: 10, totalMemberships: members.count),
+                books: [],
+                readings: []
+            )
+        }
+        _ = service.store(roster([owner, member]))
+
+        let promoted = makeTestMembership(id: member.id, role: "admin")
+        service.applyMemberChange(clubID: club.id, membershipID: member.id, updated: promoted)
+        let stale = service.store(roster([owner, member]))
+        XCTAssertEqual(stale.memberships.last?.role, "admin")
+
+        _ = service.store(roster([owner, promoted]))
+        let external = service.store(roster([owner, member]))
+        XCTAssertEqual(external.memberships.last?.role, "member")
+
+        service.applyMemberChange(clubID: club.id, membershipID: member.id, updated: nil)
+        let staleRemoval = service.store(roster([owner, member]))
+        XCTAssertEqual(staleRemoval.memberships.map(\.id), [owner.id])
+        XCTAssertEqual(staleRemoval.membershipPolicy?.totalMemberships, 1)
+
+        let agreed = service.store(roster([owner]))
+        XCTAssertEqual(agreed.memberships.map(\.id), [owner.id])
+        XCTAssertEqual(service.store(roster([owner, member])).memberships.count, 2)
+    }
+
+    func testMemberCountChangeUpdatesTheClubsListSummary() {
+        let store = LibraryStore(clubs: [
+            ClubSummary(id: "c1", name: "A", memberCount: 5, isOwner: true, reading: nil, bookCount: 3),
+            ClubSummary(id: "c2", name: "B", memberCount: 2, isOwner: false, reading: nil)
+        ])
+        store.updateClubMemberCount(id: "c1", count: 4)
+        XCTAssertEqual(store.clubs.map(\.memberCount), [4, 2])
+        XCTAssertEqual(store.clubs.first?.bookCount, 3)
+        XCTAssertEqual(store.clubs.first?.isOwner, true)
+    }
+
+    func testMembersRefreshNotFoundIsTerminalAndForgetsTheClub() throws {
+        XCTAssertTrue(ClubMemberChange.isClubGone(
+            APIClientError.http(status: 404, code: .known("NOT_FOUND"), message: "gone")
+        ))
+        XCTAssertFalse(ClubMemberChange.isClubGone(
+            APIClientError.http(status: 500, code: .known("INTERNAL_ERROR"), message: "boom")
+        ))
+
+        let service = ClubService(client: try makeAuthService().apiClient)
+        let owner = makeTestMembership(role: "owner")
+        let club = makeTestClub(viewerMembership: owner)
+        _ = service.store(ClubSnapshot(
+            club: club, memberships: [owner], membershipPolicy: nil, books: [], readings: []
+        ))
+        service.forgetSnapshot(for: club.id)
+        XCTAssertNil(service.snapshot(for: club.id))
+    }
+
     func testClubBookServiceEpochFenceKeepsPreMutationLoadsAndLetsPostMutationDetailWin() throws {
         let service = ClubService(client: try makeAuthService().apiClient)
         let owner = makeTestMembership(role: "owner")
@@ -3705,6 +3792,76 @@ final class BookclubTests: XCTestCase {
         XCTAssertFalse(store.hasPendingCompletionCorrection(for: "book-1"))
     }
 
+    func testHomeStatCountsAgreeWithTheLibraryListForEveryTappableTile() {
+        let books = [
+            makeLibraryEntry(id: "r", status: .reading),
+            makeLibraryEntry(id: "u", status: .unknown),
+            makeLibraryEntry(id: "p", status: .paused),
+            makeLibraryEntry(id: "w1", status: nil),
+            makeLibraryEntry(id: "w2", status: nil),
+            makeLibraryEntry(id: "f", status: .completed),
+            makeLibraryEntry(id: "a", status: .abandoned)
+        ]
+        let store = LibraryStore(books: books)
+        let counts = HomeStatCounts(books: books)
+
+        XCTAssertEqual(counts.onTheGo, store.entries(for: .onTheGo).count)
+        XCTAssertEqual(counts.wantToRead, store.entries(for: .wantToRead).count)
+        XCTAssertEqual(counts.finished, store.entries(for: .finished).count)
+        XCTAssertEqual(Set(store.entries(for: .onTheGo).map(\.id)), ["r", "u", "p"])
+        XCTAssertEqual(counts.onTheGo, 3)
+        XCTAssertEqual(counts.wantToRead, 2)
+        XCTAssertEqual(counts.finished, 1)
+    }
+
+    func testOnTheGoChipFollowsPausedAndStaysOutOfThePreferredOrder() {
+        XCTAssertEqual(
+            LibraryFilter.allCases,
+            [.reading, .paused, .onTheGo, .wantToRead, .finished, .all]
+        )
+        let store = LibraryStore(books: [makeLibraryEntry(id: "paused", status: .paused)])
+        XCTAssertEqual(store.preferredLibraryFilter, .paused)
+    }
+
+    func testHomeStatRouteSetsTheLibraryFilterInTheSameTransition() {
+        var navigation = AppShellNavigationState()
+        XCTAssertFalse(navigation.isLibraryFilterRequested)
+
+        navigation.navigate(.library(filter: .onTheGo))
+
+        XCTAssertEqual(navigation.selectedTab, .library)
+        XCTAssertEqual(navigation.libraryFilter, .onTheGo)
+        XCTAssertTrue(navigation.isLibraryFilterRequested)
+        XCTAssertTrue(navigation.path.isEmpty)
+    }
+
+    func testMembersRouteIsRemovedWhenItsClubDeparts() {
+        var navigation = AppShellNavigationState(
+            selectedTab: .clubs,
+            path: [.club("a"), .clubMembers("a")]
+        )
+
+        navigation.markClubDeparted("a")
+
+        XCTAssertTrue(navigation.path.isEmpty)
+    }
+
+    func testMemberChangeToastNamesTheActionThatHappened() {
+        let copy = BookclubCopy(language: .englishUS)
+        let member = makeMembership(role: "member", state: "active")
+
+        XCTAssertEqual(
+            ClubMemberChange.toast(from: member, to: makeMembership(role: "admin", state: "active"), copy: copy),
+            copy.clubMemberPromotedToast
+        )
+        XCTAssertEqual(
+            ClubMemberChange.toast(from: member, to: makeMembership(role: "member", state: "blocked"), copy: copy),
+            copy.clubMemberBlockedToast
+        )
+        XCTAssertEqual(ClubMemberChange.toast(from: member, to: nil, copy: copy), copy.clubMemberRemovedToast)
+        XCTAssertNil(ClubMemberChange.toast(from: member, to: member, copy: copy))
+    }
+
     func testLibraryPreferredFilterFollowsReadingPriority() {
         let finished = makeLibraryEntry(id: "finished", status: .completed)
         let wantToRead = makeLibraryEntry(id: "want", status: nil)
@@ -4758,6 +4915,20 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(coordinator.snapshot.readings.first?.outcome, "abandoned")
         await coordinator.retry()
         XCTAssertEqual(postCount, 1)
+    }
+
+    private func makeMembership(role: String, state: String) -> APIClubMembership {
+        APIClubMembership(
+            id: "membership",
+            role: role,
+            state: state,
+            joinedAt: nil,
+            blockedAt: nil,
+            createdAt: "2026-01-01T00:00:00Z",
+            updatedAt: "2026-01-01T00:00:00Z",
+            user: nil,
+            availableActions: nil
+        )
     }
 
     private func makeLibraryEntry(

@@ -1343,16 +1343,16 @@ private struct BookclubCompletionStatsRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
-            BookclubStat(
+            BookclubStatTile(
                 value: stats.pagesRead,
                 label: copy.bookCompletionPages,
                 ink: BookclubColor.tertiary
             )
             if let durationDays = stats.durationDays {
-                BookclubStat(value: durationDays, label: copy.bookCompletionDays)
+                BookclubStatTile(value: durationDays, label: copy.bookCompletionDays)
             }
             if let dayStreak = stats.dayStreak {
-                BookclubStat(value: dayStreak, label: copy.bookCompletionStreak)
+                BookclubStatTile(value: dayStreak, label: copy.bookCompletionStreak)
             }
         }
         .frame(maxWidth: .infinity)
