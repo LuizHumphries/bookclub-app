@@ -78,6 +78,7 @@ struct BookclubPartialDatePicker: View {
                 in: earliestDate...Date(),
                 displayedComponents: .date
             )
+            .environment(\.calendar, PartialDate.calendar)
             .accessibilityIdentifier(identifier)
         case .month:
             HStack(spacing: BookclubPartialDatePickerMetric.gap) {
@@ -134,7 +135,7 @@ struct BookclubPartialDatePicker: View {
     /// the held month or day after today.
     private func clamp() {
         if let anchor = PartialDate(year: year, month: month, precision: .month).date(),
-           let days = Calendar.current.range(of: .day, in: .month, for: anchor) {
+           let days = PartialDate.calendar.range(of: .day, in: .month, for: anchor) {
             day = min(day, days.count)
         }
         guard year == today.year else { return }

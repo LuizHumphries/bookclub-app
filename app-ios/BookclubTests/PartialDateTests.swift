@@ -158,4 +158,31 @@ final class PartialDateTests: XCTestCase {
         XCTAssertEqual(pages.entries.count, 2)
         XCTAssertEqual(pages.nextPage, 3)
     }
+
+    func testWireValuesAndRangesStayGregorianWhateverTheSystemCalendar() throws {
+        XCTAssertEqual(PartialDate.calendar.identifier, .gregorian)
+        let date = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-04-05T12:00:00Z"))
+
+        for identifier in [Calendar.Identifier.buddhist, .japanese] {
+            var system = Calendar(identifier: identifier)
+            system.timeZone = .current
+            // The system calendar would read a different year; ours must not.
+            XCTAssertNotEqual(system.component(.year, from: date), 2026, "\(identifier)")
+            let picked = PartialDate(date: date, precision: .day)
+            XCTAssertEqual(picked.year, 2026, "\(identifier)")
+            XCTAssertEqual(picked.wireValue.prefix(4), "2026")
+
+            let today = PartialDate.today(now: date)
+            XCTAssertEqual(today.year, 2026)
+            XCTAssertTrue(PartialDate.earliestYear <= today.year)
+            XCTAssertFalse((PartialDate.earliestYear...today.year).isEmpty)
+            XCTAssertTrue(picked.isSelectable(now: date))
+
+            let locale = Locale(identifier: "th_TH@calendar=\(identifier == .buddhist ? "buddhist" : "japanese")")
+            XCTAssertFalse(picked.displayText(locale: locale).isEmpty)
+        }
+        XCTAssertEqual(PartialDate(wire: "2026-04-05", precision: .day)?.date().map {
+            PartialDate(date: $0, precision: .day).wireValue
+        }, "2026-04-05")
+    }
 }
