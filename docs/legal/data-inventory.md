@@ -51,6 +51,26 @@ remain unresolved. The mobile September 5 work adds Android legal-link parity.
 | Logging | Backend `src/build-app.ts` serializes route templates and sanitized errors. Auth logger maps fixed events. Auth sessions separately have IP and user-agent fields. | No blanket “we store no IPs/logs.” Provider edge logs and retention are not determined by application log redaction. |
 | Billing/analytics | No StoreKit/Play Billing/RevenueCat purchase integration found in the inspected native dependencies, nor advertising/analytics SDKs in those dependency declarations. | Payments remain future plans. Native dependency inspection alone cannot certify absence of all server/host analytics. Re-audit before each release. |
 
+## Community rating and community notes
+
+Added 2026-10-06 from the merged API (`bookclub-api` `docs/architecture/privacy-data-inventory.md`
+and `src/modules/legal/privacy.content.ts`, `dev` at `69902a7`), iOS
+(`app-ios/Bookclub/CommunityNotes.swift`, `BookSearch.swift`, `AppSettings.swift`) and Android
+(`ui/CommunityNotesSection.kt`, `core/product/ProductModels.kt`). Source reading only; no
+deployed-environment test.
+
+| Data | Observed behavior | Policy consequence |
+| --- | --- | --- |
+| Community rating | `UserBook.rating` is 0.5 to 5 in 0.5 steps. The API returns only `{average, count}` per local Book (edition), computed live, from one voter up. No per-user data or voter list. Excludes null ratings, Account-Suspended users and UserBooks under Content Restriction. Not stored in the provider search cache. Apps show it as a "Bookclub" element, "1 voter"/"12 voters", hidden when absent. | Do not say ratings are private: a rating is also shown with name to active Members through the ClubBook shared view. State the average is anonymous and shown from one voter, so a single voter's rating is the average. |
+| Community notes | An annotation with `shared_with_community` (default false; allowed only for All clubs or Per club, never Private; cleared when it becomes private). Readers get `{noteId, text, restricted, createdAt, updatedAt}` with an opaque `noteId` that is not the annotation ID; no author, profile or Club. Apps show "Notes from readers" for books the API already stores, and a "Share with community" switch on the note. | Disclose that shared text is visible to authenticated readers of the book without identification, may be copied, and is withdrawn by switch off, going private, or deleting the annotation, UserBook or account. Text is user-generated content: keep it out of "no sensitive data" claims. |
+| Restricted authors | A note whose author is suspended or whose UserBook is restricted stays listed with `text: null`, `restricted: true`; apps show a neutral placeholder. A restricted UserBook's rating leaves the average. | Operators can resolve the author; readers cannot. |
+| Report path | Apps send a Safety Report with target `community_note` (`bookId`, `noteId`) from the note. The server stores the text and annotation ID as evidence and the author's UserBook and User IDs as operator-only columns. Evidence is kept for the report's limited period and is not erased when the note or account is deleted. | Disclose reporter-to-author anonymity and operator visibility. Report retention period is not defined here: see open questions. |
+| Retention | Deleting the annotation, UserBook or account removes the note and rating from the next read. There is no aggregate copy to purge. | Matches the account-deletion draft; no new erasure promise beyond this. |
+
+Open facts: the Safety Report evidence retention period, whether Community Note
+text counts as a separate "user content" category in the operator's LGPD
+assessment, and the production behavior (this was read from source, not run).
+
 ## Deletion and retention
 
 The iOS `AccountTabView.swift` and `AccountTabViewModel.swift` expose deletion with
@@ -92,6 +112,11 @@ activity, searches, technical/security data and any configured device/SDK
 identifiers under each store's definitions. Determine linkage, purposes, optional
 versus required data and sharing exemptions separately; the two forms do not use
 identical taxonomies. Do not mark “no data collected.”
+
+Community rating and notes add no new SDK, device identifier or collection
+purpose, so the privacy manifest needs no change. The store forms below must
+still cover them under the user-content and reading-activity categories: see
+the community checklist in [README.md](README.md#community-data-store-form-checklist).
 
 Apple's `Resources/PrivacyInfo.xcprivacy` currently records UserDefaults reason
 `CA92.1` and tracking false. It does not substitute for App Privacy disclosures or

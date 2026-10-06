@@ -33,6 +33,7 @@ de Dados Pessoais (LGPD, Lei nº 13.709/2018).
 | Segurança e acesso | Identificadores e credenciais de sessão, validade das sessões, registros de verificação e recuperação de acesso, endereço IP e informações do aplicativo/dispositivo enviadas na conexão, como o agente de usuário. |
 | Perfil | Foto ou imagem de perfil, se você escolher adicioná-la. O seletor do sistema permite escolher uma imagem; isso não dá ao Bookclub acesso irrestrito à sua biblioteca de fotos. A imagem escolhida é processada no dispositivo e enviada ao serviço para compor seu perfil. |
 | Biblioteca e leitura | Livros adicionados, avaliações, anotações, páginas registradas, datas, histórico e situação das leituras, além de estatísticas calculadas a partir desses registros. |
+| Avaliação e anotações da comunidade | Sua avaliação (0,5 a 5 estrelas, em meias estrelas) alimenta a média anônima do livro. Uma anotação com o compartilhamento com a comunidade ativado vira uma anotação da comunidade, exibida sem identificação do autor. Uma denúncia sobre essa anotação guarda o texto e os identificadores do autor, visíveis apenas à operação. |
 | Clubes | Nome, descrição e imagem do clube; participação e papel dos membros; convites; livros; leituras compartilhadas, progresso, resultados, prazos e votos nas enquetes. |
 | Busca de livros e imagens | Termos digitados para buscar livros e solicitações de capas e outras imagens remotas. |
 | Atendimento | E-mail, conteúdo da solicitação e os dados necessários para identificar a conta e resolver o assunto. |
@@ -100,6 +101,27 @@ membros. Links de convite permitem solicitar entrada no clube: compartilhe-os
 somente com as pessoas pretendidas. Outras pessoas podem guardar cópias do que
 visualizaram, por exemplo por captura de tela; a exclusão no Bookclub não apaga
 automaticamente essas cópias externas.
+
+**Avaliação da comunidade.** Cada edição de um livro mostra a média anônima das
+avaliações dos usuários e o número de votantes, a partir de um único votante; com
+um só votante, a média é a sua própria avaliação. O serviço não informa quem
+avaliou. Avaliações vazias, de contas suspensas e de livros sob restrição de
+conteúdo não entram na média. Isso vale mesmo que a avaliação também apareça, com
+o seu nome, a membros de um clube que compartilha o livro.
+
+**Anotações da comunidade.** Em uma anotação cujo público seja Todos os clubes ou
+Por clube, o interruptor **Compartilhar com a comunidade** (desativado por
+padrão) a publica no livro, sem nome, imagem, clube ou outro dado que identifique
+o autor, para outros leitores do Bookclub. Anotações privadas não podem ser
+compartilhadas. Desativar o interruptor, tornar a anotação privada ou apagar a
+anotação, o livro ou a conta retira a anotação da lista. Quando o autor está
+suspenso ou o conteúdo está restrito, a anotação continua na lista sem o texto.
+Qualquer leitor pode denunciar uma anotação da comunidade; a denúncia não revela o
+autor ao denunciante, mas a operação consegue identificá-lo para analisar o caso,
+e a evidência da denúncia segue o prazo limitado do relatório, mesmo após a
+exclusão da anotação ou da conta. Quem viu uma anotação pode ter guardado cópias
+fora do Bookclub. Como o texto é público para os leitores do livro, evite incluir
+dados pessoais seus ou de terceiros.
 
 ## 5. Prestadores de serviço e outros destinatários
 
@@ -175,6 +197,7 @@ cláusulas-padrão ou outra salvaguarda.**
 | Categoria | Prazo ou critério de retenção |
 | --- | --- |
 | Conta, biblioteca e dados pessoais de leitura | Enquanto necessários à prestação do serviço com a conta ativa. Quando a exclusão é concluída, os registros associados são removidos do banco operacional, ressalvadas as hipóteses legais descritas abaixo. |
+| Avaliação e anotações da comunidade | Enquanto o livro pessoal e, no caso da anotação, a anotação existirem e o compartilhamento estiver ativo. A exclusão da anotação, do livro pessoal ou da conta retira a anotação e a avaliação da próxima leitura; a média é calculada na hora, sem cópia guardada. A evidência de uma denúncia segue apenas o prazo limitado do relatório. |
 | Participações, votos, convites vinculados e leituras em clubes | Removidos conforme a exclusão da conta/participação e as relações dos registros. Um clube cuja propriedade foi transferida e seus dados coletivos podem continuar existindo. |
 | Registros de sessão, verificação, recuperação e prevenção de abuso | PENDENTE — confirmar o prazo de exclusão de cada categoria. A expiração de uma credencial impede seu uso, mas não comprova a remoção do registro. |
 | Registros técnicos, eventos e dados em prestadores | PENDENTE — indicar os prazos reais por serviço e eventual fundamento legal de conservação. |
