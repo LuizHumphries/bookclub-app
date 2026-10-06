@@ -412,6 +412,14 @@ object BookclubProgressBarMetric {
     val trackHeight = 8.dp
 }
 
+/** `components.partialDatePicker`: one geometry for every day, month or year a reader may know roughly. */
+object BookclubPartialDatePickerMetric {
+    val gap = BookclubSpace.stackSm
+    val labelControlGap = BookclubSpace.labelControl
+    val minimumTarget = BookclubSpace.minimumTouchTarget
+    const val earliestYear = 1900
+}
+
 /** `components.libraryBookCard`: one anatomy for loaded, fallback, and loading cards. */
 object BookclubLibraryCardMetric {
     const val gridColumnCount = 2

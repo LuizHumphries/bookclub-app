@@ -57,6 +57,9 @@ import com.bookclub.app.app.authLinkRetryIsAvailable
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.legal.LegalAccessConfiguration
 import com.bookclub.app.core.copy.ProductLanguage
+import com.bookclub.app.core.product.PartialDate
+import com.bookclub.app.core.product.ProgressHistory
+import com.bookclub.app.core.settings.ProgressHistorySort
 import com.bookclub.app.core.product.ClubBookMutation
 import com.bookclub.app.core.product.BookNoteDeletion
 import com.bookclub.app.core.product.ReactionKind
@@ -107,6 +110,8 @@ data class BookclubActions(
     val signOut: () -> Unit = {},
     val setLanguage: (ProductLanguage) -> Unit = {},
     val setAppearance: (BookclubAppearance) -> Unit = {},
+    val setProgressHistorySort: (ProgressHistorySort) -> Unit = {},
+    val loadProgressHistory: suspend (String, ProgressHistorySort, Int) -> ProgressHistory = { _, _, _ -> ProgressHistory() },
     val setAppIcon: (BookclubAppIcon) -> Unit = {},
     val openDetail: (AppRoute) -> Unit = {},
     val closeDetail: () -> Unit = {},
@@ -129,7 +134,7 @@ data class BookclubActions(
     val closeBadgesDetail: () -> Unit = {},
     val selectLibraryFilter: (LibraryFilter) -> Unit = {},
     val setLibraryGrid: (Boolean) -> Unit = {},
-    val updateBookPage: (String, Int, Boolean) -> Unit = { _, _, _ -> },
+    val updateBookPage: (String, Int, Boolean, PartialDate?) -> Unit = { _, _, _, _ -> },
     val startOrResumeReading: (String) -> Unit = {},
     val transitionReading: (String, ReadingTransition) -> Unit = { _, _ -> },
     val correctCompletion: (String) -> Unit = {},
