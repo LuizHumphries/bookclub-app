@@ -60,6 +60,7 @@ tags:
     id: reading.progress.read-date.precision
 - tapOn:
     id: reading.progress.read-date.not-set
+    point: "92%,50%"
 - assertVisible:
     id: reading.progress.read-date.precision
 # Day shows the native date picker; Month the month and year wheels; Year the year wheel.
@@ -84,6 +85,7 @@ tags:
 # Back to not set removes every date control.
 - tapOn:
     id: reading.progress.read-date.not-set
+    point: "92%,50%"
 - assertNotVisible:
     id: reading.progress.read-date.precision
 - tapOn:
@@ -95,10 +97,14 @@ tags:
     id: reading.progress.open
 - tapOn:
     id: reading.progress.read-date.not-set
+    point: "92%,50%"
 - tapOn:
     id: reading.progress.read-date.precision.month
 - tapOn:
     text: "+10"
+- scrollUntilVisible:
+    element:
+      id: reading.progress.save
 - tapOn:
     id: reading.progress.save
 # History defaults to date added, then switches to read date.

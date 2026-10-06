@@ -82,7 +82,7 @@ def record(current_page: int = 0) -> dict:
         "declaredCompletionDate": None,
         "confirmationPending": False,
         "createdAt": "2026-09-22T00:00:00Z",
-        "updatedAt": "2026-09-22T00:00:00Z",
+        "updatedAt": f"2026-09-22T00:{len(STATE.progress_entries):02d}:00Z",
         "book": book(),
     }
 
