@@ -139,6 +139,7 @@ class FixtureState:
             self.auth_replacement_release = threading.Event()
             self.user_books: list[dict] = []
             self.reading_page = 0
+            self.progress_entries: list[dict] = []
             self.clubs = [club()]
             self.reactions: list[dict] = []
             self.fail_next_path: str | None = None
@@ -263,6 +264,22 @@ class FixtureHandler(BaseHTTPRequestHandler):
             elif path == "/v1/reading-records":
                 records = [record(STATE.reading_page)] if STATE.user_books else []
                 self._write(200, {"items": records, "page": 1, "limit": 100, "hasNextPage": False})
+            elif path == f"/v1/reading-records/{RECORD_ID}":
+                query = parse_qs(parsed.query)
+                page = int(query.get("page", ["1"])[0])
+                limit = int(query.get("limit", ["20"])[0])
+                entries = list(reversed(STATE.progress_entries))
+                if query.get("order", ["recorded"])[0] == "read":
+                    # Dated entries first, newest read date first; undated entries last.
+                    entries.sort(key=lambda entry: entry["readAt"] or "", reverse=True)
+                start = (page - 1) * limit
+                self._write(200, {
+                    **record(STATE.reading_page),
+                    "progressEntries": entries[start:start + limit],
+                    "progressPage": page,
+                    "progressLimit": limit,
+                    "hasMoreProgress": start + limit < len(entries),
+                })
             elif path == "/v1/clubs":
                 self._write(200, {"items": STATE.clubs, "page": 1, "limit": 100, "hasNextPage": False})
             elif path == "/v1/books/search":
@@ -479,6 +496,13 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 self._write(201, STATE.user_books[0])
             elif path.startswith("/v1/reading-records/") and path.endswith("/progress"):
                 STATE.reading_page = int(body.get("currentPage", body.get("page", 0)))
+                STATE.progress_entries.append({
+                    "id": f"00000000-0000-4000-8000-0000000002{len(STATE.progress_entries):02d}",
+                    "page": STATE.reading_page,
+                    "recordedAt": f"2026-09-22T00:{len(STATE.progress_entries):02d}:00Z",
+                    "readAt": body.get("readAt"),
+                    "readAtPrecision": body.get("readAtPrecision", "day"),
+                })
                 self._write(200, record(STATE.reading_page))
             elif path.startswith("/v1/user-books/") and "/pages/" in path and path.endswith("/reactions"):
                 reaction = {"reactionId": REACTION_ID, "bookPage": 1, "bookPageEnd": None, "visibility": body.get("visibility", "private"), "content": body.get("content", {"kind": "text", "text": "Fixture reaction"}), "clubBookIds": [], "createdAt": "2026-09-22T00:00:00Z", "updatedAt": "2026-09-22T00:00:00Z"}

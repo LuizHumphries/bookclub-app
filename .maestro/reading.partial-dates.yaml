@@ -1,0 +1,117 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - reading.partial-dates
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "qa.reader@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- pressKey: enter
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 20000
+- tapOn:
+    id: tab.search
+- extendedWaitUntil:
+    visible:
+      id: search.field
+    timeout: 10000
+- tapOn:
+    id: search.field
+- inputText: "Field"
+- pressKey: ENTER
+- tapOn:
+    id: search.add.field-guide-to-wonder
+- tapOn:
+    id: tab.library
+- tapOn:
+    text: "A Field Guide to Wonder"
+# The date read starts not set and is never free text.
+- tapOn:
+    id: reading.progress.open
+- assertVisible:
+    id: reading.progress.read-date.not-set
+- assertNotVisible:
+    id: reading.progress.read-date.precision
+- tapOn:
+    id: reading.progress.read-date.not-set
+- assertVisible:
+    id: reading.progress.read-date.precision
+# Day shows the native date picker; Month the month and year wheels; Year the year wheel.
+- assertVisible:
+    id: reading.progress.read-date
+- tapOn:
+    id: reading.progress.read-date.precision.month
+- assertVisible:
+    id: reading.progress.read-date.month
+- assertVisible:
+    id: reading.progress.read-date.year
+- tapOn:
+    id: reading.progress.read-date.precision.year
+- assertNotVisible:
+    id: reading.progress.read-date.month
+- assertVisible:
+    id: reading.progress.read-date.year
+- tapOn:
+    id: reading.progress.read-date.precision.day
+- assertVisible:
+    id: reading.progress.read-date
+# Back to not set removes every date control.
+- tapOn:
+    id: reading.progress.read-date.not-set
+- assertNotVisible:
+    id: reading.progress.read-date.precision
+- tapOn:
+    text: "+10"
+- tapOn:
+    id: reading.progress.save
+# A second page carries a month-precision date.
+- tapOn:
+    id: reading.progress.open
+- tapOn:
+    id: reading.progress.read-date.not-set
+- tapOn:
+    id: reading.progress.read-date.precision.month
+- tapOn:
+    text: "+10"
+- tapOn:
+    id: reading.progress.save
+# History defaults to date added, then switches to read date.
+- scrollUntilVisible:
+    element:
+      id: reading.history.sort
+- assertVisible:
+    id: reading.history.list
+- tapOn:
+    id: reading.history.sort.read
+- assertVisible:
+    id: reading.history.list
+- tapOn:
+    id: reading.history.sort.recorded
+- assertVisible:
+    id: reading.history.list
