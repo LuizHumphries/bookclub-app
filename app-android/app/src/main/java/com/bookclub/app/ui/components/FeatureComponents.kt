@@ -102,7 +102,6 @@ import com.bookclub.app.ui.theme.BookclubShadow
 import com.bookclub.app.ui.theme.BookclubShadows
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
-import com.bookclub.app.ui.BookclubStat
 import java.io.File
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
@@ -905,24 +904,19 @@ private fun BookclubCompletionStatsRow(
     daysLabel: String,
     streakLabel: String,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = BookclubSpace.s3),
-        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
-        verticalAlignment = Alignment.Top,
-    ) {
-        BookclubStat(
-            stats.pagesRead,
-            pagesLabel,
-            Modifier.weight(1f),
-            BookclubThemeValues.colors.tertiary,
-        )
-        stats.durationDays?.let {
-            BookclubStat(it, daysLabel, Modifier.weight(1f))
-        }
-        stats.dayStreak?.let {
-            BookclubStat(it, streakLabel, Modifier.weight(1f))
-        }
-    }
+    BookclubStatStrip(
+        modifier = Modifier.padding(top = BookclubSpace.s3),
+        tiles = listOfNotNull(
+            BookclubStatTileSpec(
+                stats.pagesRead,
+                pagesLabel,
+                "completion.stat.pages",
+                ink = BookclubThemeValues.colors.tertiary,
+            ),
+            stats.durationDays?.let { BookclubStatTileSpec(it, daysLabel, "completion.stat.days") },
+            stats.dayStreak?.let { BookclubStatTileSpec(it, streakLabel, "completion.stat.streak") },
+        ),
+    )
 }
 
 @Composable

@@ -27,6 +27,7 @@ sealed interface AppRoute {
     data class Club(val clubId: String) : AppRoute
     data class SharedReading(val clubId: String) : AppRoute
     data class ClubBook(val clubId: String, val clubBookId: String) : AppRoute
+    data class ClubMembers(val clubId: String) : AppRoute
     data class ClubInvitations(val clubId: String) : AppRoute
     data class ClubOwnershipTransfer(val clubId: String) : AppRoute
     data class EnterClub(val invitationToken: String) : AppRoute

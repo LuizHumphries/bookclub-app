@@ -28,6 +28,8 @@ The suite covers credential and session authentication journeys.
 | `auth.account-email-verification.yaml` | Existing unverified session requests a confirmation email; retry after server failure. |
 | `auth.account-password-reset.yaml` | Account Security sends a reset link instead of collecting a new password in-app; recovers from a server failure and succeeds on retry. |
 | `auth.delete-account.yaml` | Empty password validation, wrong-password response, Club ownership rejection, and successful deletion. |
+| `home.stat-navigation.yaml` | Home stat tiles open the Library on On the go, Want to read, and Finished (iOS and Android). |
+| `club.stat-navigation.yaml` | Club Members tile opens the roster screen and Back returns to Club detail (iOS and Android). |
 
 All 18 authentication flows carry the `smoke` tag and can be selected one at a
 time. `helpers/sign-in-form.yaml` is a shared subflow and is not a standalone

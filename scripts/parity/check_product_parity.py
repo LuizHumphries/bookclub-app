@@ -1548,7 +1548,7 @@ def check_behavior_and_screens() -> None:
             symbol = re.split(r"[.:\s]", evidence, maxsplit=1)[0]
             if symbol not in ios_source:
                 fail(f"iOS evidence '{evidence}' for {scenario['id']} no longer resolves")
-        if scenario.get("area") == "badges":
+        if scenario.get("area") == "badges" or (scenario.get("area") == "navigation" and scenario.get("androidEvidence")):
             android_evidence = scenario.get("androidEvidence")
             if not android_evidence:
                 fail(f"badge behavior scenario {scenario['id']} is missing Android evidence")

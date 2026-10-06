@@ -37,6 +37,12 @@ Compose screens use the iOS projections, server capability gates, copy catalog, 
 accepted-mutation overlays, and deep-link replacement fences named in
 `docs/product/screen-matrix.md` and `fixtures/product/behavior-scenarios.json`.
 
+Stat cards are one shared `BookclubStatTile` / `BookclubStatStrip` (`BookclubStatCardMetric`, 48dp
+minimum target, reflowing to two columns at large font scale). A tappable tile is one TalkBack
+element reading "label, value" with a destination click label; Pages and Days stay inert. Home tiles
+open the Library on a matching filter (On the go is Reading plus Paused, including unknown status),
+Club Books opens the books sheet, and Club Members pushes `AppRoute.ClubMembers`.
+
 Home uses `HorizontalPager` for multi-item Reading now and Club sections. Each page owns the full
 card and its action strip, and the heading shows a right-aligned 6dp page-dot indicator with 4dp
 gaps only when there are at least two items; the selected dot uses ink and the others use the muted
