@@ -134,4 +134,28 @@ final class PartialDateTests: XCTestCase {
         XCTAssertEqual(AppSettings(defaults: defaults).progressHistorySort, .read)
         XCTAssertEqual(ProgressHistorySort.read.rawValue, "read")
     }
+
+    func testProgressHistoryIgnoresResponsesForAStaleKey() throws {
+        let json = #"{"progressEntries":[{"id":"x","page":9,"recordedAt":"2026-03-01T10:00:00Z","readAt":null,"readAtPrecision":"day"}],"hasMoreProgress":true}"#
+        let result = try JSONDecoder().decode(APIProgressHistory.self, from: Data(json.utf8))
+        let recorded = ProgressHistoryLoadKey(recordID: "r1", order: .recorded, token: "t1")
+        let read = ProgressHistoryLoadKey(recordID: "r1", order: .read, token: "t1")
+        let otherRecord = ProgressHistoryLoadKey(recordID: "r2", order: .recorded, token: "t1")
+        let newToken = ProgressHistoryLoadKey(recordID: "r1", order: .recorded, token: "t2")
+
+        var pages = ProgressHistoryPages()
+        XCTAssertTrue(pages.apply(result, page: 1, reset: true, requestKey: recorded, currentKey: recorded))
+        XCTAssertEqual(pages.entries.count, 1)
+        XCTAssertEqual(pages.nextPage, 2)
+
+        for current in [read, otherRecord, newToken] {
+            XCTAssertFalse(pages.apply(result, page: 2, reset: false, requestKey: recorded, currentKey: current))
+        }
+        XCTAssertEqual(pages.entries.count, 1)
+        XCTAssertEqual(pages.nextPage, 2)
+
+        XCTAssertTrue(pages.apply(result, page: 2, reset: false, requestKey: recorded, currentKey: recorded))
+        XCTAssertEqual(pages.entries.count, 2)
+        XCTAssertEqual(pages.nextPage, 3)
+    }
 }

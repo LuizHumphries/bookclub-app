@@ -10,16 +10,16 @@ struct ProgressHistorySection: View {
 
     @Environment(AppSettings.self) private var settings
 
-    @State private var entries: [APIProgressEntry] = []
-    @State private var hasMore = false
-    @State private var nextPage = 1
+    @State private var pages = ProgressHistoryPages()
     @State private var phase = Phase.loading
+
+    private var entries: [APIProgressEntry] { pages.entries }
+    private var hasMore: Bool { pages.hasMore }
 
     private enum Phase { case loading, loaded, failed }
 
-    private struct LoadKey: Equatable {
-        let order: ProgressHistorySort
-        let token: String
+    private var currentKey: ProgressHistoryLoadKey {
+        ProgressHistoryLoadKey(recordID: recordID, order: settings.progressHistorySort, token: refreshToken)
     }
 
     private var copy: BookclubCopy { BookclubCopy(language: settings.language) }
@@ -51,7 +51,7 @@ struct ProgressHistorySection: View {
                 list
             }
         }
-        .task(id: LoadKey(order: settings.progressHistorySort, token: refreshToken)) {
+        .task(id: currentKey) {
             await load(reset: true)
         }
     }
@@ -105,25 +105,60 @@ struct ProgressHistorySection: View {
     }
 
     private func load(reset: Bool) async {
-        let page = reset ? 1 : nextPage
+        // A response only lands if the record, sort and refresh token it was
+        // requested for are still the ones on screen. Load-more runs in an
+        // unstructured Task, so the .task(id:) cancellation does not reach it.
+        let requestKey = currentKey
+        let page = reset ? 1 : pages.nextPage
         phase = .loading
         do {
             let result = try await store.progressHistory(
-                recordID: recordID,
-                order: settings.progressHistorySort,
+                recordID: requestKey.recordID,
+                order: requestKey.order,
                 page: page
             )
-            guard !Task.isCancelled else { return }
-            entries = reset ? result.progressEntries : entries + result.progressEntries
-            hasMore = result.hasMoreProgress
-            nextPage = page + 1
+            guard !Task.isCancelled,
+                  pages.apply(result, page: page, reset: reset, requestKey: requestKey, currentKey: currentKey)
+            else { return }
             phase = .loaded
         } catch is CancellationError {
             return
         } catch {
-            guard !Task.isCancelled else { return }
-            if reset { entries = [] }
+            guard !Task.isCancelled, requestKey == currentKey else { return }
+            if reset { pages = ProgressHistoryPages() }
             phase = .failed
         }
+    }
+}
+
+/// What a progress-history request was made for. A response is stale unless
+/// this still matches what the view is showing.
+struct ProgressHistoryLoadKey: Equatable {
+    let recordID: String
+    let order: ProgressHistorySort
+    let token: String
+}
+
+/// The loaded pages of a progress history, and the rule for accepting a response.
+struct ProgressHistoryPages: Equatable {
+    var entries: [APIProgressEntry] = []
+    var hasMore = false
+    var nextPage = 1
+
+    /// Applies a response and returns true, or ignores it and returns false when
+    /// the request key no longer matches the current one.
+    @discardableResult
+    mutating func apply(
+        _ result: APIProgressHistory,
+        page: Int,
+        reset: Bool,
+        requestKey: ProgressHistoryLoadKey,
+        currentKey: ProgressHistoryLoadKey
+    ) -> Bool {
+        guard requestKey == currentKey else { return false }
+        entries = reset ? result.progressEntries : entries + result.progressEntries
+        hasMore = result.hasMoreProgress
+        nextPage = page + 1
+        return true
     }
 }
