@@ -3798,6 +3798,7 @@ struct BookclubCopy {
         case "PASSWORD_TOO_SHORT": return passwordTooShort
         case "PAYLOAD_TOO_LARGE": return apiErrorPayloadTooLarge
         case "READING_RECORD_CONNECTED": return apiErrorReadingConnected
+        case "SERVICE_UNAVAILABLE": return apiErrorBadGateway
         case "SHARED_READING_DEADLINE": return apiErrorRoundDeadline
         case "SHARED_READING_DEADLINE_PASSED": return sharedReadingDeadlinePassed
         case "SHARED_READING_POLL_ALREADY_OPEN": return apiErrorPollAlreadyOpen
@@ -3810,7 +3811,6 @@ struct BookclubCopy {
         case "SHARED_READING_ROUND_FINALIZED": return apiErrorRoundFinalized
         case "SHARED_READING_ROUND_GATE_OPEN": return apiErrorRoundGateOpen
         case "SHARED_READING_ROUND_MODE_CONFLICT": return apiErrorRoundModeConflict
-        case "SHARED_READING_ROUND_NOT_FINALIZED": return apiErrorRoundNotFinalized
         case "SHARED_READING_ROUND_NOT_FOUND": return apiErrorRoundNotFound
         case "SHARED_READING_ROUND_REQUIRED": return apiErrorRoundRequired
         case "SHARED_READING_ROUND_SCHEDULED": return apiErrorRoundScheduled
@@ -3951,9 +3951,6 @@ struct BookclubCopy {
     }
     var apiErrorRoundModeConflict: String {
         localized("That action doesn't match this club's reading mode.", "Essa ação não combina com o modo de leitura deste clube.")
-    }
-    var apiErrorRoundNotFinalized: String {
-        localized("This round is not ready to reopen yet.", "Esta rodada ainda não está pronta para ser reaberta.")
     }
     var apiErrorRoundNotFound: String {
         localized("This round is no longer available. Refresh and try again.", "Esta rodada não está mais disponível. Atualize e tente novamente.")
