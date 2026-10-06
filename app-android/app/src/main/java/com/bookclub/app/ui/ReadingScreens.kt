@@ -53,7 +53,10 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePickerState
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.DateRangePickerState
 import androidx.compose.material3.DropdownMenu
@@ -1665,19 +1668,7 @@ private fun LibraryDateRangeDialog(
     val start = pickerState.selectedStartDateMillis?.toLocalUtcDate()
     val end = pickerState.selectedEndDateMillis?.toLocalUtcDate()
 
-    val baseConfiguration = LocalConfiguration.current
-    val baseContext = LocalContext.current
-    val localizedConfiguration = remember(language, baseConfiguration) {
-        Configuration(baseConfiguration).apply {
-            setLocales(LocaleList(locale))
-        }
-    }
-    val localizedContext = baseContext.createConfigurationContext(localizedConfiguration)
-
-    CompositionLocalProvider(
-        LocalContext provides localizedContext,
-        LocalConfiguration provides localizedConfiguration,
-    ) {
+    LocalizedPickerContext(language, locale) {
         DatePickerDialog(
             onDismissRequest = onDismiss,
             confirmButton = {
@@ -1708,9 +1699,72 @@ private fun LibraryDateRangeDialog(
     }
 }
 
-private fun LocalDate.toUtcDayMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+/** Runs the Material pickers in the product language rather than the device language. */
+@Composable
+internal fun LocalizedPickerContext(language: ProductLanguage, locale: Locale, content: @Composable () -> Unit) {
+    val baseConfiguration = LocalConfiguration.current
+    val baseContext = LocalContext.current
+    val localizedConfiguration = remember(language, baseConfiguration) {
+        Configuration(baseConfiguration).apply {
+            setLocales(LocaleList(locale))
+        }
+    }
+    val localizedContext = baseContext.createConfigurationContext(localizedConfiguration)
+    CompositionLocalProvider(
+        LocalContext provides localizedContext,
+        LocalConfiguration provides localizedConfiguration,
+        content = content,
+    )
+}
 
-private fun Long.toLocalUtcDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
+/**
+ * A picked day is calendar components. Material stores it as that day's UTC midnight, so it round-trips
+ * through UTC only to carry the components; the user's timezone decides which day "today" is.
+ */
+internal fun LocalDate.toUtcDayMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+internal fun Long.toLocalUtcDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
+
+/** Single-day picker whose selectable range ends today in the user's timezone. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PastDatePickerDialog(
+    initial: LocalDate,
+    copy: ProductCopy,
+    language: ProductLanguage,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalDate) -> Unit,
+) {
+    val locale = if (language == ProductLanguage.PortugueseBR) Locale.forLanguageTag("pt-BR") else Locale.US
+    val todayMillis = LocalDate.now().toUtcDayMillis()
+    val pickerState = remember(locale, initial) {
+        DatePickerState(
+            locale = locale,
+            initialSelectedDateMillis = initial.toUtcDayMillis(),
+            yearRange = 1900..LocalDate.now().year,
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= todayMillis
+                override fun isSelectableYear(year: Int) = year <= LocalDate.now().year
+            },
+        )
+    }
+    val selected = pickerState.selectedDateMillis?.toLocalUtcDate()
+    LocalizedPickerContext(language, locale) {
+        DatePickerDialog(
+            onDismissRequest = onDismiss,
+            confirmButton = {
+                TextButton(enabled = selected != null, onClick = { selected?.let(onConfirm) }) {
+                    Text(copy.text("libraryDateApply", language))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) { Text(copy.text("libraryCancel", language)) }
+            },
+        ) {
+            DatePicker(state = pickerState)
+        }
+    }
+}
 
 @Composable
 internal fun LibraryLoadingState(label: String, showsGrid: Boolean = true) {

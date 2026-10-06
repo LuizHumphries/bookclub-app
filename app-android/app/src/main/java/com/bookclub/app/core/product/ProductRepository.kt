@@ -793,7 +793,7 @@ class ProductRepository(private val client: ApiClient) {
                 require(notReadMembershipIds.isNotEmpty()) { "some_not_read requires members" }
             }
             readOn?.let {
-                LocalDate.parse(it)
+                require(!LocalDate.parse(it).isAfter(LocalDate.now())) { "readOn cannot be in the future" }
                 put("readOn", it)
             }
             put("source", "google_books")
