@@ -116,6 +116,17 @@ final class StreakTests: XCTestCase {
         XCTAssertFalse(store.canShowNextMonth)
     }
 
+    func testRefreshAfterFirstLoadNeverSnapsAPagedMonthBack() async {
+        let service = StreakServiceStub()
+        service.stats = ReadingStreakStats(asOfDate: "2026-10-07", currentStreak: 3)
+        let store = StreakStore(service: service)
+        await store.refresh()
+        store.showPreviousMonth()
+        XCTAssertEqual(store.visibleMonth, CalendarMonth(year: 2026, month: 9))
+        await store.refresh()
+        XCTAssertEqual(store.visibleMonth, CalendarMonth(year: 2026, month: 9))
+    }
+
     func testFailedMonthShowsNoMarksAndRecoversOnRetry() async {
         let service = StreakServiceStub()
         service.stats = ReadingStreakStats(asOfDate: "2026-10-07", currentStreak: 0)

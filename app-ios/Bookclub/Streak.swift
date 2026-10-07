@@ -249,10 +249,11 @@ final class StreakStore {
         let token = generation
         async let statsResult: ReadingStreakStats? = try? await service.getStats()
         if let fresh = await statsResult, token == generation {
+            let isFirstLoad = stats == nil
             stats = fresh
             // The API's date is authoritative for the reader's month, whichever side of the
             // device month it falls on (device Dec 31, profile time zone already Jan 1).
-            if loadedMonth == nil { visibleMonth = currentMonth }
+            if isFirstLoad { visibleMonth = currentMonth }
         }
         await loadMonth(visibleMonth, token: token)
     }
