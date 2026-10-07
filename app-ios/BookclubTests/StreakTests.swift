@@ -102,6 +102,20 @@ final class StreakTests: XCTestCase {
         XCTAssertEqual(service.requestedRanges.last?.1, "2026-09-30")
     }
 
+    func testFirstLoadAlignsVisibleMonthToTheAPIDateEvenWhenItIsLater() async {
+        let service = StreakServiceStub()
+        service.stats = ReadingStreakStats(asOfDate: "2027-01-01", currentStreak: 1)
+        // Device clock still on 31 December 2026.
+        let calendar = Calendar(identifier: .gregorian)
+        let deviceNow = calendar.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 23)) ?? Date()
+        let store = StreakStore(service: service, calendar: calendar, now: { deviceNow })
+        XCTAssertEqual(store.visibleMonth, CalendarMonth(year: 2026, month: 12))
+        await store.refresh()
+        XCTAssertEqual(store.visibleMonth, CalendarMonth(year: 2027, month: 1))
+        XCTAssertEqual(service.requestedRanges.last?.0, "2027-01-01")
+        XCTAssertFalse(store.canShowNextMonth)
+    }
+
     func testFailedMonthShowsNoMarksAndRecoversOnRetry() async {
         let service = StreakServiceStub()
         service.stats = ReadingStreakStats(asOfDate: "2026-10-07", currentStreak: 0)

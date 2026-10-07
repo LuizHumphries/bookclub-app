@@ -348,15 +348,15 @@ struct StreakBadgeArt: View {
             let side = min(proxy.size.width, proxy.size.height)
             ZStack {
                 Circle().fill(BookclubColor.primaryFixed)
-                Circle().strokeBorder(tier.color, lineWidth: max(side * 0.04, 2))
-                VStack(spacing: side * 0.02) {
+                Circle().strokeBorder(tier.color, lineWidth: max(side * BookclubFlameTierStyle.medallionBorderWidthRatio, BookclubFlameTierStyle.medallionMinBorderWidth))
+                VStack(spacing: side * BookclubFlameTierStyle.medallionSpacingRatio) {
                     Image(systemName: "flame.fill")
-                        .font(.system(size: side * 0.42, weight: .semibold))
+                        .font(.system(size: side * BookclubFlameTierStyle.medallionFlameSizeRatio, weight: .semibold))
                         .foregroundStyle(tier.color)
                     Text(verbatim: String(Self.days(for: id) ?? 0))
-                        .font(.system(size: side * 0.2, weight: .bold, design: .rounded))
+                        .font(.system(size: side * BookclubFlameTierStyle.medallionNumberSizeRatio, weight: .bold, design: .rounded))
                         .foregroundStyle(BookclubColor.onSurface)
-                        .minimumScaleFactor(0.5)
+                        .minimumScaleFactor(BookclubFlameTierStyle.medallionNumberMinScale)
                         .lineLimit(1)
                 }
             }

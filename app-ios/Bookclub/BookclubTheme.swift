@@ -145,6 +145,13 @@ enum BookclubFlameTierStyle {
     static let innerRingInset: CGFloat = 4
     static let innerRingWidth: CGFloat = 1
     static let innerRingOpacity: Double = 0.55
+    /// Streak badge medallion geometry, as fractions of the medallion side.
+    static let medallionBorderWidthRatio: CGFloat = 0.04
+    static let medallionMinBorderWidth: CGFloat = 2
+    static let medallionSpacingRatio: CGFloat = 0.02
+    static let medallionFlameSizeRatio: CGFloat = 0.42
+    static let medallionNumberSizeRatio: CGFloat = 0.2
+    static let medallionNumberMinScale: CGFloat = 0.5
     static let emberWidth: CGFloat = 1.5
     static let emberGlowOpacity: Double = 0
     static let flameWidth: CGFloat = 2

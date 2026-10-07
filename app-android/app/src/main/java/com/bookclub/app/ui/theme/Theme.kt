@@ -111,6 +111,12 @@ object BookclubFlameTierColor {
     const val legendWidthDp = 3f
     const val legendGlowOpacity = 0.32f
     const val innerRingOpacity = 0.55f
+    const val medallionBorderWidthRatio = 0.04f
+    const val medallionMinBorderWidthDp = 2f
+    const val medallionSpacingRatio = 0.02f
+    const val medallionFlameSizeRatio = 0.42f
+    const val medallionNumberSizeRatio = 0.2f
+    const val medallionNumberMinScale = 0.5f
 }
 
 /** Neutral art and capsule colors from `components.clubReactionCard`. */

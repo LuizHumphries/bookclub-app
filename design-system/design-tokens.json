@@ -883,6 +883,14 @@
           "innerRing": true
         }
       },
+      "badgeMedallion": {
+        "borderWidthRatio": 0.04,
+        "minBorderWidth": 2,
+        "spacingRatio": 0.02,
+        "flameSizeRatio": 0.42,
+        "numberSizeRatio": 0.2,
+        "numberMinScale": 0.5
+      },
       "rules": [
         "The client maps the API flameTier to these tokens; thresholds live only in the API.",
         "Tiers escalate by weight, texture and a static glow; nothing animates, so Reduce Motion needs no alternative.",
