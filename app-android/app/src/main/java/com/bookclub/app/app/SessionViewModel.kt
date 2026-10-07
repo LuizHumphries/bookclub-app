@@ -1271,15 +1271,23 @@ class SessionViewModel(
         streakLoadJob?.cancel()
         streakLoadJob = viewModelScope.launch {
             val previous = mutableState.value.product.streak
-            val target = month ?: previous.visibleMonth
-            mutableState.update { current ->
-                current.copy(product = current.product.copy(streak = current.product.streak.copy(
-                    isLoadingCalendar = true,
-                    visibleMonth = target ?: current.product.streak.visibleMonth,
-                )))
+            val previousCurrentMonth = streakMonthStart(previous.stats?.asOfDate)
+            if (month != null) {
+                mutableState.update { current ->
+                    current.copy(product = current.product.copy(streak = current.product.streak.copy(
+                        isLoadingCalendar = true,
+                        visibleMonth = month,
+                        paged = month != previousCurrentMonth,
+                    )))
+                }
+            } else {
+                mutableState.update { current ->
+                    current.copy(product = current.product.copy(streak = current.product.streak.copy(isLoadingCalendar = true)))
+                }
             }
             val stats = sessionRunCatching { productRepository.getReadingStats() }.getOrNull()
-            val visibleMonth = target ?: streakMonthStart(stats?.asOfDate)
+            val currentMonth = streakMonthStart(stats?.asOfDate ?: previous.stats?.asOfDate)
+            val (visibleMonth, paged) = resolveStreakMonth(month, previous, currentMonth)
             val calendar = sessionRunCatching {
                 productRepository.getReadingCalendar(
                     from = visibleMonth,
@@ -1292,7 +1300,9 @@ class SessionViewModel(
                 current.copy(product = current.product.copy(streak = streak.copy(
                     stats = stats ?: streak.stats,
                     visibleMonth = visibleMonth,
-                    days = calendar?.days?.associateBy { it.date } ?: if (target != null && target != previous.visibleMonth) emptyMap() else streak.days,
+                    paged = paged,
+                    days = calendar?.days?.associateBy { it.date }
+                        ?: if (visibleMonth != previous.visibleMonth) emptyMap() else streak.days,
                     isLoadingCalendar = false,
                 )))
             }
@@ -1302,10 +1312,9 @@ class SessionViewModel(
     fun showStreakMonth(offset: Int) {
         val streak = mutableState.value.product.streak
         val current = streak.visibleMonth ?: return
-        val today = streak.today
         val target = current.plusMonths(offset.toLong())
         // Paging forward past the reader's current month has nothing to show.
-        if (target.isAfter(today.withDayOfMonth(1))) return
+        if (target.isAfter(streakMonthStart(streak.stats?.asOfDate))) return
         loadStreak(target)
     }
 
@@ -6898,6 +6907,9 @@ class SessionViewModel(
     }
 
     private fun applyReadingRecord(record: ReadingRecord, removeRecordId: String? = null) {
+        // Every reading-advancing success path funnels through here; refresh the Home streak
+        // explicitly rather than relying only on the ApiClient mutation hook.
+        loadStreak()
         mutableState.update { current ->
             val updated = current.product.library.entries.map { entry ->
                 if (entry.id != record.userBookId) return@map entry
@@ -6917,6 +6929,7 @@ class SessionViewModel(
     }
 
     private fun removeReadingRecordLocally(userBookId: String, recordId: String) {
+        loadStreak()
         mutableState.update { current ->
             val entries = current.product.library.entries.map { entry ->
                 if (entry.id != userBookId) return@map entry
@@ -7404,7 +7417,25 @@ private fun popDetail(state: BookclubUiState): BookclubUiState {
     )
 }
 
-private val OperationId.affectsStreak: Boolean
+/**
+ * Mirrors iOS StreakStore: an unpaged calendar follows the profile month (so it crosses a month
+ * boundary and aligns on first load); a deliberately paged month is never snapped back.
+ * Returns the month to show and whether the reader is paged away from the current month.
+ */
+internal fun resolveStreakMonth(
+    explicit: java.time.LocalDate?,
+    previous: StreakUiState,
+    currentMonth: java.time.LocalDate,
+): Pair<java.time.LocalDate, Boolean> {
+    val kept = previous.visibleMonth
+    return when {
+        explicit != null -> explicit to (explicit != currentMonth)
+        kept == null || !previous.paged -> currentMonth to false
+        else -> kept to (kept != currentMonth)
+    }
+}
+
+internal val OperationId.affectsStreak: Boolean
     get() = method != com.bookclub.app.core.network.HttpMethod.GET &&
         (pathTemplate.startsWith("/v1/user-books") || pathTemplate.startsWith("/v1/reading-records"))
 

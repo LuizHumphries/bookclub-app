@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bookclub.app.R
+import com.bookclub.app.core.product.FlameTier
 import kotlin.math.abs
 import kotlin.math.PI
 import kotlin.math.pow
@@ -124,6 +125,40 @@ object BookclubFlameTierColor {
     const val medallionFlameSizeRatio = 0.42f
     const val medallionNumberSizeRatio = 0.2f
     const val medallionNumberMinScale = 0.5f
+}
+
+/** Resolved calendar border for a flame tier (tokens: `components.streakCalendar.tier`). */
+data class BookclubFlameTierStyle(
+    /** Null for the `none` tier, which uses the semantic outlineVariant colour. */
+    val color: Color?,
+    val borderWidth: Dp,
+    val dashed: Boolean,
+    val glowOpacity: Float,
+    val innerRing: Boolean,
+)
+
+object BookclubFlameTiers {
+    fun style(tier: FlameTier, darkTheme: Boolean): BookclubFlameTierStyle {
+        fun pick(light: Color, dark: Color) = if (darkTheme) dark else light
+        val c = BookclubFlameTierColor
+        return when (tier) {
+            FlameTier.None -> BookclubFlameTierStyle(null, c.noneWidthDp.dp, false, 0f, false)
+            FlameTier.Ember -> BookclubFlameTierStyle(pick(c.emberLight, c.emberDark), c.emberWidthDp.dp, true, c.emberGlowOpacity, false)
+            FlameTier.Flame -> BookclubFlameTierStyle(pick(c.flameLight, c.flameDark), c.flameWidthDp.dp, false, c.flameGlowOpacity, false)
+            FlameTier.Blaze -> BookclubFlameTierStyle(pick(c.blazeLight, c.blazeDark), c.blazeWidthDp.dp, false, c.blazeGlowOpacity, false)
+            FlameTier.Inferno -> BookclubFlameTierStyle(pick(c.infernoLight, c.infernoDark), c.infernoWidthDp.dp, false, c.infernoGlowOpacity, true)
+            FlameTier.Legend -> BookclubFlameTierStyle(pick(c.legendLight, c.legendDark), c.legendWidthDp.dp, false, c.legendGlowOpacity, true)
+        }
+    }
+
+    /** The tier a streak-badge milestone belongs to, matching the iOS StreakBadgeArt thresholds. */
+    fun tierForMilestone(days: Int): FlameTier = when {
+        days < 3 -> FlameTier.Ember
+        days < 7 -> FlameTier.Flame
+        days < 30 -> FlameTier.Blaze
+        days < 100 -> FlameTier.Inferno
+        else -> FlameTier.Legend
+    }
 }
 
 /** Neutral art and capsule colors from `components.clubReactionCard`. */

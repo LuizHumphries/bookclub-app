@@ -75,6 +75,8 @@ data class StreakUiState(
     val visibleMonth: java.time.LocalDate? = null,
     val days: Map<String, com.bookclub.app.core.product.ReadingCalendarDay> = emptyMap(),
     val isLoadingCalendar: Boolean = false,
+    /** True while the reader deliberately sits on a month other than the profile's current one. */
+    val paged: Boolean = false,
 ) {
     /** The reader's local date as the API sees it; the device date until stats arrive. */
     val today: java.time.LocalDate

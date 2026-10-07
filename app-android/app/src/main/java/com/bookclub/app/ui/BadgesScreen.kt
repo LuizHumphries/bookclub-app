@@ -44,7 +44,6 @@ import androidx.compose.material.icons.outlined.Diamond
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.HourglassBottom
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -1078,33 +1077,16 @@ internal fun BadgeMedallion(
             )
         } else {
             val streakDays = streakBadgeDays(item.id)
+            val medallionAlpha = if (inProgress) BookclubMotion.badgeInProgressOpacity else 1f
             Box(
                 Modifier
                     .size(size)
-                    .background(
-                        BookclubThemeValues.colors.primaryFixed.copy(
-                            alpha = if (inProgress) BookclubMotion.badgeInProgressOpacity else 1f,
-                        ),
-                        CircleShape,
-                    ),
+                    .background(BookclubThemeValues.colors.primaryFixed.copy(alpha = medallionAlpha), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 // Unknown definitions stay as a quiet coin until the asset catalog catches up.
                 if (streakDays != null) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Outlined.LocalFireDepartment,
-                            contentDescription = null,
-                            tint = BookclubThemeValues.colors.primary,
-                            modifier = Modifier.size(size * 0.42f),
-                        )
-                        Text(
-                            text = streakDays.toString(),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = BookclubThemeValues.colors.primary,
-                            maxLines = 1,
-                        )
-                    }
+                    StreakMedallionArt(streakDays, size, medallionAlpha)
                 }
             }
         }
