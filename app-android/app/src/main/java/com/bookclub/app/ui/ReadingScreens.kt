@@ -203,7 +203,9 @@ fun HomeScreen(
                     language = language,
                     operationErrors = library.operationErrors,
                     actions = actions,
+                    streakDays = state.product.streak.stats?.currentStreak ?: 0,
                 )
+                HomeStreakCalendar(state.product.streak, copy, language, actions)
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
@@ -276,6 +278,9 @@ private fun homeSectionCounterAccessibility(
 @Composable
 private fun HomeSectionTitle(
     title: String,
+    streakDays: Int = 0,
+    copy: ProductCopy? = null,
+    language: ProductLanguage = ProductLanguage.EnglishUS,
     count: Int?,
     pageIndex: Int?,
     pageCount: Int?,
@@ -296,6 +301,7 @@ private fun HomeSectionTitle(
                 style = BookclubThemeValues.type.headlineLarge,
                 color = BookclubThemeValues.colors.onSurface,
             )
+            if (copy != null) HomeStreakFlame(streakDays, copy, language)
             if (pageCount == null) {
                 count?.let {
                     Text(
@@ -343,6 +349,7 @@ private fun HomeReadingCarousel(
     language: ProductLanguage,
     operationErrors: Map<String, String>,
     actions: BookclubActions,
+    streakDays: Int = 0,
 ) {
     val pagerState = rememberPagerState(pageCount = { entries.size })
     var selectedID by remember { mutableStateOf<String?>(null) }
@@ -365,6 +372,9 @@ private fun HomeReadingCarousel(
 
     HomeSectionTitle(
         title = copy.text("homeReadingSection", language),
+        streakDays = streakDays,
+        copy = copy,
+        language = language,
         count = entries.size,
         pageIndex = selectedIndex.takeIf { entries.size > 1 },
         pageCount = entries.size.takeIf { it > 1 },

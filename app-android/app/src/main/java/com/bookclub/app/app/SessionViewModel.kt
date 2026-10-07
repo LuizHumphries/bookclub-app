@@ -418,6 +418,8 @@ class SessionViewModel(
     private var queuedInvitationToken: String? = null
     private var productLoadJob: Job? = null
     private var badgesLoadJob: Job? = null
+    private var streakLoadJob: Job? = null
+    private var streakLoadGeneration = 0L
     private var productHasLoaded = false
     private var productLoadGeneration = 0L
     private var badgesLoadGeneration = 0L
@@ -1253,9 +1255,58 @@ class SessionViewModel(
     }
 
     fun onAuthenticatedMutationSucceeded(operation: OperationId) {
-        if (operation.affectsBadges && mutableState.value.session is SessionState.Authenticated) {
-            loadBadges(force = true)
+        if (mutableState.value.session !is SessionState.Authenticated) return
+        if (operation.affectsBadges) loadBadges(force = true)
+        if (operation.affectsStreak) loadStreak()
+    }
+
+    /**
+     * Loads reading stats (streak, tier, the reader's "today") and the visible month's calendar.
+     * Both are best effort: a failure keeps what Home already shows and never surfaces an error.
+     */
+    fun loadStreak(month: java.time.LocalDate? = null) {
+        if (mutableState.value.session !is SessionState.Authenticated) return
+        val generation = ++streakLoadGeneration
+        val capturedSessionGeneration = sessionGeneration
+        streakLoadJob?.cancel()
+        streakLoadJob = viewModelScope.launch {
+            val previous = mutableState.value.product.streak
+            val target = month ?: previous.visibleMonth
+            mutableState.update { current ->
+                current.copy(product = current.product.copy(streak = current.product.streak.copy(
+                    isLoadingCalendar = true,
+                    visibleMonth = target ?: current.product.streak.visibleMonth,
+                )))
+            }
+            val stats = sessionRunCatching { productRepository.getReadingStats() }.getOrNull()
+            val visibleMonth = target ?: streakMonthStart(stats?.asOfDate)
+            val calendar = sessionRunCatching {
+                productRepository.getReadingCalendar(
+                    from = visibleMonth,
+                    to = visibleMonth.plusMonths(1).minusDays(1),
+                )
+            }.getOrNull()
+            if (generation != streakLoadGeneration || capturedSessionGeneration != sessionGeneration) return@launch
+            mutableState.update { current ->
+                val streak = current.product.streak
+                current.copy(product = current.product.copy(streak = streak.copy(
+                    stats = stats ?: streak.stats,
+                    visibleMonth = visibleMonth,
+                    days = calendar?.days?.associateBy { it.date } ?: if (target != null && target != previous.visibleMonth) emptyMap() else streak.days,
+                    isLoadingCalendar = false,
+                )))
+            }
         }
+    }
+
+    fun showStreakMonth(offset: Int) {
+        val streak = mutableState.value.product.streak
+        val current = streak.visibleMonth ?: return
+        val today = streak.today
+        val target = current.plusMonths(offset.toLong())
+        // Paging forward past the reader's current month has nothing to show.
+        if (target.isAfter(today.withDayOfMonth(1))) return
+        loadStreak(target)
     }
 
     fun selectBadge(id: String) {
@@ -6101,6 +6152,14 @@ class SessionViewModel(
         )
     }
 
+    fun setMilestoneNotifications(enabled: Boolean) {
+        if (!mutableState.value.product.account.notificationsEnabled) return
+        val settings = mutableState.value.product.account.engagementSettings ?: return
+        updateEngagementSettings(
+            settings.copy(milestoneNotificationEnabled = enabled),
+        )
+    }
+
     fun setStreakReminderHour(hour: Int) {
         val settings = mutableState.value.product.account.engagementSettings ?: return
         updateEngagementSettings(settings.copy(streakReminderLocalHour = hour.coerceIn(0, 23)))
@@ -6192,6 +6251,7 @@ class SessionViewModel(
                     streakReminderEnabled = settings.streakReminderEnabled,
                     streakReminderLocalHour = settings.streakReminderLocalHour,
                     newClubBookNotificationsEnabled = settings.newClubBookNotificationsEnabled,
+                    milestoneNotificationEnabled = settings.milestoneNotificationEnabled,
                 )
             }
             if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
@@ -6457,6 +6517,7 @@ class SessionViewModel(
         if (result is AuthResult.Authenticated) {
             loadProduct()
             loadBadges()
+            loadStreak()
             loadEngagementSettings()
             synchronizePush(mutableState.value.product.account.notificationsPermissionGranted)
             pendingInvitationToken?.let(::openInvitation)
@@ -6493,6 +6554,7 @@ class SessionViewModel(
             mutationIntents.clear()
             productLoadJob?.cancel()
             badgesLoadJob?.cancel()
+            streakLoadJob?.cancel()
             searchJob?.cancel()
             authorSearchJob?.cancel()
             clubBookSearchJob?.cancel()
@@ -7341,6 +7403,14 @@ private fun popDetail(state: BookclubUiState): BookclubUiState {
         detailBackStack = if (previous == null) emptyList() else state.detailBackStack.dropLast(1),
     )
 }
+
+private val OperationId.affectsStreak: Boolean
+    get() = method != com.bookclub.app.core.network.HttpMethod.GET &&
+        (pathTemplate.startsWith("/v1/user-books") || pathTemplate.startsWith("/v1/reading-records"))
+
+private fun streakMonthStart(asOfDate: String?): java.time.LocalDate =
+    (asOfDate?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() } ?: java.time.LocalDate.now())
+        .withDayOfMonth(1)
 
 private val OperationId.affectsBadges: Boolean
     get() = method != com.bookclub.app.core.network.HttpMethod.GET &&

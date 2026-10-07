@@ -1,0 +1,42 @@
+package com.bookclub.app.core.product
+
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class ReadingStreakModelsTest {
+    private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
+
+    @Test
+    fun `flame tier maps every wire value and falls back to none`() {
+        val expected = mapOf(
+            "none" to FlameTier.None, "ember" to FlameTier.Ember, "flame" to FlameTier.Flame,
+            "blaze" to FlameTier.Blaze, "inferno" to FlameTier.Inferno, "legend" to FlameTier.Legend,
+            "future_tier" to FlameTier.None,
+        )
+        expected.forEach { (wire, tier) ->
+            val stats = json.decodeFromString<ReadingStats>(
+                """{"timeZone":"UTC","asOfDate":"2026-10-07","currentStreak":7,"flameTier":"$wire"}""",
+            )
+            assertEquals(wire, tier, stats.flameTier)
+        }
+    }
+
+    @Test
+    fun `calendar day counts books including moreCount`() {
+        val calendar = json.decodeFromString<ReadingCalendar>(
+            """{"days":[{"date":"2026-10-06","books":[{"bookId":"b1","title":"One","coverUrl":"http://x/c.jpg"}],"moreCount":2}]}""",
+        )
+        val day = calendar.days.single()
+        assertEquals(3, day.bookCount)
+        assertEquals("https://x/c.jpg", day.books.single().normalizedCoverUrl)
+    }
+
+    @Test
+    fun `streak milestones family is recognised`() {
+        assertEquals(BadgeFamily.StreakMilestones, BadgeFamily.fromWire("streak_milestones"))
+        assertEquals("streak_milestones", BadgeFamily.StreakMilestones.wireValue)
+        assertNull(BadgeFamily.fromWire("streak_milestones").takeIf { it.wireValue != "streak_milestones" })
+    }
+}

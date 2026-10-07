@@ -57,6 +57,22 @@ class BadgesScreenTest {
         assertEquals(listOf("special", "specials"), groups[1].second.map(BadgeDefinition::id))
     }
 
+    @Test
+    fun streakFamilySortsAfterDurationAndBeforeUnknown() {
+        val groups = listOf(
+            badge("x", BadgeFamily("future")),
+            badge("streak_days_3", BadgeFamily.StreakMilestones),
+            badge("duration_under_1_day", BadgeFamily.Duration),
+        ).groupedByFamily()
+        assertEquals(listOf("duration", "streak_milestones", "future"), groups.map { it.first.wireValue })
+    }
+
+    @Test
+    fun streakBadgeIdsParseTheirDayCount() {
+        assertEquals(365, streakBadgeDays("streak_days_365"))
+        assertEquals(null, streakBadgeDays("reading_books_5"))
+    }
+
     private fun badge(id: String, family: BadgeFamily) = BadgeDefinition(
         id = id,
         family = family,

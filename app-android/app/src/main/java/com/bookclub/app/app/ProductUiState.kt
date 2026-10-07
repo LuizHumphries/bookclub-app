@@ -64,6 +64,24 @@ data class BadgesUiState(
     val isAwardPresented: Boolean = false,
 )
 
+/**
+ * Home streak surfaces. `stats` carries the server-owned streak and tier; the calendar holds the
+ * visible month's activity days keyed by ISO date. Failures stay silent: Home shows the calendar
+ * without marks and no flame rather than inventing numbers.
+ */
+data class StreakUiState(
+    val stats: com.bookclub.app.core.product.ReadingStats? = null,
+    /** First day of the visible month; null until the first stats/calendar load picks "today". */
+    val visibleMonth: java.time.LocalDate? = null,
+    val days: Map<String, com.bookclub.app.core.product.ReadingCalendarDay> = emptyMap(),
+    val isLoadingCalendar: Boolean = false,
+) {
+    /** The reader's local date as the API sees it; the device date until stats arrive. */
+    val today: java.time.LocalDate
+        get() = stats?.asOfDate?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+            ?: java.time.LocalDate.now()
+}
+
 data class AccountUiState(
     val message: String? = null,
     val messageIsError: Boolean = false,
@@ -301,6 +319,7 @@ data class ProductUiState(
     val communityNotes: Map<String, CommunityNotesUiState> = emptyMap(),
     val clubs: ClubsUiState = ClubsUiState(),
     val badges: BadgesUiState = BadgesUiState(),
+    val streak: StreakUiState = StreakUiState(),
     val sheet: ProductSheet? = null,
     val sheetBackStack: List<ProductSheet> = emptyList(),
     val noteEditorDraftDirty: Boolean = false,
