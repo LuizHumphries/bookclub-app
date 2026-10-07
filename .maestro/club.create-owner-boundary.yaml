@@ -48,6 +48,10 @@ tags:
 - tapOn:
     id: club.create.name
 - inputText: "Smoke club"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: club.create.submit
 - tapOn:
     id: club.create.submit
 - assertVisible:

@@ -13,7 +13,7 @@ tags:
     clearState: true
     clearKeychain: true
     permissions:
-      notifications: deny
+      notifications: allow
       all: unset
 - runFlow:
     file: helpers/sign-in-form.yaml

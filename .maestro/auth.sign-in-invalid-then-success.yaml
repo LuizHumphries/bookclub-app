@@ -12,7 +12,7 @@ tags:
     clearState: true
     clearKeychain: true
     permissions:
-      notifications: deny
+      notifications: allow
       all: unset
 - extendedWaitUntil:
     visible:
