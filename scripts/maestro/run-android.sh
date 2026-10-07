@@ -43,10 +43,11 @@ SELECT_ARGS=()
 [[ -z "${MAESTRO_FLOW:-}" ]] || SELECT_ARGS+=(--flow "$MAESTRO_FLOW")
 [[ -z "${MAESTRO_SUITE:-}" ]] || SELECT_ARGS+=(--suite "$MAESTRO_SUITE")
 [[ -z "${MAESTRO_SINCE:-}" ]] || SELECT_ARGS+=(--since "$MAESTRO_SINCE")
+SELECTED_OUT="$("$ROOT/scripts/maestro/select-flows.sh" android ${SELECT_ARGS[@]+"${SELECT_ARGS[@]}"})" \
+  || { echo "Maestro flow selection failed" >&2; exit 2; }
 FLOWS=()
-while IFS= read -r flow; do [[ -z "$flow" ]] || FLOWS+=("$flow"); done \
-  < <("$ROOT/scripts/maestro/select-flows.sh" android ${SELECT_ARGS[@]+"${SELECT_ARGS[@]}"})
-if [[ ${#FLOWS[@]} -eq 0 ]]; then echo "No Maestro flows selected for android"; exit 0; fi
+while IFS= read -r flow; do [[ -z "$flow" ]] || FLOWS+=("$flow"); done <<<"$SELECTED_OUT"
+if [[ ${#FLOWS[@]} -eq 0 ]]; then echo "No Maestro flows selected for android" >&2; exit 2; fi
 echo "Maestro flows selected (${#FLOWS[@]}):"; printf '  %s\n' "${FLOWS[@]##*/}"
 for flow in "${FLOWS[@]}"; do maestro check-syntax "$flow"; done
 

@@ -53,20 +53,38 @@ if [[ -z "$SINCE" ]]; then
   exit 0
 fi
 
+git -C "$ROOT" rev-parse --verify --quiet "${SINCE}^{commit}" >/dev/null \
+  || { echo "--since: unknown git ref: $SINCE" >&2; exit 2; }
 CHANGED="$( { git -C "$ROOT" diff --name-only "$SINCE" -- .maestro scripts/maestro;
               git -C "$ROOT" ls-files -o --exclude-standard -- .maestro scripts/maestro; } | sort -u)"
 WIDEN=0
 SELECTED=""
+HELPERS=" "   # basenames of changed helpers plus helpers that (transitively) include them
 while read -r path; do
   [[ -n "$path" ]] || continue
   case "$path" in
-    .maestro/helpers/*)
-      helper="$(basename "$path")"
-      while read -r f; do grep -q "helpers/$helper" "$f" && SELECTED+="$f"$'\n'; done < <(all_flows) ;;
+    .maestro/helpers/*) HELPERS+="$(basename "$path") " ;;
     .maestro/config.yaml|scripts/maestro/fixture_server.py|scripts/maestro/*.js) WIDEN=1 ;;
     .maestro/*.yaml) [[ -f "$ROOT/$path" ]] && SELECTED+="$ROOT/$path"$'\n' ;;
   esac
 done <<<"$CHANGED"
+# True when file $2 runs helper $1 (`file: helpers/x.yaml`; inside helpers/ the path is relative: `file: x.yaml`).
+refs() { grep -Eq "file:[[:space:]]*(\./)?(helpers/)?$1([[:space:]]|\$)" "$2"; }
+# Resolve helper references transitively (helper -> helper -> ... -> flow).
+grew=1
+while [[ "$grew" == "1" ]]; do
+  grew=0
+  for h in "$ROOT"/.maestro/helpers/*.yaml; do
+    hb="$(basename "$h")"
+    [[ "$HELPERS" != *" $hb "* ]] || continue
+    for known in $HELPERS; do
+      if refs "$known" "$h"; then HELPERS+="$hb "; grew=1; break; fi
+    done
+  done
+done
+for known in $HELPERS; do
+  while read -r f; do refs "$known" "$f" && SELECTED+="$f"$'\n'; done < <(all_flows)
+done
 if [[ "$WIDEN" == "1" ]]; then
   SELECTED="$(all_flows)"
 fi
