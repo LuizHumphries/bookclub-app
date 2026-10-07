@@ -131,7 +131,7 @@ import kotlin.math.floor
 import kotlin.math.abs
 import kotlin.math.sin
 
-private enum class BadgeDisplayState {
+internal enum class BadgeDisplayState {
     Earned,
     InProgress,
     Locked,
@@ -950,6 +950,13 @@ fun BadgeDetailSheet(
     }
 }
 
+/** Saturation and opacity for a badge's art by state; shared by raster and vector medallions (iOS `coinArt`). */
+internal fun badgeArtTreatment(state: BadgeDisplayState): Pair<Float, Float> = when (state) {
+    BadgeDisplayState.Locked -> 0f to BookclubMotion.badgeLockedOpacity
+    BadgeDisplayState.InProgress -> BookclubMotion.badgeInProgressSaturation to BookclubMotion.badgeInProgressOpacity
+    else -> 1f to 1f
+}
+
 @Composable
 internal fun BadgeMedallion(
     item: BadgeDefinition,
@@ -1057,6 +1064,7 @@ internal fun BadgeMedallion(
             ),
         contentAlignment = Alignment.Center,
     ) {
+        val (artSaturation, artOpacity) = badgeArtTreatment(displayState)
         if (resourceID != 0) {
             Image(
                 painter = painterResource(resourceID),
@@ -1069,24 +1077,26 @@ internal fun BadgeMedallion(
                         },
                     )
                 } else null,
-                alpha = when {
-                    locked -> 0.64f
-                    inProgress -> BookclubMotion.badgeInProgressOpacity
-                    else -> 1f
-                },
+                alpha = artOpacity,
             )
         } else {
-            val streakDays = streakBadgeDays(item.id)
-            val medallionAlpha = if (inProgress) BookclubMotion.badgeInProgressOpacity else 1f
+            // Same locked / in-progress treatment as the raster art and iOS `coinArt`.
             Box(
                 Modifier
                     .size(size)
-                    .background(BookclubThemeValues.colors.primaryFixed.copy(alpha = medallionAlpha), CircleShape),
+                    .graphicsLayer {
+                        alpha = artOpacity
+                        colorFilter = if (artSaturation < 1f) {
+                            ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(artSaturation) })
+                        } else null
+                    }
+                    .background(BookclubThemeValues.colors.primaryFixed, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 // Unknown definitions stay as a quiet coin until the asset catalog catches up.
+                val streakDays = streakBadgeDays(item.id)
                 if (streakDays != null) {
-                    StreakMedallionArt(streakDays, size, medallionAlpha)
+                    StreakMedallionArt(streakDays, size, 1f)
                 }
             }
         }

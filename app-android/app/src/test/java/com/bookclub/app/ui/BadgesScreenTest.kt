@@ -82,4 +82,11 @@ class BadgesScreenTest {
         earnedAt = null,
         seenAt = null,
     )
+
+    @Test
+    fun lockedAndInProgressArtShareOneTreatment() {
+        assertEquals(0f to 0.64f, badgeArtTreatment(BadgeDisplayState.Locked))
+        assertEquals(0.30f to 0.80f, badgeArtTreatment(BadgeDisplayState.InProgress))
+        assertEquals(1f to 1f, badgeArtTreatment(BadgeDisplayState.Earned))
+    }
 }

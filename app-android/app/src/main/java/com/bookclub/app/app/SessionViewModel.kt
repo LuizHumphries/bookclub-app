@@ -1278,6 +1278,7 @@ class SessionViewModel(
                         isLoadingCalendar = true,
                         visibleMonth = month,
                         paged = month != previousCurrentMonth,
+                        monthFailed = if (month != current.product.streak.visibleMonth) false else current.product.streak.monthFailed,
                     )))
                 }
             } else {
@@ -1296,14 +1297,12 @@ class SessionViewModel(
             }.getOrNull()
             if (generation != streakLoadGeneration || capturedSessionGeneration != sessionGeneration) return@launch
             mutableState.update { current ->
-                val streak = current.product.streak
-                current.copy(product = current.product.copy(streak = streak.copy(
-                    stats = stats ?: streak.stats,
+                current.copy(product = current.product.copy(streak = current.product.streak.withCalendarResult(
+                    stats = stats,
+                    previousMonth = previous.visibleMonth,
                     visibleMonth = visibleMonth,
                     paged = paged,
-                    days = calendar?.days?.associateBy { it.date }
-                        ?: if (visibleMonth != previous.visibleMonth) emptyMap() else streak.days,
-                    isLoadingCalendar = false,
+                    calendar = calendar?.days?.associateBy { it.date },
                 )))
             }
         }
@@ -7416,6 +7415,23 @@ private fun popDetail(state: BookclubUiState): BookclubUiState {
         detailBackStack = if (previous == null) emptyList() else state.detailBackStack.dropLast(1),
     )
 }
+
+/** Applies a calendar fetch: a failure keeps same-month marks, empties a new month, and flags it. */
+internal fun StreakUiState.withCalendarResult(
+    stats: com.bookclub.app.core.product.ReadingStats?,
+    previousMonth: java.time.LocalDate?,
+    visibleMonth: java.time.LocalDate,
+    paged: Boolean,
+    calendar: Map<String, com.bookclub.app.core.product.ReadingCalendarDay>?,
+): StreakUiState = copy(
+    stats = stats ?: this.stats,
+    visibleMonth = visibleMonth,
+    paged = paged,
+    days = calendar ?: if (visibleMonth != previousMonth) emptyMap() else days,
+    monthFailed = calendar == null,
+    isLoadingCalendar = false,
+)
+
 
 /**
  * Mirrors iOS StreakStore: an unpaged calendar follows the profile month (so it crosses a month

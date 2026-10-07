@@ -228,6 +228,33 @@ internal fun HomeStreakCalendar(
                 }
             }
         }
+        if (streak.monthFailed) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+            ) {
+                Text(
+                    copy.text("streakCalendarUnavailable", language),
+                    modifier = Modifier.weight(1f).testTag("home.streak.unavailable"),
+                    style = BookclubThemeValues.type.labelSmall,
+                    color = BookclubThemeValues.colors.onSurfaceVariant,
+                )
+                Box(
+                    Modifier
+                        .height(BookclubSpace.minimumTouchTarget)
+                        .testTag("home.streak.retry")
+                        .semantics { role = Role.Button }
+                        .clickable { actions.showStreakMonth(0) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        copy.text("streakCalendarRetry", language),
+                        style = BookclubThemeValues.type.labelBold,
+                        color = BookclubThemeValues.colors.primary,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -369,7 +396,8 @@ private fun StreakDayCell(
             Modifier
                 .fillMaxSize()
                 .testTag("home.streak.day-mark.$date")
-                .semantics { contentDescription = description },
+                // Test-only marker: the cell already announces the day, so TalkBack skips this node.
+                .clearAndSetSemantics { },
         )
     }
     }

@@ -49,4 +49,19 @@ class StreakRefreshTest {
         assertEquals(june to true, resolveStreakMonth(june, previous, july))
         assertEquals(july to false, resolveStreakMonth(july, StreakUiState(visibleMonth = june, paged = true), july))
     }
+
+    @Test
+    fun failedCalendarFetchFlagsTheMonthAndNeverShowsAnotherMonthsMarks() {
+        val marks = mapOf("2026-07-05" to com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", moreCount = 1))
+        val loaded = StreakUiState(visibleMonth = july, days = marks)
+        val sameMonth = loaded.withCalendarResult(null, july, july, false, null)
+        assertTrue(sameMonth.monthFailed)
+        assertEquals(marks, sameMonth.days)
+        val paged = loaded.withCalendarResult(null, july, june, true, null)
+        assertTrue(paged.monthFailed)
+        assertTrue(paged.days.isEmpty())
+        val retried = paged.withCalendarResult(null, june, june, true, emptyMap())
+        assertFalse(retried.monthFailed)
+        assertFalse(retried.isLoadingCalendar)
+    }
 }

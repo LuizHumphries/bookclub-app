@@ -696,6 +696,7 @@ object BookclubMotion {
     const val badgeSecondaryLightOpacity = 0.088f
     const val badgeInProgressSaturation = 0.30f
     const val badgeInProgressOpacity = 0.80f
+    const val badgeLockedOpacity = 0.64f
     val badgeArt = 72.dp
     val homeBadgeArt = 96.dp
     val badgeExpandedArt = 200.dp

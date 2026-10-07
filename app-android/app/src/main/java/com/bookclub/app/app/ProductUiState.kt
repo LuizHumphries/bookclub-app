@@ -77,6 +77,8 @@ data class StreakUiState(
     val isLoadingCalendar: Boolean = false,
     /** True while the reader deliberately sits on a month other than the profile's current one. */
     val paged: Boolean = false,
+    /** The visible month's calendar could not be loaded (mirrors iOS `StreakStore.monthFailed`). */
+    val monthFailed: Boolean = false,
 ) {
     /** The reader's local date as the API sees it; the device date until stats arrive. */
     val today: java.time.LocalDate
