@@ -93,13 +93,22 @@ tags:
 # The info button explains what is saved for unknown, day, month and year.
 - tapOn:
     id: club.past-read.date.info
+# Android's info sheet is a separate window without the `.info.done` test tag (app follow-up),
+# so it is driven by visible text there.
 - extendedWaitUntil:
     visible:
-      id: club.past-read.date.info.done
+      text: "How reading dates are saved|Como as datas de leitura são salvas"
     timeout: 10000
-- assertVisible:
-    text: "How reading dates are saved|Como as datas de leitura são salvas"
-- tapOn:
-    id: club.past-read.date.info.done
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: club.past-read.date.info.done
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: "Done|Concluído"
 - assertVisible:
     id: club.past-read.date.month
