@@ -1,17 +1,20 @@
 import SwiftUI
 
-/// One control for every date a reader may know only roughly: a not-set state, a precision
-/// selector, and the native control that fits the precision. It emits calendar components,
-/// never an instant.
+/// One control for every date a reader may know only roughly: a precision selector and the
+/// native control that fits it, always visible and starting on the bound value (callers pass
+/// today for a new date). A separate, labelled "unknown" choice emits no date, and an (i)
+/// button explains what is saved for unknown, day, month and year. It emits calendar
+/// components, never an instant.
 struct BookclubPartialDatePicker: View {
     let title: String
-    let notSetLabel: String
+    let unknownLabel: String
     let copy: BookclubCopy
     let identifier: String
-    let notSetIdentifier: String
+    let unknownIdentifier: String
     @Binding var value: PartialDate?
 
-    @State private var isSet: Bool
+    @State private var isUnknown: Bool
+    @State private var isShowingInfo = false
     @State private var precision: DatePrecision
     @State private var year: Int
     @State private var month: Int
@@ -19,21 +22,21 @@ struct BookclubPartialDatePicker: View {
 
     init(
         title: String,
-        notSetLabel: String,
+        unknownLabel: String,
         copy: BookclubCopy,
         identifier: String,
-        notSetIdentifier: String? = nil,
+        unknownIdentifier: String? = nil,
         value: Binding<PartialDate?>,
         now: Date = Date()
     ) {
         self.title = title
-        self.notSetLabel = notSetLabel
+        self.unknownLabel = unknownLabel
         self.copy = copy
         self.identifier = identifier
-        self.notSetIdentifier = notSetIdentifier ?? "\(identifier).not-set"
+        self.unknownIdentifier = unknownIdentifier ?? "\(identifier).unknown"
         _value = value
         let seed = value.wrappedValue ?? PartialDate.today(now: now)
-        _isSet = State(initialValue: value.wrappedValue != nil)
+        _isUnknown = State(initialValue: value.wrappedValue == nil)
         _precision = State(initialValue: value.wrappedValue?.precision ?? .day)
         _year = State(initialValue: seed.year)
         _month = State(initialValue: seed.month)
@@ -44,14 +47,36 @@ struct BookclubPartialDatePicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: BookclubPartialDatePickerMetric.gap) {
-            Toggle(notSetLabel, isOn: Binding(get: { !isSet }, set: { isSet = !$0; emit() }))
-                .accessibilityIdentifier(notSetIdentifier)
-                .frame(minHeight: BookclubPartialDatePickerMetric.minimumTarget)
+            // The section header separates the date from the quick-adjust row above it, and
+            // the info button belongs to this header.
+            HStack(spacing: BookclubPartialDatePickerMetric.gap) {
+                Text(copy.partialDateSectionTitle)
+                    .bookclubText(.labelBold)
+                    .foregroundStyle(BookclubColor.onSurface)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                Button {
+                    isShowingInfo = true
+                } label: {
+                    Image(systemName: "info.circle")
+                        .frame(
+                            minWidth: BookclubPartialDatePickerMetric.minimumTarget,
+                            minHeight: BookclubPartialDatePickerMetric.minimumTarget
+                        )
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .accessibilityLabel(copy.partialDateInfoLabel)
+                .accessibilityIdentifier("\(identifier).info")
+            }
 
-            if isSet {
+            // While the date is unknown the date controls are inert and dimmed; picking a
+            // date or precision again re-enables them.
+            VStack(alignment: .leading, spacing: BookclubPartialDatePickerMetric.gap) {
                 Picker(copy.partialDatePrecisionLabel, selection: Binding(
                     get: { precision },
-                    set: { precision = $0; clamp(); emit() }
+                    set: { precision = $0; clamp(); markKnown() }
                 )) {
                     ForEach(DatePrecision.allCases, id: \.self) { option in
                         Text(copy.partialDatePrecision(option)).tag(option)
@@ -63,6 +88,31 @@ struct BookclubPartialDatePicker: View {
 
                 control
             }
+            .disabled(isUnknown)
+            .opacity(isUnknown ? BookclubEmphasis.disabledOpacity : 1)
+
+            Button {
+                isUnknown.toggle()
+                emit()
+            } label: {
+                HStack(spacing: BookclubSpace.s1) {
+                    Image(systemName: isUnknown ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(isUnknown ? BookclubColor.primary : BookclubColor.onSurfaceVariant)
+                    Text(unknownLabel)
+                        .bookclubText(.bodyMd)
+                        .foregroundStyle(BookclubColor.onSurface)
+                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                }
+                .frame(minHeight: BookclubPartialDatePickerMetric.minimumTarget)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(isUnknown ? .isSelected : [])
+            .accessibilityIdentifier(unknownIdentifier)
+        }
+        .sheet(isPresented: $isShowingInfo) {
+            BookclubPartialDateInfoSheet(copy: copy, identifier: identifier)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
@@ -81,8 +131,9 @@ struct BookclubPartialDatePicker: View {
             .environment(\.calendar, PartialDate.calendar)
             .accessibilityIdentifier(identifier)
         case .month:
+            Text(title).bookclubText(.bodyMd).foregroundStyle(BookclubColor.onSurface)
             HStack(spacing: BookclubPartialDatePickerMetric.gap) {
-                Picker(copy.partialDateMonthLabel, selection: Binding(get: { month }, set: { month = $0; clamp(); emit() })) {
+                Picker(copy.partialDateMonthLabel, selection: Binding(get: { month }, set: { month = $0; clamp(); markKnown() })) {
                     ForEach(months, id: \.self) { value in
                         Text(monthName(value)).tag(value)
                     }
@@ -92,12 +143,13 @@ struct BookclubPartialDatePicker: View {
             }
             .pickerStyle(.wheel)
         case .year:
+            Text(title).bookclubText(.bodyMd).foregroundStyle(BookclubColor.onSurface)
             yearWheel.pickerStyle(.wheel)
         }
     }
 
     private var yearWheel: some View {
-        Picker(copy.partialDateYearLabel, selection: Binding(get: { year }, set: { year = $0; clamp(); emit() })) {
+        Picker(copy.partialDateYearLabel, selection: Binding(get: { year }, set: { year = $0; clamp(); markKnown() })) {
             ForEach(Array((BookclubPartialDatePickerMetric.earliestYear...today.year).reversed()), id: \.self) { value in
                 Text(String(value)).tag(value)
             }
@@ -128,7 +180,7 @@ struct BookclubPartialDatePicker: View {
         year = parts.year
         month = parts.month
         day = parts.day
-        emit()
+        markKnown()
     }
 
     /// Keeps the wheels inside the range when a coarser precision or an earlier year leaves
@@ -147,7 +199,65 @@ struct BookclubPartialDatePicker: View {
         }
     }
 
+    /// Touching the picker is choosing a date, which leaves the unknown path.
+    private func markKnown() {
+        isUnknown = false
+        emit()
+    }
+
     private func emit() {
-        value = isSet ? PartialDate(year: year, month: month, day: day, precision: precision) : nil
+        value = isUnknown ? nil : PartialDate(year: year, month: month, day: day, precision: precision)
+    }
+}
+
+/// Explains what is stored for each choice. Copy comes from `BookclubCopy` so both
+/// languages and the Android sheet stay in step.
+struct BookclubPartialDateInfoSheet: View {
+    let copy: BookclubCopy
+    let identifier: String
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// One `Text`, so VoiceOver reads the sentence naturally; the day, month and year words
+    /// use the strong body weight from the type tokens.
+    private func emphasised(_ line: String) -> Text {
+        let words = Set(copy.partialDateInfoBoldWords.split(separator: ",").map { $0.lowercased() })
+        let strong = Font(BookclubTextStyle.bodyMdStrong.resolved(for: dynamicTypeSize))
+        var result = Text("")
+        var cursor = line.startIndex
+        line.enumerateSubstrings(in: line.startIndex..<line.endIndex, options: .byWords) { word, range, _, _ in
+            guard let word, words.contains(word.lowercased()) else { return }
+            result = result + Text(String(line[cursor..<range.lowerBound])) + Text(word).font(strong)
+            cursor = range.upperBound
+        }
+        return result + Text(String(line[cursor...]))
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+                Text(copy.partialDateInfoTitle)
+                    .bookclubText(.headlineSm)
+                    .foregroundStyle(BookclubColor.onSurface)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(
+                    [copy.partialDateInfoUnknown, copy.partialDateInfoDay, copy.partialDateInfoMonth, copy.partialDateInfoYear],
+                    id: \.self
+                ) { line in
+                    emphasised(line)
+                        .bookclubText(.bodyMd)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Button(copy.doneAction) { dismiss() }
+                    .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg, fullWidth: true))
+                    .accessibilityIdentifier("\(identifier).info.done")
+            }
+            .padding(BookclubSpace.containerMargin)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .bookclubSheet([.medium, .large])
+        .accessibilityIdentifier("\(identifier).info.sheet")
     }
 }

@@ -539,6 +539,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 if not STATE.user_books:
                     STATE.user_books.append(user_book(external_id))
                 self._write(201, STATE.user_books[0])
+            elif path.startswith("/v1/user-books/") and path.endswith("/reading-records"):
+                self._write(201, record(STATE.reading_page))
             elif path.startswith("/v1/reading-records/") and path.endswith("/progress"):
                 STATE.reading_page = int(body.get("currentPage", body.get("page", 0)))
                 STATE.progress_entries.append({

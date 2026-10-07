@@ -1071,7 +1071,7 @@
       "area": "personal-reading",
       "given": ["a reader sets a read date on the page report or the past-read setup sheet"],
       "action": "choose a Day, Month, or Year precision and a date",
-      "expect": ["start not set and offer an explicit not-set state that sends no date or precision", "show a native control per precision and never a free-text date field", "bound the range from 1900 to local today", "send the first day of the chosen period with its precision using calendar components and no UTC conversion", "display the date in the viewer's locale at its precision"],
+      "expect": ["start on today with the picker always visible, never convert an unset value to another day, and offer an explicit, labelled reading-date-unknown choice that sends no date or precision an info control beside a Reading date header explaining what each choice stores, and disable and dim the precision and date controls while unknown is selected", "show a native control per precision and never a free-text date field", "bound the range from 1900 to local today", "send the first day of the chosen period with its precision using calendar components and no UTC conversion", "display the date in the viewer's locale at its precision"],
       "iosEvidence": ["BookclubPartialDatePicker", "PartialDate", "PartialDateTests.testEachPrecisionNormalisesToTheFirstDayOfItsPeriod", "BookclubContractTests.testCreatePastReadClubBookSendsTheFirstDayOfAMonthOrYearWithItsPrecision"],
       "androidEvidence": ["BookclubPartialDatePicker", "PartialDate", "PartialDateTest", "ProductRepositoryTest.pastReadCreateSendsYearAsFirstOfJanuary", "ProductRepositoryTest.recordProgressSendsReadAtWithPrecisionOnlyWhenSet"]
     },

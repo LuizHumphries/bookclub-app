@@ -1297,7 +1297,7 @@ private fun PageSheet(
     var page by remember(entry.id, entry.currentPage) { mutableFloatStateOf(entry.currentPage.toFloat()) }
     val current = page.roundToInt().coerceIn(0, maximum)
     val isSaving = entry.id in state.product.library.mutatingIds
-    var readAt by remember(entry.id) { mutableStateOf<PartialDate?>(null) }
+    var readAt by remember(entry.id) { mutableStateOf<PartialDate?>(PartialDate.today()) }
     SheetColumn {
         Column {
             Text(
@@ -1365,7 +1365,7 @@ private fun PageSheet(
         }
         BookclubPartialDatePicker(
             title = copy.text("bookPageReadDateLabel", language),
-            notSetLabel = copy.text("partialDateNotSet", language),
+            unknownLabel = copy.text("partialDateReadingDateUnknown", language),
             copy = copy,
             language = language,
             identifier = "reading.progress.read-date",

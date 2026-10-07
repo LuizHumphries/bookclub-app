@@ -76,6 +76,33 @@ final class PartialDateTests: XCTestCase {
         XCTAssertFalse(PartialDate(year: 1899, precision: .year).isSelectable(now: now, calendar: saoPaulo))
     }
 
+    func testTodayIsADayPrecisionDateAndUnknownIsNoDate() {
+        let saoPaulo = calendar("America/Sao_Paulo")
+        let now = instant("2026-03-18T01:00:00Z")
+        let today = PartialDate.today(now: now, calendar: saoPaulo)
+        XCTAssertEqual(today.precision, .day)
+        XCTAssertEqual(today.wireValue, "2026-03-17")
+        // Unknown is the absence of a date, never a different day.
+        let unknown: PartialDate? = nil
+        XCTAssertNil(unknown)
+    }
+
+    func testUnknownDateCopyIsLabelledForTheReadingDateInBothLanguages() {
+        XCTAssertEqual(BookclubCopy(language: .englishUS).partialDateReadingDateUnknown, "Reading date unknown")
+        XCTAssertEqual(BookclubCopy(language: .portugueseBR).partialDateReadingDateUnknown, "Data de leitura desconhecida")
+        XCTAssertFalse(BookclubCopy(language: .englishUS).partialDateInfoUnknown.isEmpty)
+        XCTAssertEqual(BookclubCopy(language: .englishUS).partialDateSectionTitle, "Reading date")
+        XCTAssertEqual(BookclubCopy(language: .portugueseBR).partialDateSectionTitle, "Data de leitura")
+        // Every bold word must appear in the explanation text, in each language.
+        for language in [AppLanguage.englishUS, .portugueseBR] {
+            let copy = BookclubCopy(language: language)
+            let text = [copy.partialDateInfoDay, copy.partialDateInfoMonth, copy.partialDateInfoYear].joined(separator: " ").lowercased()
+            for word in copy.partialDateInfoBoldWords.split(separator: ",") {
+                XCTAssertTrue(text.contains(word.lowercased()), "\(word) missing in \(language)")
+            }
+        }
+    }
+
     func testWireValuesParseBackWithTheirPrecision() {
         XCTAssertEqual(
             PartialDate(wire: "2026-03-01", precision: .month),

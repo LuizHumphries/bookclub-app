@@ -1742,7 +1742,7 @@ internal fun PastDatePickerDialog(
                 TextButton(onClick = onDismiss) { Text(copy.text("libraryCancel", language)) }
             },
         ) {
-            DatePicker(state = pickerState)
+            DatePicker(state = pickerState, showModeToggle = false)
         }
     }
 }
