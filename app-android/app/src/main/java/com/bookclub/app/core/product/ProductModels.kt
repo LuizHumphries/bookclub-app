@@ -322,8 +322,8 @@ data class ReadingCalendarDay(
     val books: List<ReadingCalendarBook> = emptyList(),
     val moreCount: Int = 0,
 ) {
-    /** Every book that advanced that day, including those the API trimmed from `books`. */
-    val bookCount: Int get() = books.size + moreCount
+    /** Every book that advanced that day, including those the API trimmed from `books`; an activity day is never empty (iOS parity). */
+    val bookCount: Int get() = maxOf(books.size + moreCount, 1)
 }
 
 @Serializable

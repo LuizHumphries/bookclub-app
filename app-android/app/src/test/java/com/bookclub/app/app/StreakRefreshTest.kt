@@ -81,4 +81,12 @@ class StreakRefreshTest {
         assertFalse(shouldRefreshStreakOnEntry(authenticated = true, loadInFlight = true))
         assertFalse(shouldRefreshStreakOnEntry(authenticated = false, loadInFlight = false))
     }
+
+    @Test
+    fun activityDayWithNoBooksStillCountsAsOne() {
+        val empty = com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05")
+        assertEquals(1, empty.bookCount)
+        assertEquals(1, com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", moreCount = 0).bookCount)
+        assertEquals(2, com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", moreCount = 2).bookCount)
+    }
 }
