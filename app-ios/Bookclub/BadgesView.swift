@@ -742,7 +742,7 @@ struct BookclubAchievementMedallion: View {
         switch displayState {
         case .earned: 1
         case .inProgress: BookclubMotion.badgeInProgressOpacity
-        case .locked: 0.64
+        case .locked: BookclubMotion.badgeLockedOpacity
         }
     }
 

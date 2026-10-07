@@ -256,6 +256,7 @@
       "badgeSecondaryLight": 0.088,
       "badgeInProgressSaturation": 0.30,
       "badgeInProgressOpacity": 0.80,
+      "badgeLockedOpacity": 0.64,
       "sheetScrim": 0.32,
       "navigationChromeSurface": 0.72,
       "notificationCategoriesDisabled": 0.70,
@@ -690,6 +691,10 @@
         "saturation": { "ref": "primitives.opacity.badgeInProgressSaturation" },
         "opacity": { "ref": "primitives.opacity.badgeInProgressOpacity" },
         "rule": "Keep the next milestone recognizable with restrained chroma and opacity; do not add the earned coin's highlight sheen."
+      },
+      "lockedStyle": {
+        "saturation": 0,
+        "opacity": { "ref": "primitives.opacity.badgeLockedOpacity" }
       },
       "locked": "Use grayscale/subdued art and announce the lock state in the single assistive-technology label; do not repeat it with a visible overlay.",
       "data": "GET /v1/badges response; server-authoritative read-only catalogue and durable awards."

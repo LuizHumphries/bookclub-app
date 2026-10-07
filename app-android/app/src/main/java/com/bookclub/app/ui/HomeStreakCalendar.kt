@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -245,7 +246,7 @@ internal fun HomeStreakCalendar(
                 )
                 Box(
                     Modifier
-                        .height(BookclubSpace.minimumTouchTarget)
+                        .defaultMinSize(BookclubSpace.minimumTouchTarget, BookclubSpace.minimumTouchTarget)
                         .testTag("home.streak.retry")
                         .semantics { role = Role.Button }
                         .clickable { actions.showStreakMonth(0) },
