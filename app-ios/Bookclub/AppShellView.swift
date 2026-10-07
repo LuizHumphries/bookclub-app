@@ -129,6 +129,7 @@ struct AppShellView: View {
     @State private var searchModel: SearchViewModel
     @State private var store: LibraryStore
     @State private var badges: BadgesStore
+    @State private var streak: StreakStore
     /// Shallow: a club, a club book's vault, a book. A book is still the floor — there
     /// is nothing below one — and the vault is the only screen that sits between.
     /// A safe-area inset applied outside a `NavigationStack` never reaches the screens
@@ -190,6 +191,7 @@ struct AppShellView: View {
         let initialStore = library
         #endif
         _store = State(initialValue: initialStore)
+        _streak = State(initialValue: StreakStore(service: StreakService(client: authService.apiClient)))
         _badges = State(
             initialValue: BadgesStore(
                 service: BadgeService(client: authService.apiClient),
@@ -470,7 +472,8 @@ struct AppShellView: View {
                 badges: badges,
                 onOpenBadges: {
                     navigation.path = [.badges]
-                }
+                },
+                streak: streak
             )
         case .library:
             LibraryView(

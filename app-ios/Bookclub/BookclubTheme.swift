@@ -129,6 +129,34 @@ enum BookclubClubReactionCardColor {
     static let labelShadowOpacity: Double = 0.22
 }
 
+/// Flame-tier treatment for the Home reading calendar border
+/// (design-tokens `components.streakCalendar.tier`). Tiers escalate by line weight,
+/// texture and a static glow; nothing animates, so Reduce Motion needs no alternative.
+enum BookclubFlameTierStyle {
+    static let emberColor = Color.bookclub(light: 0x8f5b3f, dark: 0xd9a98a)
+    static let flameColor = Color.bookclub(light: 0xb8501a, dark: 0xffa566)
+    static let blazeColor = Color.bookclub(light: 0xcc4a0c, dark: 0xff8040)
+    static let infernoColor = Color.bookclub(light: 0xba2410, dark: 0xff6347)
+    static let legendColor = Color.bookclub(light: 0x8f6500, dark: 0xffd24d)
+    /// No streak: a plain hairline in the neutral outline colour.
+    static let noneWidth: CGFloat = 1
+    static let dashedPattern: [CGFloat] = [3, 3]
+    static let glowRadius: CGFloat = 10
+    static let innerRingInset: CGFloat = 4
+    static let innerRingWidth: CGFloat = 1
+    static let innerRingOpacity: Double = 0.55
+    static let emberWidth: CGFloat = 1.5
+    static let emberGlowOpacity: Double = 0
+    static let flameWidth: CGFloat = 2
+    static let flameGlowOpacity: Double = 0
+    static let blazeWidth: CGFloat = 2.5
+    static let blazeGlowOpacity: Double = 0.18
+    static let infernoWidth: CGFloat = 3
+    static let infernoGlowOpacity: Double = 0.28
+    static let legendWidth: CGFloat = 3
+    static let legendGlowOpacity: Double = 0.32
+}
+
 /// Reading milestones reuse the existing palette in both appearances.
 enum BookclubReadingProgress {
     static func color(for fraction: Double) -> Color {

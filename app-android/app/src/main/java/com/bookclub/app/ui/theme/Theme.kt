@@ -87,6 +87,32 @@ object BookclubEmphasis {
     const val emptyIllustrationOpacity = 0.60f
 }
 
+/** Flame-tier calendar border from `components.streakCalendar.tier`; mirrors BookclubFlameTierStyle. */
+object BookclubFlameTierColor {
+    val emberLight = Color(0xFF8F5B3F)
+    val emberDark = Color(0xFFD9A98A)
+    val flameLight = Color(0xFFB8501A)
+    val flameDark = Color(0xFFFFA566)
+    val blazeLight = Color(0xFFCC4A0C)
+    val blazeDark = Color(0xFFFF8040)
+    val infernoLight = Color(0xFFBA2410)
+    val infernoDark = Color(0xFFFF6347)
+    val legendLight = Color(0xFF8F6500)
+    val legendDark = Color(0xFFFFD24D)
+    const val noneWidthDp = 1f
+    const val emberWidthDp = 1.5f
+    const val emberGlowOpacity = 0f
+    const val flameWidthDp = 2f
+    const val flameGlowOpacity = 0f
+    const val blazeWidthDp = 2.5f
+    const val blazeGlowOpacity = 0.18f
+    const val infernoWidthDp = 3f
+    const val infernoGlowOpacity = 0.28f
+    const val legendWidthDp = 3f
+    const val legendGlowOpacity = 0.32f
+    const val innerRingOpacity = 0.55f
+}
+
 /** Neutral art and capsule colors from `components.clubReactionCard`. */
 object BookclubClubReactionCardColor {
     val fallback = Color(0xFFF8F9FA)

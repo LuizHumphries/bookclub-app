@@ -758,6 +758,7 @@ struct BookclubCopy {
         case .libraryMilestones: localized("Library milestones", "Marcos da biblioteca")
         case .readingMilestones: localized("Reading milestones", "Marcos de leitura")
         case .duration: localized("Reading duration", "Duração da leitura")
+        case .streakMilestones: localized("Reading streaks", "Sequências de leitura")
         case let .unknown(value):
             switch value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
             case "special", "specials": badgeSpecialsTitle
@@ -831,6 +832,16 @@ struct BookclubCopy {
         case "duration_over_100_through_200_days": localized("Persistent reader I", "Leitor persistente I")
         case "duration_over_200_through_365_days": localized("Persistent reader II", "Leitor persistente II")
         case "duration_over_365_days": localized("Persistent reader III", "Leitor persistente III")
+        case "streak_days_3": localized("3 days in a row", "3 dias em sequência")
+        case "streak_days_5": localized("5 days in a row", "5 dias em sequência")
+        case "streak_days_7": localized("7 days in a row", "7 dias em sequência")
+        case "streak_days_14": localized("14 days in a row", "14 dias em sequência")
+        case "streak_days_21": localized("21 days in a row", "21 dias em sequência")
+        case "streak_days_30": localized("30 days in a row", "30 dias em sequência")
+        case "streak_days_50": localized("50 days in a row", "50 dias em sequência")
+        case "streak_days_100": localized("100 days in a row", "100 dias em sequência")
+        case "streak_days_200": localized("200 days in a row", "200 dias em sequência")
+        case "streak_days_365": localized("365 days in a row", "365 dias em sequência")
         case "alpha_tester": localized("Alpha tester", "Testador alfa")
         default: fallback
         }
@@ -876,6 +887,16 @@ struct BookclubCopy {
         case "duration_over_100_through_200_days": localized("Track a book from start to finish. Pauses count toward the total time.", "Acompanhe a leitura de um livro do início ao fim. As pausas também contam no tempo total.")
         case "duration_over_200_through_365_days": localized("Track a book from start to finish. Pauses count toward the total time.", "Acompanhe a leitura de um livro do início ao fim. As pausas também contam no tempo total.")
         case "duration_over_365_days": localized("Track a book from start to finish. Pauses count toward the total time.", "Acompanhe a leitura de um livro do início ao fim. As pausas também contam no tempo total.")
+        case "streak_days_3": localized("Read on 3 days in a row.", "Leia em 3 dias seguidos.")
+        case "streak_days_5": localized("Read on 5 days in a row.", "Leia em 5 dias seguidos.")
+        case "streak_days_7": localized("Read on 7 days in a row.", "Leia em 7 dias seguidos.")
+        case "streak_days_14": localized("Read on 14 days in a row.", "Leia em 14 dias seguidos.")
+        case "streak_days_21": localized("Read on 21 days in a row.", "Leia em 21 dias seguidos.")
+        case "streak_days_30": localized("Read on 30 days in a row.", "Leia em 30 dias seguidos.")
+        case "streak_days_50": localized("Read on 50 days in a row.", "Leia em 50 dias seguidos.")
+        case "streak_days_100": localized("Read on 100 days in a row.", "Leia em 100 dias seguidos.")
+        case "streak_days_200": localized("Read on 200 days in a row.", "Leia em 200 dias seguidos.")
+        case "streak_days_365": localized("Read on 365 days in a row.", "Leia em 365 dias seguidos.")
         case "alpha_tester": localized("Help test Bookclub before launch.", "Ajude a testar o Bookclub antes do lançamento.")
         default: fallback
         }
@@ -3644,6 +3665,30 @@ struct BookclubCopy {
         localized("New Club book alerts", "Alertas de novos livros do clube")
     }
     var streakReminderRow: String { localized("Streak reminders", "Lembretes de sequência") }
+    var milestoneNotificationsRow: String { localized("Streak milestones", "Marcos de sequência") }
+    var streakCalendarTitle: String { localized("Reading calendar", "Calendário de leitura") }
+    var streakCalendarPreviousMonth: String { localized("Previous month", "Mês anterior") }
+    var streakCalendarNextMonth: String { localized("Next month", "Próximo mês") }
+    var streakCalendarUnavailable: String {
+        localized("The calendar couldn't load right now.", "Não foi possível carregar o calendário agora.")
+    }
+    var streakCalendarRetry: String { localized("Try again", "Tentar de novo") }
+    var streakToday: String { localized("today", "hoje") }
+    func streakDayAccessibility(date: String, books: Int, isToday: Bool) -> String {
+        var parts = [date]
+        if isToday { parts.append(streakToday) }
+        if books > 0 {
+            parts.append(books == 1
+                ? localized("read 1 book", "leu 1 livro")
+                : localized("read \(books) books", "leu \(books) livros"))
+        }
+        return parts.joined(separator: ", ")
+    }
+    func streakAccessibility(_ days: Int) -> String {
+        days == 1
+            ? localized("1 day streak", "Sequência de 1 dia")
+            : localized("\(days) day streak", "Sequência de \(days) dias")
+    }
 
     var verifyEmailRow: String { localized("Confirm your email", "Confirmar seu e-mail") }
     var verifyEmailSent: String {
