@@ -153,6 +153,7 @@ internal fun HomeStreakCalendar(
     language: ProductLanguage,
     actions: BookclubActions,
 ) {
+    if (!streak.showsCalendar) return
     val month = streak.visibleMonth ?: return
     val locale = streakLocale(language)
     val today = streak.today

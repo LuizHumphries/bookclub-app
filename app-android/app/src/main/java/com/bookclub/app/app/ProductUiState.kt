@@ -80,6 +80,9 @@ data class StreakUiState(
     /** The visible month's calendar could not be loaded (mirrors iOS `StreakStore.monthFailed`). */
     val monthFailed: Boolean = false,
 ) {
+    /** Like iOS, the calendar card needs stats (tier, reader's today); calendar data alone never shows it. */
+    val showsCalendar: Boolean get() = stats != null && visibleMonth != null
+
     /** The reader's local date as the API sees it; the device date until stats arrive. */
     val today: java.time.LocalDate
         get() = stats?.asOfDate?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }

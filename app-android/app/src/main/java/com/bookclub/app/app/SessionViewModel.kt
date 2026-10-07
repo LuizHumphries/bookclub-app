@@ -7453,7 +7453,10 @@ internal fun resolveStreakMonth(
 
 internal val OperationId.affectsStreak: Boolean
     get() = method != com.bookclub.app.core.network.HttpMethod.GET &&
-        (pathTemplate.startsWith("/v1/user-books") || pathTemplate.startsWith("/v1/reading-records"))
+        (pathTemplate.startsWith("/v1/user-books") || pathTemplate.startsWith("/v1/reading-records") ||
+            // Club past reads (and their review resolution) create completed personal records.
+            (pathTemplate.startsWith("/v1/clubs/") &&
+                (pathTemplate.endsWith("/past-reads") || pathTemplate.contains("/past-read-reviews"))))
 
 private fun streakMonthStart(asOfDate: String?): java.time.LocalDate =
     (asOfDate?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() } ?: java.time.LocalDate.now())

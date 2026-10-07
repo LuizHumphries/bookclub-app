@@ -22,6 +22,9 @@ class StreakRefreshTest {
             OperationId.CONFIRM_IMPORTED_READING_RECORD,
             OperationId.ABANDON_READING_RECORD,
         ).forEach { assertTrue("${it.wireName} must refresh the streak", it.affectsStreak) }
+        assertTrue(OperationId.CREATE_PAST_READ_CLUB_BOOK.affectsStreak)
+        assertTrue(OperationId.RESOLVE_PAST_READ_REVIEW.affectsStreak)
+        assertFalse(OperationId.CREATE_CLUB_BOOK.affectsStreak)
         assertFalse(OperationId.GET_READING_STATS.affectsStreak)
         assertFalse(OperationId.GET_READING_CALENDAR.affectsStreak)
     }
@@ -63,5 +66,12 @@ class StreakRefreshTest {
         val retried = paged.withCalendarResult(null, june, june, true, emptyMap())
         assertFalse(retried.monthFailed)
         assertFalse(retried.isLoadingCalendar)
+    }
+
+    @Test
+    fun calendarNeedsStatsEvenWhenTheCalendarLoaded() {
+        assertFalse(StreakUiState(visibleMonth = july).showsCalendar)
+        val stats = com.bookclub.app.core.product.ReadingStats(asOfDate = "2026-07-10")
+        assertTrue(StreakUiState(stats = stats, visibleMonth = july).showsCalendar)
     }
 }
