@@ -816,7 +816,100 @@
       "selectionRule": "Single choice. Show a check indicator and selected semantics; colour alone never communicates selection."
     },
     "searchField": { "fieldContract": "field", "height": { "ref": "primitives.size.controlHeight" }, "shape": { "ref": "semantic.shape.pill" }, "leadingIcon": { "ref": "primitives.size.searchGlyph" }, "rule": "Placeholder names what is searchable; clear action appears only when text exists." },
-    "pageBackdrop": { "ref": "semantic.backdrop", "rule": "Decorative image is optional, static, noninteractive, and hidden from accessibility; cards remain opaque semantic surfaces." }
+    "pageBackdrop": { "ref": "semantic.backdrop", "rule": "Decorative image is optional, static, noninteractive, and hidden from accessibility; cards remain opaque semantic surfaces." },
+    "streakCalendar": {
+      "status": "implemented",
+      "tier": {
+        "none": {
+          "borderWidth": 1,
+          "texture": "solid",
+          "color": {
+            "ref": "semantic.color.outlineVariant"
+          }
+        },
+        "ember": {
+          "color": {
+            "type": "color",
+            "light": "#8F5B3F",
+            "dark": "#D9A98A"
+          },
+          "borderWidth": 1.5,
+          "texture": "dashed",
+          "glowOpacity": 0,
+          "innerRing": false
+        },
+        "flame": {
+          "color": {
+            "type": "color",
+            "light": "#B8501A",
+            "dark": "#FFA566"
+          },
+          "borderWidth": 2,
+          "texture": "solid",
+          "glowOpacity": 0,
+          "innerRing": false
+        },
+        "blaze": {
+          "color": {
+            "type": "color",
+            "light": "#CC4A0C",
+            "dark": "#FF8040"
+          },
+          "borderWidth": 2.5,
+          "texture": "solid",
+          "glowOpacity": 0.18,
+          "innerRing": false
+        },
+        "inferno": {
+          "color": {
+            "type": "color",
+            "light": "#BA2410",
+            "dark": "#FF6347"
+          },
+          "borderWidth": 3,
+          "texture": "solid",
+          "glowOpacity": 0.28,
+          "innerRing": true
+        },
+        "legend": {
+          "color": {
+            "type": "color",
+            "light": "#8F6500",
+            "dark": "#FFD24D"
+          },
+          "borderWidth": 3,
+          "texture": "solid",
+          "glowOpacity": 0.32,
+          "innerRing": true
+        }
+      },
+      "borderGeometry": {
+        "dashedPattern": [3, 3],
+        "glowRadius": 10,
+        "innerRingInset": 4,
+        "innerRingWidth": 1,
+        "innerRingOpacity": 0.55
+      },
+      "calendarCell": {
+        "labelMinScale": 0.6,
+        "stackedCoverOpacity": 0.7
+      },
+      "badgeMedallion": {
+        "borderWidthRatio": 0.04,
+        "minBorderWidth": 2,
+        "spacingRatio": 0.02,
+        "flameSizeRatio": 0.42,
+        "numberSizeRatio": 0.2,
+        "numberMinScale": 0.5
+      },
+      "rules": [
+        "The client maps the API flameTier to these tokens; thresholds live only in the API.",
+        "Tiers escalate by weight, texture and a static glow; nothing animates, so Reduce Motion needs no alternative.",
+        "No loss or shame copy, no confetti loops, no coins or points, no other readers' streaks.",
+        "The flame beside the Home reading header is hidden when currentStreak is 0.",
+        "Future days are inert; today is outlined; read days carry a cover thumbnail (one book) or a count (several)."
+      ]
+    }
   },
   "navigation": {
     "tabCount": 5,

@@ -380,6 +380,51 @@ final class PushNotificationsTests: XCTestCase {
         XCTAssertEqual(requests.map(\.method), ["PATCH"])
     }
 
+    func testMilestoneToggleSendsOnlyTheMilestoneChangeAndKeepsTheOtherSettings() async throws {
+        let authService = try makeAuthService()
+        authService.currentUser = AuthUser(
+            id: "account-1",
+            name: "Reader",
+            email: "reader@example.com",
+            emailVerified: true,
+            image: nil
+        )
+        let model = PushSettingsModel(
+            authService: authService,
+            pushSynchronizer: makeSynchronizer(client: nil, credentials: InMemoryPushCredentialStore()),
+            engagementService: EngagementSettingsService(client: authService.apiClient),
+            runtime: NotificationPermissionRuntimeStub(status: .authorized)
+        )
+        model.notificationsEnabled = true
+        model.engagementSettings = EngagementSettings(
+            timeZone: "UTC",
+            streakReminderEnabled: false,
+            newClubBookNotificationsEnabled: true
+        )
+        XCTAssertTrue(model.engagementSettings?.milestoneNotificationEnabled == true)
+        let script = EngagementRequestScript()
+        install(engagementScript: script)
+        defer { MockURLProtocol.asyncRequestHandler = nil }
+
+        model.setMilestoneNotifications(false, language: .englishUS)
+        try await waitForPushModelToSettle(model)
+
+        let requests = await script.requests()
+        XCTAssertEqual(requests.map(\.method), ["PATCH"])
+        let body = try XCTUnwrap(requests.first?.body)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        XCTAssertEqual(json["milestoneNotificationEnabled"] as? Bool, false)
+        XCTAssertEqual(json["streakReminderEnabled"] as? Bool, false)
+        XCTAssertEqual(json["newClubBookNotificationsEnabled"] as? Bool, true)
+    }
+
+    func testEngagementSettingsDecodeMilestoneFlag() throws {
+        let present = Data(#"{"timeZone":"UTC","streakReminderEnabled":true,"streakReminderLocalHour":20,"newClubBookNotificationsEnabled":true,"milestoneNotificationEnabled":false,"lastPresentedChangelogSequence":1}"#.utf8)
+        XCTAssertFalse(try JSONDecoder().decode(EngagementSettings.self, from: present).milestoneNotificationEnabled)
+        let absent = Data(#"{"timeZone":"UTC","streakReminderEnabled":true,"streakReminderLocalHour":20,"newClubBookNotificationsEnabled":true,"lastPresentedChangelogSequence":1}"#.utf8)
+        XCTAssertTrue(try JSONDecoder().decode(EngagementSettings.self, from: absent).milestoneNotificationEnabled)
+    }
+
     func testFirstLaunchPromptClaimsBeforeRequestForAllowAndDeny() async {
         for requestResult in [true, false] {
             let defaults = UserDefaults(suiteName: "notification-prompt.\(UUID().uuidString)")!
@@ -787,7 +832,7 @@ final class PushNotificationsTests: XCTestCase {
             )!
             let body = statusCode == 204
                 ? Data()
-                : Data(#"{"timeZone":"America/Sao_Paulo","streakReminderEnabled":true,"streakReminderLocalHour":20,"newClubBookNotificationsEnabled":true,"lastPresentedChangelogSequence":4}"#.utf8)
+                : Data(#"{"timeZone":"America/Sao_Paulo","streakReminderEnabled":true,"streakReminderLocalHour":20,"newClubBookNotificationsEnabled":true,"milestoneNotificationEnabled":true,"lastPresentedChangelogSequence":4}"#.utf8)
             return (response, body)
         }
     }

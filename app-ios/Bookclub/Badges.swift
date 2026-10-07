@@ -18,6 +18,7 @@ enum BadgeFamily: Hashable, Sendable {
     case libraryMilestones
     case readingMilestones
     case duration
+    case streakMilestones
     case unknown(String)
 
     init(rawValue: String) {
@@ -27,6 +28,7 @@ enum BadgeFamily: Hashable, Sendable {
         case "library_milestones": self = .libraryMilestones
         case "reading_milestones": self = .readingMilestones
         case "duration": self = .duration
+        case "streak_milestones": self = .streakMilestones
         default: self = .unknown(rawValue)
         }
     }
@@ -38,6 +40,7 @@ enum BadgeFamily: Hashable, Sendable {
         case .libraryMilestones: "library_milestones"
         case .readingMilestones: "reading_milestones"
         case .duration: "duration"
+        case .streakMilestones: "streak_milestones"
         case let .unknown(value): value
         }
     }
@@ -141,7 +144,7 @@ extension BadgeDefinition {
     /// counts and duration records do not describe per-item progress.
     func displayState(familyProgress: BadgeFamilyProgress?) -> BadgeDisplayState {
         guard earnedAt == nil else { return .earned }
-        guard family == .libraryMilestones || family == .readingMilestones,
+        guard family == .libraryMilestones || family == .readingMilestones || family == .streakMilestones,
               let familyProgress,
               familyProgress.family == family,
               let current = familyProgress.current,
@@ -727,7 +730,8 @@ extension BadgeFamily {
         case .libraryMilestones: 2
         case .readingMilestones: 3
         case .duration: 4
-        case .unknown: 5
+        case .streakMilestones: 5
+        case .unknown: 6
         }
     }
 }

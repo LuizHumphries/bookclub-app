@@ -818,6 +818,10 @@ struct BookclubAchievementMedallion: View {
                     .scaledToFit()
                     .saturation(artSaturation)
                     .opacity(artOpacity)
+            } else if StreakBadgeArt.handles(item.id) {
+                StreakBadgeArt(id: item.id)
+                    .saturation(artSaturation)
+                    .opacity(artOpacity)
             } else {
                 Circle()
                     .fill(BookclubColor.primaryFixed)

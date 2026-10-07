@@ -1,0 +1,188 @@
+import XCTest
+@testable import Bookclub
+
+@MainActor
+final class StreakTests: XCTestCase {
+    func testTierDecodesEveryWireValueAndDegradesUnknownToNone() throws {
+        for tier in FlameTier.allCases {
+            let json = Data(#"{"currentStreak":1,"flameTier":"\#(tier.rawValue)"}"#.utf8)
+            XCTAssertEqual(try JSONDecoder().decode(ReadingStreakStats.self, from: json).flameTier, tier)
+        }
+        let future = Data(#"{"currentStreak":1,"flameTier":"supernova"}"#.utf8)
+        XCTAssertEqual(try JSONDecoder().decode(ReadingStreakStats.self, from: future).flameTier, .none)
+        let older = Data(#"{"currentStreak":4}"#.utf8)
+        XCTAssertEqual(try JSONDecoder().decode(ReadingStreakStats.self, from: older).flameTier, .none)
+    }
+
+    func testCalendarDayRoundTripsWithoutATimeZone() {
+        let day = CalendarDay(iso: "2026-03-01")
+        XCTAssertEqual(day, CalendarDay(year: 2026, month: 3, day: 1))
+        XCTAssertEqual(day?.iso, "2026-03-01")
+        XCTAssertNil(CalendarDay(iso: "2026-3-1"))
+        XCTAssertNil(CalendarDay(iso: "nope"))
+        XCTAssertLessThan(CalendarDay(year: 2026, month: 2, day: 28), CalendarDay(year: 2026, month: 3, day: 1))
+    }
+
+    func testMonthMathHandlesLeapYearsAndYearBoundaries() {
+        XCTAssertEqual(CalendarMonth(year: 2028, month: 2).dayCount(), 29)
+        XCTAssertEqual(CalendarMonth(year: 2026, month: 2).dayCount(), 28)
+        XCTAssertEqual(CalendarMonth(year: 2026, month: 1).adding(months: -1), CalendarMonth(year: 2025, month: 12))
+        XCTAssertEqual(CalendarMonth(year: 2026, month: 12).adding(months: 1), CalendarMonth(year: 2027, month: 1))
+        XCTAssertEqual(CalendarMonth(year: 2026, month: 3).adding(months: -15), CalendarMonth(year: 2024, month: 12))
+        // 1 October 2026 is a Thursday: four blanks on a Sunday-first grid, three on Monday-first.
+        XCTAssertEqual(CalendarMonth(year: 2026, month: 10).leadingBlanks(firstWeekday: 1), 4)
+        XCTAssertEqual(CalendarMonth(year: 2026, month: 10).leadingBlanks(firstWeekday: 2), 3)
+        XCTAssertEqual(CalendarMonth(year: 2026, month: 10).lastDay, CalendarDay(year: 2026, month: 10, day: 31))
+    }
+
+    func testStreakBadgeFamilyIsSupportedAndInProgressFollowsTheNextMilestone() throws {
+        XCTAssertEqual(BadgeFamily(rawValue: "streak_milestones"), .streakMilestones)
+        XCTAssertEqual(BadgeFamily.streakMilestones.rawValue, "streak_milestones")
+        XCTAssertGreaterThan(BadgeFamily.streakMilestones.displayOrder, BadgeFamily.duration.displayOrder)
+        XCTAssertLessThan(BadgeFamily.streakMilestones.displayOrder, BadgeFamily.unknown("x").displayOrder)
+
+        let next = BadgeDefinition(
+            id: "streak_days_7", family: .streakMilestones, title: "7", description: "", threshold: 7, earnedAt: nil
+        )
+        let progress = BadgeFamilyProgress(family: .streakMilestones, current: 5, nextThreshold: 7, nextBadgeId: "streak_days_7")
+        XCTAssertEqual(next.displayState(familyProgress: progress), .inProgress)
+        let later = BadgeDefinition(
+            id: "streak_days_14", family: .streakMilestones, title: "14", description: "", threshold: 14, earnedAt: nil
+        )
+        XCTAssertEqual(later.displayState(familyProgress: progress), .locked)
+        let earned = BadgeDefinition(
+            id: "streak_days_3", family: .streakMilestones, title: "3", description: "", threshold: 3, earnedAt: "2026-10-01T00:00:00Z"
+        )
+        XCTAssertEqual(earned.displayState(familyProgress: progress), .earned)
+    }
+
+    func testEveryStreakMilestoneHasLocalizedCopyAndArtwork() {
+        for language in [AppLanguage.englishUS, .portugueseBR] {
+            let copy = BookclubCopy(language: language)
+            for days in StreakBadgeArt.milestones {
+                let id = "streak_days_\(days)"
+                XCTAssertTrue(StreakBadgeArt.handles(id))
+                XCTAssertNotEqual(copy.badgeTitle(id: id, fallback: "FALLBACK"), "FALLBACK")
+                XCTAssertNotEqual(copy.badgeDescription(id: id, fallback: "FALLBACK"), "FALLBACK")
+            }
+        }
+        XCTAssertFalse(StreakBadgeArt.handles("reading_books_2"))
+        XCTAssertEqual(BookclubCopy(language: .englishUS).streakAccessibility(7), "7 day streak")
+        XCTAssertEqual(
+            BookclubCopy(language: .englishUS).streakDayAccessibility(date: "October 7", books: 2, isToday: true),
+            "October 7, today, read 2 books"
+        )
+    }
+
+    func testStoreLoadsMonthPagesBackAndKeepsFutureUnreachable() async {
+        let service = StreakServiceStub()
+        service.stats = ReadingStreakStats(asOfDate: "2026-10-07", currentStreak: 3, longestStreak: 3, flameTier: .flame)
+        service.days["2026-10-07"] = ReadingCalendarDay(
+            date: "2026-10-07",
+            books: [ReadingCalendarBook(bookId: "a", title: "A", coverUrl: nil)],
+            moreCount: 1
+        )
+        let store = StreakStore(service: service)
+        await store.refresh()
+
+        XCTAssertEqual(store.today, CalendarDay(year: 2026, month: 10, day: 7))
+        XCTAssertEqual(store.visibleMonth, CalendarMonth(year: 2026, month: 10))
+        XCTAssertEqual(store.flameTier, .flame)
+        XCTAssertEqual(store.day(CalendarDay(year: 2026, month: 10, day: 7))?.bookCount, 2)
+        XCTAssertFalse(store.canShowNextMonth)
+        store.showNextMonth()
+        XCTAssertEqual(store.visibleMonth, CalendarMonth(year: 2026, month: 10))
+
+        store.showPreviousMonth()
+        XCTAssertEqual(store.visibleMonth, CalendarMonth(year: 2026, month: 9))
+        XCTAssertNil(store.day(CalendarDay(year: 2026, month: 10, day: 7)))
+        XCTAssertTrue(store.canShowNextMonth)
+        try? await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(service.requestedRanges.last?.0, "2026-09-01")
+        XCTAssertEqual(service.requestedRanges.last?.1, "2026-09-30")
+    }
+
+    func testFirstLoadAlignsVisibleMonthToTheAPIDateEvenWhenItIsLater() async {
+        let service = StreakServiceStub()
+        service.stats = ReadingStreakStats(asOfDate: "2027-01-01", currentStreak: 1)
+        // Device clock still on 31 December 2026.
+        let calendar = Calendar(identifier: .gregorian)
+        let deviceNow = calendar.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 23)) ?? Date()
+        let store = StreakStore(service: service, calendar: calendar, now: { deviceNow })
+        XCTAssertEqual(store.visibleMonth, CalendarMonth(year: 2026, month: 12))
+        await store.refresh()
+        XCTAssertEqual(store.visibleMonth, CalendarMonth(year: 2027, month: 1))
+        XCTAssertEqual(service.requestedRanges.last?.0, "2027-01-01")
+        XCTAssertFalse(store.canShowNextMonth)
+    }
+
+    func testRefreshAfterFirstLoadNeverSnapsAPagedMonthBack() async {
+        let service = StreakServiceStub()
+        service.stats = ReadingStreakStats(asOfDate: "2026-10-07", currentStreak: 3)
+        let store = StreakStore(service: service)
+        await store.refresh()
+        store.showPreviousMonth()
+        XCTAssertEqual(store.visibleMonth, CalendarMonth(year: 2026, month: 9))
+        await store.refresh()
+        XCTAssertEqual(store.visibleMonth, CalendarMonth(year: 2026, month: 9))
+    }
+
+    func testUnpagedCalendarFollowsTheProfileMonthAcrossABoundaryButPagedDoesNot() async {
+        let service = StreakServiceStub()
+        service.stats = ReadingStreakStats(asOfDate: "2026-10-31", currentStreak: 1)
+        let store = StreakStore(service: service)
+        await store.refresh()
+        XCTAssertEqual(store.visibleMonth, CalendarMonth(year: 2026, month: 10))
+        service.stats = ReadingStreakStats(asOfDate: "2026-11-01", currentStreak: 2)
+        await store.refresh()
+        XCTAssertEqual(store.visibleMonth, CalendarMonth(year: 2026, month: 11))
+
+        store.showPreviousMonth()
+        service.stats = ReadingStreakStats(asOfDate: "2026-12-01", currentStreak: 3)
+        await store.refresh()
+        XCTAssertEqual(store.visibleMonth, CalendarMonth(year: 2026, month: 10))
+    }
+
+    func testReturningToTheProfileMonthResumesFollowingAcrossABoundary() async {
+        let service = StreakServiceStub()
+        service.stats = ReadingStreakStats(asOfDate: "2026-10-31", currentStreak: 1)
+        let store = StreakStore(service: service)
+        await store.refresh()
+        store.showPreviousMonth()
+        XCTAssertEqual(store.visibleMonth, CalendarMonth(year: 2026, month: 9))
+        store.showNextMonth()
+        XCTAssertEqual(store.visibleMonth, CalendarMonth(year: 2026, month: 10))
+        service.stats = ReadingStreakStats(asOfDate: "2026-11-01", currentStreak: 2)
+        await store.refresh()
+        XCTAssertEqual(store.visibleMonth, CalendarMonth(year: 2026, month: 11))
+    }
+
+    func testFailedMonthShowsNoMarksAndRecoversOnRetry() async {
+        let service = StreakServiceStub()
+        service.stats = ReadingStreakStats(asOfDate: "2026-10-07", currentStreak: 0)
+        service.failCalendar = true
+        let store = StreakStore(service: service)
+        await store.refresh()
+        XCTAssertTrue(store.monthFailed)
+        service.failCalendar = false
+        store.retry()
+        try? await Task.sleep(for: .milliseconds(100))
+        XCTAssertFalse(store.monthFailed)
+    }
+}
+
+@MainActor
+private final class StreakServiceStub: StreakFetching {
+    var stats = ReadingStreakStats(currentStreak: 0)
+    var days: [String: ReadingCalendarDay] = [:]
+    var failCalendar = false
+    var requestedRanges: [(String, String)] = []
+
+    func getStats() async throws -> ReadingStreakStats { stats }
+
+    func getCalendar(from: CalendarDay, to: CalendarDay) async throws -> ReadingCalendarResponse {
+        requestedRanges.append((from.iso, to.iso))
+        if failCalendar { throw URLError(.notConnectedToInternet) }
+        return ReadingCalendarResponse(days: days.values.filter { $0.date >= from.iso && $0.date <= to.iso })
+    }
+}

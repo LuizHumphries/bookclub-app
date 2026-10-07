@@ -26,6 +26,7 @@ struct HomeView: View {
     let onReopenClub: (String, String) async throws -> Void
     let badges: BadgesStore?
     let onOpenBadges: () -> Void
+    let streak: StreakStore?
 
     init(
         userName: String,
@@ -36,6 +37,7 @@ struct HomeView: View {
         onReopenClub: @escaping (String, String) async throws -> Void,
         badges: BadgesStore? = nil,
         onOpenBadges: @escaping () -> Void = {},
+        streak: StreakStore? = nil,
         greetingHour: Int = Calendar.current.component(.hour, from: Date())
     ) {
         self.userName = userName
@@ -46,6 +48,7 @@ struct HomeView: View {
         self.onReopenClub = onReopenClub
         self.badges = badges
         self.onOpenBadges = onOpenBadges
+        self.streak = streak
         _hour = State(initialValue: greetingHour)
     }
 
@@ -104,6 +107,12 @@ struct HomeView: View {
         .task {
             await store.loadIfNeeded()
             if let badges { await badges.loadIfNeeded() }
+            if let streak { await streak.refresh() }
+        }
+        // A progress mutation is also what can extend the streak.
+        .onReceive(NotificationCenter.default.publisher(for: .bookclubBadgeAffectingMutationSucceeded)) { _ in
+            guard let streak else { return }
+            Task { await streak.refresh() }
         }
         .sheet(item: $clubPendingReopen) { club in
             HomeClubReopenSheet(
@@ -123,6 +132,8 @@ struct HomeView: View {
             store: store,
             copy: copy,
             namespace: namespace,
+            streakDays: streak?.currentStreak ?? 0,
+            flameTier: streak?.flameTier ?? .none,
             onNavigateToSearch: { onNavigate(.search) },
             onOpenBook: onOpenBook,
             onFinish: { stats in
@@ -130,6 +141,10 @@ struct HomeView: View {
                 isShowingFinishCelebration = true
             }
         )
+
+        if let streak, streak.stats != nil {
+            StreakCalendarCard(store: streak, copy: copy, language: settings.language)
+        }
 
         HomeClubCarousel(
             clubs: store.homeClubs,
@@ -168,6 +183,9 @@ private struct HomeCarouselHeader: View {
     let pageCount: Int?
     let pageAccessibility: String?
     let onAdjust: ((AccessibilityAdjustmentDirection) -> Void)?
+    var streakDays = 0
+    var flameTier: FlameTier = .none
+    var copy: BookclubCopy?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: BookclubSpace.stackSm) {
@@ -176,6 +194,11 @@ private struct HomeCarouselHeader: View {
                     .bookclubText(.headlineLg)
                     .foregroundStyle(BookclubColor.onSurface)
                     .accessibilityAddTraits(.isHeader)
+
+                // No empty-state flame: the streak shows only once there is one.
+                if streakDays > 0, let copy {
+                    StreakFlameBadge(days: streakDays, tier: flameTier, copy: copy)
+                }
 
                 if pageCount == nil, let count {
                     Text(verbatim: String(count))
@@ -219,6 +242,8 @@ private struct HomeReadingCarousel: View {
     let store: LibraryStore
     let copy: BookclubCopy
     var namespace: Namespace.ID?
+    var streakDays = 0
+    var flameTier: FlameTier = .none
     let onNavigateToSearch: () -> Void
     let onOpenBook: (String) -> Void
     let onFinish: (BookclubCompletionStats) -> Void
@@ -253,7 +278,10 @@ private struct HomeReadingCarousel: View {
             pageAccessibility: readings.count > 1
                 ? copy.homeCarouselPageAccessibility(selectedIndex + 1, readings.count)
                 : nil,
-            onAdjust: adjust
+            onAdjust: adjust,
+            streakDays: streakDays,
+            flameTier: flameTier,
+            copy: copy
         )
     }
 

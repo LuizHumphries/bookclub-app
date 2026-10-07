@@ -1,0 +1,68 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - platform-android
+  - home.streak-calendar
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "qa.reader@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- pressKey: enter
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 20000
+- tapOn:
+    id: tab.home
+- extendedWaitUntil:
+    visible:
+      id: home.streak.flame
+    timeout: 15000
+- assertVisible:
+    id: home.streak.flame
+- scrollUntilVisible:
+    element:
+      id: home.streak.calendar
+- assertVisible:
+    id: home.streak.calendar
+# Fixture: three consecutive read days ending today; read days expose a day-mark marker.
+- assertVisible:
+    id: "home.streak.day-mark\\..*"
+# The current month is the last month: next is inert.
+- assertVisible:
+    id: home.streak.next-month
+    enabled: false
+- tapOn:
+    id: home.streak.previous-month
+- assertVisible:
+    id: home.streak.next-month
+    enabled: true
+- tapOn:
+    id: home.streak.next-month
+- assertVisible:
+    id: home.streak.next-month
+    enabled: false

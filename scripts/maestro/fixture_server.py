@@ -13,6 +13,7 @@ import json
 import secrets
 import socket
 import threading
+from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -33,6 +34,56 @@ CROWD_BOOK_ID = "00000000-0000-4000-8000-00000000000b"
 # Keep the fixture's onboarding response aligned with the current native clients.
 # iOS ChangelogPresentation.currentSequence and Android CurrentSequence are both 2.
 CURRENT_CHANGELOG_SEQUENCE = 2
+
+
+MILESTONE_NOTIFICATIONS = {"enabled": True}
+
+
+def engagement_settings() -> dict:
+    return {
+        "timeZone": "UTC",
+        "streakReminderEnabled": True,
+        "streakReminderLocalHour": 20,
+        "newClubBookNotificationsEnabled": True,
+        "milestoneNotificationEnabled": MILESTONE_NOTIFICATIONS["enabled"],
+        "lastPresentedChangelogSequence": CURRENT_CHANGELOG_SEQUENCE,
+    }
+
+
+def utc_today() -> date:
+    return datetime.now(timezone.utc).date()
+
+
+def reading_stats() -> dict:
+    today = utc_today()
+    return {
+        "timeZone": "UTC",
+        "asOfDate": today.isoformat(),
+        "pagesAdvanced": 120,
+        "activeDays": 3,
+        "currentStreak": 3,
+        "longestStreak": 3,
+        "flameTier": "flame",
+        "completedBooks": 0,
+        "currentClubs": 0,
+    }
+
+
+def reading_calendar(query: dict) -> dict:
+    """Three consecutive read days ending today: two books today, one yesterday, one before."""
+    today = utc_today()
+    book_a = {"bookId": BOOK_ID, "title": "A Field Guide to Wonder", "coverUrl": None}
+    book_b = {"bookId": COMMUNITY_BOOK_ID, "title": "Community Reads", "coverUrl": None}
+    days = [
+        {"date": (today - timedelta(days=2)).isoformat(), "books": [book_a], "moreCount": 0},
+        {"date": (today - timedelta(days=1)).isoformat(), "books": [book_a], "moreCount": 0},
+        {"date": today.isoformat(), "books": [book_a, book_b], "moreCount": 0},
+    ]
+    start = query.get("from", [None])[0]
+    end = query.get("to", [None])[0]
+    if start and end:
+        days = [day for day in days if start <= day["date"] <= end]
+    return {"days": days}
 
 
 def book(external_id: str = "field-guide-to-wonder") -> dict:
@@ -173,6 +224,7 @@ class FixtureState:
     def reset(self) -> None:
         with getattr(self, "lock", threading.RLock()):
             self.signed_in = False
+            MILESTONE_NOTIFICATIONS["enabled"] = True
             self.auth_case = "default"
             self.auth_attempts: dict[str, int] = {}
             self.auth_replacement_release = threading.Event()
@@ -344,8 +396,12 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 self._write(200, community_notes(book_id, page))
             elif path == "/v1/badges":
                 self._write(200, {"items": [], "families": []})
+            elif path == "/v1/reading-stats":
+                self._write(200, reading_stats())
+            elif path == "/v1/reading-calendar":
+                self._write(200, reading_calendar(parse_qs(parsed.query)))
             elif path == "/v1/engagement-settings":
-                self._write(200, {"timeZone": "UTC", "streakReminderEnabled": True, "streakReminderLocalHour": 20, "newClubBookNotificationsEnabled": True, "lastPresentedChangelogSequence": CURRENT_CHANGELOG_SEQUENCE})
+                self._write(200, engagement_settings())
             elif path.startswith("/v1/user-books/") and path.endswith("/annotations"):
                 self._write(200, {"items": [], "page": 1, "limit": 100, "hasNextPage": False})
             elif path.startswith("/v1/user-books/") and path.endswith("/reactions"):
@@ -573,7 +629,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
             elif path.startswith("/v1/badges/") and path.endswith("/seen"):
                 self._write(200, {"id": path.split("/")[3], "seenAt": "2026-09-22T00:00:00Z"})
             elif path.startswith("/v1/engagement-settings"):
-                self._write(200, {"timeZone": "UTC", "streakReminderEnabled": True, "streakReminderLocalHour": 20, "newClubBookNotificationsEnabled": True, "lastPresentedChangelogSequence": CURRENT_CHANGELOG_SEQUENCE})
+                self._write(200, engagement_settings())
             else:
                 print("fixture: unexpected POST route", flush=True)
                 self._write(500, {"code": "INTERNAL_SERVER_ERROR", "message": "unexpected fixture request"})
@@ -590,7 +646,9 @@ class FixtureHandler(BaseHTTPRequestHandler):
             elif path == f"/v1/user-books/{USER_BOOK_ID}":
                 self._write(200, STATE.user_books[0] if STATE.user_books else user_book())
             elif path == "/v1/engagement-settings":
-                self._write(200, {"timeZone": "UTC", "streakReminderEnabled": True, "streakReminderLocalHour": 20, "newClubBookNotificationsEnabled": True, "lastPresentedChangelogSequence": CURRENT_CHANGELOG_SEQUENCE})
+                if isinstance(body.get("milestoneNotificationEnabled"), bool):
+                    MILESTONE_NOTIFICATIONS["enabled"] = body["milestoneNotificationEnabled"]
+                self._write(200, engagement_settings())
             else:
                 print("fixture: unexpected PATCH route", flush=True)
                 self._write(500, {"code": "INTERNAL_SERVER_ERROR", "message": "unexpected fixture request"})
