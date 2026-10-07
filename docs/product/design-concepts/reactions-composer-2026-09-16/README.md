@@ -68,4 +68,4 @@ The feed keeps legacy annotation reads and their Notes behavior while rendering 
 
 The concept images remain reference artifacts and do not claim pixel identity, runtime-test completion, or baseline approval. The local OpenAPI snapshot records the PageReaction extension from the backend working tree with no deployment claim; its provenance is maintained in [`contracts/README.md`](../../../../contracts/README.md).
 
-The exact design bible, generation prompts, refinement prompts, and built-in mode attribution are preserved in [prompts.md](prompts.md). The source selection and original generated-image paths are preserved in [design-manifest.json](design-manifest.json).
+The source selection and original generated-image paths are preserved in [design-manifest.json](design-manifest.json).
