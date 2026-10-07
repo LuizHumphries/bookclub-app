@@ -38,7 +38,3 @@ The source working tree already contains related pending-selection, bilingual
 copy, stale-response fencing, and Android parity work. Review and preserve
 those changes before implementation. No runtime files or tests were changed
 while this concept package was authored.
-
-The reproducible image directions are in
-[`image-generation-prompts.md`](image-generation-prompts.md), and the Luna
-implementation handoff is in [`luna-max-prompt.md`](luna-max-prompt.md).
