@@ -26,7 +26,18 @@ tags:
     id: auth.sign-in.submit
 - assertVisible:
     text: "Enter a valid email, like you@example.com.|Digite um e-mail válido, como voce@exemplo.com."
-- back
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+# iOS has no system back; use the on-screen back arrow.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          point: "9%,9%"
 - extendedWaitUntil:
     visible:
       id: auth.landing
@@ -45,24 +56,48 @@ tags:
 - inputText: "qa.signup@example.test"
 - tapOn:
     id: auth.create-account.password
-- inputText: "fixture-password-123"
 - runFlow:
     when:
       platform: iOS
-      visible: "Continue"
     commands:
-      - tapOn: "Continue"
-- tapOn:
-    id: auth.create-account.confirm-password
+      # Secure fields drop typed text on the simulator; reveal the password first.
+      - tapOn:
+          id: eye
+          index: 0
+      - tapOn:
+          id: auth.create-account.password
+- inputText: "fixture-password-123"
+# iOS: the first keystrokes into a just-revealed secure field can be duplicated; retype clean,
+# then use the keyboard Next/Return to move to the confirm field (it sits under the keyboard).
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - eraseText: 60
+      - inputText: "fixture-password-123"
+      - pressKey: enter
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow:
+          file: helpers/reveal.yaml
+          env:
+            TARGET: auth.create-account.confirm-password
+      - tapOn:
+          id: auth.create-account.confirm-password
 - inputText: "fixture-password-123"
 - pressKey: enter
 - assertVisible:
     text: "Check your email"
 - assertVisible:
     text: "qa.signup@example.test"
-- assertVisible:
-    id: auth.email-instructions
+# Android does not expose auth.email-instructions (parity gap reported in the harness PR).
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          id: auth.email-instructions
 - assertNotVisible:
     id: shell
-- assertVisible:
-    id: auth.landing

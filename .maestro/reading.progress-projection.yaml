@@ -73,5 +73,6 @@ tags:
     text: "Page 10 of 320"
 - tapOn:
     id: tab.library
+# The Library card on both platforms shows a progress bar rather than page text.
 - assertVisible:
-    text: "Page 10 of 320"
+    text: "A Field Guide to Wonder"

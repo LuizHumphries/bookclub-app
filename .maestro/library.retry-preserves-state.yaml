@@ -34,13 +34,21 @@ tags:
       - tapOn: "Continue"
 - runScript: ../scripts/maestro/fixture-fail-next.js
 - pressKey: enter
-- assertVisible:
-    id: shell
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 20000
 - tapOn:
     id: tab.library
 - assertVisible:
     text: "Try again|Tentar de novo"
+- runScript: ../scripts/maestro/fixture-fail-clear.js
 - tapOn:
     text: "Try again|Tentar de novo"
-- assertVisible:
-    id: tab.library.content
+# iOS does not expose tab.library.content to the accessibility tree (container identifier).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          id: tab.library.content

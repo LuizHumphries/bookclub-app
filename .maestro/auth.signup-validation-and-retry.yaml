@@ -16,8 +16,8 @@ tags:
     clearState: true
     clearKeychain: true
     permissions:
-      notifications: deny
-      all: unset
+      notifications: allow
+      all: allow
 - extendedWaitUntil:
     visible:
       id: auth.landing
@@ -28,8 +28,10 @@ tags:
     visible:
       id: auth.create-account.submit
     timeout: 10000
-- tapOn:
-    id: auth.create-account.submit
+- runFlow:
+    file: helpers/ios-reveal-passwords.yaml
+- runFlow:
+    file: helpers/signup-submit.yaml
 - assertVisible:
     text: "Enter your name.|Digite seu nome."
 - tapOn:
@@ -38,48 +40,55 @@ tags:
 - tapOn:
     id: auth.create-account.email
 - inputText: "not-an-email"
-- tapOn:
-    id: auth.create-account.submit
+- runFlow:
+    file: helpers/signup-submit.yaml
 - assertVisible:
     text: "Enter a valid email, like you@example.com.|Digite um e-mail válido, como voce@exemplo.com."
 - tapOn:
     id: auth.create-account.email
 - eraseText
 - inputText: "qa.signup@example.test"
-- tapOn:
-    id: auth.create-account.password
-- inputText: "short"
-- tapOn:
-    id: auth.create-account.confirm-password
-- inputText: "short"
-- tapOn:
-    id: auth.create-account.submit
+- runFlow:
+    file: helpers/type-password.yaml
+    env:
+      TARGET: auth.create-account.password
+      VALUE: "short"
+- runFlow:
+    file: helpers/type-confirm.yaml
+    env:
+      TARGET: auth.create-account.confirm-password
+      VALUE: "short"
+- runFlow:
+    file: helpers/signup-submit.yaml
 - assertVisible:
     text: "The password needs at least 8 characters.|A senha precisa de pelo menos 8 caracteres."
-- tapOn:
-    id: auth.create-account.password
-- eraseText
-- inputText: "fixture-password-123"
-- tapOn:
-    id: auth.create-account.confirm-password
-- eraseText
-- inputText: "different-password"
-- tapOn:
-    id: auth.create-account.submit
+- runFlow:
+    file: helpers/type-password.yaml
+    env:
+      TARGET: auth.create-account.password
+      VALUE: "fixture-password-123"
+- runFlow:
+    file: helpers/type-confirm.yaml
+    env:
+      TARGET: auth.create-account.confirm-password
+      VALUE: "different-password"
+- runFlow:
+    file: helpers/signup-submit.yaml
 - assertVisible:
     text: "The passwords don't match.|As senhas não são iguais."
-- tapOn:
-    id: auth.create-account.confirm-password
-- eraseText
-- inputText: "fixture-password-123"
-- tapOn:
-    id: auth.create-account.submit
+- runFlow:
+    file: helpers/type-confirm.yaml
+    env:
+      TARGET: auth.create-account.confirm-password
+      VALUE: "fixture-password-123"
+- runFlow:
+    file: helpers/signup-submit.yaml
 - assertVisible:
     id: auth.create-account.email
 - assertNotVisible:
     id: auth.email-instructions.resend
-- tapOn:
-    id: auth.create-account.submit
+- runFlow:
+    file: helpers/signup-submit.yaml
 - extendedWaitUntil:
     visible:
       id: auth.email-instructions.resend

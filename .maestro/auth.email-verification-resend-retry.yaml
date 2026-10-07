@@ -13,8 +13,8 @@ tags:
     clearState: true
     clearKeychain: true
     permissions:
-      notifications: deny
-      all: unset
+      notifications: allow
+      all: allow
 - extendedWaitUntil:
     visible:
       id: auth.landing
@@ -25,18 +25,24 @@ tags:
     visible:
       id: auth.create-account.name
     timeout: 10000
+- runFlow:
+    file: helpers/ios-reveal-passwords.yaml
 - tapOn:
     id: auth.create-account.name
 - inputText: "QA Reader"
 - tapOn:
     id: auth.create-account.email
 - inputText: "qa.resend@example.test"
-- tapOn:
-    id: auth.create-account.password
-- inputText: "fixture-password-123"
-- tapOn:
-    id: auth.create-account.confirm-password
-- inputText: "fixture-password-123"
+- runFlow:
+    file: helpers/type-password.yaml
+    env:
+      TARGET: auth.create-account.password
+      VALUE: "fixture-password-123"
+- runFlow:
+    file: helpers/type-confirm.yaml
+    env:
+      TARGET: auth.create-account.confirm-password
+      VALUE: "fixture-password-123"
 - pressKey: Enter
 - extendedWaitUntil:
     visible:

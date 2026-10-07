@@ -178,10 +178,14 @@ class FixtureState:
             self.auth_replacement_release = threading.Event()
             self.user_books: list[dict] = []
             self.reading_page = 0
+            # Adding a book creates only the user book (status "want to read"); a reading
+            # record exists once the client posts /v1/user-books/{id}/reading-records.
+            self.reading_started = False
             self.progress_entries: list[dict] = []
             self.clubs = [club()]
             self.reactions: list[dict] = []
             self.fail_next_path: str | None = None
+            self.fail_sticky = False
             self.expire_next = False
 
     def page(self, key: str, values: list[dict]) -> dict:
@@ -239,7 +243,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
     def _guard(self, path: str, authenticated: bool = True) -> bool:
         with STATE.lock:
             if STATE.fail_next_path and STATE.fail_next_path == path:
-                STATE.fail_next_path = None
+                if not STATE.fail_sticky:
+                    STATE.fail_next_path = None
                 self._write(503, {"code": "DATABASE_BAD_CONNECTION", "message": "fixture failure"})
                 return False
         if authenticated and not self._authorized():
@@ -301,7 +306,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
             if path == "/v1/user-books":
                 self._write(200, {"items": STATE.user_books, "page": 1, "limit": 100, "hasNextPage": False})
             elif path == "/v1/reading-records":
-                records = [record(STATE.reading_page)] if STATE.user_books else []
+                records = [record(STATE.reading_page)] if STATE.user_books and STATE.reading_started else []
                 self._write(200, {"items": records, "page": 1, "limit": 100, "hasNextPage": False})
             elif path == f"/v1/reading-records/{RECORD_ID}":
                 query = parse_qs(parsed.query)
@@ -407,6 +412,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
             target = parse_qs(parsed.query).get("path", [""])[0]
             with STATE.lock:
                 STATE.fail_next_path = target or None
+                STATE.fail_sticky = parse_qs(parsed.query).get("sticky", [""])[0] == "1"
             self._write(204)
             return
         if path == "/__fixture/expire":
@@ -540,6 +546,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
                     STATE.user_books.append(user_book(external_id))
                 self._write(201, STATE.user_books[0])
             elif path.startswith("/v1/user-books/") and path.endswith("/reading-records"):
+                STATE.reading_started = True
                 self._write(201, record(STATE.reading_page))
             elif path.startswith("/v1/reading-records/") and path.endswith("/progress"):
                 STATE.reading_page = int(body.get("currentPage", body.get("page", 0)))
@@ -599,6 +606,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 STATE.reactions.clear()
             elif path == f"/v1/user-books/{USER_BOOK_ID}":
                 STATE.user_books.clear()
+                STATE.reading_started = False
             elif path == "/v1/push-installations/current":
                 # Sign-out removes the synthetic device registration before the
                 # session is cleared. The fixture has no device state to retain.

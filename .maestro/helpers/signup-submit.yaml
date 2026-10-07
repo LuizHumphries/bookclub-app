@@ -1,0 +1,24 @@
+# Submit the Create account form with the keyboard possibly up.
+#  - iOS: the submit button sits under the keyboard and hideKeyboard is unreliable here, so move
+#    focus password -> confirm with Return and submit with Return.
+#  - Android: scroll the submit button into view and tap it.
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: auth.create-account.password
+      - pressKey: enter
+      - pressKey: enter
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow:
+          file: reveal.yaml
+          env:
+            TARGET: auth.create-account.submit
+      - tapOn:
+          id: auth.create-account.submit

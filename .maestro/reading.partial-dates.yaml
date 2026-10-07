@@ -102,12 +102,23 @@ tags:
 # The info button explains what is saved for each choice.
 - tapOn:
     id: reading.progress.read-date.info
+# Android's info sheet is a separate window without the `.info.done` test tag (app follow-up),
+# so it is driven by visible text there.
 - extendedWaitUntil:
     visible:
-      id: reading.progress.read-date.info.done
+      text: "How reading dates are saved|Como as datas de leitura são salvas"
     timeout: 10000
-- tapOn:
-    id: reading.progress.read-date.info.done
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: reading.progress.read-date.info.done
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: "Done|Concluído"
 - tapOn:
     text: "+10"
 - tapOn:
