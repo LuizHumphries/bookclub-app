@@ -145,6 +145,9 @@ enum BookclubFlameTierStyle {
     static let innerRingInset: CGFloat = 4
     static let innerRingWidth: CGFloat = 1
     static let innerRingOpacity: Double = 0.55
+    /// Calendar cell (`components.streakCalendar.calendarCell`).
+    static let calendarLabelMinScale: CGFloat = 0.6
+    static let stackedCoverOpacity: Double = 0.7
     /// Streak badge medallion geometry, as fractions of the medallion side.
     static let medallionBorderWidthRatio: CGFloat = 0.04
     static let medallionMinBorderWidth: CGFloat = 2

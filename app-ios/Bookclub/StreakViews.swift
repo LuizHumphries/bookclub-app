@@ -206,7 +206,7 @@ struct StreakCalendarCard: View {
                     .bookclubText(.labelSm)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                    .minimumScaleFactor(BookclubFlameTierStyle.calendarLabelMinScale)
             }
         }
         .accessibilityHidden(true)
@@ -245,7 +245,7 @@ private struct StreakDayCell: View {
                             : BookclubColor.onSurface
                     )
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                    .minimumScaleFactor(BookclubFlameTierStyle.calendarLabelMinScale)
                     .monospacedDigit()
             }
         }
@@ -278,7 +278,7 @@ private struct StreakDayCell: View {
                 if shown.count > 1 {
                     thumbnail(shown[1])
                         .offset(x: BookclubSpace.micro, y: -BookclubSpace.micro)
-                        .opacity(0.7)
+                        .opacity(BookclubFlameTierStyle.stackedCoverOpacity)
                 }
                 thumbnail(shown.first)
             }

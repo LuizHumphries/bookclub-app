@@ -143,6 +143,20 @@ final class StreakTests: XCTestCase {
         XCTAssertEqual(store.visibleMonth, CalendarMonth(year: 2026, month: 10))
     }
 
+    func testReturningToTheProfileMonthResumesFollowingAcrossABoundary() async {
+        let service = StreakServiceStub()
+        service.stats = ReadingStreakStats(asOfDate: "2026-10-31", currentStreak: 1)
+        let store = StreakStore(service: service)
+        await store.refresh()
+        store.showPreviousMonth()
+        XCTAssertEqual(store.visibleMonth, CalendarMonth(year: 2026, month: 9))
+        store.showNextMonth()
+        XCTAssertEqual(store.visibleMonth, CalendarMonth(year: 2026, month: 10))
+        service.stats = ReadingStreakStats(asOfDate: "2026-11-01", currentStreak: 2)
+        await store.refresh()
+        XCTAssertEqual(store.visibleMonth, CalendarMonth(year: 2026, month: 11))
+    }
+
     func testFailedMonthShowsNoMarksAndRecoversOnRetry() async {
         let service = StreakServiceStub()
         service.stats = ReadingStreakStats(asOfDate: "2026-10-07", currentStreak: 0)

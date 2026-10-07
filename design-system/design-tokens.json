@@ -887,7 +887,12 @@
         "dashedPattern": [3, 3],
         "glowRadius": 10,
         "innerRingInset": 4,
-        "innerRingWidth": 1
+        "innerRingWidth": 1,
+        "innerRingOpacity": 0.55
+      },
+      "calendarCell": {
+        "labelMinScale": 0.6,
+        "stackedCoverOpacity": 0.7
       },
       "badgeMedallion": {
         "borderWidthRatio": 0.04,

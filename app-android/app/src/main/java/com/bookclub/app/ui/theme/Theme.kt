@@ -110,12 +110,14 @@ object BookclubFlameTierColor {
     const val infernoGlowOpacity = 0.28f
     const val legendWidthDp = 3f
     const val legendGlowOpacity = 0.32f
-    const val innerRingOpacity = 0.55f
     const val dashedPatternOnDp = 3f
     const val dashedPatternOffDp = 3f
     const val glowRadiusDp = 10f
     const val innerRingInsetDp = 4f
     const val innerRingWidthDp = 1f
+    const val innerRingOpacity = 0.55f
+    const val calendarLabelMinScale = 0.6f
+    const val stackedCoverOpacity = 0.7f
     const val medallionBorderWidthRatio = 0.04f
     const val medallionMinBorderWidthDp = 2f
     const val medallionSpacingRatio = 0.02f

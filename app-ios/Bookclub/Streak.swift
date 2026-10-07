@@ -264,6 +264,7 @@ final class StreakStore {
     func showPreviousMonth() {
         readerPaged = true
         visibleMonth = visibleMonth.adding(months: -1)
+        readerPaged = visibleMonth != currentMonth
         clearMarksForPaging()
         reloadVisibleMonth()
     }
@@ -272,6 +273,7 @@ final class StreakStore {
         guard canShowNextMonth else { return }
         readerPaged = true
         visibleMonth = visibleMonth.adding(months: 1)
+        readerPaged = visibleMonth != currentMonth
         clearMarksForPaging()
         reloadVisibleMonth()
     }
