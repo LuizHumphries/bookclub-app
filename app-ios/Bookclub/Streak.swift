@@ -218,6 +218,7 @@ final class StreakStore {
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private var loadedMonth: CalendarMonth?
     @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var readerPaged = false
 
     init(service: any StreakFetching, calendar: Calendar = .current, now: @escaping () -> Date = Date.init) {
         self.service = service
@@ -253,12 +254,15 @@ final class StreakStore {
             stats = fresh
             // The API's date is authoritative for the reader's month, whichever side of the
             // device month it falls on (device Dec 31, profile time zone already Jan 1).
-            if isFirstLoad { visibleMonth = currentMonth }
+            // Follow the profile month until the reader pages on purpose: first load, or a
+            // month boundary crossed between launches (Oct 31 load, reopened on Nov 1).
+            if isFirstLoad || !readerPaged { visibleMonth = currentMonth }
         }
         await loadMonth(visibleMonth, token: token)
     }
 
     func showPreviousMonth() {
+        readerPaged = true
         visibleMonth = visibleMonth.adding(months: -1)
         clearMarksForPaging()
         reloadVisibleMonth()
@@ -266,6 +270,7 @@ final class StreakStore {
 
     func showNextMonth() {
         guard canShowNextMonth else { return }
+        readerPaged = true
         visibleMonth = visibleMonth.adding(months: 1)
         clearMarksForPaging()
         reloadVisibleMonth()

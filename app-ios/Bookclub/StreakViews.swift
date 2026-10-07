@@ -259,6 +259,14 @@ private struct StreakDayCell: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(copy.streakDayAccessibility(date: dateLabel, books: books, isToday: isToday))
         .accessibilityIdentifier("home.streak.day.\(day.iso)")
+        .background {
+            // A marker element so flows (and Android parity) can tell read days from blank ones.
+            if books > 0 {
+                Color.clear
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityIdentifier("home.streak.day-mark.\(day.iso)")
+            }
+        }
     }
 
     /// One cover when one book was read; a stacked second cover and a count when several.

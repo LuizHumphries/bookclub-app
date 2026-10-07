@@ -883,6 +883,12 @@
           "innerRing": true
         }
       },
+      "borderGeometry": {
+        "dashedPattern": [3, 3],
+        "glowRadius": 10,
+        "innerRingInset": 4,
+        "innerRingWidth": 1
+      },
       "badgeMedallion": {
         "borderWidthRatio": 0.04,
         "minBorderWidth": 2,

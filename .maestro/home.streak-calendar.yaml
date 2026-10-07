@@ -49,9 +49,9 @@ tags:
       id: home.streak.calendar
 - assertVisible:
     id: home.streak.calendar
-# Fixture: three consecutive read days ending today, so today carries a mark.
+# Fixture: three consecutive read days ending today; read days expose a day-mark marker.
 - assertVisible:
-    id: "home.streak.day\\.20.*"
+    id: "home.streak.day-mark\\..*"
 # The current month is the last month: next is inert.
 - assertVisible:
     id: home.streak.next-month
