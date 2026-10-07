@@ -6,6 +6,8 @@ tags:
   - platform-android
   - auth.link.replacement
 
+onFlowComplete:
+  - runFlow: helpers/dismiss-open-dialog.yaml
 ---
 - runScript: ../scripts/maestro/fixture-reset.js
 - runScript:
@@ -23,9 +25,11 @@ tags:
       id: auth.landing
     timeout: 10000
 - openLink: "bookclub://auth/verify-email?token=fixture-verification-first"
+- runFlow: helpers/accept-open-dialog.yaml
 - assertVisible:
     text: "Back|Voltar"
 - openLink: "bookclub://auth/verify-email?token=fixture-verification-second"
+- runFlow: helpers/accept-open-dialog.yaml
 - extendedWaitUntil:
     visible:
       text: "Email verified|E-mail confirmado"

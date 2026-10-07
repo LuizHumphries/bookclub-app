@@ -1,0 +1,13 @@
+# iOS only: a custom-scheme openLink can leave the system "Open in Bookclub?"
+# dialog on screen, which then covers auth.landing in every following flow.
+# Dismiss it when present; a no-op otherwise.
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      platform: iOS
+      visible:
+        text: "Open in .*"
+    commands:
+      - tapOn:
+          text: "Cancel|Cancelar"
