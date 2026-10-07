@@ -170,9 +170,12 @@ internal fun HomeStreakCalendar(
         modifier = Modifier
             .testTag("home.streak.calendar")
             .fillMaxWidth()
+            // The glow sits outside the card (like the iOS shadow), so it is drawn before the clip.
+            .drawBehind { drawTierGlow(style, tierColor, BookclubRadius.card.toPx()) }
             .clip(shape)
             .background(BookclubThemeValues.colors.surfaceContainerLowest, shape)
             .drawBehind { drawTierBorder(style, tierColor, BookclubRadius.card.toPx()) }
+            .semantics { contentDescription = copy.text("streakCalendarTitle", language) }
             .padding(BookclubSpace.s2),
         verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
     ) {
@@ -286,11 +289,10 @@ internal fun streakDayDescription(
  * Static tier border from `components.streakCalendar.tier` + `borderGeometry`: weight and colour,
  * dashes for ember, a soft glow from blaze, and a second inner ring for inferno and legend.
  */
-private fun DrawScope.drawTierBorder(style: BookclubFlameTierStyle, color: Color, radius: Float) {
+private fun DrawScope.drawTierGlow(style: BookclubFlameTierStyle, color: Color, radius: Float) {
     val width = style.borderWidth.toPx()
     val inset = width / 2f
     val size = Size(this.size.width - width, this.size.height - width)
-    val corner = CornerRadius(radius)
     if (style.glowOpacity > 0f) {
         drawIntoCanvas { canvas ->
             val paint = androidx.compose.ui.graphics.Paint().asFrameworkPaint().apply {
@@ -303,6 +305,13 @@ private fun DrawScope.drawTierBorder(style: BookclubFlameTierStyle, color: Color
             canvas.nativeCanvas.drawRoundRect(inset, inset, inset + size.width, inset + size.height, radius, radius, paint)
         }
     }
+}
+
+private fun DrawScope.drawTierBorder(style: BookclubFlameTierStyle, color: Color, radius: Float) {
+    val width = style.borderWidth.toPx()
+    val inset = width / 2f
+    val size = Size(this.size.width - width, this.size.height - width)
+    val corner = CornerRadius(radius)
     val effect = if (style.dashed) {
         PathEffect.dashPathEffect(
             floatArrayOf(BookclubFlameTierColor.dashedPatternOnDp.dp.toPx(), BookclubFlameTierColor.dashedPatternOffDp.dp.toPx()),

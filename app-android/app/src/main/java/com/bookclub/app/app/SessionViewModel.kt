@@ -735,6 +735,7 @@ class SessionViewModel(
 
     fun selectTab(tab: AppTab) {
         mutableState.update { current -> current.selectingTab(tab) }
+        if (tab == AppTab.Home) refreshStreakIfIdle()
     }
 
     fun setLanguage(language: ProductLanguage) {
@@ -6019,6 +6020,14 @@ class SessionViewModel(
             )))
         }
         synchronizePush(notificationPermissionGranted)
+        refreshStreakIfIdle()
+    }
+
+    /** Foreground / Home re-entry refresh (iOS Home `.task`); skipped while a load is in flight. */
+    internal fun refreshStreakIfIdle() {
+        if (shouldRefreshStreakOnEntry(mutableState.value.session is SessionState.Authenticated, streakLoadJob?.isActive == true)) {
+            loadStreak()
+        }
     }
 
     fun enableNotifications(notificationPermissionGranted: Boolean) {
@@ -7450,6 +7459,9 @@ internal fun resolveStreakMonth(
         else -> kept to (kept != currentMonth)
     }
 }
+
+internal fun shouldRefreshStreakOnEntry(authenticated: Boolean, loadInFlight: Boolean): Boolean =
+    authenticated && !loadInFlight
 
 internal val OperationId.affectsStreak: Boolean
     get() = method != com.bookclub.app.core.network.HttpMethod.GET &&

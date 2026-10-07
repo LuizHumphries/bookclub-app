@@ -74,4 +74,11 @@ class StreakRefreshTest {
         val stats = com.bookclub.app.core.product.ReadingStats(asOfDate = "2026-07-10")
         assertTrue(StreakUiState(stats = stats, visibleMonth = july).showsCalendar)
     }
+
+    @Test
+    fun entryRefreshSkipsWhileLoadingOrSignedOut() {
+        assertTrue(shouldRefreshStreakOnEntry(authenticated = true, loadInFlight = false))
+        assertFalse(shouldRefreshStreakOnEntry(authenticated = true, loadInFlight = true))
+        assertFalse(shouldRefreshStreakOnEntry(authenticated = false, loadInFlight = false))
+    }
 }
