@@ -66,6 +66,7 @@ enum class OperationId(
     GET_USER_BOOK("getUserBook", HttpMethod.GET, "/v1/user-books/{userBookId}", setOf(200)),
     GET_USER_IMAGE("getUserImage", HttpMethod.GET, "/v1/users/{userId}/image", setOf(200)),
     GET_READING_STATS("getReadingStats", HttpMethod.GET, "/v1/reading-stats", setOf(200)),
+    GET_READING_CALENDAR("getReadingCalendar", HttpMethod.GET, "/v1/reading-calendar", setOf(200)),
     GET_SAFETY_REPORT("getSafetyReport", HttpMethod.GET, "/v1/safety/reports/{reportId}", setOf(200)),
     GET_ENGAGEMENT_SETTINGS("getEngagementSettings", HttpMethod.GET, "/v1/engagement-settings", setOf(200)),
     LEAVE_CLUB("leaveClub", HttpMethod.POST, "/v1/clubs/{clubId}/leave", setOf(204), true),
