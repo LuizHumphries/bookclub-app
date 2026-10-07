@@ -247,7 +247,7 @@ struct ClubVaultView: View {
                 BookPageSheet(entry: entry, copy: copy) { page, finish, readAt in
                     await savePage(page, readAt: readAt, finishing: finish, for: entry.id)
                 }
-                .bookclubSheet([.medium, .large])
+                .bookclubSheet([.large])
             }
         }
         .sheet(item: $noteComposerContext) { context in

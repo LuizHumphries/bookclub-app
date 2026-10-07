@@ -753,7 +753,7 @@ private struct ReadingCard: View {
             BookPageSheet(entry: reading, copy: copy) { page, finish, readAt in
                 await save(page: page, readAt: readAt, finishing: finish)
             }
-            .bookclubSheet([.medium, .large])
+            .bookclubSheet([.large])
         }
     }
 

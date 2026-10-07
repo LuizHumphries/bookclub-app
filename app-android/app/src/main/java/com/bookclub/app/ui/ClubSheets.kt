@@ -1423,8 +1423,9 @@ private fun ClubBookPickerSheet(
     var addingPastRead by remember(clubId) { mutableStateOf(false) }
     var memberCompletionSelection by remember(clubId) { mutableStateOf("all_read") }
     var notReadMembershipIds by remember(clubId) { mutableStateOf<Set<String>>(emptySet()) }
-    // null is "date unknown"; a known date is calendar components, never an instant.
-    var readOn by remember(clubId) { mutableStateOf<PartialDate?>(null) }
+    // Starts on today; null is the explicit "club reading date unknown" choice. A known date is
+    // calendar components, never an instant.
+    var readOn by remember(clubId) { mutableStateOf<PartialDate?>(PartialDate.today()) }
     val clubs = state.product.clubs
     ClubSheetColumn {
         Text(
@@ -1509,11 +1510,11 @@ private fun ClubBookPickerSheet(
                 }
                 BookclubPartialDatePicker(
                     title = copy.text("clubPastReadDateLabel", language),
-                    notSetLabel = copy.text("clubPastReadDateUnknown", language),
+                    unknownLabel = copy.text("clubPastReadDateUnknown", language),
                     copy = copy,
                     language = language,
                     identifier = "club.past-read.date",
-                    notSetIdentifier = "club.past-read.date-unknown",
+                    unknownIdentifier = "club.past-read.date-unknown",
                     value = readOn,
                     onValueChange = { readOn = it },
                     enabled = clubs.bookPickerAddingId == null,

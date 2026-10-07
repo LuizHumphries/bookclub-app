@@ -52,21 +52,16 @@ tags:
     id: tab.library
 - tapOn:
     text: "A Field Guide to Wonder"
-# The date read starts not set and is never free text.
+# The date read starts open on today and is never free text.
 - tapOn:
     id: reading.progress.open
 - scrollUntilVisible:
     element:
-      id: reading.progress.read-date.not-set
-- assertVisible:
-    id: reading.progress.read-date.not-set
-- assertNotVisible:
-    id: reading.progress.read-date.precision
-- tapOn:
-    id: reading.progress.read-date.not-set
-    point: "92%,50%"
+      id: reading.progress.read-date.unknown
 - assertVisible:
     id: reading.progress.read-date.precision
+- assertVisible:
+    text: "Reading date unknown|Data de leitura desconhecida"
 # Day shows the date picker; Month the month and year controls; Year the year control.
 - assertVisible:
     id: reading.progress.read-date
@@ -86,12 +81,33 @@ tags:
     id: reading.progress.read-date.precision.day
 - assertVisible:
     id: reading.progress.read-date
-# Back to not set removes every date control.
+# Choosing unknown keeps the picker visible, disables its controls and saves no reading date.
+- assertVisible:
+    text: "Reading date|Data de leitura"
 - tapOn:
-    id: reading.progress.read-date.not-set
-    point: "92%,50%"
-- assertNotVisible:
+    id: reading.progress.read-date.unknown
+- assertVisible:
     id: reading.progress.read-date.precision
+- assertVisible:
+    id: reading.progress.read-date
+    enabled: false
+# Unchecking unknown re-enables the controls; unknown is then chosen again.
+- tapOn:
+    id: reading.progress.read-date.unknown
+- assertVisible:
+    id: reading.progress.read-date
+    enabled: true
+- tapOn:
+    id: reading.progress.read-date.unknown
+# The info button explains what is saved for each choice.
+- tapOn:
+    id: reading.progress.read-date.info
+- extendedWaitUntil:
+    visible:
+      id: reading.progress.read-date.info.done
+    timeout: 10000
+- tapOn:
+    id: reading.progress.read-date.info.done
 - tapOn:
     text: "+10"
 - tapOn:
@@ -99,9 +115,9 @@ tags:
 # A second page carries a month-precision date.
 - tapOn:
     id: reading.progress.open
-- tapOn:
-    id: reading.progress.read-date.not-set
-    point: "92%,50%"
+- scrollUntilVisible:
+    element:
+      id: reading.progress.read-date.precision.month
 - tapOn:
     id: reading.progress.read-date.precision.month
 - tapOn:

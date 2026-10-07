@@ -9114,7 +9114,7 @@ private struct PastReadSetupSheet: View {
     @State private var members: [APIClubMembership] = []
     @State private var notReadMembershipIDs: Set<String> = []
     @State private var memberCompletion = "all_read"
-    @State private var readOn: PartialDate?
+    @State private var readOn: PartialDate? = PartialDate.today()
     @State private var isLoadingMembers = true
     @State private var isSubmitting = false
     @State private var memberLoadErrorMessage: String?
@@ -9185,7 +9185,8 @@ private struct PastReadSetupSheet: View {
                 }
             }
         }
-        .bookclubSheet([.medium, .large])
+        // The date picker is always visible, so the form needs the full height to keep Save reachable.
+        .bookclubSheet([.large])
         .task { await loadMembers() }
     }
 
@@ -9216,10 +9217,10 @@ private struct PastReadSetupSheet: View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
             BookclubPartialDatePicker(
                 title: copy.clubPastReadDateLabel,
-                notSetLabel: copy.clubPastReadDateUnknown,
+                unknownLabel: copy.clubPastReadDateUnknown,
                 copy: copy,
                 identifier: "club.past-read.date",
-                notSetIdentifier: "club.past-read.date-unknown",
+                unknownIdentifier: "club.past-read.date-unknown",
                 value: $readOn
             )
         }

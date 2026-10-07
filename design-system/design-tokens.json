@@ -764,7 +764,7 @@
       "minimumTargetAndroid": { "ref": "semantic.size.minimumTargetAndroid" },
       "precisions": ["day", "month", "year"],
       "earliestYear": 1900,
-      "rule": "A not-set state, a segmented Day, Month, Year selector, then one native control: a date picker, month and year wheels, or a year wheel. The range ends at the reader's local today. The value is calendar components normalised to the first day of the period, never an instant, and no text field accepts a date."
+      "rule": "A segmented Day, Month, Year selector, then one native control (a date picker, month and year wheels, or a year wheel), always visible and starting on today; below it a labelled reading-date-unknown choice and an info button (44pt/48dp) that opens an explanation sheet. The range ends at the reader's local today. The value is calendar components normalised to the first day of the period, never an instant, and no text field accepts a date."
     },
     "statCard": {
       "valueLabelGap": { "ref": "primitives.space.s1" },

@@ -90,7 +90,7 @@ struct UserBookView: View {
                 BookPageSheet(entry: entry, copy: copy) { page, finish, readAt in
                     await save(page: page, readAt: readAt, finishing: finish)
                 }
-                .bookclubSheet([.medium, .large])
+                .bookclubSheet([.large])
             }
         }
         .sheet(isPresented: $isShowingAudiencePicker) {
@@ -1437,7 +1437,7 @@ struct BookPageSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var page: Double
-    @State private var readAt: PartialDate?
+    @State private var readAt: PartialDate? = PartialDate.today()
     @State private var isSaving = false
 
     init(entry: LibraryBook, copy: BookclubCopy, onSave: @escaping (Int, Bool, PartialDate?) async -> Bool) {
@@ -1529,7 +1529,7 @@ struct BookPageSheet: View {
 
             BookclubPartialDatePicker(
                 title: copy.bookPageReadDateLabel,
-                notSetLabel: copy.partialDateNotSet,
+                unknownLabel: copy.partialDateReadingDateUnknown,
                 copy: copy,
                 identifier: "reading.progress.read-date",
                 value: $readAt

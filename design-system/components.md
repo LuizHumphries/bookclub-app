@@ -656,7 +656,29 @@ title and member name have safe top spacing, all available actions share one car
 full-width `error-container` row with `on-error-container` icon and label. It does not scroll or
 bounce while the content fits, while real overflow remains reachable at accessibility text sizes.
 
+A sheet that hosts controls whose height changes with state, such as the partial-date picker, must
+not rely on a half-height detent: iOS presents it at the large detent only, and Android expands it
+fully, so Save is never clipped and the sheet never grows after it opens.
+
 Destructive confirmation always names the object: "Excluir sua conta?" — not "Tem certeza?".
+
+---
+
+## Partial-date picker
+
+One control for a date the reader may know only roughly. A Day, Month, Year segmented selector sits
+above the control that fits the precision (date picker, month and year wheels, or a year wheel); it
+is always visible and starts on today. A title names the date above the control, so a long label
+wraps as text instead of clipping inside a button. A small "Reading date" ("Data de leitura") section
+header, with the info button (44pt/48dp, accessible label) beside it, sits directly under any quick
+adjust row and separates it from the date selection; the button opens a sheet that explains what is
+stored for unknown, day, month and year, with those words in the strong body weight. Below the
+controls, a row with a check indicator and the label "Reading date unknown" ("Data de leitura
+desconhecida") is the only way to save no date. While it is selected the selector and date controls
+are disabled and dimmed with the disabled opacity token (reported as disabled to VoiceOver and
+TalkBack); unchecking the unknown row re-enables them. Unknown
+sends no date and no precision; a date sends the first day of the period plus its precision. The
+control never shows a "not set" off state and never converts today into another day.
 
 ---
 

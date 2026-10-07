@@ -55,23 +55,51 @@ tags:
     commands:
       - tapOn:
           text: "Add a past read|Adicionar leitura anterior"
-          index: 1
+          index: 2
       - inputText: "Field"
       - pressKey: ENTER
       - tapOn:
-          text: "A Field Guide to Wonder"
+          text: "Add to club|Adicionar ao clube"
+# The picker is always open on today and the date is never free text.
 - extendedWaitUntil:
     visible:
-      id: club.past-read.date-unknown
+      id: club.past-read.date
     timeout: 10000
-# The date starts unknown and is never free text: clearing it removes the picker entry point.
-- assertNotVisible:
+- assertVisible:
+    id: club.past-read.date.precision
+- assertVisible:
+    text: "Club reading date unknown|Data de leitura do clube desconhecida"
+# Unknown is an explicit, labelled choice that keeps the picker open; touching the picker leaves it.
+- assertVisible:
+    text: "Reading date|Data de leitura"
+- tapOn:
+    id: club.past-read.date-unknown
+# While unknown the picker stays visible but its controls are disabled.
+- assertVisible:
+    id: club.past-read.date.precision
+- assertVisible:
     id: club.past-read.date
+    enabled: false
+# Choosing the unknown row again re-enables the controls.
 - tapOn:
     id: club.past-read.date-unknown
 - assertVisible:
     id: club.past-read.date
+    enabled: true
 - tapOn:
-    id: club.past-read.date-unknown
-- assertNotVisible:
-    id: club.past-read.date
+    id: club.past-read.date.precision.month
+- assertVisible:
+    id: club.past-read.date.month
+# The info button explains what is saved for unknown, day, month and year.
+- tapOn:
+    id: club.past-read.date.info
+- extendedWaitUntil:
+    visible:
+      id: club.past-read.date.info.done
+    timeout: 10000
+- assertVisible:
+    text: "How reading dates are saved|Como as datas de leitura são salvas"
+- tapOn:
+    id: club.past-read.date.info.done
+- assertVisible:
+    id: club.past-read.date.month

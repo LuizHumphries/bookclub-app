@@ -1695,8 +1695,37 @@ struct BookclubCopy {
     var clubPastReadSomeNotRead: String { localized("Not everyone", "Nem todos") }
     var clubPastReadMemberSelectionLabel: String { localized("Which members?", "Quais membros?") }
     var clubPastReadDateLabel: String { localized("When did the club read it?", "Quando o clube leu?") }
-    var clubPastReadDateUnknown: String { localized("Date unknown", "Data desconhecida") }
-    var partialDateNotSet: String { localized("Not set", "Não definida") }
+    var clubPastReadDateUnknown: String { localized("Club reading date unknown", "Data de leitura do clube desconhecida") }
+    var partialDateReadingDateUnknown: String { localized("Reading date unknown", "Data de leitura desconhecida") }
+    var partialDateSectionTitle: String { localized("Reading date", "Data de leitura") }
+    /// Comma-separated words the explanation sheet sets in the strong body weight.
+    var partialDateInfoBoldWords: String { localized("day,month,year", "dia,mês,ano") }
+    var partialDateInfoLabel: String { localized("How reading dates are saved", "Como as datas de leitura são salvas") }
+    var partialDateInfoTitle: String { localized("How reading dates are saved", "Como as datas de leitura são salvas") }
+    var partialDateInfoUnknown: String {
+        localized(
+            "Reading date unknown: no reading date is saved. The book is still recorded.",
+            "Data de leitura desconhecida: nenhuma data de leitura é salva. O livro continua registrado."
+        )
+    }
+    var partialDateInfoDay: String {
+        localized(
+            "Day: the exact day you pick is saved. It starts on today.",
+            "Dia: o dia exato escolhido é salvo. Começa em hoje."
+        )
+    }
+    var partialDateInfoMonth: String {
+        localized(
+            "Month: only the month and year are saved. The day is not kept.",
+            "Mês: só o mês e o ano são salvos. O dia não é guardado."
+        )
+    }
+    var partialDateInfoYear: String {
+        localized(
+            "Year: only the year is saved. The month and day are not kept.",
+            "Ano: só o ano é salvo. O mês e o dia não são guardados."
+        )
+    }
     var partialDatePrecisionLabel: String { localized("Precision", "Precisão") }
     func partialDatePrecision(_ precision: DatePrecision) -> String {
         switch precision {
