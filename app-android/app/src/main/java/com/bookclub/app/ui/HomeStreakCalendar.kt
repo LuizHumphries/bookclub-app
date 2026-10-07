@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -430,7 +431,7 @@ private fun StreakDayMark(books: List<com.bookclub.app.core.product.ReadingCalen
                     ) { StreakCoverThumbnail(second) }
                 }
             }
-            books.firstOrNull()?.let { StreakCoverThumbnail(it) }
+            StreakCoverThumbnail(books.firstOrNull())
         }
         if (count > 1) {
             Box(
@@ -450,20 +451,35 @@ private fun StreakDayMark(books: List<com.bookclub.app.core.product.ReadingCalen
     }
 }
 
+/** iOS `thumbnail(nil)`: a missing book or cover shows the filled book glyph on primaryFixed. */
+internal fun streakThumbnailUsesFallback(book: com.bookclub.app.core.product.ReadingCalendarBook?): Boolean =
+    book?.normalizedCoverUrl == null
+
 @Composable
-private fun StreakCoverThumbnail(book: com.bookclub.app.core.product.ReadingCalendarBook) {
+private fun StreakCoverThumbnail(book: com.bookclub.app.core.product.ReadingCalendarBook?) {
     Box(
         Modifier
             .fillMaxHeight()
             .aspectRatio(BookclubCoverMetric.widthToHeightRatio)
-            .clip(RoundedCornerShape(BookclubRadius.cover)),
+            .clip(RoundedCornerShape(BookclubRadius.cover))
+            .background(BookclubThemeValues.colors.primaryFixed),
+        contentAlignment = Alignment.Center,
     ) {
-        BookclubCover(
-            title = book.title,
-            imageReference = book.normalizedCoverUrl,
-            fillsWidth = true,
-            showsChrome = false,
-        )
+        if (book == null || streakThumbnailUsesFallback(book)) {
+            Icon(
+                Icons.Filled.Book,
+                contentDescription = null,
+                tint = BookclubThemeValues.colors.primary,
+                modifier = Modifier.size(BookclubIconSize.extraSmall),
+            )
+        } else {
+            BookclubCover(
+                title = book.title,
+                imageReference = book.normalizedCoverUrl,
+                fillsWidth = true,
+                showsChrome = false,
+            )
+        }
     }
 }
 
