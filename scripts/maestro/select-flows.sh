@@ -49,7 +49,7 @@ if [[ -n "$FLOWS" ]]; then
 fi
 
 if [[ -z "$SINCE" ]]; then
-  all_flows | while read -r f; do eligible "$f" && echo "$f"; done
+  all_flows | while read -r f; do if eligible "$f"; then echo "$f"; fi; done
   exit 0
 fi
 
@@ -65,7 +65,7 @@ while read -r path; do
   case "$path" in
     .maestro/helpers/*) HELPERS+="$(basename "$path") " ;;
     .maestro/config.yaml|scripts/maestro/fixture_server.py|scripts/maestro/*.js) WIDEN=1 ;;
-    .maestro/*.yaml) [[ -f "$ROOT/$path" ]] && SELECTED+="$ROOT/$path"$'\n' ;;
+    .maestro/*.yaml) if [[ -f "$ROOT/$path" ]]; then SELECTED+="$ROOT/$path"$'\n'; fi ;;
   esac
 done <<<"$CHANGED"
 # True when file $2 runs helper $1 (`file: helpers/x.yaml`; inside helpers/ the path is relative: `file: x.yaml`).
@@ -83,10 +83,10 @@ while [[ "$grew" == "1" ]]; do
   done
 done
 for known in $HELPERS; do
-  while read -r f; do refs "$known" "$f" && SELECTED+="$f"$'\n'; done < <(all_flows)
+  while read -r f; do if refs "$known" "$f"; then SELECTED+="$f"$'\n'; fi; done < <(all_flows)
 done
 if [[ "$WIDEN" == "1" ]]; then
   SELECTED="$(all_flows)"
 fi
-printf '%s' "$SELECTED" | sort -u | while read -r f; do [[ -n "$f" ]] && eligible "$f" && echo "$f"; done
+printf '%s' "$SELECTED" | sort -u | while read -r f; do if [[ -n "$f" ]] && eligible "$f"; then echo "$f"; fi; done
 exit 0
