@@ -52,11 +52,16 @@ tags:
 - tapOn:
     id: search.add.field-guide-to-wonder
 - assertVisible:
-    text: "In your library"
+    id: reading.progress.open
 - tapOn:
     id: tab.library
-- assertVisible:
-    id: tab.library.content
+# iOS does not expose tab.library.content to the accessibility tree (container identifier).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          id: tab.library.content
 - assertVisible:
     text: "A Field Guide to Wonder"
 - stopApp

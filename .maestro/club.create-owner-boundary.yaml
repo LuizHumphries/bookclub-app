@@ -45,13 +45,35 @@ tags:
     timeout: 10000
 - tapOn:
     text: "Create a club|Criar um clube"
-- tapOn:
-    id: club.create.name
-- inputText: "Smoke club"
-- hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: club.create.submit
+# iOS can drop text typed while the keyboard is still animating in; retry until it lands.
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          text: "Thursday readers|Quinta"
+      - waitForAnimationToEnd
+      - inputText: "Smoke club"
+      - assertVisible: "Smoke club"
+# iOS: hideKeyboard fails here and Return moves focus to the multi-line description, so scroll
+# the form with the keyboard up until the submit button is above it.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          times: 3
+          commands:
+            - swipe:
+                start: 50%,45%
+                end: 50%,12%
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+      - scrollUntilVisible:
+          element:
+            id: club.create.submit
 - tapOn:
     id: club.create.submit
 - assertVisible:
