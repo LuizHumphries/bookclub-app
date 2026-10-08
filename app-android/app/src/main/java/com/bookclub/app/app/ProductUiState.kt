@@ -66,8 +66,8 @@ data class BadgesUiState(
 
 /**
  * Home streak surfaces. `stats` carries the server-owned streak and tier; the calendar holds the
- * visible month's activity days keyed by ISO date. Failures stay silent: Home shows the calendar
- * without marks and no flame rather than inventing numbers.
+ * visible month's activity days keyed by ISO date. A failed history load shows the unavailable
+ * state (no marks, no streak number, neutral frame, retry) rather than inventing numbers.
  */
 data class StreakUiState(
     val stats: com.bookclub.app.core.product.ReadingStats? = null,
@@ -80,8 +80,12 @@ data class StreakUiState(
     /** The visible month's calendar could not be loaded (mirrors iOS `StreakStore.monthFailed`). */
     val monthFailed: Boolean = false,
 ) {
-    /** Like iOS, the calendar card needs stats (tier, reader's today); calendar data alone never shows it. */
-    val showsCalendar: Boolean get() = stats != null && visibleMonth != null
+    /**
+     * Like iOS, the calendar card needs stats (tier, reader's today); calendar data alone never shows it.
+     * A failed history load still shows the section, in its unavailable state, so the streak is never
+     * replaced by a misleading zero.
+     */
+    val showsCalendar: Boolean get() = visibleMonth != null && (stats != null || monthFailed)
 
     /** The reader's local date as the API sees it; the device date until stats arrive. */
     val today: java.time.LocalDate

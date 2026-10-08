@@ -55,17 +55,26 @@ tags:
     id: home.streak.summary
 - assertVisible:
     id: home.streak.legend
-# Fixture: three consecutive read days ending today with 18 / 35 / 72 pages (some / few / lots
-# reading-volume markers); read days expose a day-mark marker and the date number stays visible.
+# Fixture: three consecutive read days ending today with 18 / 35 / 72 pages. Day cells render only
+# the reading-volume marker (some / few / lots, from pagesAdvanced; no cover or count). Both
+# platforms tag it `home.streak.marker.<level>.<date>` and the date number stays visible.
 - assertVisible:
     id: "home.streak.day-mark\\..*"
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - assertVisible: ".*18 pages read.*"
-      - assertVisible: ".*35 pages read.*"
-      - assertVisible: ".*72 pages read.*"
+- assertVisible:
+    id: "home.streak.marker.some\\..*"
+- assertVisible:
+    id: "home.streak.marker.few\\..*"
+- assertVisible:
+    id: "home.streak.marker.lots\\..*"
+- assertVisible:
+    id: home.streak.legend.some
+- assertVisible:
+    id: home.streak.legend.few
+- assertVisible:
+    id: home.streak.legend.lots
+# The flame tier is exposed as `home.streak.frame.<tier>` (fixture: 3-day streak is ember).
+- assertVisible:
+    id: "home.streak.frame\\..*"
 # The current month is the last month: next is inert.
 - assertVisible:
     id: home.streak.next-month

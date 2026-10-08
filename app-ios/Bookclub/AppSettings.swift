@@ -3674,21 +3674,17 @@ struct BookclubCopy {
     }
     var streakCalendarRetry: String { localized("Try again", "Tentar de novo") }
     var streakToday: String { localized("today", "hoje") }
+    /// Exact pages read on a calendar day. The only pages phrase shared by both clients.
+    func streakDayPagesAccessibility(pages: Int) -> String {
+        pages == 1
+            ? localized("1 page read", "1 página lida")
+            : localized("\(pages) pages read", "\(pages) páginas lidas")
+    }
     func streakDayAccessibility(date: String, pages: Int, isToday: Bool) -> String {
         var parts = [date]
         if isToday { parts.append(streakToday) }
-        if pages > 0 {
-            parts.append(pages == 1
-                ? localized("1 page read", "1 página lida")
-                : localized("\(pages) pages read", "\(pages) páginas lidas"))
-        }
+        if pages > 0 { parts.append(streakDayPagesAccessibility(pages: pages)) }
         return parts.joined(separator: ", ")
-    }
-    /// Exact pages read on a calendar day, announced beside the reading-volume marker.
-    func streakDayPagesAccessibility(pages: Int) -> String {
-        pages == 1
-            ? localized("read 1 page", "leu 1 página")
-            : localized("read \(pages) pages", "leu \(pages) páginas")
     }
     var streakUnavailable: String { localized("Streak unavailable", "Sequência indisponível") }
     var streakHistoryUnavailableTitle: String {

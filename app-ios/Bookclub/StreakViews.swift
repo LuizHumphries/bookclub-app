@@ -130,12 +130,14 @@ struct StreakCalendarCard: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("home.streak.unavailable")
             } else {
-                let summary = store.monthSummary
-                Text(copy.streakMonthSummary(readingDays: summary.readingDays, pages: summary.pages))
-                    .bookclubText(.labelSm)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .accessibilityIdentifier("home.streak.summary")
+                if store.isVisibleMonthLoaded {
+                    let summary = store.monthSummary
+                    Text(copy.streakMonthSummary(readingDays: summary.readingDays, pages: summary.pages))
+                        .bookclubText(.labelSm)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .accessibilityIdentifier("home.streak.summary")
+                }
                 StreakLegend(copy: copy)
             }
         }
@@ -251,6 +253,13 @@ private struct StreakDayCell: View {
                 Color.clear
                     .accessibilityElement(children: .ignore)
                     .accessibilityIdentifier("home.streak.day-mark.\(day.iso)")
+            }
+        }
+        .background {
+            if let marker {
+                Color.clear
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityIdentifier("home.streak.marker.\(marker.rawValue).\(day.iso)")
             }
         }
     }

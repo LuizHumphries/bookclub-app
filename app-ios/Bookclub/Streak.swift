@@ -219,7 +219,7 @@ final class StreakStore {
     @ObservationIgnored private let service: any StreakFetching
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let now: () -> Date
-    @ObservationIgnored private var loadedMonth: CalendarMonth?
+    private var loadedMonth: CalendarMonth?
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var readerPaged = false
 
@@ -247,6 +247,10 @@ final class StreakStore {
 
     /// The tier the frame shows: neutral on failure so a stale or unknown tier is never claimed.
     var displayedTier: FlameTier { hasLoadFailure ? .none : flameTier }
+
+    /// The visible month's calendar response has arrived and no request is in flight. The month
+    /// summary stays hidden until then, so a pending request never reads as "0 reading days".
+    var isVisibleMonthLoaded: Bool { loadedMonth == visibleMonth && !isLoadingMonth }
 
     /// Reading days and pages advanced across the visible month.
     var monthSummary: (readingDays: Int, pages: Int) {

@@ -15,8 +15,8 @@ class HomeStreakReadingMarkerTest {
     private val copy = ProductCopy.forTesting(
         mapOf(
             "streakToday" to ("today" to "hoje"),
-            "streakDayPagesAccessibility.1" to ("read 1 page" to "leu 1 página"),
-            "streakDayPagesAccessibility.2" to ("read {pages} pages" to "leu {pages} páginas"),
+            "streakDayPagesAccessibility.1" to ("1 page read" to "1 página lida"),
+            "streakDayPagesAccessibility.2" to ("{pages} pages read" to "{pages} páginas lidas"),
         ),
     )
 
@@ -44,10 +44,10 @@ class HomeStreakReadingMarkerTest {
 
     @Test
     fun dayLabelStatesExactPagesWithSingularAndPlural() {
-        assertEquals("Oct 7, 2026, today, read 1 page", streakDayDescription("Oct 7, 2026", true, 1, copy, ProductLanguage.EnglishUS))
-        assertEquals("Oct 6, 2026, read 18 pages", streakDayDescription("Oct 6, 2026", false, 18, copy, ProductLanguage.EnglishUS))
-        assertEquals("6 de out. de 2026, leu 1 página", streakDayDescription("6 de out. de 2026", false, 1, copy, ProductLanguage.PortugueseBR))
-        assertEquals("6 de out. de 2026, leu 72 páginas", streakDayDescription("6 de out. de 2026", false, 72, copy, ProductLanguage.PortugueseBR))
+        assertEquals("Oct 7, 2026, today, 1 page read", streakDayDescription("Oct 7, 2026", true, 1, copy, ProductLanguage.EnglishUS))
+        assertEquals("Oct 6, 2026, 18 pages read", streakDayDescription("Oct 6, 2026", false, 18, copy, ProductLanguage.EnglishUS))
+        assertEquals("6 de out. de 2026, 1 página lida", streakDayDescription("6 de out. de 2026", false, 1, copy, ProductLanguage.PortugueseBR))
+        assertEquals("6 de out. de 2026, 72 páginas lidas", streakDayDescription("6 de out. de 2026", false, 72, copy, ProductLanguage.PortugueseBR))
         assertEquals("Oct 5, 2026", streakDayDescription("Oct 5, 2026", false, 0, copy, ProductLanguage.EnglishUS))
     }
 
@@ -55,7 +55,7 @@ class HomeStreakReadingMarkerTest {
     fun generatedCatalogCarriesThePagesCopy() {
         val catalog = File("../../fixtures/product/copy-catalog.json").readText()
         assertTrue(catalog.contains("\"streakDayPagesAccessibility.1\""))
-        assertTrue(catalog.contains("read {pages} pages"))
-        assertTrue(catalog.contains("leu {pages} páginas"))
+        assertTrue(catalog.contains("{pages} pages read"))
+        assertTrue(catalog.contains("{pages} páginas lidas"))
     }
 }

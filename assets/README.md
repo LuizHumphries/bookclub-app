@@ -95,7 +95,8 @@ appearance instead of synthesizing larger density variants.
 the original vector accents drawn on the Home streak calendar frame, one set per flame tier
 (`components.streakCalendar.tier.*.accents`, sizes in `components.streakCalendar.frame`). They are
 decorative, transparent, bitmap-free and work on light and dark surfaces. iOS converts them into
-the `streak-frame-<name>` imagesets in `Assets.xcassets`; the generator does not emit them yet.
+the `streak-frame-<name>` imagesets in `Assets.xcassets` and Android into `drawable/streak_frame_<name>.xml`
+vector drawables (gradients preserved); the generator does not emit them yet.
 
 ## Reading-volume markers
 
