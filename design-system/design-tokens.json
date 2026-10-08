@@ -881,7 +881,8 @@
         },
         "accentSource": "assets/illustration/streak-frame",
         "assetPrefix": "streak-frame-",
-        "rule": "Same border width and layout at every tier, so tier changes never shift content. Accents are decorative overlays hidden from accessibility; a failed load uses the none tier."
+        "accentsRendered": false,
+        "rule": "Same border width and layout at every tier, so tier changes never shift content. Accents are retired: the frame renders only the gradient stroke, and the accent definitions here are kept as dormant data. A failed load uses the none tier."
       },
       "calendarCell": {
         "labelMinScale": 0.6,
@@ -913,9 +914,9 @@
       },
       "rules": [
         "The client maps the API flameTier to these tokens; thresholds live only in the API.",
-        "Tiers differ by gradient stroke colour and decorative SVG accents at a constant border width; nothing animates, so Reduce Motion needs no alternative.",
+        "Tiers differ by gradient stroke colour at a constant border width (decorative accents are retired); nothing animates, so Reduce Motion needs no alternative.",
         "No loss or shame copy, no confetti loops, no coins or points, no other readers' streaks.",
-        "The streak calendar is its own Home section beneath the status card; its header shows the day count and tier name and omits the streak text at 0. A failed load shows \"Streak unavailable\", never 0, with the none frame, no markers and a Try again footer.",
+        "The streak calendar is its own Home section beneath the status card; its header shows only the day count (\"7 day streak\", no tier name) and omits the streak text at 0. A failed load shows \"Streak unavailable\", never 0, with the none frame, no markers and a Try again footer.",
         "Future days are inert; today is outlined; read days carry the reading-volume marker (some/few/lots by pagesAdvanced) in place of the cover thumbnail or book count; days with no pages show no marker. The day cell label announces the exact page count."
       ]
     }

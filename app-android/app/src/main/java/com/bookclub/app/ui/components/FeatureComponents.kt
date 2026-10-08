@@ -37,7 +37,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.automirrored.filled.StarHalf
 import androidx.compose.material.icons.outlined.StarOutline
@@ -746,12 +745,7 @@ fun BookclubCommunityRating(
     ) {
         val style = BookclubThemeValues.type.labelSmall
         val color = BookclubThemeValues.colors.onPrimaryFixedVariant
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.MenuBook,
-            contentDescription = null,
-            modifier = Modifier.size(BookclubIconSize.extraSmall),
-            tint = color,
-        )
+        Text(copy.text("communityRatingMark", language), style = style, color = color, fontWeight = FontWeight.Bold)
         Icon(
             imageVector = Icons.Filled.Star,
             contentDescription = null,

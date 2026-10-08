@@ -3456,6 +3456,8 @@ struct BookclubCopy {
     /// The name of the rating, always spelled out: a bare star would read as the Google
     /// rating beside it.
     var communityRatingLabel: String { localized("Bookclub", "Bookclub") }
+    var communityRatingMark: String { localized("BC", "BC") }
+
     func communityRatingAverage(_ average: Double) -> String {
         average.formatted(.number.precision(.fractionLength(0...1)).locale(language.locale))
     }

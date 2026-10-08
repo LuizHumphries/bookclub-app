@@ -359,9 +359,9 @@ unverified state.
 
 `BookclubCommunityRating` (iOS) shows what Bookclub readers rated a book: a cobalt-tinted
 (`primaryFixed` / `onPrimaryFixedVariant`) rounded rectangle, `label-sm`, 28pt minimum height,
-reading "Bookclub ★ 4.5 · 12 voters" ("1 voter" / "1 voto" for one). It is a separate element from
-`BookclubStatusBadge`: the amber pill is the Google rating, so the community rating always spells
-out "Bookclub" and never relies on a lone star. The voter count is part of the fact and is always
+reading "BC ★ 4.5 · 12 voters" ("1 voter" / "1 voto" for one). It is a separate element from
+`BookclubStatusBadge`: the amber pill is the Google rating, so the community rating always opens with
+the "BC" (Bookclub) mark and never relies on a lone star. "BC" is used instead of the full word or a book icon to save width and avoid clutter; the accessibility label still says "Bookclub". The voter count is part of the fact and is always
 shown, from a single voter. It is omitted entirely when the API sends no `communityRating`, and
 VoiceOver reads it as one element ("Bookclub rating 4.5 out of 5 from 1 voter"). It appears on the
 search card, book detail, author-books sheet and club book picker. Android `BookclubCommunityRating` mirrors it with Material semantics (one merged TalkBack element, test tag `community-rating`).
@@ -380,7 +380,7 @@ accessibility label states the exact page count. The marker is a qualitative sum
 the only carrier of the amount. The future/today rules are unchanged.
 
 The streak calendar is its own Home section beneath the status card, outside Reading now. Its
-header shows the serif title and "7 day streak · Blaze" (no streak text at 0; "Streak unavailable"
+header shows the serif title and "7 day streak" with no tier name (no streak text at 0; "Streak unavailable"
 on failure, never 0). The month summary ("7 reading days · 126 pages") sits at the top of the card, above the month
 selector, with a bottom border, and is hidden while the month is loading. An info button in the
 section header opens a bottom sheet explaining the three markers (Some / More / Lots, 1-20 / 21-50 /
@@ -403,11 +403,7 @@ verdict (`outside_window`) decides the result message.
 **Streak frame.** The card's outer frame represents the API `flameTier`. Border width (2) and
 layout are identical at every tier (`components.streakCalendar.frame`), so a tier change never
 shifts content. The stroke is a per-tier gradient (`components.streakCalendar.tier.*.gradient`)
-and the decorative accents are the SVGs under `assets/illustration/streak-frame/` at the sizes in
-`frame.accentSizes`, offset 6 outside the corner: ember drop top-trailing; flame top-trailing;
-blaze flame plus curl bottom-leading; inferno large flame plus cluster bottom-leading; legend
-laurel flame top-trailing plus gold corner brackets top-leading and bottom-trailing. Accents are
-overlays hidden from assistive technology and nothing animates. A failed load uses the none frame
+with no decorative accents (retired; the accent definitions in the tokens are dormant). Nothing animates. A failed load uses the none frame
 and an inline "Reading history unavailable" footer with Try again. Mirrors:
 `BookclubStreakFrameStyle` (`BookclubTheme.swift`) and Android `BookclubStreakFrame` (`Theme.kt`,
 drawables `streak_frame_*` converted from the same SVGs).
