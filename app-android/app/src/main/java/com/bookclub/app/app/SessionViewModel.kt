@@ -2302,7 +2302,11 @@ class SessionViewModel(
         setLibraryMutation(userBookId, true)
         viewModelScope.launch {
             try {
-                val progressed = productRepository.recordProgress(record.id, page, mutationIntents.idFor(intent), readAt)
+                val progressed = productRepository.recordProgress(
+                    record.id, page, mutationIntents.idFor(intent), readAt,
+                    // The sheet already gated the day against the profile-local today.
+                    today = maxOf(readAt?.date ?: java.time.LocalDate.MIN, com.bookclub.app.core.product.PartialDate.todayLocal()),
+                )
                 mutationIntents.complete(intent)
                 applyReadingRecord(progressed, refreshStreak = false)
                 finishLibraryMutation(userBookId, null)

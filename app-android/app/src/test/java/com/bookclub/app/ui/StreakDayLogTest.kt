@@ -210,4 +210,15 @@ class StreakDayLogRequestTest {
         assertEquals(setOf("page", "clientMutationId"), todayBody.keys)
         assertEquals(ActivityDayReason.Unknown, today.activityDayVerdict)
     }
+
+    @Test
+    fun profileLocalDayAheadOfTheDeviceIsNotRejectedByTheDeviceToday() = runBlocking {
+        server.enqueue(MockResponse.Builder().code(200).body(recordJson("counted")).build())
+        val deviceTomorrow = LocalDate.now().plusDays(1)
+        val readAt = PartialDate.of(deviceTomorrow.year, deviceTomorrow.monthValue, deviceTomorrow.dayOfMonth)!!
+        // Profile zone is a day ahead of the device: its today is the device's tomorrow.
+        repository.recordProgress("record-1", 25, "mutation-3", readAt, today = deviceTomorrow.plusDays(1))
+        val body = Json.parseToJsonElement(requireNotNull(server.takeRequest().body).utf8()).jsonObject
+        assertEquals(deviceTomorrow.toString(), body["readAt"]?.jsonPrimitive?.content)
+    }
 }
