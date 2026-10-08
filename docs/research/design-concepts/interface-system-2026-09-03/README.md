@@ -78,7 +78,8 @@ images are never accessibility elements and never receive hit testing.
 ## Non-goals
 
 - No app behavior, API, persistence, authentication, or navigation code changed in this proposal.
-- No sixth tab, public feed, messaging surface, points economy, streak coercion, or ranking effect.
+- No sixth tab, public feed, messaging surface, points economy, streak loss or shame language, ranking
+  effect, or other people's streaks beside yours. A flame counter and Flame Tier are allowed.
 - No new color ramp, font family, arbitrary radius, or one-off gap.
 - No generated screen is a screenshot-test golden. Goldens must come from deterministic app views.
 

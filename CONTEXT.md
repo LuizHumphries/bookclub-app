@@ -466,6 +466,22 @@ ClubReadings to it, and deletes the old record. The reset response therefore
 has a new ReadingRecord ID; replace local identity instead of mutating the old
 model in place.
 
+### Reading Calendar and Flame Tier
+
+The **Reading Calendar** is the Home month grid from `getReadingCalendar`, with a
+book mark on each day the User advanced a book, previous/next month paging, and
+future days inert. It shows the same insertion-date days the streak counts (the
+server date in the User's timezone, never a user-claimed read date), so a
+backdated entry appears on the day it was inserted, not on its claimed read date.
+
+The **Flame Tier** (`none`, `ember`, `flame`, `blaze`, `inferno`, `legend`) is
+computed by the API from the current streak (0, 1-2, 3-6, 7-29, 30-99, 100+).
+Clients render the returned `flameTier` for the live Home and calendar tier and never hold its thresholds; only the badge-medallion art maps milestone days to a tier locally (`StreakBadgeArt.tier`, `BookclubFlameTiers.tierForMilestone`). Streak copy
+and notifications never threaten loss or shame; flames are allowed, confetti
+loops, points, rankings, and other people's streaks beside yours are not
+(the API repo docs/conventions/streak.md). The milestone notification toggle lives with the other
+notification settings in Account.
+
 ### Club, Membership, and ClubBook
 
 A `Club` is private and undiscoverable. A user sees a Club only through a current
