@@ -2656,6 +2656,16 @@ final class BookclubTests: XCTestCase {
         XCTAssertNil(model.infoMessage)
     }
 
+    func testScreenDisappearMasksRevealedPasswordWithoutClearingTypedValue() {
+        let model = AccountViewModel()
+        model.password = "typed-secret"
+        model.isPasswordRevealed = true
+        // Native back from Create Account only fires onDisappear.
+        model.screenDidDisappear()
+        XCTAssertFalse(model.isPasswordRevealed)
+        XCTAssertEqual(model.password, "typed-secret")
+    }
+
     func testPasswordResetFailureProjectsLocalizedActionableNoticeAndStopsSubmitting() async throws {
         let authService = try makeAuthService()
         MockURLProtocol.requestHandler = { request in

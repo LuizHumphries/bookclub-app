@@ -173,6 +173,7 @@ struct SignInView: View {
         }
         .accessibilityIdentifier("auth.sign-in")
         .navigationBarTitleDisplayMode(.inline)
+        .onDisappear { model.screenDidDisappear() }
         .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -323,6 +324,8 @@ struct CreateAccountView: View {
         }
         .accessibilityIdentifier("auth.create-account")
         .navigationBarTitleDisplayMode(.inline)
+        // The native back button pops without any closure; re-mask the inherited password.
+        .onDisappear { model.screenDidDisappear() }
     }
 }
 
