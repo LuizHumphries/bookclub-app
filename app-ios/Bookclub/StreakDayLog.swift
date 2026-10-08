@@ -77,7 +77,12 @@ enum StreakDayLogValidation: Equatable, Sendable {
         let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty { return .empty }
         guard let number = Int(trimmed), number > 0 else { return .invalid }
-        let target = mode == .pagesRead ? current + number : number
+        var target = number
+        if mode == .pagesRead {
+            let (sum, overflow) = current.addingReportingOverflow(number)
+            if overflow { return total > 0 ? .tooHigh(total: total) : .invalid }
+            target = sum
+        }
         if target <= current { return .notHigher(current: current) }
         if total > 0, target > total { return .tooHigh(total: total) }
         return .valid(page: target)

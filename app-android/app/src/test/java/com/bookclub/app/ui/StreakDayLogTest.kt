@@ -70,6 +70,17 @@ class StreakDayLogTest {
     }
 
     @Test
+    fun hugePagesReadValuesDoNotOverflow() {
+        val max = Int.MAX_VALUE.toString()
+        assertEquals(StreakDayLogValidation.TooHigh(120),
+            StreakDayLogValidation.validate(max, StreakDayLogMode.PagesRead, 100, 120))
+        assertEquals(StreakDayLogValidation.Invalid,
+            StreakDayLogValidation.validate(max, StreakDayLogMode.PagesRead, 100, 0))
+        assertEquals(StreakDayLogValidation.Invalid,
+            StreakDayLogValidation.validate("99999999999999999999", StreakDayLogMode.PagesRead, 100, 0))
+    }
+
+    @Test
     fun pagesReadModeAddsToTheCurrentPage() {
         fun check(input: String) = StreakDayLogValidation.validate(input, StreakDayLogMode.PagesRead, 100, 120)
         assertEquals(StreakDayLogValidation.Valid(120), check("20"))

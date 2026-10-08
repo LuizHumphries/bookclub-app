@@ -102,7 +102,15 @@ internal sealed interface StreakDayLogValidation {
             val trimmed = input.trim()
             if (trimmed.isEmpty()) return Empty
             val number = trimmed.toIntOrNull()?.takeIf { it > 0 } ?: return Invalid
-            val target = if (mode == StreakDayLogMode.PagesRead) current + number else number
+            val target = if (mode == StreakDayLogMode.PagesRead) {
+                // Int addition wraps silently; treat an overflowing sum as out of range.
+                if (number > Int.MAX_VALUE - current) {
+                    return if (total > 0) TooHigh(total) else Invalid
+                }
+                current + number
+            } else {
+                number
+            }
             if (target <= current) return NotHigher(current)
             if (total > 0 && target > total) return TooHigh(total)
             return Valid(target)

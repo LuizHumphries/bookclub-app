@@ -46,6 +46,13 @@ final class StreakDayLogTests: XCTestCase {
         XCTAssertEqual(check("301", total: 0), .valid(page: 301)) // unknown total
     }
 
+    func testHugePagesReadValuesDoNotTrap() {
+        let huge = String(Int.max)
+        XCTAssertEqual(StreakDayLogValidation.validate(input: huge, mode: .pagesRead, current: 100, total: 120), .tooHigh(total: 120))
+        XCTAssertEqual(StreakDayLogValidation.validate(input: huge, mode: .pagesRead, current: 100, total: 0), .invalid)
+        XCTAssertEqual(StreakDayLogValidation.validate(input: "99999999999999999999", mode: .pagesRead, current: 100, total: 0), .invalid)
+    }
+
     func testPagesReadModeAddsToTheCurrentPage() {
         func check(_ input: String) -> StreakDayLogValidation {
             .validate(input: input, mode: .pagesRead, current: 100, total: 120)
