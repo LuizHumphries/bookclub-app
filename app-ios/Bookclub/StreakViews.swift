@@ -100,7 +100,7 @@ struct StreakFlameBadge: View {
     }
 }
 
-/// Home's month calendar. Read days carry a book mark, today is outlined, and days after
+/// Home's month calendar. Read days carry a reading-volume marker, today is outlined, and days after
 /// today are inert. Only the reader's own days appear here.
 struct StreakCalendarCard: View {
     let store: StreakStore
@@ -229,24 +229,24 @@ private struct StreakDayCell: View {
     let copy: BookclubCopy
     let locale: Locale
 
-    private var books: Int { isFuture ? 0 : (record?.bookCount ?? 0) }
+    private var pages: Int { isFuture ? 0 : (record?.pagesAdvanced ?? 0) }
+    private var marker: BookclubReadingVolumeMarker? { BookclubReadingVolumeMarker(pagesAdvanced: pages) }
     private var cornerRadius: CGFloat { BookclubRadius.sm }
 
     var body: some View {
-        ZStack {
-            if books > 0 {
-                mark
-            } else {
-                Text(verbatim: String(day.day))
-                    .bookclubText(.labelSm)
-                    .foregroundStyle(
-                        isFuture
-                            ? BookclubColor.onSurfaceVariant.opacity(BookclubEmphasis.disabledOpacity)
-                            : BookclubColor.onSurface
-                    )
-                    .lineLimit(1)
-                    .minimumScaleFactor(BookclubFlameTierStyle.calendarLabelMinScale)
-                    .monospacedDigit()
+        VStack(spacing: 0) {
+            Text(verbatim: String(day.day))
+                .bookclubText(.labelSm)
+                .foregroundStyle(
+                    isFuture
+                        ? BookclubColor.onSurfaceVariant.opacity(BookclubEmphasis.disabledOpacity)
+                        : BookclubColor.onSurface
+                )
+                .lineLimit(1)
+                .minimumScaleFactor(BookclubFlameTierStyle.calendarLabelMinScale)
+                .monospacedDigit()
+            if let marker {
+                ReadingVolumeMarkerImage(marker: marker)
             }
         }
         .frame(maxWidth: .infinity, minHeight: BookclubSpace.tapTarget)
@@ -257,57 +257,16 @@ private struct StreakDayCell: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(copy.streakDayAccessibility(date: dateLabel, books: books, isToday: isToday))
+        .accessibilityLabel(copy.streakDayAccessibility(date: dateLabel, pages: pages, isToday: isToday))
         .accessibilityIdentifier("home.streak.day.\(day.iso)")
         .background {
             // A marker element so flows (and Android parity) can tell read days from blank ones.
-            if books > 0 {
+            if let marker {
                 Color.clear
                     .accessibilityElement(children: .ignore)
                     .accessibilityIdentifier("home.streak.day-mark.\(day.iso)")
             }
         }
-    }
-
-    /// One cover when one book was read; a stacked second cover and a count when several.
-    @ViewBuilder
-    private var mark: some View {
-        let shown = record?.books ?? []
-        ZStack(alignment: .bottomTrailing) {
-            ZStack {
-                if shown.count > 1 {
-                    thumbnail(shown[1])
-                        .offset(x: BookclubSpace.micro, y: -BookclubSpace.micro)
-                        .opacity(BookclubFlameTierStyle.stackedCoverOpacity)
-                }
-                thumbnail(shown.first)
-            }
-            .padding(BookclubSpace.micro)
-
-            if books > 1 {
-                Text(verbatim: String(books))
-                    .bookclubText(.labelSm)
-                    .monospacedDigit()
-                    .foregroundStyle(BookclubColor.onPrimary)
-                    .padding(.horizontal, BookclubSpace.micro)
-                    .background(BookclubColor.primary, in: Capsule())
-            }
-        }
-    }
-
-    private func thumbnail(_ book: ReadingCalendarBook?) -> some View {
-        ZStack {
-            BookclubColor.primaryFixed
-            if let book, let url = book.coverUrl.flatMap(URL.init(string:)) {
-                BookclubCover(title: book.title, url: url, size: .sm, fillsWidth: true, showsChrome: false)
-            } else {
-                Image(systemName: "book.closed.fill")
-                    .font(.system(size: BookclubIcon.xs))
-                    .foregroundStyle(BookclubColor.primary)
-            }
-        }
-        .aspectRatio(BookclubCoverMetric.widthToHeightRatio, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.cover, style: .continuous))
     }
 
     private var dateLabel: String {
@@ -372,5 +331,19 @@ struct StreakBadgeArt: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// The vector day marker; the dark variant is chosen from the resolved colour scheme.
+private struct ReadingVolumeMarkerImage: View {
+    let marker: BookclubReadingVolumeMarker
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        Image(colorScheme == .dark ? marker.darkAssetName : marker.lightAssetName)
+            .resizable()
+            .scaledToFit()
+            .frame(width: BookclubReadingVolumeMarker.sizePoints, height: BookclubReadingVolumeMarker.sizePoints)
+            .accessibilityHidden(true)
     }
 }

@@ -76,8 +76,8 @@ def reading_calendar(query: dict) -> dict:
     book_b = {"bookId": COMMUNITY_BOOK_ID, "title": "Community Reads", "coverUrl": None}
     days = [
         {"date": (today - timedelta(days=2)).isoformat(), "books": [book_a], "moreCount": 0, "pagesAdvanced": 18},
-        {"date": (today - timedelta(days=1)).isoformat(), "books": [book_a], "moreCount": 0, "pagesAdvanced": 18},
-        {"date": today.isoformat(), "books": [book_a, book_b], "moreCount": 0, "pagesAdvanced": 18},
+        {"date": (today - timedelta(days=1)).isoformat(), "books": [book_a], "moreCount": 0, "pagesAdvanced": 35},
+        {"date": today.isoformat(), "books": [book_a, book_b], "moreCount": 0, "pagesAdvanced": 72},
     ]
     start = query.get("from", [None])[0]
     end = query.get("to", [None])[0]

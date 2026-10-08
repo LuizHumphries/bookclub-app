@@ -49,9 +49,17 @@ tags:
       id: home.streak.calendar
 - assertVisible:
     id: home.streak.calendar
-# Fixture: three consecutive read days ending today; read days expose a day-mark marker.
+# Fixture: three consecutive read days ending today with 18 / 35 / 72 pages (some / few / lots
+# reading-volume markers); read days expose a day-mark marker and the date number stays visible.
 - assertVisible:
     id: "home.streak.day-mark\\..*"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible: ".*18 pages read.*"
+      - assertVisible: ".*35 pages read.*"
+      - assertVisible: ".*72 pages read.*"
 # The current month is the last month: next is inert.
 - assertVisible:
     id: home.streak.next-month

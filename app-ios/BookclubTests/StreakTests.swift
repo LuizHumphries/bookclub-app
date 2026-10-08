@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 @testable import Bookclub
 
@@ -69,8 +70,24 @@ final class StreakTests: XCTestCase {
         XCTAssertFalse(StreakBadgeArt.handles("reading_books_2"))
         XCTAssertEqual(BookclubCopy(language: .englishUS).streakAccessibility(7), "7 day streak")
         XCTAssertEqual(
-            BookclubCopy(language: .englishUS).streakDayAccessibility(date: "October 7", books: 2, isToday: true),
-            "October 7, today, read 2 books"
+            BookclubCopy(language: .englishUS).streakDayAccessibility(date: "October 7", pages: 18, isToday: false),
+            "October 7, 18 pages read"
+        )
+        XCTAssertEqual(
+            BookclubCopy(language: .englishUS).streakDayAccessibility(date: "October 7", pages: 1, isToday: true),
+            "October 7, today, 1 page read"
+        )
+        XCTAssertEqual(
+            BookclubCopy(language: .portugueseBR).streakDayAccessibility(date: "7 de outubro", pages: 51, isToday: false),
+            "7 de outubro, 51 páginas lidas"
+        )
+        XCTAssertEqual(
+            BookclubCopy(language: .portugueseBR).streakDayAccessibility(date: "7 de outubro", pages: 1, isToday: false),
+            "7 de outubro, 1 página lida"
+        )
+        XCTAssertEqual(
+            BookclubCopy(language: .englishUS).streakDayAccessibility(date: "October 6", pages: 0, isToday: false),
+            "October 6"
         )
     }
 
@@ -80,6 +97,13 @@ final class StreakTests: XCTestCase {
         ]
         for (pages, marker) in expected {
             XCTAssertEqual(BookclubReadingVolumeMarker(pagesAdvanced: pages), marker, "\(pages)")
+        }
+    }
+
+    func testReadingVolumeMarkerAssetsExistInCatalogAndMatchMasters() {
+        for marker in BookclubReadingVolumeMarker.allCases {
+            XCTAssertNotNil(UIImage(named: marker.lightAssetName, in: Bundle.main, compatibleWith: nil), marker.lightAssetName)
+            XCTAssertNotNil(UIImage(named: marker.darkAssetName, in: Bundle.main, compatibleWith: nil), marker.darkAssetName)
         }
     }
 
