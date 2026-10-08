@@ -139,7 +139,7 @@ internal fun HomeStreakFlame(days: Int, copy: ProductCopy, language: ProductLang
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
     ) {
-        Icon(Icons.Outlined.LocalFireDepartment, contentDescription = null, tint = tint, modifier = Modifier.size(BookclubIconSize.large))
+        Icon(Icons.Outlined.LocalFireDepartment, contentDescription = null, tint = tint, modifier = Modifier.size(BookclubIconSize.medium))
         Text(days.toString(), style = BookclubThemeValues.type.labelBold, color = BookclubThemeValues.colors.onSurface)
     }
 }
