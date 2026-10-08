@@ -3,6 +3,7 @@ package com.bookclub.app.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -212,12 +213,13 @@ internal fun StreakDayLogSheet(
         ),
         modifier = Modifier.testTag("home.streak.daylog.sheet"),
     ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
+                .weight(1f, fill = false)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = BookclubSpace.containerMargin)
-                .padding(bottom = BookclubSpace.containerMargin),
+                .padding(horizontal = BookclubSpace.containerMargin),
             verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd),
         ) {
             Text(
@@ -238,11 +240,6 @@ internal fun StreakDayLogSheet(
                         text = streakDayResultText(verdict, copy, language),
                         tone = if (verdict == ActivityDayReason.NoAdvancement) BookclubNoticeTone.Info else BookclubNoticeTone.Success,
                         modifier = Modifier.testTag("home.streak.daylog.result"),
-                    )
-                    BookclubButton(
-                        copy.text("doneAction", language),
-                        onClick = onDismiss,
-                        modifier = Modifier.testTag("home.streak.daylog.done"),
                     )
                 }
                 else -> {
@@ -380,6 +377,24 @@ internal fun StreakDayLogSheet(
                             modifier = Modifier.testTag("home.streak.daylog.error"),
                         )
                     }
+                }
+            }
+        }
+        // The primary action stays pinned below the scrolling form so a long book list
+        // or the number keyboard never pushes it off screen (mirrors iOS).
+        if (books.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = BookclubSpace.containerMargin, vertical = BookclubSpace.stackMd),
+            ) {
+                if (phase == DayLogPhase.Done) {
+                    BookclubButton(
+                        copy.text("doneAction", language),
+                        onClick = onDismiss,
+                        modifier = Modifier.testTag("home.streak.daylog.done"),
+                    )
+                } else {
                     BookclubButton(
                         copy.text("streakDayLogConfirm", language),
                         onClick = {
@@ -401,6 +416,7 @@ internal fun StreakDayLogSheet(
                     )
                 }
             }
+        }
         }
     }
 }
