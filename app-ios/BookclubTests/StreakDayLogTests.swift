@@ -191,6 +191,27 @@ final class StreakDayLogTests: XCTestCase {
         XCTAssertEqual(model.validation, .tooHigh(total: 210))
     }
 
+    func testSelectIsIgnoredWhileSaving() async {
+        var release: CheckedContinuation<Void, Never>?
+        let model = StreakDayLogModel(
+            day: today, today: today,
+            books: [book(id: "a", page: 10), book(id: "b", page: 5)]
+        ) { _, _, _ in
+            await withCheckedContinuation { release = $0 }
+            return .counted
+        }
+        model.select("a")
+        model.input = "20"
+        let task = Task { await model.confirm() }
+        while model.phase != .saving { await Task.yield() }
+        model.select("b")
+        XCTAssertEqual(model.phase, .saving)
+        XCTAssertEqual(model.selectedBookID, "a")
+        release?.resume()
+        await task.value
+        XCTAssertEqual(model.phase, .done(.counted))
+    }
+
     func testFailureReturnsToARetryableState() async {
         struct Boom: Error {}
         let model = StreakDayLogModel(day: today, today: today, books: [book(id: "a", page: 10)]) { _, _, _ in throw Boom() }

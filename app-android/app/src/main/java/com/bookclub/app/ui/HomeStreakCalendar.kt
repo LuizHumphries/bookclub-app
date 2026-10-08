@@ -300,6 +300,7 @@ private fun StreakInfoSheet(copy: ProductCopy, language: ProductLanguage, onDism
  */
 @Composable
 internal fun HomeStreakHeader(streak: StreakUiState, copy: ProductCopy, language: ProductLanguage) {
+    RecompositionProbe("HomeStreakHeader")
     val colors = BookclubThemeValues.colors
     if (streak.hasLoadFailure) {
         Text(
@@ -386,6 +387,7 @@ internal fun HomeStreakCalendar(
     actions: BookclubActions,
     onSelectDay: ((LocalDate) -> Unit)? = null,
 ) {
+    RecompositionProbe("HomeStreakCalendar")
     if (!streak.showsCalendar) return
     val month = streak.visibleMonth ?: return
     val locale = streakLocale(language)

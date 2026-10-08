@@ -92,6 +92,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.bookclub.app.R
 import com.bookclub.app.app.BadgesLoadState
+import com.bookclub.app.app.BadgesUiState
 import com.bookclub.app.app.BookclubUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
@@ -1475,13 +1476,12 @@ private fun List<BadgeDefinition>.earned(): List<BadgeDefinition> =
 /** Home's compact preview is intentionally derived from the same collection state. */
 @Composable
 private fun HomeBadgeFeatureCard(
-    state: BookclubUiState,
+    language: ProductLanguage,
+    badges: BadgesUiState,
     copy: ProductCopy,
     actions: BookclubActions,
     featured: BadgeDefinition?,
 ) {
-    val language = state.language
-    val badges = state.product.badges
     val largeText = LocalDensity.current.fontScale >= com.bookclub.app.ui.theme.BookclubLayout.accessibilityStackFontScale
     val label = featured?.let { item ->
         badgeAccessibilityLabel(copy, language, item, badges.families.firstOrNull { it.family == item.family })
@@ -1628,9 +1628,8 @@ private fun HomeBadgeLoadingState(label: String) {
 
 /** Home's compact preview is intentionally derived from the same collection state. */
 @Composable
-fun HomeBadgesPreview(state: BookclubUiState, copy: ProductCopy, actions: BookclubActions) {
-    val language = state.language
-    val badges = state.product.badges
+fun HomeBadgesPreview(language: ProductLanguage, badges: BadgesUiState, copy: ProductCopy, actions: BookclubActions) {
+    RecompositionProbe("HomeBadgesPreview")
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -1666,7 +1665,7 @@ fun HomeBadgesPreview(state: BookclubUiState, copy: ProductCopy, actions: Bookcl
                     color = BookclubThemeValues.colors.error,
                 )
             badges.state == BadgesLoadState.Loaded && badges.items.isEmpty() ->
-                HomeBadgeFeatureCard(state, copy, actions, featured = null)
+                HomeBadgeFeatureCard(language, badges, copy, actions, featured = null)
             badges.items.isNotEmpty() -> {
                 val featured = badges.items.firstOrNull { it.earnedAt != null }
                 if (badges.state == BadgesLoadState.Failed) {
@@ -1676,7 +1675,7 @@ fun HomeBadgesPreview(state: BookclubUiState, copy: ProductCopy, actions: Bookcl
                         color = BookclubThemeValues.colors.error,
                     )
                 }
-                HomeBadgeFeatureCard(state, copy, actions, featured = featured)
+                HomeBadgeFeatureCard(language, badges, copy, actions, featured = featured)
             }
         }
     }

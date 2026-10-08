@@ -263,7 +263,7 @@ internal fun StreakDayLogSheet(
                                         this.selected = isSelected
                                         contentDescription = entry.book.title
                                     }
-                                    .clickable {
+                                    .clickable(enabled = phase != DayLogPhase.Saving) {
                                         selectedId = entry.id
                                         input = ""
                                         phase = DayLogPhase.Editing
@@ -326,7 +326,7 @@ internal fun StreakDayLogSheet(
                             options.forEachIndexed { index, (option, key) ->
                                 SegmentedButton(
                                     selected = option == mode,
-                                    onClick = { mode = option },
+                                    onClick = { if (phase != DayLogPhase.Saving) mode = option },
                                     shape = SegmentedButtonDefaults.itemShape(index, options.size),
                                     modifier = Modifier.heightIn(min = BookclubSpace.minimumTouchTarget),
                                 ) { Text(copy.text(key, language)) }
@@ -338,7 +338,7 @@ internal fun StreakDayLogSheet(
                                 language,
                             ),
                             value = input,
-                            onValueChange = { input = it.filter(Char::isDigit) },
+                            onValueChange = { if (phase != DayLogPhase.Saving) input = it.filter(Char::isDigit) },
                             modifier = Modifier.testTag("home.streak.daylog.page.input"),
                             placeholder = copy.text(
                                 if (mode == StreakDayLogMode.NewPage) "streakDayLogPagePlaceholder" else "streakDayLogPagesReadPlaceholder",

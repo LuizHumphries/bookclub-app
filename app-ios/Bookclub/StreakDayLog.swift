@@ -154,6 +154,7 @@ final class StreakDayLogModel {
     var isSaving: Bool { phase == .saving }
 
     func select(_ id: String) {
+        guard !isSaving else { return }
         selectedBookID = id
         input = ""
         phase = .editing
@@ -199,7 +200,7 @@ struct StreakDayLogSheet: View {
                 } else if model.isFinished {
                     resultBlock
                 } else {
-                    form
+                    form.disabled(model.isSaving)
                 }
             }
             .padding(BookclubSpace.containerMargin)
