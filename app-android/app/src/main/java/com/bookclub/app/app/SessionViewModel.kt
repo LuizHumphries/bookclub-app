@@ -166,7 +166,20 @@ internal fun AuthFormState.leavingScreen(): AuthFormState = copy(
     resendMessage = null,
     resendMessageIsError = false,
     passwordIsVisible = false,
+    isResendingVerification = false,
 )
+
+/**
+ * True while an in-flight auth request still belongs to the screen visit that started it.
+ * Leaving the screen bumps the generation, so a late completion cannot write into the form
+ * of whichever screen the reader is on now (including the same route visited again).
+ */
+internal fun requestOwnsScreen(
+    current: BookclubUiState,
+    route: AppRoute,
+    requestGeneration: Int,
+    currentGeneration: Int,
+): Boolean = current.authRoute == route && requestGeneration == currentGeneration
 
 data class AuthFormState(
     val name: String = "",
@@ -476,6 +489,8 @@ class SessionViewModel(
     private val pendingCompletionCorrections = mutableMapOf<String, PendingCompletionCorrection>()
     private val clubBookSearchGate = ClubBookSearchRequestGate()
     private var resendCooldownJob: Job? = null
+    private var authScreenGeneration = 0
+    private var passwordResetRequestInFlight = false
     private val invitationAuthenticationHandoffs = mutableSetOf<String>()
 
     init {
@@ -695,6 +710,7 @@ class SessionViewModel(
     }
 
     fun navigate(route: AppRoute) {
+        if (route != mutableState.value.authRoute) authScreenGeneration++
         mutableState.update {
             val returningFromVerifiedLink = route == AppRoute.SignIn &&
                 it.authRoute is AppRoute.VerifyEmail &&
@@ -714,7 +730,11 @@ class SessionViewModel(
                         it.form.copy(isSubmitting = false, invalidField = null)
                     }
                 } else {
-                    it.form.leavingScreen()
+                    val abandonedReset = passwordResetRequestInFlight
+                    passwordResetRequestInFlight = false
+                    it.form.leavingScreen().let { form ->
+                        if (abandonedReset) form.copy(isSubmitting = false) else form
+                    }
                 },
             )
         }
@@ -1910,6 +1930,7 @@ class SessionViewModel(
             snapshot.form.resendCooldownSeconds > 0
         ) return
 
+        val generation = authScreenGeneration
         mutableState.update { current ->
             if (current.authRoute != snapshot.authRoute ||
                 current.form.email.trim().lowercase() != email
@@ -1925,13 +1946,13 @@ class SessionViewModel(
         viewModelScope.launch {
             val result = repository.resendEmailVerification(email)
             mutableState.update { current ->
-                if (current.authRoute != snapshot.authRoute ||
+                if (!requestOwnsScreen(current, snapshot.authRoute, generation, authScreenGeneration) ||
                     current.form.email.trim().lowercase() != email
                 ) return@update current
                 resendVerificationState(current, result, copy)
             }
             val cooldown = resendVerificationState(snapshot, result, copy).form.resendCooldownSeconds
-            if (cooldown > 0) startResendCooldown(email, snapshot.authRoute, cooldown)
+            if (cooldown > 0 && generation == authScreenGeneration) startResendCooldown(email, snapshot.authRoute, cooldown)
         }
     }
 
@@ -5869,9 +5890,15 @@ class SessionViewModel(
             return
         }
         if (!beginSubmission()) return
+        val generation = authScreenGeneration
+        passwordResetRequestInFlight = true
         viewModelScope.launch {
             val result = repository.requestPasswordReset(snapshot.form.email.trim().lowercase())
+            if (generation == authScreenGeneration) passwordResetRequestInFlight = false
             mutableState.update { current ->
+                if (!requestOwnsScreen(current, snapshot.authRoute, generation, authScreenGeneration)) {
+                    return@update current
+                }
                 current.copy(
                     form = current.form.copy(
                         isSubmitting = false,

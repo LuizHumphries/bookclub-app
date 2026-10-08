@@ -393,7 +393,7 @@ struct PasswordResetView: View {
         }
         .accessibilityIdentifier("auth.reset-request")
         .navigationBarTitleDisplayMode(.inline)
-        .onDisappear { model.leaveScreen() }
+        .onDisappear { model.screenDidDisappear() }
     }
 }
 
@@ -462,7 +462,7 @@ struct EmailVerificationView: View {
         }
         .accessibilityIdentifier("auth.email-instructions")
         .navigationBarTitleDisplayMode(.inline)
-        .onDisappear { model.leaveScreen() }
+        .onDisappear { model.screenDidDisappear() }
     }
 }
 
@@ -535,7 +535,7 @@ struct EmailNotVerifiedView: View {
         }
         .accessibilityIdentifier("auth.email-not-verified")
         .navigationBarTitleDisplayMode(.inline)
-        .onDisappear { model.leaveScreen() }
+        .onDisappear { model.screenDidDisappear() }
     }
 }
 

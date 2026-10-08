@@ -278,6 +278,20 @@ class SessionViewModelAuthStateTest {
     }
 
     @Test
+    fun abandonedRequestNoLongerOwnsTheScreenAfterLeavingOrRevisiting() {
+        val onReset = BookclubUiState(authRoute = AppRoute.PasswordResetRequest)
+
+        assertTrue(requestOwnsScreen(onReset, AppRoute.PasswordResetRequest, 3, 3))
+        // Back to sign-in: the route differs.
+        assertFalse(requestOwnsScreen(onReset.copy(authRoute = AppRoute.SignIn), AppRoute.PasswordResetRequest, 3, 3))
+        // Left and returned to the same route: a newer visit owns it.
+        assertFalse(requestOwnsScreen(onReset, AppRoute.PasswordResetRequest, 3, 5))
+        assertFalse(
+            AuthFormState(isResendingVerification = true).leavingScreen().isResendingVerification,
+        )
+    }
+
+    @Test
     fun rateLimitedResendUsesLocalizedRateLimitCopyAndRetryAfter() {
         val copy = ProductCopy.forTesting(
             mapOf(

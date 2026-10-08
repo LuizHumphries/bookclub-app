@@ -40,6 +40,13 @@ final class AccountViewModel {
     @ObservationIgnored private var emailVerificationGeneration = UUID()
     @ObservationIgnored private var activeEmailVerificationToken: String?
     @ObservationIgnored private var resendCooldownTask: Task<Void, Never>?
+    /// Bumped whenever the reader leaves a screen; a request that began under an older
+    /// value is abandoned and may not publish feedback or loading state.
+    @ObservationIgnored private var screenGeneration = UUID()
+    @ObservationIgnored private var isRequestingPasswordReset = false
+    /// True while a success notice delivered by an auth link must survive the
+    /// disappearance of the screens it replaced.
+    @ObservationIgnored private var retainsNoticeAcrossDisappear = false
 
     var name = ""
     var email = ""
@@ -130,14 +137,23 @@ final class AccountViewModel {
             return false
         }
 
+        let generation = screenGeneration
         isSubmitting = true
-        defer { isSubmitting = false }
+        isRequestingPasswordReset = true
+        defer {
+            if generation == screenGeneration {
+                isSubmitting = false
+                isRequestingPasswordReset = false
+            }
+        }
 
         do {
             try await authService.requestPasswordReset(email: normalizedEmail)
+            guard generation == screenGeneration else { return false }
             infoMessage = copy.resetRequested
             return true
         } catch {
+            guard generation == screenGeneration else { return false }
             validationMessage = message(for: error, fallback: copy)
             invalidField = nil
             return false
@@ -161,17 +177,22 @@ final class AccountViewModel {
             return false
         }
 
+        let generation = screenGeneration
         isResendingEmail = true
-        defer { isResendingEmail = false }
+        defer {
+            if generation == screenGeneration { isResendingEmail = false }
+        }
 
         do {
             _ = try await authService.resendEmailVerification(email: normalizedEmail)
+            guard generation == screenGeneration else { return false }
             infoMessage = copy.resendVerificationAccepted
             validationMessage = nil
             invalidField = nil
             startResendCooldown(seconds: 60)
             return true
         } catch {
+            guard generation == screenGeneration else { return false }
             validationMessage = verificationMessage(for: error, fallback: copy)
             invalidField = nil
             if let apiError = error as? APIClientError, apiError.isRateLimited {
@@ -431,8 +452,32 @@ final class AccountViewModel {
     /// Leaves an auth screen: feedback is screen-scoped, and a password carried over to
     /// the next form must come back masked. Typed values stay.
     func leaveScreen() {
+        retainsNoticeAcrossDisappear = false
+        abandonScreenRequests()
         resetFeedback()
         isPasswordRevealed = false
+    }
+
+    /// Screen `onDisappear` hook. Unlike an explicit navigation it must not erase a
+    /// notice an auth link staged for the next screen.
+    func screenDidDisappear() {
+        guard !retainsNoticeAcrossDisappear else { return }
+        leaveScreen()
+    }
+
+    /// Keeps `message` on the sign-in screen even though the screens it replaces disappear.
+    func stageRetainedNotice(_ message: String) {
+        infoMessage = message
+        retainsNoticeAcrossDisappear = true
+    }
+
+    private func abandonScreenRequests() {
+        screenGeneration = UUID()
+        isResendingEmail = false
+        if isRequestingPasswordReset {
+            isRequestingPasswordReset = false
+            isSubmitting = false
+        }
     }
 
     func resetFeedback() {
@@ -450,6 +495,8 @@ final class AccountViewModel {
     }
 
     func reset() {
+        retainsNoticeAcrossDisappear = false
+        abandonScreenRequests()
         passwordResetGeneration = UUID()
         activePasswordResetToken = nil
         emailVerificationGeneration = UUID()
