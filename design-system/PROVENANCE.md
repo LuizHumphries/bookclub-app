@@ -40,7 +40,7 @@ no follower graph. Most of the import was therefore spec for software nobody is 
 | `INTEGRATION.md` | Absorbed into `platforms/ios.md` and this file. |
 | `InteractionCard` | A feed post. |
 | `Tooltip`, `Select`, `Dialog`, `Tabs`, `IconButton`, `Icon` | Pointer and web patterns, or wrappers around things a native platform already has. See "Removed" in `components.md`. |
-| Hashtag genres, social-proof counts, Sprints, streaks, Squad / Nook / Shelf vocabulary | Voice and features belonging to the cancelled product. |
+| Hashtag genres, social-proof counts, Sprints, social or competitive streak mechanics (the personal reading-streak counter and Flame Tiers are approved; see `components.md`), Squad / Nook / Shelf vocabulary | Voice and features belonging to the cancelled product. |
 
 **`design-tokens.json` is the only canonical visual-token document.** `BookclubTheme.swift` and
 `Theme.kt` are the runtime mirrors; `foundations.md` is the human-readable explanation and
