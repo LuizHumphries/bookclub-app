@@ -93,6 +93,16 @@ class StreakDayLogTest {
     }
 
     @Test
+    fun nonDigitInputIsRejectedNotRewritten() {
+        fun check(input: String) = StreakDayLogValidation.validate(input, StreakDayLogMode.NewPage, 10, 0)
+        assertEquals(StreakDayLogValidation.Invalid, check("-4"))
+        assertEquals(StreakDayLogValidation.Invalid, check("+4"))
+        assertEquals(StreakDayLogValidation.Invalid, check("12a3"))
+        assertEquals(StreakDayLogValidation.Invalid, check("1 2"))
+        assertEquals(StreakDayLogValidation.Valid(123), check(" 123 "))
+    }
+
+    @Test
     fun hugePagesReadValuesDoNotOverflow() {
         val max = Int.MAX_VALUE.toString()
         assertEquals(StreakDayLogValidation.TooHigh(120),

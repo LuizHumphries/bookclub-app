@@ -103,6 +103,7 @@ internal sealed interface StreakDayLogValidation {
         fun validate(input: String, mode: StreakDayLogMode, current: Int, total: Int): StreakDayLogValidation {
             val trimmed = input.trim()
             if (trimmed.isEmpty()) return Empty
+            if (!trimmed.all { it in '0'..'9' }) return Invalid
             val number = trimmed.toIntOrNull()?.takeIf { it > 0 } ?: return Invalid // also caps at Int.MAX (< transport max 2^53-1)
             val target = if (mode == StreakDayLogMode.PagesRead) {
                 // Int addition wraps silently; treat an overflowing sum as out of range.
@@ -351,7 +352,7 @@ internal fun StreakDayLogSheet(
                                 language,
                             ),
                             value = input,
-                            onValueChange = { if (phase != DayLogPhase.Saving) input = it.filter(Char::isDigit) },
+                            onValueChange = { if (phase != DayLogPhase.Saving) input = it },
                             modifier = Modifier.testTag("home.streak.daylog.page.input"),
                             placeholder = copy.text(
                                 if (mode == StreakDayLogMode.NewPage) "streakDayLogPagePlaceholder" else "streakDayLogPagesReadPlaceholder",
