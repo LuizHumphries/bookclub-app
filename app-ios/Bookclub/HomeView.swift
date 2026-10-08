@@ -312,6 +312,7 @@ private struct HomeReadingCarousel: View {
                         BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false)
                     )
             }
+            .withSideArt(.reading)
         } else if readings.count == 1, let reading = readings.first {
             readingCard(reading)
         } else {
@@ -435,6 +436,7 @@ private struct HomeClubCarousel: View {
                         BookclubButtonStyle(variant: .solid, size: .md, fullWidth: false)
                     )
             }
+            .withSideArt(.club)
         } else if clubs.count == 1, let club = clubs.first {
             clubCard(club)
         } else {

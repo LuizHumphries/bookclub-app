@@ -42,6 +42,8 @@ let clubReadingBook = assets.appendingPathComponent("illustration/club-reading-b
 let clubLimitComingSoon = assets.appendingPathComponent("illustration/club-limit-coming-soon.png")
 let clubBookLimitComingSoon = assets.appendingPathComponent("illustration/club-book-limit-coming-soon.png")
 let clubReactionsCard = assets.appendingPathComponent("illustration/club-reactions-card.png")
+let homeEmptyClub = assets.appendingPathComponent("illustration/home-empty-club.png")
+let homeEmptyReading = assets.appendingPathComponent("illustration/home-empty-reading.png")
 
 // The v2 "What's new" release-note artwork: five text-free, locale-neutral 2:1 masters, one
 // per tour step. The native modal owns the localized kicker, title, and body, so a single
@@ -605,6 +607,13 @@ iosImageSet(
 )
 iosOriginalImageSet("ClubReactionsCard", source: clubReactionsCard)
 
+// The Home empty-state side art: 3:2 masters shown on the trailing side of the empty club and
+// empty reading cards. 360pt wide covers the card at @3x (1080 px) without shipping the masters.
+let homeEmptyClubArt = load(homeEmptyClub)
+let homeEmptyReadingArt = load(homeEmptyReading)
+iosImageSet("HomeEmptyClub", homeEmptyClubArt, base: CGSize(width: 360, height: 240))
+iosImageSet("HomeEmptyReading", homeEmptyReadingArt, base: CGSize(width: 360, height: 240))
+
 // The v2 release-note artwork. Displayed at the card's full width as a quiet 2:1 band, so a
 // 380pt base covers the widest iPhone at @3x while staying well inside the 2048px masters.
 for master in whatsNewMasters {
@@ -699,6 +708,18 @@ if FileManager.default.fileExists(atPath: androidRes.deletingLastPathComponent()
         pixels: CGSize(width: 1080, height: 1080 * clubBookLimitArt.size.height / clubBookLimitArt.size.width)
     )
     androidOriginalDrawable("club_reactions_card", source: clubReactionsCard, directory: "drawable-nodpi")
+    androidRenderedDrawable(
+        "home_empty_club",
+        homeEmptyClubArt,
+        pixels: CGSize(width: 1080, height: 720),
+        directory: "drawable-nodpi"
+    )
+    androidRenderedDrawable(
+        "home_empty_reading",
+        homeEmptyReadingArt,
+        pixels: CGSize(width: 1080, height: 720),
+        directory: "drawable-nodpi"
+    )
     // The v2 release-note artwork, rendered to a 1080-wide 2:1 band to match the modal's
     // display width without shipping the full 2048px masters.
     for master in whatsNewMasters {

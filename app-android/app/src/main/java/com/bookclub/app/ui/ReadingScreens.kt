@@ -117,6 +117,7 @@ import com.bookclub.app.ui.components.BookclubChip
 import com.bookclub.app.ui.components.BookclubClubMark
 import com.bookclub.app.ui.components.BookclubCover
 import com.bookclub.app.ui.components.BookclubEmptyState
+import com.bookclub.app.ui.components.BookclubEmptyStateSideArt
 import com.bookclub.app.ui.components.BookclubEmptyStateTone
 import com.bookclub.app.ui.components.BookclubIconButton
 import com.bookclub.app.ui.components.BookclubIdentityName
@@ -385,6 +386,7 @@ private fun HomeReadingCarousel(
             icon = Icons.Outlined.AutoStories,
             action = copy.text("addFirstBook", language),
             onAction = { actions.selectTab(AppTab.Search) },
+            sideArt = BookclubEmptyStateSideArt.Reading,
         )
     } else if (entries.size == 1) {
         val entry = entries.single()
@@ -465,6 +467,7 @@ private fun HomeClubCarousel(
             accent = BookclubThemeValues.accents.lagoon,
             action = copy.text("clubsCreateAction", language),
             onAction = { actions.openDetail(AppRoute.CreateClub) },
+            sideArt = BookclubEmptyStateSideArt.Club,
         )
     } else if (projections.size == 1) {
         val projection = projections.single()
