@@ -472,7 +472,7 @@ The **Reading Calendar** is the Home month grid from `getReadingCalendar`, with 
 book mark on each day the User advanced a book, previous/next month paging, and
 future days inert. It shows the same insertion-date days the streak counts (the
 server date in the User's timezone, never a user-claimed read date), so a
-backdated entry never appears on it.
+backdated entry appears on the day it was inserted, not on its claimed read date.
 
 The **Flame Tier** (`none`, `ember`, `flame`, `blaze`, `inferno`, `legend`) is
 computed by the API from the current streak (0, 1-2, 3-6, 7-29, 30-99, 100+).
