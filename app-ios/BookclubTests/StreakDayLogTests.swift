@@ -191,6 +191,25 @@ final class StreakDayLogTests: XCTestCase {
         XCTAssertEqual(model.validation, .tooHigh(total: 210))
     }
 
+    func testSheetOpenedBeforeMidnightSendsTheSelectedDayAfterMidnight() async {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: 0)!
+        let opened = cal.date(from: DateComponents(year: 2026, month: 10, day: 7, hour: 23, minute: 59))!
+        let later = cal.date(from: DateComponents(year: 2026, month: 10, day: 8, hour: 0, minute: 1))!
+        let openToday = CalendarDay(year: 2026, month: 10, day: 7)
+        var now = opened
+        let calls = Calls()
+        let model = StreakDayLogModel(
+            day: openToday, today: openToday, books: [book(id: "a", page: 10)],
+            todayAtSubmit: { StreakDayLogClock.todayAtSubmit(openToday: openToday, openedAt: opened, now: now, calendar: cal) }
+        ) { id, page, readAt in calls.items.append((id, page, readAt)); return .counted }
+        XCTAssertNil(model.readAt)
+        now = later
+        model.input = "20"
+        await model.confirm()
+        XCTAssertEqual(calls.items.first?.2, PartialDate(year: 2026, month: 10, day: 7, precision: .day))
+    }
+
     func testSelectIsIgnoredWhileSaving() async {
         var release: CheckedContinuation<Void, Never>?
         let model = StreakDayLogModel(

@@ -113,8 +113,16 @@ final class StreakDayLogModel {
     private(set) var phase: Phase = .editing
 
     @ObservationIgnored private let submit: Submit
+    @ObservationIgnored private let todayAtSubmit: @MainActor () -> CalendarDay
 
-    init(day: CalendarDay, today: CalendarDay, books: [LibraryBook], submit: @escaping Submit) {
+    init(
+        day: CalendarDay,
+        today: CalendarDay,
+        books: [LibraryBook],
+        todayAtSubmit: (@MainActor () -> CalendarDay)? = nil,
+        submit: @escaping Submit
+    ) {
+        self.todayAtSubmit = todayAtSubmit ?? { today }
         self.day = day
         self.kind = StreakDayKind.classify(day, today: today)
         self.books = books
@@ -147,8 +155,10 @@ final class StreakDayLogModel {
     }
 
     /// The day sent as `readAt`: absent for today, a day-precision local date for the past.
+    /// "Today" is recomputed at submission, so a sheet opened before midnight and confirmed
+    /// after it sends the selected day explicitly instead of letting the API credit the new day.
     var readAt: PartialDate? {
-        kind == .today ? nil : PartialDate(year: day.year, month: day.month, day: day.day, precision: .day)
+        day == todayAtSubmit() ? nil : PartialDate(year: day.year, month: day.month, day: day.day, precision: .day)
     }
 
     var isSaving: Bool { phase == .saving }
@@ -362,5 +372,22 @@ final class StreakDayLogInFlight {
         guard ids.insert(id).inserted else { throw Busy() }
         defer { ids.remove(id) }
         return try await work()
+    }
+}
+
+/// The reader's "today" at submission: the profile-local today seen at open, advanced by the
+/// device days elapsed since (the profile zone can differ from the device's, so only elapsed
+/// days are borrowed from the device clock).
+enum StreakDayLogClock {
+    static func todayAtSubmit(openToday: CalendarDay, openedAt: Date, now: Date, calendar: Calendar = .current) -> CalendarDay {
+        let elapsed = calendar.dateComponents(
+            [.day], from: calendar.startOfDay(for: openedAt), to: calendar.startOfDay(for: now)
+        ).day ?? 0
+        guard elapsed > 0 else { return openToday }
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0) ?? utc.timeZone
+        guard let base = utc.date(from: DateComponents(year: openToday.year, month: openToday.month, day: openToday.day)),
+              let moved = utc.date(byAdding: .day, value: elapsed, to: base) else { return openToday }
+        return CalendarDay(moved, calendar: utc)
     }
 }

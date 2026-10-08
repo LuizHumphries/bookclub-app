@@ -2312,7 +2312,8 @@ class SessionViewModel(
                 throw error
             } catch (error: Throwable) {
                 mutationIntents.fail(intent, error)
-                finishLibraryMutation(userBookId, null)
+                // Nothing was accepted: clear the mutating state only, no club reconciliation.
+                setLibraryMutation(userBookId, false)
                 onResult(Result.failure(error))
             }
         }

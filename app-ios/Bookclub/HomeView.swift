@@ -136,7 +136,12 @@ struct HomeView: View {
         guard StreakDayKind.classify(day, today: streak.today).isLoggable else { return }
         // Only records the reader is actively reading can take a page.
         let reading = store.books.filter { $0.status == .reading }
-        dayLogModel = StreakDayLogModel(day: day, today: streak.today, books: reading) { id, page, readAt in
+        let openToday = streak.today
+        let openedAt = Date()
+        dayLogModel = StreakDayLogModel(
+            day: day, today: openToday, books: reading,
+            todayAtSubmit: { StreakDayLogClock.todayAtSubmit(openToday: openToday, openedAt: openedAt, now: Date()) }
+        ) { id, page, readAt in
             try await dayLogInFlight.run(id) {
                 let updated = try await store.setPage(page, readAt: readAt, for: id)
                 return updated?.record?.activityDayReason

@@ -118,6 +118,13 @@ internal sealed interface StreakDayLogValidation {
     }
 }
 
+/**
+ * The reader's "today" at submission: the profile-local today seen at open advanced by the device
+ * days elapsed since, so a sheet confirmed after midnight sends its day explicitly.
+ */
+internal fun streakTodayAtSubmit(openToday: LocalDate, openedDeviceDate: LocalDate, nowDeviceDate: LocalDate): LocalDate =
+    openToday.plusDays(maxOf(0L, ChronoUnit.DAYS.between(openedDeviceDate, nowDeviceDate)))
+
 /** The day sent as `readAt`: absent for today, a day-precision local date for the past. */
 internal fun streakDayReadAt(day: LocalDate, today: LocalDate): PartialDate? =
     if (day == today) null else PartialDate.of(day.year, day.monthValue, day.dayOfMonth)
@@ -175,6 +182,7 @@ internal fun StreakDayLogSheet(
 ) {
     val colors = BookclubThemeValues.colors
     val kind = StreakDayKind.classify(day, today)
+    val openedDeviceDate = remember { LocalDate.now() }
     val books = streakDayLogBooks(entries)
     var selectedId by remember { mutableStateOf(books.singleOrNull()?.id) }
     var input by remember { mutableStateOf("") }
@@ -373,7 +381,7 @@ internal fun StreakDayLogSheet(
                             val page = (validation as? StreakDayLogValidation.Valid)?.page
                             if (id != null && page != null) {
                                 phase = DayLogPhase.Saving
-                                actions.logStreakDay(id, page, streakDayReadAt(day, today)) { result ->
+                                actions.logStreakDay(id, page, streakDayReadAt(day, streakTodayAtSubmit(today, openedDeviceDate, LocalDate.now()))) { result ->
                                     result.fold(
                                         onSuccess = { verdict = it; phase = DayLogPhase.Done },
                                         onFailure = { phase = DayLogPhase.Failed },

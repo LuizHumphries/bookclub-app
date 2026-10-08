@@ -70,6 +70,15 @@ class StreakDayLogTest {
     }
 
     @Test
+    fun sheetOpenedBeforeMidnightSendsTheSelectedDayAfterMidnight() {
+        val day = LocalDate.of(2026, 10, 7)
+        val opened = LocalDate.of(2026, 10, 7)
+        assertNull(streakDayReadAt(day, streakTodayAtSubmit(day, opened, opened)))
+        val readAt = streakDayReadAt(day, streakTodayAtSubmit(day, opened, LocalDate.of(2026, 10, 8)))
+        assertEquals(PartialDate.of(2026, 10, 7), readAt)
+    }
+
+    @Test
     fun hugePagesReadValuesDoNotOverflow() {
         val max = Int.MAX_VALUE.toString()
         assertEquals(StreakDayLogValidation.TooHigh(120),
