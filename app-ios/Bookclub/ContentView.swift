@@ -783,11 +783,12 @@ struct ContentView: View {
     }
 
     private func navigate(to route: AccountRoute) {
-        accountModel.resetFeedback()
+        accountModel.leaveScreen()
         navigationPath.append(route)
     }
 
     private func showSignIn() {
+        accountModel.leaveScreen()
         navigationPath = NavigationPath()
         navigationPath.append(AccountRoute.signIn)
     }
@@ -814,6 +815,7 @@ struct ContentView: View {
         }
 
         guard shouldReturnToSignIn else {
+            accountModel.finishAuthLinkHandoff()
             pendingAuthLink = nil
             guard !authService.isAuthenticated else { return }
             navigationPath = NavigationPath()
@@ -824,7 +826,7 @@ struct ContentView: View {
         let preservedEmail = accountModel.email
         accountModel.reset()
         accountModel.email = preservedEmail
-        accountModel.infoMessage = BookclubCopy(language: settings.language).verificationSignInSuccess
+        accountModel.stageRetainedNotice(BookclubCopy(language: settings.language).verificationSignInSuccess)
         pendingAuthLink = nil
         navigationPath = NavigationPath()
         navigationPath.append(authLinkBackRoute())
@@ -933,6 +935,7 @@ private struct VerificationRecoveryView: View {
         }
         .accessibilityIdentifier("auth.verification-recovery")
         .navigationBarTitleDisplayMode(.inline)
+        .onDisappear { model.screenDidDisappear() }
     }
 
     private func resend() {
