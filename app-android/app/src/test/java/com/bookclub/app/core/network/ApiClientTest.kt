@@ -13,6 +13,14 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import okhttp3.OkHttpClient
+import okhttp3.Interceptor
+import okio.ForwardingSource
+import okio.Buffer
+import okio.buffer
+import com.bookclub.app.core.product.BadgesResponse
+import kotlinx.coroutines.newSingleThreadContext
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.DelicateCoroutinesApi
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -215,4 +223,43 @@ class ApiClientTest {
                     .build()
             }
         }
+
+    /**
+     * Regression: a body that is still streaming when OkHttp resumes the caller was read on the
+     * caller's thread (Main in the app), which throws NetworkOnMainThreadException. The live
+     * GET /v1/badges payload (~10 KB) exposed it. The body source records the reading thread.
+     */
+    @OptIn(DelicateCoroutinesApi::class, ExperimentalCoroutinesApi::class)
+    @Test
+    fun readsResponseBodiesOffTheCallerThreadAndDecodesLiveBadges() {
+        val readThreads = mutableSetOf<String>()
+        val recordingClient = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+            val response = chain.proceed(chain.request())
+            val source = object : ForwardingSource(response.body.source()) {
+                override fun read(sink: Buffer, byteCount: Long): Long {
+                    synchronized(readThreads) { readThreads += Thread.currentThread().name }
+                    return super.read(sink, byteCount)
+                }
+            }.buffer()
+            response.newBuilder().body(
+                okhttp3.ResponseBody.create(response.body.contentType(), response.body.contentLength(), source)
+            ).build()
+        }).build()
+        val apiClient = ApiClient(server.url("/"), recordingClient, credentials)
+        val payload = requireNotNull(javaClass.classLoader.getResourceAsStream("product/badges-live-response.json"))
+            .readBytes().toString(Charsets.UTF_8)
+        server.enqueue(MockResponse.Builder().code(200).body(payload).build())
+        val callerThread = newSingleThreadContext("simulated-main")
+        try {
+            val response = runBlocking(callerThread) {
+                apiClient.executeDecoded<BadgesResponse>(OperationId.GET_BADGES)
+            }
+            assertEquals(6, response.families.size)
+            val alpha = response.items.single { it.id == "alpha_tester" }
+            assertTrue(alpha.earnedAt != null && alpha.seenAt == null)
+            assertFalse(readThreads.any { it.startsWith("simulated-main") })
+        } finally {
+            callerThread.close()
+        }
+    }
 }
