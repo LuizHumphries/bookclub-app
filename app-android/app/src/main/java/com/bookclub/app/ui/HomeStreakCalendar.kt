@@ -141,7 +141,7 @@ internal fun streakCountText(days: Int, copy: ProductCopy, language: ProductLang
 
 /** TalkBack label for the section header: the day count, then the tier ("7 day streak, Blaze"). */
 internal fun streakHeaderLabel(days: Int, tier: FlameTier, copy: ProductCopy, language: ProductLanguage): String =
-    "${streakCountText(days, copy, language)}, ${streakTierName(tier, copy, language)}"
+    streakCountText(days, copy, language)
 
 /** Reading days (pages > 0) and total pages for the visible month, from the calendar's days[]. */
 internal fun streakMonthTotals(
@@ -298,7 +298,7 @@ private fun StreakInfoSheet(copy: ProductCopy, language: ProductLanguage, onDism
 }
 
 /**
- * "7 day streak · Blaze" with the tier-coloured flame; "Streak unavailable" when the history could
+ * "7 day streak" with the tier-coloured flame; "Streak unavailable" when the history could
  * not load (never a zero); nothing at a 0 streak.
  */
 @Composable
@@ -326,11 +326,9 @@ internal fun HomeStreakHeader(streak: StreakUiState, copy: ProductCopy, language
         BookclubThemeValues.isDarkTheme,
     )
     val tint = style.color ?: colors.secondary
-    val tierName = streakTierName(tier, copy, language)
     val label = streakHeaderLabel(days, tier, copy, language)
     val text = buildAnnotatedString {
         withStyle(SpanStyle(color = tint, fontWeight = FontWeight.Bold)) { append(streakCountText(days, copy, language)) }
-        withStyle(SpanStyle(color = colors.onSurfaceVariant)) { append(" · $tierName") }
     }
     Row(
         modifier = Modifier
@@ -501,38 +499,6 @@ internal fun HomeStreakCalendar(
                 .testTag("home.streak.frame.${streakFrameTier(streak).name.lowercase()}")
                 .clearAndSetSemantics { },
         )
-        frame.topTrailing?.let { accent ->
-            StreakAccentImage(
-                accent,
-                accent.size,
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = -BookclubStreakFrame.accentOffset, y = BookclubStreakFrame.accentOffset)
-                    .testTag("home.streak.accent.top-end"),
-            )
-        }
-        frame.bottomLeading?.let { accent ->
-            StreakAccentImage(
-                accent,
-                accent.size,
-                Modifier
-                    .align(Alignment.BottomStart)
-                    .offset(x = BookclubStreakFrame.accentOffset, y = -BookclubStreakFrame.accentOffset)
-                    .testTag("home.streak.accent.bottom-start"),
-            )
-        }
-        if (frame.hasCornerBrackets) {
-            StreakAccentImage(
-                BookclubStreakAccent.CornerBracket,
-                BookclubStreakAccent.CornerBracket.size,
-                Modifier.align(Alignment.TopStart).testTag("home.streak.accent.bracket-top-start"),
-            )
-            StreakAccentImage(
-                BookclubStreakAccent.CornerBracket,
-                BookclubStreakAccent.CornerBracket.size,
-                Modifier.align(Alignment.BottomEnd).rotate(180f).testTag("home.streak.accent.bracket-bottom-end"),
-            )
-        }
     }
 }
 

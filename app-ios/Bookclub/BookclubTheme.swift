@@ -2379,7 +2379,7 @@ struct BookclubStatusBadge: View {
 /// `design-system/components.md` — Community rating.
 ///
 /// What Bookclub readers think of a book, as its own element: a cobalt-tinted rounded
-/// rectangle that spells out "Bookclub", then the star value and the voter count. It is
+/// rectangle that opens with the book icon, then the star value and the voter count. It is
 /// deliberately not a `BookclubStatusBadge`: that is a pill reserved for status facts and
 /// the amber pill beside it is Google's rating, so a lone star here would be ambiguous.
 /// The count is part of the fact, so it is always drawn with the average ("1 voter").
@@ -2394,7 +2394,7 @@ struct BookclubCommunityRating: View {
 
     var body: some View {
         (
-            Text(copy.communityRatingLabel).bold()
+            Text(Image(systemName: "book.fill"))
             + Text("  ")
             + Text(Image(systemName: "star.fill"))
             + Text(" \(copy.communityRatingAverage(rating.average))")

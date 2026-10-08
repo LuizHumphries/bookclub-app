@@ -149,10 +149,6 @@ private struct SearchResultRow<Destination: Hashable>: View {
                                         )
                                     }
                                 }
-
-                                if let community = item.communityRating {
-                                    BookclubCommunityRating(rating: community, language: copy.language)
-                                }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())
@@ -174,7 +170,10 @@ private struct SearchResultRow<Destination: Hashable>: View {
                         .accessibilityLabel(copy.searchDetailsAction)
                     }
 
-                    HStack(spacing: BookclubSpace.stackSm) {
+                    HStack(alignment: .center, spacing: BookclubSpace.stackSm) {
+                        if let community = item.communityRating {
+                            BookclubCommunityRating(rating: community, language: copy.language)
+                        }
                         Spacer(minLength: 0)
                         addControl
                     }

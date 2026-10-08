@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -2295,16 +2296,23 @@ private fun SearchResultCard(
                             }
                             item.averageRatingValue?.let { BookclubRatingBadge(it) }
                         }
-                        item.communityRating?.let { BookclubCommunityRating(it, copy, language) }
                     }
+                    // The button is taller than one title line; pull it up so its centre sits on the title line.
+                    val titleLine = with(LocalDensity.current) { BookclubThemeValues.type.headlineSmall.lineHeight.toDp() }
                     BookclubIconButton(
                         icon = Icons.Outlined.Info,
                         contentDescription = copy.text("searchDetailsAction", language),
                         onClick = { actions.openSearchDetail(item.id) },
+                        modifier = Modifier.offset(y = (titleLine - BookclubSpace.minimumTouchTarget) / 2),
                         tint = BookclubThemeValues.colors.primary,
                     )
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    item.communityRating?.let { BookclubCommunityRating(it, copy, language) } ?: Spacer(Modifier)
                     SearchAddControl(item, owned, adding, search.addingId != null, copy, language, actions)
                 }
             }

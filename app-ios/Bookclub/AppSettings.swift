@@ -3776,10 +3776,10 @@ struct BookclubCopy {
         let count = days == 1
             ? localized("1 day streak", "Sequência de 1 dia")
             : localized("\(days) day streak", "Sequência de \(days) dias")
-        return "\(count) · \(flameTierName(tier))"
+        return count
     }
     func streakHeaderAccessibility(days: Int, tier: FlameTier) -> String {
-        "\(streakAccessibility(days)), \(flameTierName(tier))"
+        streakAccessibility(days)
     }
     /// Month summary above the month selector, for example "7 reading days · 126 pages".
     func streakMonthSummary(readingDays: Int, pages: Int) -> String {

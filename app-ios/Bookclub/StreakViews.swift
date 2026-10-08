@@ -110,7 +110,7 @@ struct StreakInfoSheet: View {
     }
 }
 
-/// "7 day streak · Blaze", "Streak unavailable" on failure, and nothing at 0.
+/// "7 day streak", "Streak unavailable" on failure, and nothing at 0.
 struct StreakHeaderLine: View {
     let days: Int
     let tier: FlameTier
@@ -432,8 +432,8 @@ struct ReadingVolumeMarkerImage: View {
     }
 }
 
-/// The calendar's frame: a constant-width gradient stroke for the tier plus decorative accents.
-/// Width and layout never change between tiers; accents are overlays hidden from VoiceOver.
+/// The calendar's frame: a constant-width gradient stroke for the tier.
+/// Width and layout never change between tiers.
 struct StreakFrame: ViewModifier {
     let tier: FlameTier
     let cornerRadius: CGFloat
@@ -454,30 +454,6 @@ struct StreakFrame: ViewModifier {
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
-            .overlay(alignment: .topTrailing) {
-                accent(style.topTrailing).offset(x: -BookclubStreakFrameStyle.accentOffset, y: BookclubStreakFrameStyle.accentOffset)
-            }
-            .overlay(alignment: .bottomLeading) {
-                accent(style.bottomLeading).offset(x: BookclubStreakFrameStyle.accentOffset, y: -BookclubStreakFrameStyle.accentOffset)
-            }
-            .overlay(alignment: .topLeading) {
-                if style.hasCornerBrackets { accent(.cornerBracket) }
-            }
-            .overlay(alignment: .bottomTrailing) {
-                if style.hasCornerBrackets { accent(.cornerBracket).rotationEffect(.degrees(180)) }
-            }
             .accessibilityIdentifier("home.streak.frame.\(tier.rawValue)")
-    }
-
-    @ViewBuilder
-    private func accent(_ accent: BookclubStreakFrameAccent?) -> some View {
-        if let accent {
-            Image(accent.assetName)
-                .resizable()
-                .scaledToFit()
-                .frame(width: accent.size, height: accent.size)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
     }
 }
