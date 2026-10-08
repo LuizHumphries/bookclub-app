@@ -51,7 +51,9 @@ import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubNoticeTone
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -101,7 +103,7 @@ internal sealed interface StreakDayLogValidation {
         fun validate(input: String, mode: StreakDayLogMode, current: Int, total: Int): StreakDayLogValidation {
             val trimmed = input.trim()
             if (trimmed.isEmpty()) return Empty
-            val number = trimmed.toIntOrNull()?.takeIf { it > 0 } ?: return Invalid
+            val number = trimmed.toIntOrNull()?.takeIf { it > 0 } ?: return Invalid // also caps at Int.MAX (< transport max 2^53-1)
             val target = if (mode == StreakDayLogMode.PagesRead) {
                 // Int addition wraps silently; treat an overflowing sum as out of range.
                 if (number > Int.MAX_VALUE - current) {
@@ -119,11 +121,14 @@ internal sealed interface StreakDayLogValidation {
 }
 
 /**
- * The reader's "today" at submission: the profile-local today seen at open advanced by the device
- * days elapsed since, so a sheet confirmed after midnight sends its day explicitly.
+ * The reader's "today" at submission: the current instant read in the profile time zone
+ * (`reading-stats.timeZone`), never earlier than the profile today seen at open. Falls back to
+ * the device zone when the profile zone is missing or unknown.
  */
-internal fun streakTodayAtSubmit(openToday: LocalDate, openedDeviceDate: LocalDate, nowDeviceDate: LocalDate): LocalDate =
-    openToday.plusDays(maxOf(0L, ChronoUnit.DAYS.between(openedDeviceDate, nowDeviceDate)))
+internal fun streakTodayAtSubmit(openToday: LocalDate, profileZone: ZoneId?, now: Instant): LocalDate =
+    maxOf(openToday, LocalDate.ofInstant(now, profileZone ?: ZoneId.systemDefault()))
+
+internal fun streakProfileZone(id: String?): ZoneId? = id?.let { runCatching { ZoneId.of(it) }.getOrNull() }
 
 /** The day sent as `readAt`: absent for today, a day-precision local date for the past. */
 internal fun streakDayReadAt(day: LocalDate, today: LocalDate): PartialDate? =
@@ -178,11 +183,11 @@ internal fun StreakDayLogSheet(
     copy: ProductCopy,
     language: ProductLanguage,
     actions: BookclubActions,
+    profileZone: ZoneId? = null,
     onDismiss: () -> Unit,
 ) {
     val colors = BookclubThemeValues.colors
     val kind = StreakDayKind.classify(day, today)
-    val openedDeviceDate = remember { LocalDate.now() }
     val books = streakDayLogBooks(entries)
     var selectedId by remember { mutableStateOf(books.singleOrNull()?.id) }
     var input by remember { mutableStateOf("") }
@@ -381,7 +386,7 @@ internal fun StreakDayLogSheet(
                             val page = (validation as? StreakDayLogValidation.Valid)?.page
                             if (id != null && page != null) {
                                 phase = DayLogPhase.Saving
-                                actions.logStreakDay(id, page, streakDayReadAt(day, streakTodayAtSubmit(today, openedDeviceDate, LocalDate.now()))) { result ->
+                                actions.logStreakDay(id, page, streakDayReadAt(day, streakTodayAtSubmit(today, profileZone, Instant.now()))) { result ->
                                     result.fold(
                                         onSuccess = { verdict = it; phase = DayLogPhase.Done },
                                         onFailure = { phase = DayLogPhase.Failed },

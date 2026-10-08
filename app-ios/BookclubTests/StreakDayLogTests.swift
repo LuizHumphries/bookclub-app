@@ -62,7 +62,7 @@ final class StreakDayLogTests: XCTestCase {
 
     func testHugePagesReadValuesDoNotTrap() {
         let huge = String(Int.max)
-        XCTAssertEqual(StreakDayLogValidation.validate(input: huge, mode: .pagesRead, current: 100, total: 120), .tooHigh(total: 120))
+        XCTAssertEqual(StreakDayLogValidation.validate(input: huge, mode: .pagesRead, current: 100, total: 120), .invalid)
         XCTAssertEqual(StreakDayLogValidation.validate(input: huge, mode: .pagesRead, current: 100, total: 0), .invalid)
         XCTAssertEqual(StreakDayLogValidation.validate(input: "99999999999999999999", mode: .pagesRead, current: 100, total: 0), .invalid)
     }
@@ -191,23 +191,38 @@ final class StreakDayLogTests: XCTestCase {
         XCTAssertEqual(model.validation, .tooHigh(total: 210))
     }
 
-    func testSheetOpenedBeforeMidnightSendsTheSelectedDayAfterMidnight() async {
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = TimeZone(secondsFromGMT: 0)!
-        let opened = cal.date(from: DateComponents(year: 2026, month: 10, day: 7, hour: 23, minute: 59))!
-        let later = cal.date(from: DateComponents(year: 2026, month: 10, day: 8, hour: 0, minute: 1))!
+    func testSheetOpenedBeforeProfileMidnightSendsTheSelectedDayAfterIt() async {
+        // Profile UTC+14 (Pacific/Kiritimati); the device zone is irrelevant.
+        let tz = "Pacific/Kiritimati"
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        // 09:59 UTC Oct 7 = 23:59 Oct 7 profile time; 10:01 UTC = 00:01 Oct 8 profile time.
+        let opened = utc.date(from: DateComponents(year: 2026, month: 10, day: 7, hour: 9, minute: 59))!
+        let later = utc.date(from: DateComponents(year: 2026, month: 10, day: 7, hour: 10, minute: 1))!
         let openToday = CalendarDay(year: 2026, month: 10, day: 7)
+        XCTAssertEqual(StreakDayLogClock.todayAtSubmit(openToday: openToday, profileTimeZone: tz, now: opened), openToday)
         var now = opened
         let calls = Calls()
         let model = StreakDayLogModel(
             day: openToday, today: openToday, books: [book(id: "a", page: 10)],
-            todayAtSubmit: { StreakDayLogClock.todayAtSubmit(openToday: openToday, openedAt: opened, now: now, calendar: cal) }
+            todayAtSubmit: { StreakDayLogClock.todayAtSubmit(openToday: openToday, profileTimeZone: tz, now: now) }
         ) { id, page, readAt in calls.items.append((id, page, readAt)); return .counted }
         XCTAssertNil(model.readAt)
         now = later
         model.input = "20"
         await model.confirm()
         XCTAssertEqual(calls.items.first?.2, PartialDate(year: 2026, month: 10, day: 7, precision: .day))
+    }
+
+    func testTransportPageCap() {
+        let max = StreakDayLogValidation.maxTransportPage
+        func check(_ input: String, mode: StreakDayLogMode = .newPage, current: Int = 100) -> StreakDayLogValidation {
+            .validate(input: input, mode: mode, current: current, total: 0)
+        }
+        XCTAssertEqual(check(String(max)), .valid(page: max))
+        XCTAssertEqual(check("9007199254740992"), .invalid)
+        XCTAssertEqual(check(String(max), mode: .pagesRead), .invalid)
+        XCTAssertEqual(check("1", mode: .pagesRead, current: max), .invalid)
     }
 
     func testSelectIsIgnoredWhileSaving() async {

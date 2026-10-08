@@ -219,7 +219,10 @@ internal fun HomeStreakSection(
         HomeStreakCalendar(streak, copy, language, actions, onSelectDay = { dayLog = it })
     }
     dayLog?.let { day ->
-        StreakDayLogSheet(day, streak.today, entries, copy, language, actions) { dayLog = null }
+        StreakDayLogSheet(
+            day, streak.today, entries, copy, language, actions,
+            profileZone = streakProfileZone(streak.stats?.timeZone),
+        ) { dayLog = null }
     }
     if (infoOpen) {
         StreakInfoSheet(copy, language) { infoOpen = false }

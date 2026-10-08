@@ -137,10 +137,10 @@ struct HomeView: View {
         // Only records the reader is actively reading can take a page.
         let reading = store.books.filter { $0.status == .reading }
         let openToday = streak.today
-        let openedAt = Date()
+        let profileZone = streak.stats?.timeZone
         dayLogModel = StreakDayLogModel(
             day: day, today: openToday, books: reading,
-            todayAtSubmit: { StreakDayLogClock.todayAtSubmit(openToday: openToday, openedAt: openedAt, now: Date()) }
+            todayAtSubmit: { StreakDayLogClock.todayAtSubmit(openToday: openToday, profileTimeZone: profileZone, now: Date()) }
         ) { id, page, readAt in
             try await dayLogInFlight.run(id) {
                 let updated = try await store.setPage(page, readAt: readAt, for: id)

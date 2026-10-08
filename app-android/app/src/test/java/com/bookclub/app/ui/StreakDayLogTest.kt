@@ -13,7 +13,9 @@ import com.bookclub.app.core.product.PartialDate
 import com.bookclub.app.core.product.ProductRepository
 import com.bookclub.app.core.security.InMemoryCredentialStore
 import java.io.IOException
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -70,12 +72,24 @@ class StreakDayLogTest {
     }
 
     @Test
-    fun sheetOpenedBeforeMidnightSendsTheSelectedDayAfterMidnight() {
+    fun sheetOpenedBeforeProfileMidnightSendsTheSelectedDayAfterIt() {
+        // Profile UTC+14; the device zone is irrelevant.
+        val zone = ZoneId.of("Pacific/Kiritimati")
         val day = LocalDate.of(2026, 10, 7)
-        val opened = LocalDate.of(2026, 10, 7)
-        assertNull(streakDayReadAt(day, streakTodayAtSubmit(day, opened, opened)))
-        val readAt = streakDayReadAt(day, streakTodayAtSubmit(day, opened, LocalDate.of(2026, 10, 8)))
-        assertEquals(PartialDate.of(2026, 10, 7), readAt)
+        val opened = Instant.parse("2026-10-07T09:59:00Z") // 23:59 profile time
+        val later = Instant.parse("2026-10-07T10:01:00Z") // 00:01 Oct 8 profile time
+        assertNull(streakDayReadAt(day, streakTodayAtSubmit(day, zone, opened)))
+        assertEquals(PartialDate.of(2026, 10, 7), streakDayReadAt(day, streakTodayAtSubmit(day, zone, later)))
+    }
+
+    @Test
+    fun transportPageCapRejectsValuesPastTheContractMaximum() {
+        fun check(input: String, mode: StreakDayLogMode = StreakDayLogMode.NewPage, current: Int = 100) =
+            StreakDayLogValidation.validate(input, mode, current, 0)
+        assertEquals(StreakDayLogValidation.Invalid, check("9007199254740992"))
+        assertEquals(StreakDayLogValidation.Invalid, check("9007199254740991", StreakDayLogMode.PagesRead))
+        assertEquals(StreakDayLogValidation.Valid(Int.MAX_VALUE), check(Int.MAX_VALUE.toString()))
+        assertEquals(StreakDayLogValidation.Invalid, check("1", StreakDayLogMode.PagesRead, Int.MAX_VALUE))
     }
 
     @Test

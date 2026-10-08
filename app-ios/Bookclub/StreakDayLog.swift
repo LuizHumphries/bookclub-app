@@ -73,14 +73,17 @@ enum StreakDayLogValidation: Equatable, Sendable {
 
     /// The API takes an absolute page that must exceed the record's current page, and the page
     /// cannot pass the total when it is known (`total <= 0` means unknown).
+    /// `recordReadingProgress.page` maximum in the OpenAPI contract (2^53 - 1).
+    static let maxTransportPage = 9_007_199_254_740_991
+
     static func validate(input: String, mode: StreakDayLogMode, current: Int, total: Int) -> StreakDayLogValidation {
         let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty { return .empty }
-        guard let number = Int(trimmed), number > 0 else { return .invalid }
+        guard let number = Int(trimmed), number > 0, number <= Self.maxTransportPage else { return .invalid }
         var target = number
         if mode == .pagesRead {
             let (sum, overflow) = current.addingReportingOverflow(number)
-            if overflow { return total > 0 ? .tooHigh(total: total) : .invalid }
+            if overflow || sum > Self.maxTransportPage { return total > 0 ? .tooHigh(total: total) : .invalid }
             target = sum
         }
         if target <= current { return .notHigher(current: current) }
@@ -375,19 +378,13 @@ final class StreakDayLogInFlight {
     }
 }
 
-/// The reader's "today" at submission: the profile-local today seen at open, advanced by the
-/// device days elapsed since (the profile zone can differ from the device's, so only elapsed
-/// days are borrowed from the device clock).
+/// The reader's "today" at submission: the current instant read in the profile time zone
+/// (`reading-stats.timeZone`), never earlier than the profile today seen at open. Falls back to
+/// the device zone when the profile zone is missing or unknown.
 enum StreakDayLogClock {
-    static func todayAtSubmit(openToday: CalendarDay, openedAt: Date, now: Date, calendar: Calendar = .current) -> CalendarDay {
-        let elapsed = calendar.dateComponents(
-            [.day], from: calendar.startOfDay(for: openedAt), to: calendar.startOfDay(for: now)
-        ).day ?? 0
-        guard elapsed > 0 else { return openToday }
-        var utc = Calendar(identifier: .gregorian)
-        utc.timeZone = TimeZone(secondsFromGMT: 0) ?? utc.timeZone
-        guard let base = utc.date(from: DateComponents(year: openToday.year, month: openToday.month, day: openToday.day)),
-              let moved = utc.date(byAdding: .day, value: elapsed, to: base) else { return openToday }
-        return CalendarDay(moved, calendar: utc)
+    static func todayAtSubmit(openToday: CalendarDay, profileTimeZone: String?, now: Date) -> CalendarDay {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = profileTimeZone.flatMap(TimeZone.init(identifier:)) ?? .current
+        return max(openToday, CalendarDay(now, calendar: calendar))
     }
 }
