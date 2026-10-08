@@ -58,6 +58,8 @@
 		A10000000000000000000051 /* Badges.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000051 /* Badges.swift */; };
 		A10000000000000000000901 /* Streak.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000902 /* Streak.swift */; };
 		A10000000000000000000903 /* StreakViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000904 /* StreakViews.swift */; };
+		A10000000000000000000911 /* StreakDayLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000912 /* StreakDayLog.swift */; };
+		A10000000000000000000913 /* StreakDayLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000914 /* StreakDayLogTests.swift */; };
 		A10000000000000000000905 /* StreakTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000906 /* StreakTests.swift */; };
 		A10000000000000000000052 /* BadgesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000052 /* BadgesView.swift */; };
 		A10000000000000000000053 /* LibraryClubRefreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000053 /* LibraryClubRefreshTests.swift */; };
@@ -145,6 +147,8 @@
 		A20000000000000000000051 /* Badges.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Badges.swift; sourceTree = "<group>"; };
 		A20000000000000000000902 /* Streak.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Streak.swift; sourceTree = "<group>"; };
 		A20000000000000000000904 /* StreakViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakViews.swift; sourceTree = "<group>"; };
+		A20000000000000000000912 /* StreakDayLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakDayLog.swift; sourceTree = "<group>"; };
+		A20000000000000000000914 /* StreakDayLogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakDayLogTests.swift; sourceTree = "<group>"; };
 		A20000000000000000000906 /* StreakTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakTests.swift; sourceTree = "<group>"; };
 		A20000000000000000000052 /* BadgesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BadgesView.swift; sourceTree = "<group>"; };
 		A20000000000000000000053 /* LibraryClubRefreshTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryClubRefreshTests.swift; sourceTree = "<group>"; };
@@ -243,6 +247,7 @@
 				A20000000000000000000051 /* Badges.swift */,
 				A20000000000000000000052 /* BadgesView.swift */,
 				A20000000000000000000904 /* StreakViews.swift */,
+				A20000000000000000000912 /* StreakDayLog.swift */,
 				A20000000000000000000902 /* Streak.swift */,
 				A20000000000000000000037 /* ClubVaultView.swift */,
 				A20000000000000000000033 /* LibraryView.swift */,
@@ -269,6 +274,7 @@
 				A20000000000000000000073 /* PartialDateTests.swift */,
 				A20000000000000000000057 /* PushNotificationsTests.swift */,
 				A20000000000000000000906 /* StreakTests.swift */,
+				A20000000000000000000914 /* StreakDayLogTests.swift */,
 				A20000000000000000000058 /* PushPayloadTests.swift */,
 			);
 			path = BookclubTests;
@@ -473,6 +479,7 @@
 				A10000000000000000000051 /* Badges.swift in Sources */,
 				A10000000000000000000052 /* BadgesView.swift in Sources */,
 				A10000000000000000000903 /* StreakViews.swift in Sources */,
+				A10000000000000000000911 /* StreakDayLog.swift in Sources */,
 				A10000000000000000000901 /* Streak.swift in Sources */,
 				A10000000000000000000037 /* ClubVaultView.swift in Sources */,
 				A10000000000000000000033 /* LibraryView.swift in Sources */,
@@ -499,6 +506,7 @@
 				A10000000000000000000073 /* PartialDateTests.swift in Sources */,
 				A10000000000000000000060 /* PushNotificationsTests.swift in Sources */,
 				A10000000000000000000905 /* StreakTests.swift in Sources */,
+				A10000000000000000000913 /* StreakDayLogTests.swift in Sources */,
 				A10000000000000000000061 /* PushPayloadTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
