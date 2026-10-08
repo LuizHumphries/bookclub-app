@@ -378,7 +378,7 @@ struct BookSearchDetailView: View {
                         ProgressView().tint(BookclubColor.onPrimary)
                         Text(copy.searchAdding)
                     } else {
-                        Text(copy.searchAddAction)
+                        Text(copy.searchDetailAddAction)
                     }
                 }
             }

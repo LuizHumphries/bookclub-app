@@ -3433,6 +3433,7 @@ struct BookclubCopy {
     }
     var searchClear: String { localized("Clear search", "Limpar busca") }
     var searchAddAction: String { localized("Add", "Adicionar") }
+    var searchDetailAddAction: String { localized("Add to your library", "Adicionar à sua biblioteca") }
     var searchAdding: String { localized("Adding", "Adicionando") }
     var searchAdded: String { localized("In your library", "Na sua biblioteca") }
     var searchLoadMore: String { localized("Show more", "Mostrar mais") }
