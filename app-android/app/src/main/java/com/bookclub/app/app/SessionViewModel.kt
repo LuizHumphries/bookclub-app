@@ -7438,6 +7438,7 @@ internal fun StreakUiState.withCalendarResult(
     paged = paged,
     days = calendar ?: if (visibleMonth != previousMonth) emptyMap() else days,
     monthFailed = calendar == null,
+    statsFailed = stats == null,
     isLoadingCalendar = false,
 )
 

@@ -69,6 +69,24 @@ class StreakRefreshTest {
     }
 
     @Test
+    fun statsFailureWithASuccessfulCalendarIsAnUnavailableState() {
+        val stats = com.bookclub.app.core.product.ReadingStats(asOfDate = "2026-07-10", currentStreak = 7)
+        // First load: stats fail, calendar succeeds. The section must still show (as unavailable).
+        val first = StreakUiState().withCalendarResult(null, null, july, false, emptyMap())
+        assertFalse(first.monthFailed)
+        assertTrue(first.statsFailed)
+        assertTrue(first.hasLoadFailure)
+        assertTrue(first.showsCalendar)
+        // After a prior success, a stats failure keeps stale stats but flags failure; recovery clears it.
+        val loaded = StreakUiState().withCalendarResult(stats, null, july, false, emptyMap())
+        assertFalse(loaded.hasLoadFailure)
+        val stale = loaded.withCalendarResult(null, july, july, false, emptyMap())
+        assertEquals(stats, stale.stats)
+        assertTrue(stale.hasLoadFailure)
+        assertFalse(stale.withCalendarResult(stats, july, july, false, emptyMap()).hasLoadFailure)
+    }
+
+    @Test
     fun calendarNeedsStatsEvenWhenTheCalendarLoaded() {
         assertFalse(StreakUiState(visibleMonth = july).showsCalendar)
         val stats = com.bookclub.app.core.product.ReadingStats(asOfDate = "2026-07-10")

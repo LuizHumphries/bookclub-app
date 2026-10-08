@@ -161,7 +161,7 @@ internal fun streakSummaryText(readingDays: Int, pages: Int, copy: ProductCopy, 
 
 /** The frame tier: the API tier, or the neutral frame whenever the history is unavailable. */
 internal fun streakFrameTier(streak: StreakUiState): FlameTier =
-    if (streak.monthFailed) FlameTier.None else streak.stats?.flameTier ?: FlameTier.None
+    if (streak.hasLoadFailure) FlameTier.None else streak.stats?.flameTier ?: FlameTier.None
 
 /** Home's own streak section: the flame header, then the calendar in its tier frame. */
 @Composable
@@ -176,6 +176,12 @@ internal fun HomeStreakSection(
         modifier = Modifier.fillMaxWidth().testTag("home.streak.section"),
         verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
     ) {
+        Text(
+            copy.text("streakCalendarTitle", language),
+            modifier = Modifier.fillMaxWidth().semantics { heading() }.testTag("home.streak.title"),
+            style = BookclubThemeValues.type.headlineLarge,
+            color = BookclubThemeValues.colors.onSurface,
+        )
         HomeStreakHeader(streak, copy, language)
         HomeStreakCalendar(streak, copy, language, actions)
     }
@@ -188,7 +194,7 @@ internal fun HomeStreakSection(
 @Composable
 internal fun HomeStreakHeader(streak: StreakUiState, copy: ProductCopy, language: ProductLanguage) {
     val colors = BookclubThemeValues.colors
-    if (streak.monthFailed) {
+    if (streak.hasLoadFailure) {
         Text(
             copy.text("streakUnavailable", language),
             modifier = Modifier
@@ -280,7 +286,7 @@ internal fun HomeStreakCalendar(
     val month = streak.visibleMonth ?: return
     val locale = streakLocale(language)
     val today = streak.today
-    val failed = streak.monthFailed
+    val failed = streak.hasLoadFailure
     val frame = BookclubStreakFrame.style(streakFrameTier(streak), BookclubThemeValues.isDarkTheme)
     val shape = RoundedCornerShape(BookclubRadius.card)
     val colors = BookclubThemeValues.colors

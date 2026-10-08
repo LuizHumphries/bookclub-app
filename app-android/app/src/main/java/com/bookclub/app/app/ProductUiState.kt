@@ -79,13 +79,18 @@ data class StreakUiState(
     val paged: Boolean = false,
     /** The visible month's calendar could not be loaded (mirrors iOS `StreakStore.monthFailed`). */
     val monthFailed: Boolean = false,
+    /** The reading stats (streak, tier) could not be loaded (mirrors iOS `StreakStore.statsFailed`). */
+    val statsFailed: Boolean = false,
 ) {
+    /** Streak or reading history could not be loaded; views show "unavailable", never zero or a stale tier. */
+    val hasLoadFailure: Boolean get() = statsFailed || monthFailed
+
     /**
      * Like iOS, the calendar card needs stats (tier, reader's today); calendar data alone never shows it.
      * A failed history load still shows the section, in its unavailable state, so the streak is never
      * replaced by a misleading zero.
      */
-    val showsCalendar: Boolean get() = visibleMonth != null && (stats != null || monthFailed)
+    val showsCalendar: Boolean get() = visibleMonth != null && (stats != null || hasLoadFailure)
 
     /** The reader's local date as the API sees it; the device date until stats arrive. */
     val today: java.time.LocalDate
