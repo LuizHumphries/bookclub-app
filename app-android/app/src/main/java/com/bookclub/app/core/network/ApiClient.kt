@@ -351,6 +351,9 @@ class ApiClient(
 
     private suspend fun consume(operation: OperationId, request: BuiltRequest, response: Response): ApiResult = response.use {
         val bytes = response.readBodyBytes()
+        // The read can outlive a sign-out/replacement login; fence again before any status
+        // handling, credential rotation, mutation callback or payload hand-off.
+        ensureCurrentSession(request)
         val body = bytes.toString(Charsets.UTF_8)
         if (response.code !in operation.successStatuses) {
             if (response.code == 401 && request.authenticated && request.requestToken != null &&

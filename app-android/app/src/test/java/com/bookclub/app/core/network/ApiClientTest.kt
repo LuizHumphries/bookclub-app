@@ -262,4 +262,36 @@ class ApiClientTest {
             callerThread.close()
         }
     }
+
+    @Test
+    fun discardsAuthenticatedResponseWhenSessionChangesDuringBodyRead() {
+        credentials.write(CredentialKey.SessionToken, "old-session")
+        val swappingClient = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+            val response = chain.proceed(chain.request())
+            val source = object : ForwardingSource(response.body.source()) {
+                override fun read(sink: Buffer, byteCount: Long): Long {
+                    credentials.write(CredentialKey.SessionToken, "new-session")
+                    return super.read(sink, byteCount)
+                }
+            }.buffer()
+            response.newBuilder().body(
+                okhttp3.ResponseBody.create(response.body.contentType(), response.body.contentLength(), source)
+            ).build()
+        }).build()
+        val apiClient = ApiClient(server.url("/"), swappingClient, credentials)
+        var mutationFired = false
+        apiClient.onMutationSucceeded = { mutationFired = true }
+        server.enqueue(MockResponse.Builder().code(200).body("{\"items\":[],\"families\":[]}").build())
+
+        val cancelled = try {
+            runBlocking { apiClient.execute(OperationId.GET_BADGES) }
+            false
+        } catch (_: CancellationException) {
+            true
+        }
+
+        assertTrue(cancelled)
+        assertFalse(mutationFired)
+        assertEquals("new-session", credentials.read(CredentialKey.SessionToken))
+    }
 }
