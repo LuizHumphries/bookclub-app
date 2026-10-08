@@ -90,14 +90,6 @@ class StreakRefreshTest {
         assertEquals(2, com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", moreCount = 2, pagesAdvanced = 1).bookCount)
     }
 
-    @Test
-    fun missingBookOrCoverShowsTheFallbackThumbnail() {
-        val book = com.bookclub.app.core.product.ReadingCalendarBook("b", "T")
-        assertTrue(com.bookclub.app.ui.streakThumbnailUsesFallback(null))
-        assertTrue(com.bookclub.app.ui.streakThumbnailUsesFallback(book))
-        assertFalse(com.bookclub.app.ui.streakThumbnailUsesFallback(book.copy(coverUrl = "https://x/y.jpg")))
-    }
-
     @org.junit.Test
     fun monthTitleFollowsLocale() {
         val m = java.time.LocalDate.of(2026, 10, 1)

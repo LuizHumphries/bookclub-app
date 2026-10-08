@@ -3684,6 +3684,12 @@ struct BookclubCopy {
         }
         return parts.joined(separator: ", ")
     }
+    /// Exact pages read on a calendar day, announced beside the reading-volume marker.
+    func streakDayPagesAccessibility(pages: Int) -> String {
+        pages == 1
+            ? localized("read 1 page", "leu 1 página")
+            : localized("read \(pages) pages", "leu \(pages) páginas")
+    }
     func streakAccessibility(_ days: Int) -> String {
         days == 1
             ? localized("1 day streak", "Sequência de 1 dia")

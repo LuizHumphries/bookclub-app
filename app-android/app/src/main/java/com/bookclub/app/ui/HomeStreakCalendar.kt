@@ -1,6 +1,8 @@
 package com.bookclub.app.ui
 
 import android.graphics.BlurMaskFilter
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,10 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -32,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -58,13 +58,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.offset
 import com.bookclub.app.app.StreakUiState
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.FlameTier
-import com.bookclub.app.ui.components.BookclubCover
-import com.bookclub.app.ui.theme.BookclubCoverMetric
+import com.bookclub.app.R
+import com.bookclub.app.ui.theme.BookclubReadingVolumeMarker
 import com.bookclub.app.ui.theme.BookclubFlameTierColor
 import com.bookclub.app.ui.theme.BookclubFlameTierStyle
 import com.bookclub.app.ui.theme.BookclubFlameTiers
@@ -224,7 +223,7 @@ internal fun HomeStreakCalendar(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) {
                     for (col in 0 until DAYS_IN_WEEK) {
                         val day = row * DAYS_IN_WEEK + col - blanks + 1
-                        Box(Modifier.weight(1f).height(BookclubSpace.minimumTouchTarget), contentAlignment = Alignment.Center) {
+                        Box(Modifier.weight(1f).heightIn(min = BookclubSpace.minimumTouchTarget), contentAlignment = Alignment.Center) {
                             if (day in 1..length) {
                                 StreakDayCell(month.withDayOfMonth(day), today, streak, copy, language, locale)
                             }
@@ -265,22 +264,22 @@ internal fun HomeStreakCalendar(
 
 private const val DAYS_IN_WEEK = 7
 
-/** Mirrors iOS `streakDayAccessibility`: date, optional "today", then the read count (catalog copy). */
+/** Day label for TalkBack: date, optional "today", then the exact pages read (catalog copy, singular/plural). */
 internal fun streakDayDescription(
     dateLabel: String,
     isToday: Boolean,
-    books: Int,
+    pages: Int,
     copy: ProductCopy,
     language: ProductLanguage,
 ): String {
     val parts = mutableListOf(dateLabel)
     if (isToday) parts += copy.text("streakToday", language)
-    if (books > 0) {
+    if (pages > 0) {
         parts += copy.text(
-            "parts",
+            "streakDayPagesAccessibility",
             language,
-            variant = if (books == 1) 1 else 2,
-            parameters = mapOf("books" to books.toString()),
+            variant = if (pages == 1) 1 else 2,
+            parameters = mapOf("pages" to pages.toString()),
         )
     }
     return parts.joinToString(", ")
@@ -367,26 +366,27 @@ private fun StreakDayCell(
 ) {
     val isFuture = date.isAfter(today)
     val isToday = date == today
-    val entry = if (isFuture) null else streak.days[date.toString()]
-    val count = entry?.bookCount ?: 0
+    val pages = if (isFuture) 0 else streak.days[date.toString()]?.pagesAdvanced ?: 0
+    val marker = BookclubReadingVolumeMarker.forPages(pages)
     val dateLabel = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(date)
-    val description = streakDayDescription(dateLabel, isToday, count, copy, language)
+    val description = streakDayDescription(dateLabel, isToday, pages, copy, language)
     val cellShape = RoundedCornerShape(BookclubRadius.small)
-    Box(Modifier.fillMaxWidth().height(BookclubSpace.minimumTouchTarget)) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag("home.streak.day.$date")
-            .then(
-                if (isToday) Modifier.border(BookclubRadius.ghostBorder, BookclubThemeValues.colors.primary, cellShape)
-                else Modifier,
-            )
-            .clearAndSetSemantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (count > 0 && entry != null) {
-            StreakDayMark(entry.books, count)
-        } else {
+    // Grows past the 48dp target when the date number scales up with the system font size.
+    Box(Modifier.fillMaxWidth().heightIn(min = BookclubSpace.minimumTouchTarget)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = BookclubSpace.minimumTouchTarget)
+                .testTag("home.streak.day.$date")
+                .then(
+                    if (isToday) Modifier.border(BookclubRadius.ghostBorder, BookclubThemeValues.colors.primary, cellShape)
+                    else Modifier,
+                )
+                .clearAndSetSemantics { contentDescription = description },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            // The date number stays visible and separate from the reading-volume marker below it.
             ScaleToFitText(
                 date.dayOfMonth.toString(),
                 style = BookclubThemeValues.type.labelSmall,
@@ -397,89 +397,37 @@ private fun StreakDayCell(
                 },
                 minScale = BookclubFlameTierColor.calendarLabelMinScale,
             )
-        }
-    }
-    if (count > 0) {
-        // Marker sibling (the cell clears its own semantics) so flows, like iOS, can tell read
-        // days from blank ones by `home.streak.day-mark.YYYY-MM-DD`; it spans the cell so the
-        // accessibility tree keeps it.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .testTag("home.streak.day-mark.$date")
-                // Test-only marker: the cell already announces the day, so TalkBack skips this node.
-                .clearAndSetSemantics { },
-        )
-    }
-    }
-}
-
-/** One cover for one book; a second, dimmer cover behind it and a count badge for several. */
-@Composable
-private fun StreakDayMark(books: List<com.bookclub.app.core.product.ReadingCalendarBook>, count: Int) {
-    Box(Modifier.fillMaxHeight().padding(BookclubSpace.micro), contentAlignment = Alignment.Center) {
-        Box(Modifier.fillMaxHeight().aspectRatio(BookclubCoverMetric.widthToHeightRatio)) {
-            if (count > 1) {
-                books.getOrNull(1)?.let { second ->
-                    Box(
-                        Modifier
-                            .fillMaxHeight()
-                            .aspectRatio(BookclubCoverMetric.widthToHeightRatio)
-                            .offset(BookclubSpace.micro, -BookclubSpace.micro)
-                            .alpha(BookclubFlameTierColor.stackedCoverOpacity),
-                    ) { StreakCoverThumbnail(second) }
-                }
-            }
-            StreakCoverThumbnail(books.firstOrNull())
-        }
-        if (count > 1) {
-            Box(
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .background(BookclubThemeValues.colors.primary, RoundedCornerShape(BookclubRadius.pill))
-                    .padding(horizontal = BookclubSpace.micro),
-            ) {
-                Text(
-                    count.toString(),
-                    style = BookclubThemeValues.type.labelSmall,
-                    color = BookclubThemeValues.colors.onPrimary,
-                    maxLines = 1,
+            if (marker != null) {
+                Image(
+                    painter = painterResource(streakMarkerDrawable(marker, BookclubThemeValues.isDarkTheme)),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(BookclubReadingVolumeMarker.SIZE_DP.dp)
+                        .testTag("home.streak.marker.${marker.name.lowercase()}.$date"),
                 )
             }
         }
-    }
-}
-
-/** iOS `thumbnail(nil)`: a missing book or cover shows the filled book glyph on primaryFixed. */
-internal fun streakThumbnailUsesFallback(book: com.bookclub.app.core.product.ReadingCalendarBook?): Boolean =
-    book?.normalizedCoverUrl == null
-
-@Composable
-private fun StreakCoverThumbnail(book: com.bookclub.app.core.product.ReadingCalendarBook?) {
-    Box(
-        Modifier
-            .fillMaxHeight()
-            .aspectRatio(BookclubCoverMetric.widthToHeightRatio)
-            .clip(RoundedCornerShape(BookclubRadius.cover))
-            .background(BookclubThemeValues.colors.primaryFixed),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (book == null || streakThumbnailUsesFallback(book)) {
-            Icon(
-                Icons.Filled.Book,
-                contentDescription = null,
-                tint = BookclubThemeValues.colors.primary,
-                modifier = Modifier.size(BookclubIconSize.extraSmall),
-            )
-        } else {
-            BookclubCover(
-                title = book.title,
-                imageReference = book.normalizedCoverUrl,
-                fillsWidth = true,
-                showsChrome = false,
+        if (marker != null) {
+            // Marker sibling (the cell clears its own semantics) so flows, like iOS, can tell read
+            // days from blank ones by `home.streak.day-mark.YYYY-MM-DD`; it spans the cell so the
+            // accessibility tree keeps it.
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .testTag("home.streak.day-mark.$date")
+                    // Test-only marker: the cell already announces the day, so TalkBack skips this node.
+                    .clearAndSetSemantics { },
             )
         }
     }
+}
+
+/** Drawable for a reading-volume marker: the `-dark` artwork on dark surfaces (converted from assets/illustration/reading-markers). */
+@DrawableRes
+internal fun streakMarkerDrawable(marker: BookclubReadingVolumeMarker, darkTheme: Boolean): Int = when (marker) {
+    BookclubReadingVolumeMarker.Some -> if (darkTheme) R.drawable.ic_reading_book_some_dark else R.drawable.ic_reading_book_some
+    BookclubReadingVolumeMarker.Few -> if (darkTheme) R.drawable.ic_reading_book_few_dark else R.drawable.ic_reading_book_few
+    BookclubReadingVolumeMarker.Lots -> if (darkTheme) R.drawable.ic_reading_book_lots_dark else R.drawable.ic_reading_book_lots
 }
 
 /**
