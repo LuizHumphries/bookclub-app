@@ -189,9 +189,13 @@ internal fun StreakDayLogSheet(
     }
     val canConfirm = kind.isLoggable && validation is StreakDayLogValidation.Valid && phase != DayLogPhase.Saving
 
+    // A save in flight keeps the sheet open so a second sheet cannot race it for the same book.
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        onDismissRequest = { if (phase != DayLogPhase.Saving) onDismiss() },
+        sheetState = rememberModalBottomSheetState(
+            skipPartiallyExpanded = true,
+            confirmValueChange = { phase != DayLogPhase.Saving },
+        ),
         modifier = Modifier.testTag("home.streak.daylog.sheet"),
     ) {
         Column(

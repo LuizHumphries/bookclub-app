@@ -46,6 +46,20 @@ final class StreakDayLogTests: XCTestCase {
         XCTAssertEqual(check("301", total: 0), .valid(page: 301)) // unknown total
     }
 
+    @MainActor
+    func testInFlightGuardRejectsASecondSubmissionForTheSameBook() async throws {
+        let guardian = StreakDayLogInFlight()
+        var second: Error?
+        _ = try await guardian.run("b1") {
+            do { _ = try await guardian.run("b1") { 1 } } catch { second = error }
+            _ = try await guardian.run("b2") { 2 }
+            return 0
+        }
+        XCTAssertTrue(second is StreakDayLogInFlight.Busy)
+        let again = try await guardian.run("b1") { 3 }
+        XCTAssertEqual(again, 3)
+    }
+
     func testHugePagesReadValuesDoNotTrap() {
         let huge = String(Int.max)
         XCTAssertEqual(StreakDayLogValidation.validate(input: huge, mode: .pagesRead, current: 100, total: 120), .tooHigh(total: 120))

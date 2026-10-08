@@ -59,6 +59,7 @@ struct HomeView: View {
     @State private var finishStats: BookclubCompletionStats?
     @State private var clubPendingReopen: ClubSummary?
     @State private var dayLogModel: StreakDayLogModel?
+    @State private var dayLogInFlight = StreakDayLogInFlight()
 
     /// Read once at initialization so the greeting stays stable during one render.
     @State private var hour: Int
@@ -136,8 +137,10 @@ struct HomeView: View {
         // Only records the reader is actively reading can take a page.
         let reading = store.books.filter { $0.status == .reading }
         dayLogModel = StreakDayLogModel(day: day, today: streak.today, books: reading) { id, page, readAt in
-            let updated = try await store.setPage(page, readAt: readAt, for: id)
-            return updated?.record?.activityDayReason
+            try await dayLogInFlight.run(id) {
+                let updated = try await store.setPage(page, readAt: readAt, for: id)
+                return updated?.record?.activityDayReason
+            }
         }
     }
 

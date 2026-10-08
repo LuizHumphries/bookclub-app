@@ -151,6 +151,8 @@ final class StreakDayLogModel {
         kind == .today ? nil : PartialDate(year: day.year, month: day.month, day: day.day, precision: .day)
     }
 
+    var isSaving: Bool { phase == .saving }
+
     func select(_ id: String) {
         selectedBookID = id
         input = ""
@@ -204,6 +206,7 @@ struct StreakDayLogSheet: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .bookclubSheet([.medium, .large])
+        .interactiveDismissDisabled(model.phase == .saving)
         .accessibilityIdentifier("home.streak.daylog.sheet")
     }
 
@@ -344,4 +347,19 @@ func streakDayLabel(_ day: CalendarDay, language: AppLanguage) -> String {
     formatter.timeZone = calendar.timeZone
     formatter.setLocalizedDateFormatFromTemplate("MMMMd")
     return formatter.string(from: date)
+}
+
+/// Serializes day-log submissions per book across sheets, so a dismissed sheet's in-flight save
+/// cannot race a second sheet for the same book.
+@MainActor
+final class StreakDayLogInFlight {
+    private var ids: Set<String> = []
+
+    struct Busy: Error {}
+
+    func run<T>(_ id: String, _ work: () async throws -> T) async throws -> T {
+        guard ids.insert(id).inserted else { throw Busy() }
+        defer { ids.remove(id) }
+        return try await work()
+    }
 }
