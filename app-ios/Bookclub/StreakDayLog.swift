@@ -219,9 +219,37 @@ struct StreakDayLogSheet: View {
             .padding(BookclubSpace.containerMargin)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .bookclubSheet([.medium, .large])
+        .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
+        .bookclubSheet([.large])
         .interactiveDismissDisabled(model.phase == .saving)
         .accessibilityIdentifier("home.streak.daylog.sheet")
+    }
+
+    /// The primary action stays pinned below the scrolling form so it is never
+    /// pushed off screen by the keyboard, a note, or a long book list.
+    @ViewBuilder
+    private var actionBar: some View {
+        if model.books.isEmpty {
+            EmptyView()
+        } else {
+            Group {
+                if model.isFinished {
+                    Button(copy.doneAction) { dismiss() }
+                        .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg, fullWidth: true))
+                        .accessibilityIdentifier("home.streak.daylog.done")
+                } else {
+                    Button(copy.streakDayLogConfirm) {
+                        Task { await model.confirm() }
+                    }
+                    .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg, fullWidth: true, isLoading: model.phase == .saving))
+                    .disabled(!model.canConfirm)
+                    .accessibilityIdentifier("home.streak.daylog.confirm")
+                }
+            }
+            .padding(.horizontal, BookclubSpace.containerMargin)
+            .padding(.vertical, BookclubSpace.s1)
+            .background(BookclubColor.surface)
+        }
     }
 
     @ViewBuilder
@@ -272,12 +300,6 @@ struct StreakDayLogSheet: View {
             BookclubNotice(text: copy.bookUpdateFailed, tone: .error)
                 .accessibilityIdentifier("home.streak.daylog.error")
         }
-        Button(copy.streakDayLogConfirm) {
-            Task { await model.confirm() }
-        }
-        .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg, fullWidth: true, isLoading: model.phase == .saving))
-        .disabled(!model.canConfirm)
-        .accessibilityIdentifier("home.streak.daylog.confirm")
     }
 
     private var resultBlock: some View {
@@ -289,9 +311,6 @@ struct StreakDayLogSheet: View {
                 )
                 .accessibilityIdentifier("home.streak.daylog.result")
             }
-            Button(copy.doneAction) { dismiss() }
-            .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg, fullWidth: true))
-            .accessibilityIdentifier("home.streak.daylog.done")
         }
     }
 
