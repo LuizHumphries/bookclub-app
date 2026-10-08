@@ -9,6 +9,8 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import com.bookclub.app.BuildConfig
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -26,21 +28,32 @@ class LocalNetworkPermissionInitializer : ContentProvider() {
         return true
     }
 
+    /**
+     * MainActivity requests POST_NOTIFICATIONS in onResume on first launch; two concurrent runtime
+     * requests cancel each other. The notification dialog pauses the activity, so we ask only once the
+     * activity has stayed resumed (no pause) for a settle delay after a resume.
+     */
     private object RequestOnce : Application.ActivityLifecycleCallbacks {
-        private var requested = false
+        private val gate = LocalNetworkRequestGate()
+        private val handler = Handler(Looper.getMainLooper())
 
-        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
-            if (requested) return
-            requested = true
-            activity.application.unregisterActivityLifecycleCallbacks(this)
-            if (activity.checkSelfPermission(PERMISSION) != PackageManager.PERMISSION_GRANTED) {
-                activity.requestPermissions(arrayOf(PERMISSION), REQUEST_CODE)
-            }
+        override fun onActivityPostResumed(activity: Activity) {
+            gate.onResumed()
+            handler.postDelayed({
+                if (gate.shouldRequest()) {
+                    activity.application.unregisterActivityLifecycleCallbacks(this)
+                    if (activity.checkSelfPermission(PERMISSION) != PackageManager.PERMISSION_GRANTED) {
+                        activity.requestPermissions(arrayOf(PERMISSION), REQUEST_CODE)
+                    }
+                }
+            }, SETTLE_MS)
         }
 
+        override fun onActivityPaused(activity: Activity) = gate.onPaused()
+
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
         override fun onActivityStarted(activity: Activity) = Unit
         override fun onActivityResumed(activity: Activity) = Unit
-        override fun onActivityPaused(activity: Activity) = Unit
         override fun onActivityStopped(activity: Activity) = Unit
         override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
         override fun onActivityDestroyed(activity: Activity) = Unit
@@ -55,22 +68,13 @@ class LocalNetworkPermissionInitializer : ContentProvider() {
     companion object {
         const val PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
         private const val REQUEST_CODE = 37
+        private const val SETTLE_MS = 700L
 
         internal fun isLocalHost(baseUrl: String): Boolean {
             val host = baseUrl.toHttpUrlOrNull()?.host ?: return false
             if (host == "localhost" || host.endsWith(".local")) return true
-            if (host.contains(':')) {
-                // OkHttp yields IPv6 literals without brackets; getByName does no DNS for literals.
-                val b = runCatching { java.net.InetAddress.getByName(host).address }.getOrNull()
-                    ?: return false
-                if (b.size != 16) return false
-                val first = b[0].toInt() and 0xff
-                val second = b[1].toInt() and 0xff
-                val loopback = b.take(15).all { it.toInt() == 0 } && b[15].toInt() == 1
-                return loopback ||
-                    (first and 0xfe) == 0xfc || // fc00::/7 unique local
-                    (first == 0xfe && (second and 0xc0) == 0x80) // fe80::/10 link-local
-            }
+            // Conservative: any IPv6 literal (incl. global addresses on the same Wi-Fi) may be local.
+            if (host.contains(':')) return true
             val parts = host.split(".")
             val octets = parts.mapNotNull { it.toIntOrNull() }
             if (parts.size != 4 || octets.size != 4) return false
@@ -81,4 +85,12 @@ class LocalNetworkPermissionInitializer : ContentProvider() {
                 (octets[0] == 100 && octets[1] in 64..127)
         }
     }
+}
+
+/** Allows the request only if the activity resumed and has not been paused since (no dialog on top). */
+internal class LocalNetworkRequestGate {
+    private var resumedWithoutPause = false
+    fun onResumed() { resumedWithoutPause = true }
+    fun onPaused() { resumedWithoutPause = false }
+    fun shouldRequest(): Boolean = resumedWithoutPause
 }
