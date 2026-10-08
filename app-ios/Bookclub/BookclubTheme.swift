@@ -3475,8 +3475,8 @@ enum BookclubEmptyStateSideArt {
 /// Geometry tokens for `components.emptyState.sideArt`.
 enum BookclubSideArt {
     static let aspectRatio: CGFloat = 1.5
-    static let fadeStart: CGFloat = 0.30
-    static let fadeEnd: CGFloat = 0.75
+    static let fadeStart: CGFloat = 0.50
+    static let fadeEnd: CGFloat = 0.88
     static let clubHeightScale: CGFloat = 1.18
     static let clubVerticalAnchor: CGFloat = 0.30
     static let readingHeightScale: CGFloat = 1.35

@@ -535,8 +535,8 @@ object BookclubSize {
 /** Geometry tokens for `components.emptyState.sideArt`; mirrors BookclubSideArt. */
 object BookclubSideArt {
     const val aspectRatio = 1.5f
-    const val fadeStart = 0.30f
-    const val fadeEnd = 0.75f
+    const val fadeStart = 0.50f
+    const val fadeEnd = 0.88f
     const val clubHeightScale = 1.18f
     const val clubVerticalAnchor = 0.30f
     const val readingHeightScale = 1.35f

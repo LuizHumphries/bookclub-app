@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -1354,12 +1355,12 @@ private fun BookclubEmptyStateSideArtBackdrop(art: BookclubEmptyStateSideArt, mo
             painter = painterResource(art.drawable),
             contentDescription = null,
             modifier = Modifier
-                .requiredSize(width, height)
-                .align(Alignment.TopStart)
+                .wrapContentSize(Alignment.TopStart, unbounded = true)
                 .offset(
                     x = art.leadingOffset ?: (maxWidth - width),
                     y = (maxHeight - height) * art.verticalAnchor,
                 )
+                .size(width, height)
                 .alpha(opacity),
             contentScale = ContentScale.FillBounds,
         )
