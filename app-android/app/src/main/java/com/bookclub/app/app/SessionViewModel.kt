@@ -2263,7 +2263,7 @@ class SessionViewModel(
             try {
                 val progressed = productRepository.recordProgress(record.id, page, mutationIntents.idFor(intent), readAt)
                 mutationIntents.complete(intent)
-                applyReadingRecord(progressed)
+                applyReadingRecord(progressed, refreshStreak = false)
                 finishLibraryMutation(userBookId, null)
                 // Streak refresh comes from onAuthenticatedMutationSucceeded (affectsStreak).
                 onResult(Result.success(progressed.activityDayVerdict))
@@ -7000,10 +7000,15 @@ class SessionViewModel(
         }
     }
 
-    private fun applyReadingRecord(record: ReadingRecord, removeRecordId: String? = null) {
+    private fun applyReadingRecord(
+        record: ReadingRecord,
+        removeRecordId: String? = null,
+        refreshStreak: Boolean = true,
+    ) {
         // Every reading-advancing success path funnels through here; refresh the Home streak
-        // explicitly rather than relying only on the ApiClient mutation hook.
-        loadStreak()
+        // explicitly rather than relying only on the ApiClient mutation hook. The day drawer
+        // opts out because its progress request already refreshes through the hook.
+        if (refreshStreak) loadStreak()
         mutableState.update { current ->
             val updated = current.product.library.entries.map { entry ->
                 if (entry.id != record.userBookId) return@map entry
