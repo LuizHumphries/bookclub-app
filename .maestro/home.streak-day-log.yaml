@@ -36,6 +36,34 @@ tags:
     visible:
       id: shell
     timeout: 20000
+# Fixture starts with an empty library: add a book and log first progress so it is in progress
+# (same setup as reading.progress-projection.yaml).
+- tapOn:
+    id: tab.search
+- extendedWaitUntil:
+    visible:
+      id: search.field
+    timeout: 10000
+- tapOn:
+    id: search.field
+- inputText: "Field"
+- pressKey: ENTER
+- tapOn:
+    id: search.add.field-guide-to-wonder
+- tapOn:
+    id: tab.library
+- extendedWaitUntil:
+    visible:
+      text: "A Field Guide to Wonder"
+    timeout: 10000
+- tapOn:
+    text: "A Field Guide to Wonder"
+- tapOn:
+    id: reading.progress.open
+- tapOn:
+    text: "+10"
+- tapOn:
+    id: reading.progress.save
 - tapOn:
     id: tab.home
 - extendedWaitUntil:
@@ -49,7 +77,7 @@ tags:
     element:
       id: home.streak.calendar
 # Tapping today opens the day drawer (past days are catch-up only; future days are inert).
-# Fixture: qa.reader has at least one library book in progress.
+# The in-progress book (page 10 of 320) was set up above.
 - tapOn:
     id: home.streak.day.${output.today}
 - extendedWaitUntil:
