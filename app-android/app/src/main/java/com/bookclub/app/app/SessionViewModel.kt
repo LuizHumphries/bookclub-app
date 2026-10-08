@@ -6114,13 +6114,13 @@ class SessionViewModel(
 
     /** Foreground / Home re-entry refresh (iOS Home `.task`); skipped while a load is in flight. */
     internal fun refreshStreakIfIdle() {
-        if (shouldRefreshStreakOnEntry(mutableState.value.session is SessionState.Authenticated, streakLoadJob?.isActive == true)) {
-            // Foreground boundary: every cached month may be stale after time away. The visible month
-            // stays on screen (state.days) and re-enters the cache only when a successful response
-            // refreshes that same month, so a failure or a month rollover never leaves stale entries.
-            streakMonthCache.invalidate()
-            loadStreak()
-        }
+        val authenticated = mutableState.value.session is SessionState.Authenticated
+        // Foreground boundary: every cached month may be stale after time away, even when a request is
+        // already active (its epoch predates this, so its result is not stored as fresh). The visible
+        // month stays on screen (state.days) and re-enters the cache only when a successful response
+        // refreshes that same month, so a failure or a month rollover never leaves stale entries.
+        if (authenticated) streakMonthCache.invalidate()
+        if (shouldRefreshStreakOnEntry(authenticated, streakLoadJob?.isActive == true)) loadStreak()
     }
 
     fun enableNotifications(notificationPermissionGranted: Boolean) {

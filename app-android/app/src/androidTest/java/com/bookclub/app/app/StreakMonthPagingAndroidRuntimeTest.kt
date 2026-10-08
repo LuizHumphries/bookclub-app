@@ -199,6 +199,29 @@ class StreakMonthPagingAndroidRuntimeTest {
         assertFalse(vm.state.value.product.streak.monthFailed)
     }
 
+    @Test
+    fun resumeDuringAnActiveLoadStillInvalidatesOlderCachedMonths() = fixture { vm ->
+        main { vm.showStreakMonth(-1) }
+        await(vm, "september loaded") { it.product.streak.visibleMonth == october.minusMonths(1) && !it.product.streak.isLoadingCalendar }
+        main { vm.showStreakMonth(+1) } // both months cached, October visible
+        val gate = java.util.concurrent.CountDownLatch(1)
+        calendarGate = gate
+        try {
+            main { vm.loadStreak() } // active request, parked on its calendar
+            await(vm, "request parked") { count("/v1/reading-calendar") == 3 }
+            main { vm.onAppResume(false) } // refresh is skipped (active) but the cache must still be invalidated
+            gate.countDown()
+            delay(400)
+        } finally {
+            gate.countDown()
+            calendarGate = null
+        }
+        val before = count("/v1/reading-calendar")
+        main { vm.showStreakMonth(-1) }
+        await(vm, "september refetched, not served stale") { count("/v1/reading-calendar") == before + 1 && !it.product.streak.isLoadingCalendar }
+        assertEquals(october.minusMonths(1), vm.state.value.product.streak.visibleMonth)
+    }
+
     private fun main(block: () -> Unit) {
         instrumentation.runOnMainSync(block)
         instrumentation.waitForIdleSync()
