@@ -1,15 +1,15 @@
 {
-  "images": [
+  "images" : [
     {
-      "filename": "streak-frame-curl.svg",
-      "idiom": "universal"
+      "filename" : "streak-frame-curl.svg",
+      "idiom" : "universal"
     }
   ],
-  "info": {
-    "author": "xcode",
-    "version": 1
+  "info" : {
+    "author" : "assets/scripts/build-app-assets.swift",
+    "version" : 1
   },
-  "properties": {
-    "preserves-vector-representation": true
+  "properties" : {
+    "preserves-vector-representation" : true
   }
 }

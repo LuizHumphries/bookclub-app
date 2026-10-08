@@ -256,6 +256,22 @@ enum BookclubReadingVolumeMarker: String, CaseIterable, Sendable {
         }
     }
 
+    /// Inclusive page range this marker stands for, derived from the thresholds above.
+    var minPages: Int {
+        switch self {
+        case .some: Self.someMinPages
+        case .few: Self.fewMinPages
+        case .lots: Self.lotsMinPages
+        }
+    }
+    var maxPages: Int? {
+        switch self {
+        case .some: Self.fewMinPages - 1
+        case .few: Self.lotsMinPages - 1
+        case .lots: nil
+        }
+    }
+
     /// Master names under `assets/illustration/reading-markers`.
     var lightAssetName: String { "book-\(rawValue)" }
     var darkAssetName: String { "book-\(rawValue)-dark" }

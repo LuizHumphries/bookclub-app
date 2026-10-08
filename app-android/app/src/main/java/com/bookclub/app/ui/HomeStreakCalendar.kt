@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -111,9 +112,9 @@ internal fun ScaleToFitText(
 
 private const val SHRINK_STEP = 0.9f
 
-/** Tier label under the streak count ("Blaze"); null for the none tier, which has no label. */
-internal fun streakTierName(tier: FlameTier, copy: ProductCopy, language: ProductLanguage): String? = when (tier) {
-    FlameTier.None -> null
+/** Tier label next to the streak count ("Blaze"); the none tier reads "None"/"Nenhuma", like iOS. */
+internal fun streakTierName(tier: FlameTier, copy: ProductCopy, language: ProductLanguage): String = when (tier) {
+    FlameTier.None -> copy.text("flameTierName", language, variant = 1)
     FlameTier.Ember -> copy.text("flameTierName", language, variant = 2)
     FlameTier.Flame -> copy.text("flameTierName", language, variant = 3)
     FlameTier.Blaze -> copy.text("flameTierName", language, variant = 4)
@@ -130,7 +131,7 @@ internal fun streakCountText(days: Int, copy: ProductCopy, language: ProductLang
 
 /** TalkBack label for the section header: the day count, then the tier ("7 day streak, Blaze"). */
 internal fun streakHeaderLabel(days: Int, tier: FlameTier, copy: ProductCopy, language: ProductLanguage): String =
-    listOfNotNull(streakCountText(days, copy, language), streakTierName(tier, copy, language)).joinToString(", ")
+    "${streakCountText(days, copy, language)}, ${streakTierName(tier, copy, language)}"
 
 /** Reading days (pages > 0) and total pages for the visible month, from the calendar's days[]. */
 internal fun streakMonthTotals(
@@ -220,9 +221,7 @@ internal fun HomeStreakHeader(streak: StreakUiState, copy: ProductCopy, language
     val label = streakHeaderLabel(days, tier, copy, language)
     val text = buildAnnotatedString {
         withStyle(SpanStyle(color = tint, fontWeight = FontWeight.Bold)) { append(streakCountText(days, copy, language)) }
-        if (tierName != null) {
-            withStyle(SpanStyle(color = colors.onSurfaceVariant)) { append(" · $tierName") }
-        }
+        withStyle(SpanStyle(color = colors.onSurfaceVariant)) { append(" · $tierName") }
     }
     Row(
         modifier = Modifier
@@ -426,46 +425,73 @@ internal fun HomeStreakCalendar(
     }
 }
 
+/** Legend text for one marker: its page range, from the token thresholds and the copy catalog. */
+internal fun streakLegendRange(marker: BookclubReadingVolumeMarker, copy: ProductCopy, language: ProductLanguage): String =
+    copy.text(
+        "readingVolumeRange",
+        language,
+        variant = marker.ordinal + 1,
+        parameters = mapOf("lower" to marker.minPages.toString(), "upper" to (marker.maxPages ?: marker.minPages).toString()),
+    )
+
+internal fun streakLegendSpoken(marker: BookclubReadingVolumeMarker, copy: ProductCopy, language: ProductLanguage): String {
+    val variant = marker.ordinal + 1
+    val range = copy.text(
+        "readingVolumeAccessibility",
+        language,
+        variant = variant,
+        parameters = mapOf("lower" to marker.minPages.toString(), "upper" to (marker.maxPages ?: marker.minPages).toString()),
+    )
+    return "${copy.text("readingVolumeLabel", language, variant = variant)}, $range"
+}
+
+/** Enlarged text or a narrow card cannot fit three columns: stack, as iOS ViewThatFits does. */
+internal fun streakLegendStacks(availableWidthDp: Float, fontScale: Float): Boolean =
+    availableWidthDp < 3 * (BookclubReadingVolumeMarker.SIZE_DP + STREAK_LEGEND_TEXT_DP * fontScale + STREAK_LEGEND_GAP_DP)
+
+private const val STREAK_LEGEND_TEXT_DP = 56f
+private const val STREAK_LEGEND_GAP_DP = 4f
+
 @Composable
 private fun StreakLegend(copy: ProductCopy, language: ProductLanguage) {
-    Row(
-        modifier = Modifier.fillMaxWidth().testTag("home.streak.legend"),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        listOf(
-            Triple(BookclubReadingVolumeMarker.Some, 1, "some") to "1–20",
-            Triple(BookclubReadingVolumeMarker.Few, 2, "few") to "21–50",
-            Triple(BookclubReadingVolumeMarker.Lots, 3, "lots") to "51+",
-        ).forEach { (item, range) ->
-            val (marker, variant, tag) = item
-            val label = copy.text("readingVolumeLabel", language, variant = variant)
-            val spoken = "$label, ${copy.text("readingVolumeAccessibility", language, variant = variant)}"
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .clearAndSetSemantics { contentDescription = spoken }
-                    .testTag("home.streak.legend.$tag"),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro, Alignment.CenterHorizontally),
-            ) {
-                Image(
-                    painter = painterResource(streakMarkerDrawable(marker, BookclubThemeValues.isDarkTheme)),
-                    contentDescription = null,
-                    modifier = Modifier.size(BookclubReadingVolumeMarker.SIZE_DP.dp),
-                )
-                Column {
-                    Text(
-                        label,
-                        style = BookclubThemeValues.type.labelBold,
-                        color = BookclubThemeValues.colors.onSurface,
+    val fontScale = LocalDensity.current.fontScale
+    BoxWithConstraints(Modifier.fillMaxWidth().testTag("home.streak.legend")) {
+        val stacked = streakLegendStacks(maxWidth.value, fontScale)
+        val items: @Composable (Modifier) -> Unit = { itemModifier ->
+            BookclubReadingVolumeMarker.entries.forEach { marker ->
+                val tag = marker.name.lowercase()
+                Row(
+                    modifier = itemModifier
+                        .clearAndSetSemantics { contentDescription = streakLegendSpoken(marker, copy, language) }
+                        .testTag("home.streak.legend.$tag"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro, if (stacked) Alignment.Start else Alignment.CenterHorizontally),
+                ) {
+                    Image(
+                        painter = painterResource(streakMarkerDrawable(marker, BookclubThemeValues.isDarkTheme)),
+                        contentDescription = null,
+                        modifier = Modifier.size(BookclubReadingVolumeMarker.SIZE_DP.dp),
                     )
-                    Text(
-                        range,
-                        style = BookclubThemeValues.type.labelSmall,
-                        color = BookclubThemeValues.colors.onSurfaceVariant,
-                    )
+                    Column {
+                        Text(
+                            copy.text("readingVolumeLabel", language, variant = marker.ordinal + 1),
+                            style = BookclubThemeValues.type.labelBold,
+                            color = BookclubThemeValues.colors.onSurface,
+                        )
+                        Text(
+                            streakLegendRange(marker, copy, language),
+                            style = BookclubThemeValues.type.labelSmall,
+                            color = BookclubThemeValues.colors.onSurfaceVariant,
+                        )
+                    }
                 }
+            }
+        }
+        if (stacked) {
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) { items(Modifier.fillMaxWidth()) }
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                items(Modifier.weight(1f))
             }
         }
     }
@@ -496,7 +522,7 @@ private fun StreakHistoryUnavailable(copy: ProductCopy, language: ProductLanguag
                 .defaultMinSize(BookclubSpace.minimumTouchTarget, BookclubSpace.minimumTouchTarget)
                 .testTag("home.streak.retry")
                 .semantics { role = Role.Button }
-                .clickable { actions.showStreakMonth(0) },
+                .clickable { actions.retryStreak() },
             contentAlignment = Alignment.Center,
         ) {
             Text(

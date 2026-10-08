@@ -96,12 +96,15 @@ the original vector accents drawn on the Home streak calendar frame, one set per
 (`components.streakCalendar.tier.*.accents`, sizes in `components.streakCalendar.frame`). They are
 decorative, transparent, bitmap-free and work on light and dark surfaces. iOS converts them into
 the `streak-frame-<name>` imagesets in `Assets.xcassets` and Android into `drawable/streak_frame_<name>.xml`
-vector drawables (gradients preserved); the generator does not emit them yet.
+vector drawables (gradients preserved). The generator emits the iOS `streak-frame-<name>` imagesets
+from these masters (`swift assets/scripts/build-app-assets.swift`); edit the root SVG, re-run, commit.
+The Android vector drawables are still converted by hand from the same masters.
 
 ## Reading-volume markers
 
 `illustration/reading-markers/book-{some,few,lots}.svg` and their `-dark.svg` variants are the
 vector day markers for the Home reading calendar (64 x 64 canvas, transparent, no bitmaps). Page
 thresholds and size live in `design-system/design-tokens.json` under
-`components.streakCalendar.readingVolumeMarker`; the artwork carries none. They are not yet emitted
-by the generator; each platform converts them into its native vector asset format.
+`components.streakCalendar.readingVolumeMarker`; the artwork carries none. The generator emits the iOS
+`book-{some,few,lots}[-dark]` imagesets from them (`swift assets/scripts/build-app-assets.swift`); Android
+converts them by hand into its native vector drawables.

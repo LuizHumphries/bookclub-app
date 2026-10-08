@@ -154,6 +154,7 @@ class MainActivity : ComponentActivity() {
                         setNewClubBookNotifications = sessionViewModel::setNewClubBookNotifications,
                         setMilestoneNotifications = sessionViewModel::setMilestoneNotifications,
                         showStreakMonth = sessionViewModel::showStreakMonth,
+                        retryStreak = sessionViewModel::retryStreak,
                         setStreakReminderHour = sessionViewModel::setStreakReminderHour,
                         acknowledgeChangelog = sessionViewModel::acknowledgeChangelog,
                         updateSearchTerm = sessionViewModel::updateSearchTerm,

@@ -279,6 +279,9 @@ final class StreakStore {
             // month boundary crossed between launches (Oct 31 load, reopened on Nov 1).
             if isFirstLoad || !readerPaged { visibleMonth = currentMonth }
         }
+        // A newer refresh or paging action superseded this one: it must not start a month load
+        // (which would raise isLoadingMonth with no generation-matched reset).
+        guard token == generation else { return }
         await loadMonth(visibleMonth, token: token)
     }
 

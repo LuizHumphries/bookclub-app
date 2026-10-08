@@ -3731,18 +3731,22 @@ struct BookclubCopy {
         }
     }
     func readingVolumeRange(_ marker: BookclubReadingVolumeMarker) -> String {
+        let lower = marker.minPages
+        let upper = marker.maxPages ?? lower
         switch marker {
-        case .some: "1–20"
-        case .few: "21–50"
-        case .lots: "51+"
+        case .some: return localized("\(lower)–\(upper)", "\(lower)–\(upper)")
+        case .few: return localized("\(lower)–\(upper)", "\(lower)–\(upper)")
+        case .lots: return localized("\(lower)+", "\(lower)+")
         }
     }
     func readingVolumeAccessibility(_ marker: BookclubReadingVolumeMarker) -> String {
+        let lower = marker.minPages
+        let upper = marker.maxPages ?? lower
         let range: String
         switch marker {
-        case .some: range = localized("1 to 20 pages", "de 1 a 20 páginas")
-        case .few: range = localized("21 to 50 pages", "de 21 a 50 páginas")
-        case .lots: range = localized("51 or more pages", "51 páginas ou mais")
+        case .some: range = localized("\(lower) to \(upper) pages", "de \(lower) a \(upper) páginas")
+        case .few: range = localized("\(lower) to \(upper) pages", "de \(lower) a \(upper) páginas")
+        case .lots: range = localized("\(lower) or more pages", "\(lower) páginas ou mais")
         }
         return "\(readingVolumeLabel(marker)), \(range)"
     }

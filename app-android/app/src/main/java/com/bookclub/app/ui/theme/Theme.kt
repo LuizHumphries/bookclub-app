@@ -133,6 +133,12 @@ enum class BookclubReadingVolumeMarker(val lightAssetName: String, val darkAsset
     Few("book-few", "book-few-dark"),
     Lots("book-lots", "book-lots-dark");
 
+    /** Inclusive page range this marker stands for, derived from the thresholds below. */
+    val minPages: Int
+        get() = when (this) { Some -> SOME_MIN_PAGES; Few -> FEW_MIN_PAGES; Lots -> LOTS_MIN_PAGES }
+    val maxPages: Int?
+        get() = when (this) { Some -> FEW_MIN_PAGES - 1; Few -> LOTS_MIN_PAGES - 1; Lots -> null }
+
     companion object {
         const val SIZE_DP = 30f
         const val SOME_MIN_PAGES = 1

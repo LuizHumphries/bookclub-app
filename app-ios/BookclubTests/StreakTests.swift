@@ -142,6 +142,10 @@ final class StreakTests: XCTestCase {
         XCTAssertEqual(pt.streakMonthSummary(readingDays: 1, pages: 1), "1 dia de leitura · 1 página")
         XCTAssertEqual(en.readingVolumeLabel(.few), "More")
         XCTAssertEqual(en.readingVolumeAccessibility(.lots), "Lots, 51 or more pages")
+        XCTAssertEqual(en.readingVolumeRange(.some), "1–20")
+        XCTAssertEqual(en.readingVolumeRange(.few), "21–50")
+        XCTAssertEqual(en.readingVolumeRange(.lots), "51+")
+        XCTAssertEqual(pt.readingVolumeAccessibility(.some), "Pouco, de 1 a 20 páginas")
     }
 
     func testMonthSummarySumsPagesAndCountsReadDays() async {
@@ -268,6 +272,20 @@ final class StreakTests: XCTestCase {
         XCTAssertEqual(store.visibleMonth, CalendarMonth(year: 2026, month: 11))
     }
 
+    func testOverlappingRefreshDoesNotLetTheStaleOneStartAMonthLoad() async {
+        let service = StreakServiceStub()
+        service.stats = ReadingStreakStats(asOfDate: "2026-10-07", currentStreak: 3)
+        service.slowFirstStats = true
+        let store = StreakStore(service: service)
+        let older = Task { await store.refresh() }
+        try? await Task.sleep(for: .milliseconds(50))
+        await store.refresh()
+        await older.value
+        XCTAssertFalse(store.isLoadingMonth)
+        XCTAssertTrue(store.isVisibleMonthLoaded)
+        XCTAssertEqual(service.requestedRanges.count, 1)
+    }
+
     func testFailedMonthShowsNoMarksAndRecoversOnRetry() async {
         let service = StreakServiceStub()
         service.stats = ReadingStreakStats(asOfDate: "2026-10-07", currentStreak: 0)
@@ -289,8 +307,13 @@ private final class StreakServiceStub: StreakFetching {
     var failCalendar = false
     var failStats = false
     var requestedRanges: [(String, String)] = []
+    var slowFirstStats = false
 
     func getStats() async throws -> ReadingStreakStats {
+        if slowFirstStats {
+            slowFirstStats = false
+            try? await Task.sleep(for: .milliseconds(200))
+        }
         if failStats { throw URLError(.notConnectedToInternet) }
         return stats
     }

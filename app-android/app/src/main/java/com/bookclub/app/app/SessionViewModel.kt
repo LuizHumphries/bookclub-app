@@ -1309,6 +1309,9 @@ class SessionViewModel(
         }
     }
 
+    /** Retry after a failed load: an unpinned reload, like iOS retry(), so the profile month still wins. */
+    fun retryStreak() = loadStreak()
+
     fun showStreakMonth(offset: Int) {
         val streak = mutableState.value.product.streak
         val current = streak.visibleMonth ?: return
