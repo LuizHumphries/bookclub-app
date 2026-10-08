@@ -476,7 +476,7 @@ backdated entry appears on the day it was inserted, not on its claimed read date
 
 The **Flame Tier** (`none`, `ember`, `flame`, `blaze`, `inferno`, `legend`) is
 computed by the API from the current streak (0, 1-2, 3-6, 7-29, 30-99, 100+).
-Clients render the returned `flameTier` and never hold thresholds. Streak copy
+Clients render the returned `flameTier` for the live Home and calendar tier and never hold its thresholds; only the badge-medallion art maps milestone days to a tier locally (`StreakBadgeArt.tier`, `BookclubFlameTiers.tierForMilestone`). Streak copy
 and notifications never threaten loss or shame; flames are allowed, confetti
 loops, points, rankings, and other people's streaks beside yours are not
 (the API repo docs/conventions/streak.md). The milestone notification toggle lives with the other
