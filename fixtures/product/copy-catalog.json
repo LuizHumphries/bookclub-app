@@ -11207,19 +11207,19 @@
       "variant" : 1
     },
     {
-      "enUS" : "read 1 book",
+      "enUS" : "1 page read",
       "key" : "parts.1",
       "member" : "parts",
-      "ptBR" : "leu 1 livro",
+      "ptBR" : "1 página lida",
       "section" : "Account",
       "sourceLine" : 3682,
       "variant" : 1
     },
     {
-      "enUS" : "read {books} books",
+      "enUS" : "{pages} pages read",
       "key" : "parts.2",
       "member" : "parts",
-      "ptBR" : "leu {books} livros",
+      "ptBR" : "{pages} páginas lidas",
       "section" : "Account",
       "sourceLine" : 3683,
       "variant" : 2

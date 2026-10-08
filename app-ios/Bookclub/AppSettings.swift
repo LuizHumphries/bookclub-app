@@ -3674,13 +3674,13 @@ struct BookclubCopy {
     }
     var streakCalendarRetry: String { localized("Try again", "Tentar de novo") }
     var streakToday: String { localized("today", "hoje") }
-    func streakDayAccessibility(date: String, books: Int, isToday: Bool) -> String {
+    func streakDayAccessibility(date: String, pages: Int, isToday: Bool) -> String {
         var parts = [date]
         if isToday { parts.append(streakToday) }
-        if books > 0 {
-            parts.append(books == 1
-                ? localized("read 1 book", "leu 1 livro")
-                : localized("read \(books) books", "leu \(books) livros"))
+        if pages > 0 {
+            parts.append(pages == 1
+                ? localized("1 page read", "1 página lida")
+                : localized("\(pages) pages read", "\(pages) páginas lidas"))
         }
         return parts.joined(separator: ", ")
     }
