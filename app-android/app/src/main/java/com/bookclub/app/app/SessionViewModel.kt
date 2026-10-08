@@ -20,6 +20,7 @@ import com.bookclub.app.core.push.PushSessionBinding
 import com.bookclub.app.core.push.PushTokenSyncResult
 import com.bookclub.app.core.push.PushTokenSynchronizer
 import com.bookclub.app.core.product.ProductRepository
+import com.bookclub.app.core.product.ActivityDayReason
 import com.bookclub.app.core.product.APIClubBookPageReaction
 import com.bookclub.app.core.product.APIUserBookPageReaction
 import com.bookclub.app.core.product.BookNoteDeletion
@@ -2276,6 +2277,48 @@ class SessionViewModel(
                         current
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * Logs reading for a tapped streak day. Today omits `readAt`; a past day sends its local date.
+     * Reuses the progress intent journal, so a retry of the same page and day replays the same
+     * clientMutationId. Resolves with the API's activity-day verdict, then refreshes the streak.
+     */
+    fun logStreakDay(
+        userBookId: String,
+        page: Int,
+        readAt: PartialDate?,
+        onResult: (Result<ActivityDayReason?>) -> Unit,
+    ) {
+        val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId }
+        val record = entry?.currentRecord?.takeIf { it.readingStatus == ReadingStatus.Reading }
+        if (record == null || userBookId in mutableState.value.product.library.mutatingIds) {
+            onResult(Result.failure(IllegalStateException("The book cannot take progress right now")))
+            return
+        }
+        val intent = readingProgressIntent(record.id, page, readAt)
+        setLibraryMutation(userBookId, true)
+        viewModelScope.launch {
+            try {
+                val progressed = productRepository.recordProgress(
+                    record.id, page, mutationIntents.idFor(intent), readAt,
+                    // The sheet already gated the day against the profile-local today.
+                    today = maxOf(readAt?.date ?: java.time.LocalDate.MIN, com.bookclub.app.core.product.PartialDate.todayLocal()),
+                )
+                mutationIntents.complete(intent)
+                applyReadingRecord(progressed, refreshStreak = false)
+                finishLibraryMutation(userBookId, null)
+                // Streak refresh comes from onAuthenticatedMutationSucceeded (affectsStreak).
+                onResult(Result.success(progressed.activityDayVerdict))
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                mutationIntents.fail(intent, error)
+                // Nothing was accepted: clear the mutating state only, no club reconciliation.
+                setLibraryMutation(userBookId, false)
+                onResult(Result.failure(error))
             }
         }
     }
@@ -7008,10 +7051,15 @@ class SessionViewModel(
         }
     }
 
-    private fun applyReadingRecord(record: ReadingRecord, removeRecordId: String? = null) {
+    private fun applyReadingRecord(
+        record: ReadingRecord,
+        removeRecordId: String? = null,
+        refreshStreak: Boolean = true,
+    ) {
         // Every reading-advancing success path funnels through here; refresh the Home streak
-        // explicitly rather than relying only on the ApiClient mutation hook.
-        loadStreak()
+        // explicitly rather than relying only on the ApiClient mutation hook. The day drawer
+        // opts out because its progress request already refreshes through the hook.
+        if (refreshStreak) loadStreak()
         mutableState.update { current ->
             val updated = current.product.library.entries.map { entry ->
                 if (entry.id != record.userBookId) return@map entry

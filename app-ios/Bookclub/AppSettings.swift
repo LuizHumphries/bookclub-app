@@ -3701,6 +3701,76 @@ struct BookclubCopy {
     var streakHistoryUnavailableBody: String {
         localized("Your progress has not changed.", "Seu progresso não mudou.")
     }
+    // Day drawer: logging pages for a tapped calendar day.
+    var streakDayLogHint: String { localized("Log reading for this day", "Registrar leitura deste dia") }
+    func streakDayLogTitle(date: String) -> String { localized("Log reading for \(date)", "Registrar leitura de \(date)") }
+    var streakDayLogBookLabel: String { localized("Book", "Livro") }
+    var streakDayLogNoBooks: String {
+        localized("Start reading a book to log pages here.", "Comece a ler um livro para registrar páginas aqui.")
+    }
+    var streakDayLogCatchUpNote: String {
+        localized(
+            "Past days are catch-up: enter a page higher than where you are now.",
+            "Dias passados são para atualizar: informe uma página acima da atual."
+        )
+    }
+    var streakDayLogTooOldNote: String {
+        localized(
+            "This day is more than 7 days back. Your pages are saved, but it can't count toward your streak.",
+            "Este dia foi há mais de 7 dias. Suas páginas são salvas, mas ele não conta para a sequência."
+        )
+    }
+    var streakDayLogModePage: String { localized("New page", "Nova página") }
+    var streakDayLogModePagesRead: String { localized("Pages read", "Páginas lidas") }
+    var streakDayLogModeLabel: String { localized("How to enter progress", "Como informar o progresso") }
+    func streakDayLogCurrent(page: Int, total: Int) -> String {
+        total > 0
+            ? localized("Now on page \(page) of \(total)", "Agora na página \(page) de \(total)")
+            : localized("Now on page \(page)", "Agora na página \(page)")
+    }
+    func streakDayLogPreview(from: Int, to: Int) -> String {
+        localized("Page \(from) → page \(to)", "Página \(from) → página \(to)")
+    }
+    var streakDayLogPagePlaceholder: String { localized("Page number", "Número da página") }
+    var streakDayLogPagesReadPlaceholder: String { localized("Number of pages", "Número de páginas") }
+    func streakDayLogErrorNotHigher(current: Int) -> String {
+        localized("Enter a page higher than \(current).", "Informe uma página acima de \(current).")
+    }
+    func streakDayLogErrorTooHigh(total: Int) -> String {
+        localized("This book has \(total) pages.", "Este livro tem \(total) páginas.")
+    }
+    var streakDayLogConfirm: String { localized("Log pages", "Registrar páginas") }
+    func streakDayLogResult(_ reason: ActivityDayReason?) -> String {
+        switch reason {
+        case .counted:
+            localized("Saved. This day was added to your streak.", "Salvo. Este dia entrou na sua sequência.")
+        case .notAdjacent:
+            localized(
+                "Saved. This day doesn't connect to a reading run, so it isn't in your streak.",
+                "Salvo. Este dia não se liga a uma sequência de leitura, então não entrou nela."
+            )
+        case .outsideWindow:
+            localized(
+                "Saved. That day is too far back to count toward your streak.",
+                "Salvo. Esse dia é antigo demais para contar na sua sequência."
+            )
+        case .noAdvancement:
+            localized(
+                "Nothing changed. The page needs to be higher than your current page.",
+                "Nada mudou. A página precisa ser maior que a página atual."
+            )
+        case .partialDate:
+            localized(
+                "Saved. A date without a full day can't count toward your streak.",
+                "Salvo. Uma data sem o dia completo não conta para a sequência."
+            )
+        case .unknown, nil:
+            localized(
+                "Saved. We can't tell yet how this affects your streak.",
+                "Salvo. Ainda não sabemos como isso afeta a sua sequência."
+            )
+        }
+    }
     func flameTierName(_ tier: FlameTier) -> String {
         switch tier {
         case .none: localized("None", "Nenhuma")

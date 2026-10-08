@@ -287,11 +287,16 @@ struct APIReadingRecord: Decodable, Hashable, Sendable, Identifiable {
     let createdAt: String?
     let updatedAt: String
     let book: APIBook
+    /// Only the progress response carries the activity-day verdict (API `activityDayReason`);
+    /// every other record payload leaves it nil.
+    let activityDayCounted: Bool?
+    let activityDayReason: ActivityDayReason?
 
     private enum CodingKeys: String, CodingKey {
         case id, userBookId, entryMode, origin, status, currentPage, totalPagesSnapshot
         case startedAt, pausedAt, completedAt, abandonedAt, declaredCompletionDate
         case confirmationPending, createdAt, updatedAt, book
+        case activityDayCounted, activityDayReason
     }
 
     init(
@@ -310,8 +315,12 @@ struct APIReadingRecord: Decodable, Hashable, Sendable, Identifiable {
         confirmationPending: Bool = false,
         createdAt: String? = nil,
         updatedAt: String,
-        book: APIBook
+        book: APIBook,
+        activityDayCounted: Bool? = nil,
+        activityDayReason: ActivityDayReason? = nil
     ) {
+        self.activityDayCounted = activityDayCounted
+        self.activityDayReason = activityDayReason
         self.id = id
         self.userBookId = userBookId
         self.entryMode = entryMode
@@ -348,6 +357,8 @@ struct APIReadingRecord: Decodable, Hashable, Sendable, Identifiable {
         createdAt = try container.decodeIfPresent(String.self, forKey: .createdAt)
         updatedAt = try container.decode(String.self, forKey: .updatedAt)
         book = try container.decode(APIBook.self, forKey: .book)
+        activityDayCounted = try container.decodeIfPresent(Bool.self, forKey: .activityDayCounted)
+        activityDayReason = try container.decodeIfPresent(ActivityDayReason.self, forKey: .activityDayReason)
     }
 
     /// The page count to measure against: the snapshot, unless it is missing.

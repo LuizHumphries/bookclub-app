@@ -20,6 +20,8 @@ struct StreakCalendarSection: View {
     let store: StreakStore
     let copy: BookclubCopy
     let language: AppLanguage
+    /// Tapping a day that is not in the future; nil makes the calendar read-only.
+    var onSelectDay: ((CalendarDay) -> Void)?
     @State private var isShowingInfo = false
 
     var body: some View {
@@ -52,7 +54,7 @@ struct StreakCalendarSection: View {
                     copy: copy
                 )
             }
-            StreakCalendarCard(store: store, copy: copy, language: language)
+            StreakCalendarCard(store: store, copy: copy, language: language, onSelectDay: onSelectDay)
         }
         .sheet(isPresented: $isShowingInfo) {
             StreakInfoSheet(copy: copy)
@@ -144,6 +146,7 @@ struct StreakCalendarCard: View {
     let store: StreakStore
     let copy: BookclubCopy
     let language: AppLanguage
+    var onSelectDay: ((CalendarDay) -> Void)?
 
     private var locale: Locale { Locale(identifier: language == .englishUS ? "en_US" : "pt_BR") }
 
@@ -188,7 +191,8 @@ struct StreakCalendarCard: View {
                             isToday: day == store.today,
                             isFuture: day > store.today,
                             copy: copy,
-                            locale: locale
+                            locale: locale,
+                            onSelect: onSelectDay
                         )
                     }
                 }
@@ -286,12 +290,44 @@ private struct StreakDayCell: View {
     let isFuture: Bool
     let copy: BookclubCopy
     let locale: Locale
+    var onSelect: ((CalendarDay) -> Void)?
 
     private var pages: Int { isFuture ? 0 : (record?.pagesAdvanced ?? 0) }
     private var marker: BookclubReadingVolumeMarker? { BookclubReadingVolumeMarker(pagesAdvanced: pages) }
     private var cornerRadius: CGFloat { BookclubRadius.sm }
 
     var body: some View {
+        Group {
+            if let onSelect, !isFuture {
+                Button { onSelect(day) } label: { cell }
+                    .buttonStyle(.plain)
+            } else {
+                cell
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(copy.streakDayAccessibility(date: dateLabel, pages: pages, isToday: isToday))
+        .accessibilityHint(onSelect != nil && !isFuture ? copy.streakDayLogHint : "")
+        .accessibilityAddTraits(onSelect != nil && !isFuture ? .isButton : [])
+        .accessibilityIdentifier("home.streak.day.\(day.iso)")
+        .background {
+            // A marker element so flows (and Android parity) can tell read days from blank ones.
+            if let marker {
+                Color.clear
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityIdentifier("home.streak.day-mark.\(day.iso)")
+            }
+        }
+        .background {
+            if let marker {
+                Color.clear
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityIdentifier("home.streak.marker.\(marker.rawValue).\(day.iso)")
+            }
+        }
+    }
+
+    private var cell: some View {
         VStack(spacing: 0) {
             Text(verbatim: String(day.day))
                 .bookclubText(.labelSm)
@@ -308,28 +344,11 @@ private struct StreakDayCell: View {
             }
         }
         .frame(maxWidth: .infinity, minHeight: BookclubSpace.tapTarget)
+        .contentShape(Rectangle())
         .overlay {
             if isToday {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .strokeBorder(BookclubColor.primary, lineWidth: BookclubRadius.ghostBorder)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(copy.streakDayAccessibility(date: dateLabel, pages: pages, isToday: isToday))
-        .accessibilityIdentifier("home.streak.day.\(day.iso)")
-        .background {
-            // A marker element so flows (and Android parity) can tell read days from blank ones.
-            if let marker {
-                Color.clear
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityIdentifier("home.streak.day-mark.\(day.iso)")
-            }
-        }
-        .background {
-            if let marker {
-                Color.clear
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityIdentifier("home.streak.marker.\(marker.rawValue).\(day.iso)")
             }
         }
     }

@@ -497,13 +497,16 @@ class ProductRepository(private val client: ApiClient) {
         page: Int,
         mutationId: String = mutationId(),
         readAt: PartialDate? = null,
+        // The reader's today for the future-date check; callers working in the profile time zone
+        // pass their own so the device-local default cannot reject a valid profile-local day.
+        today: java.time.LocalDate = PartialDate.todayLocal(),
     ): ReadingRecord = client.executeDecoded(
         OperationId.RECORD_READING_PROGRESS,
         pathParameters = mapOf("readingRecordId" to recordId),
         jsonBody = buildJsonObject {
             put("page", page)
             readAt?.let {
-                require(it.isSelectable()) { "readAt cannot be in the future" }
+                require(it.isSelectable(today)) { "readAt cannot be in the future" }
                 put("readAt", it.wireValue)
                 put("readAtPrecision", it.precision.wireValue)
             }

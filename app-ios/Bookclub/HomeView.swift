@@ -58,6 +58,8 @@ struct HomeView: View {
     @State private var isShowingFinishCelebration = false
     @State private var finishStats: BookclubCompletionStats?
     @State private var clubPendingReopen: ClubSummary?
+    @State private var dayLogModel: StreakDayLogModel?
+    @State private var dayLogInFlight = StreakDayLogInFlight()
 
     /// Read once at initialization so the greeting stays stable during one render.
     @State private var hour: Int
@@ -114,6 +116,13 @@ struct HomeView: View {
             guard let streak else { return }
             Task { await streak.refresh() }
         }
+        .sheet(item: $dayLogModel) { model in
+            StreakDayLogSheet(
+                model: model,
+                copy: copy,
+                dateLabel: streakDayLabel(model.day, language: settings.language)
+            )
+        }
         .sheet(item: $clubPendingReopen) { club in
             HomeClubReopenSheet(
                 club: club,
@@ -123,12 +132,31 @@ struct HomeView: View {
         }
     }
 
+    private func openDayLog(_ day: CalendarDay, streak: StreakStore) {
+        guard StreakDayKind.classify(day, today: streak.today).isLoggable else { return }
+        // Only records the reader is actively reading can take a page.
+        let reading = store.books.filter { $0.status == .reading }
+        let openToday = streak.today
+        let profileZone = streak.stats?.timeZone
+        dayLogModel = StreakDayLogModel(
+            day: day, today: openToday, books: reading,
+            todayAtSubmit: { StreakDayLogClock.todayAtSubmit(openToday: openToday, profileTimeZone: profileZone, now: Date()) }
+        ) { id, page, readAt in
+            try await dayLogInFlight.run(id) {
+                let updated = try await store.setPage(page, readAt: readAt, for: id)
+                return updated?.record?.activityDayReason
+            }
+        }
+    }
+
     @ViewBuilder
     private var loaded: some View {
         ReadingStats(store: store, copy: copy) { onNavigate(.library(filter: $0)) }
 
         if let streak, streak.stats != nil || streak.hasLoadFailure {
-            StreakCalendarSection(store: streak, copy: copy, language: settings.language)
+            StreakCalendarSection(store: streak, copy: copy, language: settings.language) { day in
+                openDayLog(day, streak: streak)
+            }
         }
 
         HomeReadingCarousel(

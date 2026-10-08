@@ -184,6 +184,7 @@ data class BookclubActions(
     val setMilestoneNotifications: (Boolean) -> Unit = {},
     val showStreakMonth: (Int) -> Unit = {},
     val retryStreak: () -> Unit = {},
+    val logStreakDay: (String, Int, com.bookclub.app.core.product.PartialDate?, (Result<com.bookclub.app.core.product.ActivityDayReason?>) -> Unit) -> Unit = { _, _, _, _ -> },
     val setStreakReminderHour: (Int) -> Unit = {},
     val acknowledgeChangelog: () -> Unit = {},
     val updateSearchTerm: (String) -> Unit = {},
