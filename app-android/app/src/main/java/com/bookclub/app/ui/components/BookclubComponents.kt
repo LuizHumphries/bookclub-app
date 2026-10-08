@@ -1349,7 +1349,8 @@ private fun BookclubEmptyStateSideArtBackdrop(art: BookclubEmptyStateSideArt, mo
             }
             .clearAndSetSemantics {},
     ) {
-        val height = maxHeight * art.heightScale
+        // Cover semantics: tall enough for heightScale, and wide enough to reach the trailing edge.
+        val height = maxOf(maxHeight * art.heightScale, (maxWidth - (art.leadingOffset ?: 0.dp)) / BookclubSideArt.aspectRatio)
         val width = height * BookclubSideArt.aspectRatio
         Image(
             painter = painterResource(art.drawable),

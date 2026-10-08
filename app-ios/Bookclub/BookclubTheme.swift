@@ -3481,7 +3481,7 @@ enum BookclubSideArt {
     static let clubVerticalAnchor: CGFloat = 0.30
     static let readingHeightScale: CGFloat = 1.35
     static let readingLeadingOffset: CGFloat = 60
-    static let readingVerticalAnchor: CGFloat = 0.60
+    static let readingVerticalAnchor: CGFloat = 0.80
 }
 
 private struct BookclubEmptyStateSideArtBackdrop: View {
@@ -3490,7 +3490,11 @@ private struct BookclubEmptyStateSideArtBackdrop: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let height = proxy.size.height * art.heightScale
+            // Cover semantics: tall enough for heightScale, and wide enough to reach the trailing edge.
+            let height = max(
+                proxy.size.height * art.heightScale,
+                (proxy.size.width - (art.leadingOffset ?? 0)) / BookclubSideArt.aspectRatio
+            )
             let width = height * BookclubSideArt.aspectRatio
             let x = art.leadingOffset ?? (proxy.size.width - width)
             let y = (proxy.size.height - height) * art.verticalAnchor

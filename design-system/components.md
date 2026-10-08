@@ -805,11 +805,12 @@ and hidden from assistive technology.
 Home's empty club and empty reading cards use the side-art variant instead: no glyph tile and no
 top band, so the title sits at the card's top inset. A 3:2 illustration fills the card's trailing
 side at 55% opacity (`emptySideArt`; `emptySideArtDark` in dark mode), is clipped to the card's
-rounded corners, and fades in horizontally from the leading edge (transparent at 30% of the card
-width, opaque at 75%) so copy stays on a clean surface. The club art is 118% of the card height,
+rounded corners, and fades in horizontally from the leading edge (transparent at 50% of the card
+width, opaque at 88%) so copy stays on a clean surface. The club art is 118% of the card height,
 trailing-aligned and anchored 30% down its overflow so the two readers on the right show; the
-reading art is 135% of the card height, starts 60pt/dp from the leading edge and is anchored 60%
-down so the open book is not cropped. It is decorative and hidden from assistive technology.
+reading art is 135% of the card height, starts 60pt/dp from the leading edge and is anchored 80%
+down so the open book is not cropped. Both arts use cover sizing: if the card is wider than the
+art (tablet, landscape) the art grows so it always reaches the trailing edge. It is decorative and hidden from assistive technology.
 
 The title says what is missing, the body says what the feature is for, the action starts it. No
 apology, and never a full-width gradient pill. An empty state that cannot be acted on is a Notice

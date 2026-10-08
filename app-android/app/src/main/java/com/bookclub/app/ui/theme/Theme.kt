@@ -541,7 +541,7 @@ object BookclubSideArt {
     const val clubVerticalAnchor = 0.30f
     const val readingHeightScale = 1.35f
     val readingLeadingOffset = 60.dp
-    const val readingVerticalAnchor = 0.60f
+    const val readingVerticalAnchor = 0.80f
 }
 
 /** `components.clubReactionCard`: crop, geometry, capsule, and shadow measurements. */
