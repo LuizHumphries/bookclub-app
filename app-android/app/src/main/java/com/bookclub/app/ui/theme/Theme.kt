@@ -86,6 +86,10 @@ object BookclubEmphasis {
     const val homeCarouselInactiveDotOpacity = 0.90f
     /** Empty-state illustration backdrop opacity (design-tokens `primitives.opacity.emptyIllustration`). */
     const val emptyIllustrationOpacity = 0.60f
+
+    /** Empty-state side-art opacity (design-tokens `primitives.opacity.emptySideArt` / `emptySideArtDark`). */
+    const val emptySideArtOpacity = 0.55f
+    const val emptySideArtOpacityDark = 0.55f
 }
 
 /** Flame-tier calendar border from `components.streakCalendar.tier`; mirrors BookclubFlameTierStyle. */
@@ -526,6 +530,18 @@ object BookclubSize {
     val libraryCompactProgressWidth = 56.dp
     /** Height of the optional empty-state illustration band at the top of the card. */
     val emptyIllustration = 160.dp
+}
+
+/** Geometry tokens for `components.emptyState.sideArt`; mirrors BookclubSideArt. */
+object BookclubSideArt {
+    const val aspectRatio = 1.5f
+    const val fadeStart = 0.30f
+    const val fadeEnd = 0.75f
+    const val clubHeightScale = 1.18f
+    const val clubVerticalAnchor = 0.30f
+    const val readingHeightScale = 1.35f
+    val readingLeadingOffset = 60.dp
+    const val readingVerticalAnchor = 0.60f
 }
 
 /** `components.clubReactionCard`: crop, geometry, capsule, and shadow measurements. */

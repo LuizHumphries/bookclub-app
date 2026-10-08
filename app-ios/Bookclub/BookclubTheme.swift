@@ -109,6 +109,9 @@ enum BookclubEmphasis {
     static let homeCarouselInactiveDotOpacity: Double = 0.90
     /// Empty-state illustration backdrop opacity (design-tokens `primitives.opacity.emptyIllustration`).
     static let emptyIllustrationOpacity: Double = 0.60
+    /// Empty-state side-art opacity (design-tokens `primitives.opacity.emptySideArt` / `emptySideArtDark`).
+    static let emptySideArtOpacity: Double = 0.55
+    static let emptySideArtOpacityDark: Double = 0.55
     /// Shared disabled-state opacity from the design-system interaction token.
     static let disabledOpacity = 0.38
 }
@@ -3344,6 +3347,15 @@ struct BookclubEmptyState<Actions: View>: View {
     let illustration: Image?
     let tone: BookclubEmptyStateTone
     @ViewBuilder var actions: () -> Actions
+    /// Optional trailing-side art (Home's empty club/reading cards); replaces the glyph tile.
+    var sideArt: BookclubEmptyStateSideArt?
+
+    /// Shows trailing-side backdrop art with no glyph tile (`components.emptyState.sideArt`).
+    func withSideArt(_ art: BookclubEmptyStateSideArt) -> Self {
+        var copy = self
+        copy.sideArt = art
+        return copy
+    }
 
     init(
         title: String,
@@ -3387,7 +3399,7 @@ struct BookclubEmptyState<Actions: View>: View {
                 }
 
                 VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                    if illustration == nil, let glyph {
+                    if illustration == nil, sideArt == nil, let glyph {
                         Image(systemName: glyph)
                             .font(.system(size: 22, weight: .medium))
                             .foregroundStyle(tone.ink)
@@ -3416,7 +3428,96 @@ struct BookclubEmptyState<Actions: View>: View {
                 .padding(.top, illustration == nil ? BookclubSpace.cardPaddingLg : BookclubSpace.stackSm)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                if let sideArt {
+                    BookclubEmptyStateSideArtBackdrop(art: sideArt)
+                }
+            }
         }
+    }
+}
+
+/// Trailing-side art for an empty-state card (`components.emptyState.sideArt`).
+enum BookclubEmptyStateSideArt {
+    case club
+    case reading
+
+    fileprivate var imageName: String {
+        switch self {
+        case .club: "HomeEmptyClub"
+        case .reading: "HomeEmptyReading"
+        }
+    }
+
+    fileprivate var heightScale: CGFloat {
+        switch self {
+        case .club: BookclubSideArt.clubHeightScale
+        case .reading: BookclubSideArt.readingHeightScale
+        }
+    }
+
+    fileprivate var verticalAnchor: CGFloat {
+        switch self {
+        case .club: BookclubSideArt.clubVerticalAnchor
+        case .reading: BookclubSideArt.readingVerticalAnchor
+        }
+    }
+
+    /// Leading edge of the art, or nil when it is trailing-aligned.
+    fileprivate var leadingOffset: CGFloat? {
+        switch self {
+        case .club: nil
+        case .reading: BookclubSideArt.readingLeadingOffset
+        }
+    }
+}
+
+/// Geometry tokens for `components.emptyState.sideArt`.
+enum BookclubSideArt {
+    static let aspectRatio: CGFloat = 1.5
+    static let fadeStart: CGFloat = 0.30
+    static let fadeEnd: CGFloat = 0.75
+    static let clubHeightScale: CGFloat = 1.18
+    static let clubVerticalAnchor: CGFloat = 0.30
+    static let readingHeightScale: CGFloat = 1.35
+    static let readingLeadingOffset: CGFloat = 60
+    static let readingVerticalAnchor: CGFloat = 0.60
+}
+
+private struct BookclubEmptyStateSideArtBackdrop: View {
+    let art: BookclubEmptyStateSideArt
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        GeometryReader { proxy in
+            let height = proxy.size.height * art.heightScale
+            let width = height * BookclubSideArt.aspectRatio
+            let x = art.leadingOffset ?? (proxy.size.width - width)
+            let y = (proxy.size.height - height) * art.verticalAnchor
+            Image(art.imageName)
+                .resizable()
+                .frame(width: width, height: height)
+                .offset(x: x, y: y)
+                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
+                .clipped()
+                .mask {
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: BookclubSideArt.fadeStart),
+                            .init(color: .black, location: BookclubSideArt.fadeEnd)
+                        ],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                }
+                .opacity(
+                    colorScheme == .dark
+                        ? BookclubEmphasis.emptySideArtOpacityDark
+                        : BookclubEmphasis.emptySideArtOpacity
+                )
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

@@ -1,0 +1,23 @@
+{
+  "images" : [
+    {
+      "filename" : "HomeEmptyReading.png",
+      "idiom" : "universal",
+      "scale" : "1x"
+    },
+    {
+      "filename" : "HomeEmptyReading@2x.png",
+      "idiom" : "universal",
+      "scale" : "2x"
+    },
+    {
+      "filename" : "HomeEmptyReading@3x.png",
+      "idiom" : "universal",
+      "scale" : "3x"
+    }
+  ],
+  "info" : {
+    "author" : "assets/scripts/build-app-assets.swift",
+    "version" : 1
+  }
+}

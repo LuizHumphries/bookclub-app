@@ -77,7 +77,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -120,6 +124,7 @@ import com.bookclub.app.ui.theme.PageBackdrop
 import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubShadow
 import com.bookclub.app.ui.theme.BookclubShadows
+import com.bookclub.app.ui.theme.BookclubSideArt
 import com.bookclub.app.ui.theme.BookclubSize
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
@@ -1220,6 +1225,7 @@ fun BookclubEmptyState(
     isLoading: Boolean = false,
     @DrawableRes illustration: Int? = null,
     actionVariant: BookclubButtonVariant = BookclubButtonVariant.Solid,
+    sideArt: BookclubEmptyStateSideArt? = null,
 ) {
     val colors = BookclubThemeValues.colors
     val resolvedTone = tone ?: BookclubEmptyStateTone.Accent(
@@ -1239,6 +1245,10 @@ fun BookclubEmptyState(
         color = colors.surfaceContainerLowest,
         shadowElevation = BookclubShadows.level1().elevation,
     ) {
+        Box {
+        if (sideArt != null) {
+            BookclubEmptyStateSideArtBackdrop(sideArt, Modifier.matchParentSize())
+        }
         Column(horizontalAlignment = Alignment.Start) {
             if (illustration != null) {
                 BookclubEmptyStateBackdrop(illustration)
@@ -1253,7 +1263,7 @@ fun BookclubEmptyState(
                 horizontalAlignment = Alignment.Start,
                 verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
             ) {
-                if (illustration == null) {
+                if (illustration == null && sideArt == null) {
                     Box(
                         modifier = Modifier
                             .size(BookclubSpace.emptyArtwork)
@@ -1292,6 +1302,67 @@ fun BookclubEmptyState(
                 }
             }
         }
+        }
+    }
+}
+
+/** Trailing-side art for an empty-state card (`components.emptyState.sideArt`). */
+enum class BookclubEmptyStateSideArt(
+    @DrawableRes val drawable: Int,
+    val heightScale: Float,
+    val verticalAnchor: Float,
+    /** Leading edge of the art, or null when it is trailing-aligned. */
+    val leadingOffset: Dp?,
+) {
+    Club(R.drawable.home_empty_club, BookclubSideArt.clubHeightScale, BookclubSideArt.clubVerticalAnchor, null),
+    Reading(
+        R.drawable.home_empty_reading,
+        BookclubSideArt.readingHeightScale,
+        BookclubSideArt.readingVerticalAnchor,
+        BookclubSideArt.readingLeadingOffset,
+    ),
+}
+
+@Composable
+private fun BookclubEmptyStateSideArtBackdrop(art: BookclubEmptyStateSideArt, modifier: Modifier = Modifier) {
+    val opacity = if (BookclubThemeValues.isDarkTheme) {
+        BookclubEmphasis.emptySideArtOpacityDark
+    } else {
+        BookclubEmphasis.emptySideArtOpacity
+    }
+    BoxWithConstraints(
+        modifier = modifier
+            .clipToBounds()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(
+                    brush = Brush.horizontalGradient(
+                        BookclubSideArt.fadeStart to Color.Transparent,
+                        BookclubSideArt.fadeEnd to Color.Black,
+                        startX = 0f,
+                        endX = size.width,
+                    ),
+                    blendMode = BlendMode.DstIn,
+                )
+            }
+            .clearAndSetSemantics {},
+    ) {
+        val height = maxHeight * art.heightScale
+        val width = height * BookclubSideArt.aspectRatio
+        Image(
+            painter = painterResource(art.drawable),
+            contentDescription = null,
+            modifier = Modifier
+                .requiredSize(width, height)
+                .align(Alignment.TopStart)
+                .offset(
+                    x = art.leadingOffset ?: (maxWidth - width),
+                    y = (maxHeight - height) * art.verticalAnchor,
+                )
+                .alpha(opacity),
+            contentScale = ContentScale.FillBounds,
+        )
     }
 }
 
