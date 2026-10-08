@@ -10,7 +10,7 @@
     "iosRuntimeMirror": "app-ios/Bookclub/BookclubTheme.swift",
     "androidRuntimeMirror": "app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt",
     "implementationOrder": "Start visible product behavior in iOS, update this contract and the human-readable design-system mirror, then update Android parity.",
-    "conceptSource": "docs/product/design-concepts/interface-system-2026-09-03/"
+    "conceptSource": "docs/research/design-concepts/interface-system-2026-09-03/"
   },
   "referenceSyntax": {
     "layers": ["primitives", "semantic", "components"],

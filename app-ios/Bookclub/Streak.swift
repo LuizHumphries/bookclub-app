@@ -229,7 +229,7 @@ final class StreakStore {
         self.visibleMonth = CalendarMonth(containing: CalendarDay(now(), calendar: calendar))
     }
 
-    /// The reader's "today". The API's own date wins because ADR 0012 counts days in the
+    /// The reader's "today". The API's own date wins because the API convention reading-dates.md (docs/conventions/reading-dates.md in bookclub-api) counts days in the
     /// reader's profile time zone, which can differ from the device's.
     var today: CalendarDay {
         if let iso = stats?.asOfDate, let day = CalendarDay(iso: iso) { return day }

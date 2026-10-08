@@ -32,7 +32,7 @@ sized to that product and nothing else.
 | `PROVENANCE.md` | Where this came from, what was cut, what is missing, how to change it. |
 
 The approved concept package in
-[`docs/product/design-concepts/interface-system-2026-09-03/`](../docs/product/design-concepts/interface-system-2026-09-03/)
+[`docs/research/design-concepts/interface-system-2026-09-03/`](../docs/research/design-concepts/interface-system-2026-09-03/)
 shows composition only. Its former contract was removed after promotion to this file; do not copy
 token values back into that package or measure implementation values from its PNGs.
 
