@@ -197,9 +197,32 @@ data class ReadingRecord(
     val createdAt: String = "",
     val updatedAt: String = "",
     val book: CatalogBook,
+    /** Only the progress response carries the activity-day verdict; other record payloads omit it. */
+    val activityDayCounted: Boolean? = null,
+    private val activityDayReason: String? = null,
 ) {
     val readingStatus: ReadingStatus get() = ReadingStatus.fromWire(status)
     val pageCount: Int get() = totalPagesSnapshot.takeIf { it > 0 } ?: book.pageCount
+    /** The API's verdict on a claimed past day; null when the response did not carry one. */
+    val activityDayVerdict: ActivityDayReason? get() = activityDayReason?.let(ActivityDayReason::fromWire)
+}
+
+/**
+ * The API's verdict on whether a claimed past day became an activity day
+ * (`activityDayReason` on the progress response). Unknown future values degrade to [Unknown],
+ * whose copy claims nothing about the streak.
+ */
+enum class ActivityDayReason(val wire: String) {
+    Counted("counted"),
+    NoAdvancement("no_advancement"),
+    PartialDate("partial_date"),
+    OutsideWindow("outside_window"),
+    NotAdjacent("not_adjacent"),
+    Unknown("unknown");
+
+    companion object {
+        fun fromWire(value: String?): ActivityDayReason = entries.firstOrNull { it.wire == value } ?: Unknown
+    }
 }
 
 @Serializable

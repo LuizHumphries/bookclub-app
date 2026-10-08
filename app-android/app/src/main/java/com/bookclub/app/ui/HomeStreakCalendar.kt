@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -180,9 +181,12 @@ internal fun HomeStreakSection(
     copy: ProductCopy,
     language: ProductLanguage,
     actions: BookclubActions,
+    entries: List<com.bookclub.app.core.product.LibraryEntry> = emptyList(),
 ) {
     if (!streak.showsCalendar) return
     var infoOpen by remember { mutableStateOf(false) }
+    // The day the reader tapped; the drawer logs reading for it (never a future day).
+    var dayLog by remember { mutableStateOf<LocalDate?>(null) }
     Column(
         modifier = Modifier.fillMaxWidth().testTag("home.streak.section"),
         verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
@@ -212,7 +216,10 @@ internal fun HomeStreakSection(
             }
         }
         HomeStreakHeader(streak, copy, language)
-        HomeStreakCalendar(streak, copy, language, actions)
+        HomeStreakCalendar(streak, copy, language, actions, onSelectDay = { dayLog = it })
+    }
+    dayLog?.let { day ->
+        StreakDayLogSheet(day, streak.today, entries, copy, language, actions) { dayLog = null }
     }
     if (infoOpen) {
         StreakInfoSheet(copy, language) { infoOpen = false }
@@ -377,6 +384,7 @@ internal fun HomeStreakCalendar(
     copy: ProductCopy,
     language: ProductLanguage,
     actions: BookclubActions,
+    onSelectDay: ((LocalDate) -> Unit)? = null,
 ) {
     if (!streak.showsCalendar) return
     val month = streak.visibleMonth ?: return
@@ -469,7 +477,7 @@ internal fun HomeStreakCalendar(
                             val day = row * DAYS_IN_WEEK + col - blanks + 1
                             Box(Modifier.weight(1f).heightIn(min = BookclubSpace.minimumTouchTarget), contentAlignment = Alignment.Center) {
                                 if (day in 1..length) {
-                                    StreakDayCell(month.withDayOfMonth(day), today, streak, copy, language, locale)
+                                    StreakDayCell(month.withDayOfMonth(day), today, streak, copy, language, locale, onSelectDay)
                                 }
                             }
                         }
@@ -634,8 +642,13 @@ private fun StreakDayCell(
     copy: ProductCopy,
     language: ProductLanguage,
     locale: Locale,
+    onSelectDay: ((LocalDate) -> Unit)? = null,
 ) {
     val isFuture = date.isAfter(today)
+    // Future days are not tappable; failed history still lets the reader log a day.
+    val select = onSelectDay.takeUnless { isFuture }
+    val tappable = select != null
+    val hint = copy.text("streakDayLogHint", language)
     val isToday = date == today
     val pages = if (isFuture || streak.hasLoadFailure) 0 else streak.days[date.toString()]?.pagesAdvanced ?: 0
     val marker = BookclubReadingVolumeMarker.forPages(pages)
@@ -649,11 +662,18 @@ private fun StreakDayCell(
                 .fillMaxWidth()
                 .heightIn(min = BookclubSpace.minimumTouchTarget)
                 .testTag("home.streak.day.$date")
+                .then(if (tappable) Modifier.clickable(onClickLabel = hint, role = Role.Button) { select?.invoke(date) } else Modifier)
                 .then(
                     if (isToday) Modifier.border(BookclubRadius.ghostBorder, BookclubThemeValues.colors.primary, cellShape)
                     else Modifier,
                 )
-                .clearAndSetSemantics { contentDescription = description },
+                .clearAndSetSemantics {
+                    contentDescription = description
+                    if (tappable) {
+                        role = Role.Button
+                        onClick(label = hint) { select?.invoke(date); true }
+                    }
+                },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {

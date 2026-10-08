@@ -20,6 +20,7 @@ import com.bookclub.app.core.push.PushSessionBinding
 import com.bookclub.app.core.push.PushTokenSyncResult
 import com.bookclub.app.core.push.PushTokenSynchronizer
 import com.bookclub.app.core.product.ProductRepository
+import com.bookclub.app.core.product.ActivityDayReason
 import com.bookclub.app.core.product.APIClubBookPageReaction
 import com.bookclub.app.core.product.APIUserBookPageReaction
 import com.bookclub.app.core.product.BookNoteDeletion
@@ -2235,6 +2236,43 @@ class SessionViewModel(
                         current
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * Logs reading for a tapped streak day. Today omits `readAt`; a past day sends its local date.
+     * Reuses the progress intent journal, so a retry of the same page and day replays the same
+     * clientMutationId. Resolves with the API's activity-day verdict, then refreshes the streak.
+     */
+    fun logStreakDay(
+        userBookId: String,
+        page: Int,
+        readAt: PartialDate?,
+        onResult: (Result<ActivityDayReason?>) -> Unit,
+    ) {
+        val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId }
+        val record = entry?.currentRecord?.takeIf { it.readingStatus == ReadingStatus.Reading }
+        if (record == null || userBookId in mutableState.value.product.library.mutatingIds) {
+            onResult(Result.failure(IllegalStateException("The book cannot take progress right now")))
+            return
+        }
+        val intent = readingProgressIntent(record.id, page, readAt)
+        setLibraryMutation(userBookId, true)
+        viewModelScope.launch {
+            try {
+                val progressed = productRepository.recordProgress(record.id, page, mutationIntents.idFor(intent), readAt)
+                mutationIntents.complete(intent)
+                applyReadingRecord(progressed)
+                finishLibraryMutation(userBookId, null)
+                loadStreak()
+                onResult(Result.success(progressed.activityDayVerdict))
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                mutationIntents.fail(intent, error)
+                finishLibraryMutation(userBookId, null)
+                onResult(Result.failure(error))
             }
         }
     }

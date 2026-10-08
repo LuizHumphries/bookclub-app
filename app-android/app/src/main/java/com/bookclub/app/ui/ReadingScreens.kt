@@ -196,7 +196,7 @@ fun HomeScreen(
         } else {
             HomeStats(library.entries, copy, language, actions)
 
-            HomeStreakSection(state.product.streak, copy, language, actions)
+            HomeStreakSection(state.product.streak, copy, language, actions, library.entries)
 
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
                 HomeReadingCarousel(

@@ -155,6 +155,7 @@ class MainActivity : ComponentActivity() {
                         setMilestoneNotifications = sessionViewModel::setMilestoneNotifications,
                         showStreakMonth = sessionViewModel::showStreakMonth,
                         retryStreak = sessionViewModel::retryStreak,
+                        logStreakDay = sessionViewModel::logStreakDay,
                         setStreakReminderHour = sessionViewModel::setStreakReminderHour,
                         acknowledgeChangelog = sessionViewModel::acknowledgeChangelog,
                         updateSearchTerm = sessionViewModel::updateSearchTerm,
