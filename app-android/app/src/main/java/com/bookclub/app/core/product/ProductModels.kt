@@ -321,6 +321,8 @@ data class ReadingCalendarDay(
     val date: String,
     val books: List<ReadingCalendarBook> = emptyList(),
     val moreCount: Int = 0,
+    /** Pages advanced that day (API `pagesAdvanced`, required, >= 0). */
+    val pagesAdvanced: Int,
 ) {
     /** Every book that advanced that day, including those the API trimmed from `books`; an activity day is never empty (iOS parity). */
     val bookCount: Int get() = maxOf(books.size + moreCount, 1)

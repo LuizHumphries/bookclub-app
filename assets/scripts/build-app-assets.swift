@@ -361,6 +361,39 @@ func iosOriginalImageSet(_ name: String, source: URL, scale: String = "2x") {
     )
 }
 
+/// A vector (SVG) imageset that preserves its vector representation. Used for the streak-frame
+/// accents and reading-volume markers, whose root SVG files are the masters.
+func iosVectorImageSet(_ name: String, source: URL) {
+    let directory = iosCatalog.appendingPathComponent("\(name).imageset")
+    try? FileManager.default.removeItem(at: directory)
+    let file = "\(name).svg"
+    guard let data = try? Data(contentsOf: source) else {
+        fatalError("missing master: \(source.path)")
+    }
+    write(data, to: directory.appendingPathComponent(file))
+    writeJSON(
+        """
+        {
+          "images" : [
+            {
+              "filename" : "\(file)",
+              "idiom" : "universal"
+            }
+          ],
+          "info" : {
+            "author" : "assets/scripts/build-app-assets.swift",
+            "version" : 1
+          },
+          "properties" : {
+            "preserves-vector-representation" : true
+          }
+        }
+
+        """,
+        to: directory.appendingPathComponent("Contents.json")
+    )
+}
+
 /// A single-size iOS app icon. Opaque by contract — the App Store rejects alpha.
 func iosAppIcon(_ name: String, _ image: NSImage) {
     let directory = iosCatalog.appendingPathComponent("\(name).appiconset")
@@ -691,6 +724,22 @@ if FileManager.default.fileExists(atPath: androidRes.deletingLastPathComponent()
     }
 } else {
     print("skipped Android: \(androidRes.path) has no project yet\n")
+}
+
+// Vector artwork whose root SVGs are the masters: streak-frame accents and reading markers.
+for accent in ["drop", "flame", "flame-large", "curl", "cluster", "laurel-flame", "corner-bracket"] {
+    iosVectorImageSet(
+        "streak-frame-\(accent)",
+        source: assets.appendingPathComponent("illustration/streak-frame/\(accent).svg")
+    )
+}
+for volume in ["some", "few", "lots"] {
+    for suffix in ["", "-dark"] {
+        iosVectorImageSet(
+            "book-\(volume)\(suffix)",
+            source: assets.appendingPathComponent("illustration/reading-markers/book-\(volume)\(suffix).svg")
+        )
+    }
 }
 
 print("wrote \(written.count) files:")

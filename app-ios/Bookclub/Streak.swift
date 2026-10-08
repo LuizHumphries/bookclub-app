@@ -66,6 +66,8 @@ struct ReadingCalendarDay: Decodable, Hashable, Sendable {
     let date: String
     let books: [ReadingCalendarBook]
     let moreCount: Int
+    /// Pages advanced that day (API `pagesAdvanced`, integer >= 0).
+    let pagesAdvanced: Int
 
     /// Books read on the day, including the ones beyond the three the API lists.
     var bookCount: Int { max(books.count + moreCount, 1) }
@@ -212,11 +214,12 @@ final class StreakStore {
     private(set) var daysByDate: [String: ReadingCalendarDay] = [:]
     private(set) var isLoadingMonth = false
     private(set) var monthFailed = false
+    private(set) var statsFailed = false
 
     @ObservationIgnored private let service: any StreakFetching
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let now: () -> Date
-    @ObservationIgnored private var loadedMonth: CalendarMonth?
+    private var loadedMonth: CalendarMonth?
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var readerPaged = false
 
@@ -227,7 +230,7 @@ final class StreakStore {
         self.visibleMonth = CalendarMonth(containing: CalendarDay(now(), calendar: calendar))
     }
 
-    /// The reader's "today". The API's own date wins because ADR 0012 counts days in the
+    /// The reader's "today". The API's own date wins because the API convention reading-dates.md (docs/conventions/reading-dates.md in bookclub-api) counts days in the
     /// reader's profile time zone, which can differ from the device's.
     var today: CalendarDay {
         if let iso = stats?.asOfDate, let day = CalendarDay(iso: iso) { return day }
@@ -239,6 +242,22 @@ final class StreakStore {
     var currentStreak: Int { stats?.currentStreak ?? 0 }
     var flameTier: FlameTier { stats?.flameTier ?? .none }
 
+    /// Streak or reading history could not be loaded. Views show "unavailable", never zero.
+    var hasLoadFailure: Bool { statsFailed || monthFailed }
+
+    /// The tier the frame shows: neutral on failure so a stale or unknown tier is never claimed.
+    var displayedTier: FlameTier { hasLoadFailure ? .none : flameTier }
+
+    /// The visible month's calendar response has arrived and no request is in flight. The month
+    /// summary stays hidden until then, so a pending request never reads as "0 reading days".
+    var isVisibleMonthLoaded: Bool { loadedMonth == visibleMonth && !isLoadingMonth }
+
+    /// Reading days and pages advanced across the visible month.
+    var monthSummary: (readingDays: Int, pages: Int) {
+        let read = daysByDate.values.filter { $0.pagesAdvanced > 0 }
+        return (read.count, read.reduce(0) { $0 + $1.pagesAdvanced })
+    }
+
     func loadIfNeeded() async {
         if stats == nil { await refresh() }
     }
@@ -249,7 +268,9 @@ final class StreakStore {
         generation += 1
         let token = generation
         async let statsResult: ReadingStreakStats? = try? await service.getStats()
-        if let fresh = await statsResult, token == generation {
+        let fetched = await statsResult
+        if token == generation { statsFailed = fetched == nil }
+        if let fresh = fetched, token == generation {
             let isFirstLoad = stats == nil
             stats = fresh
             // The API's date is authoritative for the reader's month, whichever side of the
@@ -258,6 +279,9 @@ final class StreakStore {
             // month boundary crossed between launches (Oct 31 load, reopened on Nov 1).
             if isFirstLoad || !readerPaged { visibleMonth = currentMonth }
         }
+        // A newer refresh or paging action superseded this one: it must not start a month load
+        // (which would raise isLoadingMonth with no generation-matched reset).
+        guard token == generation else { return }
         await loadMonth(visibleMonth, token: token)
     }
 
@@ -289,7 +313,7 @@ final class StreakStore {
         monthFailed = false
     }
 
-    func retry() { reloadVisibleMonth() }
+    func retry() { Task { await refresh() } }
 
     private func reloadVisibleMonth() {
         generation += 1

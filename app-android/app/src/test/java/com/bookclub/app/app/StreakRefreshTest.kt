@@ -55,7 +55,7 @@ class StreakRefreshTest {
 
     @Test
     fun failedCalendarFetchFlagsTheMonthAndNeverShowsAnotherMonthsMarks() {
-        val marks = mapOf("2026-07-05" to com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", moreCount = 1))
+        val marks = mapOf("2026-07-05" to com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", moreCount = 1, pagesAdvanced = 1))
         val loaded = StreakUiState(visibleMonth = july, days = marks)
         val sameMonth = loaded.withCalendarResult(null, july, july, false, null)
         assertTrue(sameMonth.monthFailed)
@@ -66,6 +66,37 @@ class StreakRefreshTest {
         val retried = paged.withCalendarResult(null, june, june, true, emptyMap())
         assertFalse(retried.monthFailed)
         assertFalse(retried.isLoadingCalendar)
+    }
+
+    @Test
+    fun statsFailureWithASuccessfulCalendarIsAnUnavailableState() {
+        val stats = com.bookclub.app.core.product.ReadingStats(asOfDate = "2026-07-10", currentStreak = 7)
+        // First load: stats fail, calendar succeeds. The section must still show (as unavailable).
+        val first = StreakUiState().withCalendarResult(null, null, july, false, emptyMap())
+        assertFalse(first.monthFailed)
+        assertTrue(first.statsFailed)
+        assertTrue(first.hasLoadFailure)
+        assertTrue(first.showsCalendar)
+        // After a prior success, a stats failure keeps stale stats but flags failure; recovery clears it.
+        val loaded = StreakUiState().withCalendarResult(stats, null, july, false, emptyMap())
+        assertFalse(loaded.hasLoadFailure)
+        val stale = loaded.withCalendarResult(null, july, july, false, emptyMap())
+        assertEquals(stats, stale.stats)
+        assertTrue(stale.hasLoadFailure)
+        assertFalse(stale.withCalendarResult(stats, july, july, false, emptyMap()).hasLoadFailure)
+    }
+
+    @Test
+    fun pagingWithoutAStatsFetchNeverFlagsStatsFailure() {
+        val stats = com.bookclub.app.core.product.ReadingStats(asOfDate = "2026-07-10", currentStreak = 7)
+        val loaded = StreakUiState().withCalendarResult(stats, null, july, false, emptyMap())
+        val paged = loaded.withCalendarResult(null, july, june, true, emptyMap(), statsFetched = false)
+        assertFalse(paged.statsFailed)
+        assertFalse(paged.hasLoadFailure)
+        assertEquals(stats, paged.stats)
+        // A pre-existing stats failure is preserved, not cleared, by a calendar-only page.
+        val failed = StreakUiState().withCalendarResult(null, null, july, false, emptyMap())
+        assertTrue(failed.withCalendarResult(null, july, june, true, emptyMap(), statsFetched = false).statsFailed)
     }
 
     @Test
@@ -84,18 +115,10 @@ class StreakRefreshTest {
 
     @Test
     fun activityDayWithNoBooksStillCountsAsOne() {
-        val empty = com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05")
+        val empty = com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", pagesAdvanced = 0)
         assertEquals(1, empty.bookCount)
-        assertEquals(1, com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", moreCount = 0).bookCount)
-        assertEquals(2, com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", moreCount = 2).bookCount)
-    }
-
-    @Test
-    fun missingBookOrCoverShowsTheFallbackThumbnail() {
-        val book = com.bookclub.app.core.product.ReadingCalendarBook("b", "T")
-        assertTrue(com.bookclub.app.ui.streakThumbnailUsesFallback(null))
-        assertTrue(com.bookclub.app.ui.streakThumbnailUsesFallback(book))
-        assertFalse(com.bookclub.app.ui.streakThumbnailUsesFallback(book.copy(coverUrl = "https://x/y.jpg")))
+        assertEquals(1, com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", moreCount = 0, pagesAdvanced = 1).bookCount)
+        assertEquals(2, com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", moreCount = 2, pagesAdvanced = 1).bookCount)
     }
 
     @org.junit.Test

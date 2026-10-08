@@ -2545,6 +2545,33 @@ final class BookclubTests: XCTestCase {
         XCTAssertNil(model.invalidField)
     }
 
+    func testLeavingScreenClearsConfirmationAndMasksCarriedPassword() {
+        let model = AccountViewModel()
+        model.email = "reader@example.com"
+        model.password = "correct-horse"
+        model.isPasswordRevealed = true
+        model.infoMessage = "Request sent. Check your inbox and spam folder."
+
+        model.leaveScreen()
+
+        XCTAssertNil(model.infoMessage)
+        XCTAssertFalse(model.isPasswordRevealed)
+        XCTAssertEqual(model.email, "reader@example.com")
+        XCTAssertEqual(model.password, "correct-horse")
+    }
+
+    func testAuthLinkHandoffMasksRevealedPasswordAfterReset() {
+        let model = AccountViewModel()
+        model.email = "reader@example.com"
+        model.isPasswordRevealed = true
+        model.resetPasswordSucceeded = true
+
+        model.finishAuthLinkHandoff()
+
+        XCTAssertFalse(model.isPasswordRevealed)
+        XCTAssertEqual(model.email, "reader@example.com")
+    }
+
     func testCreateAccountValidationChecksMatchingPassword() {
         let model = AccountViewModel()
         model.name = "Alex Reader"
@@ -2587,6 +2614,56 @@ final class BookclubTests: XCTestCase {
             "If an account exists for this address, a reset link is on its way."
         )
         XCTAssertFalse(model.isSubmitting)
+    }
+
+    func testAbandonedPasswordResetAndResendDoNotPublishAfterLeavingScreen() async throws {
+        let authService = try makeAuthService()
+        MockURLProtocol.requestHandler = { request in
+            Thread.sleep(forTimeInterval: 0.4)
+            return (try Self.emptyResponse(for: request, status: 202), Data())
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let model = AccountViewModel(authService: authService)
+        model.email = "reader@example.com"
+
+        let reset = Task { await model.requestPasswordReset() }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertTrue(model.isSubmitting)
+        model.leaveScreen()
+        XCTAssertFalse(model.isSubmitting)
+        _ = await reset.value
+        XCTAssertNil(model.infoMessage)
+        XCTAssertNil(model.validationMessage)
+        XCTAssertFalse(model.isSubmitting)
+
+        let resend = Task { await model.resendEmailVerification() }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertTrue(model.isResendingEmail)
+        model.leaveScreen()
+        XCTAssertFalse(model.isResendingEmail)
+        _ = await resend.value
+        XCTAssertNil(model.infoMessage)
+        XCTAssertEqual(model.resendCooldownSeconds, 0)
+    }
+
+    func testDisappearKeepsAuthLinkNoticeButExplicitLeaveClearsIt() {
+        let model = AccountViewModel()
+        model.stageRetainedNotice("Email verified.")
+        model.screenDidDisappear()
+        XCTAssertEqual(model.infoMessage, "Email verified.")
+        model.leaveScreen()
+        XCTAssertNil(model.infoMessage)
+    }
+
+    func testScreenDisappearMasksRevealedPasswordWithoutClearingTypedValue() {
+        let model = AccountViewModel()
+        model.password = "typed-secret"
+        model.isPasswordRevealed = true
+        // Native back from Create Account only fires onDisappear.
+        model.screenDidDisappear()
+        XCTAssertFalse(model.isPasswordRevealed)
+        XCTAssertEqual(model.password, "typed-secret")
     }
 
     func testPasswordResetFailureProjectsLocalizedActionableNoticeAndStopsSubmitting() async throws {

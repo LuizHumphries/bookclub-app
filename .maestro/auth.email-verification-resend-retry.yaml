@@ -68,3 +68,11 @@ tags:
     timeout: 10000
 - assertNotVisible:
     id: shell
+- tapOn:
+    id: auth.email-instructions.return-to-sign-in
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
+- assertNotVisible:
+    text: "Request sent. Check your inbox and spam folder.|Solicitação enviada. Confira sua caixa de entrada e a pasta de spam."

@@ -7,7 +7,8 @@ Portuguese drafts contain explicit `PENDENTE` fields and are not release assets.
 - [Privacy policy draft](privacy-policy.pt-BR.md)
 - [Account-deletion page draft](account-deletion.pt-BR.md)
 - [Implementation evidence and unresolved production facts](data-inventory.md)
-- [Current legal/store requirements and first-party examples](../research/2026-09-04-privacy-policy-requirements.md)
+- [Terms and community standards draft](terms-community-standards.pt-BR.md)
+- [Moderation runbook](moderation-runbook.md)
 
 ## Finish the facts before publication
 
@@ -109,10 +110,7 @@ Do not promise perfect security or immediate erasure from every backup.
 Keep privacy disclosures separate from service terms. Future subscription terms
 need accurate price, renewal, cancellation and refund information. Neither
 document should claim that using Apple/Google billing removes Bookclub's legal
-duties, or waive mandatory consumer/LGPD rights. The [research
-note](../research/2026-09-04-privacy-policy-requirements.md) explains the legal
-limits and the potential role of an appropriately maintained LTDA/SLU in personal
-asset separation, with primary sources and qualifications.
+duties, or waive mandatory consumer/LGPD rights.
 
 The current draft describes purchases as **future functionality**. Before payment
 launch, inspect the actual Apple/Google transaction fields and any additional

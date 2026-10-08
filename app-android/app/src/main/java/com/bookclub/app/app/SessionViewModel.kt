@@ -154,6 +154,33 @@ internal fun authLinkSuccessState(state: BookclubUiState, message: String): Book
 
 internal const val RESEND_COOLDOWN_SECONDS = 60
 
+/**
+ * Drops screen-scoped state when the reader moves to another auth screen: feedback and the
+ * resend confirmation belong to the screen that produced them, and a carried-over password
+ * must come back masked. Typed field values and the resend cooldown intentionally survive.
+ */
+internal fun AuthFormState.leavingScreen(): AuthFormState = copy(
+    invalidField = null,
+    message = null,
+    messageIsError = true,
+    resendMessage = null,
+    resendMessageIsError = false,
+    passwordIsVisible = false,
+    isResendingVerification = false,
+)
+
+/**
+ * True while an in-flight auth request still belongs to the screen visit that started it.
+ * Leaving the screen bumps the generation, so a late completion cannot write into the form
+ * of whichever screen the reader is on now (including the same route visited again).
+ */
+internal fun requestOwnsScreen(
+    current: BookclubUiState,
+    route: AppRoute,
+    requestGeneration: Int,
+    currentGeneration: Int,
+): Boolean = current.authRoute == route && requestGeneration == currentGeneration
+
 data class AuthFormState(
     val name: String = "",
     val email: String = "",
@@ -464,6 +491,8 @@ class SessionViewModel(
     private val pendingCompletionCorrections = mutableMapOf<String, PendingCompletionCorrection>()
     private val clubBookSearchGate = ClubBookSearchRequestGate()
     private var resendCooldownJob: Job? = null
+    private var authScreenGeneration = 0
+    private var passwordResetRequestInFlight = false
     private val invitationAuthenticationHandoffs = mutableSetOf<String>()
 
     init {
@@ -683,6 +712,7 @@ class SessionViewModel(
     }
 
     fun navigate(route: AppRoute) {
+        if (route != mutableState.value.authRoute) authScreenGeneration++
         mutableState.update {
             val returningFromVerifiedLink = route == AppRoute.SignIn &&
                 it.authRoute is AppRoute.VerifyEmail &&
@@ -702,7 +732,11 @@ class SessionViewModel(
                         it.form.copy(isSubmitting = false, invalidField = null)
                     }
                 } else {
-                    it.form.clearFeedback()
+                    val abandonedReset = passwordResetRequestInFlight
+                    passwordResetRequestInFlight = false
+                    it.form.leavingScreen().let { form ->
+                        if (abandonedReset) form.copy(isSubmitting = false) else form
+                    }
                 },
             )
         }
@@ -1287,7 +1321,10 @@ class SessionViewModel(
                     current.copy(product = current.product.copy(streak = current.product.streak.copy(isLoadingCalendar = true)))
                 }
             }
-            val stats = sessionRunCatching { productRepository.getReadingStats() }.getOrNull()
+            // Explicit month paging fetches only the calendar (like iOS loadMonth), so a stats-only
+            // failure cannot mark a successfully loaded month unavailable.
+            val statsFetched = month == null
+            val stats = if (statsFetched) sessionRunCatching { productRepository.getReadingStats() }.getOrNull() else null
             val currentMonth = streakMonthStart(stats?.asOfDate ?: previous.stats?.asOfDate)
             val (visibleMonth, paged) = resolveStreakMonth(month, previous, currentMonth)
             val calendar = sessionRunCatching {
@@ -1304,10 +1341,14 @@ class SessionViewModel(
                     visibleMonth = visibleMonth,
                     paged = paged,
                     calendar = calendar?.days?.associateBy { it.date },
+                    statsFetched = statsFetched,
                 )))
             }
         }
     }
+
+    /** Retry after a failed load: an unpinned reload, like iOS retry(), so the profile month still wins. */
+    fun retryStreak() = loadStreak()
 
     fun showStreakMonth(offset: Int) {
         val streak = mutableState.value.product.streak
@@ -1956,6 +1997,7 @@ class SessionViewModel(
             snapshot.form.resendCooldownSeconds > 0
         ) return
 
+        val generation = authScreenGeneration
         mutableState.update { current ->
             if (current.authRoute != snapshot.authRoute ||
                 current.form.email.trim().lowercase() != email
@@ -1971,13 +2013,13 @@ class SessionViewModel(
         viewModelScope.launch {
             val result = repository.resendEmailVerification(email)
             mutableState.update { current ->
-                if (current.authRoute != snapshot.authRoute ||
+                if (!requestOwnsScreen(current, snapshot.authRoute, generation, authScreenGeneration) ||
                     current.form.email.trim().lowercase() != email
                 ) return@update current
                 resendVerificationState(current, result, copy)
             }
             val cooldown = resendVerificationState(snapshot, result, copy).form.resendCooldownSeconds
-            if (cooldown > 0) startResendCooldown(email, snapshot.authRoute, cooldown)
+            if (cooldown > 0 && generation == authScreenGeneration) startResendCooldown(email, snapshot.authRoute, cooldown)
         }
     }
 
@@ -5915,9 +5957,15 @@ class SessionViewModel(
             return
         }
         if (!beginSubmission()) return
+        val generation = authScreenGeneration
+        passwordResetRequestInFlight = true
         viewModelScope.launch {
             val result = repository.requestPasswordReset(snapshot.form.email.trim().lowercase())
+            if (generation == authScreenGeneration) passwordResetRequestInFlight = false
             mutableState.update { current ->
+                if (!requestOwnsScreen(current, snapshot.authRoute, generation, authScreenGeneration)) {
+                    return@update current
+                }
                 current.copy(
                     form = current.form.copy(
                         isSubmitting = false,
@@ -7432,12 +7480,14 @@ internal fun StreakUiState.withCalendarResult(
     visibleMonth: java.time.LocalDate,
     paged: Boolean,
     calendar: Map<String, com.bookclub.app.core.product.ReadingCalendarDay>?,
+    statsFetched: Boolean = true,
 ): StreakUiState = copy(
     stats = stats ?: this.stats,
     visibleMonth = visibleMonth,
     paged = paged,
     days = calendar ?: if (visibleMonth != previousMonth) emptyMap() else days,
     monthFailed = calendar == null,
+    statsFailed = if (statsFetched) stats == null else statsFailed,
     isLoadingCalendar = false,
 )
 
