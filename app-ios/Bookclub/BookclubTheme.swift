@@ -708,6 +708,7 @@ enum BookclubMotion {
     static let badgeSecondaryLightOpacity: Double = 0.088
     static let badgeInProgressSaturation: Double = 0.30
     static let badgeInProgressOpacity: Double = 0.80
+    static let badgeLockedOpacity: Double = 0.64
     static let badgeDragSensitivity: CGFloat = 2
     static let badgeHapticThreshold: CGFloat = 24
     static let badgePerspective: CGFloat = 0.24

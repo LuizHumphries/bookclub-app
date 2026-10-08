@@ -418,6 +418,8 @@ class SessionViewModel(
     private var queuedInvitationToken: String? = null
     private var productLoadJob: Job? = null
     private var badgesLoadJob: Job? = null
+    private var streakLoadJob: Job? = null
+    private var streakLoadGeneration = 0L
     private var productHasLoaded = false
     private var productLoadGeneration = 0L
     private var badgesLoadGeneration = 0L
@@ -733,6 +735,7 @@ class SessionViewModel(
 
     fun selectTab(tab: AppTab) {
         mutableState.update { current -> current.selectingTab(tab) }
+        if (tab == AppTab.Home) refreshStreakIfIdle()
     }
 
     fun setLanguage(language: ProductLanguage) {
@@ -1253,9 +1256,66 @@ class SessionViewModel(
     }
 
     fun onAuthenticatedMutationSucceeded(operation: OperationId) {
-        if (operation.affectsBadges && mutableState.value.session is SessionState.Authenticated) {
-            loadBadges(force = true)
+        if (mutableState.value.session !is SessionState.Authenticated) return
+        if (operation.affectsBadges) loadBadges(force = true)
+        if (operation.affectsStreak) loadStreak()
+    }
+
+    /**
+     * Loads reading stats (streak, tier, the reader's "today") and the visible month's calendar.
+     * Both are best effort: a failure keeps what Home already shows and never surfaces an error.
+     */
+    fun loadStreak(month: java.time.LocalDate? = null) {
+        if (mutableState.value.session !is SessionState.Authenticated) return
+        val generation = ++streakLoadGeneration
+        val capturedSessionGeneration = sessionGeneration
+        streakLoadJob?.cancel()
+        streakLoadJob = viewModelScope.launch {
+            val previous = mutableState.value.product.streak
+            val previousCurrentMonth = streakMonthStart(previous.stats?.asOfDate)
+            if (month != null) {
+                mutableState.update { current ->
+                    current.copy(product = current.product.copy(streak = current.product.streak.copy(
+                        isLoadingCalendar = true,
+                        visibleMonth = month,
+                        paged = month != previousCurrentMonth,
+                        monthFailed = if (month != current.product.streak.visibleMonth) false else current.product.streak.monthFailed,
+                    )))
+                }
+            } else {
+                mutableState.update { current ->
+                    current.copy(product = current.product.copy(streak = current.product.streak.copy(isLoadingCalendar = true)))
+                }
+            }
+            val stats = sessionRunCatching { productRepository.getReadingStats() }.getOrNull()
+            val currentMonth = streakMonthStart(stats?.asOfDate ?: previous.stats?.asOfDate)
+            val (visibleMonth, paged) = resolveStreakMonth(month, previous, currentMonth)
+            val calendar = sessionRunCatching {
+                productRepository.getReadingCalendar(
+                    from = visibleMonth,
+                    to = visibleMonth.plusMonths(1).minusDays(1),
+                )
+            }.getOrNull()
+            if (generation != streakLoadGeneration || capturedSessionGeneration != sessionGeneration) return@launch
+            mutableState.update { current ->
+                current.copy(product = current.product.copy(streak = current.product.streak.withCalendarResult(
+                    stats = stats,
+                    previousMonth = previous.visibleMonth,
+                    visibleMonth = visibleMonth,
+                    paged = paged,
+                    calendar = calendar?.days?.associateBy { it.date },
+                )))
+            }
         }
+    }
+
+    fun showStreakMonth(offset: Int) {
+        val streak = mutableState.value.product.streak
+        val current = streak.visibleMonth ?: return
+        val target = current.plusMonths(offset.toLong())
+        // Paging forward past the reader's current month has nothing to show.
+        if (target.isAfter(streakMonthStart(streak.stats?.asOfDate))) return
+        loadStreak(target)
     }
 
     fun selectBadge(id: String) {
@@ -5960,6 +6020,14 @@ class SessionViewModel(
             )))
         }
         synchronizePush(notificationPermissionGranted)
+        refreshStreakIfIdle()
+    }
+
+    /** Foreground / Home re-entry refresh (iOS Home `.task`); skipped while a load is in flight. */
+    internal fun refreshStreakIfIdle() {
+        if (shouldRefreshStreakOnEntry(mutableState.value.session is SessionState.Authenticated, streakLoadJob?.isActive == true)) {
+            loadStreak()
+        }
     }
 
     fun enableNotifications(notificationPermissionGranted: Boolean) {
@@ -6101,6 +6169,14 @@ class SessionViewModel(
         )
     }
 
+    fun setMilestoneNotifications(enabled: Boolean) {
+        if (!mutableState.value.product.account.notificationsEnabled) return
+        val settings = mutableState.value.product.account.engagementSettings ?: return
+        updateEngagementSettings(
+            settings.copy(milestoneNotificationEnabled = enabled),
+        )
+    }
+
     fun setStreakReminderHour(hour: Int) {
         val settings = mutableState.value.product.account.engagementSettings ?: return
         updateEngagementSettings(settings.copy(streakReminderLocalHour = hour.coerceIn(0, 23)))
@@ -6192,6 +6268,7 @@ class SessionViewModel(
                     streakReminderEnabled = settings.streakReminderEnabled,
                     streakReminderLocalHour = settings.streakReminderLocalHour,
                     newClubBookNotificationsEnabled = settings.newClubBookNotificationsEnabled,
+                    milestoneNotificationEnabled = settings.milestoneNotificationEnabled,
                 )
             }
             if (!isCurrentPushSession(accountID, capturedSessionGeneration)) return@launch
@@ -6457,6 +6534,7 @@ class SessionViewModel(
         if (result is AuthResult.Authenticated) {
             loadProduct()
             loadBadges()
+            loadStreak()
             loadEngagementSettings()
             synchronizePush(mutableState.value.product.account.notificationsPermissionGranted)
             pendingInvitationToken?.let(::openInvitation)
@@ -6493,6 +6571,7 @@ class SessionViewModel(
             mutationIntents.clear()
             productLoadJob?.cancel()
             badgesLoadJob?.cancel()
+            streakLoadJob?.cancel()
             searchJob?.cancel()
             authorSearchJob?.cancel()
             clubBookSearchJob?.cancel()
@@ -6836,6 +6915,9 @@ class SessionViewModel(
     }
 
     private fun applyReadingRecord(record: ReadingRecord, removeRecordId: String? = null) {
+        // Every reading-advancing success path funnels through here; refresh the Home streak
+        // explicitly rather than relying only on the ApiClient mutation hook.
+        loadStreak()
         mutableState.update { current ->
             val updated = current.product.library.entries.map { entry ->
                 if (entry.id != record.userBookId) return@map entry
@@ -6855,6 +6937,7 @@ class SessionViewModel(
     }
 
     private fun removeReadingRecordLocally(userBookId: String, recordId: String) {
+        loadStreak()
         mutableState.update { current ->
             val entries = current.product.library.entries.map { entry ->
                 if (entry.id != userBookId) return@map entry
@@ -7341,6 +7424,55 @@ private fun popDetail(state: BookclubUiState): BookclubUiState {
         detailBackStack = if (previous == null) emptyList() else state.detailBackStack.dropLast(1),
     )
 }
+
+/** Applies a calendar fetch: a failure keeps same-month marks, empties a new month, and flags it. */
+internal fun StreakUiState.withCalendarResult(
+    stats: com.bookclub.app.core.product.ReadingStats?,
+    previousMonth: java.time.LocalDate?,
+    visibleMonth: java.time.LocalDate,
+    paged: Boolean,
+    calendar: Map<String, com.bookclub.app.core.product.ReadingCalendarDay>?,
+): StreakUiState = copy(
+    stats = stats ?: this.stats,
+    visibleMonth = visibleMonth,
+    paged = paged,
+    days = calendar ?: if (visibleMonth != previousMonth) emptyMap() else days,
+    monthFailed = calendar == null,
+    isLoadingCalendar = false,
+)
+
+
+/**
+ * Mirrors iOS StreakStore: an unpaged calendar follows the profile month (so it crosses a month
+ * boundary and aligns on first load); a deliberately paged month is never snapped back.
+ * Returns the month to show and whether the reader is paged away from the current month.
+ */
+internal fun resolveStreakMonth(
+    explicit: java.time.LocalDate?,
+    previous: StreakUiState,
+    currentMonth: java.time.LocalDate,
+): Pair<java.time.LocalDate, Boolean> {
+    val kept = previous.visibleMonth
+    return when {
+        explicit != null -> explicit to (explicit != currentMonth)
+        kept == null || !previous.paged -> currentMonth to false
+        else -> kept to (kept != currentMonth)
+    }
+}
+
+internal fun shouldRefreshStreakOnEntry(authenticated: Boolean, loadInFlight: Boolean): Boolean =
+    authenticated && !loadInFlight
+
+internal val OperationId.affectsStreak: Boolean
+    get() = method != com.bookclub.app.core.network.HttpMethod.GET &&
+        (pathTemplate.startsWith("/v1/user-books") || pathTemplate.startsWith("/v1/reading-records") ||
+            // Club past reads (and their review resolution) create completed personal records.
+            (pathTemplate.startsWith("/v1/clubs/") &&
+                (pathTemplate.endsWith("/past-reads") || pathTemplate.contains("/past-read-reviews"))))
+
+private fun streakMonthStart(asOfDate: String?): java.time.LocalDate =
+    (asOfDate?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() } ?: java.time.LocalDate.now())
+        .withDayOfMonth(1)
 
 private val OperationId.affectsBadges: Boolean
     get() = method != com.bookclub.app.core.network.HttpMethod.GET &&

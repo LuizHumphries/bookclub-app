@@ -152,6 +152,8 @@ class MainActivity : ComponentActivity() {
                         disableNotifications = sessionViewModel::disableNotifications,
                         setStreakReminder = sessionViewModel::setStreakReminder,
                         setNewClubBookNotifications = sessionViewModel::setNewClubBookNotifications,
+                        setMilestoneNotifications = sessionViewModel::setMilestoneNotifications,
+                        showStreakMonth = sessionViewModel::showStreakMonth,
                         setStreakReminderHour = sessionViewModel::setStreakReminderHour,
                         acknowledgeChangelog = sessionViewModel::acknowledgeChangelog,
                         updateSearchTerm = sessionViewModel::updateSearchTerm,

@@ -42,6 +42,15 @@ class ProductRepository(private val client: ApiClient) {
 
     suspend fun getBadges(): BadgesResponse = client.executeDecoded(OperationId.GET_BADGES)
 
+    suspend fun getReadingStats(): ReadingStats = client.executeDecoded(OperationId.GET_READING_STATS)
+
+    /** Days with activity in [from, to] (inclusive, at most 62 days), in the reader's timezone. */
+    suspend fun getReadingCalendar(from: java.time.LocalDate, to: java.time.LocalDate): ReadingCalendar =
+        client.executeDecoded(
+            OperationId.GET_READING_CALENDAR,
+            queryParameters = listOf("from" to from.toString(), "to" to to.toString()),
+        )
+
     suspend fun getEngagementSettings(): EngagementSettings =
         client.executeDecoded(OperationId.GET_ENGAGEMENT_SETTINGS)
 
@@ -50,6 +59,7 @@ class ProductRepository(private val client: ApiClient) {
         streakReminderEnabled: Boolean? = null,
         streakReminderLocalHour: Int? = null,
         newClubBookNotificationsEnabled: Boolean? = null,
+        milestoneNotificationEnabled: Boolean? = null,
         lastPresentedChangelogSequence: Int? = null,
         mutationId: String = mutationId(),
     ): EngagementSettings = client.executeDecoded(
@@ -59,6 +69,7 @@ class ProductRepository(private val client: ApiClient) {
             streakReminderEnabled?.let { put("streakReminderEnabled", it) }
             streakReminderLocalHour?.let { put("streakReminderLocalHour", it) }
             newClubBookNotificationsEnabled?.let { put("newClubBookNotificationsEnabled", it) }
+            milestoneNotificationEnabled?.let { put("milestoneNotificationEnabled", it) }
             lastPresentedChangelogSequence?.let { put("lastPresentedChangelogSequence", it) }
             put("clientMutationId", mutationId)
         }.toString(),

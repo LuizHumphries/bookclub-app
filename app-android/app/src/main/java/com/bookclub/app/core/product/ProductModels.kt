@@ -216,6 +216,7 @@ data class EngagementSettings(
     val streakReminderEnabled: Boolean = true,
     val streakReminderLocalHour: Int = 20,
     val newClubBookNotificationsEnabled: Boolean = true,
+    val milestoneNotificationEnabled: Boolean = true,
     val lastPresentedChangelogSequence: Int = 0,
 )
 
@@ -254,17 +255,79 @@ data class BadgeFamily(val wireValue: String) {
         val Specials = BadgeFamily("specials")
         val LibraryMilestones = BadgeFamily("library_milestones")
         val ReadingMilestones = BadgeFamily("reading_milestones")
+        val StreakMilestones = BadgeFamily("streak_milestones")
         val Duration = BadgeFamily("duration")
         fun fromWire(value: String): BadgeFamily = when (value.trim().lowercase(Locale.ROOT)) {
             "first_events" -> FirstEvents
             "special", "specials" -> Specials
             "library_milestones" -> LibraryMilestones
             "reading_milestones" -> ReadingMilestones
+            "streak_milestones" -> StreakMilestones
             "duration" -> Duration
             else -> BadgeFamily(value)
         }
     }
 }
+
+/** Server-computed streak tier; the client only maps it to a presentation. */
+@Serializable(with = FlameTierSerializer::class)
+enum class FlameTier(val wireValue: String) {
+    None("none"),
+    Ember("ember"),
+    Flame("flame"),
+    Blaze("blaze"),
+    Inferno("inferno"),
+    Legend("legend");
+
+    companion object {
+        /** An unknown additive tier renders as no tier rather than failing the whole response. */
+        fun fromWire(value: String): FlameTier =
+            entries.firstOrNull { it.wireValue == value.trim().lowercase(Locale.ROOT) } ?: None
+    }
+}
+
+private object FlameTierSerializer : KSerializer<FlameTier> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("FlameTier", PrimitiveKind.STRING)
+    override fun serialize(encoder: Encoder, value: FlameTier) = encoder.encodeString(value.wireValue)
+    override fun deserialize(decoder: Decoder): FlameTier = FlameTier.fromWire(decoder.decodeString())
+}
+
+/** GET /v1/reading-stats. Streak math and the tier are server-owned. */
+@Serializable
+data class ReadingStats(
+    val timeZone: String = "UTC",
+    val asOfDate: String = "",
+    val pagesAdvanced: Int = 0,
+    val activeDays: Int = 0,
+    val currentStreak: Int = 0,
+    val longestStreak: Int = 0,
+    val flameTier: FlameTier = FlameTier.None,
+    val completedBooks: Int = 0,
+    val currentClubs: Int = 0,
+)
+
+@Serializable
+data class ReadingCalendarBook(
+    val bookId: String,
+    val title: String,
+    val coverUrl: String? = null,
+) {
+    val normalizedCoverUrl: String? get() = coverUrl?.replaceFirst("http://", "https://")
+}
+
+/** One reading-activity day: up to three books plus the count of further books. */
+@Serializable
+data class ReadingCalendarDay(
+    val date: String,
+    val books: List<ReadingCalendarBook> = emptyList(),
+    val moreCount: Int = 0,
+) {
+    /** Every book that advanced that day, including those the API trimmed from `books`; an activity day is never empty (iOS parity). */
+    val bookCount: Int get() = maxOf(books.size + moreCount, 1)
+}
+
+@Serializable
+data class ReadingCalendar(val days: List<ReadingCalendarDay> = emptyList())
 
 private object BadgeFamilySerializer : KSerializer<BadgeFamily> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("BadgeFamily", PrimitiveKind.STRING)

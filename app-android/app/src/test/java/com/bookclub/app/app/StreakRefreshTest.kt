@@ -1,0 +1,107 @@
+package com.bookclub.app.app
+
+import com.bookclub.app.core.network.OperationId
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class StreakRefreshTest {
+    private val july = LocalDate.of(2026, 7, 1)
+    private val august = LocalDate.of(2026, 8, 1)
+    private val june = LocalDate.of(2026, 6, 1)
+
+    @Test
+    fun everyReadingAdvancingMutationRefreshesTheStreak() {
+        listOf(
+            OperationId.CREATE_READING_RECORD,
+            OperationId.RECORD_READING_PROGRESS,
+            OperationId.COMPLETE_READING_RECORD,
+            OperationId.DELETE_READING_RECORD,
+            OperationId.CONFIRM_IMPORTED_READING_RECORD,
+            OperationId.ABANDON_READING_RECORD,
+        ).forEach { assertTrue("${it.wireName} must refresh the streak", it.affectsStreak) }
+        assertTrue(OperationId.CREATE_PAST_READ_CLUB_BOOK.affectsStreak)
+        assertTrue(OperationId.RESOLVE_PAST_READ_REVIEW.affectsStreak)
+        assertFalse(OperationId.CREATE_CLUB_BOOK.affectsStreak)
+        assertFalse(OperationId.GET_READING_STATS.affectsStreak)
+        assertFalse(OperationId.GET_READING_CALENDAR.affectsStreak)
+    }
+
+    @Test
+    fun firstLoadAlignsToTheProfileMonth() {
+        assertEquals(july to false, resolveStreakMonth(null, StreakUiState(), july))
+    }
+
+    @Test
+    fun unpagedCalendarFollowsTheProfileMonthAcrossABoundary() {
+        val previous = StreakUiState(visibleMonth = july, paged = false)
+        assertEquals(august to false, resolveStreakMonth(null, previous, august))
+    }
+
+    @Test
+    fun deliberatelyPagedMonthIsNeverSnapped() {
+        val previous = StreakUiState(visibleMonth = june, paged = true)
+        assertEquals(june to true, resolveStreakMonth(null, previous, july))
+    }
+
+    @Test
+    fun pagingRecomputesPagedAsVisibleDiffersFromCurrent() {
+        val previous = StreakUiState(visibleMonth = july, paged = false)
+        assertEquals(june to true, resolveStreakMonth(june, previous, july))
+        assertEquals(july to false, resolveStreakMonth(july, StreakUiState(visibleMonth = june, paged = true), july))
+    }
+
+    @Test
+    fun failedCalendarFetchFlagsTheMonthAndNeverShowsAnotherMonthsMarks() {
+        val marks = mapOf("2026-07-05" to com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", moreCount = 1))
+        val loaded = StreakUiState(visibleMonth = july, days = marks)
+        val sameMonth = loaded.withCalendarResult(null, july, july, false, null)
+        assertTrue(sameMonth.monthFailed)
+        assertEquals(marks, sameMonth.days)
+        val paged = loaded.withCalendarResult(null, july, june, true, null)
+        assertTrue(paged.monthFailed)
+        assertTrue(paged.days.isEmpty())
+        val retried = paged.withCalendarResult(null, june, june, true, emptyMap())
+        assertFalse(retried.monthFailed)
+        assertFalse(retried.isLoadingCalendar)
+    }
+
+    @Test
+    fun calendarNeedsStatsEvenWhenTheCalendarLoaded() {
+        assertFalse(StreakUiState(visibleMonth = july).showsCalendar)
+        val stats = com.bookclub.app.core.product.ReadingStats(asOfDate = "2026-07-10")
+        assertTrue(StreakUiState(stats = stats, visibleMonth = july).showsCalendar)
+    }
+
+    @Test
+    fun entryRefreshSkipsWhileLoadingOrSignedOut() {
+        assertTrue(shouldRefreshStreakOnEntry(authenticated = true, loadInFlight = false))
+        assertFalse(shouldRefreshStreakOnEntry(authenticated = true, loadInFlight = true))
+        assertFalse(shouldRefreshStreakOnEntry(authenticated = false, loadInFlight = false))
+    }
+
+    @Test
+    fun activityDayWithNoBooksStillCountsAsOne() {
+        val empty = com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05")
+        assertEquals(1, empty.bookCount)
+        assertEquals(1, com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", moreCount = 0).bookCount)
+        assertEquals(2, com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", moreCount = 2).bookCount)
+    }
+
+    @Test
+    fun missingBookOrCoverShowsTheFallbackThumbnail() {
+        val book = com.bookclub.app.core.product.ReadingCalendarBook("b", "T")
+        assertTrue(com.bookclub.app.ui.streakThumbnailUsesFallback(null))
+        assertTrue(com.bookclub.app.ui.streakThumbnailUsesFallback(book))
+        assertFalse(com.bookclub.app.ui.streakThumbnailUsesFallback(book.copy(coverUrl = "https://x/y.jpg")))
+    }
+
+    @org.junit.Test
+    fun monthTitleFollowsLocale() {
+        val m = java.time.LocalDate.of(2026, 10, 1)
+        org.junit.Assert.assertEquals("October 2026", com.bookclub.app.ui.streakMonthTitle(m, java.util.Locale.US))
+        org.junit.Assert.assertEquals("Outubro de 2026", com.bookclub.app.ui.streakMonthTitle(m, java.util.Locale.forLanguageTag("pt-BR")))
+    }
+}

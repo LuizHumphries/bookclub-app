@@ -385,6 +385,7 @@ private fun NotificationsSettings(
         val engagementSettings = account.engagementSettings
         val streakReminderEnabled = engagementSettings?.streakReminderEnabled == true
         val newClubBookNotificationsEnabled = engagementSettings?.newClubBookNotificationsEnabled == true
+        val milestoneNotificationsEnabled = engagementSettings?.milestoneNotificationEnabled == true
 
         BookclubDivider()
         BookclubSettingsRow(
@@ -439,6 +440,35 @@ private fun NotificationsSettings(
                     onCheckedChange = if (account.notificationsEnabled) {
                         { enabled ->
                             if (engagementSettings != null) actions.setNewClubBookNotifications(enabled)
+                        }
+                    } else null,
+                )
+            },
+        )
+        BookclubDivider()
+        BookclubSettingsRow(
+            title = copy.text("milestoneNotificationsRow", language),
+            modifier = Modifier.alpha(
+                if (account.notificationsEnabled) BookclubLayout.fullAlpha
+                else BookclubLayout.notificationCategoriesDisabledAlpha,
+            ),
+            enabled = categoryInteractionReady,
+            onClick = if (account.notificationsEnabled && engagementSettings != null) {
+                { actions.setMilestoneNotifications(!milestoneNotificationsEnabled) }
+            } else null,
+            trailing = {
+                NotificationSettingSwitch(
+                    title = copy.text("milestoneNotificationsRow", language),
+                    checked = milestoneNotificationsEnabled,
+                    enabled = categoryInteractionReady,
+                    semanticallyEnabled = account.notificationsEnabled,
+                    checkedStateLabel = copy.text(
+                        if (milestoneNotificationsEnabled) "notificationsOnValue" else "notificationsOffValue",
+                        language,
+                    ),
+                    onCheckedChange = if (account.notificationsEnabled) {
+                        { enabled ->
+                            if (engagementSettings != null) actions.setMilestoneNotifications(enabled)
                         }
                     } else null,
                 )

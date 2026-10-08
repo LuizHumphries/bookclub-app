@@ -203,7 +203,10 @@ fun HomeScreen(
                     language = language,
                     operationErrors = library.operationErrors,
                     actions = actions,
+                    streakDays = state.product.streak.stats?.currentStreak ?: 0,
+                    streakTier = state.product.streak.stats?.flameTier ?: com.bookclub.app.core.product.FlameTier.None,
                 )
+                HomeStreakCalendar(state.product.streak, copy, language, actions)
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
@@ -276,6 +279,10 @@ private fun homeSectionCounterAccessibility(
 @Composable
 private fun HomeSectionTitle(
     title: String,
+    streakDays: Int = 0,
+    streakTier: com.bookclub.app.core.product.FlameTier = com.bookclub.app.core.product.FlameTier.None,
+    copy: ProductCopy? = null,
+    language: ProductLanguage = ProductLanguage.EnglishUS,
     count: Int?,
     pageIndex: Int?,
     pageCount: Int?,
@@ -292,10 +299,11 @@ private fun HomeSectionTitle(
         ) {
             Text(
                 title,
-                modifier = Modifier.weight(1f).alignByBaseline(),
+                modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
                 style = BookclubThemeValues.type.headlineLarge,
                 color = BookclubThemeValues.colors.onSurface,
             )
+            if (copy != null) HomeStreakFlame(streakDays, copy, language, streakTier)
             if (pageCount == null) {
                 count?.let {
                     Text(
@@ -343,6 +351,8 @@ private fun HomeReadingCarousel(
     language: ProductLanguage,
     operationErrors: Map<String, String>,
     actions: BookclubActions,
+    streakDays: Int = 0,
+    streakTier: com.bookclub.app.core.product.FlameTier = com.bookclub.app.core.product.FlameTier.None,
 ) {
     val pagerState = rememberPagerState(pageCount = { entries.size })
     var selectedID by remember { mutableStateOf<String?>(null) }
@@ -365,6 +375,10 @@ private fun HomeReadingCarousel(
 
     HomeSectionTitle(
         title = copy.text("homeReadingSection", language),
+        streakDays = streakDays,
+        streakTier = streakTier,
+        copy = copy,
+        language = language,
         count = entries.size,
         pageIndex = selectedIndex.takeIf { entries.size > 1 },
         pageCount = entries.size.takeIf { it > 1 },

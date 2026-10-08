@@ -47,6 +47,7 @@ schemes. No feature view may add a competing visual literal.
 | Five-rung rating colors | `BookclubGrade` |
 | Reading milestone fill using existing semantic/accent colors | `BookclubReadingProgress` |
 | In-progress achievement art | `BookclubMotion.badgeInProgressSaturation` = `0.30`, `badgeInProgressOpacity` = `0.80`; no earned sheen |
+| Locked achievement art | grayscale, `BookclubMotion.badgeLockedOpacity` = `0.64` |
 | Spacing, sizes, radii, and icon sizes | `BookclubSpace`, `BookclubRadius`, `BookclubIcon` |
 | Typography | `BookclubTextStyle`; Fraunces for display/headlines and Plus Jakarta Sans elsewhere, including `bodyMdStrong` for same-size inline emphasis |
 | Motion | `BookclubMotion` |
