@@ -256,6 +256,28 @@ class SessionViewModelAuthStateTest {
     }
 
     @Test
+    fun leavingScreenClearsResendConfirmationAndMasksPasswordButKeepsTypedValues() {
+        val form = AuthFormState(
+            email = "reader@example.com",
+            password = "secret-pass",
+            passwordIsVisible = true,
+            message = "Check your inbox.",
+            messageIsError = false,
+            resendMessage = "Request sent. Check your inbox and spam folder.",
+            resendCooldownSeconds = 42,
+        )
+
+        val next = form.leavingScreen()
+
+        assertEquals(null, next.resendMessage)
+        assertEquals(null, next.message)
+        assertFalse(next.passwordIsVisible)
+        assertEquals("reader@example.com", next.email)
+        assertEquals("secret-pass", next.password)
+        assertEquals(42, next.resendCooldownSeconds)
+    }
+
+    @Test
     fun rateLimitedResendUsesLocalizedRateLimitCopyAndRetryAfter() {
         val copy = ProductCopy.forTesting(
             mapOf(

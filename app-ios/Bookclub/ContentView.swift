@@ -783,11 +783,12 @@ struct ContentView: View {
     }
 
     private func navigate(to route: AccountRoute) {
-        accountModel.resetFeedback()
+        accountModel.leaveScreen()
         navigationPath.append(route)
     }
 
     private func showSignIn() {
+        accountModel.leaveScreen()
         navigationPath = NavigationPath()
         navigationPath.append(AccountRoute.signIn)
     }
@@ -933,6 +934,7 @@ private struct VerificationRecoveryView: View {
         }
         .accessibilityIdentifier("auth.verification-recovery")
         .navigationBarTitleDisplayMode(.inline)
+        .onDisappear { model.leaveScreen() }
     }
 
     private func resend() {

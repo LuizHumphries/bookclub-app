@@ -428,6 +428,13 @@ final class AccountViewModel {
         }
     }
 
+    /// Leaves an auth screen: feedback is screen-scoped, and a password carried over to
+    /// the next form must come back masked. Typed values stay.
+    func leaveScreen() {
+        resetFeedback()
+        isPasswordRevealed = false
+    }
+
     func resetFeedback() {
         validationMessage = nil
         invalidField = nil

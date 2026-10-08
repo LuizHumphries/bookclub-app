@@ -2545,6 +2545,21 @@ final class BookclubTests: XCTestCase {
         XCTAssertNil(model.invalidField)
     }
 
+    func testLeavingScreenClearsConfirmationAndMasksCarriedPassword() {
+        let model = AccountViewModel()
+        model.email = "reader@example.com"
+        model.password = "correct-horse"
+        model.isPasswordRevealed = true
+        model.infoMessage = "Request sent. Check your inbox and spam folder."
+
+        model.leaveScreen()
+
+        XCTAssertNil(model.infoMessage)
+        XCTAssertFalse(model.isPasswordRevealed)
+        XCTAssertEqual(model.email, "reader@example.com")
+        XCTAssertEqual(model.password, "correct-horse")
+    }
+
     func testCreateAccountValidationChecksMatchingPassword() {
         let model = AccountViewModel()
         model.name = "Alex Reader"

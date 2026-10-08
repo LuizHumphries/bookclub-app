@@ -154,6 +154,20 @@ internal fun authLinkSuccessState(state: BookclubUiState, message: String): Book
 
 internal const val RESEND_COOLDOWN_SECONDS = 60
 
+/**
+ * Drops screen-scoped state when the reader moves to another auth screen: feedback and the
+ * resend confirmation belong to the screen that produced them, and a carried-over password
+ * must come back masked. Typed field values and the resend cooldown intentionally survive.
+ */
+internal fun AuthFormState.leavingScreen(): AuthFormState = copy(
+    invalidField = null,
+    message = null,
+    messageIsError = true,
+    resendMessage = null,
+    resendMessageIsError = false,
+    passwordIsVisible = false,
+)
+
 data class AuthFormState(
     val name: String = "",
     val email: String = "",
@@ -700,7 +714,7 @@ class SessionViewModel(
                         it.form.copy(isSubmitting = false, invalidField = null)
                     }
                 } else {
-                    it.form.clearFeedback()
+                    it.form.leavingScreen()
                 },
             )
         }
