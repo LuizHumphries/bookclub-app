@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The pages the reader has recorded on the current reading, newest first by default.
-/// The API orders them; this view only asks and shows.
+/// The pages the reader has recorded on the current reading, in the order they were
+/// recorded. The API orders them; this view only asks and shows.
 struct ProgressHistorySection: View {
     let recordID: String
     /// Changes when a page is recorded, so the list reloads after a save.
@@ -19,24 +19,14 @@ struct ProgressHistorySection: View {
     private enum Phase { case loading, loaded, failed }
 
     private var currentKey: ProgressHistoryLoadKey {
-        ProgressHistoryLoadKey(recordID: recordID, order: settings.progressHistorySort, token: refreshToken)
+        ProgressHistoryLoadKey(recordID: recordID, order: .recorded, token: refreshToken)
     }
 
     private var copy: BookclubCopy { BookclubCopy(language: settings.language) }
 
     var body: some View {
-        @Bindable var settings = settings
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
             BookclubSectionHeader(title: copy.bookProgressHistoryTitle)
-
-            Picker(copy.bookProgressSortLabel, selection: $settings.progressHistorySort) {
-                Text(copy.bookProgressSortRecorded).tag(ProgressHistorySort.recorded)
-                    .accessibilityIdentifier("reading.history.sort.recorded")
-                Text(copy.bookProgressSortRead).tag(ProgressHistorySort.read)
-                    .accessibilityIdentifier("reading.history.sort.read")
-            }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("reading.history.sort")
 
             switch phase {
             case .loading where entries.isEmpty:

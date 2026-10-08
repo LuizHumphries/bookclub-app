@@ -142,14 +142,6 @@ struct UserBookView: View {
                 readingHistorySection(entry)
             }
 
-            if let record = entry.record {
-                ProgressHistorySection(
-                    recordID: record.id,
-                    refreshToken: record.updatedAt,
-                    store: store
-                )
-            }
-
             ratingSection(entry)
 
             if let community = entry.book.communityRating {
@@ -161,6 +153,14 @@ struct UserBookView: View {
             BookCommunityNotesSection(bookID: entry.book.id)
 
             reactionsSection(entry)
+
+            if let record = entry.record {
+                ProgressHistorySection(
+                    recordID: record.id,
+                    refreshToken: record.updatedAt,
+                    store: store
+                )
+            }
 
             if let errorMessage {
                 BookclubNotice(text: errorMessage, isError: true)
