@@ -899,6 +899,22 @@
         "labelMinScale": 0.6,
         "stackedCoverOpacity": 0.7
       },
+      "readingVolumeMarker": {
+        "size": 30,
+        "thresholds": {
+          "none": { "pages": 0, "marker": null },
+          "some": { "minPages": 1, "maxPages": 20 },
+          "few": { "minPages": 21, "maxPages": 50 },
+          "lots": { "minPages": 51 }
+        },
+        "assets": {
+          "some": { "light": "book-some", "dark": "book-some-dark" },
+          "few": { "light": "book-few", "dark": "book-few-dark" },
+          "lots": { "light": "book-lots", "dark": "book-lots-dark" }
+        },
+        "assetSource": "assets/illustration/reading-markers",
+        "rule": "Day marker chosen from the API pagesAdvanced; zero pages shows no marker. Same size at every level; dark assets on dark surfaces."
+      },
       "badgeMedallion": {
         "borderWidthRatio": 0.04,
         "minBorderWidth": 2,
@@ -912,7 +928,7 @@
         "Tiers escalate by weight, texture and a static glow; nothing animates, so Reduce Motion needs no alternative.",
         "No loss or shame copy, no confetti loops, no coins or points, no other readers' streaks.",
         "The flame beside the Home reading header is hidden when currentStreak is 0.",
-        "Future days are inert; today is outlined; read days carry a cover thumbnail (one book) or a count (several)."
+        "Future days are inert; today is outlined; read days carry the reading-volume marker (some/few/lots by pagesAdvanced) in place of the cover thumbnail or book count; days with no pages show no marker. The day cell label announces the exact page count."
       ]
     }
   },

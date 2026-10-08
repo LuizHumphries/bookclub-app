@@ -88,3 +88,11 @@ appearance instead of synthesizing larger density variants.
   currently substitutes SF Symbols. A real set belongs in `assets/icons/` as SVG, with the
   generator producing platform families from it.
 - There is **no cover art and no photography.** Book covers render as typeset placeholders.
+
+## Reading-volume markers
+
+`illustration/reading-markers/book-{some,few,lots}.svg` and their `-dark.svg` variants are the
+vector day markers for the Home reading calendar (64 x 64 canvas, transparent, no bitmaps). Page
+thresholds and size live in `design-system/design-tokens.json` under
+`components.streakCalendar.readingVolumeMarker`; the artwork carries none. They are not yet emitted
+by the generator; each platform converts them into its native vector asset format.

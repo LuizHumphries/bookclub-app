@@ -55,7 +55,7 @@ class StreakRefreshTest {
 
     @Test
     fun failedCalendarFetchFlagsTheMonthAndNeverShowsAnotherMonthsMarks() {
-        val marks = mapOf("2026-07-05" to com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", moreCount = 1))
+        val marks = mapOf("2026-07-05" to com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", moreCount = 1, pagesAdvanced = 1))
         val loaded = StreakUiState(visibleMonth = july, days = marks)
         val sameMonth = loaded.withCalendarResult(null, july, july, false, null)
         assertTrue(sameMonth.monthFailed)
@@ -84,10 +84,10 @@ class StreakRefreshTest {
 
     @Test
     fun activityDayWithNoBooksStillCountsAsOne() {
-        val empty = com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05")
+        val empty = com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", pagesAdvanced = 0)
         assertEquals(1, empty.bookCount)
-        assertEquals(1, com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", moreCount = 0).bookCount)
-        assertEquals(2, com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", moreCount = 2).bookCount)
+        assertEquals(1, com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", moreCount = 0, pagesAdvanced = 1).bookCount)
+        assertEquals(2, com.bookclub.app.core.product.ReadingCalendarDay("2026-07-05", moreCount = 2, pagesAdvanced = 1).bookCount)
     }
 
     @Test

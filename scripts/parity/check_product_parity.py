@@ -1243,6 +1243,55 @@ def check_theme() -> None:
         fail("Android Badges narrow breakpoint is not tokenized")
 
 
+def check_reading_volume_marker(contract: dict[str, object]) -> None:
+    marker = contract["components"]["streakCalendar"]["readingVolumeMarker"]  # type: ignore[index]
+    thresholds = marker["thresholds"]
+    some, few, lots = thresholds["some"], thresholds["few"], thresholds["lots"]
+    if (some["minPages"], few["minPages"], lots["minPages"]) != (1, 21, 51):
+        fail("reading-volume marker thresholds drifted from 1/21/51")
+    if some["maxPages"] != few["minPages"] - 1 or few["maxPages"] != lots["minPages"] - 1:
+        fail("reading-volume marker thresholds leave a gap or overlap")
+    swift = (ROOT / "app-ios/Bookclub/BookclubTheme.swift").read_text()
+    kotlin = (ROOT / "app-android/app/src/main/java/com/bookclub/app/ui/theme/Theme.kt").read_text()
+    size = marker["size"]
+    for text in (
+        f"static let sizePoints: CGFloat = {size}",
+        "static let someMinPages = 1",
+        "static let fewMinPages = 21",
+        "static let lotsMinPages = 51",
+    ):
+        if text not in swift:
+            fail(f"iOS reading-volume marker mirror missing: {text}")
+    for text in (
+        f"const val SIZE_DP = {size}f",
+        "const val SOME_MIN_PAGES = 1",
+        "const val FEW_MIN_PAGES = 21",
+        "const val LOTS_MIN_PAGES = 51",
+    ):
+        if text not in kotlin:
+            fail(f"Android reading-volume marker mirror missing: {text}")
+    for level, names in marker["assets"].items():
+        for name in names.values():
+            if not (ROOT / marker["assetSource"] / f"{name}.svg").is_file():
+                fail(f"reading-volume marker asset missing: {name}.svg")
+
+
+def check_reading_calendar_pages(spec: dict[str, object]) -> None:
+    for path_item in spec["paths"].values():  # type: ignore[union-attr]
+        for operation in path_item.values():
+            if isinstance(operation, dict) and operation.get("operationId") == "getReadingCalendar":
+                schema = resolve_ref(spec, operation["responses"]["200"]["content"]["application/json"]["schema"])
+                day = resolve_ref(spec, schema["properties"]["days"]["items"])
+                if "pagesAdvanced" not in day["required"] or day["properties"]["pagesAdvanced"].get("minimum") != 0:
+                    fail("getReadingCalendar days[] must require pagesAdvanced integer >= 0")
+                if "pagesAdvanced" not in (ROOT / "app-ios/Bookclub/Streak.swift").read_text():
+                    fail("iOS ReadingCalendarDay lacks pagesAdvanced")
+                if "val pagesAdvanced" not in (ROOT / "app-android/app/src/main/java/com/bookclub/app/core/product/ProductModels.kt").read_text():
+                    fail("Android ReadingCalendarDay lacks pagesAdvanced")
+                return
+    fail("getReadingCalendar operation not found")
+
+
 def check_copy_catalog() -> None:
     catalog = load_json("fixtures/product/copy-catalog.json")
     if catalog["schemaVersion"] != 1 or "BookclubCopy" not in catalog["sourceOfTruth"]:
@@ -1747,6 +1796,8 @@ def main() -> int:
     check_badges()
     check_behavior_and_screens()
     check_design_tokens()
+    check_reading_volume_marker(load_json_strict("design-system/design-tokens.json"))
+    check_reading_calendar_pages(spec)
     check_reactions()
     check_theme()
     check_push(spec)

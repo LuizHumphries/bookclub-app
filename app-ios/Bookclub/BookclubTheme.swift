@@ -167,6 +167,31 @@ enum BookclubFlameTierStyle {
     static let legendGlowOpacity: Double = 0.32
 }
 
+/// Reading-volume day marker (`components.streakCalendar.readingVolumeMarker`). The marker
+/// replaces the cover/count in a calendar day; zero pages shows no marker.
+enum BookclubReadingVolumeMarker: String, CaseIterable, Sendable {
+    case some, few, lots
+
+    static let sizePoints: CGFloat = 30
+    static let someMinPages = 1
+    static let fewMinPages = 21
+    static let lotsMinPages = 51
+
+    /// Nil for zero (or fewer) pages: no marker.
+    init?(pagesAdvanced: Int) {
+        switch pagesAdvanced {
+        case ..<Self.someMinPages: return nil
+        case ..<Self.fewMinPages: self = .some
+        case ..<Self.lotsMinPages: self = .few
+        default: self = .lots
+        }
+    }
+
+    /// Master names under `assets/illustration/reading-markers`.
+    var lightAssetName: String { "book-\(rawValue)" }
+    var darkAssetName: String { "book-\(rawValue)-dark" }
+}
+
 /// Reading milestones reuse the existing palette in both appearances.
 enum BookclubReadingProgress {
     static func color(for fraction: Double) -> Color {

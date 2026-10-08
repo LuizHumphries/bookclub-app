@@ -127,6 +127,28 @@ object BookclubFlameTierColor {
     const val medallionNumberMinScale = 0.5f
 }
 
+/** Reading-volume day marker (`components.streakCalendar.readingVolumeMarker`); mirrors BookclubReadingVolumeMarker. */
+enum class BookclubReadingVolumeMarker(val lightAssetName: String, val darkAssetName: String) {
+    Some("book-some", "book-some-dark"),
+    Few("book-few", "book-few-dark"),
+    Lots("book-lots", "book-lots-dark");
+
+    companion object {
+        const val SIZE_DP = 30f
+        const val SOME_MIN_PAGES = 1
+        const val FEW_MIN_PAGES = 21
+        const val LOTS_MIN_PAGES = 51
+
+        /** Null for zero (or fewer) pages: no marker. */
+        fun forPages(pagesAdvanced: Int): BookclubReadingVolumeMarker? = when {
+            pagesAdvanced < SOME_MIN_PAGES -> null
+            pagesAdvanced < FEW_MIN_PAGES -> Some
+            pagesAdvanced < LOTS_MIN_PAGES -> Few
+            else -> Lots
+        }
+    }
+}
+
 /** Resolved calendar border for a flame tier (tokens: `components.streakCalendar.tier`). */
 data class BookclubFlameTierStyle(
     /** Null for the `none` tier, which uses the semantic outlineVariant colour. */

@@ -366,6 +366,21 @@ shown, from a single voter. It is omitted entirely when the API sends no `commun
 VoiceOver reads it as one element ("Bookclub rating 4.5 out of 5 from 1 voter"). It appears on the
 search card, book detail, author-books sheet and club book picker. Android `BookclubCommunityRating` mirrors it with Material semantics (one merged TalkBack element, test tag `community-rating`).
 
+## Streak calendar day marker
+
+`components.streakCalendar` in `design-tokens.json` owns the Home reading calendar. A read day's
+marker is the **reading-volume marker**, which replaces the former cover thumbnail or book count.
+The level comes from the API's `pagesAdvanced` for that day: 0 pages shows no marker, 1-20 is
+`some`, 21-50 is `few`, and 51 or more is `lots`
+(`components.streakCalendar.readingVolumeMarker.thresholds`). The marker is 30pt/dp at every level,
+so the page fan alone carries the change. Light assets sit on light surfaces and the `-dark`
+assets on dark surfaces. The masters are `assets/illustration/reading-markers/book-{some,few,lots}`
+with a `-dark` variant. The date number stays visible; the day cell owns interaction and its
+accessibility label states the exact page count. The marker is a qualitative summary and never
+the only carrier of the amount. The flame-tier border and the future/today rules are unchanged.
+Mirrors: `BookclubReadingVolumeMarker` (`BookclubTheme.swift`) and Android
+`BookclubReadingVolumeMarker` (`Theme.kt`).
+
 ## Achievement medallion
 
 `BookclubAchievementMedallion` is a round illustrated object representing one reading or

@@ -1,5 +1,6 @@
 package com.bookclub.app.core.product
 
+import com.bookclub.app.ui.theme.BookclubReadingVolumeMarker
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -26,11 +27,22 @@ class ReadingStreakModelsTest {
     @Test
     fun `calendar day counts books including moreCount`() {
         val calendar = json.decodeFromString<ReadingCalendar>(
-            """{"days":[{"date":"2026-10-06","books":[{"bookId":"b1","title":"One","coverUrl":"http://x/c.jpg"}],"moreCount":2}]}""",
+            """{"days":[{"date":"2026-10-06","books":[{"bookId":"b1","title":"One","coverUrl":"http://x/c.jpg"}],"moreCount":2,"pagesAdvanced":18}]}""",
         )
         val day = calendar.days.single()
         assertEquals(3, day.bookCount)
+        assertEquals(18, day.pagesAdvanced)
         assertEquals("https://x/c.jpg", day.books.single().normalizedCoverUrl)
+    }
+
+    @Test
+    fun `reading volume marker follows page thresholds`() {
+        val expected = listOf(
+            0 to null, 1 to BookclubReadingVolumeMarker.Some, 20 to BookclubReadingVolumeMarker.Some,
+            21 to BookclubReadingVolumeMarker.Few, 50 to BookclubReadingVolumeMarker.Few,
+            51 to BookclubReadingVolumeMarker.Lots, 400 to BookclubReadingVolumeMarker.Lots,
+        )
+        expected.forEach { (pages, marker) -> assertEquals(pages.toString(), marker, BookclubReadingVolumeMarker.forPages(pages)) }
     }
 
     @Test

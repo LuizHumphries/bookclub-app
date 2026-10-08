@@ -74,13 +74,23 @@ final class StreakTests: XCTestCase {
         )
     }
 
+    func testReadingVolumeMarkerFollowsPageThresholds() {
+        let expected: [(Int, BookclubReadingVolumeMarker?)] = [
+            (0, nil), (1, .some), (20, .some), (21, .few), (50, .few), (51, .lots), (400, .lots)
+        ]
+        for (pages, marker) in expected {
+            XCTAssertEqual(BookclubReadingVolumeMarker(pagesAdvanced: pages), marker, "\(pages)")
+        }
+    }
+
     func testStoreLoadsMonthPagesBackAndKeepsFutureUnreachable() async {
         let service = StreakServiceStub()
         service.stats = ReadingStreakStats(asOfDate: "2026-10-07", currentStreak: 3, longestStreak: 3, flameTier: .flame)
         service.days["2026-10-07"] = ReadingCalendarDay(
             date: "2026-10-07",
             books: [ReadingCalendarBook(bookId: "a", title: "A", coverUrl: nil)],
-            moreCount: 1
+            moreCount: 1,
+            pagesAdvanced: 18
         )
         let store = StreakStore(service: service)
         await store.refresh()
