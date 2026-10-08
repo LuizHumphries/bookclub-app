@@ -1076,13 +1076,13 @@
       "androidEvidence": ["BookclubPartialDatePicker", "PartialDate", "PartialDateTest", "ProductRepositoryTest.pastReadCreateSendsYearAsFirstOfJanuary", "ProductRepositoryTest.recordProgressSendsReadAtWithPrecisionOnlyWhenSet"]
     },
     {
-      "id": "reading.progress-history-sort",
+      "id": "reading.progress-history-order",
       "area": "personal-reading",
       "given": ["a personal reading record has progress entries"],
-      "action": "choose Date added or Read date in the page history",
-      "expect": ["default to Date added", "request listReadingRecord progress with order recorded or read", "persist the choice locally", "list undated entries last under Read date", "show each entry's read date at its precision when present"],
-      "iosEvidence": ["ProgressHistorySection", "AppSettings.progressHistorySort", "PartialDateTests.testProgressHistorySortDefaultsToDateAddedAndPersists"],
-      "androidEvidence": ["ProgressHistorySection", "ProgressHistorySort", "PartialDateTest.staleResponsesAreDiscardedWhenRecordSortOrRefreshTokenChanged", "ProductRepositoryTest.progressHistoryAsksTheApiForTheSortAndPage"]
+      "action": "open the page history below Reactions",
+      "expect": ["list entries only in insertion (date added) order with no sort control", "show each entry's read date at its precision when present"],
+      "iosEvidence": ["ProgressHistorySection"],
+      "androidEvidence": ["ProgressHistorySection"]
     }
   ]
 }

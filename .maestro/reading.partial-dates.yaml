@@ -138,17 +138,11 @@ tags:
       id: reading.progress.save
 - tapOn:
     id: reading.progress.save
-# History defaults to date added, then switches to read date.
+# History is listed in insertion order only; there is no sort control.
 - scrollUntilVisible:
     element:
-      id: reading.history.sort
-- assertVisible:
-    id: reading.history.list
-- tapOn:
-    id: reading.history.sort.read
-- assertVisible:
-    id: reading.history.list
-- tapOn:
-    id: reading.history.sort.recorded
+      id: reading.history.list
+- assertNotVisible:
+    id: reading.history.sort
 - assertVisible:
     id: reading.history.list
