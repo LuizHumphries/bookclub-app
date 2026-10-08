@@ -2560,6 +2560,18 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(model.password, "correct-horse")
     }
 
+    func testAuthLinkHandoffMasksRevealedPasswordAfterReset() {
+        let model = AccountViewModel()
+        model.email = "reader@example.com"
+        model.isPasswordRevealed = true
+        model.resetPasswordSucceeded = true
+
+        model.finishAuthLinkHandoff()
+
+        XCTAssertFalse(model.isPasswordRevealed)
+        XCTAssertEqual(model.email, "reader@example.com")
+    }
+
     func testCreateAccountValidationChecksMatchingPassword() {
         let model = AccountViewModel()
         model.name = "Alex Reader"

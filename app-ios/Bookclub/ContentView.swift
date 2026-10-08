@@ -815,6 +815,7 @@ struct ContentView: View {
         }
 
         guard shouldReturnToSignIn else {
+            accountModel.finishAuthLinkHandoff()
             pendingAuthLink = nil
             guard !authService.isAuthenticated else { return }
             navigationPath = NavigationPath()

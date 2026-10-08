@@ -278,6 +278,23 @@ class SessionViewModelAuthStateTest {
     }
 
     @Test
+    fun resetPasswordSuccessHandoffToSignInComesBackMasked() {
+        val success = AuthFormState(
+            email = "reader@example.com",
+            passwordIsVisible = true,
+            message = "Password updated",
+            messageIsError = false,
+            authLinkResultState = AuthLinkResultState.Succeeded,
+        )
+
+        val next = success.leavingScreen()
+
+        assertFalse(next.passwordIsVisible)
+        assertEquals(null, next.message)
+        assertEquals("reader@example.com", next.email)
+    }
+
+    @Test
     fun abandonedRequestNoLongerOwnsTheScreenAfterLeavingOrRevisiting() {
         val onReset = BookclubUiState(authRoute = AppRoute.PasswordResetRequest)
 

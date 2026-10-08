@@ -458,6 +458,13 @@ final class AccountViewModel {
         isPasswordRevealed = false
     }
 
+    /// Auth-link screens (for example a completed password reset) hand off to
+    /// sign-in without a navigation call; the reveal state and notices must not
+    /// follow the reader onto the next screen.
+    func finishAuthLinkHandoff() {
+        leaveScreen()
+    }
+
     /// Screen `onDisappear` hook. Unlike an explicit navigation it must not erase a
     /// notice an auth link staged for the next screen.
     func screenDidDisappear() {
