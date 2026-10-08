@@ -565,7 +565,7 @@ private fun StreakDayCell(
 ) {
     val isFuture = date.isAfter(today)
     val isToday = date == today
-    val pages = if (isFuture || streak.monthFailed) 0 else streak.days[date.toString()]?.pagesAdvanced ?: 0
+    val pages = if (isFuture || streak.hasLoadFailure) 0 else streak.days[date.toString()]?.pagesAdvanced ?: 0
     val marker = BookclubReadingVolumeMarker.forPages(pages)
     val dateLabel = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(date)
     val description = streakDayDescription(dateLabel, isToday, pages, copy, language)
