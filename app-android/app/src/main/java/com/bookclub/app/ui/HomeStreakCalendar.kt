@@ -164,8 +164,7 @@ internal fun HomeStreakCalendar(
     val tierColor = style.color ?: BookclubThemeValues.colors.outlineVariant
     val shape = RoundedCornerShape(BookclubRadius.card)
     val canGoForward = month.isBefore(today.withDayOfMonth(1))
-    val monthTitle = DateTimeFormatter.ofPattern("LLLL yyyy", locale).format(month)
-        .replaceFirstChar { it.titlecase(locale) }
+    val monthTitle = streakMonthTitle(month, locale)
     val firstDay = WeekFields.of(locale).firstDayOfWeek
 
     Column(
@@ -515,4 +514,10 @@ internal fun StreakMedallionArt(days: Int, size: Dp, alpha: Float) {
             )
         }
     }
+}
+
+/** Locale-derived month header ("October 2026", "outubro de 2026"). */
+internal fun streakMonthTitle(month: LocalDate, locale: Locale): String {
+    val pattern = if (locale.language == "pt") "LLLL 'de' yyyy" else "LLLL yyyy"
+    return DateTimeFormatter.ofPattern(pattern, locale).format(month).replaceFirstChar { it.titlecase(locale) }
 }

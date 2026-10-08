@@ -299,7 +299,7 @@ private fun HomeSectionTitle(
         ) {
             Text(
                 title,
-                modifier = Modifier.weight(1f).alignByBaseline(),
+                modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
                 style = BookclubThemeValues.type.headlineLarge,
                 color = BookclubThemeValues.colors.onSurface,
             )
