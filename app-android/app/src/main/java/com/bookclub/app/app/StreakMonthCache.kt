@@ -21,6 +21,11 @@ internal class StreakMonthCache {
         if (fetchedAtEpoch == epoch) months[month] = days
     }
 
+    /** Drops every month but [keep] (the one on screen, which revalidates silently). Keeps the epoch. */
+    fun retainOnly(keep: LocalDate?) {
+        months.keys.retainAll { it == keep }
+    }
+
     fun invalidate() {
         months.clear()
         epoch += 1

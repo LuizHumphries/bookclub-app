@@ -1357,6 +1357,7 @@ class SessionViewModel(
             val stats = if (statsFetched) sessionRunCatching { productRepository.getReadingStats() }.getOrNull() else null
             val currentMonth = streakMonthStart(stats?.asOfDate ?: previous.stats?.asOfDate)
             // Resolve against the latest state: the reader may have paged (to a cached month) while stats loaded.
+            val monthWhenResolved = mutableState.value.product.streak.visibleMonth
             val (visibleMonth, paged) = resolveStreakMonth(month, mutableState.value.product.streak, currentMonth)
             val calendar = sessionRunCatching {
                 productRepository.getReadingCalendar(
@@ -1368,6 +1369,13 @@ class SessionViewModel(
             val days = calendar?.days?.associateBy { it.date }
             if (days != null) streakMonthCache.put(visibleMonth, days, cacheEpoch)
             mutableState.update { current ->
+                // The reader paged (to a cached month) while this refresh awaited its calendar:
+                // keep their month; only the stats half of the refresh applies (like iOS loadMonth).
+                if (month == null && current.product.streak.visibleMonth != monthWhenResolved) {
+                    return@update current.copy(product = current.product.copy(
+                        streak = current.product.streak.withStatsOnlyResult(stats, statsFetched),
+                    ))
+                }
                 current.copy(product = current.product.copy(streak = current.product.streak.withCalendarResult(
                     stats = stats,
                     previousMonth = mutableState.value.product.streak.visibleMonth,
@@ -6107,6 +6115,8 @@ class SessionViewModel(
     /** Foreground / Home re-entry refresh (iOS Home `.task`); skipped while a load is in flight. */
     internal fun refreshStreakIfIdle() {
         if (shouldRefreshStreakOnEntry(mutableState.value.session is SessionState.Authenticated, streakLoadJob?.isActive == true)) {
+            // Foreground boundary: months other than the visible one may be stale after time away.
+            streakMonthCache.retainOnly(mutableState.value.product.streak.visibleMonth)
             loadStreak()
         }
     }
@@ -7525,6 +7535,20 @@ internal fun StreakUiState.withCalendarResult(
     isLoadingCalendar = false,
 )
 
+
+/** Applies only the stats half of a refresh whose calendar no longer matches the month on screen. */
+internal fun StreakUiState.withStatsOnlyResult(
+    stats: com.bookclub.app.core.product.ReadingStats?,
+    statsFetched: Boolean,
+): StreakUiState {
+    val newStats = stats ?: this.stats
+    return copy(
+        stats = newStats,
+        paged = visibleMonth != streakMonthStart(newStats?.asOfDate),
+        statsFailed = if (statsFetched) stats == null else statsFailed,
+        isLoadingCalendar = false,
+    )
+}
 
 /**
  * Mirrors iOS StreakStore: an unpaged calendar follows the profile month (so it crosses a month

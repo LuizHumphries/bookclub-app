@@ -43,6 +43,9 @@ class StreakMonthPagingAndroidRuntimeTest {
     private val context = instrumentation.targetContext
     private val calls = CopyOnWriteArrayList<String>()
 
+    /** When set, reading-calendar responses wait on it, so a test can park a refresh mid-flight. */
+    @Volatile private var calendarGate: java.util.concurrent.CountDownLatch? = null
+
     private val interceptor = Interceptor { chain ->
         val request = chain.request()
         val path = request.url.encodedPath
@@ -52,8 +55,10 @@ class StreakMonthPagingAndroidRuntimeTest {
                 """{"user":{"id":"reader-1","name":"Test Reader","email":"reader@example.test","emailVerified":true}}"""
             path == "/v1/reading-stats" ->
                 """{"timeZone":"UTC","asOfDate":"2026-10-08","pagesAdvanced":10,"activeDays":3,"currentStreak":3,"longestStreak":3,"flameTier":"ember","completedBooks":0,"currentClubs":0}"""
-            path == "/v1/reading-calendar" ->
+            path == "/v1/reading-calendar" -> {
+                calendarGate?.await(15, java.util.concurrent.TimeUnit.SECONDS)
                 """{"days":[{"date":"${request.url.queryParameter("from")}","books":[],"moreCount":0,"pagesAdvanced":5}]}"""
+            }
             path == "/v1/user-books" || path == "/v1/reading-records" ->
                 """{"items":[],"page":1,"limit":100,"hasNextPage":false}"""
             path == "/v1/clubs" -> "[]"
@@ -70,8 +75,7 @@ class StreakMonthPagingAndroidRuntimeTest {
     private fun count(path: String) = calls.count { it.startsWith("GET $path") }
     private fun calendarFroms() = calls.filter { it.startsWith("GET /v1/reading-calendar") }
 
-    @Test
-    fun pagingNeverRefetchesStatsOrACachedMonthAndMutationInvalidates() = runBlocking {
+    private fun fixture(block: suspend (SessionViewModel) -> Unit) = runBlocking {
         val credentials = InMemoryCredentialStore().also { it.write(CredentialKey.SessionToken, "instrumented-test-session") }
         val httpClient = OkHttpClient.Builder().addInterceptor(interceptor).build()
         val api = ApiClient("http://bookclub.instrumented/".toHttpUrl(), httpClient, credentials)
@@ -93,7 +97,18 @@ class StreakMonthPagingAndroidRuntimeTest {
                 s.session is SessionState.Authenticated && s.product.streak.stats != null &&
                     s.product.streak.visibleMonth != null && !s.product.streak.isLoadingCalendar
             }
-            val october = LocalDate.of(2026, 10, 1)
+            block(vm)
+        } finally {
+            instrumentation.runOnMainSync { store.clear() }
+            httpClient.dispatcher.cancelAll()
+            httpClient.dispatcher.executorService.shutdown()
+        }
+    }
+
+    private val october = LocalDate.of(2026, 10, 1)
+
+    @Test
+    fun pagingNeverRefetchesStatsOrACachedMonthAndMutationInvalidates() = fixture { vm ->
             assertEquals(october, vm.state.value.product.streak.visibleMonth)
             assertEquals(1, count("/v1/reading-stats"))
             assertEquals(1, count("/v1/reading-calendar"))
@@ -123,11 +138,43 @@ class StreakMonthPagingAndroidRuntimeTest {
             await(vm, "previous month refetched after invalidation") { count("/v1/reading-calendar") >= 4 && !it.product.streak.isLoadingCalendar }
             assertEquals(2, count("/v1/reading-stats"))
             assertNotNull(vm.state.value.product.streak.stats)
+    }
+
+    @Test
+    fun pagingToACachedMonthWhileARefreshAwaitsItsCalendarKeepsTheReadersMonth() = fixture { vm ->
+        main { vm.showStreakMonth(-1) }
+        await(vm, "september loaded") { it.product.streak.visibleMonth == october.minusMonths(1) && !it.product.streak.isLoadingCalendar }
+        main { vm.showStreakMonth(+1) } // cached: back on October, which the refresh below will target
+        assertEquals(october, vm.state.value.product.streak.visibleMonth)
+        val gate = java.util.concurrent.CountDownLatch(1)
+        calendarGate = gate
+        try {
+            main { vm.loadStreak() } // refresh with months still cached (no foreground boundary): stats return, October calendar parks
+            await(vm, "refresh parked on its calendar") { count("/v1/reading-stats") == 2 && count("/v1/reading-calendar") == 3 }
+            main { vm.showStreakMonth(-1) } // September is cached: synchronous page
+            assertEquals(october.minusMonths(1), vm.state.value.product.streak.visibleMonth)
+            gate.countDown()
+            await(vm, "refresh settled") { it.product.streak.stats?.currentStreak == 3 && !it.product.streak.isLoadingCalendar }
+            delay(400)
+            assertEquals("refresh must not snap the reader back", october.minusMonths(1), vm.state.value.product.streak.visibleMonth)
+            assertEquals(true, vm.state.value.product.streak.paged)
+            assertEquals(2, count("/v1/reading-stats"))
         } finally {
-            instrumentation.runOnMainSync { store.clear() }
-            httpClient.dispatcher.cancelAll()
-            httpClient.dispatcher.executorService.shutdown()
+            gate.countDown()
+            calendarGate = null
         }
+    }
+
+    @Test
+    fun foregroundRefreshDropsNonVisibleCachedMonths() = fixture { vm ->
+        main { vm.showStreakMonth(-1) }
+        await(vm, "september loaded") { it.product.streak.visibleMonth == october.minusMonths(1) && !it.product.streak.isLoadingCalendar }
+        assertEquals(2, count("/v1/reading-calendar"))
+        main { vm.onAppResume(false) } // October is cached but not visible: dropped; September revalidates
+        await(vm, "revalidated") { count("/v1/reading-calendar") == 3 && !it.product.streak.isLoadingCalendar }
+        main { vm.showStreakMonth(+1) }
+        await(vm, "october refetched") { count("/v1/reading-calendar") == 4 && it.product.streak.visibleMonth == october && !it.product.streak.isLoadingCalendar }
+        assertEquals(2, count("/v1/reading-stats"))
     }
 
     private fun main(block: () -> Unit) {
