@@ -49,15 +49,23 @@ tags:
       id: home.streak.calendar
 - assertVisible:
     id: home.streak.calendar
-# Fixture: three read days (18, 35 and 72 pages) expose a day-mark and one marker per volume level.
+# The streak calendar is its own section under the status card; it carries the month summary
+# and the Some / More / Lots legend.
+- assertVisible:
+    id: home.streak.summary
+- assertVisible:
+    id: home.streak.legend
+# Fixture: three consecutive read days ending today with 18 / 35 / 72 pages (some / few / lots
+# reading-volume markers); read days expose a day-mark marker and the date number stays visible.
 - assertVisible:
     id: "home.streak.day-mark\\..*"
-- assertVisible:
-    id: "home.streak.marker.some\\..*"
-- assertVisible:
-    id: "home.streak.marker.few\\..*"
-- assertVisible:
-    id: "home.streak.marker.lots\\..*"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible: ".*18 pages read.*"
+      - assertVisible: ".*35 pages read.*"
+      - assertVisible: ".*72 pages read.*"
 # The current month is the last month: next is inert.
 - assertVisible:
     id: home.streak.next-month

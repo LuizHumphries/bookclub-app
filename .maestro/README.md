@@ -29,7 +29,7 @@ The suite covers credential and session authentication journeys.
 | `auth.account-password-reset.yaml` | Account Security sends a reset link instead of collecting a new password in-app; recovers from a server failure and succeeds on retry. |
 | `auth.delete-account.yaml` | Empty password validation, wrong-password response, Club ownership rejection, and successful deletion. |
 | `home.stat-navigation.yaml` | Home stat tiles open the Library on On the go, Want to read, and Finished (iOS and Android). |
-| `home.streak-calendar.yaml` | Home shows the streak flame and month calendar with read-day marks; previous month pages back, next month is inert on the current month (iOS and Android). |
+| `home.streak-calendar.yaml` | Home shows the streak calendar section (streak line, month calendar with read-day marks, summary and legend); previous month pages back, next month is inert on the current month (iOS and Android). |
 | `club.stat-navigation.yaml` | Club Members tile opens the roster screen and Back returns to Club detail (iOS and Android). |
 | `community.rating-and-notes.yaml` | Search shows the Bookclub community rating (1 voter, 12 voters); detail shows anonymous reader notes, a restricted placeholder, Report, and Show more pagination (iOS and Android). |
 | `community.absent.yaml` | A book with no community rating or notes shows no community rating on the card or detail and no notes block (iOS and Android). |

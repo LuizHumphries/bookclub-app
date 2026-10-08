@@ -12,91 +12,61 @@ extension FlameTier {
         case .legend: BookclubFlameTierStyle.legendColor
         }
     }
-
-    var borderWidth: CGFloat {
-        switch self {
-        case .none: BookclubFlameTierStyle.noneWidth
-        case .ember: BookclubFlameTierStyle.emberWidth
-        case .flame: BookclubFlameTierStyle.flameWidth
-        case .blaze: BookclubFlameTierStyle.blazeWidth
-        case .inferno: BookclubFlameTierStyle.infernoWidth
-        case .legend: BookclubFlameTierStyle.legendWidth
-        }
-    }
-
-    var glowOpacity: Double {
-        switch self {
-        case .none, .ember, .flame: 0
-        case .blaze: BookclubFlameTierStyle.blazeGlowOpacity
-        case .inferno: BookclubFlameTierStyle.infernoGlowOpacity
-        case .legend: BookclubFlameTierStyle.legendGlowOpacity
-        }
-    }
-
-    /// Texture escalates beside weight: dashed, solid, solid with glow, then a second ring.
-    var isDashed: Bool { self == .ember }
-    var hasInnerRing: Bool { self == .inferno || self == .legend }
 }
 
-/// The calendar's border. It is static: tiers differ by colour, weight, texture and glow, so
-/// Reduce Motion needs no alternative and dark mode follows the token's dark value.
-private struct FlameTierBorder: ViewModifier {
-    let tier: FlameTier
-    let cornerRadius: CGFloat
+/// The Home streak section: a serif title with the streak line beneath, then the framed calendar.
+/// It sits directly under the Home status card and is independent of Reading now.
+struct StreakCalendarSection: View {
+    let store: StreakStore
+    let copy: BookclubCopy
+    let language: AppLanguage
 
-    func body(content: Content) -> some View {
-        content
-            .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(
-                        tier.color,
-                        style: StrokeStyle(
-                            lineWidth: tier.borderWidth,
-                            dash: tier.isDashed ? BookclubFlameTierStyle.dashedPattern : []
-                        )
-                    )
-                    .allowsHitTesting(false)
+    var body: some View {
+        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            VStack(alignment: .leading, spacing: BookclubSpace.micro) {
+                Text(copy.streakCalendarTitle)
+                    .bookclubText(.headlineLg)
+                    .foregroundStyle(BookclubColor.onSurface)
+                    .accessibilityAddTraits(.isHeader)
+                StreakHeaderLine(
+                    days: store.currentStreak,
+                    tier: store.flameTier,
+                    failed: store.hasLoadFailure,
+                    copy: copy
+                )
             }
-            .overlay {
-                if tier.hasInnerRing {
-                    RoundedRectangle(
-                        cornerRadius: max(cornerRadius - BookclubFlameTierStyle.innerRingInset, 0),
-                        style: .continuous
-                    )
-                    .inset(by: BookclubFlameTierStyle.innerRingInset + tier.borderWidth)
-                    .strokeBorder(
-                        tier.color.opacity(BookclubFlameTierStyle.innerRingOpacity),
-                        lineWidth: BookclubFlameTierStyle.innerRingWidth
-                    )
-                    .allowsHitTesting(false)
-                }
-            }
-            .shadow(
-                color: tier.color.opacity(tier.glowOpacity),
-                radius: tier.glowOpacity > 0 ? BookclubFlameTierStyle.glowRadius : 0
-            )
+            StreakCalendarCard(store: store, copy: copy, language: language)
+        }
     }
 }
 
-/// The flame and the day count that sit beside the Home reading header. Callers hide it at 0.
-struct StreakFlameBadge: View {
+/// "7 day streak · Blaze", "Streak unavailable" on failure, and nothing at 0.
+struct StreakHeaderLine: View {
     let days: Int
     let tier: FlameTier
+    let failed: Bool
     let copy: BookclubCopy
 
     var body: some View {
-        HStack(spacing: BookclubSpace.micro) {
-            Image(systemName: "flame.fill")
-                .bookclubIcon(BookclubIcon.md)
-                .foregroundStyle(tier == .none ? FlameTier.ember.color : tier.color)
-            Text(verbatim: String(days))
-                .bookclubText(.labelBold)
-                .foregroundStyle(BookclubColor.onSurface)
-                .monospacedDigit()
+        if failed {
+            Text(copy.streakUnavailable)
+                .bookclubText(.bodyMd)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .accessibilityIdentifier("home.streak.flame")
+        } else if days > 0 {
+            HStack(spacing: BookclubSpace.micro) {
+                Image(systemName: "flame.fill")
+                    .bookclubIcon(BookclubIcon.md)
+                    .foregroundStyle(tier == .none ? FlameTier.ember.color : tier.color)
+                    .accessibilityHidden(true)
+                Text(copy.streakHeader(days: days, tier: tier))
+                    .bookclubText(.labelBold)
+                    .foregroundStyle(BookclubColor.onSurface)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(copy.streakHeaderAccessibility(days: days, tier: tier))
+            .accessibilityIdentifier("home.streak.flame")
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(copy.streakAccessibility(days))
-        .accessibilityIdentifier("home.streak.flame")
     }
 }
 
@@ -116,6 +86,7 @@ struct StreakCalendarCard: View {
     private var firstWeekday: Int { Calendar(identifier: .gregorian).firstWeekday }
 
     var body: some View {
+        let failed = store.hasLoadFailure
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
             monthHeader
             weekdayRow
@@ -133,7 +104,7 @@ struct StreakCalendarCard: View {
                         )
                         StreakDayCell(
                             day: day,
-                            record: store.day(day),
+                            record: failed ? nil : store.day(day),
                             isToday: day == store.today,
                             isFuture: day > store.today,
                             copy: copy,
@@ -142,21 +113,36 @@ struct StreakCalendarCard: View {
                     }
                 }
             }
-            if store.monthFailed {
-                HStack(spacing: BookclubSpace.s1) {
-                    Text(copy.streakCalendarUnavailable)
+            Divider()
+            if failed {
+                VStack(alignment: .leading, spacing: BookclubSpace.micro) {
+                    Text(copy.streakHistoryUnavailableTitle)
+                        .bookclubText(.labelBold)
+                        .foregroundStyle(BookclubColor.onSurface)
+                    Text(copy.streakHistoryUnavailableBody)
                         .bookclubText(.labelSm)
                         .foregroundStyle(BookclubColor.onSurfaceVariant)
                     Button(copy.streakCalendarRetry) { store.retry() }
                         .bookclubText(.labelBold)
                         .frame(minHeight: BookclubSpace.tapTarget)
+                        .accessibilityIdentifier("home.streak.retry")
                 }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("home.streak.unavailable")
+            } else {
+                let summary = store.monthSummary
+                Text(copy.streakMonthSummary(readingDays: summary.readingDays, pages: summary.pages))
+                    .bookclubText(.labelSm)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .accessibilityIdentifier("home.streak.summary")
+                StreakLegend(copy: copy)
             }
         }
         .padding(BookclubSpace.s2)
         .background(BookclubColor.surfaceContainerLowest)
         .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
-        .modifier(FlameTierBorder(tier: store.flameTier, cornerRadius: BookclubRadius.card))
+        .modifier(StreakFrame(tier: store.displayedTier, cornerRadius: BookclubRadius.card))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(copy.streakCalendarTitle)
         .accessibilityIdentifier("home.streak.calendar")
@@ -335,7 +321,7 @@ struct StreakBadgeArt: View {
 }
 
 /// The vector day marker; the dark variant is chosen from the resolved colour scheme.
-private struct ReadingVolumeMarkerImage: View {
+struct ReadingVolumeMarkerImage: View {
     let marker: BookclubReadingVolumeMarker
     @Environment(\.colorScheme) private var colorScheme
 
@@ -345,5 +331,93 @@ private struct ReadingVolumeMarkerImage: View {
             .scaledToFit()
             .frame(width: BookclubReadingVolumeMarker.sizePoints, height: BookclubReadingVolumeMarker.sizePoints)
             .accessibilityHidden(true)
+    }
+}
+
+/// The calendar's frame: a constant-width gradient stroke for the tier plus decorative accents.
+/// Width and layout never change between tiers; accents are overlays hidden from VoiceOver.
+struct StreakFrame: ViewModifier {
+    let tier: FlameTier
+    let cornerRadius: CGFloat
+
+    func body(content: Content) -> some View {
+        let style = BookclubStreakFrameStyle.style(for: tier)
+        content
+            .overlay {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [style.gradientStart, style.gradientEnd],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: BookclubStreakFrameStyle.borderWidth
+                    )
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .overlay(alignment: .topTrailing) {
+                accent(style.topTrailing).offset(x: -BookclubStreakFrameStyle.accentOffset, y: BookclubStreakFrameStyle.accentOffset)
+            }
+            .overlay(alignment: .bottomLeading) {
+                accent(style.bottomLeading).offset(x: BookclubStreakFrameStyle.accentOffset, y: -BookclubStreakFrameStyle.accentOffset)
+            }
+            .overlay(alignment: .topLeading) {
+                if style.hasCornerBrackets { accent(.cornerBracket) }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if style.hasCornerBrackets { accent(.cornerBracket).rotationEffect(.degrees(180)) }
+            }
+            .accessibilityIdentifier("home.streak.frame.\(tier.rawValue)")
+    }
+
+    @ViewBuilder
+    private func accent(_ accent: BookclubStreakFrameAccent?) -> some View {
+        if let accent {
+            Image(accent.assetName)
+                .resizable()
+                .scaledToFit()
+                .frame(width: accent.size, height: accent.size)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// Some / More / Lots with the page range each marker stands for.
+private struct StreakLegend: View {
+    let copy: BookclubCopy
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: BookclubSpace.s1) {
+                items
+            }
+            VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                items
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("home.streak.legend")
+    }
+
+    private var items: some View {
+        ForEach(BookclubReadingVolumeMarker.allCases, id: \.self) { marker in
+            HStack(spacing: BookclubSpace.micro) {
+                ReadingVolumeMarkerImage(marker: marker)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(copy.readingVolumeLabel(marker))
+                        .bookclubText(.labelBold)
+                        .foregroundStyle(BookclubColor.onSurface)
+                    Text(copy.readingVolumeRange(marker))
+                        .bookclubText(.labelSm)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(copy.readingVolumeAccessibility(marker))
+            .accessibilityIdentifier("home.streak.legend.\(marker.rawValue)")
+        }
     }
 }
