@@ -88,3 +88,26 @@ appearance instead of synthesizing larger density variants.
   currently substitutes SF Symbols. A real set belongs in `assets/icons/` as SVG, with the
   generator producing platform families from it.
 - There is **no cover art and no photography.** Book covers render as typeset placeholders.
+
+## Streak frame accents
+
+`illustration/streak-frame/{drop,flame,flame-large,curl,cluster,laurel-flame,corner-bracket}.svg` are
+the original vector accents drawn on the Home streak calendar frame, one set per flame tier
+(`components.streakCalendar.tier.*.accents`, sizes in `components.streakCalendar.frame`). They are
+decorative, transparent, bitmap-free and work on light and dark surfaces. iOS converts them into
+the `streak-frame-<name>` imagesets in `Assets.xcassets` and Android into `drawable/streak_frame_<name>.xml`
+vector drawables (gradients preserved). The generator emits the iOS `streak-frame-<name>` imagesets
+from these masters (`swift assets/scripts/build-app-assets.swift`); edit the root SVG, re-run, commit.
+The Android vector drawables are generated from the same masters by
+`python3 assets/scripts/build-android-vectors.py` (light and dark; gradients, strokes and
+translate/rotate/scale transforms preserved; `--check` fails on any drift, so run it in CI or before
+committing). Never edit `streak_frame_*.xml` or `ic_reading_book_*.xml` by hand.
+
+## Reading-volume markers
+
+`illustration/reading-markers/book-{some,few,lots}.svg` and their `-dark.svg` variants are the
+vector day markers for the Home reading calendar (64 x 64 canvas, transparent, no bitmaps). Page
+thresholds and size live in `design-system/design-tokens.json` under
+`components.streakCalendar.readingVolumeMarker`; the artwork carries none. The generator emits the iOS
+`book-{some,few,lots}[-dark]` imagesets from them (`swift assets/scripts/build-app-assets.swift`); Android
+`ic_reading_book_{some,few,lots}[_dark].xml` come from `python3 assets/scripts/build-android-vectors.py`.

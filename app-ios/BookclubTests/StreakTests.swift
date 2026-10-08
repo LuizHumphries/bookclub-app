@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 @testable import Bookclub
 
@@ -69,9 +70,122 @@ final class StreakTests: XCTestCase {
         XCTAssertFalse(StreakBadgeArt.handles("reading_books_2"))
         XCTAssertEqual(BookclubCopy(language: .englishUS).streakAccessibility(7), "7 day streak")
         XCTAssertEqual(
-            BookclubCopy(language: .englishUS).streakDayAccessibility(date: "October 7", books: 2, isToday: true),
-            "October 7, today, read 2 books"
+            BookclubCopy(language: .englishUS).streakDayAccessibility(date: "October 7", pages: 18, isToday: false),
+            "October 7, 18 pages read"
         )
+        XCTAssertEqual(
+            BookclubCopy(language: .englishUS).streakDayAccessibility(date: "October 7", pages: 1, isToday: true),
+            "October 7, today, 1 page read"
+        )
+        XCTAssertEqual(
+            BookclubCopy(language: .portugueseBR).streakDayAccessibility(date: "7 de outubro", pages: 51, isToday: false),
+            "7 de outubro, 51 páginas lidas"
+        )
+        XCTAssertEqual(
+            BookclubCopy(language: .portugueseBR).streakDayAccessibility(date: "7 de outubro", pages: 1, isToday: false),
+            "7 de outubro, 1 página lida"
+        )
+        XCTAssertEqual(
+            BookclubCopy(language: .englishUS).streakDayAccessibility(date: "October 6", pages: 0, isToday: false),
+            "October 6"
+        )
+    }
+
+    func testReadingVolumeMarkerFollowsPageThresholds() {
+        let expected: [(Int, BookclubReadingVolumeMarker?)] = [
+            (0, nil), (1, .some), (20, .some), (21, .few), (50, .few), (51, .lots), (400, .lots)
+        ]
+        for (pages, marker) in expected {
+            XCTAssertEqual(BookclubReadingVolumeMarker(pagesAdvanced: pages), marker, "\(pages)")
+        }
+    }
+
+    func testReadingVolumeMarkerAssetsExistInCatalogAndMatchMasters() {
+        for marker in BookclubReadingVolumeMarker.allCases {
+            XCTAssertNotNil(UIImage(named: marker.lightAssetName, in: Bundle.main, compatibleWith: nil), marker.lightAssetName)
+            XCTAssertNotNil(UIImage(named: marker.darkAssetName, in: Bundle.main, compatibleWith: nil), marker.darkAssetName)
+        }
+    }
+
+    func testEveryTierMapsToItsFrameStyleWithAStableBorder() {
+        typealias Style = BookclubStreakFrameStyle
+        XCTAssertEqual(Style.style(for: .none).topTrailing, nil)
+        XCTAssertEqual(Style.style(for: .ember).topTrailing, .drop)
+        XCTAssertEqual(Style.style(for: .flame).topTrailing, .flame)
+        XCTAssertEqual(Style.style(for: .blaze).topTrailing, .flame)
+        XCTAssertEqual(Style.style(for: .blaze).bottomLeading, .curl)
+        XCTAssertEqual(Style.style(for: .inferno).topTrailing, .flameLarge)
+        XCTAssertEqual(Style.style(for: .inferno).bottomLeading, .cluster)
+        XCTAssertEqual(Style.style(for: .legend).topTrailing, .laurelFlame)
+        for tier in FlameTier.allCases {
+            XCTAssertEqual(Style.style(for: tier).hasCornerBrackets, tier == .legend, "\(tier)")
+            XCTAssertEqual(Style.style(for: tier).bottomLeading == nil, [.none, .ember, .flame, .legend].contains(tier), "\(tier)")
+        }
+        XCTAssertEqual(Style.borderWidth, 2)
+    }
+
+    func testFrameAccentAssetsExistInCatalog() {
+        for accent in BookclubStreakFrameAccent.allCases {
+            XCTAssertNotNil(UIImage(named: accent.assetName, in: Bundle.main, compatibleWith: nil), accent.assetName)
+        }
+    }
+
+    func testHeaderAndSummaryCopyInBothLanguages() {
+        let en = BookclubCopy(language: .englishUS)
+        let pt = BookclubCopy(language: .portugueseBR)
+        XCTAssertEqual(en.streakHeader(days: 7, tier: .blaze), "7 day streak · Blaze")
+        XCTAssertEqual(en.streakHeader(days: 1, tier: .ember), "1 day streak · Ember")
+        XCTAssertEqual(pt.streakHeader(days: 7, tier: .blaze), "Sequência de 7 dias · Labareda")
+        XCTAssertEqual(en.streakMonthSummary(readingDays: 7, pages: 126), "7 reading days · 126 pages")
+        XCTAssertEqual(en.streakMonthSummary(readingDays: 1, pages: 1), "1 reading day · 1 page")
+        XCTAssertEqual(pt.streakMonthSummary(readingDays: 7, pages: 126), "7 dias de leitura · 126 páginas")
+        XCTAssertEqual(pt.streakMonthSummary(readingDays: 1, pages: 1), "1 dia de leitura · 1 página")
+        XCTAssertEqual(en.readingVolumeLabel(.few), "More")
+        XCTAssertEqual(en.readingVolumeAccessibility(.lots), "Lots, 51 or more pages")
+        XCTAssertEqual(en.readingVolumeRange(.some), "1–20")
+        XCTAssertEqual(en.readingVolumeRange(.few), "21–50")
+        XCTAssertEqual(en.readingVolumeRange(.lots), "51+")
+        XCTAssertEqual(pt.readingVolumeAccessibility(.some), "Pouco, de 1 a 20 páginas")
+    }
+
+    func testMonthSummarySumsPagesAndCountsReadDays() async {
+        let service = StreakServiceStub()
+        service.stats = ReadingStreakStats(asOfDate: "2026-10-07", currentStreak: 3, flameTier: .flame)
+        for (iso, pages) in [("2026-10-05", 18), ("2026-10-06", 35), ("2026-10-07", 72), ("2026-10-04", 0)] {
+            service.days[iso] = ReadingCalendarDay(date: iso, books: [], moreCount: 0, pagesAdvanced: pages)
+        }
+        let store = StreakStore(service: service)
+        await store.refresh()
+        XCTAssertEqual(store.monthSummary.readingDays, 3)
+        XCTAssertEqual(store.monthSummary.pages, 125)
+        XCTAssertFalse(store.hasLoadFailure)
+        XCTAssertEqual(store.displayedTier, .flame)
+    }
+
+    func testStatsFailureNeverShowsZeroAndFramesNeutral() async {
+        let service = StreakServiceStub()
+        service.failStats = true
+        let store = StreakStore(service: service)
+        await store.refresh()
+        XCTAssertTrue(store.hasLoadFailure)
+        XCTAssertNil(store.stats)
+        XCTAssertEqual(store.displayedTier, .none)
+        service.failStats = false
+        service.stats = ReadingStreakStats(asOfDate: "2026-10-07", currentStreak: 9, flameTier: .blaze)
+        store.retry()
+        try? await Task.sleep(for: .milliseconds(150))
+        XCTAssertFalse(store.hasLoadFailure)
+        XCTAssertEqual(store.displayedTier, .blaze)
+    }
+
+    func testFailedMonthUsesNeutralFrame() async {
+        let service = StreakServiceStub()
+        service.stats = ReadingStreakStats(asOfDate: "2026-10-07", currentStreak: 30, flameTier: .inferno)
+        service.failCalendar = true
+        let store = StreakStore(service: service)
+        await store.refresh()
+        XCTAssertTrue(store.hasLoadFailure)
+        XCTAssertEqual(store.displayedTier, .none)
     }
 
     func testStoreLoadsMonthPagesBackAndKeepsFutureUnreachable() async {
@@ -80,7 +194,8 @@ final class StreakTests: XCTestCase {
         service.days["2026-10-07"] = ReadingCalendarDay(
             date: "2026-10-07",
             books: [ReadingCalendarBook(bookId: "a", title: "A", coverUrl: nil)],
-            moreCount: 1
+            moreCount: 1,
+            pagesAdvanced: 18
         )
         let store = StreakStore(service: service)
         await store.refresh()
@@ -157,6 +272,20 @@ final class StreakTests: XCTestCase {
         XCTAssertEqual(store.visibleMonth, CalendarMonth(year: 2026, month: 11))
     }
 
+    func testOverlappingRefreshDoesNotLetTheStaleOneStartAMonthLoad() async {
+        let service = StreakServiceStub()
+        service.stats = ReadingStreakStats(asOfDate: "2026-10-07", currentStreak: 3)
+        service.slowFirstStats = true
+        let store = StreakStore(service: service)
+        let older = Task { await store.refresh() }
+        try? await Task.sleep(for: .milliseconds(50))
+        await store.refresh()
+        await older.value
+        XCTAssertFalse(store.isLoadingMonth)
+        XCTAssertTrue(store.isVisibleMonthLoaded)
+        XCTAssertEqual(service.requestedRanges.count, 1)
+    }
+
     func testFailedMonthShowsNoMarksAndRecoversOnRetry() async {
         let service = StreakServiceStub()
         service.stats = ReadingStreakStats(asOfDate: "2026-10-07", currentStreak: 0)
@@ -176,9 +305,18 @@ private final class StreakServiceStub: StreakFetching {
     var stats = ReadingStreakStats(currentStreak: 0)
     var days: [String: ReadingCalendarDay] = [:]
     var failCalendar = false
+    var failStats = false
     var requestedRanges: [(String, String)] = []
+    var slowFirstStats = false
 
-    func getStats() async throws -> ReadingStreakStats { stats }
+    func getStats() async throws -> ReadingStreakStats {
+        if slowFirstStats {
+            slowFirstStats = false
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        if failStats { throw URLError(.notConnectedToInternet) }
+        return stats
+    }
 
     func getCalendar(from: CalendarDay, to: CalendarDay) async throws -> ReadingCalendarResponse {
         requestedRanges.append((from.iso, to.iso))

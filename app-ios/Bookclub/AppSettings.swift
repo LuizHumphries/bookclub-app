@@ -3674,15 +3674,81 @@ struct BookclubCopy {
     }
     var streakCalendarRetry: String { localized("Try again", "Tentar de novo") }
     var streakToday: String { localized("today", "hoje") }
-    func streakDayAccessibility(date: String, books: Int, isToday: Bool) -> String {
+    /// Exact pages read on a calendar day. The only pages phrase shared by both clients.
+    func streakDayPagesAccessibility(pages: Int) -> String {
+        pages == 1
+            ? localized("1 page read", "1 página lida")
+            : localized("\(pages) pages read", "\(pages) páginas lidas")
+    }
+    func streakDayAccessibility(date: String, pages: Int, isToday: Bool) -> String {
         var parts = [date]
         if isToday { parts.append(streakToday) }
-        if books > 0 {
-            parts.append(books == 1
-                ? localized("read 1 book", "leu 1 livro")
-                : localized("read \(books) books", "leu \(books) livros"))
-        }
+        if pages > 0 { parts.append(streakDayPagesAccessibility(pages: pages)) }
         return parts.joined(separator: ", ")
+    }
+    var streakUnavailable: String { localized("Streak unavailable", "Sequência indisponível") }
+    var streakHistoryUnavailableTitle: String {
+        localized("Reading history unavailable", "Histórico de leitura indisponível")
+    }
+    var streakHistoryUnavailableBody: String {
+        localized("Your progress has not changed.", "Seu progresso não mudou.")
+    }
+    func flameTierName(_ tier: FlameTier) -> String {
+        switch tier {
+        case .none: localized("None", "Nenhuma")
+        case .ember: localized("Ember", "Brasa")
+        case .flame: localized("Flame", "Chama")
+        case .blaze: localized("Blaze", "Labareda")
+        case .inferno: localized("Inferno", "Inferno")
+        case .legend: localized("Legend", "Lenda")
+        }
+    }
+    /// Visible header line, for example "7 day streak · Blaze".
+    func streakHeader(days: Int, tier: FlameTier) -> String {
+        let count = days == 1
+            ? localized("1 day streak", "Sequência de 1 dia")
+            : localized("\(days) day streak", "Sequência de \(days) dias")
+        return "\(count) · \(flameTierName(tier))"
+    }
+    func streakHeaderAccessibility(days: Int, tier: FlameTier) -> String {
+        "\(streakAccessibility(days)), \(flameTierName(tier))"
+    }
+    /// Month footer, for example "7 reading days · 126 pages".
+    func streakMonthSummary(readingDays: Int, pages: Int) -> String {
+        let daysText = readingDays == 1
+            ? localized("1 reading day", "1 dia de leitura")
+            : localized("\(readingDays) reading days", "\(readingDays) dias de leitura")
+        let pagesText = pages == 1
+            ? localized("1 page", "1 página")
+            : localized("\(pages) pages", "\(pages) páginas")
+        return "\(daysText) · \(pagesText)"
+    }
+    func readingVolumeLabel(_ marker: BookclubReadingVolumeMarker) -> String {
+        switch marker {
+        case .some: localized("Some", "Pouco")
+        case .few: localized("More", "Mais")
+        case .lots: localized("Lots", "Muito")
+        }
+    }
+    func readingVolumeRange(_ marker: BookclubReadingVolumeMarker) -> String {
+        let lower = marker.minPages
+        let upper = marker.maxPages ?? lower
+        switch marker {
+        case .some: return localized("\(lower)–\(upper)", "\(lower)–\(upper)")
+        case .few: return localized("\(lower)–\(upper)", "\(lower)–\(upper)")
+        case .lots: return localized("\(lower)+", "\(lower)+")
+        }
+    }
+    func readingVolumeAccessibility(_ marker: BookclubReadingVolumeMarker) -> String {
+        let lower = marker.minPages
+        let upper = marker.maxPages ?? lower
+        let range: String
+        switch marker {
+        case .some: range = localized("\(lower) to \(upper) pages", "de \(lower) a \(upper) páginas")
+        case .few: range = localized("\(lower) to \(upper) pages", "de \(lower) a \(upper) páginas")
+        case .lots: range = localized("\(lower) or more pages", "\(lower) páginas ou mais")
+        }
+        return "\(readingVolumeLabel(marker)), \(range)"
     }
     func streakAccessibility(_ days: Int) -> String {
         days == 1

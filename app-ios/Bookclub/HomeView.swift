@@ -127,13 +127,15 @@ struct HomeView: View {
     private var loaded: some View {
         ReadingStats(store: store, copy: copy) { onNavigate(.library(filter: $0)) }
 
+        if let streak, streak.stats != nil || streak.hasLoadFailure {
+            StreakCalendarSection(store: streak, copy: copy, language: settings.language)
+        }
+
         HomeReadingCarousel(
             readings: store.homeReadings,
             store: store,
             copy: copy,
             namespace: namespace,
-            streakDays: streak?.currentStreak ?? 0,
-            flameTier: streak?.flameTier ?? .none,
             onNavigateToSearch: { onNavigate(.search) },
             onOpenBook: onOpenBook,
             onFinish: { stats in
@@ -141,10 +143,6 @@ struct HomeView: View {
                 isShowingFinishCelebration = true
             }
         )
-
-        if let streak, streak.stats != nil {
-            StreakCalendarCard(store: streak, copy: copy, language: settings.language)
-        }
 
         HomeClubCarousel(
             clubs: store.homeClubs,
@@ -183,9 +181,6 @@ private struct HomeCarouselHeader: View {
     let pageCount: Int?
     let pageAccessibility: String?
     let onAdjust: ((AccessibilityAdjustmentDirection) -> Void)?
-    var streakDays = 0
-    var flameTier: FlameTier = .none
-    var copy: BookclubCopy?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: BookclubSpace.stackSm) {
@@ -194,11 +189,6 @@ private struct HomeCarouselHeader: View {
                     .bookclubText(.headlineLg)
                     .foregroundStyle(BookclubColor.onSurface)
                     .accessibilityAddTraits(.isHeader)
-
-                // No empty-state flame: the streak shows only once there is one.
-                if streakDays > 0, let copy {
-                    StreakFlameBadge(days: streakDays, tier: flameTier, copy: copy)
-                }
 
                 if pageCount == nil, let count {
                     Text(verbatim: String(count))
@@ -242,8 +232,6 @@ private struct HomeReadingCarousel: View {
     let store: LibraryStore
     let copy: BookclubCopy
     var namespace: Namespace.ID?
-    var streakDays = 0
-    var flameTier: FlameTier = .none
     let onNavigateToSearch: () -> Void
     let onOpenBook: (String) -> Void
     let onFinish: (BookclubCompletionStats) -> Void
@@ -278,10 +266,7 @@ private struct HomeReadingCarousel: View {
             pageAccessibility: readings.count > 1
                 ? copy.homeCarouselPageAccessibility(selectedIndex + 1, readings.count)
                 : nil,
-            onAdjust: adjust,
-            streakDays: streakDays,
-            flameTier: flameTier,
-            copy: copy
+            onAdjust: adjust
         )
     }
 

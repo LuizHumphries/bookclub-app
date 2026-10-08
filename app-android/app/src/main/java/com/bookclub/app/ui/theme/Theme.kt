@@ -127,6 +127,34 @@ object BookclubFlameTierColor {
     const val medallionNumberMinScale = 0.5f
 }
 
+/** Reading-volume day marker (`components.streakCalendar.readingVolumeMarker`); mirrors BookclubReadingVolumeMarker. */
+enum class BookclubReadingVolumeMarker(val lightAssetName: String, val darkAssetName: String) {
+    Some("book-some", "book-some-dark"),
+    Few("book-few", "book-few-dark"),
+    Lots("book-lots", "book-lots-dark");
+
+    /** Inclusive page range this marker stands for, derived from the thresholds below. */
+    val minPages: Int
+        get() = when (this) { Some -> SOME_MIN_PAGES; Few -> FEW_MIN_PAGES; Lots -> LOTS_MIN_PAGES }
+    val maxPages: Int?
+        get() = when (this) { Some -> FEW_MIN_PAGES - 1; Few -> LOTS_MIN_PAGES - 1; Lots -> null }
+
+    companion object {
+        const val SIZE_DP = 30f
+        const val SOME_MIN_PAGES = 1
+        const val FEW_MIN_PAGES = 21
+        const val LOTS_MIN_PAGES = 51
+
+        /** Null for zero (or fewer) pages: no marker. */
+        fun forPages(pagesAdvanced: Int): BookclubReadingVolumeMarker? = when {
+            pagesAdvanced < SOME_MIN_PAGES -> null
+            pagesAdvanced < FEW_MIN_PAGES -> Some
+            pagesAdvanced < LOTS_MIN_PAGES -> Few
+            else -> Lots
+        }
+    }
+}
+
 /** Resolved calendar border for a flame tier (tokens: `components.streakCalendar.tier`). */
 data class BookclubFlameTierStyle(
     /** Null for the `none` tier, which uses the semantic outlineVariant colour. */
@@ -158,6 +186,66 @@ object BookclubFlameTiers {
         days < 30 -> FlameTier.Blaze
         days < 100 -> FlameTier.Inferno
         else -> FlameTier.Legend
+    }
+}
+
+/**
+ * Decorative accent artwork under `assets/illustration/streak-frame`
+ * (`components.streakCalendar.frame.accentSizes`); drawables are `streak_frame_<name>`.
+ */
+enum class BookclubStreakAccent(val assetName: String, val size: Dp) {
+    Drop("drop", 20.dp),
+    Flame("flame", 26.dp),
+    FlameLarge("flame-large", 32.dp),
+    Curl("curl", 24.dp),
+    Cluster("cluster", 32.dp),
+    LaurelFlame("laurel-flame", 40.dp),
+    CornerBracket("corner-bracket", 28.dp),
+}
+
+/**
+ * Resolved calendar frame for a flame tier (`components.streakCalendar.tier.{tier}`). Every tier
+ * shares `borderWidth`, so the frame never changes the layout of its content. `none` uses the
+ * outlineVariant colour (null gradient).
+ */
+data class BookclubStreakFrameStyle(
+    val gradientStart: Color?,
+    val gradientEnd: Color?,
+    val topTrailing: BookclubStreakAccent? = null,
+    val bottomLeading: BookclubStreakAccent? = null,
+    /** Legend only: gold brackets at the top-leading and bottom-trailing corners. */
+    val hasCornerBrackets: Boolean = false,
+)
+
+object BookclubStreakFrame {
+    val borderWidth = 2.dp
+    val accentOffset = (-6).dp
+
+    fun style(tier: FlameTier, darkTheme: Boolean): BookclubStreakFrameStyle {
+        fun c(light: Long, dark: Long) = Color(if (darkTheme) dark else light)
+        return when (tier) {
+            FlameTier.None -> BookclubStreakFrameStyle(null, null)
+            FlameTier.Ember -> BookclubStreakFrameStyle(
+                c(0xFFF2A58A, 0xFFF0B29B), c(0xFFE8806A, 0xFFE39280),
+                topTrailing = BookclubStreakAccent.Drop,
+            )
+            FlameTier.Flame -> BookclubStreakFrameStyle(
+                c(0xFFF08A1C, 0xFFFFA040), c(0xFFE24B3A, 0xFFFF6B57),
+                topTrailing = BookclubStreakAccent.Flame,
+            )
+            FlameTier.Blaze -> BookclubStreakFrameStyle(
+                c(0xFFF5A00A, 0xFFFFB02E), c(0xFFE5372A, 0xFFFF5240),
+                topTrailing = BookclubStreakAccent.Flame, bottomLeading = BookclubStreakAccent.Curl,
+            )
+            FlameTier.Inferno -> BookclubStreakFrameStyle(
+                c(0xFFE8541A, 0xFFFF7A3D), c(0xFFC4161C, 0xFFFF4A3A),
+                topTrailing = BookclubStreakAccent.FlameLarge, bottomLeading = BookclubStreakAccent.Cluster,
+            )
+            FlameTier.Legend -> BookclubStreakFrameStyle(
+                c(0xFFE0A526, 0xFFFFD24D), c(0xFFB8801A, 0xFFE8A930),
+                topTrailing = BookclubStreakAccent.LaurelFlame, hasCornerBrackets = true,
+            )
+        }
     }
 }
 

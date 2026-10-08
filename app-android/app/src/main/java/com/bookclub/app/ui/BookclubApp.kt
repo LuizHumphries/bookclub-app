@@ -183,6 +183,7 @@ data class BookclubActions(
     val setNewClubBookNotifications: (Boolean) -> Unit = {},
     val setMilestoneNotifications: (Boolean) -> Unit = {},
     val showStreakMonth: (Int) -> Unit = {},
+    val retryStreak: () -> Unit = {},
     val setStreakReminderHour: (Int) -> Unit = {},
     val acknowledgeChangelog: () -> Unit = {},
     val updateSearchTerm: (String) -> Unit = {},
