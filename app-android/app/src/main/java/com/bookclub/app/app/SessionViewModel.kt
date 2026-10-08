@@ -1287,7 +1287,10 @@ class SessionViewModel(
                     current.copy(product = current.product.copy(streak = current.product.streak.copy(isLoadingCalendar = true)))
                 }
             }
-            val stats = sessionRunCatching { productRepository.getReadingStats() }.getOrNull()
+            // Explicit month paging fetches only the calendar (like iOS loadMonth), so a stats-only
+            // failure cannot mark a successfully loaded month unavailable.
+            val statsFetched = month == null
+            val stats = if (statsFetched) sessionRunCatching { productRepository.getReadingStats() }.getOrNull() else null
             val currentMonth = streakMonthStart(stats?.asOfDate ?: previous.stats?.asOfDate)
             val (visibleMonth, paged) = resolveStreakMonth(month, previous, currentMonth)
             val calendar = sessionRunCatching {
@@ -1304,6 +1307,7 @@ class SessionViewModel(
                     visibleMonth = visibleMonth,
                     paged = paged,
                     calendar = calendar?.days?.associateBy { it.date },
+                    statsFetched = statsFetched,
                 )))
             }
         }
@@ -7435,13 +7439,14 @@ internal fun StreakUiState.withCalendarResult(
     visibleMonth: java.time.LocalDate,
     paged: Boolean,
     calendar: Map<String, com.bookclub.app.core.product.ReadingCalendarDay>?,
+    statsFetched: Boolean = true,
 ): StreakUiState = copy(
     stats = stats ?: this.stats,
     visibleMonth = visibleMonth,
     paged = paged,
     days = calendar ?: if (visibleMonth != previousMonth) emptyMap() else days,
     monthFailed = calendar == null,
-    statsFailed = stats == null,
+    statsFailed = if (statsFetched) stats == null else statsFailed,
     isLoadingCalendar = false,
 )
 

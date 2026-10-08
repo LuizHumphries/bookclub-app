@@ -98,7 +98,10 @@ decorative, transparent, bitmap-free and work on light and dark surfaces. iOS co
 the `streak-frame-<name>` imagesets in `Assets.xcassets` and Android into `drawable/streak_frame_<name>.xml`
 vector drawables (gradients preserved). The generator emits the iOS `streak-frame-<name>` imagesets
 from these masters (`swift assets/scripts/build-app-assets.swift`); edit the root SVG, re-run, commit.
-The Android vector drawables are still converted by hand from the same masters.
+The Android vector drawables are generated from the same masters by
+`python3 assets/scripts/build-android-vectors.py` (light and dark; gradients, strokes and
+translate/rotate/scale transforms preserved; `--check` fails on any drift, so run it in CI or before
+committing). Never edit `streak_frame_*.xml` or `ic_reading_book_*.xml` by hand.
 
 ## Reading-volume markers
 
@@ -107,4 +110,4 @@ vector day markers for the Home reading calendar (64 x 64 canvas, transparent, n
 thresholds and size live in `design-system/design-tokens.json` under
 `components.streakCalendar.readingVolumeMarker`; the artwork carries none. The generator emits the iOS
 `book-{some,few,lots}[-dark]` imagesets from them (`swift assets/scripts/build-app-assets.swift`); Android
-converts them by hand into its native vector drawables.
+`ic_reading_book_{some,few,lots}[_dark].xml` come from `python3 assets/scripts/build-android-vectors.py`.

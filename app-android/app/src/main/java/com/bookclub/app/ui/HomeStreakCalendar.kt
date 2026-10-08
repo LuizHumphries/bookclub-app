@@ -200,7 +200,6 @@ internal fun HomeStreakHeader(streak: StreakUiState, copy: ProductCopy, language
             copy.text("streakUnavailable", language),
             modifier = Modifier
                 .fillMaxWidth()
-                .semantics { heading() }
                 .testTag("home.streak.header-unavailable"),
             style = BookclubThemeValues.type.labelBold,
             color = colors.onSurfaceVariant,
@@ -229,7 +228,6 @@ internal fun HomeStreakHeader(streak: StreakUiState, copy: ProductCopy, language
             .testTag("home.streak.flame")
             .clearAndSetSemantics {
                 contentDescription = label
-                heading()
             },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),

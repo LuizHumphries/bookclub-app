@@ -87,6 +87,19 @@ class StreakRefreshTest {
     }
 
     @Test
+    fun pagingWithoutAStatsFetchNeverFlagsStatsFailure() {
+        val stats = com.bookclub.app.core.product.ReadingStats(asOfDate = "2026-07-10", currentStreak = 7)
+        val loaded = StreakUiState().withCalendarResult(stats, null, july, false, emptyMap())
+        val paged = loaded.withCalendarResult(null, july, june, true, emptyMap(), statsFetched = false)
+        assertFalse(paged.statsFailed)
+        assertFalse(paged.hasLoadFailure)
+        assertEquals(stats, paged.stats)
+        // A pre-existing stats failure is preserved, not cleared, by a calendar-only page.
+        val failed = StreakUiState().withCalendarResult(null, null, july, false, emptyMap())
+        assertTrue(failed.withCalendarResult(null, july, june, true, emptyMap(), statsFetched = false).statsFailed)
+    }
+
+    @Test
     fun calendarNeedsStatsEvenWhenTheCalendarLoaded() {
         assertFalse(StreakUiState(visibleMonth = july).showsCalendar)
         val stats = com.bookclub.app.core.product.ReadingStats(asOfDate = "2026-07-10")
