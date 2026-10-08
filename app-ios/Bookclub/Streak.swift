@@ -214,6 +214,7 @@ final class StreakStore {
     private(set) var daysByDate: [String: ReadingCalendarDay] = [:]
     private(set) var isLoadingMonth = false
     private(set) var monthFailed = false
+    private(set) var statsFailed = false
 
     @ObservationIgnored private let service: any StreakFetching
     @ObservationIgnored private let calendar: Calendar
@@ -241,6 +242,18 @@ final class StreakStore {
     var currentStreak: Int { stats?.currentStreak ?? 0 }
     var flameTier: FlameTier { stats?.flameTier ?? .none }
 
+    /// Streak or reading history could not be loaded. Views show "unavailable", never zero.
+    var hasLoadFailure: Bool { statsFailed || monthFailed }
+
+    /// The tier the frame shows: neutral on failure so a stale or unknown tier is never claimed.
+    var displayedTier: FlameTier { hasLoadFailure ? .none : flameTier }
+
+    /// Reading days and pages advanced across the visible month.
+    var monthSummary: (readingDays: Int, pages: Int) {
+        let read = daysByDate.values.filter { $0.pagesAdvanced > 0 }
+        return (read.count, read.reduce(0) { $0 + $1.pagesAdvanced })
+    }
+
     func loadIfNeeded() async {
         if stats == nil { await refresh() }
     }
@@ -251,7 +264,9 @@ final class StreakStore {
         generation += 1
         let token = generation
         async let statsResult: ReadingStreakStats? = try? await service.getStats()
-        if let fresh = await statsResult, token == generation {
+        let fetched = await statsResult
+        if token == generation { statsFailed = fetched == nil }
+        if let fresh = fetched, token == generation {
             let isFirstLoad = stats == nil
             stats = fresh
             // The API's date is authoritative for the reader's month, whichever side of the
@@ -291,7 +306,7 @@ final class StreakStore {
         monthFailed = false
     }
 
-    func retry() { reloadVisibleMonth() }
+    func retry() { Task { await refresh() } }
 
     private func reloadVisibleMonth() {
         generation += 1

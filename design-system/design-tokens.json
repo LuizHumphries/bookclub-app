@@ -826,74 +826,60 @@
       "status": "implemented",
       "tier": {
         "none": {
-          "borderWidth": 1,
-          "texture": "solid",
-          "color": {
-            "ref": "semantic.color.outlineVariant"
-          }
+          "color": { "ref": "semantic.color.outlineVariant" },
+          "gradient": { "start": { "ref": "semantic.color.outlineVariant" }, "end": { "ref": "semantic.color.outlineVariant" } },
+          "accents": {}
         },
         "ember": {
-          "color": {
-            "type": "color",
-            "light": "#8F5B3F",
-            "dark": "#D9A98A"
+          "color": { "type": "color", "light": "#8F5B3F", "dark": "#D9A98A" },
+          "gradient": {
+            "start": { "type": "color", "light": "#F2A58A", "dark": "#F0B29B" },
+            "end": { "type": "color", "light": "#E8806A", "dark": "#E39280" }
           },
-          "borderWidth": 1.5,
-          "texture": "dashed",
-          "glowOpacity": 0,
-          "innerRing": false
+          "accents": { "topTrailing": "drop" }
         },
         "flame": {
-          "color": {
-            "type": "color",
-            "light": "#B8501A",
-            "dark": "#FFA566"
+          "color": { "type": "color", "light": "#B8501A", "dark": "#FFA566" },
+          "gradient": {
+            "start": { "type": "color", "light": "#F08A1C", "dark": "#FFA040" },
+            "end": { "type": "color", "light": "#E24B3A", "dark": "#FF6B57" }
           },
-          "borderWidth": 2,
-          "texture": "solid",
-          "glowOpacity": 0,
-          "innerRing": false
+          "accents": { "topTrailing": "flame" }
         },
         "blaze": {
-          "color": {
-            "type": "color",
-            "light": "#CC4A0C",
-            "dark": "#FF8040"
+          "color": { "type": "color", "light": "#CC4A0C", "dark": "#FF8040" },
+          "gradient": {
+            "start": { "type": "color", "light": "#F5A00A", "dark": "#FFB02E" },
+            "end": { "type": "color", "light": "#E5372A", "dark": "#FF5240" }
           },
-          "borderWidth": 2.5,
-          "texture": "solid",
-          "glowOpacity": 0.18,
-          "innerRing": false
+          "accents": { "topTrailing": "flame", "bottomLeading": "curl" }
         },
         "inferno": {
-          "color": {
-            "type": "color",
-            "light": "#BA2410",
-            "dark": "#FF6347"
+          "color": { "type": "color", "light": "#BA2410", "dark": "#FF6347" },
+          "gradient": {
+            "start": { "type": "color", "light": "#E8541A", "dark": "#FF7A3D" },
+            "end": { "type": "color", "light": "#C4161C", "dark": "#FF4A3A" }
           },
-          "borderWidth": 3,
-          "texture": "solid",
-          "glowOpacity": 0.28,
-          "innerRing": true
+          "accents": { "topTrailing": "flame-large", "bottomLeading": "cluster" }
         },
         "legend": {
-          "color": {
-            "type": "color",
-            "light": "#8F6500",
-            "dark": "#FFD24D"
+          "color": { "type": "color", "light": "#8F6500", "dark": "#FFD24D" },
+          "gradient": {
+            "start": { "type": "color", "light": "#E0A526", "dark": "#FFD24D" },
+            "end": { "type": "color", "light": "#B8801A", "dark": "#E8A930" }
           },
-          "borderWidth": 3,
-          "texture": "solid",
-          "glowOpacity": 0.32,
-          "innerRing": true
+          "accents": { "topTrailing": "laurel-flame", "topLeading": "corner-bracket", "bottomTrailing": "corner-bracket" }
         }
       },
-      "borderGeometry": {
-        "dashedPattern": [3, 3],
-        "glowRadius": 10,
-        "innerRingInset": 4,
-        "innerRingWidth": 1,
-        "innerRingOpacity": 0.55
+      "frame": {
+        "borderWidth": 2,
+        "accentOffset": -6,
+        "accentSizes": {
+          "drop": 20, "flame": 26, "flame-large": 32, "curl": 24, "cluster": 32, "laurel-flame": 40, "corner-bracket": 28
+        },
+        "accentSource": "assets/illustration/streak-frame",
+        "assetPrefix": "streak-frame-",
+        "rule": "Same border width and layout at every tier, so tier changes never shift content. Accents are decorative overlays hidden from accessibility; a failed load uses the none tier."
       },
       "calendarCell": {
         "labelMinScale": 0.6,
@@ -925,9 +911,9 @@
       },
       "rules": [
         "The client maps the API flameTier to these tokens; thresholds live only in the API.",
-        "Tiers escalate by weight, texture and a static glow; nothing animates, so Reduce Motion needs no alternative.",
+        "Tiers differ by gradient stroke colour and decorative SVG accents at a constant border width; nothing animates, so Reduce Motion needs no alternative.",
         "No loss or shame copy, no confetti loops, no coins or points, no other readers' streaks.",
-        "The flame beside the Home reading header is hidden when currentStreak is 0.",
+        "The streak calendar is its own Home section beneath the status card; its header shows the day count and tier name and omits the streak text at 0. A failed load shows \"Streak unavailable\", never 0, with the none frame, no markers and a Try again footer.",
         "Future days are inert; today is outlined; read days carry the reading-volume marker (some/few/lots by pagesAdvanced) in place of the cover thumbnail or book count; days with no pages show no marker. The day cell label announces the exact page count."
       ]
     }

@@ -49,6 +49,12 @@ tags:
       id: home.streak.calendar
 - assertVisible:
     id: home.streak.calendar
+# The streak calendar is its own section under the status card; it carries the month summary
+# and the Some / More / Lots legend.
+- assertVisible:
+    id: home.streak.summary
+- assertVisible:
+    id: home.streak.legend
 # Fixture: three consecutive read days ending today with 18 / 35 / 72 pages (some / few / lots
 # reading-volume markers); read days expose a day-mark marker and the date number stays visible.
 - assertVisible:

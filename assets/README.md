@@ -89,6 +89,14 @@ appearance instead of synthesizing larger density variants.
   generator producing platform families from it.
 - There is **no cover art and no photography.** Book covers render as typeset placeholders.
 
+## Streak frame accents
+
+`illustration/streak-frame/{drop,flame,flame-large,curl,cluster,laurel-flame,corner-bracket}.svg` are
+the original vector accents drawn on the Home streak calendar frame, one set per flame tier
+(`components.streakCalendar.tier.*.accents`, sizes in `components.streakCalendar.frame`). They are
+decorative, transparent, bitmap-free and work on light and dark surfaces. iOS converts them into
+the `streak-frame-<name>` imagesets in `Assets.xcassets`; the generator does not emit them yet.
+
 ## Reading-volume markers
 
 `illustration/reading-markers/book-{some,few,lots}.svg` and their `-dark.svg` variants are the

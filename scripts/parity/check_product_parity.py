@@ -1212,11 +1212,16 @@ def check_theme() -> None:
     if ios_dark != android_dark:
         fail(f"Android dark palette drifted from iOS: {ios_dark.items() ^ android_dark.items()}")
 
+    # The streak-frame gradients are checked against design-tokens.json below; the Android
+    # mirror lands with the Android calendar redesign, so they are not required in Theme.kt yet.
+    swift_for_pairs = re.sub(
+        r"struct BookclubStreakFrameStyle \{.*?\n\}\n", "", swift, flags=re.DOTALL
+    )
     ios_pairs = Counter(
         (light.lower(), dark.lower())
         for light, dark in re.findall(
             r"\.bookclub\(light: 0x([0-9a-fA-F]{6}), dark: 0x([0-9a-fA-F]{6})\)",
-            swift,
+            swift_for_pairs,
         )
     )
     # The canonical role map above provides a name-by-name failure. For extended accents and
@@ -1274,6 +1279,32 @@ def check_reading_volume_marker(contract: dict[str, object]) -> None:
         for name in names.values():
             if not (ROOT / marker["assetSource"] / f"{name}.svg").is_file():
                 fail(f"reading-volume marker asset missing: {name}.svg")
+
+
+def check_streak_frame(contract: dict[str, object]) -> None:
+    streak = contract["components"]["streakCalendar"]  # type: ignore[index]
+    frame = streak["frame"]
+    swift = (ROOT / "app-ios/Bookclub/BookclubTheme.swift").read_text()
+    if f"static let borderWidth: CGFloat = {frame['borderWidth']}" not in swift:
+        fail("iOS streak frame border width drifted from the token")
+    if f"static let accentOffset: CGFloat = {frame['accentOffset']}" not in swift:
+        fail("iOS streak frame accent offset drifted from the token")
+    for tier, spec in streak["tier"].items():
+        if tier == "none":
+            continue
+        for mode in ("light", "dark"):
+            for end in ("start", "end"):
+                value = spec["gradient"][end][mode].lstrip("#").lower()
+                if f"0x{value}" not in swift:
+                    fail(f"iOS streak frame gradient {tier}.{end}.{mode} missing: {value}")
+        for accent in spec["accents"].values():
+            if accent not in frame["accentSizes"]:
+                fail(f"streak frame accent {accent} has no size token")
+    for accent, size in frame["accentSizes"].items():
+        if not (ROOT / frame["accentSource"] / f"{accent}.svg").is_file():
+            fail(f"streak frame accent asset missing: {accent}.svg")
+        if accent not in swift:
+            fail(f"iOS streak frame accent not mirrored: {accent}")
 
 
 def check_reading_calendar_pages(spec: dict[str, object]) -> None:
@@ -1797,6 +1828,7 @@ def main() -> int:
     check_behavior_and_screens()
     check_design_tokens()
     check_reading_volume_marker(load_json_strict("design-system/design-tokens.json"))
+    check_streak_frame(load_json_strict("design-system/design-tokens.json"))
     check_reading_calendar_pages(spec)
     check_reactions()
     check_theme()

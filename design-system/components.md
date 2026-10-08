@@ -377,7 +377,23 @@ so the page fan alone carries the change. Light assets sit on light surfaces and
 assets on dark surfaces. The masters are `assets/illustration/reading-markers/book-{some,few,lots}`
 with a `-dark` variant. The date number stays visible; the day cell owns interaction and its
 accessibility label states the exact page count. The marker is a qualitative summary and never
-the only carrier of the amount. The flame-tier border and the future/today rules are unchanged.
+the only carrier of the amount. The future/today rules are unchanged.
+
+The streak calendar is its own Home section beneath the status card, not part of Reading now. Its
+header shows the serif title and "7 day streak · Blaze" (no streak text at 0; "Streak unavailable"
+on failure, never 0). The card has a month footer ("7 reading days · 126 pages") and a legend of
+the three markers (Some / More / Lots, 1-20 / 21-50 / 51+ pages).
+
+**Streak frame.** The card's outer frame represents the API `flameTier`. Border width and layout
+are identical at every tier (`components.streakCalendar.frame`), so a tier change never shifts
+content. The stroke is a per-tier gradient (none neutral grey, ember soft coral, flame orange to
+red, blaze stronger, inferno deeper red-orange, legend gold) and the decorative accents are
+original SVGs under `assets/illustration/streak-frame/`: ember drop top-right; flame top-right;
+blaze flame plus curl bottom-left; inferno large flame plus cluster bottom-left; legend laurel
+flame top-right plus gold corner brackets. Accents are overlays hidden from assistive technology
+and nothing animates. A failed load uses the none frame and an inline "Reading history
+unavailable" footer with Try again. Mirror: `BookclubStreakFrameStyle` (`BookclubTheme.swift`);
+the Android mirror follows separately.
 Mirrors: `BookclubReadingVolumeMarker` (`BookclubTheme.swift`) and Android
 `BookclubReadingVolumeMarker` (`Theme.kt`).
 
