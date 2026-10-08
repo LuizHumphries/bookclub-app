@@ -1,0 +1,78 @@
+appId: ${APP_ID}
+tags:
+  - regression
+  - platform-ios
+  - platform-android
+  - home.streak-day-log
+
+---
+- runScript: ../scripts/maestro/fixture-reset.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: auth.landing
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.open
+- extendedWaitUntil:
+    visible:
+      id: auth.sign-in.email
+    timeout: 10000
+- tapOn:
+    id: auth.sign-in.email
+- inputText: "qa.reader@example.test"
+- tapOn:
+    id: auth.sign-in.password
+- inputText: "fixture-password-123"
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- pressKey: enter
+- extendedWaitUntil:
+    visible:
+      id: shell
+    timeout: 20000
+- tapOn:
+    id: tab.home
+- extendedWaitUntil:
+    visible:
+      id: home.streak.flame
+    timeout: 15000
+- assertVisible:
+    id: home.streak.flame
+- evalScript: ${output.today = new Date().toISOString().slice(0, 10)}
+- scrollUntilVisible:
+    element:
+      id: home.streak.calendar
+# Tapping today opens the day drawer (past days are catch-up only; future days are inert).
+# Fixture: qa.reader has at least one library book in progress.
+- tapOn:
+    id: home.streak.day.${output.today}
+- extendedWaitUntil:
+    visible:
+      id: home.streak.daylog.sheet
+    timeout: 5000
+- tapOn:
+    id: "home.streak.daylog.book\\..*"
+- tapOn:
+    id: home.streak.daylog.page.input
+- inputText: "9999"
+# Above the book total or not above the current page: confirm is blocked, nothing is sent.
+- assertNotVisible:
+    id: home.streak.daylog.result
+- eraseText: 4
+- inputText: "120"
+- tapOn:
+    id: home.streak.daylog.confirm
+- extendedWaitUntil:
+    visible:
+      id: home.streak.daylog.result
+    timeout: 10000
+- assertVisible:
+    id: home.streak.daylog.result
+- assertVisible:
+    id: home.streak.flame
