@@ -895,6 +895,48 @@
         "innerRingWidth": 1,
         "innerRingOpacity": 0.55
       },
+      "frame": {
+        "accentAssetSource": "assets/illustration/streak-frame",
+        "accentInset": 4,
+        "bracketSize": 20,
+        "rule": "The outer calendar frame has the same size and padding at every tier; only the gradient stroke and the decorative accents change. Accents are decorative (hidden from VoiceOver/TalkBack) and never take layout space. The unavailable state always uses the none frame.",
+        "none": {
+          "borderWidth": 1,
+          "gradientStart": { "ref": "semantic.color.outlineVariant" },
+          "gradientEnd": { "ref": "semantic.color.outlineVariant" },
+          "accent": { "topEnd": null, "bottomStart": null, "corners": null }
+        },
+        "ember": {
+          "borderWidth": 1.5,
+          "gradientStart": { "type": "color", "light": "#F6B49A", "dark": "#E8A58E" },
+          "gradientEnd": { "type": "color", "light": "#F2907A", "dark": "#D9826C" },
+          "accent": { "topEnd": { "asset": "ember-drop", "size": 18 }, "bottomStart": null, "corners": null }
+        },
+        "flame": {
+          "borderWidth": 2,
+          "gradientStart": { "type": "color", "light": "#F59E2B", "dark": "#FFB04D" },
+          "gradientEnd": { "type": "color", "light": "#EF5A3C", "dark": "#FF7A5C" },
+          "accent": { "topEnd": { "asset": "flame", "size": 22 }, "bottomStart": null, "corners": null }
+        },
+        "blaze": {
+          "borderWidth": 2,
+          "gradientStart": { "type": "color", "light": "#F7931E", "dark": "#FFA040" },
+          "gradientEnd": { "type": "color", "light": "#E8403A", "dark": "#FF6055" },
+          "accent": { "topEnd": { "asset": "flame", "size": 24 }, "bottomStart": { "asset": "leaf-curl", "size": 22 }, "corners": null }
+        },
+        "inferno": {
+          "borderWidth": 2.5,
+          "gradientStart": { "type": "color", "light": "#EA5A1A", "dark": "#FF6F3A" },
+          "gradientEnd": { "type": "color", "light": "#C41E1E", "dark": "#E0352F" },
+          "accent": { "topEnd": { "asset": "flame-inferno", "size": 30 }, "bottomStart": { "asset": "flame-cluster", "size": 30 }, "corners": null }
+        },
+        "legend": {
+          "borderWidth": 2.5,
+          "gradientStart": { "type": "color", "light": "#E8B93A", "dark": "#FFD966" },
+          "gradientEnd": { "type": "color", "light": "#B8860B", "dark": "#E0A82E" },
+          "accent": { "topEnd": { "asset": "laurel-flame", "size": 36 }, "bottomStart": null, "corners": { "asset": "corner-bracket" } }
+        }
+      },
       "calendarCell": {
         "labelMinScale": 0.6,
         "stackedCoverOpacity": 0.7

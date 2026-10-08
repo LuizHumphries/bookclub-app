@@ -3695,6 +3695,31 @@ struct BookclubCopy {
             ? localized("1 day streak", "Sequência de 1 dia")
             : localized("\(days) day streak", "Sequência de \(days) dias")
     }
+    /// Visible-month footer: reading days and pages summed from the calendar's days.
+    func streakSummary(days: Int, pages: Int) -> String {
+        let dayText = days == 1
+            ? localized("1 reading day", "1 dia de leitura")
+            : localized("\(days) reading days", "\(days) dias de leitura")
+        let pageText = pages == 1
+            ? localized("1 page", "1 página")
+            : localized("\(pages) pages", "\(pages) páginas")
+        return "\(dayText) · \(pageText)"
+    }
+    var streakLegendSome: String { localized("Some", "Pouco") }
+    var streakLegendMore: String { localized("More", "Mais") }
+    var streakLegendLots: String { localized("Lots", "Muito") }
+    var streakUnavailable: String { localized("Streak unavailable", "Sequência indisponível") }
+    var streakHistoryUnavailableTitle: String {
+        localized("Reading history unavailable", "Histórico de leitura indisponível")
+    }
+    var streakHistoryUnavailableBody: String {
+        localized("Your progress has not changed.", "Seu progresso não mudou.")
+    }
+    var streakTierEmber: String { localized("Ember", "Brasa") }
+    var streakTierFlame: String { localized("Flame", "Chama") }
+    var streakTierBlaze: String { localized("Blaze", "Fogueira") }
+    var streakTierInferno: String { localized("Inferno", "Inferno") }
+    var streakTierLegend: String { localized("Legend", "Lenda") }
 
     var verifyEmailRow: String { localized("Confirm your email", "Confirmar seu e-mail") }
     var verifyEmailSent: String {

@@ -44,11 +44,16 @@ tags:
     timeout: 15000
 - assertVisible:
     id: home.streak.flame
+# The streak is its own Home section beneath the status card, no longer inside Reading now.
 - scrollUntilVisible:
     element:
       id: home.streak.calendar
 - assertVisible:
     id: home.streak.calendar
+- assertVisible:
+    id: home.streak.summary
+- assertVisible:
+    id: home.streak.legend
 # Fixture: three read days (18, 35 and 72 pages) expose a day-mark and one marker per volume level.
 - assertVisible:
     id: "home.streak.day-mark\\..*"

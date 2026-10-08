@@ -96,3 +96,13 @@ vector day markers for the Home reading calendar (64 x 64 canvas, transparent, n
 thresholds and size live in `design-system/design-tokens.json` under
 `components.streakCalendar.readingVolumeMarker`; the artwork carries none. They are not yet emitted
 by the generator; each platform converts them into its native vector asset format.
+
+## Streak frame accents
+
+`illustration/streak-frame/{ember-drop,flame,flame-inferno,leaf-curl,flame-cluster,laurel-flame,corner-bracket}.svg`
+are the decorative accents on the Home streak calendar frame (transparent, no bitmaps; the
+`laurel-flame` canvas is 48 x 48). Which accents each tier shows, their sizes, the gradient stroke
+and border widths live in `design-system/design-tokens.json` under
+`components.streakCalendar.frame.{tier}`. Accents are decorative and hidden from assistive
+technology. They are not emitted by the generator; Android converts them to vector drawables
+`ic_streak_*` (`drawable/`).

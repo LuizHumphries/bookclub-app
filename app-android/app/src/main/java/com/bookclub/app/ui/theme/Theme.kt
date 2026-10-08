@@ -183,6 +183,91 @@ object BookclubFlameTiers {
     }
 }
 
+/** Decorative accent artwork for the streak frame (`components.streakCalendar.frame.{tier}.accent`). */
+enum class BookclubStreakAccent(val assetName: String) {
+    EmberDrop("ember-drop"),
+    Flame("flame"),
+    FlameInferno("flame-inferno"),
+    LeafCurl("leaf-curl"),
+    FlameCluster("flame-cluster"),
+    LaurelFlame("laurel-flame"),
+    CornerBracket("corner-bracket"),
+}
+
+/** One placed accent: the artwork and its square size. */
+data class BookclubStreakAccentPlacement(val accent: BookclubStreakAccent, val size: Dp)
+
+/**
+ * Resolved calendar frame for a flame tier (`components.streakCalendar.frame.{tier}`). `gradientStart`
+ * and `gradientEnd` are null for the neutral `none` frame, which uses the outlineVariant colour.
+ * Every tier occupies the same box; only stroke and decorative accents differ.
+ */
+data class BookclubStreakFrameStyle(
+    val gradientStart: Color?,
+    val gradientEnd: Color?,
+    val borderWidth: Dp,
+    val topEnd: BookclubStreakAccentPlacement? = null,
+    val bottomStart: BookclubStreakAccentPlacement? = null,
+    val cornerBrackets: Boolean = false,
+)
+
+object BookclubStreakFrame {
+    const val accentInsetDp = 4f
+    const val bracketSizeDp = 20f
+
+    private val emberStartLight = Color(0xFFF6B49A)
+    private val emberStartDark = Color(0xFFE8A58E)
+    private val emberEndLight = Color(0xFFF2907A)
+    private val emberEndDark = Color(0xFFD9826C)
+    private val flameStartLight = Color(0xFFF59E2B)
+    private val flameStartDark = Color(0xFFFFB04D)
+    private val flameEndLight = Color(0xFFEF5A3C)
+    private val flameEndDark = Color(0xFFFF7A5C)
+    private val blazeStartLight = Color(0xFFF7931E)
+    private val blazeStartDark = Color(0xFFFFA040)
+    private val blazeEndLight = Color(0xFFE8403A)
+    private val blazeEndDark = Color(0xFFFF6055)
+    private val infernoStartLight = Color(0xFFEA5A1A)
+    private val infernoStartDark = Color(0xFFFF6F3A)
+    private val infernoEndLight = Color(0xFFC41E1E)
+    private val infernoEndDark = Color(0xFFE0352F)
+    private val legendStartLight = Color(0xFFE8B93A)
+    private val legendStartDark = Color(0xFFFFD966)
+    private val legendEndLight = Color(0xFFB8860B)
+    private val legendEndDark = Color(0xFFE0A82E)
+
+    fun style(tier: FlameTier, darkTheme: Boolean): BookclubStreakFrameStyle {
+        fun pick(light: Color, dark: Color) = if (darkTheme) dark else light
+        fun place(accent: BookclubStreakAccent, size: Float) = BookclubStreakAccentPlacement(accent, size.dp)
+        return when (tier) {
+            FlameTier.None -> BookclubStreakFrameStyle(null, null, 1.dp)
+            FlameTier.Ember -> BookclubStreakFrameStyle(
+                pick(emberStartLight, emberStartDark), pick(emberEndLight, emberEndDark), 1.5.dp,
+                topEnd = place(BookclubStreakAccent.EmberDrop, 18f),
+            )
+            FlameTier.Flame -> BookclubStreakFrameStyle(
+                pick(flameStartLight, flameStartDark), pick(flameEndLight, flameEndDark), 2.dp,
+                topEnd = place(BookclubStreakAccent.Flame, 22f),
+            )
+            FlameTier.Blaze -> BookclubStreakFrameStyle(
+                pick(blazeStartLight, blazeStartDark), pick(blazeEndLight, blazeEndDark), 2.dp,
+                topEnd = place(BookclubStreakAccent.Flame, 24f),
+                bottomStart = place(BookclubStreakAccent.LeafCurl, 22f),
+            )
+            FlameTier.Inferno -> BookclubStreakFrameStyle(
+                pick(infernoStartLight, infernoStartDark), pick(infernoEndLight, infernoEndDark), 2.5.dp,
+                topEnd = place(BookclubStreakAccent.FlameInferno, 30f),
+                bottomStart = place(BookclubStreakAccent.FlameCluster, 30f),
+            )
+            FlameTier.Legend -> BookclubStreakFrameStyle(
+                pick(legendStartLight, legendStartDark), pick(legendEndLight, legendEndDark), 2.5.dp,
+                topEnd = place(BookclubStreakAccent.LaurelFlame, 36f),
+                cornerBrackets = true,
+            )
+        }
+    }
+}
+
 /** Neutral art and capsule colors from `components.clubReactionCard`. */
 object BookclubClubReactionCardColor {
     val fallback = Color(0xFFF8F9FA)
