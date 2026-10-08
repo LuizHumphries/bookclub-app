@@ -1,6 +1,7 @@
 package com.bookclub.app.ui
 
 import com.bookclub.app.app.MutationIntentStore
+import com.bookclub.app.app.affectsStreak
 import com.bookclub.app.app.readingProgressIntent
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
@@ -117,6 +118,12 @@ class StreakDayLogTest {
         // A different day or today's entry is a different logical attempt.
         assertNotEquals(first.key, readingProgressIntent("record-1", 25, d5).key)
         assertNotEquals(first.key, readingProgressIntent("record-1", 25, null).key)
+    }
+
+    @Test
+    fun progressRequestRefreshesStreakThroughTheSharedMutationPath() {
+        // The day drawer relies on this single refresh; it must not call loadStreak() itself.
+        assertTrue(com.bookclub.app.core.network.OperationId.RECORD_READING_PROGRESS.affectsStreak)
     }
 }
 

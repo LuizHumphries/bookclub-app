@@ -169,14 +169,12 @@ struct StreakDayLogSheet: View {
     @State private var model: StreakDayLogModel
     let copy: BookclubCopy
     let dateLabel: String
-    let onFinished: () -> Void
     @Environment(\.dismiss) private var dismiss
 
-    init(model: StreakDayLogModel, copy: BookclubCopy, dateLabel: String, onFinished: @escaping () -> Void) {
+    init(model: StreakDayLogModel, copy: BookclubCopy, dateLabel: String) {
         _model = State(initialValue: model)
         self.copy = copy
         self.dateLabel = dateLabel
-        self.onFinished = onFinished
     }
 
     var body: some View {
@@ -273,7 +271,6 @@ struct StreakDayLogSheet: View {
             .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg, fullWidth: true))
             .accessibilityIdentifier("home.streak.daylog.done")
         }
-        .onAppear { onFinished() }
     }
 
     private func note(_ text: String) -> some View {

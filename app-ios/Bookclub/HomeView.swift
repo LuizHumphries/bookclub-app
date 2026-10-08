@@ -119,8 +119,7 @@ struct HomeView: View {
             StreakDayLogSheet(
                 model: model,
                 copy: copy,
-                dateLabel: streakDayLabel(model.day, language: settings.language),
-                onFinished: { if let streak { Task { await streak.refresh() } } }
+                dateLabel: streakDayLabel(model.day, language: settings.language)
             )
         }
         .sheet(item: $clubPendingReopen) { club in

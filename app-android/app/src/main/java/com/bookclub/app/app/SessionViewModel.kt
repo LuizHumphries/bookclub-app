@@ -2265,7 +2265,7 @@ class SessionViewModel(
                 mutationIntents.complete(intent)
                 applyReadingRecord(progressed)
                 finishLibraryMutation(userBookId, null)
-                loadStreak()
+                // Streak refresh comes from onAuthenticatedMutationSucceeded (affectsStreak).
                 onResult(Result.success(progressed.activityDayVerdict))
             } catch (error: CancellationException) {
                 throw error
