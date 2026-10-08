@@ -43,14 +43,4 @@ class StreakMonthCacheTest {
         cache.put(june, days, cache.epoch)
         assertSame(days, cache[june])
     }
-
-    @Test
-    fun retainOnlyKeepsJustTheVisibleMonth() {
-        val cache = StreakMonthCache()
-        cache.put(june, days, cache.epoch)
-        cache.put(july, emptyMap(), cache.epoch)
-        cache.retainOnly(july)
-        assertNull(cache[june])
-        assertSame(emptyMap<String, ReadingCalendarDay>(), cache[july])
-    }
 }

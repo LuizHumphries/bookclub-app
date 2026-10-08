@@ -6115,8 +6115,10 @@ class SessionViewModel(
     /** Foreground / Home re-entry refresh (iOS Home `.task`); skipped while a load is in flight. */
     internal fun refreshStreakIfIdle() {
         if (shouldRefreshStreakOnEntry(mutableState.value.session is SessionState.Authenticated, streakLoadJob?.isActive == true)) {
-            // Foreground boundary: months other than the visible one may be stale after time away.
-            streakMonthCache.retainOnly(mutableState.value.product.streak.visibleMonth)
+            // Foreground boundary: every cached month may be stale after time away. The visible month
+            // stays on screen (state.days) and re-enters the cache only when a successful response
+            // refreshes that same month, so a failure or a month rollover never leaves stale entries.
+            streakMonthCache.invalidate()
             loadStreak()
         }
     }

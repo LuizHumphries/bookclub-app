@@ -44,6 +44,8 @@ class StreakMonthPagingAndroidRuntimeTest {
     private val calls = CopyOnWriteArrayList<String>()
 
     /** When set, reading-calendar responses wait on it, so a test can park a refresh mid-flight. */
+    @Volatile private var failCalendar = false
+
     @Volatile private var calendarGate: java.util.concurrent.CountDownLatch? = null
 
     private val interceptor = Interceptor { chain ->
@@ -65,8 +67,9 @@ class StreakMonthPagingAndroidRuntimeTest {
             path == "/v1/badges" -> """{"items":[],"families":[]}"""
             else -> null
         }
+        val failed = failCalendar && path == "/v1/reading-calendar"
         Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
-            .code(if (body != null) 200 else 404)
+            .code(if (body != null && !failed) 200 else if (failed) 503 else 404)
             .message(if (body != null) "OK" else "Error")
             .body((body ?: """{"code":"NOT_FOUND","message":"unhandled"}""").toResponseBody("application/json".toMediaType()))
             .build()
@@ -175,6 +178,25 @@ class StreakMonthPagingAndroidRuntimeTest {
         main { vm.showStreakMonth(+1) }
         await(vm, "october refetched") { count("/v1/reading-calendar") == 4 && it.product.streak.visibleMonth == october && !it.product.streak.isLoadingCalendar }
         assertEquals(2, count("/v1/reading-stats"))
+    }
+
+    @Test
+    fun failedForegroundRevalidationLeavesNoStaleCachedMonth() = fixture { vm ->
+        main { vm.showStreakMonth(-1) }
+        await(vm, "september loaded") { it.product.streak.visibleMonth == october.minusMonths(1) && !it.product.streak.isLoadingCalendar }
+        failCalendar = true
+        try {
+            main { vm.onAppResume(false) } // September revalidation fails
+            await(vm, "failed revalidation") { count("/v1/reading-calendar") == 3 && it.product.streak.monthFailed }
+        } finally {
+            failCalendar = false
+        }
+        main { vm.showStreakMonth(+1) }
+        await(vm, "october fetched") { count("/v1/reading-calendar") == 4 && it.product.streak.visibleMonth == october && !it.product.streak.isLoadingCalendar }
+        main { vm.showStreakMonth(-1) }
+        // September's failed revalidation must not have left a cache entry: it is fetched, not served stale.
+        await(vm, "september fetched again") { count("/v1/reading-calendar") == 5 && it.product.streak.visibleMonth == october.minusMonths(1) && !it.product.streak.isLoadingCalendar }
+        assertFalse(vm.state.value.product.streak.monthFailed)
     }
 
     private fun main(block: () -> Unit) {
