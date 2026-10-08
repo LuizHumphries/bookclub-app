@@ -5,6 +5,8 @@ import com.bookclub.app.core.security.CredentialStore
 import java.io.IOException
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -236,7 +238,7 @@ class ApiClient(
         }
 
         return response.use { openResponse ->
-            val bytes = openResponse.body.bytes()
+            val bytes = openResponse.readBodyBytes()
             // Reading the body can outlive a sign-out/replacement login. Fence again after the
             // potentially blocking read before any bytes are handed to the next screen.
             ensureCurrentSession(builtRequest)
@@ -340,8 +342,18 @@ class ApiClient(
         )
     }
 
-    private fun consume(operation: OperationId, request: BuiltRequest, response: Response): ApiResult = response.use {
-        val bytes = response.body.bytes()
+    /**
+     * OkHttp resumes [await] on the caller's dispatcher (Main for the view model), but a body
+     * larger than the first socket read is still streaming. Reading it there throws
+     * NetworkOnMainThreadException, so every body read is moved to [Dispatchers.IO].
+     */
+    private suspend fun Response.readBodyBytes(): ByteArray = withContext(Dispatchers.IO) { body.bytes() }
+
+    private suspend fun consume(operation: OperationId, request: BuiltRequest, response: Response): ApiResult = response.use {
+        val bytes = response.readBodyBytes()
+        // The read can outlive a sign-out/replacement login; fence again before any status
+        // handling, credential rotation, mutation callback or payload hand-off.
+        ensureCurrentSession(request)
         val body = bytes.toString(Charsets.UTF_8)
         if (response.code !in operation.successStatuses) {
             if (response.code == 401 && request.authenticated && request.requestToken != null &&
