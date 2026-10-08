@@ -59,12 +59,26 @@ class LocalNetworkPermissionInitializer : ContentProvider() {
         internal fun isLocalHost(baseUrl: String): Boolean {
             val host = baseUrl.toHttpUrlOrNull()?.host ?: return false
             if (host == "localhost" || host.endsWith(".local")) return true
-            val octets = host.split(".").mapNotNull { it.toIntOrNull() }
-            if (octets.size != 4 || host.split(".").size != 4) return false
+            if (host.contains(':')) {
+                // OkHttp yields IPv6 literals without brackets; getByName does no DNS for literals.
+                val b = runCatching { java.net.InetAddress.getByName(host).address }.getOrNull()
+                    ?: return false
+                if (b.size != 16) return false
+                val first = b[0].toInt() and 0xff
+                val second = b[1].toInt() and 0xff
+                val loopback = b.take(15).all { it.toInt() == 0 } && b[15].toInt() == 1
+                return loopback ||
+                    (first and 0xfe) == 0xfc || // fc00::/7 unique local
+                    (first == 0xfe && (second and 0xc0) == 0x80) // fe80::/10 link-local
+            }
+            val parts = host.split(".")
+            val octets = parts.mapNotNull { it.toIntOrNull() }
+            if (parts.size != 4 || octets.size != 4) return false
             return octets[0] == 10 || octets[0] == 127 ||
                 (octets[0] == 192 && octets[1] == 168) ||
                 (octets[0] == 172 && octets[1] in 16..31) ||
-                (octets[0] == 169 && octets[1] == 254)
+                (octets[0] == 169 && octets[1] == 254) ||
+                (octets[0] == 100 && octets[1] in 64..127)
         }
     }
 }
