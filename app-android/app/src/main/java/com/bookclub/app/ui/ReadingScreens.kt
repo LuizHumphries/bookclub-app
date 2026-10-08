@@ -161,15 +161,17 @@ fun HomeScreen(
     actions: BookclubActions,
     greetingHour: Int = LocalTime.now().hour,
 ) {
+    RecompositionProbe("HomeScreen")
     val language = state.language
     val library = state.product.library
-    val homeReadings = homeReadingEntries(library.entries)
-    val clubProjections = homeClubProjections(
-        library.clubs,
-        state.product.clubs.summaries,
-        state.product.clubs.snapshots,
-    )
-    val homeClubs = homeClubProjectionOrder(clubProjections)
+    // Derived once per input change: a new list instance per recomposition would defeat the
+    // carousels' skipping (unstable params compare by identity) on every streak page.
+    val homeReadings = remember(library.entries) { homeReadingEntries(library.entries) }
+    val clubSummaries = state.product.clubs.summaries
+    val clubSnapshots = state.product.clubs.snapshots
+    val homeClubs = remember(library.clubs, clubSummaries, clubSnapshots) {
+        homeClubProjectionOrder(homeClubProjections(library.clubs, clubSummaries, clubSnapshots))
+    }
 
     BookclubPage(
         flow = BookclubPageFlow.Page,
@@ -217,7 +219,7 @@ fun HomeScreen(
                 )
             }
 
-            HomeBadgesPreview(state, copy, actions)
+            HomeBadgesPreview(language, state.product.badges, copy, actions)
         }
     }
 }
@@ -346,6 +348,7 @@ private fun HomeReadingCarousel(
     operationErrors: Map<String, String>,
     actions: BookclubActions,
 ) {
+    RecompositionProbe("HomeReadingCarousel")
     val pagerState = rememberPagerState(pageCount = { entries.size })
     var selectedID by remember { mutableStateOf<String?>(null) }
     val ids = entries.map(LibraryEntry::id)
@@ -424,6 +427,7 @@ private fun HomeClubCarousel(
     language: ProductLanguage,
     actions: BookclubActions,
 ) {
+    RecompositionProbe("HomeClubCarousel")
     val pagerState = rememberPagerState(pageCount = { projections.size })
     var selectedID by remember { mutableStateOf<String?>(null) }
     val ids = projections.map { it.club.id }
@@ -578,6 +582,7 @@ private fun HomeStats(
     language: ProductLanguage,
     actions: BookclubActions,
 ) {
+    RecompositionProbe("HomeStats")
     val onTheGo = entries.count(LibraryFilter.OnTheGo::matches)
     val want = entries.count(LibraryFilter.WantToRead::matches)
     val finished = entries.count(LibraryFilter.Finished::matches)

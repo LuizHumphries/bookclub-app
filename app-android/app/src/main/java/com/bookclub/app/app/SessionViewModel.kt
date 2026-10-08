@@ -447,6 +447,9 @@ class SessionViewModel(
     private var badgesLoadJob: Job? = null
     private var streakLoadJob: Job? = null
     private var streakLoadGeneration = 0L
+    private val streakMonthCache = StreakMonthCache()
+    /** The in-flight streak load also refreshes stats, so a cached month page must not cancel it. */
+    private var streakJobRefreshesStats = false
     private var productHasLoaded = false
     private var productLoadGeneration = 0L
     private var badgesLoadGeneration = 0L
@@ -1292,7 +1295,10 @@ class SessionViewModel(
     fun onAuthenticatedMutationSucceeded(operation: OperationId) {
         if (mutableState.value.session !is SessionState.Authenticated) return
         if (operation.affectsBadges) loadBadges(force = true)
-        if (operation.affectsStreak) loadStreak()
+        if (operation.affectsStreak) {
+            streakMonthCache.invalidate()
+            loadStreak()
+        }
     }
 
     /**
@@ -1301,9 +1307,31 @@ class SessionViewModel(
      */
     fun loadStreak(month: java.time.LocalDate? = null) {
         if (mutableState.value.session !is SessionState.Authenticated) return
-        val generation = ++streakLoadGeneration
         val capturedSessionGeneration = sessionGeneration
+        val cacheEpoch = streakMonthCache.epoch
+        // Paging to a month already fetched is a pure state change: no request, no loading flag,
+        // and stats (the frame tier, the streak) are untouched.
+        val cached = month?.let { streakMonthCache[it] }
+        if (month != null && cached != null) {
+            if (!(streakJobRefreshesStats && streakLoadJob?.isActive == true)) {
+                streakLoadGeneration++
+                streakLoadJob?.cancel()
+            }
+            mutableState.update { current ->
+                val streak = current.product.streak
+                current.copy(product = current.product.copy(streak = streak.copy(
+                    visibleMonth = month,
+                    paged = month != streakMonthStart(streak.stats?.asOfDate),
+                    days = cached,
+                    monthFailed = false,
+                    isLoadingCalendar = false,
+                )))
+            }
+            return
+        }
+        val generation = ++streakLoadGeneration
         streakLoadJob?.cancel()
+        streakJobRefreshesStats = month == null
         streakLoadJob = viewModelScope.launch {
             val previous = mutableState.value.product.streak
             val previousCurrentMonth = streakMonthStart(previous.stats?.asOfDate)
@@ -1316,7 +1344,9 @@ class SessionViewModel(
                         monthFailed = if (month != current.product.streak.visibleMonth) false else current.product.streak.monthFailed,
                     )))
                 }
-            } else {
+            } else if (previous.visibleMonth == null || previous.hasLoadFailure) {
+                // A revalidation of a month already on screen stays silent (stale-while-revalidate);
+                // only a first load or a retry shows the pending state.
                 mutableState.update { current ->
                     current.copy(product = current.product.copy(streak = current.product.streak.copy(isLoadingCalendar = true)))
                 }
@@ -1326,7 +1356,8 @@ class SessionViewModel(
             val statsFetched = month == null
             val stats = if (statsFetched) sessionRunCatching { productRepository.getReadingStats() }.getOrNull() else null
             val currentMonth = streakMonthStart(stats?.asOfDate ?: previous.stats?.asOfDate)
-            val (visibleMonth, paged) = resolveStreakMonth(month, previous, currentMonth)
+            // Resolve against the latest state: the reader may have paged (to a cached month) while stats loaded.
+            val (visibleMonth, paged) = resolveStreakMonth(month, mutableState.value.product.streak, currentMonth)
             val calendar = sessionRunCatching {
                 productRepository.getReadingCalendar(
                     from = visibleMonth,
@@ -1334,13 +1365,15 @@ class SessionViewModel(
                 )
             }.getOrNull()
             if (generation != streakLoadGeneration || capturedSessionGeneration != sessionGeneration) return@launch
+            val days = calendar?.days?.associateBy { it.date }
+            if (days != null) streakMonthCache.put(visibleMonth, days, cacheEpoch)
             mutableState.update { current ->
                 current.copy(product = current.product.copy(streak = current.product.streak.withCalendarResult(
                     stats = stats,
-                    previousMonth = previous.visibleMonth,
+                    previousMonth = mutableState.value.product.streak.visibleMonth,
                     visibleMonth = visibleMonth,
                     paged = paged,
-                    calendar = calendar?.days?.associateBy { it.date },
+                    calendar = days,
                     statsFetched = statsFetched,
                 )))
             }
@@ -6519,6 +6552,7 @@ class SessionViewModel(
     ) {
         if (result is AuthResult.Authenticated || result is AuthResult.SignedOut) {
             sessionGeneration += 1L
+            streakMonthCache.invalidate()
             changelogPresentationState = ChangelogPresentationState()
             pastReadReviewLoadGenerations.clear()
             communityNotesGenerations.clear()

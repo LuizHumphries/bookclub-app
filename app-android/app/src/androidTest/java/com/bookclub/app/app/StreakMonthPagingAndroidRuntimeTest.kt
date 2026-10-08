@@ -1,0 +1,147 @@
+package com.bookclub.app.app
+
+import androidx.lifecycle.ViewModelStore
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.bookclub.app.core.auth.AuthRepository
+import com.bookclub.app.core.copy.ProductCopy
+import com.bookclub.app.core.network.ApiClient
+import com.bookclub.app.core.network.OperationId
+import com.bookclub.app.core.product.ProductRepository
+import com.bookclub.app.core.security.CredentialKey
+import com.bookclub.app.core.security.InMemoryCredentialStore
+import com.bookclub.app.core.settings.AppIconManager
+import com.bookclub.app.core.settings.AppPreferences
+import com.bookclub.app.core.settings.ProfileImageStore
+import java.time.LocalDate
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.Interceptor
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Counts the real HTTP requests the Home streak makes while the reader pages months: paging must
+ * never ask for reading stats again (the frame tier is already known), must fetch a month once,
+ * and a reading mutation must invalidate the cached months.
+ */
+@RunWith(AndroidJUnit4::class)
+class StreakMonthPagingAndroidRuntimeTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private val calls = CopyOnWriteArrayList<String>()
+
+    private val interceptor = Interceptor { chain ->
+        val request = chain.request()
+        val path = request.url.encodedPath
+        calls += "${request.method} $path ${request.url.query.orEmpty()}".trim()
+        val body = when {
+            request.method == "GET" && path == "/v1/auth/me" ->
+                """{"user":{"id":"reader-1","name":"Test Reader","email":"reader@example.test","emailVerified":true}}"""
+            path == "/v1/reading-stats" ->
+                """{"timeZone":"UTC","asOfDate":"2026-10-08","pagesAdvanced":10,"activeDays":3,"currentStreak":3,"longestStreak":3,"flameTier":"ember","completedBooks":0,"currentClubs":0}"""
+            path == "/v1/reading-calendar" ->
+                """{"days":[{"date":"${request.url.queryParameter("from")}","books":[],"moreCount":0,"pagesAdvanced":5}]}"""
+            path == "/v1/user-books" || path == "/v1/reading-records" ->
+                """{"items":[],"page":1,"limit":100,"hasNextPage":false}"""
+            path == "/v1/clubs" -> "[]"
+            path == "/v1/badges" -> """{"items":[],"families":[]}"""
+            else -> null
+        }
+        Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+            .code(if (body != null) 200 else 404)
+            .message(if (body != null) "OK" else "Error")
+            .body((body ?: """{"code":"NOT_FOUND","message":"unhandled"}""").toResponseBody("application/json".toMediaType()))
+            .build()
+    }
+
+    private fun count(path: String) = calls.count { it.startsWith("GET $path") }
+    private fun calendarFroms() = calls.filter { it.startsWith("GET /v1/reading-calendar") }
+
+    @Test
+    fun pagingNeverRefetchesStatsOrACachedMonthAndMutationInvalidates() = runBlocking {
+        val credentials = InMemoryCredentialStore().also { it.write(CredentialKey.SessionToken, "instrumented-test-session") }
+        val httpClient = OkHttpClient.Builder().addInterceptor(interceptor).build()
+        val api = ApiClient("http://bookclub.instrumented/".toHttpUrl(), httpClient, credentials)
+        val store = ViewModelStore()
+        lateinit var vm: SessionViewModel
+        instrumentation.runOnMainSync {
+            vm = SessionViewModel(
+                repository = AuthRepository(api, credentials),
+                productRepository = ProductRepository(api),
+                copy = ProductCopy.load(context),
+                preferences = AppPreferences(context),
+                appIconManager = AppIconManager(context),
+                profileImages = ProfileImageStore(context),
+            )
+            store.put("streak-paging-test", vm)
+        }
+        try {
+            await(vm, "initial streak loaded") { s ->
+                s.session is SessionState.Authenticated && s.product.streak.stats != null &&
+                    s.product.streak.visibleMonth != null && !s.product.streak.isLoadingCalendar
+            }
+            val october = LocalDate.of(2026, 10, 1)
+            assertEquals(october, vm.state.value.product.streak.visibleMonth)
+            assertEquals(1, count("/v1/reading-stats"))
+            assertEquals(1, count("/v1/reading-calendar"))
+            val tierBefore = vm.state.value.product.streak.stats?.flameTier
+
+            // Page to September: one calendar fetch, no stats.
+            main { vm.showStreakMonth(-1) }
+            await(vm, "september loaded") { it.product.streak.visibleMonth == october.minusMonths(1) && !it.product.streak.isLoadingCalendar }
+            assertEquals(1, count("/v1/reading-stats"))
+            assertEquals(2, count("/v1/reading-calendar"))
+
+            // Back to October then September again: both cached, zero requests, no loading flag.
+            main { vm.showStreakMonth(+1) }
+            assertEquals(october, vm.state.value.product.streak.visibleMonth)
+            assertFalse(vm.state.value.product.streak.isLoadingCalendar)
+            main { vm.showStreakMonth(-1) }
+            assertEquals(october.minusMonths(1), vm.state.value.product.streak.visibleMonth)
+            assertFalse(vm.state.value.product.streak.isLoadingCalendar)
+            assertEquals(1, count("/v1/reading-stats"))
+            assertEquals("cached months must not be refetched: ${calendarFroms()}", 2, count("/v1/reading-calendar"))
+            assertEquals(tierBefore, vm.state.value.product.streak.stats?.flameTier)
+
+            // A reading mutation invalidates the cache and revalidates stats + the visible month once.
+            main { vm.onAuthenticatedMutationSucceeded(OperationId.COMPLETE_READING_RECORD) }
+            await(vm, "revalidated") { count("/v1/reading-stats") == 2 && count("/v1/reading-calendar") == 3 && !it.product.streak.isLoadingCalendar }
+            main { vm.showStreakMonth(-1) }
+            await(vm, "previous month refetched after invalidation") { count("/v1/reading-calendar") >= 4 && !it.product.streak.isLoadingCalendar }
+            assertEquals(2, count("/v1/reading-stats"))
+            assertNotNull(vm.state.value.product.streak.stats)
+        } finally {
+            instrumentation.runOnMainSync { store.clear() }
+            httpClient.dispatcher.cancelAll()
+            httpClient.dispatcher.executorService.shutdown()
+        }
+    }
+
+    private fun main(block: () -> Unit) {
+        instrumentation.runOnMainSync(block)
+        instrumentation.waitForIdleSync()
+    }
+
+    private suspend fun await(vm: SessionViewModel, what: String, predicate: (BookclubUiState) -> Boolean) = try {
+        // Poll: a revalidation that returns identical data emits no new state, so a flow collector would hang.
+        withTimeout(20_000) {
+            while (!predicate(vm.state.value)) delay(25)
+            vm.state.value
+        }
+    } catch (e: TimeoutCancellationException) {
+        throw AssertionError("$what timed out; calls=$calls state=${vm.state.value.product.streak}", e)
+    }
+}
