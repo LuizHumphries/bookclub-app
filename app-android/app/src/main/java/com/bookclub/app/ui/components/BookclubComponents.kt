@@ -753,6 +753,7 @@ fun BookclubPage(
     decoration: BookclubPageDecoration = BookclubPageDecoration.None,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    com.bookclub.app.ui.RecompositionProbe("BookclubPage")
     @Composable
     fun PageColumn() {
         val scrollModifier = Modifier
@@ -861,6 +862,7 @@ private fun BookclubPageBackdrop(
     mode: PageBackdrop,
     modifier: Modifier = Modifier.fillMaxSize(),
 ) {
+    com.bookclub.app.ui.RecompositionProbe("BookclubPageBackdrop")
     val resource = when (mode) {
         PageBackdrop.None -> null
         PageBackdrop.Home -> if (BookclubThemeValues.isDarkTheme) {

@@ -80,6 +80,14 @@ val missingStagingSigningVariables = stagingSigningEnvironment
     .sorted()
 val stagingSigningConfigured = missingStagingSigningVariables.isEmpty()
 
+// Opt-in Compose compiler reports (stability / skippability): ./gradlew assembleDebug -PcomposeMetrics=<dir>
+providers.gradleProperty("composeMetrics").orNull?.let { dir ->
+    extensions.configure<org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginExtension> {
+        reportsDestination.set(layout.projectDirectory.dir(dir))
+        metricsDestination.set(layout.projectDirectory.dir(dir))
+    }
+}
+
 android {
     namespace = "com.bookclub.app"
     compileSdk = 37
@@ -254,6 +262,11 @@ dependencies {
 
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    // compose-ui-test pulls espresso 3.5.0, which cannot inject input on recent API levels.
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     screenshotTestImplementation(libs.screenshot.validation.api)
     screenshotTestImplementation(libs.androidx.compose.ui.tooling)
