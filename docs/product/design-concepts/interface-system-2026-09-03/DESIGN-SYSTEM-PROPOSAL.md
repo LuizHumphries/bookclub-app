@@ -189,7 +189,8 @@ Rules:
 - Locked state uses a lock icon, text, and semantics; lowered chroma alone is insufficient.
 - A badge can celebrate reading or club participation, but cannot alter a leaderboard or imply
   another person's attention.
-- No coins, loot, streak-loss threats, flame counters, confetti loops, or pay-to-progress language.
+- No coins, loot, streak-loss or shame language, confetti loops, or pay-to-progress language. Flame
+  counters and Flame Tiers are allowed (owner decision; see the API repo docs/conventions/streak.md).
 - Progress and next criterion are explicit. Examples in the concept are provisional product copy,
   not backend requirements.
 

@@ -402,8 +402,8 @@ reading-action criteria in simple ranges.
 Home features the first earned item in catalogue order. With zero earned or an empty catalogue it
 cycles full-color bundled artwork decoratively at the edge-on turn boundary while announcing only
 the invitation. The collection is read-only and server-authoritative: it
-does not add a claim action, ranking effect, sixth tab, coins, loot, streak-loss threat, or confetti
-loop.
+does not add a claim action, ranking effect, sixth tab, coins, loot, streak-loss or shame language,
+or confetti loop. A streak flame counter and Flame Tier are allowed; copy never threatens loss.
 
 ## Badge award modal
 
