@@ -4256,6 +4256,28 @@ struct ClubDetailView: View {
         }
     }
 
+    @ViewBuilder
+    private var clubSettingsSheet: some View {
+        if let club {
+            ClubSettingsView(
+            club: club,
+            service: service,
+            onSaved: { updated in
+                projection.applyReturnedClub(updated)
+                store.applyUpdatedClub(updated)
+                lifecycle.adopt(updated)
+                toasts.show(copy.clubSettingsSaved)
+            },
+            onInvitationsClubUpdated: { updated in
+                store.updateClubProjection(updated)
+            },
+            onDeleted: {
+                handleDeletedClub()
+            }
+            )
+        }
+    }
+
     private var surfaceCapabilities: ClubDetailSurfaceCapabilities {
         ClubDetailSurfaceCapabilities.resolve(
             club: club,
@@ -5691,14 +5713,7 @@ struct ClubDetailView: View {
             )
         }
         .sheet(isPresented: $isShowingSettings) {
-            ClubSettingsView(club: club, service: service) { updated in
-                projection.applyReturnedClub(updated)
-                store.applyUpdatedClub(updated)
-                lifecycle.adopt(updated)
-                toasts.show(copy.clubSettingsSaved)
-            } onDeleted: {
-                handleDeletedClub()
-            }
+            clubSettingsSheet
         }
         .sheet(isPresented: $isShowingSafetyReport, onDismiss: {
             safetyReportTarget = nil
@@ -8549,6 +8564,7 @@ private struct ClubSettingsView: View {
     let club: APIClub
     let service: ClubService
     let onSaved: (APIClub) -> Void
+    let onInvitationsClubUpdated: @MainActor (APIClub) -> Void
     let onDeleted: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -8612,11 +8628,13 @@ private struct ClubSettingsView: View {
         club: APIClub,
         service: ClubService,
         onSaved: @escaping (APIClub) -> Void,
+        onInvitationsClubUpdated: @escaping @MainActor (APIClub) -> Void,
         onDeleted: @escaping () -> Void
     ) {
         self.club = club
         self.service = service
         self.onSaved = onSaved
+        self.onInvitationsClubUpdated = onInvitationsClubUpdated
         self.onDeleted = onDeleted
         _clubImage = State(
             initialValue: club.isRestricted
@@ -8693,6 +8711,10 @@ private struct ClubSettingsView: View {
 
                     policySection
 
+                    if surfaceCapabilities.canManageInvitations {
+                        invitationsLink
+                    }
+
                     if let errorMessage {
                         BookclubNotice(text: errorMessage, isError: true)
                     }
@@ -8768,6 +8790,32 @@ private struct ClubSettingsView: View {
 
     private var deletionIsAvailable: Bool {
         surfaceCapabilities.canDeleteClub
+    }
+
+    private var invitationsLink: some View {
+        NavigationLink {
+            ClubInvitationsView(
+                clubID: club.id,
+                service: service,
+                onClubUpdated: onInvitationsClubUpdated
+            )
+        } label: {
+            HStack(spacing: BookclubSpace.stackSm) {
+                Image(systemName: "envelope.badge")
+                    .bookclubIcon(BookclubIcon.md)
+                    .foregroundStyle(BookclubColor.primary)
+                Text(copy.clubInvitationsAction)
+                    .bookclubText(.headlineSm)
+                    .foregroundStyle(BookclubColor.onSurface)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .bookclubIcon(BookclubIcon.sm)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+            }
+            .frame(minHeight: BookclubSpace.tapTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(BookclubPressStyle())
     }
 
     private var policySection: some View {
