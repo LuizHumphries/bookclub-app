@@ -61,6 +61,8 @@ tags:
     text: "Community Reads"
 - assertVisible:
     id: community-rating
+- assertVisible:
+    text: "(Add book to your library|Adicionar livro à sua biblioteca|In your library|Na sua biblioteca)"
 - scrollUntilVisible:
     element:
       id: community-notes

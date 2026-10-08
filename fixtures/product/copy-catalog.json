@@ -10388,10 +10388,10 @@
       "variant" : 1
     },
     {
-      "enUS" : "Add to your library",
+      "enUS" : "Add book to your library",
       "key" : "searchDetailAddAction",
       "member" : "searchDetailAddAction",
-      "ptBR" : "Adicionar à sua biblioteca",
+      "ptBR" : "Adicionar livro à sua biblioteca",
       "section" : "Search",
       "sourceLine" : 3436,
       "variant" : 1
