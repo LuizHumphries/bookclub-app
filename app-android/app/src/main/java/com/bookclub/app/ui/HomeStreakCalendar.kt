@@ -17,15 +17,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -60,6 +68,7 @@ import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
 import com.bookclub.app.core.product.FlameTier
 import com.bookclub.app.R
+import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.theme.BookclubReadingVolumeMarker
 import com.bookclub.app.ui.theme.BookclubStreakAccent
 import com.bookclub.app.ui.theme.BookclubStreakFrame
@@ -145,7 +154,7 @@ internal fun streakMonthTotals(
     return inMonth.size to inMonth.sumOf { it.pagesAdvanced }
 }
 
-/** Footer line "7 reading days · 126 pages" with singular/plural variants (EN + PT-BR). */
+/** Summary line above the month selector, "7 reading days · 126 pages" with singular/plural variants (EN + PT-BR). */
 internal fun streakSummaryText(readingDays: Int, pages: Int, copy: ProductCopy, language: ProductLanguage): String {
     val dayText = copy.text(
         "streakMonthSummary", language,
@@ -173,18 +182,108 @@ internal fun HomeStreakSection(
     actions: BookclubActions,
 ) {
     if (!streak.showsCalendar) return
+    var infoOpen by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier.fillMaxWidth().testTag("home.streak.section"),
         verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
     ) {
-        Text(
-            copy.text("streakCalendarTitle", language),
-            modifier = Modifier.fillMaxWidth().semantics { heading() }.testTag("home.streak.title"),
-            style = BookclubThemeValues.type.headlineLarge,
-            color = BookclubThemeValues.colors.onSurface,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+        ) {
+            Text(
+                copy.text("streakCalendarTitle", language),
+                modifier = Modifier.weight(1f).semantics { heading() }.testTag("home.streak.title"),
+                style = BookclubThemeValues.type.headlineLarge,
+                color = BookclubThemeValues.colors.onSurface,
+            )
+            // The reading-volume key lives behind this button instead of under the grid.
+            IconButton(
+                onClick = { infoOpen = true },
+                modifier = Modifier.size(BookclubSpace.minimumTouchTarget).testTag("home.streak.info"),
+            ) {
+                Icon(
+                    Icons.Outlined.Info,
+                    contentDescription = copy.text("streakInfoLabel", language),
+                    tint = BookclubThemeValues.colors.onSurfaceVariant,
+                    modifier = Modifier.size(BookclubIconSize.medium),
+                )
+            }
+        }
         HomeStreakHeader(streak, copy, language)
         HomeStreakCalendar(streak, copy, language, actions)
+    }
+    if (infoOpen) {
+        StreakInfoSheet(copy, language) { infoOpen = false }
+    }
+}
+
+/** What the Some / More / Lots day markers mean: the marker art, its label and its page range. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StreakInfoSheet(copy: ProductCopy, language: ProductLanguage, onDismiss: () -> Unit) {
+    val colors = BookclubThemeValues.colors
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        modifier = Modifier.testTag("home.streak.info.sheet"),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = BookclubSpace.containerMargin)
+                .padding(bottom = BookclubSpace.containerMargin),
+            verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd),
+        ) {
+            Text(
+                copy.text("streakInfoTitle", language),
+                style = BookclubThemeValues.type.headlineSmall,
+                color = colors.onSurface,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                copy.text("streakInfoIntro", language),
+                style = BookclubThemeValues.type.bodyMedium,
+                color = colors.onSurfaceVariant,
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.s2)) {
+                BookclubReadingVolumeMarker.entries.forEach { marker ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clearAndSetSemantics { contentDescription = streakLegendSpoken(marker, copy, language) }
+                            .testTag("home.streak.info.${marker.name.lowercase()}"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+                    ) {
+                        Image(
+                            painter = painterResource(streakMarkerDrawable(marker, BookclubThemeValues.isDarkTheme)),
+                            contentDescription = null,
+                            modifier = Modifier.size(BookclubReadingVolumeMarker.SIZE_DP.dp),
+                        )
+                        Column {
+                            Text(
+                                copy.text("readingVolumeLabel", language, variant = marker.ordinal + 1),
+                                style = BookclubThemeValues.type.labelBold,
+                                color = colors.onSurface,
+                            )
+                            Text(
+                                streakVolumeDetail(marker, copy, language),
+                                style = BookclubThemeValues.type.bodyMedium,
+                                color = colors.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+            BookclubButton(
+                copy.text("doneAction", language),
+                onClick = onDismiss,
+                modifier = Modifier.testTag("home.streak.info.done"),
+            )
+        }
     }
 }
 
@@ -263,9 +362,9 @@ private fun StreakAccentImage(accent: BookclubStreakAccent, size: Dp, modifier: 
 }
 
 @Composable
-private fun StreakDivider() {
+private fun StreakDivider(modifier: Modifier = Modifier) {
     Box(
-        Modifier
+        modifier
             .fillMaxWidth()
             .height(BookclubRadius.ghostBorder)
             .background(BookclubThemeValues.colors.outlineVariant),
@@ -310,6 +409,20 @@ internal fun HomeStreakCalendar(
             modifier = Modifier.fillMaxWidth().padding(BookclubSpace.s2),
             verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
         ) {
+            // The month's reading days and pages sit above the month selector, with a bottom
+            // border. Hidden while the month loads (a pending month never reads as zero) or when
+            // history is unavailable.
+            if (!failed && !streak.isLoadingCalendar) {
+                val (readingDays, pages) = streakMonthTotals(streak.days, month)
+                Text(
+                    streakSummaryText(readingDays, pages, copy, language),
+                    modifier = Modifier.fillMaxWidth().testTag("home.streak.summary"),
+                    style = BookclubThemeValues.type.labelSmall,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Start,
+                )
+                StreakDivider(Modifier.testTag("home.streak.summary.divider"))
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                 MonthButton(
                     forward = false,
@@ -363,22 +476,9 @@ internal fun HomeStreakCalendar(
                     }
                 }
             }
-            StreakDivider()
             if (failed) {
+                StreakDivider()
                 StreakHistoryUnavailable(copy, language, actions)
-            } else {
-                // Hidden while the calendar request is in flight so a pending month never reads as zero.
-                if (!streak.isLoadingCalendar) {
-                    val (readingDays, pages) = streakMonthTotals(streak.days, month)
-                    Text(
-                        streakSummaryText(readingDays, pages, copy, language),
-                        modifier = Modifier.fillMaxWidth().testTag("home.streak.summary"),
-                        style = BookclubThemeValues.type.labelSmall,
-                        color = colors.onSurfaceVariant,
-                        textAlign = TextAlign.End,
-                    )
-                }
-                StreakLegend(copy, language)
             }
         }
         // Tier probe, like iOS `home.streak.frame.<tier>`: a sibling because the frame Box carries `home.streak.calendar`.
@@ -423,10 +523,10 @@ internal fun HomeStreakCalendar(
     }
 }
 
-/** Legend text for one marker: its page range, from the token thresholds and the copy catalog. */
-internal fun streakLegendRange(marker: BookclubReadingVolumeMarker, copy: ProductCopy, language: ProductLanguage): String =
+/** Visible page range for one marker ("1–20 pages"), from the token thresholds and the copy catalog. */
+internal fun streakVolumeDetail(marker: BookclubReadingVolumeMarker, copy: ProductCopy, language: ProductLanguage): String =
     copy.text(
-        "readingVolumeRange",
+        "readingVolumeDetail",
         language,
         variant = marker.ordinal + 1,
         parameters = mapOf("lower" to marker.minPages.toString(), "upper" to (marker.maxPages ?: marker.minPages).toString()),
@@ -441,58 +541,6 @@ internal fun streakLegendSpoken(marker: BookclubReadingVolumeMarker, copy: Produ
         parameters = mapOf("lower" to marker.minPages.toString(), "upper" to (marker.maxPages ?: marker.minPages).toString()),
     )
     return "${copy.text("readingVolumeLabel", language, variant = variant)}, $range"
-}
-
-/** Enlarged text or a narrow card cannot fit three columns: stack, as iOS ViewThatFits does. */
-internal fun streakLegendStacks(availableWidthDp: Float, fontScale: Float): Boolean =
-    availableWidthDp < 3 * (BookclubReadingVolumeMarker.SIZE_DP + STREAK_LEGEND_TEXT_DP * fontScale + STREAK_LEGEND_GAP_DP)
-
-private const val STREAK_LEGEND_TEXT_DP = 56f
-private const val STREAK_LEGEND_GAP_DP = 4f
-
-@Composable
-private fun StreakLegend(copy: ProductCopy, language: ProductLanguage) {
-    val fontScale = LocalDensity.current.fontScale
-    BoxWithConstraints(Modifier.fillMaxWidth().testTag("home.streak.legend")) {
-        val stacked = streakLegendStacks(maxWidth.value, fontScale)
-        val items: @Composable (Modifier) -> Unit = { itemModifier ->
-            BookclubReadingVolumeMarker.entries.forEach { marker ->
-                val tag = marker.name.lowercase()
-                Row(
-                    modifier = itemModifier
-                        .clearAndSetSemantics { contentDescription = streakLegendSpoken(marker, copy, language) }
-                        .testTag("home.streak.legend.$tag"),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro, if (stacked) Alignment.Start else Alignment.CenterHorizontally),
-                ) {
-                    Image(
-                        painter = painterResource(streakMarkerDrawable(marker, BookclubThemeValues.isDarkTheme)),
-                        contentDescription = null,
-                        modifier = Modifier.size(BookclubReadingVolumeMarker.SIZE_DP.dp),
-                    )
-                    Column {
-                        Text(
-                            copy.text("readingVolumeLabel", language, variant = marker.ordinal + 1),
-                            style = BookclubThemeValues.type.labelBold,
-                            color = BookclubThemeValues.colors.onSurface,
-                        )
-                        Text(
-                            streakLegendRange(marker, copy, language),
-                            style = BookclubThemeValues.type.labelSmall,
-                            color = BookclubThemeValues.colors.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-        }
-        if (stacked) {
-            Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro)) { items(Modifier.fillMaxWidth()) }
-        } else {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                items(Modifier.weight(1f))
-            }
-        }
-    }
 }
 
 @Composable

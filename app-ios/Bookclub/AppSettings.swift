@@ -3667,6 +3667,14 @@ struct BookclubCopy {
     var streakReminderRow: String { localized("Streak reminders", "Lembretes de sequência") }
     var milestoneNotificationsRow: String { localized("Streak milestones", "Marcos de sequência") }
     var streakCalendarTitle: String { localized("Reading calendar", "Calendário de leitura") }
+    var streakInfoLabel: String { localized("About reading volume", "Sobre o volume de leitura") }
+    var streakInfoTitle: String { localized("Reading volume", "Volume de leitura") }
+    var streakInfoIntro: String {
+        localized(
+            "Days you read show a book marker. The more pages you read that day, the fuller the marker.",
+            "Os dias em que você lê mostram um marcador de livro. Quanto mais páginas lidas no dia, mais cheio o marcador."
+        )
+    }
     var streakCalendarPreviousMonth: String { localized("Previous month", "Mês anterior") }
     var streakCalendarNextMonth: String { localized("Next month", "Próximo mês") }
     var streakCalendarUnavailable: String {
@@ -3713,7 +3721,7 @@ struct BookclubCopy {
     func streakHeaderAccessibility(days: Int, tier: FlameTier) -> String {
         "\(streakAccessibility(days)), \(flameTierName(tier))"
     }
-    /// Month footer, for example "7 reading days · 126 pages".
+    /// Month summary above the month selector, for example "7 reading days · 126 pages".
     func streakMonthSummary(readingDays: Int, pages: Int) -> String {
         let daysText = readingDays == 1
             ? localized("1 reading day", "1 dia de leitura")
@@ -3737,6 +3745,16 @@ struct BookclubCopy {
         case .some: return localized("\(lower)–\(upper)", "\(lower)–\(upper)")
         case .few: return localized("\(lower)–\(upper)", "\(lower)–\(upper)")
         case .lots: return localized("\(lower)+", "\(lower)+")
+        }
+    }
+    /// Visible page range for the reading-volume sheet, for example "1–20 pages".
+    func readingVolumeDetail(_ marker: BookclubReadingVolumeMarker) -> String {
+        let lower = marker.minPages
+        let upper = marker.maxPages ?? lower
+        switch marker {
+        case .some: return localized("\(lower)–\(upper) pages", "\(lower)–\(upper) páginas")
+        case .few: return localized("\(lower)–\(upper) pages", "\(lower)–\(upper) páginas")
+        case .lots: return localized("\(lower)+ pages", "\(lower)+ páginas")
         }
     }
     func readingVolumeAccessibility(_ marker: BookclubReadingVolumeMarker) -> String {

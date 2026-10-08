@@ -50,11 +50,11 @@ tags:
 - assertVisible:
     id: home.streak.calendar
 # The streak calendar is its own section under the status card; it carries the month summary
-# and the Some / More / Lots legend.
+# above the month selector (with a bottom divider); an info button opens the volume sheet.
 - assertVisible:
     id: home.streak.summary
 - assertVisible:
-    id: home.streak.legend
+    id: home.streak.summary.divider
 # Fixture: three consecutive read days ending today with 18 / 35 / 72 pages. Day cells render only
 # the reading-volume marker (some / few / lots, from pagesAdvanced; no cover or count). Both
 # platforms tag it `home.streak.marker.<level>.<date>` and the date number stays visible.
@@ -66,12 +66,22 @@ tags:
     id: "home.streak.marker.few\\..*"
 - assertVisible:
     id: "home.streak.marker.lots\\..*"
+- tapOn:
+    id: home.streak.info
+- extendedWaitUntil:
+    visible:
+      id: home.streak.info.sheet
+    timeout: 5000
 - assertVisible:
-    id: home.streak.legend.some
+    id: home.streak.info.some
 - assertVisible:
-    id: home.streak.legend.few
+    id: home.streak.info.few
 - assertVisible:
-    id: home.streak.legend.lots
+    id: home.streak.info.lots
+- tapOn:
+    id: home.streak.info.done
+- assertNotVisible:
+    id: home.streak.info.sheet
 # The flame tier is exposed as `home.streak.frame.<tier>` (fixture: 3-day streak is ember).
 - assertVisible:
     id: "home.streak.frame\\..*"

@@ -32,6 +32,9 @@ class HomeStreakFrameTest {
             "readingVolumeRange.1" to ("{lower}–{upper}" to "{lower}–{upper}"),
             "readingVolumeRange.2" to ("{lower}–{upper}" to "{lower}–{upper}"),
             "readingVolumeRange.3" to ("{lower}+" to "{lower}+"),
+            "readingVolumeDetail.1" to ("{lower}–{upper} pages" to "{lower}–{upper} páginas"),
+            "readingVolumeDetail.2" to ("{lower}–{upper} pages" to "{lower}–{upper} páginas"),
+            "readingVolumeDetail.3" to ("{lower}+ pages" to "{lower}+ páginas"),
             "readingVolumeAccessibility.1" to ("{lower} to {upper} pages" to "de {lower} a {upper} páginas"),
             "readingVolumeAccessibility.3" to ("{lower} or more pages" to "{lower} páginas ou mais"),
         ),
@@ -97,27 +100,21 @@ class HomeStreakFrameTest {
     }
 
     @Test
-    fun legendRangesComeFromTokensAndCatalog() {
+    fun infoSheetRangesComeFromTokensAndCatalog() {
         val en = ProductLanguage.EnglishUS
-        assertEquals("1–20", streakLegendRange(BookclubReadingVolumeMarker.Some, copy, en))
-        assertEquals("21–50", streakLegendRange(BookclubReadingVolumeMarker.Few, copy, en))
-        assertEquals("51+", streakLegendRange(BookclubReadingVolumeMarker.Lots, copy, en))
+        assertEquals("1–20 pages", streakVolumeDetail(BookclubReadingVolumeMarker.Some, copy, en))
+        assertEquals("21–50 pages", streakVolumeDetail(BookclubReadingVolumeMarker.Few, copy, en))
+        assertEquals("51+ pages", streakVolumeDetail(BookclubReadingVolumeMarker.Lots, copy, en))
+        assertEquals("1–20 páginas", streakVolumeDetail(BookclubReadingVolumeMarker.Some, copy, ProductLanguage.PortugueseBR))
         assertEquals("Lots, 51 or more pages", streakLegendSpoken(BookclubReadingVolumeMarker.Lots, copy, en))
         assertEquals("Pouco, de 1 a 20 páginas", streakLegendSpoken(BookclubReadingVolumeMarker.Some, copy, ProductLanguage.PortugueseBR))
-    }
-
-    @Test
-    fun legendStacksAtLargeFontScalesAndNarrowWidths() {
-        assertFalse(streakLegendStacks(340f, 1f))
-        assertTrue(streakLegendStacks(340f, 2f))
-        assertTrue(streakLegendStacks(200f, 1f))
     }
 
     @Test
     fun generatedCatalogCarriesTheRedesignCopy() {
         val catalog = File("../../fixtures/product/copy-catalog.json").readText()
         listOf(
-            "\"streakMonthSummary.4\"", "\"flameTierName.6\"", "\"readingVolumeLabel.3\"",
+            "\"streakMonthSummary.4\"", "\"flameTierName.6\"", "\"readingVolumeLabel.3\"", "\"readingVolumeDetail.3\"", "\"streakInfoLabel\"", "\"streakInfoTitle\"", "\"streakInfoIntro\"",
             "\"streakUnavailable\"", "\"streakHistoryUnavailableTitle\"", "\"streakHistoryUnavailableBody\"",
             "Reading history unavailable", "Your progress has not changed.",
         ).forEach { assertTrue(it, catalog.contains(it)) }

@@ -20,14 +20,31 @@ struct StreakCalendarSection: View {
     let store: StreakStore
     let copy: BookclubCopy
     let language: AppLanguage
+    @State private var isShowingInfo = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
             VStack(alignment: .leading, spacing: BookclubSpace.micro) {
-                Text(copy.streakCalendarTitle)
-                    .bookclubText(.headlineLg)
-                    .foregroundStyle(BookclubColor.onSurface)
-                    .accessibilityAddTraits(.isHeader)
+                HStack(spacing: BookclubSpace.s1) {
+                    Text(copy.streakCalendarTitle)
+                        .bookclubText(.headlineLg)
+                        .foregroundStyle(BookclubColor.onSurface)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 0)
+                    // The reading-volume key lives behind this button instead of under the grid.
+                    Button {
+                        isShowingInfo = true
+                    } label: {
+                        Image(systemName: "info.circle")
+                            .bookclubIcon(BookclubIcon.md)
+                            .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .accessibilityLabel(copy.streakInfoLabel)
+                    .accessibilityIdentifier("home.streak.info")
+                }
                 StreakHeaderLine(
                     days: store.currentStreak,
                     tier: store.flameTier,
@@ -37,6 +54,57 @@ struct StreakCalendarSection: View {
             }
             StreakCalendarCard(store: store, copy: copy, language: language)
         }
+        .sheet(isPresented: $isShowingInfo) {
+            StreakInfoSheet(copy: copy)
+        }
+    }
+}
+
+/// What the Some / More / Lots day markers mean: the marker art, its label and its page range.
+struct StreakInfoSheet: View {
+    let copy: BookclubCopy
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+                Text(copy.streakInfoTitle)
+                    .bookclubText(.headlineSm)
+                    .foregroundStyle(BookclubColor.onSurface)
+                    .accessibilityAddTraits(.isHeader)
+                Text(copy.streakInfoIntro)
+                    .bookclubText(.bodyMd)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: BookclubSpace.s2) {
+                    ForEach(BookclubReadingVolumeMarker.allCases, id: \.self) { marker in
+                        HStack(spacing: BookclubSpace.s1) {
+                            ReadingVolumeMarkerImage(marker: marker)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(copy.readingVolumeLabel(marker))
+                                    .bookclubText(.labelBold)
+                                    .foregroundStyle(BookclubColor.onSurface)
+                                Text(copy.readingVolumeDetail(marker))
+                                    .bookclubText(.bodyMd)
+                                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(copy.readingVolumeAccessibility(marker))
+                        .accessibilityIdentifier("home.streak.info.\(marker.rawValue)")
+                    }
+                }
+                Button(copy.doneAction) { dismiss() }
+                    .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg, fullWidth: true))
+                    .accessibilityIdentifier("home.streak.info.done")
+            }
+            .padding(BookclubSpace.containerMargin)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .bookclubSheet([.medium, .large])
+        .accessibilityIdentifier("home.streak.info.sheet")
     }
 }
 
@@ -88,6 +156,18 @@ struct StreakCalendarCard: View {
     var body: some View {
         let failed = store.hasLoadFailure
         VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+            // The month's reading days and pages sit above the month selector, with a bottom
+            // border. Hidden while the month loads or when history is unavailable.
+            if !failed, store.isVisibleMonthLoaded {
+                let summary = store.monthSummary
+                Text(copy.streakMonthSummary(readingDays: summary.readingDays, pages: summary.pages))
+                    .bookclubText(.labelSm)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("home.streak.summary")
+                Divider()
+                    .accessibilityIdentifier("home.streak.summary.divider")
+            }
             monthHeader
             weekdayRow
             LazyVGrid(columns: columns, spacing: BookclubSpace.micro) {
@@ -113,8 +193,8 @@ struct StreakCalendarCard: View {
                     }
                 }
             }
-            Divider()
             if failed {
+                Divider()
                 VStack(alignment: .leading, spacing: BookclubSpace.micro) {
                     Text(copy.streakHistoryUnavailableTitle)
                         .bookclubText(.labelBold)
@@ -129,16 +209,6 @@ struct StreakCalendarCard: View {
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("home.streak.unavailable")
-            } else {
-                if store.isVisibleMonthLoaded {
-                    let summary = store.monthSummary
-                    Text(copy.streakMonthSummary(readingDays: summary.readingDays, pages: summary.pages))
-                        .bookclubText(.labelSm)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .accessibilityIdentifier("home.streak.summary")
-                }
-                StreakLegend(copy: copy)
             }
         }
         .padding(BookclubSpace.s2)
@@ -389,44 +459,6 @@ struct StreakFrame: ViewModifier {
                 .frame(width: accent.size, height: accent.size)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
-        }
-    }
-}
-
-/// Some / More / Lots with the page range each marker stands for.
-private struct StreakLegend: View {
-    let copy: BookclubCopy
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: BookclubSpace.s1) {
-                items
-            }
-            VStack(alignment: .leading, spacing: BookclubSpace.s1) {
-                items
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("home.streak.legend")
-    }
-
-    private var items: some View {
-        ForEach(BookclubReadingVolumeMarker.allCases, id: \.self) { marker in
-            HStack(spacing: BookclubSpace.micro) {
-                ReadingVolumeMarkerImage(marker: marker)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(copy.readingVolumeLabel(marker))
-                        .bookclubText(.labelBold)
-                        .foregroundStyle(BookclubColor.onSurface)
-                    Text(copy.readingVolumeRange(marker))
-                        .bookclubText(.labelSm)
-                        .foregroundStyle(BookclubColor.onSurfaceVariant)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(copy.readingVolumeAccessibility(marker))
-            .accessibilityIdentifier("home.streak.legend.\(marker.rawValue)")
         }
     }
 }

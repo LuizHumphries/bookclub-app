@@ -381,8 +381,10 @@ the only carrier of the amount. The future/today rules are unchanged.
 
 The streak calendar is its own Home section beneath the status card, outside Reading now. Its
 header shows the serif title and "7 day streak · Blaze" (no streak text at 0; "Streak unavailable"
-on failure, never 0). The month summary ("7 reading days · 126 pages") is hidden while the month
-is loading, and the legend shows the three markers (Some / More / Lots, 1-20 / 21-50 / 51+ pages).
+on failure, never 0). The month summary ("7 reading days · 126 pages") sits at the top of the card, above the month
+selector, with a bottom border, and is hidden while the month is loading. An info button in the
+section header opens a bottom sheet explaining the three markers (Some / More / Lots, 1-20 / 21-50 /
+51+ pages); there is no legend row in the card.
 A day cell renders only the reading-volume marker, derived from `pagesAdvanced` (no cover and no
 count); its accessibility label is the date plus "N pages read".
 
