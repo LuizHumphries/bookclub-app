@@ -1487,6 +1487,20 @@ class SessionViewModel(
         }
     }
 
+    /** Closes Club settings to open a related screen while keeping unsaved edits for when it reopens. */
+    fun dismissSheetKeepingSettingsDraft() {
+        val draft = mutableState.value.product.clubs.settingsDraft
+        dismissSheet()
+        if (draft == null) return
+        mutableState.update { current ->
+            current.copy(
+                product = current.product.copy(
+                    clubs = current.product.clubs.copy(settingsDraft = draft),
+                ),
+            )
+        }
+    }
+
     fun dismissSheet() {
         clubBookSearchGeneration += 1L
         clubBookSearchJob?.cancel()

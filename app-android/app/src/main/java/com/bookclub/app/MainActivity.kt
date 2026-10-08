@@ -87,6 +87,7 @@ class MainActivity : ComponentActivity() {
                     closeDetail = sessionViewModel::closeDetail,
                     showSheet = sessionViewModel::showSheet,
                     dismissSheet = sessionViewModel::dismissSheet,
+                    dismissSheetKeepingSettingsDraft = sessionViewModel::dismissSheetKeepingSettingsDraft,
                     setNoteEditorDraftDirty = sessionViewModel::setNoteEditorDraftDirty,
                     dismissInvitationSheet = sessionViewModel::dismissInvitationSheet,
                     clearToast = sessionViewModel::clearToast,

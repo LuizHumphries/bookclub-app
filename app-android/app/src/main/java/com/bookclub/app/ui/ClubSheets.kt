@@ -1295,7 +1295,7 @@ private fun ClubSettingsSheet(
                         .fillMaxWidth()
                         .heightIn(min = BookclubSpace.minimumTouchTarget)
                         .clickable(role = Role.Button) {
-                            actions.dismissSheet()
+                            actions.dismissSheetKeepingSettingsDraft()
                             actions.openDetail(AppRoute.ClubInvitations(club.id))
                         },
                     verticalAlignment = Alignment.CenterVertically,

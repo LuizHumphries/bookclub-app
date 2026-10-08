@@ -4269,7 +4269,9 @@ struct ClubDetailView: View {
                 toasts.show(copy.clubSettingsSaved)
             },
             onInvitationsClubUpdated: { updated in
+                projection.applyReturnedClub(updated)
                 store.updateClubProjection(updated)
+                lifecycle.adopt(updated)
             },
             onDeleted: {
                 handleDeletedClub()

@@ -116,6 +116,7 @@ data class BookclubActions(
     val closeDetail: () -> Unit = {},
     val showSheet: (ProductSheet) -> Unit = {},
     val dismissSheet: () -> Unit = {},
+    val dismissSheetKeepingSettingsDraft: () -> Unit = {},
     val setNoteEditorDraftDirty: (Boolean) -> Unit = {},
     val dismissInvitationSheet: (Long) -> Unit = {},
     val clearToast: () -> Unit = {},
