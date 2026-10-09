@@ -3299,6 +3299,7 @@ struct BookclubCopy {
     var bookNoteAudienceAllClubs: String { localized("All clubs", "Todos os clubes") }
     var bookNoteAudiencePrivate: String { localized("Everything private", "Tudo privado") }
     var bookNoteAudiencePerClub: String { localized("Per club", "Por clube") }
+    var bookNoteAudienceOneClub: String { localized("1 club", "1 clube") }
     func bookNoteAudienceCount(_ count: Int) -> String {
         localized("\(count) clubs", "\(count) clubes")
     }

@@ -1121,7 +1121,10 @@ struct UserBookView: View {
         switch audience.visibility {
         case .allClubs: base = copy.bookNoteAudienceAllClubs
         case .private, .unknown: base = copy.bookNoteAudienceOnlyMe
-        case .club: base = copy.bookNoteAudienceCount(audience.clubBookIDs.count)
+        case .club:
+            base = audience.clubBookIDs.count == 1
+                ? copy.bookNoteAudienceOneClub
+                : copy.bookNoteAudienceCount(audience.clubBookIDs.count)
         }
         let isPrivate: Bool
         switch audience.visibility {

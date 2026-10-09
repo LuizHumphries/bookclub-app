@@ -817,11 +817,15 @@ internal fun noteAudienceChipLabel(
         UserBookAnnotationVisibility.AllClubs -> copy.text("bookNoteAudienceAllClubs", language)
         UserBookAnnotationVisibility.Private,
         UserBookAnnotationVisibility.Unknown -> copy.text("bookNoteAudienceOnlyMe", language)
-        UserBookAnnotationVisibility.Club -> copy.text(
-            "bookNoteAudienceCount",
-            language,
-            parameters = mapOf("count" to audience.canonicalClubBookIds.size.toString()),
-        )
+        UserBookAnnotationVisibility.Club -> if (audience.canonicalClubBookIds.size == 1) {
+            copy.text("bookNoteAudienceOneClub", language)
+        } else {
+            copy.text(
+                "bookNoteAudienceCount",
+                language,
+                parameters = mapOf("count" to audience.canonicalClubBookIds.size.toString()),
+            )
+        }
     }
     return if (shared && !isPrivate) base + copy.text("bookNoteAudienceAnonymousSuffix", language) else base
 }
