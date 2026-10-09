@@ -86,14 +86,13 @@ tags:
     timeout: 5000
 - tapOn:
     id: "home.streak.daylog.book\\..*"
+# Pages read is a stepper: +10 twice gives 20 pages, previewed against the current page.
 - tapOn:
-    id: home.streak.daylog.page.input
-- inputText: "9999"
-# Above the book total or not above the current page: confirm is blocked, nothing is sent.
-- assertNotVisible:
-    id: home.streak.daylog.result
-- eraseText: 4
-- inputText: "120"
+    text: "+10"
+- tapOn:
+    text: "+10"
+- assertVisible:
+    id: home.streak.daylog.preview
 - tapOn:
     id: home.streak.daylog.confirm
 - extendedWaitUntil:

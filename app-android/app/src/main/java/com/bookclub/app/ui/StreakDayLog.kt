@@ -1,6 +1,14 @@
 package com.bookclub.app.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import com.bookclub.app.ui.components.BookclubButtonSize
+import com.bookclub.app.ui.components.BookclubButtonVariant
+import kotlin.math.roundToInt
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,7 +20,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -20,9 +27,6 @@ import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -39,7 +43,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
@@ -47,9 +50,9 @@ import com.bookclub.app.core.product.ActivityDayReason
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.PartialDate
 import com.bookclub.app.ui.components.BookclubButton
-import com.bookclub.app.ui.components.BookclubField
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubNoticeTone
+import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import java.time.Instant
@@ -193,7 +196,7 @@ internal fun StreakDayLogSheet(
     val books = streakDayLogBooks(entries)
     var selectedId by remember { mutableStateOf(books.singleOrNull()?.id) }
     var input by remember { mutableStateOf("") }
-    var mode by remember { mutableStateOf(StreakDayLogMode.NewPage) }
+    var mode by remember { mutableStateOf(StreakDayLogMode.PagesRead) }
     var phase by remember { mutableStateOf(DayLogPhase.Editing) }
     var verdict by remember { mutableStateOf<ActivityDayReason?>(null) }
     val selected = books.firstOrNull { it.id == selectedId }
@@ -323,51 +326,97 @@ internal fun StreakDayLogSheet(
                             color = colors.onSurfaceVariant,
                             modifier = Modifier.testTag("home.streak.daylog.current"),
                         )
-                        val modeLabel = copy.text("streakDayLogModeLabel", language)
-                        SingleChoiceSegmentedButtonRow(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("home.streak.daylog.mode")
-                                .semantics { contentDescription = modeLabel },
-                        ) {
-                            val options = listOf(
-                                StreakDayLogMode.NewPage to "streakDayLogModePage",
-                                StreakDayLogMode.PagesRead to "streakDayLogModePagesRead",
+                        run {
+                            // An unknown total is unbounded: jumps keep going and the slider grows with the value.
+                            val isBounded = selected.pageCount > 0
+                            val maximum = if (isBounded) (selected.pageCount - selected.currentPage).coerceAtLeast(1) else Int.MAX_VALUE
+                            val pages = (input.toIntOrNull() ?: 0).coerceIn(0, maximum)
+                            val sliderMaximum = if (isBounded) maximum else maxOf(200, pages)
+                            val setPages = { value: Int -> input = if (value >= 1) value.toString() else "" }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("home.streak.daylog.pages.value"),
+                                verticalAlignment = Alignment.Bottom,
+                                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.s1),
+                            ) {
+                                Text(pages.toString(), style = BookclubThemeValues.type.displayLarge, color = colors.onSurface)
+                                Text(
+                                    copy.text("streakDayLogModePagesRead", language),
+                                    style = BookclubThemeValues.type.bodyMedium,
+                                    color = colors.onSurfaceVariant,
+                                )
+                            }
+                            Slider(
+                                value = pages.toFloat(),
+                                onValueChange = { setPages(it.roundToInt()) },
+                                valueRange = 0f..sliderMaximum.toFloat(),
+                                enabled = phase != DayLogPhase.Saving,
+                                modifier = Modifier
+                                    .testTag("home.streak.daylog.pages.slider")
+                                    .semantics { contentDescription = copy.text("streakDayLogModePagesRead", language) },
+                                colors = SliderDefaults.colors(
+                                    thumbColor = colors.tertiary,
+                                    activeTrackColor = colors.tertiary,
+                                    inactiveTrackColor = colors.tertiaryTint16,
+                                ),
                             )
-                            options.forEachIndexed { index, (option, key) ->
-                                SegmentedButton(
-                                    selected = option == mode,
-                                    onClick = { if (phase != DayLogPhase.Saving) mode = option },
-                                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                                    modifier = Modifier.heightIn(min = BookclubSpace.minimumTouchTarget),
-                                ) { Text(copy.text(key, language)) }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.pageJumpGap),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                bookPageJumpOffsets.forEach { jump ->
+                                    BookclubButton(
+                                        label = if (jump > 0) "+$jump" else jump.toString(),
+                                        onClick = { setPages(pageAfterJump(pages, jump, maximum)) },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = BookclubSpace.minimumTouchTarget),
+                                        variant = BookclubButtonVariant.Ghost,
+                                        size = BookclubButtonSize.Small,
+                                        fullWidth = true,
+                                        enabled = phase != DayLogPhase.Saving,
+                                        accent = if (jump > 0) colors.tertiary else colors.error,
+                                    )
+                                }
+                            }
+                            streakDayErrorText(validation, selected.currentPage, copy, language)?.let {
+                                BookclubNotice(text = it, tone = BookclubNoticeTone.Error)
                             }
                         }
-                        BookclubField(
-                            label = copy.text(
-                                if (mode == StreakDayLogMode.NewPage) "streakDayLogModePage" else "streakDayLogModePagesRead",
-                                language,
-                            ),
-                            value = input,
-                            onValueChange = { if (phase != DayLogPhase.Saving) input = it },
-                            modifier = Modifier.testTag("home.streak.daylog.page.input"),
-                            placeholder = copy.text(
-                                if (mode == StreakDayLogMode.NewPage) "streakDayLogPagePlaceholder" else "streakDayLogPagesReadPlaceholder",
-                                language,
-                            ),
-                            errorMessage = streakDayErrorText(validation, selected.currentPage, copy, language),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        )
                         (validation as? StreakDayLogValidation.Valid)?.let {
-                            Text(
-                                copy.text(
-                                    "streakDayLogPreview", language,
-                                    parameters = mapOf("from" to selected.currentPage.toString(), "to" to it.page.toString()),
-                                ),
-                                style = BookclubThemeValues.type.labelBold,
-                                color = colors.onSurface,
-                                modifier = Modifier.testTag("home.streak.daylog.preview"),
+                            val previewText = copy.text(
+                                "streakDayLogPreview", language,
+                                parameters = mapOf("from" to selected.currentPage.toString(), "to" to it.page.toString()),
                             )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(colors.tertiaryTint10, RoundedCornerShape(BookclubRadius.card))
+                                    .padding(BookclubSpace.containerMargin)
+                                    .testTag("home.streak.daylog.preview")
+                                    .semantics(mergeDescendants = true) { contentDescription = previewText },
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd),
+                            ) {
+                                listOf(
+                                    Triple("streakDayLogPreviewNow", selected.currentPage, false),
+                                    Triple("streakDayLogModePage", it.page, true),
+                                ).forEachIndexed { index, (key, value, emphasized) ->
+                                    if (index == 1) {
+                                        Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, tint = colors.tertiary)
+                                    }
+                                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(copy.text(key, language), style = BookclubThemeValues.type.labelSmall, color = colors.onSurfaceVariant)
+                                        Text(
+                                            value.toString(),
+                                            style = BookclubThemeValues.type.headlineSmall,
+                                            color = if (emphasized) colors.tertiary else colors.onSurface,
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                     if (phase == DayLogPhase.Failed) {

@@ -3712,8 +3712,8 @@ struct BookclubCopy {
     }
     var streakDayLogCatchUpNote: String {
         localized(
-            "Past days are catch-up: enter a page higher than where you are now.",
-            "Dias passados são para atualizar: informe uma página acima da atual."
+            "Past days are catch-up: enter how many pages you read that day.",
+            "Dias passados são para atualizar: informe quantas páginas você leu naquele dia."
         )
     }
     var streakDayLogTooOldNote: String {
@@ -3733,6 +3733,7 @@ struct BookclubCopy {
     func streakDayLogPreview(from: Int, to: Int) -> String {
         localized("Page \(from) → page \(to)", "Página \(from) → página \(to)")
     }
+    var streakDayLogPreviewNow: String { localized("Now", "Agora") }
     var streakDayLogPagePlaceholder: String { localized("Page number", "Número da página") }
     var streakDayLogPagesReadPlaceholder: String { localized("Number of pages", "Número de páginas") }
     func streakDayLogErrorNotHigher(current: Int) -> String {
