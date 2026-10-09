@@ -273,7 +273,8 @@ struct BookSearchDetailView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    if item.authors.isEmpty {
+                    if item.authors.isEmpty || !showsAddAction {
+                        // Read-only details (club picker) must not reach add actions via author results.
                         Text(item.authorLine)
                             .bookclubText(.labelBold)
                             .foregroundStyle(BookclubColor.onSurfaceVariant)

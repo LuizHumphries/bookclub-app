@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.Email
@@ -1468,7 +1469,7 @@ private fun ClubBookPickerSheet(
     val clubs = state.product.clubs
     var detailItem by remember(clubId) { mutableStateOf<SearchBook?>(null) }
     detailItem?.let { picked ->
-        ClubBookDetailsPane(picked, copy, language) { detailItem = null }
+        ClubBookDetailsPane(picked, state, copy, actions) { detailItem = null }
         return
     }
     ClubSheetColumn {
@@ -2451,30 +2452,14 @@ private fun ClubSheetColumn(
 @Composable
 private fun ClubBookDetailsPane(
     item: SearchBook,
+    state: BookclubUiState,
     copy: ProductCopy,
-    language: ProductLanguage,
+    actions: BookclubActions,
     onBack: () -> Unit,
 ) {
+    // Back returns to the result list instead of dismissing the whole picker sheet.
+    BackHandler(onBack = onBack)
     ClubSheetColumn {
-        BookclubBackHeader(copy.text("backAction", language), onBack)
-        Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter), verticalAlignment = Alignment.Top) {
-            BookclubCover(item.title, item.normalizedCoverUrl, width = BookclubCoverMetric.largeWidth)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
-                Text(item.title, style = BookclubThemeValues.type.headlineLarge)
-                item.subtitle?.takeIf(String::isNotBlank)?.let {
-                    Text(it, style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant)
-                }
-                Text(
-                    item.authorLine,
-                    style = BookclubThemeValues.type.labelBold,
-                    color = BookclubThemeValues.colors.onSurfaceVariant,
-                )
-                item.communityRating?.let { BookclubCommunityRating(it, copy, language, inline = true) }
-            }
-        }
-        item.readableDescription?.let {
-            BookclubSectionTitle(copy.text("searchDescriptionTitle", language))
-            Text(it, style = BookclubThemeValues.type.bodyMedium)
-        }
+        BookDetailsBody(item, state, copy, actions, readOnly = true, onBack = onBack)
     }
 }
