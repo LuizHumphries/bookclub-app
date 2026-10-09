@@ -9863,8 +9863,8 @@ struct ClubBookSearchRow: View {
                             statusControl
                         }
                         VStack(alignment: .trailing, spacing: BookclubSpace.s1) {
-                            statusControl
                             detailsButton
+                            statusControl
                         }
                     }
                 }
