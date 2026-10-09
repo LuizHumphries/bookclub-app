@@ -94,6 +94,14 @@ tags:
     id: home.streak.daylog.result
 - eraseText: 4
 - inputText: "120"
+# Pages read uses the stepper: +10 twice gives 20 pages, previewed against the current page.
+- tapOn: "Pages read"
+- tapOn:
+    text: "+10"
+- tapOn:
+    text: "+10"
+- assertVisible:
+    id: home.streak.daylog.preview
 - tapOn:
     id: home.streak.daylog.confirm
 - extendedWaitUntil:

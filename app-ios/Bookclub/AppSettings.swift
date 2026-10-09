@@ -3733,6 +3733,7 @@ struct BookclubCopy {
     func streakDayLogPreview(from: Int, to: Int) -> String {
         localized("Page \(from) → page \(to)", "Página \(from) → página \(to)")
     }
+    var streakDayLogPreviewNow: String { localized("Now", "Agora") }
     var streakDayLogPagePlaceholder: String { localized("Page number", "Número da página") }
     var streakDayLogPagesReadPlaceholder: String { localized("Number of pages", "Número de páginas") }
     func streakDayLogErrorNotHigher(current: Int) -> String {

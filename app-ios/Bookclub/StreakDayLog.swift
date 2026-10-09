@@ -191,6 +191,7 @@ struct StreakDayLogSheet: View {
     let copy: BookclubCopy
     let dateLabel: String
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(model: StreakDayLogModel, copy: BookclubCopy, dateLabel: String) {
         _model = State(initialValue: model)
@@ -279,27 +280,114 @@ struct StreakDayLogSheet: View {
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("home.streak.daylog.mode")
-            BookclubField(
-                label: model.mode == .newPage ? copy.streakDayLogModePage : copy.streakDayLogModePagesRead,
-                placeholder: model.mode == .newPage ? copy.streakDayLogPagePlaceholder : copy.streakDayLogPagesReadPlaceholder,
-                text: $model.input,
-                inputAccessibilityIdentifier: "home.streak.daylog.page.input",
-                errorMessage: errorText(for: model.visibleError),
-                keyboardType: .numberPad,
-                submitLabel: .done
-            )
-            if let page = model.validation.page {
-                Text(copy.streakDayLogPreview(from: book.currentPage, to: page))
-                    .bookclubText(.labelBold)
-                    .monospacedDigit()
-                    .foregroundStyle(BookclubColor.onSurface)
-                    .accessibilityIdentifier("home.streak.daylog.preview")
+            .onChange(of: model.mode) { model.input = "" }
+            if model.mode == .newPage {
+                BookclubField(
+                    label: copy.streakDayLogModePage,
+                    placeholder: copy.streakDayLogPagePlaceholder,
+                    text: $model.input,
+                    inputAccessibilityIdentifier: "home.streak.daylog.page.input",
+                    errorMessage: errorText(for: model.visibleError),
+                    keyboardType: .numberPad,
+                    submitLabel: .done
+                )
+                if let page = model.validation.page {
+                    previewCard(from: book.currentPage, to: page)
+                }
+            } else {
+                pagesReadStepper(book: book)
             }
         }
         if model.phase == .failed {
             BookclubNotice(text: copy.bookUpdateFailed, tone: .error)
                 .accessibilityIdentifier("home.streak.daylog.error")
         }
+    }
+
+    /// Pages-read mode: the same big value, slider and jump buttons as the book progress sheet,
+    /// with the pages read as the input and the resulting page shown in the preview card.
+    @ViewBuilder
+    private func pagesReadStepper(book: LibraryBook) -> some View {
+        let maximum = book.pageCount > 0 ? max(book.pageCount - book.currentPage, 1) : 200
+        let pages = min(Int(model.input) ?? 0, maximum)
+        let binding = Binding<Double>(
+            get: { Double(pages) },
+            set: { model.input = $0 >= 1 ? String(Int($0)) : "" }
+        )
+        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+            HStack(alignment: .lastTextBaseline, spacing: BookclubSpace.s1) {
+                Text(pages.formatted())
+                    .bookclubText(.displayLg)
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(pages)))
+                    .foregroundStyle(BookclubColor.onSurface)
+                Text(copy.streakDayLogModePagesRead)
+                    .bookclubText(.bodyMd)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+            }
+            .animation(reduceMotion ? nil : BookclubMotion.spring, value: pages)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("home.streak.daylog.pages.value")
+            Slider(value: binding, in: 0...Double(maximum), step: 1)
+                .tint(BookclubColor.tertiary)
+                .sensoryFeedback(.selection, trigger: pages)
+                .accessibilityLabel(copy.streakDayLogModePagesRead)
+                .accessibilityIdentifier("home.streak.daylog.pages.slider")
+            HStack(spacing: BookclubSpace.pageJumpGap) {
+                ForEach(bookPageJumpOffsets, id: \.self) { jump in
+                    Button(jump > 0 ? "+\(jump)" : "\(jump)") {
+                        let next = clampedBookPage(from: pages, by: jump, maximum: maximum)
+                        model.input = next >= 1 ? String(next) : ""
+                    }
+                    .buttonStyle(
+                        BookclubButtonStyle(
+                            variant: .ghost,
+                            size: .sm,
+                            fullWidth: true,
+                            accent: jump > 0 ? BookclubColor.tertiary : BookclubColor.error
+                        )
+                    )
+                    .frame(maxWidth: .infinity, minHeight: BookclubSpace.tapTarget)
+                }
+            }
+            if let message = errorText(for: model.visibleError) {
+                BookclubNotice(text: message, tone: .error)
+            }
+        }
+        if let page = model.validation.page {
+            previewCard(from: book.currentPage, to: page)
+        }
+    }
+
+    /// "Page 10 → page 145" as two large numerals joined by an arrow.
+    private func previewCard(from: Int, to: Int) -> some View {
+        HStack(spacing: BookclubSpace.stackMd) {
+            previewColumn(label: copy.streakDayLogPreviewNow, value: from, emphasized: false)
+            Image(systemName: "arrow.right")
+                .bookclubIcon(BookclubIcon.md)
+                .foregroundStyle(BookclubColor.tertiary)
+                .accessibilityHidden(true)
+            previewColumn(label: copy.streakDayLogModePage, value: to, emphasized: true)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(BookclubSpace.containerMargin)
+        .background(BookclubColor.tertiary.opacity(0.1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(copy.streakDayLogPreview(from: from, to: to))
+        .accessibilityIdentifier("home.streak.daylog.preview")
+    }
+
+    private func previewColumn(label: String, value: Int, emphasized: Bool) -> some View {
+        VStack(spacing: 2) {
+            Text(label)
+                .bookclubText(.labelSm)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+            Text(value.formatted())
+                .bookclubText(.headlineSm)
+                .monospacedDigit()
+                .foregroundStyle(emphasized ? BookclubColor.tertiary : BookclubColor.onSurface)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private var resultBlock: some View {
