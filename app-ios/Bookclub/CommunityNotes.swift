@@ -213,12 +213,20 @@ struct CommunityNotesSection: View {
         }
         .accessibilityIdentifier("community-notes")
         .task { await model.reload() }
-        .sheet(item: $reportTarget) { target in
+        .sheet(item: reportTargetBinding(inNotesSheet: false)) { target in
             SafetyReportSheet(target: target, service: services.safety)
         }
         .sheet(isPresented: $isShowingAll) {
             allNotesSheet
         }
+    }
+
+    /// A report opens from whichever presenter is on top, since a sheet cannot stack from its parent.
+    private func reportTargetBinding(inNotesSheet: Bool) -> Binding<SafetyReportTarget?> {
+        Binding(
+            get: { isShowingAll == inNotesSheet ? reportTarget : nil },
+            set: { reportTarget = $0 }
+        )
     }
 
     private var allNotesSheet: some View {
@@ -246,6 +254,9 @@ struct CommunityNotesSection: View {
                     Button(copy.bookNoteAudienceDone) { isShowingAll = false }
                 }
             }
+        }
+        .sheet(item: reportTargetBinding(inNotesSheet: true)) { target in
+            SafetyReportSheet(target: target, service: services.safety)
         }
         .bookclubSheet([.large])
         .accessibilityIdentifier("community-notes.sheet")

@@ -139,12 +139,12 @@ fun CommunityNotesSection(
                                 copy.text("communityNotesSeeMore", language),
                                 modifier = Modifier.weight(1f),
                                 style = BookclubThemeValues.type.labelBold,
-                                color = BookclubThemeValues.colors.primary,
+                                color = BookclubThemeValues.colors.onSurface,
                             )
                             Icon(
                                 Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                                 contentDescription = null,
-                                tint = BookclubThemeValues.colors.primary,
+                                tint = BookclubThemeValues.colors.onSurfaceVariant,
                                 modifier = Modifier.size(BookclubIconSize.medium),
                             )
                         }
