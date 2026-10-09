@@ -673,7 +673,24 @@
       "label": "BC",
       "content": ["mark", "star", "average", "voterCount"],
       "copyKeys": ["communityRatingMark", "communityRatingVoters", "communityRatingAccessibility"],
-      "semantics": "What Bookclub readers rated a book. Not a status badge and never the amber Google rating pill; the bold \"BC\" mark stands for Bookclub (spoken label stays Bookclub rating) and the voter count is always shown (1 voter / 1 voto). Hidden when the API sends no rating."
+      "semantics": "What Bookclub readers rated a book. Not a status badge and never the amber Google rating pill; the bold \"BC\" mark stands for Bookclub (spoken label stays Bookclub rating) and the voter count is always shown on the badge style (1 voter / 1 voto). The inline style used in the club book picker has no fill and drops the mark and count for three overlapping reader dots, a star and the average; the count stays in the accessibility label and on the details view. Hidden when the API sends no rating.",
+      "inline": {
+        "content": ["readerDots", "star", "average"],
+        "readerDots": {
+          "count": 3,
+          "fills": [
+            { "ref": "semantic.color.primaryFixed" },
+            { "ref": "semantic.color.tertiaryContainer" },
+            { "ref": "semantic.color.secondaryContainer" }
+          ],
+          "diameter": { "ref": "primitives.size.iconSm" },
+          "overlap": { "ref": "semantic.space.inlineIconLabel", "negate": true },
+          "decorative": true
+        },
+        "starForeground": { "ref": "semantic.color.primary" },
+        "averageForeground": { "ref": "semantic.color.onSurface" },
+        "averageTypography": { "ref": "semantic.typography.labelBold" }
+      }
     },
     "achievementMedallion": {
       "status": "implemented",

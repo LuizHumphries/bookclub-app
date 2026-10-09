@@ -48,7 +48,10 @@ tags:
     text: "Add book|Adicionar livro"
 - tapOn:
     text: "Read|Lidos"
-# iOS opens the setup sheet after a result is chosen; Android shows the same controls above the results.
+# Both platforms pick a book first; the member/date setup opens only after Add to club.
+- assertNotVisible:
+    id: club.past-read.date
+# The iOS title, tab and field all match the placeholder text; Android has the title and field.
 - runFlow:
     when:
       platform: iOS
@@ -56,10 +59,17 @@ tags:
       - tapOn:
           text: "Add a past read|Adicionar leitura anterior"
           index: 2
-      - inputText: "Field"
-      - pressKey: ENTER
+- runFlow:
+    when:
+      platform: Android
+    commands:
       - tapOn:
-          text: "Add to club|Adicionar ao clube"
+          text: "Add a past read|Adicionar leitura anterior"
+          index: 1
+- inputText: "Field"
+- pressKey: ENTER
+- tapOn:
+    text: "Add to club|Adicionar ao clube"
 # The picker is always open on today and the date is never free text.
 - extendedWaitUntil:
     visible:

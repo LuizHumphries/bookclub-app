@@ -361,7 +361,7 @@ reading "BC ★ 4.5 · 12 voters" ("1 voter" / "1 voto" for one). It is a separa
 `BookclubStatusBadge`: the amber pill is the Google rating, so the community rating always opens with
 the "BC" (Bookclub) mark and never relies on a lone star. "BC" is used instead of the full word or a book icon to save width and avoid clutter; the accessibility label still says "Bookclub". The voter count is part of the fact and is always
 shown, from a single voter. It is omitted entirely when the API sends no `communityRating`, and
-VoiceOver reads it as one element ("Bookclub rating 4.5 out of 5 from 1 voter"). In the club book picker it uses the `inline` style (plain text, no fill) so it never shares a fill with the tonal Add button. It appears on the
+VoiceOver reads it as one element ("Bookclub rating 4.5 out of 5 from 1 voter"). In the club book picker it uses the `inline` style: three overlapping reader dots (primary-fixed, tertiary-container, secondary-container, `icon-sm` diameter, decorative), a primary star and the bold average, with no fill so it never shares a fill with the tonal Add button. The "BC" mark and the voter count are left out there; the count stays in the accessibility label and on the details view. It appears on the
 search card, book detail, author-books sheet and club book picker. Android `BookclubCommunityRating` mirrors it with Material semantics (one merged TalkBack element, test tag `community-rating`).
 
 ## Streak calendar day marker

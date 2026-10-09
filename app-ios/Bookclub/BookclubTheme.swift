@@ -2390,8 +2390,8 @@ struct BookclubCommunityRating: View {
     enum Style {
         /// The tinted badge used on detail screens.
         case badge
-        /// Plain text on the card, for rows that also hold a filled action: the badge fill would
-        /// match the button, so the rating reads as a quiet line and the button stays the one fill.
+        /// Reader dots, a star and the average, on the card: no fill, so it never matches the tonal
+        /// Add button. The voter count is left to the details view.
         case inline
     }
 
@@ -2404,22 +2404,34 @@ struct BookclubCommunityRating: View {
     @ViewBuilder
     var body: some View {
         if style == .inline {
-            (
-                Text(copy.communityRatingMark).fontWeight(.bold).foregroundStyle(BookclubColor.onSurface)
-                + Text("  ")
-                + Text(Image(systemName: "star.fill")).foregroundStyle(BookclubColor.primary)
-                + Text(" \(copy.communityRatingAverage(rating.average))")
-                + Text(" \u{00B7} \(copy.communityRatingVoters(rating.count))")
-            )
-            .bookclubText(.labelSm)
-            .foregroundStyle(BookclubColor.onSurfaceVariant)
-            .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: BookclubSpace.inlineIconLabel) {
+                readerDots
+                Image(systemName: "star.fill")
+                    .bookclubIcon(BookclubIcon.xs)
+                    .foregroundStyle(BookclubColor.primary)
+                Text(copy.communityRatingAverage(rating.average))
+                    .bookclubText(.labelBold)
+                    .foregroundStyle(BookclubColor.onSurface)
+            }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(copy.communityRatingAccessibility(average: rating.average, count: rating.count))
             .accessibilityIdentifier("community-rating")
         } else {
             badge
         }
+    }
+
+    /// Three overlapping reader dots say "other readers" without a label; the count lives on the
+    /// details view and in the accessibility label.
+    private var readerDots: some View {
+        HStack(spacing: -BookclubSpace.inlineIconLabel) {
+            ForEach(Array([BookclubColor.primaryFixed, BookclubColor.tertiaryContainer, BookclubColor.secondaryContainer].enumerated()), id: \.offset) { _, tint in
+                Circle()
+                    .fill(tint)
+                    .frame(width: BookclubIcon.sm, height: BookclubIcon.sm)
+            }
+        }
+        .accessibilityHidden(true)
     }
 
     private var badge: some View {
