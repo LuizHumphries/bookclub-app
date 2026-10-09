@@ -796,7 +796,9 @@ class SessionViewModel(
     }
 
     fun openDetail(route: AppRoute) {
-        if (route !is AppRoute.ClubInvitations) discardSettingsReturn()
+        val target = route.clubIdOrNull()
+        val rejected = target != null && target in mutableState.value.product.clubs.departedClubIds
+        if (!rejected && route !is AppRoute.ClubInvitations) discardSettingsReturn()
         mutableState.update { current ->
             val routeClubId = route.clubIdOrNull()
             if (routeClubId != null && routeClubId in current.product.clubs.departedClubIds) {
@@ -7391,6 +7393,7 @@ class SessionViewModel(
     }
 
     private fun removeClubLocally(clubId: String) {
+        if (settingsReturnClubId == clubId) settingsReturnClubId = null
         clubRemovalGenerations[clubId] = productLoadGeneration
         clubLoadGenerations[clubId] = (clubLoadGenerations[clubId] ?: 0L) + 1L
         invitationLoadGenerations[clubId] = (invitationLoadGenerations[clubId] ?: 0L) + 1L
@@ -7419,6 +7422,9 @@ class SessionViewModel(
                         sharedReadingErrors = current.product.clubs.sharedReadingErrors - clubId,
                         transferPreviews = current.product.clubs.transferPreviews - clubId,
                         departedClubIds = current.product.clubs.departedClubIds + clubId,
+                        settingsDraft = current.product.clubs.settingsDraft?.takeIf { it.clubId != clubId },
+                        settingsImageReferences = current.product.clubs.settingsImageReferences - clubId,
+                        imageErrors = current.product.clubs.imageErrors - clubId,
                         mutationMessage = null,
                         mutationErrorCode = null,
                     ),
