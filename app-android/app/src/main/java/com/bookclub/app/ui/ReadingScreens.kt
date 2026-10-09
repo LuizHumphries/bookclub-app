@@ -2475,7 +2475,7 @@ fun SearchBookDetailScreen(
             label = when {
                 owned -> copy.text("searchAdded", language)
                 adding -> copy.text("searchAdding", language)
-                else -> copy.text("searchAddAction", language)
+                else -> copy.text("searchDetailAddAction", language)
             },
             onClick = { actions.addSearchBook(item.id) },
             enabled = !owned && !adding && state.product.search.addingId == null && item.isAddable,

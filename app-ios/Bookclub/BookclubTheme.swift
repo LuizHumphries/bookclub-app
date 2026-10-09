@@ -1550,7 +1550,8 @@ struct BookclubButtonStyle: ButtonStyle {
         .foregroundStyle(foreground)
         .padding(.horizontal, fullWidth ? 0 : size.horizontalPadding)
         .frame(maxWidth: fullWidth ? .infinity : nil)
-        .frame(height: size.height)
+        .padding(.vertical, BookclubSpace.micro)
+        .frame(minHeight: size.height)
         .background(background)
         .overlay {
             if variant == .ghost {

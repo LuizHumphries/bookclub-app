@@ -63,6 +63,9 @@ tags:
     id: community-rating
 - scrollUntilVisible:
     element:
+      text: "(Add book to your library|Adicionar livro à sua biblioteca|In your library|Na sua biblioteca)"
+- scrollUntilVisible:
+    element:
       id: community-notes
 - assertVisible:
     text: "The ending changed how I read the first chapter."
