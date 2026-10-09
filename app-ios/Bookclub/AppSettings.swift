@@ -3504,6 +3504,7 @@ struct BookclubCopy {
         localized("This book isn't available anymore.", "Este livro não está mais disponível.")
     }
     var communityNotesRetry: String { localized("Try again", "Tentar de novo") }
+    var communityNotesSeeMore: String { localized("See more notes", "Ver mais anotações") }
     var communityNotesLoadMore: String { localized("Show more notes", "Mostrar mais anotações") }
     var communityNotesRestricted: String {
         localized("This note isn't available.", "Esta anotação não está disponível.")

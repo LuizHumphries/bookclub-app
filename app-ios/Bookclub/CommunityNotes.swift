@@ -184,6 +184,11 @@ struct CommunityNotesSection: View {
     @Environment(AppSettings.self) private var settings
     @State private var model: CommunityNotesModel
     @State private var reportTarget: SafetyReportTarget?
+    @State private var isShowingAll = false
+
+    /// The page shows a handful; the rest lives in a sheet so a popular book does not
+    /// turn its own screen into a feed.
+    static let previewCount = 3
 
     init(bookID: String, services: BookCommunityServices) {
         self.services = services
@@ -211,6 +216,39 @@ struct CommunityNotesSection: View {
         .sheet(item: $reportTarget) { target in
             SafetyReportSheet(target: target, service: services.safety)
         }
+        .sheet(isPresented: $isShowingAll) {
+            allNotesSheet
+        }
+    }
+
+    private var allNotesSheet: some View {
+        NavigationStack {
+            BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.stackSm) {
+                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    ForEach(model.notes) { note in
+                        noteRow(note)
+                    }
+                    if model.loadMoreFailed {
+                        BookclubNotice(text: copy.communityNotesError, isError: true)
+                    }
+                    if model.hasNextPage {
+                        Button(copy.communityNotesLoadMore) { Task { await model.loadMore() } }
+                            .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md, fullWidth: false))
+                            .disabled(model.isLoadingMore)
+                            .accessibilityIdentifier("community-notes.more")
+                    }
+                }
+            }
+            .navigationTitle(copy.communityNotesTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(copy.bookNoteAudienceDone) { isShowingAll = false }
+                }
+            }
+        }
+        .bookclubSheet([.large])
+        .accessibilityIdentifier("community-notes.sheet")
     }
 
     @ViewBuilder
@@ -237,17 +275,25 @@ struct CommunityNotesSection: View {
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
                     .accessibilityIdentifier("community-notes.empty")
             } else {
-                ForEach(model.notes) { note in
+                ForEach(model.notes.prefix(Self.previewCount)) { note in
                     noteRow(note)
                 }
-                if model.loadMoreFailed {
-                    BookclubNotice(text: copy.communityNotesError, isError: true)
-                }
-                if model.hasNextPage {
-                    Button(copy.communityNotesLoadMore) { Task { await model.loadMore() } }
-                        .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md, fullWidth: false))
-                        .disabled(model.isLoadingMore)
-                        .accessibilityIdentifier("community-notes.more")
+                if model.notes.count > Self.previewCount || model.hasNextPage {
+                    Button { isShowingAll = true } label: {
+                        HStack {
+                            Text(copy.communityNotesSeeMore)
+                                .bookclubText(.labelBold)
+                                .foregroundStyle(BookclubColor.onSurface)
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right")
+                                .bookclubIcon(BookclubIcon.sm)
+                                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        }
+                        .frame(minHeight: BookclubSpace.tapTarget)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(BookclubPressStyle())
+                    .accessibilityIdentifier("community-notes.see-more")
                 }
             }
         }
