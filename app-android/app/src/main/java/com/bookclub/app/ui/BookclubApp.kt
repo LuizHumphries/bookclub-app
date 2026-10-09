@@ -146,6 +146,7 @@ data class BookclubActions(
     val loadCommunityNotes: (String) -> Unit = {},
     val loadMoreCommunityNotes: (String) -> Unit = {},
     val updateBookNoteAudience: (String, String, UserBookAnnotationAudience) -> Unit = { _, _, _ -> },
+    val updateBookNoteAudienceAndSharing: (String, String, UserBookAnnotationAudience?, Boolean?) -> Unit = { _, _, _, _ -> },
     val loadAnnotationAudienceOptions: (String, Boolean) -> Unit = { _, _ -> },
     val clearBookOperationError: (String) -> Unit = {},
     val deleteBookNote: (String, BookNoteDeletion) -> Unit = { _, _ -> },
