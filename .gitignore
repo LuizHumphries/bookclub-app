@@ -85,3 +85,4 @@ app-ios/Config/Firebase/Staging/GoogleService-Info.plist
 **/*.keystore
 **/*.pepk
 keystore.properties
+.DS_Store
