@@ -62,12 +62,12 @@ repeat once per saved note.
 
 ## Personal note surface
 
-`NoteSurface` is the saved-note row on a personal book. It is a neutral, borderless row inside the
-Notes card: `onSurface` text, a hairline `outlineVariant` divider between rows, no accent colour and
-no shadow. The audience is a fact about the note, not a colour code, so it shows as one outlined
-`pill` chip (hairline `outlineVariant`, `onSurfaceVariant` ink, 44pt/48dp target) such as
-"All clubs · Public", which opens the audience editor. The trash action is a quiet
-`onSurfaceVariant` icon with no tinted background; the confirmation dialog carries the weight.
+`NoteSurface` is the saved-note row on a personal book. It is a borderless `card`-radius row filled
+with the note's content accent (All clubs moss, club amber, private cobalt) with bold accent-ink
+text and no shadow. The audience shows as a quiet text control (no fill or outline, accent ink,
+44pt/48dp target) such as "All clubs · Public", which opens the audience editor, so it never
+out-emphasises the note. The trash action is an accent-ink icon with no tinted background; the
+confirmation dialog carries the weight.
 
 There is no global privacy menu. A single ghost "Create your note" button opens a modal with a text
 area, the "Show on the book page" switch (off by default; readers see the note anonymously) and

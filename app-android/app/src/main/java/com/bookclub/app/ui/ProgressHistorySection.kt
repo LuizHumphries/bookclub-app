@@ -1,6 +1,22 @@
 package com.bookclub.app.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import com.bookclub.app.ui.theme.BookclubIconSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -35,7 +51,6 @@ import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import com.bookclub.app.ui.components.BookclubCard
 import com.bookclub.app.ui.components.BookclubNotice
-import com.bookclub.app.ui.components.BookclubSectionTitle
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import java.time.Instant
@@ -65,6 +80,7 @@ fun ProgressHistorySection(
     val latestKey by rememberUpdatedState(currentKey)
     var pages by remember { mutableStateOf(ProgressHistoryPages()) }
     var phase by remember { mutableStateOf(HistoryPhase.Loading) }
+    var isOpen by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     suspend fun load(reset: Boolean) {
@@ -88,8 +104,56 @@ fun ProgressHistorySection(
 
     LaunchedEffect(currentKey) { load(reset = true) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
-        BookclubSectionTitle(copy.text("bookProgressHistoryTitle", language))
+    // A small record feature, closed by default: a quiet row opens the full list in a sheet.
+    val title = copy.text("bookProgressHistoryTitle", language)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = BookclubSpace.minimumTouchTarget)
+            .testTag("reading.history.open")
+            .clickable(role = Role.Button) { isOpen = true },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+    ) {
+        Icon(
+            Icons.Outlined.History,
+            contentDescription = null,
+            tint = BookclubThemeValues.colors.onSurfaceVariant,
+            modifier = Modifier.size(BookclubIconSize.medium),
+        )
+        Text(
+            title,
+            modifier = Modifier.weight(1f),
+            style = BookclubThemeValues.type.labelBold,
+            color = BookclubThemeValues.colors.onSurfaceVariant,
+        )
+        Icon(
+            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+            contentDescription = null,
+            tint = BookclubThemeValues.colors.onSurfaceVariant,
+            modifier = Modifier.size(BookclubIconSize.medium),
+        )
+    }
+    if (!isOpen) return
+
+    ModalBottomSheet(
+        onDismissRequest = { isOpen = false },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
+        modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("reading.history.sheet"),
+    ) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = BookclubSpace.containerMargin)
+            .padding(bottom = BookclubSpace.containerMargin),
+        verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+    ) {
+        Text(
+            title,
+            modifier = Modifier.semantics { heading() },
+            style = BookclubThemeValues.type.headlineSmall,
+        )
         val entries = pages.entries
         when {
             entries.isEmpty() && phase == HistoryPhase.Loading ->
@@ -136,6 +200,7 @@ fun ProgressHistorySection(
                 }
             }
         }
+    }
     }
 }
 

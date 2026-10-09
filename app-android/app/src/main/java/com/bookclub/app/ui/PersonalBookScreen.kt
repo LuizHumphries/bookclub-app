@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,6 +30,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -223,11 +226,14 @@ fun PersonalBookScreen(
                 annotation == null -> UserBookAnnotationAudience.AllClubs
                 else -> annotation.audience ?: UserBookAnnotationAudience.Private
             }
-            if (index > 0) {
-                HorizontalDivider(color = BookclubThemeValues.colors.outlineVariant)
-            }
+            val accent = noteAccent(audience)
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = BookclubSpace.stackSm),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = BookclubSpace.micro)
+                    .clip(RoundedCornerShape(BookclubRadius.card))
+                    .background(accent.fill)
+                    .padding(BookclubSpace.stackSm),
                 horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
                 verticalAlignment = Alignment.Top,
             ) {
@@ -237,14 +243,15 @@ fun PersonalBookScreen(
                 ) {
                     Text(
                         note,
-                        style = BookclubThemeValues.type.bodyMedium,
-                        color = BookclubThemeValues.colors.onSurface,
+                        style = BookclubThemeValues.type.bodyMediumStrong,
+                        color = accent.ink,
                     )
                     val shared = annotation?.sharedWithCommunity ?: false
                     val label = noteAudienceChipLabel(audience, shared, copy, language)
                     NoteAudienceChip(
                         icon = notePrivacyIcon(audience.visibility),
                         label = label,
+                        tint = accent.ink,
                         contentDescription = copy.text(
                             "bookNoteAudienceAccessibility",
                             language,
@@ -276,7 +283,7 @@ fun PersonalBookScreen(
                         )
                     },
                     enabled = !isWorking,
-                    tint = BookclubThemeValues.colors.onSurfaceVariant,
+                    tint = accent.ink,
                 )
             }
         }
@@ -351,14 +358,18 @@ fun PersonalBookScreen(
                     },
                 )
 
-                Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd), verticalAlignment = Alignment.Top) {
+                Row(
+                    modifier = Modifier.height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackMd),
+                    verticalAlignment = Alignment.Top,
+                ) {
                     BookclubCover(
                         entry.book.title,
                         entry.book.normalizedCoverUrl,
                         width = BookclubCoverMetric.largeWidth,
                     )
                     Column(
-                        Modifier.weight(1f),
+                        Modifier.weight(1f).fillMaxHeight(),
                         verticalArrangement = Arrangement.spacedBy(BookclubSpace.detailMetadataGap),
                     ) {
                         Text(entry.book.title, style = BookclubThemeValues.type.headlineMedium)
@@ -385,10 +396,11 @@ fun PersonalBookScreen(
                             )
                             bookCategory(entry, copy, language)?.let { BookclubStatusBadge(it) }
                         }
+                        Spacer(Modifier.weight(1f))
                         BookclubButton(
                             label = copy.text("bookViewMoreDetails", language),
                             onClick = { actions.openDetail(AppRoute.BookDetails(entry.id)) },
-                            modifier = Modifier.testTag("book.details.open"),
+                            modifier = Modifier.offset(y = BookclubSpace.stackSm).testTag("book.details.open"),
                             variant = BookclubButtonVariant.Text,
                             size = BookclubButtonSize.Medium,
                             fullWidth = false,
@@ -827,25 +839,29 @@ private fun notePrivacyIcon(mode: UserBookAnnotationVisibility): androidx.compos
 }
 
 @Composable
+private fun noteAccent(audience: UserBookAnnotationAudience): BookclubAccent = when (audience.visibility) {
+    UserBookAnnotationVisibility.AllClubs -> BookclubThemeValues.accents.moss
+    UserBookAnnotationVisibility.Private, UserBookAnnotationVisibility.Unknown -> BookclubThemeValues.accents.cobalt
+    UserBookAnnotationVisibility.Club -> BookclubThemeValues.accents.amber
+}
+
+@Composable
 private fun NoteAudienceChip(
     icon: ImageVector,
     label: String,
     contentDescription: String,
     enabled: Boolean,
+    tint: androidx.compose.ui.graphics.Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // One neutral outlined pill: the audience is a fact about the note, not a colour code.
-    val tint = BookclubThemeValues.colors.onSurfaceVariant
-    val shape = RoundedCornerShape(BookclubRadius.pill)
+    // A quiet text control in the note's own ink: the audience is a fact about the note, so the
+    // note text (not this control) carries the eye. No fill or outline.
     Row(
         modifier = modifier
             .heightIn(min = BookclubSpace.minimumTouchTarget)
-            .border(BookclubRadius.hairline, BookclubThemeValues.colors.outlineVariant, shape)
-            .clip(shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) { this.contentDescription = contentDescription }
-            .padding(horizontal = BookclubSpace.stackSm),
+            .semantics(mergeDescendants = true) { this.contentDescription = contentDescription },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
     ) {

@@ -5,6 +5,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -46,11 +58,14 @@ import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 
+private const val COMMUNITY_NOTES_PREVIEW = 3
+
 /**
  * Anonymous, paginated "Notes from readers" for one book. Draws no author, avatar or
  * club: the API sends none and a note must stay anonymous. Reloads from page one each
  * time it enters composition.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun CommunityNotesSection(
     bookId: String,
@@ -60,6 +75,7 @@ fun CommunityNotesSection(
 ) {
     val language = state.language
     val notes = state.product.communityNotes[bookId] ?: CommunityNotesUiState()
+    var isShowingAll by remember(bookId) { mutableStateOf(false) }
     LaunchedEffect(bookId) { actions.loadCommunityNotes(bookId) }
 
     Column(
@@ -107,22 +123,70 @@ fun CommunityNotesSection(
                         color = BookclubThemeValues.colors.onSurfaceVariant,
                     )
                 } else {
-                    notes.notes.forEach { note ->
+                    notes.notes.take(COMMUNITY_NOTES_PREVIEW).forEach { note ->
                         CommunityNoteRow(bookId, note, copy, language, actions)
                     }
-                    if (notes.loadMoreFailed) {
-                        BookclubNotice(copy.text("communityNotesError", language), isError = true)
+                    if (notes.notes.size > COMMUNITY_NOTES_PREVIEW || notes.hasNextPage) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = BookclubSpace.minimumTouchTarget)
+                                .testTag("community-notes.see-more")
+                                .clickable(role = Role.Button) { isShowingAll = true },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                copy.text("communityNotesSeeMore", language),
+                                modifier = Modifier.weight(1f),
+                                style = BookclubThemeValues.type.labelBold,
+                                color = BookclubThemeValues.colors.onSurface,
+                            )
+                            Icon(
+                                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = BookclubThemeValues.colors.onSurfaceVariant,
+                                modifier = Modifier.size(BookclubIconSize.medium),
+                            )
+                        }
                     }
-                    if (notes.hasNextPage) {
-                        BookclubButton(
-                            label = copy.text("communityNotesLoadMore", language),
-                            onClick = { actions.loadMoreCommunityNotes(bookId) },
-                            modifier = Modifier.testTag("community-notes.more"),
-                            variant = BookclubButtonVariant.Tonal,
-                            size = BookclubButtonSize.Medium,
-                            fullWidth = false,
-                            enabled = !notes.isLoadingMore,
-                        )
+                    if (isShowingAll) {
+                        ModalBottomSheet(
+                            onDismissRequest = { isShowingAll = false },
+                            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                            modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("community-notes.sheet"),
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(horizontal = BookclubSpace.containerMargin)
+                                    .padding(bottom = BookclubSpace.containerMargin),
+                                verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                            ) {
+                                Text(
+                                    copy.text("communityNotesTitle", language),
+                                    modifier = Modifier.semantics { heading() },
+                                    style = BookclubThemeValues.type.headlineSmall,
+                                )
+                                notes.notes.forEach { note ->
+                                    CommunityNoteRow(bookId, note, copy, language, actions)
+                                }
+                                if (notes.loadMoreFailed) {
+                                    BookclubNotice(copy.text("communityNotesError", language), isError = true)
+                                }
+                                if (notes.hasNextPage) {
+                                    BookclubButton(
+                                        label = copy.text("communityNotesLoadMore", language),
+                                        onClick = { actions.loadMoreCommunityNotes(bookId) },
+                                        modifier = Modifier.testTag("community-notes.more"),
+                                        variant = BookclubButtonVariant.Tonal,
+                                        size = BookclubButtonSize.Medium,
+                                        fullWidth = false,
+                                        enabled = !notes.isLoadingMore,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

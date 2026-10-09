@@ -12,6 +12,7 @@ struct ProgressHistorySection: View {
 
     @State private var pages = ProgressHistoryPages()
     @State private var phase = Phase.loading
+    @State private var isShowingSheet = false
 
     private var entries: [APIProgressEntry] { pages.entries }
     private var hasMore: Bool { pages.hasMore }
@@ -24,26 +25,60 @@ struct ProgressHistorySection: View {
 
     private var copy: BookclubCopy { BookclubCopy(language: settings.language) }
 
+    /// A small register entry, not a card: the history is a record to look up, so it
+    /// stays one quiet line and opens in a sheet.
     var body: some View {
-        VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-            BookclubSectionHeader(title: copy.bookProgressHistoryTitle)
+        Button { isShowingSheet = true } label: {
+            HStack(spacing: BookclubSpace.micro) {
+                Image(systemName: "clock.arrow.circlepath")
+                    .bookclubIcon(BookclubIcon.sm)
+                Text(copy.bookProgressHistoryTitle)
+                    .bookclubText(.labelBold)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .bookclubIcon(BookclubIcon.sm)
+            }
+            .foregroundStyle(BookclubColor.onSurfaceVariant)
+            .frame(minHeight: BookclubSpace.tapTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(BookclubPressStyle())
+        .accessibilityIdentifier("reading.history.open")
+        .sheet(isPresented: $isShowingSheet) {
+            sheet
+        }
+    }
 
-            switch phase {
-            case .loading where entries.isEmpty:
-                BookclubNotice(text: copy.bookProgressHistoryLoading, tone: .info, leading: .progress)
-            case .failed where entries.isEmpty:
-                BookclubNotice(text: copy.bookProgressHistoryFailed, isError: true)
-                Button(copy.retryAction) { Task { await load(reset: true) } }
-                    .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
-            case _ where entries.isEmpty:
-                BookclubNotice(text: copy.bookProgressHistoryEmpty, tone: .info)
-            default:
-                list
+    private var sheet: some View {
+        NavigationStack {
+            BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.stackSm) {
+                VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    switch phase {
+                    case .loading where entries.isEmpty:
+                        BookclubNotice(text: copy.bookProgressHistoryLoading, tone: .info, leading: .progress)
+                    case .failed where entries.isEmpty:
+                        BookclubNotice(text: copy.bookProgressHistoryFailed, isError: true)
+                        Button(copy.retryAction) { Task { await load(reset: true) } }
+                            .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md))
+                    case _ where entries.isEmpty:
+                        BookclubNotice(text: copy.bookProgressHistoryEmpty, tone: .info)
+                    default:
+                        list
+                    }
+                }
+            }
+            .navigationTitle(copy.bookProgressHistoryTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(copy.bookNoteAudienceDone) { isShowingSheet = false }
+                }
+            }
+            .task(id: currentKey) {
+                await load(reset: true)
             }
         }
-        .task(id: currentKey) {
-            await load(reset: true)
-        }
+        .bookclubSheet([.medium, .large])
     }
 
     private var list: some View {

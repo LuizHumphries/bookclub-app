@@ -459,6 +459,10 @@ struct UserBookView: View {
                     }
                     .padding(.top, BookclubSpace.s1)
 
+                    // Pinned to the cover's bottom edge: the spacer absorbs whatever
+                    // height the cover has over the text.
+                    Spacer(minLength: 0)
+
                     NavigationLink(value: AppRoute.bookDetails(entry.id)) {
                         HStack(spacing: BookclubSpace.micro) {
                             Text(copy.bookViewMoreDetails)
@@ -467,13 +471,13 @@ struct UserBookView: View {
                                 .bookclubIcon(BookclubIcon.sm)
                         }
                         .foregroundStyle(BookclubColor.primary)
-                        .frame(minHeight: BookclubSpace.tapTarget, alignment: .leading)
+                        .frame(minHeight: BookclubSpace.tapTarget, alignment: .bottomLeading)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(BookclubPressStyle())
                     .accessibilityIdentifier("book.details.open")
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         }
     }
@@ -961,14 +965,15 @@ struct UserBookView: View {
     ) -> some View {
         let firstLineHeight = noteFirstLineHeight
         let audience = annotation?.audience ?? .allClubs
+        let accent = noteAccent(for: audience)
         HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
-            VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text(note)
-                    .bookclubText(.bodyMd)
-                    .foregroundStyle(BookclubColor.onSurface)
+                    .bookclubText(.bodyMdStrong)
+                    .foregroundStyle(accent.ink)
                     .fixedSize(horizontal: false, vertical: true)
 
-                audienceChip(for: annotation, audience: audience, in: entry)
+                audienceChip(for: annotation, audience: audience, accent: accent, in: entry)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -984,7 +989,7 @@ struct UserBookView: View {
                 // it belongs to. The confirmation dialog carries the weight.
                 Image(systemName: "trash")
                     .bookclubIcon(BookclubIcon.sm)
-                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .foregroundStyle(accent.ink)
                     .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
                     .contentShape(Rectangle())
             }
@@ -995,22 +1000,28 @@ struct UserBookView: View {
                 (BookclubSpace.tapTarget - firstLineHeight) / 2
             }
         }
-        .padding(.vertical, BookclubSpace.stackSm)
-        .overlay(alignment: .top) {
-            if index > 0 {
-                Rectangle()
-                    .fill(BookclubColor.outlineVariant)
-                    .frame(height: BookclubRadius.hairline)
-            }
+        .padding(BookclubSpace.stackSm)
+        .background(accent.fill)
+        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
+    }
+
+    /// The audience colours the note: moss for All clubs, amber for chosen clubs, cobalt
+    /// for private. The note text carries the colour; the audience control stays quiet.
+    private func noteAccent(for audience: UserBookAnnotationAudience) -> BookclubAccent {
+        switch audience.visibility {
+        case .allClubs: .moss
+        case .private, .unknown: .cobalt
+        case .club: .amber
         }
     }
 
     /// Always-visible audience of one note. Tapping opens the audience editor; legacy notes
     /// without a stable annotation id are read-only because the PATCH endpoints need it.
-    /// One neutral outlined pill: the audience is a fact about the note, not a colour code.
+    /// A quiet text control under the note: no fill or outline, so the note stays the focus.
     private func audienceChip(
         for annotation: APIUserBookAnnotation?,
         audience: UserBookAnnotationAudience,
+        accent: BookclubAccent,
         in entry: LibraryBook
     ) -> some View {
         let label = chipLabel(audience: audience, shared: annotation?.sharedWithCommunity ?? false)
@@ -1031,13 +1042,9 @@ struct UserBookView: View {
                 Image(systemName: "chevron.down")
                     .bookclubIcon(BookclubIcon.sm)
             }
-            .foregroundStyle(BookclubColor.onSurfaceVariant)
-            .padding(.horizontal, BookclubSpace.stackSm)
+            .foregroundStyle(accent.ink)
             .frame(minHeight: BookclubSpace.tapTarget)
-            .overlay {
-                Capsule().stroke(BookclubColor.outlineVariant, lineWidth: BookclubRadius.hairline)
-            }
-            .contentShape(Capsule())
+            .contentShape(Rectangle())
         }
         .buttonStyle(BookclubPressStyle())
         .disabled(isWorking || annotation == nil)

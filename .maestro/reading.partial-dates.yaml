@@ -139,10 +139,24 @@ tags:
 - tapOn:
     id: reading.progress.save
 # History is listed in insertion order only; there is no sort control.
+# The history is a closed row that opens a sheet.
 - scrollUntilVisible:
     element:
-      id: reading.history.list
-- assertNotVisible:
-    id: reading.history.sort
+      id: reading.history.open
+- tapOn:
+    id: reading.history.open
 - assertVisible:
     id: reading.history.list
+- assertNotVisible:
+    id: reading.history.sort
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Done"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
