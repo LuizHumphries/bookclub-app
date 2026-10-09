@@ -112,7 +112,7 @@ final class StreakDayLogModel {
     let books: [LibraryBook]
     var selectedBookID: String?
     var input = ""
-    var mode: StreakDayLogMode = .pagesRead
+    var mode: StreakDayLogMode = .newPage
     private(set) var phase: Phase = .editing
 
     @ObservationIgnored private let submit: Submit
@@ -122,6 +122,7 @@ final class StreakDayLogModel {
         day: CalendarDay,
         today: CalendarDay,
         books: [LibraryBook],
+        mode: StreakDayLogMode = .newPage,
         todayAtSubmit: (@MainActor () -> CalendarDay)? = nil,
         submit: @escaping Submit
     ) {
@@ -129,6 +130,7 @@ final class StreakDayLogModel {
         self.day = day
         self.kind = StreakDayKind.classify(day, today: today)
         self.books = books
+        self.mode = mode
         self.submit = submit
         self.selectedBookID = books.count == 1 ? books.first?.id : nil
     }
@@ -349,7 +351,7 @@ struct StreakDayLogSheet: View {
         }
         .frame(maxWidth: .infinity)
         .padding(BookclubSpace.containerMargin)
-        .background(BookclubColor.tertiary.opacity(0.1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(BookclubColor.tertiaryTint10, in: RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(copy.streakDayLogPreview(from: from, to: to))
         .accessibilityIdentifier("home.streak.daylog.preview")

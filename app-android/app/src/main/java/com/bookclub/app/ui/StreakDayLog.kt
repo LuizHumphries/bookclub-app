@@ -6,7 +6,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.ui.unit.dp
 import com.bookclub.app.ui.components.BookclubButtonSize
 import com.bookclub.app.ui.components.BookclubButtonVariant
 import kotlin.math.roundToInt
@@ -53,6 +52,7 @@ import com.bookclub.app.core.product.PartialDate
 import com.bookclub.app.ui.components.BookclubButton
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubNoticeTone
+import com.bookclub.app.ui.theme.BookclubRadius
 import com.bookclub.app.ui.theme.BookclubSpace
 import com.bookclub.app.ui.theme.BookclubThemeValues
 import java.time.Instant
@@ -388,7 +388,7 @@ internal fun StreakDayLogSheet(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(colors.tertiary.copy(alpha = 0.1f), RoundedCornerShape(16.dp))
+                                    .background(colors.tertiaryTint10, RoundedCornerShape(BookclubRadius.card))
                                     .padding(BookclubSpace.containerMargin)
                                     .testTag("home.streak.daylog.preview")
                                     .semantics(mergeDescendants = true) { contentDescription = previewText },

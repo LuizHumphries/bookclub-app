@@ -139,7 +139,7 @@ struct HomeView: View {
         let openToday = streak.today
         let profileZone = streak.stats?.timeZone
         dayLogModel = StreakDayLogModel(
-            day: day, today: openToday, books: reading,
+            day: day, today: openToday, books: reading, mode: .pagesRead,
             todayAtSubmit: { StreakDayLogClock.todayAtSubmit(openToday: openToday, profileTimeZone: profileZone, now: Date()) }
         ) { id, page, readAt in
             try await dayLogInFlight.run(id) {

@@ -391,10 +391,12 @@ count); its accessibility label is the date plus "N pages read".
 **Day drawer.** Tapping a day that is today or in the past opens a bottom sheet
 (`home.streak.daylog.sheet`) to log reading for that date; future days are inert. The sheet lists
 the library books in progress (`home.streak.daylog.book.<id>`), shows "page A -> page B" for the
-selected book, and takes either a new absolute page or "pages read" (`home.streak.daylog.page.input`,
-`home.streak.daylog.confirm`). It reuses the existing sheet, field and primary-button components and
-semantic tokens; no new colors. The new page must exceed the current page and not exceed the total
-when known. Today omits `readAt`; a past day sends `readAt` (day precision) with `readAtPrecision`.
+selected book in a Now -> New page card (`home.streak.daylog.preview`), and takes "pages read" only,
+entered with the book-progress slider and -10/-5/-1/+1/+5/+10 jump buttons
+(`home.streak.daylog.pages.value`, `home.streak.daylog.pages.slider`, `home.streak.daylog.confirm`),
+capped at the pages remaining. It reuses the existing sheet, slider and primary-button components and
+semantic tokens (`tertiaryTint10`, card radius); no new colors. The resulting page must exceed the
+current page and not exceed the total when known. Today omits `readAt`; a past day sends `readAt` (day precision) with `readAtPrecision`.
 After confirming, a message from the API `activityDayReason` shows in `home.streak.daylog.result`
 and the streak and calendar refresh. Past days are catch-up only: days more than 7 days back are not
 blocked by the client; the sheet shows a note that the day will probably not count, and the API
