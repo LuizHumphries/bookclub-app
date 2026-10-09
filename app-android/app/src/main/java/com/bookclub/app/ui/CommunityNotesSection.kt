@@ -134,6 +134,7 @@ fun CommunityNotesSection(
                                 .heightIn(min = BookclubSpace.minimumTouchTarget)
                                 .testTag("community-notes.see-more")
                                 .clickable(role = Role.Button) {
+                                    actions.resetCommunityNotesSheet(bookId)
                                     actions.loadCommunityNotesPage(bookId, 1)
                                     isShowingAll = true
                                 },

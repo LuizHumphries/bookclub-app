@@ -3388,6 +3388,19 @@ class SessionViewModel(
         }
     }
 
+    /** Reopens the sheet on the cached first page so a page the reader left on never reappears. */
+    fun resetCommunityNotesSheet(bookId: String) {
+        updateCommunityNotes(bookId) {
+            it.copy(
+                sheetNotes = it.notes,
+                sheetPage = 1,
+                sheetHasNextPage = it.hasNextPage,
+                sheetFailed = false,
+                isLoadingSheet = false,
+            )
+        }
+    }
+
     /** Shows one page of the "See more notes" sheet; the page that was showing stays until the new one arrives. */
     fun loadCommunityNotesPage(bookId: String, page: Int) {
         val state = mutableState.value.product.communityNotes[bookId] ?: return

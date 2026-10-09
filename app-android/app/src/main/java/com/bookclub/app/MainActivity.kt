@@ -116,6 +116,7 @@ class MainActivity : ComponentActivity() {
                     setBookNoteSharedWithCommunity = sessionViewModel::setBookNoteSharedWithCommunity,
                     loadCommunityNotes = sessionViewModel::loadCommunityNotes,
                     loadCommunityNotesPage = sessionViewModel::loadCommunityNotesPage,
+                    resetCommunityNotesSheet = sessionViewModel::resetCommunityNotesSheet,
                     updateBookNoteAudience = sessionViewModel::updateBookNoteAudience,
                     updateBookNoteAudienceAndSharing = sessionViewModel::updateBookNoteAudienceAndSharing,
                     loadAnnotationAudienceOptions = sessionViewModel::loadAnnotationAudienceOptions,
