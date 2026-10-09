@@ -288,8 +288,11 @@ struct StreakDayLogSheet: View {
     /// with the pages read as the input and the resulting page shown in the preview card.
     @ViewBuilder
     private func pagesReadStepper(book: LibraryBook) -> some View {
-        let maximum = book.pageCount > 0 ? max(book.pageCount - book.currentPage, 1) : 200
+        // An unknown total is unbounded: the jumps keep going and the slider grows with the value.
+        let isBounded = book.pageCount > 0
+        let maximum = isBounded ? max(book.pageCount - book.currentPage, 1) : Int(Int32.max)
         let pages = min(Int(model.input) ?? 0, maximum)
+        let sliderMaximum = isBounded ? maximum : max(200, pages)
         let binding = Binding<Double>(
             get: { Double(pages) },
             set: { model.input = $0 >= 1 ? String(Int($0)) : "" }
@@ -308,7 +311,7 @@ struct StreakDayLogSheet: View {
             .animation(reduceMotion ? nil : BookclubMotion.spring, value: pages)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("home.streak.daylog.pages.value")
-            Slider(value: binding, in: 0...Double(maximum), step: 1)
+            Slider(value: binding, in: 0...Double(sliderMaximum), step: 1)
                 .tint(BookclubColor.tertiary)
                 .sensoryFeedback(.selection, trigger: pages)
                 .accessibilityLabel(copy.streakDayLogModePagesRead)
@@ -358,7 +361,7 @@ struct StreakDayLogSheet: View {
     }
 
     private func previewColumn(label: String, value: Int, emphasized: Bool) -> some View {
-        VStack(spacing: 2) {
+        VStack(spacing: BookclubSpace.metadataOptical) {
             Text(label)
                 .bookclubText(.labelSm)
                 .foregroundStyle(BookclubColor.onSurfaceVariant)

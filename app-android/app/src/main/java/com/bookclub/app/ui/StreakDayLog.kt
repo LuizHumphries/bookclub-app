@@ -327,8 +327,11 @@ internal fun StreakDayLogSheet(
                             modifier = Modifier.testTag("home.streak.daylog.current"),
                         )
                         run {
-                            val maximum = if (selected.pageCount > 0) (selected.pageCount - selected.currentPage).coerceAtLeast(1) else 200
+                            // An unknown total is unbounded: jumps keep going and the slider grows with the value.
+                            val isBounded = selected.pageCount > 0
+                            val maximum = if (isBounded) (selected.pageCount - selected.currentPage).coerceAtLeast(1) else Int.MAX_VALUE
                             val pages = (input.toIntOrNull() ?: 0).coerceIn(0, maximum)
+                            val sliderMaximum = if (isBounded) maximum else maxOf(200, pages)
                             val setPages = { value: Int -> input = if (value >= 1) value.toString() else "" }
                             Row(
                                 modifier = Modifier
@@ -347,7 +350,7 @@ internal fun StreakDayLogSheet(
                             Slider(
                                 value = pages.toFloat(),
                                 onValueChange = { setPages(it.roundToInt()) },
-                                valueRange = 0f..maximum.toFloat(),
+                                valueRange = 0f..sliderMaximum.toFloat(),
                                 enabled = phase != DayLogPhase.Saving,
                                 modifier = Modifier.testTag("home.streak.daylog.pages.slider"),
                                 colors = SliderDefaults.colors(
