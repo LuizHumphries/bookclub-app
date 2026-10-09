@@ -352,7 +352,9 @@ internal fun StreakDayLogSheet(
                                 onValueChange = { setPages(it.roundToInt()) },
                                 valueRange = 0f..sliderMaximum.toFloat(),
                                 enabled = phase != DayLogPhase.Saving,
-                                modifier = Modifier.testTag("home.streak.daylog.pages.slider"),
+                                modifier = Modifier
+                                    .testTag("home.streak.daylog.pages.slider")
+                                    .semantics { contentDescription = copy.text("streakDayLogModePagesRead", language) },
                                 colors = SliderDefaults.colors(
                                     thumbColor = colors.tertiary,
                                     activeTrackColor = colors.tertiary,
