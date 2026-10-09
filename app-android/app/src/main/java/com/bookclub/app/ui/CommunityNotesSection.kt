@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.bookclub.app.app.BookclubUiState
@@ -126,13 +127,16 @@ fun CommunityNotesSection(
                     notes.notes.take(COMMUNITY_NOTES_PREVIEW).forEach { note ->
                         CommunityNoteRow(bookId, note, copy, language, actions)
                     }
-                    if (notes.notes.size > COMMUNITY_NOTES_PREVIEW || notes.hasNextPage) {
+                    if (notes.notes.size > COMMUNITY_NOTES_PREVIEW || notes.hasNextPage || (notes.total ?: 0) > COMMUNITY_NOTES_PREVIEW) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = BookclubSpace.minimumTouchTarget)
                                 .testTag("community-notes.see-more")
-                                .clickable(role = Role.Button) { isShowingAll = true },
+                                .clickable(role = Role.Button) {
+                                    actions.loadCommunityNotesPage(bookId, 1)
+                                    isShowingAll = true
+                                },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
@@ -168,22 +172,51 @@ fun CommunityNotesSection(
                                     modifier = Modifier.semantics { heading() },
                                     style = BookclubThemeValues.type.headlineSmall,
                                 )
-                                notes.notes.forEach { note ->
+                                notes.sheetNotes.forEach { note ->
                                     CommunityNoteRow(bookId, note, copy, language, actions)
                                 }
-                                if (notes.loadMoreFailed) {
+                                if (notes.sheetFailed) {
                                     BookclubNotice(copy.text("communityNotesError", language), isError = true)
                                 }
-                                if (notes.hasNextPage) {
-                                    BookclubButton(
-                                        label = copy.text("communityNotesLoadMore", language),
-                                        onClick = { actions.loadMoreCommunityNotes(bookId) },
-                                        modifier = Modifier.testTag("community-notes.more"),
-                                        variant = BookclubButtonVariant.Tonal,
-                                        size = BookclubButtonSize.Medium,
-                                        fullWidth = false,
-                                        enabled = !notes.isLoadingMore,
-                                    )
+                                if (notes.sheetPageCount > 1) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                                    ) {
+                                        BookclubButton(
+                                            label = copy.text("communityNotesPreviousPage", language),
+                                            onClick = { actions.loadCommunityNotesPage(bookId, notes.sheetPage - 1) },
+                                            modifier = Modifier.testTag("community-notes.previous"),
+                                            variant = BookclubButtonVariant.Tonal,
+                                            size = BookclubButtonSize.Medium,
+                                            fullWidth = false,
+                                            enabled = notes.sheetPage > 1 && !notes.isLoadingSheet,
+                                        )
+                                        Text(
+                                            copy.text(
+                                                "homePageOf",
+                                                language,
+                                                parameters = mapOf(
+                                                    "page" to notes.sheetPage.toString(),
+                                                    "total" to notes.sheetPageCount.toString(),
+                                                ),
+                                            ),
+                                            modifier = Modifier.weight(1f).testTag("community-notes.page"),
+                                            style = BookclubThemeValues.type.labelBold,
+                                            color = BookclubThemeValues.colors.onSurfaceVariant,
+                                            textAlign = TextAlign.Center,
+                                        )
+                                        BookclubButton(
+                                            label = copy.text("communityNotesNextPage", language),
+                                            onClick = { actions.loadCommunityNotesPage(bookId, notes.sheetPage + 1) },
+                                            modifier = Modifier.testTag("community-notes.next"),
+                                            variant = BookclubButtonVariant.Tonal,
+                                            size = BookclubButtonSize.Medium,
+                                            fullWidth = false,
+                                            enabled = notes.sheetPage < notes.sheetPageCount && !notes.isLoadingSheet,
+                                        )
+                                    }
                                 }
                             }
                         }

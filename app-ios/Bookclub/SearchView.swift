@@ -241,6 +241,8 @@ struct BookSearchDetailRouteView: View {
 struct BookSearchDetailView: View {
     let item: BookSearchItem
     let model: SearchViewModel
+    /// The club book picker reads details only; adding there goes to the club, not the library.
+    var showsAddAction = true
 
     @Environment(AppSettings.self) private var settings
     @State private var selectedAuthor: SearchAuthorSelection?
@@ -366,6 +368,7 @@ struct BookSearchDetailView: View {
                 BookCommunityNotesSection(bookID: bookID)
             }
 
+            if showsAddAction {
             Button {
                 model.add(item, language: settings.language)
             } label: {
@@ -383,6 +386,7 @@ struct BookSearchDetailView: View {
             }
             .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg))
             .disabled(isAdded || isAdding || isAddDisabled || !item.isAddable)
+            }
         }
         .navigationTitle(copy.searchDetailsTitle)
         .navigationBarTitleDisplayMode(.inline)

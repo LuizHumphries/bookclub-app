@@ -3360,9 +3360,9 @@ class SessionViewModel(
         updateCommunityNotes(bookId) {
             it.copy(
                 phase = CommunityNotesPhase.Loading,
-                nextPage = 1,
-                isLoadingMore = false,
-                loadMoreFailed = false,
+                sheetPage = 1,
+                isLoadingSheet = false,
+                sheetFailed = false,
             )
         }
         viewModelScope.launch {
@@ -3370,12 +3370,15 @@ class SessionViewModel(
                 productRepository.listBookCommunityNotes(bookId, 1, COMMUNITY_NOTES_PAGE_SIZE)
             }.onSuccess { page ->
                 if (communityNotesGenerations[bookId] != generation) return@onSuccess
+                val notes = page.items.distinctBy(CommunityNote::noteId)
                 updateCommunityNotes(bookId) {
                     it.copy(
-                        notes = page.items.distinctBy(CommunityNote::noteId),
+                        notes = notes,
                         phase = CommunityNotesPhase.Loaded,
                         hasNextPage = page.hasNextPage,
-                        nextPage = page.page + 1,
+                        total = page.total,
+                        sheetNotes = notes,
+                        sheetHasNextPage = page.hasNextPage,
                     )
                 }
             }.onFailure { error ->
@@ -3385,32 +3388,30 @@ class SessionViewModel(
         }
     }
 
-    /** A response for any page other than the one expected next is dropped, so no page appends twice. */
-    fun loadMoreCommunityNotes(bookId: String) {
+    /** Shows one page of the "See more notes" sheet; the page that was showing stays until the new one arrives. */
+    fun loadCommunityNotesPage(bookId: String, page: Int) {
         val state = mutableState.value.product.communityNotes[bookId] ?: return
-        if (state.phase != CommunityNotesPhase.Loaded || !state.hasNextPage || state.isLoadingMore) return
+        if (state.phase != CommunityNotesPhase.Loaded || state.isLoadingSheet) return
+        if (page < 1 || page > state.sheetPageCount) return
         val generation = communityNotesGenerations[bookId] ?: return
-        val requested = state.nextPage
-        updateCommunityNotes(bookId) { it.copy(isLoadingMore = true, loadMoreFailed = false) }
+        updateCommunityNotes(bookId) { it.copy(isLoadingSheet = true, sheetFailed = false) }
         viewModelScope.launch {
             sessionRunCatching {
-                productRepository.listBookCommunityNotes(bookId, requested, COMMUNITY_NOTES_PAGE_SIZE)
-            }.onSuccess { page ->
+                productRepository.listBookCommunityNotes(bookId, page, COMMUNITY_NOTES_PAGE_SIZE)
+            }.onSuccess { response ->
                 if (communityNotesGenerations[bookId] != generation) return@onSuccess
-                updateCommunityNotes(bookId) { current ->
-                    if (requested != current.nextPage) return@updateCommunityNotes current
-                    val known = current.notes.mapTo(mutableSetOf(), CommunityNote::noteId)
-                    current.copy(
-                        notes = current.notes + page.items.distinctBy(CommunityNote::noteId)
-                            .filter { it.noteId !in known },
-                        isLoadingMore = false,
-                        hasNextPage = page.hasNextPage,
-                        nextPage = page.page + 1,
+                updateCommunityNotes(bookId) {
+                    it.copy(
+                        sheetNotes = response.items.distinctBy(CommunityNote::noteId),
+                        sheetPage = response.page,
+                        sheetHasNextPage = response.hasNextPage,
+                        total = response.total ?: it.total,
+                        isLoadingSheet = false,
                     )
                 }
             }.onFailure { error ->
                 if (communityNotesGenerations[bookId] != generation) return@onFailure
-                updateCommunityNotes(bookId) { it.copy(isLoadingMore = false) }
+                updateCommunityNotes(bookId) { it.copy(isLoadingSheet = false) }
                 settleCommunityNotesFailure(bookId, error, isFirstPage = false)
             }
         }
@@ -3423,15 +3424,17 @@ class SessionViewModel(
             when {
                 code == "NOT_FOUND" -> current.copy(
                     notes = emptyList(),
+                    sheetNotes = emptyList(),
                     hasNextPage = false,
                     phase = CommunityNotesPhase.NotFound,
                 )
                 isFirstPage -> current.copy(
                     notes = emptyList(),
+                    sheetNotes = emptyList(),
                     hasNextPage = false,
                     phase = CommunityNotesPhase.Failed,
                 )
-                else -> current.copy(loadMoreFailed = true)
+                else -> current.copy(sheetFailed = true)
             }
         }
     }
@@ -7641,7 +7644,7 @@ class SessionViewModel(
     private companion object {
         const val CREATE_CLUB_IMAGE_KEY = "__create__"
         const val PAGE_REACTION_MAX_MEDIA_BYTES = 1_000_000
-        const val COMMUNITY_NOTES_PAGE_SIZE = 20
+        const val COMMUNITY_NOTES_PAGE_SIZE = COMMUNITY_NOTES_SHEET_PAGE_SIZE
     }
 
     class Factory(

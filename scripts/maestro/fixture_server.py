@@ -130,18 +130,27 @@ def community_search_items() -> list[dict]:
     ]
 
 
-def community_notes(book_id: str, page: int) -> dict:
+def community_notes(book_id: str, page: int, limit: int = 20) -> dict:
     stamp = "2026-10-01T10:00:00Z"
     if book_id != COMMUNITY_BOOK_ID:
-        return {"page": 1, "limit": 20, "hasNextPage": False, "items": []}
-    if page == 1:
-        return {"page": 1, "limit": 20, "hasNextPage": True, "items": [
-            {"noteId": "note-1", "text": "The ending changed how I read the first chapter.", "restricted": False, "createdAt": stamp, "updatedAt": stamp},
-            {"noteId": "note-2", "text": None, "restricted": True, "createdAt": stamp, "updatedAt": stamp},
-        ]}
-    return {"page": page, "limit": 20, "hasNextPage": False, "items": [
-        {"noteId": "note-3", "text": "A slow start that pays off.", "restricted": False, "createdAt": stamp, "updatedAt": stamp},
-    ]}
+        return {"page": 1, "limit": limit, "hasNextPage": False, "total": 0, "items": []}
+    notes = [
+        {"noteId": "note-1", "text": "The ending changed how I read the first chapter.", "restricted": False, "createdAt": stamp, "updatedAt": stamp},
+        {"noteId": "note-2", "text": None, "restricted": True, "createdAt": stamp, "updatedAt": stamp},
+        {"noteId": "note-3", "text": "Third reader note.", "restricted": False, "createdAt": stamp, "updatedAt": stamp},
+        {"noteId": "note-4", "text": "Fourth reader note.", "restricted": False, "createdAt": stamp, "updatedAt": stamp},
+        {"noteId": "note-5", "text": "Fifth reader note.", "restricted": False, "createdAt": stamp, "updatedAt": stamp},
+        {"noteId": "note-6", "text": "A slow start that pays off.", "restricted": False, "createdAt": stamp, "updatedAt": stamp},
+        {"noteId": "note-7", "text": "Seventh reader note.", "restricted": False, "createdAt": stamp, "updatedAt": stamp},
+    ]
+    start = (page - 1) * limit
+    return {
+        "page": page,
+        "limit": limit,
+        "hasNextPage": start + limit < len(notes),
+        "total": len(notes),
+        "items": notes[start:start + limit],
+    }
 
 
 def user_book(external_id: str = "field-guide-to-wonder") -> dict:
@@ -393,7 +402,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
             elif path.startswith("/v1/books/") and path.endswith("/community-notes"):
                 book_id = path.split("/")[3]
                 page = int(parse_qs(parsed.query).get("page", ["1"])[0])
-                self._write(200, community_notes(book_id, page))
+                limit = int(parse_qs(parsed.query).get("limit", ["20"])[0])
+                self._write(200, community_notes(book_id, page, limit))
             elif path == "/v1/badges":
                 self._write(200, {"items": [], "families": []})
             elif path == "/v1/reading-stats":

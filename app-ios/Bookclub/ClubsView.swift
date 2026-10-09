@@ -9353,6 +9353,8 @@ struct ClubBookPickerView: View {
     @State private var pastReadSetupItem: BookSearchItem?
     @State private var knownBookIDs: Set<String>
     @State private var knownExternalBookIDs: Set<String> = []
+    @State private var detailItem: BookSearchItem?
+    @State private var detailModel: SearchViewModel
 
     init(
         clubID: String,
@@ -9382,6 +9384,7 @@ struct ClubBookPickerView: View {
         self.previewPastRead = previewPastRead
         _term = State(initialValue: previewTerm)
         _knownBookIDs = State(initialValue: existingBookIDs)
+        _detailModel = State(initialValue: SearchViewModel(service: searchService))
     }
 
     private var copy: BookclubCopy {
@@ -9444,10 +9447,10 @@ struct ClubBookPickerView: View {
                                         (item.externalId.map(knownExternalBookIDs.contains) ?? false),
                                     isAdding: addingID == item.id,
                                     isAddInFlight: addingID != nil,
-                                    addActionLabel: addingPastRead ? copy.clubAddToClubAction : copy.clubAddBookAction
-                                ) {
-                                    Task { await add(item) }
-                                }
+                                    addActionLabel: addingPastRead ? copy.clubAddToClubAction : copy.clubAddBookAction,
+                                    onAdd: { Task { await add(item) } },
+                                    onDetails: { detailItem = item }
+                                )
                             }
                         }
                     } else if hasSearched {
@@ -9469,6 +9472,14 @@ struct ClubBookPickerView: View {
             }
             .navigationTitle(addingPastRead ? copy.clubAddPastReadTitle : copy.clubAddBookTitle)
             .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(isPresented: Binding(
+                get: { detailItem != nil },
+                set: { if !$0 { detailItem = nil } }
+            )) {
+                if let detailItem {
+                    BookSearchDetailView(item: detailItem, model: detailModel, showsAddAction: false)
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(copy.cancelAction) { dismiss() }
@@ -9769,7 +9780,7 @@ private func isClubBookCapacityError(_ error: Error) -> Bool {
     return clientError.errorCode?.rawValue == "CLUB_BOOK_LIMIT_REACHED"
 }
 
-private struct ClubBookSearchRow: View {
+struct ClubBookSearchRow: View {
     let item: BookSearchItem
     let copy: BookclubCopy
     let isAlreadyAdded: Bool
@@ -9777,6 +9788,7 @@ private struct ClubBookSearchRow: View {
     let isAddInFlight: Bool
     let addActionLabel: String?
     let onAdd: () -> Void
+    let onDetails: () -> Void
 
     var body: some View {
         BookclubCard(padding: BookclubSpace.cardPadding) {
@@ -9795,37 +9807,50 @@ private struct ClubBookSearchRow: View {
                         .lineLimit(2)
 
                     if let community = item.communityRating {
-                        BookclubCommunityRating(rating: community, language: copy.language)
+                        BookclubCommunityRating(rating: community, language: copy.language, style: .inline)
                     }
 
-                    if isAlreadyAdded {
-                        HStack(spacing: BookclubSpace.s1) {
-                            Image(systemName: "checkmark.circle.fill")
-                                .bookclubIcon(BookclubIcon.sm)
-                            Text(copy.clubBookAlreadyAdded)
-                                .bookclubText(.labelBold)
-                        }
-                        .foregroundStyle(BookclubColor.primary)
-                        .padding(.top, BookclubSpace.s1)
-                    } else if isAdding {
-                        ProgressView()
-                            .tint(BookclubColor.primary)
-                            .padding(.top, BookclubSpace.s1)
-                    } else if item.isAddable {
-                        Button(action: onAdd) {
-                            Text(addActionLabel ?? copy.clubAddBookAction)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                                .allowsTightening(true)
-                        }
+                    // Status or add action, then a quiet text link, on one line so the card stays short.
+                    HStack(spacing: BookclubSpace.gutter) {
+                        if isAlreadyAdded {
+                            HStack(spacing: BookclubSpace.s1) {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .bookclubIcon(BookclubIcon.sm)
+                                Text(copy.clubBookAlreadyAdded)
+                                    .bookclubText(.labelBold)
+                            }
+                            .foregroundStyle(BookclubColor.primary)
+                        } else if isAdding {
+                            ProgressView()
+                                .tint(BookclubColor.primary)
+                        } else if item.isAddable {
+                            Button(action: onAdd) {
+                                Text(addActionLabel ?? copy.clubAddBookAction)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+                                    .allowsTightening(true)
+                            }
                             .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .sm, fullWidth: false))
-                            .padding(.top, BookclubSpace.s1)
                             .disabled(isAddInFlight)
-                    } else {
-                        Text(copy.clubBookNotAddable)
-                            .bookclubText(.labelSm)
-                            .foregroundStyle(BookclubColor.onSurfaceVariant)
-                            .padding(.top, BookclubSpace.s1)
+                        } else {
+                            Text(copy.clubBookNotAddable)
+                                .bookclubText(.labelSm)
+                                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        }
+                        Spacer(minLength: 0)
+                        Button(action: onDetails) {
+                            HStack(spacing: BookclubSpace.micro) {
+                                Text(copy.clubBookDetailsAction)
+                                    .bookclubText(.labelBold)
+                                Image(systemName: "chevron.right")
+                                    .bookclubIcon(BookclubIcon.sm)
+                            }
+                            .foregroundStyle(BookclubColor.onSurface)
+                            .frame(minHeight: BookclubSpace.tapTarget)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(BookclubPressStyle())
+                        .accessibilityIdentifier("club.book-picker.details.\(item.id)")
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

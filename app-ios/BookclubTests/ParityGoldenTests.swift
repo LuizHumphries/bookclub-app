@@ -1052,6 +1052,21 @@ final class ParityGoldenTests: XCTestCase {
                 }
             ),
             GoldenCase(
+                name: "club-book-picker-result-en-light", language: .englishUS, theme: .light,
+                content: {
+                    let copy = BookclubCopy(language: .englishUS)
+                    let json = #"{"source":"google_books","externalId":"g1","title":"Dom Casmurro","authors":["Machado de Assis"],"communityRating":{"average":4.5,"count":12}}"#
+                    let item = try! JSONDecoder().decode(BookSearchItem.self, from: Data(json.utf8))
+                    return AnyView(BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.s2) {
+                        ClubBookSearchRow(
+                            item: item, copy: copy, isAlreadyAdded: false, isAdding: false,
+                            isAddInFlight: false, addActionLabel: copy.clubAddBookAction,
+                            onAdd: {}, onDetails: {}
+                        )
+                    })
+                }
+            ),
+            GoldenCase(
                 name: "club-vault-loading-en-light", language: .englishUS, theme: .light,
                 content: {
                     let copy = BookclubCopy(language: .englishUS)

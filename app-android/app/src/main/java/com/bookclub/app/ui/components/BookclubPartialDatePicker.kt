@@ -253,12 +253,12 @@ private fun PartialDateInfoSheet(
                 style = BookclubThemeValues.type.headlineSmall,
                 modifier = Modifier.semantics { heading() },
             )
-            val boldWords = copy.text("partialDateInfoBoldWords", language).split(",").map { it.trim().lowercase() }.toSet()
+            val boldPhrases = copy.text("partialDateInfoBoldWords", language).split(",").map { it.trim() }
             val strong = BookclubThemeValues.type.bodyMediumStrong
             listOf("partialDateInfoUnknown", "partialDateInfoDay", "partialDateInfoMonth", "partialDateInfoYear").forEach {
                 // One AnnotatedString in one Text, so TalkBack reads the sentence naturally.
                 Text(
-                    emphasised(copy.text(it, language), boldWords, SpanStyle(fontWeight = strong.fontWeight, fontFamily = strong.fontFamily)),
+                    emphasised(copy.text(it, language), boldPhrases, SpanStyle(fontWeight = strong.fontWeight, fontFamily = strong.fontFamily)),
                     style = BookclubThemeValues.type.bodyMedium,
                     color = BookclubThemeValues.colors.onSurfaceVariant,
                 )
@@ -331,14 +331,19 @@ private fun monthName(month: Int, language: ProductLanguage): String =
     Month.of(month).getDisplayName(TextStyle.FULL_STANDALONE, language.locale)
         .replaceFirstChar { it.titlecase(language.locale) }
 
-/** Day, month and year words in the strong body weight from the type tokens. */
-private fun emphasised(line: String, words: Set<String>, strong: SpanStyle): AnnotatedString = buildAnnotatedString {
+/** Unknown, day, month and year phrases in the strong body weight from the type tokens. */
+private fun emphasised(line: String, phrases: List<String>, strong: SpanStyle): AnnotatedString = buildAnnotatedString {
+    var i = 0
     var last = 0
-    Regex("""\p{L}+""").findAll(line).forEach { match ->
-        if (match.value.lowercase() in words) {
-            append(line.substring(last, match.range.first))
-            withStyle(strong) { append(match.value) }
-            last = match.range.last + 1
+    while (i < line.length) {
+        val phrase = phrases.filter { line.startsWith(it, i) }.maxByOrNull { it.length }
+        if (phrase == null) {
+            i++
+        } else {
+            append(line.substring(last, i))
+            withStyle(strong) { append(phrase) }
+            i += phrase.length
+            last = i
         }
     }
     append(line.substring(last))

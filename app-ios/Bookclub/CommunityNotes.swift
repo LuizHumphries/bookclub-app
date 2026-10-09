@@ -57,13 +57,12 @@ extension UserBookAnnotationVisibility {
 
 // MARK: - State
 
-/// Paginated, anonymous "Notes from readers" for one book.
+/// Anonymous "Notes from readers" for one book: the first page feeds the inline preview, and
+/// the "See more notes" sheet pages through them five at a time.
 ///
-/// Every request is tagged with the generation that started it and the page it asked
-/// for. A reload, or a response for any other page than the one expected next, is
-/// dropped, so a slow first load can never overwrite a newer one and a retried or
-/// repeated "show more" can never append a page twice. A 404 is terminal: the book is
-/// gone, so nothing already shown for it is kept.
+/// Every request is tagged with the generation that started it. A reload, or a response for
+/// any other page than the one last requested, is dropped, so a slow load can never overwrite
+/// a newer one. A 404 is terminal: the book is gone, so nothing already shown for it is kept.
 @MainActor
 @Observable
 final class CommunityNotesModel {
@@ -76,18 +75,24 @@ final class CommunityNotesModel {
         case notFound
     }
 
-    static let pageSize = 20
+    static let pageSize = 5
 
     let bookID: String
+    /// Page one, for the inline preview.
     private(set) var notes: [CommunityNote] = []
     private(set) var phase: Phase = .idle
     private(set) var hasNextPage = false
-    private(set) var isLoadingMore = false
-    private(set) var loadMoreFailed = false
+    /// Every shared note for the book; nil when an older API does not send it.
+    private(set) var total: Int?
+    /// What the sheet shows, with its own page so paging never disturbs the preview.
+    private(set) var sheetNotes: [CommunityNote] = []
+    private(set) var sheetPage = 1
+    private(set) var sheetHasNextPage = false
+    private(set) var isLoadingSheet = false
+    private(set) var sheetFailed = false
 
     @ObservationIgnored private let fetch: @MainActor (String, Int, Int) async throws -> CommunityNotesPage
     @ObservationIgnored private var generation = UUID()
-    @ObservationIgnored private var nextPage = 1
 
     init(
         bookID: String,
@@ -97,20 +102,28 @@ final class CommunityNotesModel {
         self.fetch = fetch
     }
 
+    /// Pages of five. Without a total only the next page is known, so the count grows one at a time.
+    var sheetPageCount: Int {
+        if let total { return max(1, (total + Self.pageSize - 1) / Self.pageSize) }
+        return sheetHasNextPage ? sheetPage + 1 : sheetPage
+    }
+
     /// Starts over from page one. Safe to call again: the older request is ignored.
     func reload() async {
         let token = UUID()
         generation = token
-        nextPage = 1
-        isLoadingMore = false
-        loadMoreFailed = false
+        isLoadingSheet = false
+        sheetFailed = false
         phase = .loading
         do {
             let page = try await fetch(bookID, 1, Self.pageSize)
             guard token == generation else { return }
             notes = Self.unique(page.items)
             hasNextPage = page.hasNextPage
-            nextPage = page.page + 1
+            total = page.total
+            sheetNotes = notes
+            sheetPage = 1
+            sheetHasNextPage = page.hasNextPage
             phase = .loaded
         } catch {
             guard token == generation else { return }
@@ -118,41 +131,53 @@ final class CommunityNotesModel {
         }
     }
 
-    func loadMore() async {
-        guard phase == .loaded, hasNextPage, !isLoadingMore else { return }
+    /// Shows one page in the sheet; the page that was showing stays until the new one arrives.
+    func showSheetPage(_ requested: Int) async {
+        guard phase == .loaded, !isLoadingSheet, requested >= 1, requested <= sheetPageCount else { return }
         let token = generation
-        let requested = nextPage
-        isLoadingMore = true
-        loadMoreFailed = false
+        isLoadingSheet = true
+        sheetFailed = false
         do {
             let page = try await fetch(bookID, requested, Self.pageSize)
-            guard token == generation, requested == nextPage else { return }
-            isLoadingMore = false
-            let known = Set(notes.map(\.noteID))
-            notes.append(contentsOf: Self.unique(page.items).filter { !known.contains($0.noteID) })
-            hasNextPage = page.hasNextPage
-            nextPage = page.page + 1
+            guard token == generation else { return }
+            isLoadingSheet = false
+            sheetNotes = Self.unique(page.items)
+            sheetPage = page.page
+            sheetHasNextPage = page.hasNextPage
+            total = page.total ?? total
         } catch {
             guard token == generation else { return }
-            isLoadingMore = false
+            isLoadingSheet = false
             settle(error, isFirstPage: false)
         }
+    }
+
+    /// Opening the sheet always starts on page one, which the preview already holds.
+    func resetSheet() {
+        sheetNotes = notes
+        sheetPage = 1
+        sheetHasNextPage = hasNextPage
+        sheetFailed = false
     }
 
     private func settle(_ error: any Error, isFirstPage: Bool) {
         if error is CancellationError { phase = notes.isEmpty ? .idle : .loaded; return }
         if let client = error as? APIClientError, client.errorCode?.rawValue == "NOT_FOUND" {
             notes = []
+            sheetNotes = []
             hasNextPage = false
+            sheetHasNextPage = false
             phase = .notFound
             return
         }
         if isFirstPage {
             notes = []
+            sheetNotes = []
             hasNextPage = false
+            sheetHasNextPage = false
             phase = .failed
         } else {
-            loadMoreFailed = true
+            sheetFailed = true
         }
     }
 
@@ -233,17 +258,14 @@ struct CommunityNotesSection: View {
         NavigationStack {
             BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.stackSm) {
                 VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
-                    ForEach(model.notes) { note in
+                    ForEach(model.sheetNotes) { note in
                         noteRow(note)
                     }
-                    if model.loadMoreFailed {
+                    if model.sheetFailed {
                         BookclubNotice(text: copy.communityNotesError, isError: true)
                     }
-                    if model.hasNextPage {
-                        Button(copy.communityNotesLoadMore) { Task { await model.loadMore() } }
-                            .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md, fullWidth: false))
-                            .disabled(model.isLoadingMore)
-                            .accessibilityIdentifier("community-notes.more")
+                    if model.sheetPageCount > 1 {
+                        pager
                     }
                 }
             }
@@ -260,6 +282,30 @@ struct CommunityNotesSection: View {
         }
         .bookclubSheet([.large])
         .accessibilityIdentifier("community-notes.sheet")
+    }
+
+    /// Previous, "Page N of M", Next: five notes per page.
+    private var pager: some View {
+        HStack(spacing: BookclubSpace.stackSm) {
+            Button { Task { await model.showSheetPage(model.sheetPage - 1) } } label: {
+                Label(copy.communityNotesPreviousPage, systemImage: "chevron.left")
+            }
+            .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md, fullWidth: false))
+            .disabled(model.sheetPage <= 1 || model.isLoadingSheet)
+            .accessibilityIdentifier("community-notes.previous")
+            Text(copy.homePageOf(model.sheetPage, model.sheetPageCount))
+                .bookclubText(.labelBold)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("community-notes.page")
+            Button { Task { await model.showSheetPage(model.sheetPage + 1) } } label: {
+                Label(copy.communityNotesNextPage, systemImage: "chevron.right")
+                    .labelStyle(.titleAndIcon)
+            }
+            .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md, fullWidth: false))
+            .disabled(model.sheetPage >= model.sheetPageCount || model.isLoadingSheet)
+            .accessibilityIdentifier("community-notes.next")
+        }
     }
 
     @ViewBuilder
@@ -289,8 +335,8 @@ struct CommunityNotesSection: View {
                 ForEach(model.notes.prefix(Self.previewCount)) { note in
                     noteRow(note)
                 }
-                if model.notes.count > Self.previewCount || model.hasNextPage {
-                    Button { isShowingAll = true } label: {
+                if model.notes.count > Self.previewCount || model.hasNextPage || (model.total ?? 0) > Self.previewCount {
+                    Button { model.resetSheet(); isShowingAll = true } label: {
                         HStack {
                             Text(copy.communityNotesSeeMore)
                                 .bookclubText(.labelBold)

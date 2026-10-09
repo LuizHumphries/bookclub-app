@@ -96,9 +96,9 @@ final class PartialDateTests: XCTestCase {
         // Every bold word must appear in the explanation text, in each language.
         for language in [AppLanguage.englishUS, .portugueseBR] {
             let copy = BookclubCopy(language: language)
-            let text = [copy.partialDateInfoDay, copy.partialDateInfoMonth, copy.partialDateInfoYear].joined(separator: " ").lowercased()
+            let text = [copy.partialDateInfoUnknown, copy.partialDateInfoDay, copy.partialDateInfoMonth, copy.partialDateInfoYear].joined(separator: " ")
             for word in copy.partialDateInfoBoldWords.split(separator: ",") {
-                XCTAssertTrue(text.contains(word.lowercased()), "\(word) missing in \(language)")
+                XCTAssertTrue(text.contains(String(word)), "\(word) missing in \(language)")
             }
         }
     }

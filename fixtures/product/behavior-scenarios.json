@@ -1080,7 +1080,7 @@
       "area": "personal-reading",
       "given": ["a reader sets a read date on the page report or the past-read setup sheet"],
       "action": "choose a Day, Month, or Year precision and a date",
-      "expect": ["start on today with the picker always visible, never convert an unset value to another day, and offer an explicit, labelled reading-date-unknown choice that sends no date or precision an info control beside a Reading date header explaining what each choice stores, and disable and dim the precision and date controls while unknown is selected", "show a native control per precision and never a free-text date field", "bound the range from 1900 to local today", "send the first day of the chosen period with its precision using calendar components and no UTC conversion", "display the date in the viewer's locale at its precision"],
+      "expect": ["start on today with the picker always visible, never convert an unset value to another day, and offer an explicit, labelled reading-date-unknown choice that sends no date or precision an info control beside a Reading date header explaining what each choice saves with an example, with Reading date unknown or Club reading date unknown, Day, Month and Year in bold, and disable and dim the precision and date controls while unknown is selected", "show a native control per precision and never a free-text date field", "bound the range from 1900 to local today", "send the first day of the chosen period with its precision using calendar components and no UTC conversion", "display the date in the viewer's locale at its precision"],
       "iosEvidence": ["BookclubPartialDatePicker", "PartialDate", "PartialDateTests.testEachPrecisionNormalisesToTheFirstDayOfItsPeriod", "BookclubContractTests.testCreatePastReadClubBookSendsTheFirstDayOfAMonthOrYearWithItsPrecision"],
       "androidEvidence": ["BookclubPartialDatePicker", "PartialDate", "PartialDateTest", "ProductRepositoryTest.pastReadCreateSendsYearAsFirstOfJanuary", "ProductRepositoryTest.recordProgressSendsReadAtWithPrecisionOnlyWhenSet"]
     },
@@ -1094,12 +1094,21 @@
       "androidEvidence": ["ProgressHistorySection"]
     },
     {
+      "id": "club-book-picker.details-and-rating",
+      "area": "clubs",
+      "given": ["a club book search result has a Bookclub rating"],
+      "action": "open the club book picker and search",
+      "expect": ["show the rating as a quiet inline line that never shares the Add button fill", "keep the Add or status control and a Details link on one line so the card stays short", "Details opens a read-only book details view with no add action and a back control"],
+      "iosEvidence": ["ClubBookSearchRow", "BookSearchDetailView"],
+      "androidEvidence": ["ClubBookSearchRow", "ClubBookDetailsPane"]
+    },
+    {
       "id": "community-notes.preview-and-sheet",
       "area": "personal-reading",
       "given": ["a book has more than 3 notes from readers"],
       "action": "open the book page and tap See more notes",
-      "expect": ["show only the first 3 notes inline", "open a sheet with the full list, load more, and error notice"],
-      "iosEvidence": ["CommunityNotes"],
+      "expect": ["show only the first 3 notes inline", "open a sheet that pages five notes at a time with Previous and Next and a \"Page N of M\" label from the API total, never changing the inline preview, plus an error notice"],
+      "iosEvidence": ["CommunityNotes", "CommunityTests"],
       "androidEvidence": ["CommunityNotesSection"]
     }
   ]

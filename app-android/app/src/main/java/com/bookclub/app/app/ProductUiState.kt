@@ -187,10 +187,22 @@ data class CommunityNotesUiState(
     val notes: List<CommunityNote> = emptyList(),
     val phase: CommunityNotesPhase = CommunityNotesPhase.Idle,
     val hasNextPage: Boolean = false,
-    val nextPage: Int = 1,
-    val isLoadingMore: Boolean = false,
-    val loadMoreFailed: Boolean = false,
-)
+    /** Every shared note for the book; null when an older API does not send it. */
+    val total: Int? = null,
+    /** The page the "See more notes" sheet shows, five notes at a time; the inline preview stays on page one. */
+    val sheetPage: Int = 1,
+    val sheetNotes: List<CommunityNote> = emptyList(),
+    val sheetHasNextPage: Boolean = false,
+    val isLoadingSheet: Boolean = false,
+    val sheetFailed: Boolean = false,
+) {
+    /** Pages of five. Without a total only the next page is known, so the count grows one at a time. */
+    val sheetPageCount: Int
+        get() = total?.let { maxOf(1, (it + COMMUNITY_NOTES_SHEET_PAGE_SIZE - 1) / COMMUNITY_NOTES_SHEET_PAGE_SIZE) }
+            ?: if (sheetHasNextPage) sheetPage + 1 else sheetPage
+}
+
+const val COMMUNITY_NOTES_SHEET_PAGE_SIZE = 5
 
 enum class CommunityNotesPhase { Idle, Loading, Loaded, Failed, NotFound }
 

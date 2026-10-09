@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -118,6 +119,7 @@ import com.bookclub.app.ui.components.BookclubField
 import com.bookclub.app.ui.components.BookclubIconButton
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubSearchField
+import com.bookclub.app.ui.components.BookclubBackHeader
 import com.bookclub.app.ui.components.BookclubSectionTitle
 import com.bookclub.app.ui.components.BookclubTextButton
 import com.bookclub.app.ui.components.BookclubViewModeToggle
@@ -1464,6 +1466,11 @@ private fun ClubBookPickerSheet(
     // calendar components, never an instant.
     var readOn by remember(clubId) { mutableStateOf<PartialDate?>(PartialDate.today()) }
     val clubs = state.product.clubs
+    var detailItem by remember(clubId) { mutableStateOf<SearchBook?>(null) }
+    detailItem?.let { picked ->
+        ClubBookDetailsPane(picked, copy, language) { detailItem = null }
+        return
+    }
     ClubSheetColumn {
         Text(
             copy.text(if (addingPastRead) "clubAddPastReadTitle" else "clubAddBookTitle", language),
@@ -1595,6 +1602,7 @@ private fun ClubBookPickerSheet(
                             language,
                             actions,
                             clubId,
+                            onDetails = { detailItem = item },
                         )
                     }
                 }
@@ -1620,6 +1628,7 @@ private fun ClubBookSearchRow(
     language: ProductLanguage,
     actions: BookclubActions,
     clubId: String,
+    onDetails: () -> Unit,
 ) {
     val existing = snapshot?.books?.any {
         it.book.source == item.source &&
@@ -1638,7 +1647,12 @@ private fun ClubBookSearchRow(
                     color = BookclubThemeValues.colors.onSurfaceVariant,
                     maxLines = 2,
                 )
-                item.communityRating?.let { BookclubCommunityRating(it, copy, language) }
+                item.communityRating?.let { BookclubCommunityRating(it, copy, language, inline = true) }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                 when {
                     existing -> Row(
                         modifier = Modifier.padding(top = BookclubSpace.s1),
@@ -1698,6 +1712,17 @@ private fun ClubBookSearchRow(
                             !(addingPastRead && memberCompletionSelection == "some_not_read" &&
                                 notReadMembershipIds.isEmpty()),
                     )
+                }
+                Text(
+                    copy.text("clubBookDetailsAction", language),
+                    modifier = Modifier
+                        .heightIn(min = BookclubSpace.minimumTouchTarget)
+                        .bookclubPress(role = Role.Button, onClick = onDetails)
+                        .wrapContentHeight(Alignment.CenterVertically)
+                        .testTag("club.book-picker.details.${item.id}"),
+                    style = BookclubThemeValues.type.labelBold,
+                    color = BookclubThemeValues.colors.onSurface,
+                )
                 }
             }
         }
@@ -2419,5 +2444,37 @@ private fun ClubSheetColumn(
     ) {
         content()
         Spacer(Modifier.height(BookclubSpace.s2))
+    }
+}
+
+/** Read-only details for a book in the club picker; adding stays on the picker card. */
+@Composable
+private fun ClubBookDetailsPane(
+    item: SearchBook,
+    copy: ProductCopy,
+    language: ProductLanguage,
+    onBack: () -> Unit,
+) {
+    ClubSheetColumn {
+        BookclubBackHeader(copy.text("backAction", language), onBack)
+        Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter), verticalAlignment = Alignment.Top) {
+            BookclubCover(item.title, item.normalizedCoverUrl, width = BookclubCoverMetric.largeWidth)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
+                Text(item.title, style = BookclubThemeValues.type.headlineLarge)
+                item.subtitle?.takeIf(String::isNotBlank)?.let {
+                    Text(it, style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant)
+                }
+                Text(
+                    item.authorLine,
+                    style = BookclubThemeValues.type.labelBold,
+                    color = BookclubThemeValues.colors.onSurfaceVariant,
+                )
+                item.communityRating?.let { BookclubCommunityRating(it, copy, language, inline = true) }
+            }
+        }
+        item.readableDescription?.let {
+            BookclubSectionTitle(copy.text("searchDescriptionTitle", language))
+            Text(it, style = BookclubThemeValues.type.bodyMedium)
+        }
     }
 }
