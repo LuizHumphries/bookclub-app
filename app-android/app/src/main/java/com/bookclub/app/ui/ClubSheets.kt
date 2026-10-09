@@ -14,9 +14,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -24,9 +28,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -118,6 +124,7 @@ import com.bookclub.app.ui.components.BookclubField
 import com.bookclub.app.ui.components.BookclubIconButton
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubSearchField
+import com.bookclub.app.ui.components.BookclubBackHeader
 import com.bookclub.app.ui.components.BookclubSectionTitle
 import com.bookclub.app.ui.components.BookclubTextButton
 import com.bookclub.app.ui.components.BookclubViewModeToggle
@@ -1464,7 +1471,14 @@ private fun ClubBookPickerSheet(
     // calendar components, never an instant.
     var readOn by remember(clubId) { mutableStateOf<PartialDate?>(PartialDate.today()) }
     val clubs = state.product.clubs
-    ClubSheetColumn {
+    // Hoisted above the details early return so closing details lands on the same result.
+    val pickerScroll = rememberScrollState()
+    var detailItem by remember(clubId) { mutableStateOf<SearchBook?>(null) }
+    detailItem?.let { picked ->
+        ClubBookDetailsPane(picked, state, copy, actions) { detailItem = null }
+        return
+    }
+    ClubSheetColumn(scrollState = pickerScroll) {
         Text(
             copy.text(if (addingPastRead) "clubAddPastReadTitle" else "clubAddBookTitle", language),
             style = BookclubThemeValues.type.headlineMedium,
@@ -1595,6 +1609,7 @@ private fun ClubBookPickerSheet(
                             language,
                             actions,
                             clubId,
+                            onDetails = { detailItem = item },
                         )
                     }
                 }
@@ -1606,6 +1621,7 @@ private fun ClubBookPickerSheet(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ClubBookSearchRow(
     item: SearchBook,
@@ -1620,6 +1636,7 @@ private fun ClubBookSearchRow(
     language: ProductLanguage,
     actions: BookclubActions,
     clubId: String,
+    onDetails: () -> Unit,
 ) {
     val existing = snapshot?.books?.any {
         it.book.source == item.source &&
@@ -1638,7 +1655,14 @@ private fun ClubBookSearchRow(
                     color = BookclubThemeValues.colors.onSurfaceVariant,
                     maxLines = 2,
                 )
-                item.communityRating?.let { BookclubCommunityRating(it, copy, language) }
+                item.communityRating?.let { BookclubCommunityRating(it, copy, language, inline = true) }
+                // FlowRow so Details wraps under the status/Add control at large font scales.
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.Center,
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
                 when {
                     existing -> Row(
                         modifier = Modifier.padding(top = BookclubSpace.s1),
@@ -1698,6 +1722,17 @@ private fun ClubBookSearchRow(
                             !(addingPastRead && memberCompletionSelection == "some_not_read" &&
                                 notReadMembershipIds.isEmpty()),
                     )
+                }
+                Text(
+                    copy.text("clubBookDetailsAction", language),
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = BookclubSpace.minimumTouchTarget, minHeight = BookclubSpace.minimumTouchTarget)
+                        .bookclubPress(role = Role.Button, onClick = onDetails)
+                        .wrapContentHeight(Alignment.CenterVertically)
+                        .testTag("club.book-picker.details.${item.id}"),
+                    style = BookclubThemeValues.type.labelBold,
+                    color = BookclubThemeValues.colors.onSurface,
+                )
                 }
             }
         }
@@ -2401,9 +2436,9 @@ private fun CancelSheet(
 @Composable
 private fun ClubSheetColumn(
     showOverscroll: Boolean = true,
+    scrollState: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val scrollState = rememberScrollState()
     val scrollModifier = if (showOverscroll) {
         Modifier.verticalScroll(scrollState)
     } else {
@@ -2419,5 +2454,21 @@ private fun ClubSheetColumn(
     ) {
         content()
         Spacer(Modifier.height(BookclubSpace.s2))
+    }
+}
+
+/** Read-only details for a book in the club picker; adding stays on the picker card. */
+@Composable
+private fun ClubBookDetailsPane(
+    item: SearchBook,
+    state: BookclubUiState,
+    copy: ProductCopy,
+    actions: BookclubActions,
+    onBack: () -> Unit,
+) {
+    // Back returns to the result list instead of dismissing the whole picker sheet.
+    BackHandler(onBack = onBack)
+    ClubSheetColumn {
+        BookDetailsBody(item, state, copy, actions, readOnly = true, onBack = onBack)
     }
 }

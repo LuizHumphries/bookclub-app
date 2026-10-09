@@ -330,7 +330,7 @@ jq -e --argjson expected "${EXPECTED_OPERATIONS}" --argjson club "${EXPECTED_CLU
       and ($hit.required | index("existsLocally")) != null
     ) then . else error("search community rating schema drift") end
   | (schema("listBookCommunityNotes";"get";"/v1/books/{id}/community-notes";"200")) as $notes
-  | if (($notes.required | sort) == (["hasNextPage","items","limit","page"])
+  | if (($notes.required | sort) == (["hasNextPage","items","limit","page","total"])
       and ($notes.properties.items.items.required | sort) == (["createdAt","noteId","restricted","text","updatedAt"])
       and ($notes.properties.items.items.properties | keys | sort) == (["createdAt","noteId","restricted","text","updatedAt"])
     ) then . else error("community notes schema drift") end

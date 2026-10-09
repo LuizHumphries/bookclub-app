@@ -1750,6 +1750,7 @@ def check_visuals() -> None:
         "club-shared-loading-en-light.png",
         "search-loading-pt-large-text.png",
         "club-book-picker-loading-en-light.png",
+        "club-book-picker-result-en-light.png",
         "club-vault-loading-en-light.png",
         "club-vault-pending-en-light.png",
         "club-vault-unowned-en-light.png",

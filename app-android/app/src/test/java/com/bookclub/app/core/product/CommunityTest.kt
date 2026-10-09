@@ -76,13 +76,14 @@ class CommunityTest {
     fun listsCommunityNotesWithPageAndLimit(): Unit = runBlocking {
         server.enqueue(
             MockResponse.Builder().code(200).body(
-                """{"items":[{"noteId":"n-1","text":"Lovely","restricted":false,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z"}],"page":2,"limit":20,"hasNextPage":false}""",
+                """{"items":[{"noteId":"n-1","text":"Lovely","restricted":false,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z"}],"page":2,"limit":20,"hasNextPage":false,"total":6}""",
             ).build(),
         )
 
         val page = repository.listBookCommunityNotes("book-1", page = 2)
 
         assertEquals(listOf("n-1"), page.items.map { it.noteId })
+        assertEquals(6L, page.total)
         val url = server.takeRequest().url
         assertEquals("/v1/books/book-1/community-notes", url.encodedPath)
         assertEquals("page=2&limit=20", url.query)

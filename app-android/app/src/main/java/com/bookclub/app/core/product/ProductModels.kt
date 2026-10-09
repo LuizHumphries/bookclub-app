@@ -231,6 +231,8 @@ data class PagedResponse<T>(
     val page: Int = 1,
     val limit: Int = 0,
     val hasNextPage: Boolean = false,
+    /** Present only on endpoints that count their rows (community notes). */
+    val total: Long? = null,
 )
 
 @Serializable

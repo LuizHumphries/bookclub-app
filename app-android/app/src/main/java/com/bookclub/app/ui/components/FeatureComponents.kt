@@ -729,13 +729,22 @@ fun BookclubCommunityRating(
     copy: ProductCopy,
     language: ProductLanguage,
     modifier: Modifier = Modifier,
+    /** Plain text line with no fill, for rows that sit beside a tonal button of their own. */
+    inline: Boolean = false,
 ) {
     Row(
         modifier = modifier
             .heightIn(min = BookclubSpace.badgeHeight)
-            .clip(RoundedCornerShape(BookclubRadius.small))
-            .background(BookclubThemeValues.colors.primaryFixed)
-            .padding(horizontal = BookclubSpace.stackSm, vertical = BookclubSpace.inlineIconLabel)
+            .then(
+                if (inline) {
+                    Modifier
+                } else {
+                    Modifier
+                        .clip(RoundedCornerShape(BookclubRadius.small))
+                        .background(BookclubThemeValues.colors.primaryFixed)
+                        .padding(horizontal = BookclubSpace.stackSm, vertical = BookclubSpace.inlineIconLabel)
+                },
+            )
             .clearAndSetSemantics {
                 contentDescription = communityRatingAccessibility(rating, copy, language)
                 testTag = "community-rating"
@@ -744,13 +753,22 @@ fun BookclubCommunityRating(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val style = BookclubThemeValues.type.labelSmall
-        val color = BookclubThemeValues.colors.onPrimaryFixedVariant
-        Text(copy.text("communityRatingMark", language), style = style, color = color, fontWeight = FontWeight.Bold)
+        val color = if (inline) {
+            BookclubThemeValues.colors.onSurfaceVariant
+        } else {
+            BookclubThemeValues.colors.onPrimaryFixedVariant
+        }
+        Text(
+            copy.text("communityRatingMark", language),
+            style = style,
+            color = if (inline) BookclubThemeValues.colors.onSurface else color,
+            fontWeight = FontWeight.Bold,
+        )
         Icon(
             imageVector = Icons.Filled.Star,
             contentDescription = null,
             modifier = Modifier.size(BookclubIconSize.extraSmall),
-            tint = color,
+            tint = if (inline) BookclubThemeValues.colors.primary else color,
         )
         Text(
             "${communityRatingAverageText(rating.average, language)} \u00B7 ${communityRatingVotersText(rating.count, copy, language)}",

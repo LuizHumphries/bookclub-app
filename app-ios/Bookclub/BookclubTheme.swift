@@ -2387,12 +2387,42 @@ struct BookclubStatusBadge: View {
 /// Drawn only when the API sent a rating; there is no zero state. One accessibility
 /// element, because the label, value and count are one sentence.
 struct BookclubCommunityRating: View {
+    enum Style {
+        /// The tinted badge used on detail screens.
+        case badge
+        /// Plain text on the card, for rows that also hold a filled action: the badge fill would
+        /// match the button, so the rating reads as a quiet line and the button stays the one fill.
+        case inline
+    }
+
     let rating: CommunityRating
     var language: AppLanguage
+    var style: Style = .badge
 
     private var copy: BookclubCopy { BookclubCopy(language: language) }
 
+    @ViewBuilder
     var body: some View {
+        if style == .inline {
+            (
+                Text(copy.communityRatingMark).fontWeight(.bold).foregroundStyle(BookclubColor.onSurface)
+                + Text("  ")
+                + Text(Image(systemName: "star.fill")).foregroundStyle(BookclubColor.primary)
+                + Text(" \(copy.communityRatingAverage(rating.average))")
+                + Text(" \u{00B7} \(copy.communityRatingVoters(rating.count))")
+            )
+            .bookclubText(.labelSm)
+            .foregroundStyle(BookclubColor.onSurfaceVariant)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(copy.communityRatingAccessibility(average: rating.average, count: rating.count))
+            .accessibilityIdentifier("community-rating")
+        } else {
+            badge
+        }
+    }
+
+    private var badge: some View {
         (
             Text(copy.communityRatingMark).fontWeight(.bold)
             + Text("  ")

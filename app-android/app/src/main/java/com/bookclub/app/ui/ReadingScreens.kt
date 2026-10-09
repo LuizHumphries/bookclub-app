@@ -15,6 +15,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -2437,14 +2438,32 @@ private fun BookDetailsContent(
     copy: ProductCopy,
     actions: BookclubActions,
 ) {
-    val language = state.language
-    val owned = isOwned(item, state.product.library.entries) || item.id in state.product.search.addedIds
-    val adding = state.product.search.addingId == item.id
     BookclubPage(
         flow = BookclubPageFlow.Form,
         backdrop = PageBackdrop.None,
     ) {
-        BookclubBackHeader(copy.text("backAction", language), actions.closeDetail)
+        BookDetailsBody(item, state, copy, actions, readOnly = false, onBack = actions.closeDetail)
+    }
+}
+
+/**
+ * The shared details body. [readOnly] hides every path to an add action (the Add button and author
+ * results), which is how the club picker shows a book without leaving its own add flow.
+ */
+@Composable
+internal fun ColumnScope.BookDetailsBody(
+    item: SearchBook,
+    state: BookclubUiState,
+    copy: ProductCopy,
+    actions: BookclubActions,
+    readOnly: Boolean,
+    onBack: () -> Unit,
+) {
+    val language = state.language
+    val owned = isOwned(item, state.product.library.entries) || item.id in state.product.search.addedIds
+    val adding = state.product.search.addingId == item.id
+    run {
+        BookclubBackHeader(copy.text("backAction", language), onBack)
         Text(copy.text("searchDetailsTitle", language), style = BookclubThemeValues.type.labelBold, color = BookclubThemeValues.colors.onSurfaceVariant)
         Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter), verticalAlignment = Alignment.Top) {
             BookclubCover(
@@ -2457,7 +2476,7 @@ private fun BookDetailsContent(
                 item.subtitle?.takeIf(String::isNotBlank)?.let {
                     Text(it, style = BookclubThemeValues.type.bodyMedium, color = BookclubThemeValues.colors.onSurfaceVariant)
                 }
-                if (item.authors.isEmpty()) {
+                if (item.authors.isEmpty() || readOnly) {
                     Text(
                         item.authorLine,
                         style = BookclubThemeValues.type.labelBold,
@@ -2540,19 +2559,21 @@ private fun BookDetailsContent(
             }
         }
         item.communityRating?.let { BookclubCommunityRating(it, copy, language) }
-        BookclubButton(
-            label = when {
-                owned -> copy.text("searchAdded", language)
-                adding -> copy.text("searchAdding", language)
-                else -> copy.text("searchDetailAddAction", language)
-            },
-            onClick = { actions.addSearchBook(item.id) },
-            enabled = !owned && !adding && state.product.search.addingId == null && item.isAddable,
-            isLoading = adding,
-        )
+        if (!readOnly) {
+            BookclubButton(
+                label = when {
+                    owned -> copy.text("searchAdded", language)
+                    adding -> copy.text("searchAdding", language)
+                    else -> copy.text("searchDetailAddAction", language)
+                },
+                onClick = { actions.addSearchBook(item.id) },
+                enabled = !owned && !adding && state.product.search.addingId == null && item.isAddable,
+                isLoading = adding,
+            )
+        }
         // Only a row the API already stores has a book id to ask about.
         if (item.existsLocally == true && item.bookId != null) {
-            CommunityNotesSection(item.bookId, state, copy, actions)
+            CommunityNotesSection(item.bookId, state, copy, actions, allowsReport = !readOnly)
         }
     }
 }

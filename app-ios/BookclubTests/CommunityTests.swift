@@ -142,16 +142,41 @@ final class CommunityTests: XCTestCase {
         CommunityNotesPage(page: n, limit: 20, hasNextPage: next, items: ids.map(note))
     }
 
-    func testNotesModelPaginatesAndDedupes() async {
+    func testNotesPagerNeverAdvertisesPastTheEndpointsMaximumPage() async {
         let model = CommunityNotesModel(bookID: "b") { _, p, _ in
-            p == 1 ? self.page(1, ids: ["a", "b"], next: true) : self.page(2, ids: ["b", "c"], next: false)
+            CommunityNotesPage(page: p, limit: 5, hasNextPage: true, total: 6000, items: [self.note("a")])
+        }
+        await model.reload()
+        XCTAssertEqual(model.sheetPageCount, CommunityNotesModel.maxPage)
+    }
+
+    func testNotesModelPagesFiveAtATimeFromTheTotal() async {
+        var requested: [(Int, Int)] = []
+        let model = CommunityNotesModel(bookID: "b") { _, p, limit in
+            requested.append((p, limit))
+            return p == 1
+                ? CommunityNotesPage(page: 1, limit: 5, hasNextPage: true, total: 12, items: ["a", "b"].map(self.note))
+                : CommunityNotesPage(page: p, limit: 5, hasNextPage: p < 3, total: 12, items: ["b", "c"].map(self.note))
         }
         await model.reload()
         XCTAssertEqual(model.phase, .loaded)
-        XCTAssertTrue(model.hasNextPage)
-        await model.loadMore()
-        XCTAssertEqual(model.notes.map(\.noteID), ["a", "b", "c"])
-        XCTAssertFalse(model.hasNextPage)
+        XCTAssertEqual(model.sheetPageCount, 3)
+        await model.showSheetPage(2)
+        XCTAssertEqual(model.sheetPage, 2)
+        XCTAssertEqual(model.sheetNotes.map(\.noteID), ["b", "c"])
+        XCTAssertEqual(model.notes.map(\.noteID), ["a", "b"], "the preview keeps page one")
+        XCTAssertEqual(requested.map(\.1), [5, 5])
+        await model.showSheetPage(4)
+        XCTAssertEqual(model.sheetPage, 2, "a page past the last is ignored")
+        model.resetSheet()
+        XCTAssertEqual(model.sheetPage, 1)
+    }
+
+    func testNotesModelWithoutTotalOnlyKnowsTheNextPage() async {
+        let model = CommunityNotesModel(bookID: "b") { _, _, _ in self.page(1, ids: ["a"], next: true) }
+        await model.reload()
+        XCTAssertNil(model.total)
+        XCTAssertEqual(model.sheetPageCount, 2)
     }
 
     func testNotesModelEmptyAndFailureStates() async {
@@ -165,18 +190,17 @@ final class CommunityTests: XCTestCase {
         XCTAssertEqual(failing.phase, .failed)
     }
 
-    func testNotesModelLoadMoreFailureKeepsLoadedNotes() async {
-        var calls = 0
+    func testNotesModelSheetPageFailureKeepsThePageShowing() async {
         let model = CommunityNotesModel(bookID: "b") { _, p, _ in
-            calls += 1
-            if p == 1 { return self.page(1, ids: ["a"], next: true) }
+            if p == 1 { return CommunityNotesPage(page: 1, limit: 5, hasNextPage: true, total: 9, items: [self.note("a")]) }
             throw URLError(.timedOut)
         }
         await model.reload()
-        await model.loadMore()
+        await model.showSheetPage(2)
         XCTAssertEqual(model.phase, .loaded)
-        XCTAssertTrue(model.loadMoreFailed)
-        XCTAssertEqual(model.notes.map(\.noteID), ["a"])
+        XCTAssertTrue(model.sheetFailed)
+        XCTAssertEqual(model.sheetPage, 1)
+        XCTAssertEqual(model.sheetNotes.map(\.noteID), ["a"])
     }
 
     func testNotesModelNotFoundIsTerminalAndClearsNotes() async {

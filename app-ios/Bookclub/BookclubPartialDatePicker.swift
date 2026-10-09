@@ -218,19 +218,25 @@ struct BookclubPartialDateInfoSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    /// One `Text`, so VoiceOver reads the sentence naturally; the day, month and year words
+    /// One `Text`, so VoiceOver reads the sentence naturally; the unknown, day, month and year phrases
     /// use the strong body weight from the type tokens.
     private func emphasised(_ line: String) -> Text {
-        let words = Set(copy.partialDateInfoBoldWords.split(separator: ",").map { $0.lowercased() })
+        let phrases = copy.partialDateInfoBoldWords.split(separator: ",").map(String.init)
         let strong = Font(BookclubTextStyle.bodyMdStrong.resolved(for: dynamicTypeSize))
         var result = Text("")
+        var plain = line.startIndex
         var cursor = line.startIndex
-        line.enumerateSubstrings(in: line.startIndex..<line.endIndex, options: .byWords) { word, range, _, _ in
-            guard let word, words.contains(word.lowercased()) else { return }
-            result = result + Text(String(line[cursor..<range.lowerBound])) + Text(word).font(strong)
-            cursor = range.upperBound
+        while cursor < line.endIndex {
+            let rest = line[cursor...]
+            if let phrase = phrases.filter({ rest.hasPrefix($0) }).max(by: { $0.count < $1.count }) {
+                result = result + Text(String(line[plain..<cursor])) + Text(phrase).font(strong)
+                cursor = line.index(cursor, offsetBy: phrase.count)
+                plain = cursor
+            } else {
+                cursor = line.index(after: cursor)
+            }
         }
-        return result + Text(String(line[cursor...]))
+        return result + Text(String(line[plain...]))
     }
 
     var body: some View {

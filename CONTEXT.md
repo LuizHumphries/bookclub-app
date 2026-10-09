@@ -83,16 +83,16 @@ its diff, update every affected client or record why one is unaffected, and
 land the contract and client adaptations together.
 
 
-For this app revision, the snapshot is a surgical Past Reads and personal
-import-review extension based on backend commit
-`89c24fe0cd4f5c4dd8f16eac6a8af9cb55eead22` (snapshot SHA-256
-`b4d7ccb4c11562d143ccbc557eb26266e83afda041644875eaca0c09119b41c6`). Its
+For this app revision, the snapshot is a surgical Past Reads, personal
+import-review and community-notes pagination extension based on backend commit
+`896645feb407821f97015ebb0ea4c113df000cfc` (snapshot SHA-256
+`bf4ae7ae4db928e8f716d1dd3400bc7a66730bdc087bdf037767c6b09f11ae37`). Its
 source is the committed backend artifact at
 `/Users/lgfrota/Projects/Personal/bookclub-api/openapi/v1/openapi.json`; it
-preserves the existing PageReaction and local authentication extensions and
+preserves the existing PageReaction and local authentication extensions,
 synchronizes the Past Reads operations, ClubBook projections, imported-reading
-fields, and affected error catalog. Unrelated backend additions remain out of
-this client snapshot.
+fields and affected error catalog, and adds the community notes page `total`.
+Unrelated backend additions remain out of this client snapshot.
 See `contracts/README.md` for the complete provenance record and offline check.
 
 Do not generate client code from the protected runtime documentation endpoint.

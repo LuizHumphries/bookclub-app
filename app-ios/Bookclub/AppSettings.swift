@@ -1708,32 +1708,32 @@ struct BookclubCopy {
     var clubPastReadDateUnknown: String { localized("Club reading date unknown", "Data de leitura do clube desconhecida") }
     var partialDateReadingDateUnknown: String { localized("Reading date unknown", "Data de leitura desconhecida") }
     var partialDateSectionTitle: String { localized("Reading date", "Data de leitura") }
-    /// Comma-separated words the explanation sheet sets in the strong body weight.
-    var partialDateInfoBoldWords: String { localized("day,month,year", "dia,mês,ano") }
+    /// Comma-separated, case-sensitive phrases the explanation sheet sets in the strong body weight.
+    var partialDateInfoBoldWords: String { localized("Reading date unknown,Club reading date unknown,Day,Month,Year", "Data de leitura desconhecida,Data de leitura do clube desconhecida,Dia,Mês,Ano") }
     var partialDateInfoLabel: String { localized("How reading dates are saved", "Como as datas de leitura são salvas") }
     var partialDateInfoTitle: String { localized("How reading dates are saved", "Como as datas de leitura são salvas") }
     var partialDateInfoUnknown: String {
         localized(
-            "Reading date unknown: no reading date is saved. The book is still recorded.",
-            "Data de leitura desconhecida: nenhuma data de leitura é salva. O livro continua registrado."
+            "Reading date unknown or Club reading date unknown: no date is saved. The book is still recorded.",
+            "Data de leitura desconhecida ou Data de leitura do clube desconhecida: nenhuma data é salva. O livro continua registrado."
         )
     }
     var partialDateInfoDay: String {
         localized(
-            "Day: the exact day you pick is saved. It starts on today.",
-            "Dia: o dia exato escolhido é salvo. Começa em hoje."
+            "Day: saves the full date. Example: you pick 14 March 2025 and it is saved as 14 March 2025.",
+            "Dia: salva a data completa. Exemplo: você escolhe 14 de março de 2025 e é salvo 14 de março de 2025."
         )
     }
     var partialDateInfoMonth: String {
         localized(
-            "Month: only the month and year are saved. The day is not kept.",
-            "Mês: só o mês e o ano são salvos. O dia não é guardado."
+            "Month: saves the month and year only. Example: you pick March 2025 and it is saved as March 2025, with no day.",
+            "Mês: salva só o mês e o ano. Exemplo: você escolhe março de 2025 e é salvo março de 2025, sem dia."
         )
     }
     var partialDateInfoYear: String {
         localized(
-            "Year: only the year is saved. The month and day are not kept.",
-            "Ano: só o ano é salvo. O mês e o dia não são guardados."
+            "Year: saves the year only. Example: you pick 2025 and it is saved as 2025, with no month or day.",
+            "Ano: salva só o ano. Exemplo: você escolhe 2025 e é salvo 2025, sem mês nem dia."
         )
     }
     var partialDatePrecisionLabel: String { localized("Precision", "Precisão") }
@@ -3285,6 +3285,7 @@ struct BookclubCopy {
     var bookAddNote: String { localized("Add note", "Adicionar anotação") }
     var bookCreateNote: String { localized("Create your note", "Criar sua anotação") }
     var bookNewNoteTitle: String { localized("New note", "Nova anotação") }
+    var clubBookDetailsAction: String { localized("Details", "Detalhes") }
     var bookViewMoreDetails: String { localized("View more details", "Ver mais detalhes") }
     var bookNoteSave: String { localized("Save", "Salvar") }
     var bookNoteDiscardTitle: String { localized("Discard this note?", "Descartar esta anotação?") }
@@ -3505,7 +3506,8 @@ struct BookclubCopy {
     }
     var communityNotesRetry: String { localized("Try again", "Tentar de novo") }
     var communityNotesSeeMore: String { localized("See more notes", "Ver mais anotações") }
-    var communityNotesLoadMore: String { localized("Show more notes", "Mostrar mais anotações") }
+    var communityNotesPreviousPage: String { localized("Previous", "Anterior") }
+    var communityNotesNextPage: String { localized("Next", "Próxima") }
     var communityNotesRestricted: String {
         localized("This note isn't available.", "Esta anotação não está disponível.")
     }

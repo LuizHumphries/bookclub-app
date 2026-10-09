@@ -76,10 +76,19 @@ tags:
     text: "(Report|Denunciar)"
 - scrollUntilVisible:
     element:
-      text: "(Show more notes|Mostrar mais anotações)"
+      text: "(See more notes|Ver mais anotações)"
 - tapOn:
-    text: "(Show more notes|Mostrar mais anotações)"
+    text: "(See more notes|Ver mais anotações)"
+# The sheet pages five at a time using the API total: 7 notes is two pages.
+- assertVisible:
+    text: "(Page 1 of 2|Página 1 de 2)"
+- tapOn:
+    id: community-notes.next
+- assertVisible:
+    text: "(Page 2 of 2|Página 2 de 2)"
 - assertVisible:
     text: "A slow start that pays off."
-- assertNotVisible:
-    text: "(Show more notes|Mostrar mais anotações)"
+- tapOn:
+    id: community-notes.previous
+- assertVisible:
+    text: "(Page 1 of 2|Página 1 de 2)"
