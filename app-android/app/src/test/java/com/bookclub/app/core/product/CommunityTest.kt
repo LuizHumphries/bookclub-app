@@ -83,7 +83,7 @@ class CommunityTest {
         val page = repository.listBookCommunityNotes("book-1", page = 2)
 
         assertEquals(listOf("n-1"), page.items.map { it.noteId })
-        assertEquals(6, page.total)
+        assertEquals(6L, page.total)
         val url = server.takeRequest().url
         assertEquals("/v1/books/book-1/community-notes", url.encodedPath)
         assertEquals("page=2&limit=20", url.query)

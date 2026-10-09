@@ -146,9 +146,10 @@ final class CommunityNotesModel {
             guard token == generation, sheetToken == sheetGeneration else { return }
             isLoadingSheet = false
             sheetNotes = Self.unique(page.items)
-            sheetPage = page.page
             sheetHasNextPage = page.hasNextPage
             total = page.total ?? total
+            // A smaller total (notes unshared meanwhile) must not leave "Page 3 of 1".
+            sheetPage = total == nil ? page.page : max(1, min(page.page, sheetPageCount))
         } catch {
             guard token == generation, sheetToken == sheetGeneration else { return }
             isLoadingSheet = false

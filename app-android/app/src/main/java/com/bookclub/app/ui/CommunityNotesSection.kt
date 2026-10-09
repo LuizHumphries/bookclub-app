@@ -128,7 +128,7 @@ fun CommunityNotesSection(
                     notes.notes.take(COMMUNITY_NOTES_PREVIEW).forEach { note ->
                         CommunityNoteRow(bookId, note, copy, language, actions, allowsReport)
                     }
-                    if (notes.notes.size > COMMUNITY_NOTES_PREVIEW || notes.hasNextPage || (notes.total ?: 0) > COMMUNITY_NOTES_PREVIEW) {
+                    if (notes.notes.size > COMMUNITY_NOTES_PREVIEW || notes.hasNextPage || (notes.total ?: 0L) > COMMUNITY_NOTES_PREVIEW) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()

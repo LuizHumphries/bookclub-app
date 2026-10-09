@@ -3418,12 +3418,19 @@ class SessionViewModel(
             }.onSuccess { response ->
                 if (communityNotesGenerations[bookId] != generation || (communityNotesSheetTokens[bookId] ?: 0L) != sheetToken) return@onSuccess
                 updateCommunityNotes(bookId) {
-                    it.copy(
+                    val refreshed = it.copy(
                         sheetNotes = response.items.distinctBy(CommunityNote::noteId),
-                        sheetPage = response.page,
                         sheetHasNextPage = response.hasNextPage,
                         total = response.total ?: it.total,
                         isLoadingSheet = false,
+                    )
+                    // A smaller total (notes unshared meanwhile) must not leave "Page 3 of 1".
+                    refreshed.copy(
+                        sheetPage = if (refreshed.total == null) {
+                            response.page
+                        } else {
+                            response.page.coerceIn(1, refreshed.sheetPageCount)
+                        },
                     )
                 }
             }.onFailure { error ->
