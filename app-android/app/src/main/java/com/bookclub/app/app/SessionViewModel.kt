@@ -796,6 +796,7 @@ class SessionViewModel(
     }
 
     fun openDetail(route: AppRoute) {
+        if (route !is AppRoute.ClubInvitations) settingsReturnClubId = null
         mutableState.update { current ->
             val routeClubId = route.clubIdOrNull()
             if (routeClubId != null && routeClubId in current.product.clubs.departedClubIds) {
