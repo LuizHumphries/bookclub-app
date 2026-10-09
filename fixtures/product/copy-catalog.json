@@ -11387,10 +11387,10 @@
       "variant" : 1
     },
     {
-      "enUS" : "Past days are catch-up: enter a page higher than where you are now.",
+      "enUS" : "Past days are catch-up: enter how many pages you read that day.",
       "key" : "streakDayLogCatchUpNote",
       "member" : "streakDayLogCatchUpNote",
-      "ptBR" : "Dias passados são para atualizar: informe uma página acima da atual.",
+      "ptBR" : "Dias passados são para atualizar: informe quantas páginas você leu naquele dia.",
       "section" : "Account",
       "sourceLine" : 3714,
       "variant" : 1

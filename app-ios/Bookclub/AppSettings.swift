@@ -3712,8 +3712,8 @@ struct BookclubCopy {
     }
     var streakDayLogCatchUpNote: String {
         localized(
-            "Past days are catch-up: enter a page higher than where you are now.",
-            "Dias passados são para atualizar: informe uma página acima da atual."
+            "Past days are catch-up: enter how many pages you read that day.",
+            "Dias passados são para atualizar: informe quantas páginas você leu naquele dia."
         )
     }
     var streakDayLogTooOldNote: String {
