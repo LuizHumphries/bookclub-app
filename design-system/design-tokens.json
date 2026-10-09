@@ -670,10 +670,10 @@
       "minimumHeight": { "ref": "semantic.size.statusBadgePaint" },
       "shape": { "ref": "semantic.shape.small" },
       "typography": { "ref": "semantic.typography.labelSm" },
-      "label": "Bookclub",
-      "content": ["label", "star", "average", "voterCount"],
-      "copyKeys": ["communityRatingLabel", "communityRatingVoters", "communityRatingAccessibility"],
-      "semantics": "What Bookclub readers rated a book. Not a status badge and never the amber Google rating pill; the label is spelled out and the voter count is always shown (1 voter / 1 voto). Hidden when the API sends no rating."
+      "label": "BC",
+      "content": ["mark", "star", "average", "voterCount"],
+      "copyKeys": ["communityRatingMark", "communityRatingVoters", "communityRatingAccessibility"],
+      "semantics": "What Bookclub readers rated a book. Not a status badge and never the amber Google rating pill; the bold \"BC\" mark stands for Bookclub (spoken label stays Bookclub rating) and the voter count is always shown (1 voter / 1 voto). Hidden when the API sends no rating."
     },
     "achievementMedallion": {
       "status": "implemented",

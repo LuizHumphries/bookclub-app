@@ -2312,7 +2312,11 @@ private fun SearchResultCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    item.communityRating?.let { BookclubCommunityRating(it, copy, language) } ?: Spacer(Modifier)
+                    // Weighted without fill: the Add action is measured first so a wide rating or a large font scale can never squeeze it out.
+                    item.communityRating?.let {
+                        BookclubCommunityRating(it, copy, language, Modifier.weight(1f, fill = false))
+                    } ?: Spacer(Modifier.weight(1f, fill = false))
+                    Spacer(Modifier.width(BookclubSpace.s1))
                     SearchAddControl(item, owned, adding, search.addingId != null, copy, language, actions)
                 }
             }
