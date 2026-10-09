@@ -110,7 +110,6 @@ data class BookclubActions(
     val signOut: () -> Unit = {},
     val setLanguage: (ProductLanguage) -> Unit = {},
     val setAppearance: (BookclubAppearance) -> Unit = {},
-    val setProgressHistorySort: (ProgressHistorySort) -> Unit = {},
     val loadProgressHistory: suspend (String, ProgressHistorySort, Int) -> ProgressHistory = { _, _, _ -> ProgressHistory() },
     val setAppIcon: (BookclubAppIcon) -> Unit = {},
     val openDetail: (AppRoute) -> Unit = {},

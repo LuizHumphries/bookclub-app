@@ -147,21 +147,6 @@ final class PartialDateTests: XCTestCase {
         XCTAssertTrue(history.hasMoreProgress)
     }
 
-    @MainActor
-    func testProgressHistorySortDefaultsToDateAddedAndPersists() throws {
-        let suite = "PartialDateTests.\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
-
-        let first = AppSettings(defaults: defaults)
-        XCTAssertEqual(first.progressHistorySort, .recorded)
-        XCTAssertEqual(first.progressHistorySort.rawValue, "recorded")
-
-        first.progressHistorySort = .read
-        XCTAssertEqual(AppSettings(defaults: defaults).progressHistorySort, .read)
-        XCTAssertEqual(ProgressHistorySort.read.rawValue, "read")
-    }
-
     func testProgressHistoryIgnoresResponsesForAStaleKey() throws {
         let json = #"{"progressEntries":[{"id":"x","page":9,"recordedAt":"2026-03-01T10:00:00Z","readAt":null,"readAtPrecision":"day"}],"hasMoreProgress":true}"#
         let result = try JSONDecoder().decode(APIProgressHistory.self, from: Data(json.utf8))

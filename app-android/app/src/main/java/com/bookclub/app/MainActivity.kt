@@ -81,7 +81,6 @@ class MainActivity : ComponentActivity() {
                     signOut = sessionViewModel::signOut,
                     setLanguage = sessionViewModel::setLanguage,
                     setAppearance = sessionViewModel::setAppearance,
-                    setProgressHistorySort = sessionViewModel::setProgressHistorySort,
                     loadProgressHistory = sessionViewModel::loadProgressHistory,
                     setAppIcon = sessionViewModel::setAppIcon,
                     openDetail = sessionViewModel::openDetail,

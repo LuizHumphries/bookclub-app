@@ -214,7 +214,6 @@ data class BookclubUiState(
     val detailRoute: AppRoute? = null,
     val detailBackStack: List<AppRoute> = emptyList(),
     val appearance: BookclubAppearance = BookclubAppearance.Light,
-    val progressHistorySort: ProgressHistorySort = ProgressHistorySort.Recorded,
     val appIcon: BookclubAppIcon = BookclubAppIcon.NooklingA1,
     val product: ProductUiState = ProductUiState(),
     val reactions: ReactionsUiState = ReactionsUiState(),
@@ -435,7 +434,6 @@ class SessionViewModel(
         BookclubUiState(
             language = initialPreferences.language,
             appearance = initialPreferences.appearance,
-            progressHistorySort = initialPreferences.progressHistorySort,
             appIcon = appIconManager.current(),
         )
     )
@@ -779,11 +777,6 @@ class SessionViewModel(
     fun setLanguage(language: ProductLanguage) {
         preferences.setLanguage(language)
         mutableState.update { it.copy(language = language) }
-    }
-
-    fun setProgressHistorySort(sort: ProgressHistorySort) {
-        preferences.setProgressHistorySort(sort)
-        mutableState.update { it.copy(progressHistorySort = sort) }
     }
 
     suspend fun loadProgressHistory(recordId: String, order: ProgressHistorySort, page: Int): ProgressHistory =

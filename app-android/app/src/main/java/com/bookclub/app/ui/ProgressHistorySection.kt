@@ -57,12 +57,11 @@ private enum class HistoryPhase { Loading, Loaded, Failed }
 fun ProgressHistorySection(
     recordId: String,
     refreshToken: String,
-    sort: ProgressHistorySort,
     copy: ProductCopy,
     language: ProductLanguage,
     actions: BookclubActions,
 ) {
-    val currentKey = ProgressHistoryLoadKey(recordId, sort, refreshToken)
+    val currentKey = ProgressHistoryLoadKey(recordId, ProgressHistorySort.Recorded, refreshToken)
     val latestKey by rememberUpdatedState(currentKey)
     var pages by remember { mutableStateOf(ProgressHistoryPages()) }
     var phase by remember { mutableStateOf(HistoryPhase.Loading) }
@@ -89,32 +88,8 @@ fun ProgressHistorySection(
 
     LaunchedEffect(currentKey) { load(reset = true) }
 
-    val sortLabel = copy.text("bookProgressSortLabel", language)
     Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
         BookclubSectionTitle(copy.text("bookProgressHistoryTitle", language))
-        SingleChoiceSegmentedButtonRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("reading.history.sort")
-                .semantics { contentDescription = sortLabel },
-        ) {
-            val options = listOf(
-                ProgressHistorySort.Recorded to "bookProgressSortRecorded",
-                ProgressHistorySort.Read to "bookProgressSortRead",
-            )
-            options.forEachIndexed { index, (option, key) ->
-                SegmentedButton(
-                    selected = option == sort,
-                    onClick = { actions.setProgressHistorySort(option) },
-                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                    modifier = Modifier
-                        .heightIn(min = BookclubSpace.minimumTouchTarget)
-                        .testTag("reading.history.sort.${option.wireValue}"),
-                ) {
-                    Text(copy.text(key, language))
-                }
-            }
-        }
         val entries = pages.entries
         when {
             entries.isEmpty() && phase == HistoryPhase.Loading ->

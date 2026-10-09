@@ -34,6 +34,7 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
 }
 
 /// How the page history is ordered. Raw values are the API `order` query values.
+/// The app only ever asks for insertion order (`recorded`).
 enum ProgressHistorySort: String, CaseIterable, Sendable {
     case recorded
     case read
@@ -195,7 +196,6 @@ final class AppSettings {
     private enum Key {
         static let language = "settings.language"
         static let theme = "settings.theme"
-        static let progressHistorySort = "settings.progressHistorySort"
         /// Device-local, versioned guard for the one-time native notification prompt.
         /// This is deliberately not account state: the OS permission belongs to the app
         /// installation, even when the reader signs out or changes accounts.
@@ -211,15 +211,6 @@ final class AppSettings {
         didSet {
             guard theme != oldValue else { return }
             defaults.set(theme.rawValue, forKey: Key.theme)
-        }
-    }
-
-    /// Device-local view preference for the page history; the API `order` parameter does
-    /// the sorting.
-    var progressHistorySort: ProgressHistorySort {
-        didSet {
-            guard progressHistorySort != oldValue else { return }
-            defaults.set(progressHistorySort.rawValue, forKey: Key.progressHistorySort)
         }
     }
 
@@ -245,8 +236,6 @@ final class AppSettings {
         hasChosenLanguage = stored != nil
         language = stored ?? .forRegion(Locale.current.region?.identifier)
         theme = defaults.string(forKey: Key.theme).flatMap(AppTheme.init(rawValue:)) ?? .light
-        progressHistorySort = defaults.string(forKey: Key.progressHistorySort)
-            .flatMap(ProgressHistorySort.init(rawValue:)) ?? .recorded
         icon = .forAlternateName(UIApplication.shared.alternateIconName)
         profileImage = profileImages.load().flatMap(UIImage.init(data:))
         notificationPermissionPromptV1Attempted = defaults.bool(

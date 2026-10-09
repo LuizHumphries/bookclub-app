@@ -384,17 +384,6 @@ fun PersonalBookScreen(
             }
         }
 
-        entry.currentRecord?.let { record ->
-            ProgressHistorySection(
-                recordId = record.id,
-                refreshToken = record.updatedAt,
-                sort = state.progressHistorySort,
-                copy = copy,
-                language = language,
-                actions = actions,
-            )
-        }
-
         Column(verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
             BookclubSectionTitle(copy.text("bookRatingTitle", language))
             BookclubRating(
@@ -655,6 +644,17 @@ fun PersonalBookScreen(
                 )
             }
         }
+
+        entry.currentRecord?.let { record ->
+            ProgressHistorySection(
+                recordId = record.id,
+                refreshToken = record.updatedAt,
+                copy = copy,
+                language = language,
+                actions = actions,
+            )
+        }
+
 
         state.product.library.operationErrors[entry.id]?.let { BookclubNotice(it, true) }
     }
