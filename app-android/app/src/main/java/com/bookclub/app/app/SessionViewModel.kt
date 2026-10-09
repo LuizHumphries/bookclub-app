@@ -7792,6 +7792,7 @@ private fun AppRoute.clubIdOrNull(): String? = when (this) {
 private fun BookclubUiState.isShowingUserBook(userBookId: String): Boolean = when (val route = detailRoute) {
     is AppRoute.PersonalBook -> route.userBookId == userBookId
     is AppRoute.Reactions -> route.route.userBookId == userBookId
+    is AppRoute.BookDetails -> route.userBookId == userBookId
     else -> false
 }
 
