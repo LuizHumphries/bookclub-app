@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -1725,7 +1726,7 @@ private fun ClubBookSearchRow(
                 Text(
                     copy.text("clubBookDetailsAction", language),
                     modifier = Modifier
-                        .heightIn(min = BookclubSpace.minimumTouchTarget)
+                        .defaultMinSize(minWidth = BookclubSpace.minimumTouchTarget, minHeight = BookclubSpace.minimumTouchTarget)
                         .bookclubPress(role = Role.Button, onClick = onDetails)
                         .wrapContentHeight(Alignment.CenterVertically)
                         .testTag("club.book-picker.details.${item.id}"),

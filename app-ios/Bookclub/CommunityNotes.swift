@@ -263,8 +263,11 @@ struct CommunityNotesSection: View {
 
     private var allNotesSheet: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             BookclubPage(flow: .page, backdrop: .none, topPadding: BookclubSpace.stackSm) {
                 VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                    // A new page starts at its first note, not where the Next button was.
+                    Color.clear.frame(height: 0).id("community-notes.sheet.top")
                     ForEach(model.sheetNotes) { note in
                         noteRow(note)
                     }
@@ -275,6 +278,10 @@ struct CommunityNotesSection: View {
                         pager
                     }
                 }
+            }
+            .onChange(of: model.sheetPage) {
+                proxy.scrollTo("community-notes.sheet.top", anchor: .top)
+            }
             }
             .navigationTitle(copy.communityNotesTitle)
             .navigationBarTitleDisplayMode(.inline)

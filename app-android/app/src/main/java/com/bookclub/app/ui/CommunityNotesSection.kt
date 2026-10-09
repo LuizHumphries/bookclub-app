@@ -161,10 +161,13 @@ fun CommunityNotesSection(
                             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
                             modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("community-notes.sheet"),
                         ) {
+                            val sheetScroll = rememberScrollState()
+                            // A new page starts at its first note, not where the Next button was.
+                            LaunchedEffect(notes.sheetPage) { sheetScroll.scrollTo(0) }
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .verticalScroll(rememberScrollState())
+                                    .verticalScroll(sheetScroll)
                                     .padding(horizontal = BookclubSpace.containerMargin)
                                     .padding(bottom = BookclubSpace.containerMargin),
                                 verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),

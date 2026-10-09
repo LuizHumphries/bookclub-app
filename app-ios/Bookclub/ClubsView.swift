@@ -9827,7 +9827,7 @@ struct ClubBookSearchRow: View {
                     .bookclubIcon(BookclubIcon.sm)
             }
             .foregroundStyle(BookclubColor.onSurface)
-            .frame(minHeight: BookclubSpace.tapTarget)
+            .frame(minWidth: BookclubSpace.tapTarget, minHeight: BookclubSpace.tapTarget)
             .contentShape(Rectangle())
         }
         .buttonStyle(BookclubPressStyle())
