@@ -476,6 +476,8 @@ class SessionViewModel(
     private var authorSearchJob: Job? = null
     private var authorSearchGeneration = 0L
     private var clubBookSearchJob: Job? = null
+    /** Club whose settings form opened Invitations; only Back from that route reopens it. */
+    private var settingsReturnClubId: String? = null
     private val sharedReadingJobs = mutableMapOf<String, Job>()
     private val sharedClubBookJobs = mutableMapOf<String, Job>()
     private val userBookReactionJobs = mutableMapOf<String, Job>()
@@ -770,6 +772,7 @@ class SessionViewModel(
     }
 
     fun selectTab(tab: AppTab) {
+        settingsReturnClubId = null
         mutableState.update { current -> current.selectingTab(tab) }
         if (tab == AppTab.Home) refreshStreakIfIdle()
     }
@@ -857,7 +860,10 @@ class SessionViewModel(
                 loadClub(route.clubId)
                 loadSharedClubBook(route.clubId, route.clubBookId)
             }
-            is AppRoute.ClubInvitations -> loadInvitations(route.clubId)
+            is AppRoute.ClubInvitations -> {
+                if (settingsReturnClubId == route.clubId) loadClub(route.clubId, true)
+                loadInvitations(route.clubId)
+            }
             is AppRoute.Badges -> loadBadges()
             else -> Unit
         }
@@ -1036,7 +1042,8 @@ class SessionViewModel(
             val popped = popDetail(current)
             // Invitations opens from Club settings; Back returns to the settings form that was kept alive.
             val reopenSettingsFor = (closing as? AppRoute.ClubInvitations)?.clubId
-                ?.takeIf { current.product.clubs.settingsDraft?.clubId == it }
+                ?.takeIf { it == settingsReturnClubId && current.product.clubs.settingsDraft?.clubId == it }
+            settingsReturnClubId = null
             popped.copy(
                 product = popped.product.copy(
                     badges = popped.product.badges.copy(selectedId = null),
@@ -1504,8 +1511,10 @@ class SessionViewModel(
         val before = mutableState.value.product.clubs
         val draft = before.settingsDraft
         val staged = draft?.let { before.settingsImageReferences[it.clubId] }
+        val stagedError = draft?.let { before.imageErrors[it.clubId] }
         dismissSheet()
         if (draft == null) return
+        settingsReturnClubId = draft.clubId
         mutableState.update { current ->
             val clubs = current.product.clubs
             current.copy(
@@ -1517,6 +1526,7 @@ class SessionViewModel(
                         } else {
                             clubs.settingsImageReferences
                         },
+                        imageErrors = stagedError?.let { clubs.imageErrors + (draft.clubId to it) } ?: clubs.imageErrors,
                     ),
                 ),
             )

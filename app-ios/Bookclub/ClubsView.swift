@@ -8694,6 +8694,7 @@ private struct ClubSettingsView: View {
                             && errorMessage != nil ? copy.enterName : nil,
                         inputAutocapitalization: .sentences
                     )
+                    .accessibilityIdentifier("club.settings.name")
 
                     BookclubField(
                         label: copy.clubSettingsDescriptionLabel,

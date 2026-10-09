@@ -1205,6 +1205,7 @@ private fun ClubSettingsSheet(
                     copy.text("clubRestrictedFallback", language)
                 } else copy.text("clubNamePlaceholder", language),
                 value = name,
+                modifier = Modifier.testTag("club.settings.name"),
                 onValueChange = {
                     actions.updateClubSettingsDraft(
                         draft.copy(name = it, nameWasEdited = true),

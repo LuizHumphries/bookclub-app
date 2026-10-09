@@ -58,6 +58,10 @@ tags:
       id: club.settings.invitations
     timeout: 10000
 - tapOn:
+    id: club.settings.name
+- inputText: " Edited"
+- hideKeyboard
+- tapOn:
     id: club.settings.invitations
 - assertVisible:
     text: "(Invitations|Convites)"
@@ -65,3 +69,5 @@ tags:
     text: "Back|Voltar"
 - assertVisible:
     id: club.settings.invitations
+- assertVisible:
+    text: ".*Edited"
