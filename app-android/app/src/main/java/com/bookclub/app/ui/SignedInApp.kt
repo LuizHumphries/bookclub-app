@@ -121,6 +121,7 @@ fun SignedInApp(
                 is AppRoute.PersonalBook -> PersonalBookScreen(route.userBookId, state, copy, actions)
                 is AppRoute.Reactions -> ReactionsScreen(route.route, state, copy, actions)
                 is AppRoute.SearchBookDetail -> SearchBookDetailScreen(route.searchBookId, state, copy, actions)
+                is AppRoute.BookDetails -> LibraryBookDetailScreen(route.userBookId, state, copy, actions)
                 AppRoute.CreateClub -> CreateClubScreen(state, copy, actions)
                 is AppRoute.Club -> ClubDetailScreen(route.clubId, state, copy, actions)
                 is AppRoute.SharedReading -> SharedReadingScreen(route.clubId, state, copy, actions)

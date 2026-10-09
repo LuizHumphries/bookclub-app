@@ -24,11 +24,7 @@ struct UserBookView: View {
     @State private var isConfirmingNoteDelete = false
     @State private var noteToDelete: BookNoteDeletion?
     @State private var readingRecordToDelete: APIReadingRecord?
-    @State private var draftNote = ""
-    @State private var draftSharesWithCommunity = false
-    /// Section-level UI policy. This is not persisted and never stands in for a
-    /// saved annotation's server audience.
-    @State private var notePrivacyMode = UserBookNotePrivacyMode.allClubs
+    @State private var isComposingNote = false
     @State private var audienceOptions: [ClubBookAudienceOption] = []
     @State private var isShowingAudiencePicker = false
     @State private var isLoadingAudienceOptions = false
@@ -103,6 +99,12 @@ struct UserBookView: View {
         }
         .sheet(isPresented: $isShowingAllNotes) {
             allNotesSheet()
+        }
+        .sheet(isPresented: $isComposingNote) {
+            BookNoteComposerSheet(copy: copy, bookTitle: entry?.title ?? "") { text, sharesWithCommunity in
+                await saveNewNote(text, sharesWithCommunity: sharesWithCommunity)
+            }
+            .bookclubSheet([.medium, .large])
         }
     }
 
@@ -209,8 +211,6 @@ struct UserBookView: View {
             }
 
             notesSection(entry)
-
-            BookCommunityNotesSection(bookID: entry.book.id)
 
             reactionsSection(entry)
 
@@ -458,6 +458,20 @@ struct UserBookView: View {
                         }
                     }
                     .padding(.top, BookclubSpace.s1)
+
+                    NavigationLink(value: AppRoute.bookDetails(entry.id)) {
+                        HStack(spacing: BookclubSpace.micro) {
+                            Text(copy.bookViewMoreDetails)
+                                .bookclubText(.labelBold)
+                            Image(systemName: "chevron.right")
+                                .bookclubIcon(BookclubIcon.sm)
+                        }
+                        .foregroundStyle(BookclubColor.primary)
+                        .frame(minHeight: BookclubSpace.tapTarget, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(BookclubPressStyle())
+                    .accessibilityIdentifier("book.details.open")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -844,60 +858,15 @@ struct UserBookView: View {
                         }
                     }
 
-                    Rectangle()
-                        .fill(BookclubColor.outlineVariant)
-                        .frame(height: BookclubRadius.hairline)
-                        .padding(.vertical, BookclubSpace.micro)
-
-                    HStack(spacing: BookclubSpace.stackSm) {
-                        TextField(
-                            copy.bookNotePlaceholder,
-                            text: $draftNote,
-                            prompt: Text(copy.bookNotePlaceholder).foregroundColor(BookclubColor.onSurfaceVariant),
-                            axis: .vertical
-                        )
-                            .bookclubText(.bodyMd)
-                            .foregroundStyle(BookclubColor.onSurface)
-                            .lineLimit(1...4)
-                            .submitLabel(.done)
-                            .disabled(isWorking)
-
-                        let ready = !trimmedDraft.isEmpty
-
-                        Button {
-                            addNote(to: entry)
-                        } label: {
-                            // Waiting for text, the button goes neutral rather than faint:
-                            // cobalt at a low opacity turns violet over the card.
-                            Image(systemName: "arrow.up")
-                                .bookclubIcon(BookclubIcon.sm)
-                                .foregroundStyle(ready ? BookclubColor.onPrimary : BookclubColor.onSurfaceVariant)
-                                .frame(width: BookclubNoteComposerMetric.sendDiameter, height: BookclubNoteComposerMetric.sendDiameter)
-                                .background(ready ? BookclubColor.primary : BookclubColor.surfaceContainerHigh)
-                                .clipShape(Circle())
-                                .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(BookclubPressStyle(scale: 0.9))
-                        .disabled(!ready || isWorking)
-                        .animation(BookclubMotion.standard, value: ready)
-                        .accessibilityLabel(copy.bookAddNote)
+                    Button(copy.bookCreateNote) {
+                        isComposingNote = true
                     }
-                    .padding(.top, entry.notes.isEmpty ? 0 : BookclubSpace.micro)
-                    .disabled(!entry.notesLoaded)
-
-                    if CommunityShareRules.isOffered(forNewNoteIn: notePrivacyMode) {
-                        shareWithCommunityToggle(
-                            isOn: $draftSharesWithCommunity,
-                            identifier: "note.share-community.draft"
-                        )
-                    }
+                    .buttonStyle(BookclubButtonStyle(variant: .ghost, size: .md, fullWidth: true))
+                    .disabled(!entry.notesLoaded || isWorking)
+                    .accessibilityIdentifier("note.create")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .disabled(isWorking)
-            }
-            .onChange(of: notePrivacyMode) { _, mode in
-                draftSharesWithCommunity = CommunityShareRules.draft(draftSharesWithCommunity, afterChangingTo: mode)
             }
             .confirmationDialog(
                 copy.bookDeleteNoteTitle,
@@ -932,45 +901,10 @@ struct UserBookView: View {
     }
 
     private func notesHeader(_ entry: LibraryBook) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: BookclubSpace.stackSm) {
-            Text(copy.bookNotesTitle)
-                .bookclubText(.headlineLg)
-                .foregroundStyle(BookclubColor.onSurface)
-                .accessibilityAddTraits(.isHeader)
-
-            Spacer(minLength: 0)
-
-            Menu {
-                Button {
-                    notePrivacyMode = .allClubs
-                } label: {
-                    Label(copy.bookNoteAudienceAllClubs, systemImage: "globe")
-                }
-
-                Button {
-                    notePrivacyMode = .allPrivate
-                } label: {
-                    Label(copy.bookNoteAudiencePrivate, systemImage: "lock.fill")
-                }
-
-                Button {
-                    notePrivacyMode = .perClub
-                } label: {
-                    Label(copy.bookNoteAudiencePerClub, systemImage: "person.2.fill")
-                }
-            } label: {
-                Image(systemName: privacySymbol(for: notePrivacyMode))
-                    .bookclubIcon(BookclubIcon.md)
-                    .foregroundStyle(noteAccent(for: notePrivacyMode).ink)
-                    .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
-                    .background(noteAccent(for: notePrivacyMode).fill)
-                    .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
-                    .contentShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
-            }
-            .disabled(isWorking || !entry.notesLoaded)
-            .accessibilityLabel(copy.bookNoteAudienceChange)
-            .accessibilityValue(copy.bookNoteAudienceAccessibility(summary(for: notePrivacyMode)))
-        }
+        Text(copy.bookNotesTitle)
+            .bookclubText(.headlineLg)
+            .foregroundStyle(BookclubColor.onSurface)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private static let noteCap = 3
@@ -1027,61 +961,56 @@ struct UserBookView: View {
     ) -> some View {
         let firstLineHeight = noteFirstLineHeight
         let audience = annotation?.audience ?? .allClubs
-        let accent = noteAccent(for: audience)
         HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
-            VStack(alignment: .leading, spacing: BookclubSpace.micro) {
+            VStack(alignment: .leading, spacing: BookclubSpace.s1) {
                 Text(note)
                     .bookclubText(.bodyMd)
-                    .foregroundStyle(accent.ink)
+                    .foregroundStyle(BookclubColor.onSurface)
                     .fixedSize(horizontal: false, vertical: true)
 
-                audienceChip(for: annotation, audience: audience, accent: accent, in: entry)
+                audienceChip(for: annotation, audience: audience, in: entry)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            HStack(spacing: BookclubSpace.micro) {
-                Button {
-                    noteToDelete = BookNoteDeletion(
-                        index: index,
-                        notes: entry.notes,
-                        annotationID: annotation?.annotationId
-                    )
-                    isConfirmingNoteDelete = true
-                } label: {
-                    Image(systemName: "trash")
-                        .bookclubIcon(BookclubIcon.sm)
-                        .foregroundStyle(accent.ink)
-                        .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
-                        .background(accent.ink.opacity(BookclubColor.noteActionTintOpacity))
-                        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
-                        .contentShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
-                }
-                .buttonStyle(BookclubPressStyle(scale: 0.9))
-                .disabled(isWorking)
-                .accessibilityLabel(copy.bookDeleteNote)
+            Button {
+                noteToDelete = BookNoteDeletion(
+                    index: index,
+                    notes: entry.notes,
+                    annotationID: annotation?.annotationId
+                )
+                isConfirmingNoteDelete = true
+            } label: {
+                // Quiet by default: a destructive action should not out-shout the note
+                // it belongs to. The confirmation dialog carries the weight.
+                Image(systemName: "trash")
+                    .bookclubIcon(BookclubIcon.sm)
+                    .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(BookclubPressStyle(scale: 0.9))
+            .disabled(isWorking)
+            .accessibilityLabel(copy.bookDeleteNote)
             .alignmentGuide(.top) { _ in
                 (BookclubSpace.tapTarget - firstLineHeight) / 2
             }
         }
-        .padding(BookclubSpace.stackSm)
-        .background(accent.fill)
-        .overlay {
-            RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous)
-                .stroke(
-                    accent.ink.opacity(BookclubColor.noteSurfaceBorderOpacity),
-                    lineWidth: BookclubRadius.hairline
-                )
+        .padding(.vertical, BookclubSpace.stackSm)
+        .overlay(alignment: .top) {
+            if index > 0 {
+                Rectangle()
+                    .fill(BookclubColor.outlineVariant)
+                    .frame(height: BookclubRadius.hairline)
+            }
         }
-        .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
     }
 
     /// Always-visible audience of one note. Tapping opens the audience editor; legacy notes
     /// without a stable annotation id are read-only because the PATCH endpoints need it.
+    /// One neutral outlined pill: the audience is a fact about the note, not a colour code.
     private func audienceChip(
         for annotation: APIUserBookAnnotation?,
         audience: UserBookAnnotationAudience,
-        accent: BookclubAccent,
         in entry: LibraryBook
     ) -> some View {
         let label = chipLabel(audience: audience, shared: annotation?.sharedWithCommunity ?? false)
@@ -1098,16 +1027,17 @@ struct UserBookView: View {
                     .bookclubIcon(BookclubIcon.sm)
                 Text(label)
                     .bookclubText(.labelSm)
-                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                 Image(systemName: "chevron.down")
                     .bookclubIcon(BookclubIcon.sm)
             }
-            .foregroundStyle(accent.ink)
+            .foregroundStyle(BookclubColor.onSurfaceVariant)
             .padding(.horizontal, BookclubSpace.stackSm)
             .frame(minHeight: BookclubSpace.tapTarget)
-            .background(accent.ink.opacity(BookclubColor.noteActionTintOpacity))
-            .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+            .overlay {
+                Capsule().stroke(BookclubColor.outlineVariant, lineWidth: BookclubRadius.hairline)
+            }
+            .contentShape(Capsule())
         }
         .buttonStyle(BookclubPressStyle())
         .disabled(isWorking || annotation == nil)
@@ -1134,38 +1064,25 @@ struct UserBookView: View {
         return shared && !isPrivate ? base + copy.bookNoteAudienceAnonymousSuffix : base
     }
 
-    /// Plain switch, off by default. The help line says what it does and that it can be
-    /// turned off again; turning it off is the whole of the undo.
-    private func shareWithCommunityToggle(isOn: Binding<Bool>, identifier: String) -> some View {
-        VStack(alignment: .leading, spacing: BookclubSpace.micro) {
-            Toggle(copy.shareWithCommunityLabel, isOn: isOn)
-                .bookclubText(.labelBold)
-                .tint(BookclubColor.primary)
-                .disabled(isWorking)
-                .accessibilityIdentifier(identifier)
-            Text(copy.shareWithCommunityHelp)
-                .bookclubText(.labelSm)
-                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private var trimmedDraft: String {
-        draftNote.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private func addNote(to entry: LibraryBook) {
-        let note = trimmedDraft
-        guard !note.isEmpty else { return }
-        run {
+    /// New notes start visible to all the reader's clubs, as before; the composer's switch
+    /// only decides whether the same note is also shown, anonymously, on the book page.
+    private func saveNewNote(_ text: String, sharesWithCommunity: Bool) async -> Bool {
+        guard !isWorking else { return false }
+        errorMessage = nil
+        isWorking = true
+        defer { isWorking = false }
+        do {
             try await store.addNote(
-                note,
+                text,
                 for: bookID,
-                audience: notePrivacyMode.defaultNewNoteAudience,
-                sharedWithCommunity: CommunityShareRules.draft(draftSharesWithCommunity, afterChangingTo: notePrivacyMode)
+                audience: .allClubs,
+                sharedWithCommunity: sharesWithCommunity
             )
-            draftNote = ""
-            draftSharesWithCommunity = false
+            toasts.show(copy.savedToast)
+            return true
+        } catch {
+            toasts.show(copy.bookUpdateFailed, isError: true)
+            return false
         }
     }
 
@@ -1194,38 +1111,6 @@ struct UserBookView: View {
         case .allClubs: "globe"
         case .private, .unknown: "lock.fill"
         case .club: "person.2.fill"
-        }
-    }
-
-    private func privacySymbol(for mode: UserBookNotePrivacyMode) -> String {
-        switch mode {
-        case .allClubs: "globe"
-        case .allPrivate: "lock.fill"
-        case .perClub: "person.2.fill"
-        }
-    }
-
-    private func noteAccent(for audience: UserBookAnnotationAudience) -> BookclubAccent {
-        switch audience.visibility {
-        case .allClubs: .moss
-        case .private, .unknown: .cobalt
-        case .club: .amber
-        }
-    }
-
-    private func noteAccent(for mode: UserBookNotePrivacyMode) -> BookclubAccent {
-        switch mode {
-        case .allClubs: .moss
-        case .allPrivate: .cobalt
-        case .perClub: .amber
-        }
-    }
-
-    private func summary(for mode: UserBookNotePrivacyMode) -> String {
-        switch mode {
-        case .allClubs: copy.bookNoteAudienceAllClubs
-        case .allPrivate: copy.bookNoteAudiencePrivate
-        case .perClub: copy.bookNoteAudiencePerClub
         }
     }
 
@@ -1784,5 +1669,84 @@ struct PersonalBookLoadingState: View {
             }
         }
         .bookclubSkeleton(label: label)
+    }
+}
+
+/// "Create your note": a text area and one switch. The note itself always stays with the
+/// reader's clubs; the switch only adds an anonymous copy on the book's page.
+private struct BookNoteComposerSheet: View {
+    let copy: BookclubCopy
+    let bookTitle: String
+    let onSave: (String, Bool) async -> Bool
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+    @State private var sharesWithCommunity = false
+    @State private var isSaving = false
+    @FocusState private var isFocused: Bool
+
+    private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
+                VStack(alignment: .leading, spacing: BookclubSpace.metadataOptical) {
+                    Text(copy.bookNewNoteTitle)
+                        .bookclubText(.headlineSm)
+                        .foregroundStyle(BookclubColor.onSurface)
+                    Text(bookTitle)
+                        .bookclubText(.labelSm)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .lineLimit(1)
+                }
+
+                BookclubField(
+                    label: copy.bookNotesTitle,
+                    placeholder: copy.bookNotePlaceholder,
+                    text: $text,
+                    inputAccessibilityIdentifier: "note.composer.text",
+                    isFocused: isFocused,
+                    submitLabel: .return,
+                    inputAutocapitalization: .sentences,
+                    axis: .vertical,
+                    lineLimit: 4...8,
+                    minHeight: BookclubSpace.controlHeight * 2,
+                    fieldAlignment: .topLeading
+                )
+                .focused($isFocused)
+                .disabled(isSaving)
+
+                VStack(alignment: .leading, spacing: BookclubSpace.micro) {
+                    Toggle(copy.shareWithCommunityLabel, isOn: $sharesWithCommunity)
+                        .bookclubText(.labelBold)
+                        .tint(BookclubColor.primary)
+                        .disabled(isSaving)
+                        .accessibilityIdentifier("note.share-community.draft")
+                    Text(copy.shareWithCommunityHelp)
+                        .bookclubText(.labelSm)
+                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Button(copy.bookNoteSave) {
+                    guard !isSaving else { return }
+                    isSaving = true
+                    Task {
+                        let didSave = await onSave(trimmed, sharesWithCommunity)
+                        isSaving = false
+                        if didSave { dismiss() }
+                    }
+                }
+                .buttonStyle(BookclubButtonStyle(variant: .solid, size: .lg, fullWidth: true, isLoading: isSaving))
+                .disabled(trimmed.isEmpty || isSaving)
+                .accessibilityIdentifier("note.composer.save")
+            }
+            .padding(BookclubSpace.containerMargin)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .background(BookclubColor.surface)
+        .interactiveDismissDisabled(isSaving)
+        .onAppear { isFocused = true }
     }
 }

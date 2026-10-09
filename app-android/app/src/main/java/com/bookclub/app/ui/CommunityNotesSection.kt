@@ -13,6 +13,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.FormatQuote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -138,15 +139,26 @@ private fun CommunityNoteRow(
     actions: BookclubActions,
 ) {
     val text = note.text?.takeUnless { note.restricted }
+    // Colour comes from the note itself (stable per id), never from who wrote it.
+    val accent = BookclubThemeValues.accents.forKey(note.noteId)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(BookclubRadius.card))
-            .background(BookclubThemeValues.colors.surfaceContainerLow)
+            .background(if (text == null) BookclubThemeValues.colors.surfaceContainerLow else accent.messageFill)
             .padding(BookclubSpace.s2),
         horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
         verticalAlignment = Alignment.Top,
     ) {
+        // A reader's voice: a quote mark gives the note life without naming anyone.
+        if (text != null) {
+            Icon(
+                imageVector = Icons.Outlined.FormatQuote,
+                contentDescription = null,
+                modifier = Modifier.size(BookclubIconSize.medium),
+                tint = accent.ink,
+            )
+        }
         if (text == null) {
             Text(
                 copy.text("communityNotesRestricted", language),

@@ -255,8 +255,18 @@ struct CommunityNotesSection: View {
 
     /// No author, avatar or club: the API sends none and a note must stay anonymous.
     private func noteRow(_ note: CommunityNote) -> some View {
-        HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
-            if note.restricted || note.text == nil {
+        // Colour comes from the note itself (stable per id), never from who wrote it.
+        let isRestricted = note.restricted || note.text == nil
+        let accent = BookclubAccent.forKey(note.noteID)
+        return HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
+            // A reader's voice: a quote mark gives the note life without naming anyone.
+            if !isRestricted {
+                Image(systemName: "quote.opening")
+                    .bookclubIcon(BookclubIcon.md)
+                    .foregroundStyle(accent.ink)
+                    .accessibilityHidden(true)
+            }
+            if isRestricted {
                 Text(copy.communityNotesRestricted)
                     .bookclubText(.bodyMd)
                     .foregroundStyle(BookclubColor.onSurfaceVariant)
@@ -287,7 +297,7 @@ struct CommunityNotesSection: View {
             }
         }
         .padding(BookclubSpace.s2)
-        .background(BookclubColor.surfaceContainerLow)
+        .background(isRestricted ? BookclubColor.surfaceContainerLow : accent.messageFill)
         .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.card, style: .continuous))
     }
 }

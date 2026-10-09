@@ -2381,6 +2381,63 @@ fun SearchBookDetailScreen(
         }
         return
     }
+    BookDetailsContent(item, state, copy, actions)
+}
+
+/** The library's "View more details": the same details page, opened from a book the reader owns. */
+@Composable
+fun LibraryBookDetailScreen(
+    userBookId: String,
+    state: BookclubUiState,
+    copy: ProductCopy,
+    actions: BookclubActions,
+) {
+    val entry = state.product.library.entries.firstOrNull { it.id == userBookId }
+    if (entry == null) {
+        BookclubPage(flow = BookclubPageFlow.Form, backdrop = PageBackdrop.None) {
+            BookclubBackHeader(copy.text("backAction", state.language), actions.closeDetail)
+            BookclubNotice(copy.text("searchFailed", state.language), true)
+        }
+        return
+    }
+    val book = entry.book
+    BookDetailsContent(
+        SearchBook(
+            bookId = book.id,
+            source = book.source,
+            externalId = book.externalId,
+            title = book.title,
+            subtitle = book.subtitle,
+            authors = book.authors,
+            pageCount = book.pageCount.takeIf { it > 0 },
+            publisher = book.publisher,
+            coverImageUrl = book.coverImageUrl,
+            averageRating = book.averageRating,
+            ratingsCount = book.ratingsCount,
+            description = book.description,
+            publishedDate = book.publishedDate,
+            mainCategory = book.mainCategory,
+            categories = book.categories,
+            language = book.language,
+            isbn10 = book.isbn10,
+            isbn13 = book.isbn13,
+            communityRating = book.communityRating,
+            existsLocally = true,
+        ),
+        state,
+        copy,
+        actions,
+    )
+}
+
+@Composable
+private fun BookDetailsContent(
+    item: SearchBook,
+    state: BookclubUiState,
+    copy: ProductCopy,
+    actions: BookclubActions,
+) {
+    val language = state.language
     val owned = isOwned(item, state.product.library.entries) || item.id in state.product.search.addedIds
     val adding = state.product.search.addingId == item.id
     BookclubPage(

@@ -373,11 +373,9 @@ confirmation surface; Android does not expose report history or poll for status.
 Community rating and notes follow iOS. `BookclubCommunityRating` appears on search cards, search
 detail, the author-books sheet, the club book picker and the personal book, only when the API sends
 `communityRating`. "Notes from readers" loads `listBookCommunityNotes` pages of 20 on search detail
-(only when `existsLocally` is true and the book id exists) and the personal book; notes carry no
+(only when `existsLocally` is true and the book id exists), including when opened from the library; notes carry no
 author, a restricted note shows a neutral placeholder, and Report submits a `community_note`
-`{bookId, noteId}` target. "Share with community" is offered on saved All clubs/Per club notes and on
-the new-note composer only under the All clubs policy (new Per club notes start private), and a
-hidden draft value is never sent. The club book search cache expires after 60 seconds.
+`{bookId, noteId}` target. The personal book no longer lists reader notes: "View more details" opens `LibraryBookDetailScreen`, the same details body as search. "Show on the book page" is offered in the "Create your note" sheet (off by default; new notes use all clubs) and in the per-note audience editor, and a hidden draft value is never sent. The club book search cache expires after 60 seconds.
 
 Restricted Club settings use neutral placeholders and do not send those placeholders or empty
 replacements for masked fields. An explicit edit to a masked field enables its value for the update.
