@@ -105,11 +105,12 @@ When available, the finish card also shows a centered stat row for pages read an
 with an optional day-streak cell only when a personal streak value exists. It reuses Home's stat
 cells and keeps `space.s3` (24pt) above the row rather than inferring unavailable data.
 
-Personal notes render as neutral repeated `NoteSurface` rows separated by hairlines. There is no
+Personal notes render as repeated `NoteSurface` rows filled with the audience accent. There is no
 global privacy menu: a ghost "Create your note" button opens a sheet with a text area, the "Show on
 the book page" switch and Save (new notes use all_clubs; the switch sets `sharedWithCommunity`). Each
-row shows one outlined audience chip that opens the audience editor, and a quiet `onSurfaceVariant`
-trash icon. "View more details" under the badges pushes `BookSearchDetailView`, which owns the
+row shows one quiet text audience chip that opens the audience editor, and an accent-ink trash
+icon. Notes from readers show 3 with a "See more notes" row that opens a sheet, and the page history
+is a closed quiet row (no background) that opens a sheet. "View more details" under the badges pushes `BookSearchDetailView`, which owns the
 anonymous Notes from readers. Audience edits use the shared toast center for success and failure.
 
 `ClubVaultView` places the `ClubReactionsCard` artwork once in its own `Reactions` section,

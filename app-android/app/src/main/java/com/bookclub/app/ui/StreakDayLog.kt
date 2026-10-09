@@ -131,7 +131,7 @@ internal sealed interface StreakDayLogValidation {
  * the device zone when the profile zone is missing or unknown.
  */
 internal fun streakTodayAtSubmit(openToday: LocalDate, profileZone: ZoneId?, now: Instant): LocalDate =
-    maxOf(openToday, LocalDate.ofInstant(now, profileZone ?: ZoneId.systemDefault()))
+    maxOf(openToday, now.atZone(profileZone ?: ZoneId.systemDefault()).toLocalDate())
 
 internal fun streakProfileZone(id: String?): ZoneId? = id?.let { runCatching { ZoneId.of(it) }.getOrNull() }
 

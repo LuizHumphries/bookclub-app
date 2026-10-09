@@ -1088,10 +1088,19 @@
       "id": "reading.progress-history-order",
       "area": "personal-reading",
       "given": ["a personal reading record has progress entries"],
-      "action": "open the page history below Reactions",
-      "expect": ["list entries only in insertion (date added) order with no sort control", "show each entry's read date at its precision when present"],
+      "action": "open the page history row below Reactions",
+      "expect": ["keep the history closed by default as a quiet row with no background that opens a sheet", "list entries only in insertion (date added) order with no sort control", "show each entry's read date at its precision when present"],
       "iosEvidence": ["ProgressHistorySection"],
       "androidEvidence": ["ProgressHistorySection"]
+    },
+    {
+      "id": "community-notes.preview-and-sheet",
+      "area": "personal-reading",
+      "given": ["a book has more than 3 notes from readers"],
+      "action": "open the book page and tap See more notes",
+      "expect": ["show only the first 3 notes inline", "open a sheet with the full list, load more, and error notice"],
+      "iosEvidence": ["CommunityNotes"],
+      "androidEvidence": ["CommunityNotesSection"]
     }
   ]
 }

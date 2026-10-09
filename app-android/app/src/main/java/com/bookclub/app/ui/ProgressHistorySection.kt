@@ -15,6 +15,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.bookclub.app.ui.theme.BookclubIconSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -138,7 +139,7 @@ fun ProgressHistorySection(
     ModalBottomSheet(
         onDismissRequest = { isOpen = false },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
-        modifier = Modifier.testTag("reading.history.sheet"),
+        modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("reading.history.sheet"),
     ) {
     Column(
         modifier = Modifier

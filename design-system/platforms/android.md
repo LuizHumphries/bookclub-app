@@ -199,7 +199,9 @@ earned medallions retain the shared highlight and locked medallions remain grays
   personal value exists; it reuses the Home stat component and keeps `space.s3` (24dp) above the
   row. Private-note deletion uses one
   Material alert dialog and the shared snackbar for success/failure; a failed save retains the note.
-- Personal notes use repeated `NoteSurface` tonal `Surface`s with no elevation. The header
+- Personal notes use repeated `NoteSurface` rows filled with the audience accent, with no elevation,
+  a quiet text audience chip, and bold accent-ink text. Community notes show 3 plus a "See more
+  notes" row opening a `ModalBottomSheet`; page history is a closed quiet row opening one. The header
   `DropdownMenu` offers All clubs, Everything private, and Per club; selecting Per club changes
   only the section policy and does not open the Club editor. In Per club mode, saved rows expose
   one privacy action (plus delete) that opens a switch-only Material dialog for eligible ClubBooks;

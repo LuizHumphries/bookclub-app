@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -152,7 +153,7 @@ fun CommunityNotesSection(
                         ModalBottomSheet(
                             onDismissRequest = { isShowingAll = false },
                             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                            modifier = Modifier.testTag("community-notes.sheet"),
+                            modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("community-notes.sheet"),
                         ) {
                             Column(
                                 modifier = Modifier
