@@ -76,6 +76,8 @@ final class CommunityNotesModel {
     }
 
     static let pageSize = 5
+    /// The notes endpoint rejects `page` above 1,000, so the pager never advertises more.
+    static let maxPage = 1000
 
     let bookID: String
     /// Page one, for the inline preview.
@@ -105,8 +107,8 @@ final class CommunityNotesModel {
 
     /// Pages of five. Without a total only the next page is known, so the count grows one at a time.
     var sheetPageCount: Int {
-        if let total { return max(1, (total + Self.pageSize - 1) / Self.pageSize) }
-        return sheetHasNextPage ? sheetPage + 1 : sheetPage
+        if let total { return min(Self.maxPage, max(1, (total + Self.pageSize - 1) / Self.pageSize)) }
+        return sheetHasNextPage ? min(sheetPage + 1, Self.maxPage) : sheetPage
     }
 
     /// Starts over from page one. Safe to call again: the older request is ignored.

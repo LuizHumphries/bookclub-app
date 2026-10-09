@@ -198,11 +198,16 @@ data class CommunityNotesUiState(
 ) {
     /** Pages of five. Without a total only the next page is known, so the count grows one at a time. */
     val sheetPageCount: Int
-        get() = total?.let { maxOf(1, (it + COMMUNITY_NOTES_SHEET_PAGE_SIZE - 1) / COMMUNITY_NOTES_SHEET_PAGE_SIZE) }
-            ?: if (sheetHasNextPage) sheetPage + 1 else sheetPage
+        get() = total?.let {
+            ((it + COMMUNITY_NOTES_SHEET_PAGE_SIZE - 1) / COMMUNITY_NOTES_SHEET_PAGE_SIZE).coerceIn(1, COMMUNITY_NOTES_MAX_PAGE)
+        }
+            ?: if (sheetHasNextPage) minOf(sheetPage + 1, COMMUNITY_NOTES_MAX_PAGE) else sheetPage
 }
 
 const val COMMUNITY_NOTES_SHEET_PAGE_SIZE = 5
+
+/** The notes endpoint rejects `page` above 1,000, so the pager never advertises more. */
+const val COMMUNITY_NOTES_MAX_PAGE = 1000
 
 enum class CommunityNotesPhase { Idle, Loading, Loaded, Failed, NotFound }
 

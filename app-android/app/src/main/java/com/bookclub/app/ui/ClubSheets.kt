@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -1469,12 +1470,14 @@ private fun ClubBookPickerSheet(
     // calendar components, never an instant.
     var readOn by remember(clubId) { mutableStateOf<PartialDate?>(PartialDate.today()) }
     val clubs = state.product.clubs
+    // Hoisted above the details early return so closing details lands on the same result.
+    val pickerScroll = rememberScrollState()
     var detailItem by remember(clubId) { mutableStateOf<SearchBook?>(null) }
     detailItem?.let { picked ->
         ClubBookDetailsPane(picked, state, copy, actions) { detailItem = null }
         return
     }
-    ClubSheetColumn {
+    ClubSheetColumn(scrollState = pickerScroll) {
         Text(
             copy.text(if (addingPastRead) "clubAddPastReadTitle" else "clubAddBookTitle", language),
             style = BookclubThemeValues.type.headlineMedium,
@@ -2432,9 +2435,9 @@ private fun CancelSheet(
 @Composable
 private fun ClubSheetColumn(
     showOverscroll: Boolean = true,
+    scrollState: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val scrollState = rememberScrollState()
     val scrollModifier = if (showOverscroll) {
         Modifier.verticalScroll(scrollState)
     } else {

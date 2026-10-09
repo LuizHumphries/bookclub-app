@@ -142,6 +142,14 @@ final class CommunityTests: XCTestCase {
         CommunityNotesPage(page: n, limit: 20, hasNextPage: next, items: ids.map(note))
     }
 
+    func testNotesPagerNeverAdvertisesPastTheEndpointsMaximumPage() async {
+        let model = CommunityNotesModel(bookID: "b") { _, p, _ in
+            CommunityNotesPage(page: p, limit: 5, hasNextPage: true, total: 6000, items: [self.note("a")])
+        }
+        await model.reload()
+        XCTAssertEqual(model.sheetPageCount, CommunityNotesModel.maxPage)
+    }
+
     func testNotesModelPagesFiveAtATimeFromTheTotal() async {
         var requested: [(Int, Int)] = []
         let model = CommunityNotesModel(bookID: "b") { _, p, limit in
