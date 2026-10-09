@@ -215,7 +215,12 @@ fun PersonalBookScreen(
         entry.notes.forEachIndexed { index, note ->
             if (limit != null && index >= limit) return@forEachIndexed
             val annotation = textAnnotations.getOrNull(index)
-            val audience = annotation?.audience ?: UserBookAnnotationAudience.AllClubs
+            // Legacy notes (no annotation) keep the historical All clubs default; a saved note whose
+            // audience is unknown or malformed fails closed to Only me, like iOS.
+            val audience = when {
+                annotation == null -> UserBookAnnotationAudience.AllClubs
+                else -> annotation.audience ?: UserBookAnnotationAudience.Private
+            }
             val accent = noteAccent(audience.visibility)
             Surface(
                 modifier = Modifier.fillMaxWidth(),

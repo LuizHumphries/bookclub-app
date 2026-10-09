@@ -2739,9 +2739,8 @@ class SessionViewModel(
     }
 
     /**
-     * Applies the note audience editor in one library mutation: audience first (when changed),
-     * then the anonymous book-page flag (when changed). Two PATCHes because the API keeps them
-     * separate; running them under one mutation lock avoids the second being dropped as "busy".
+     * Applies the note audience editor in one library mutation: the audience (when changed) and the anonymous book-page flag in a single PATCH, so a failure cannot leave the privacy
+     * choice half applied.
      */
     fun updateBookNoteAudienceAndSharing(
         userBookId: String,
@@ -2753,49 +2752,32 @@ class SessionViewModel(
         if (userBookId in mutableState.value.product.library.mutatingIds) return
         val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId } ?: return
         if (entry.noteAnnotations.none { it.annotationId == annotationId }) return
-        val audienceIntent = audience?.let {
-            userBookAnnotationUpdateIntent(userBookId, annotationId, it.mutationKey)
-        }
-        val audienceMutationId = audienceIntent?.let { mutationIdOrNull(it) ?: return }
-        val sharedIntent = sharedWithCommunity?.let {
-            userBookAnnotationUpdateIntent(userBookId, annotationId, "community:$it")
-        }
-        val sharedMutationId = sharedIntent?.let { mutationIdOrNull(it) ?: return }
+        val intent = userBookAnnotationUpdateIntent(
+            userBookId,
+            annotationId,
+            listOfNotNull(audience?.mutationKey, sharedWithCommunity?.let { "community:$it" }).joinToString(":"),
+        )
+        val mutationId = mutationIdOrNull(intent) ?: return
         setLibraryMutation(userBookId, true)
         viewModelScope.launch {
-            var failedIntent = audienceIntent
-            var failureKey = "bookNotePrivacySaveFailed"
             sessionRunCatching {
-                if (audience != null && audienceIntent != null && audienceMutationId != null) {
-                    val updated = productRepository.updateUserBookAnnotation(
-                        userBookId = userBookId,
-                        annotationId = annotationId,
-                        text = com.bookclub.app.core.product.AnnotationPatch.Omit,
-                        reaction = com.bookclub.app.core.product.AnnotationPatch.Omit,
-                        audience = audience,
-                        mutationId = audienceMutationId,
-                    )
-                    mutationIntents.complete(audienceIntent)
-                    applyAnnotation(userBookId, updated)
-                }
-                if (sharedWithCommunity != null && sharedIntent != null && sharedMutationId != null) {
-                    failedIntent = sharedIntent
-                    failureKey = "shareWithCommunityFailed"
-                    val updated = productRepository.updateUserBookAnnotation(
-                        userBookId = userBookId,
-                        annotationId = annotationId,
-                        sharedWithCommunity = sharedWithCommunity,
-                        mutationId = sharedMutationId,
-                    )
-                    mutationIntents.complete(sharedIntent)
-                    applyAnnotation(userBookId, updated)
-                }
+                val updated = productRepository.updateUserBookAnnotation(
+                    userBookId = userBookId,
+                    annotationId = annotationId,
+                    text = com.bookclub.app.core.product.AnnotationPatch.Omit,
+                    reaction = com.bookclub.app.core.product.AnnotationPatch.Omit,
+                    audience = audience,
+                    sharedWithCommunity = sharedWithCommunity,
+                    mutationId = mutationId,
+                )
+                mutationIntents.complete(intent)
+                applyAnnotation(userBookId, updated)
             }.onSuccess {
                 finishLibraryMutation(userBookId, copy.text("bookNotePrivacySaved", mutableState.value.language))
             }.onFailure { error ->
-                failedIntent?.let { mutationIntents.fail(it, error) }
-                setLibraryError(userBookId, error, failureKey)
-                showToast(failureKey)
+                mutationIntents.fail(intent, error)
+                setLibraryError(userBookId, error, "bookNotePrivacySaveFailed")
+                showToast("bookNotePrivacySaveFailed")
             }
         }
     }

@@ -128,12 +128,17 @@ struct UserBookView: View {
                         isShowingAudiencePicker = false
                     }
                 ) {
-                    if audienceChanged {
-                        try await store.updateNoteAudience(selection, annotationID: annotationID, for: bookID)
-                    }
-                    // A private note can never be shared; the server already cleared the flag.
-                    if selection.visibility != .private, sharedChanged || audienceChanged && shared {
-                        try await store.setNoteSharedWithCommunity(shared, annotationID: annotationID, for: bookID)
+                    // One PATCH carries both fields; a private note can never be shared, so the
+                    // flag is omitted there (the server clears it).
+                    let isPrivate = selection.visibility == .private
+                    let sharedToSend: Bool? = isPrivate ? nil : (sharedChanged || audienceChanged && shared ? shared : nil)
+                    if audienceChanged || sharedToSend != nil {
+                        try await store.updateNoteAudience(
+                            selection,
+                            sharedWithCommunity: sharedToSend,
+                            annotationID: annotationID,
+                            for: bookID
+                        )
                     }
                 }
             }

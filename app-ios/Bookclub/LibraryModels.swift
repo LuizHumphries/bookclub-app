@@ -2013,6 +2013,7 @@ final class LibraryStore {
     @discardableResult
     func updateNoteAudience(
         _ audience: UserBookAnnotationAudience,
+        sharedWithCommunity: Bool? = nil,
         annotationID: String,
         for id: String
     ) async throws -> LibraryBook? {
@@ -2022,7 +2023,10 @@ final class LibraryStore {
               let service else {
             throw BookNoteDeletionError.unavailable
         }
-        let key = "user-book-annotation-update:\(id):\(annotationID):\(audience.mutationKey)"
+        // Audience and the anonymous flag travel in one PATCH so a failure cannot leave the
+        // privacy choice half applied.
+        let sharedKey = sharedWithCommunity.map { ":community:\($0)" } ?? ""
+        let key = "user-book-annotation-update:\(id):\(annotationID):\(audience.mutationKey)\(sharedKey)"
         let mutationID = try mutationID(for: key)
         let updated: APIUserBookAnnotation
         do {
@@ -2032,7 +2036,8 @@ final class LibraryStore {
                 text: .omit,
                 reaction: .omit,
                 mutationID: mutationID,
-                audience: audience
+                audience: audience,
+                sharedWithCommunity: sharedWithCommunity
             )
         } catch {
             settleFailedMutation(key, error: error)
