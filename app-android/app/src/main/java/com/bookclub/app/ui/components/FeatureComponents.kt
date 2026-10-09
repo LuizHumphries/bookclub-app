@@ -729,22 +729,47 @@ fun BookclubCommunityRating(
     copy: ProductCopy,
     language: ProductLanguage,
     modifier: Modifier = Modifier,
-    /** Plain text line with no fill, for rows that sit beside a tonal button of their own. */
+    /** Reader dots, a star and the average with no fill, for rows that sit beside a tonal button. */
     inline: Boolean = false,
 ) {
+    val colors = BookclubThemeValues.colors
+    if (inline) {
+        Row(
+            modifier = modifier
+                .heightIn(min = BookclubIconSize.small)
+                .clearAndSetSemantics {
+                    contentDescription = communityRatingAccessibility(rating, copy, language)
+                    testTag = "community-rating"
+                },
+            horizontalArrangement = Arrangement.spacedBy(BookclubSpace.inlineIconLabel),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // Reader dots say "other readers" without a label; the count lives on the details view.
+            Row(horizontalArrangement = Arrangement.spacedBy(-BookclubSpace.inlineIconLabel)) {
+                listOf(colors.primaryFixed, colors.tertiaryContainer, colors.secondaryContainer).forEach { tint ->
+                    Box(Modifier.size(BookclubIconSize.small).clip(CircleShape).background(tint))
+                }
+            }
+            Icon(
+                imageVector = Icons.Filled.Star,
+                contentDescription = null,
+                modifier = Modifier.size(BookclubIconSize.extraSmall),
+                tint = colors.primary,
+            )
+            Text(
+                communityRatingAverageText(rating.average, language),
+                style = BookclubThemeValues.type.labelBold,
+                color = colors.onSurface,
+            )
+        }
+        return
+    }
     Row(
         modifier = modifier
             .heightIn(min = BookclubSpace.badgeHeight)
-            .then(
-                if (inline) {
-                    Modifier
-                } else {
-                    Modifier
-                        .clip(RoundedCornerShape(BookclubRadius.small))
-                        .background(BookclubThemeValues.colors.primaryFixed)
-                        .padding(horizontal = BookclubSpace.stackSm, vertical = BookclubSpace.inlineIconLabel)
-                },
-            )
+            .clip(RoundedCornerShape(BookclubRadius.small))
+            .background(colors.primaryFixed)
+            .padding(horizontal = BookclubSpace.stackSm, vertical = BookclubSpace.inlineIconLabel)
             .clearAndSetSemantics {
                 contentDescription = communityRatingAccessibility(rating, copy, language)
                 testTag = "community-rating"
@@ -753,22 +778,18 @@ fun BookclubCommunityRating(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val style = BookclubThemeValues.type.labelSmall
-        val color = if (inline) {
-            BookclubThemeValues.colors.onSurfaceVariant
-        } else {
-            BookclubThemeValues.colors.onPrimaryFixedVariant
-        }
+        val color = colors.onPrimaryFixedVariant
         Text(
             copy.text("communityRatingMark", language),
             style = style,
-            color = if (inline) BookclubThemeValues.colors.onSurface else color,
+            color = color,
             fontWeight = FontWeight.Bold,
         )
         Icon(
             imageVector = Icons.Filled.Star,
             contentDescription = null,
             modifier = Modifier.size(BookclubIconSize.extraSmall),
-            tint = if (inline) BookclubThemeValues.colors.primary else color,
+            tint = color,
         )
         Text(
             "${communityRatingAverageText(rating.average, language)} \u00B7 ${communityRatingVotersText(rating.count, copy, language)}",

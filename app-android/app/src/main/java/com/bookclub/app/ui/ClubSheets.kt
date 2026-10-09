@@ -1646,7 +1646,7 @@ private fun ClubBookSearchRow(
     val adding = state.product.clubs.bookPickerAddingId == item.id
     BookclubCard(contentPadding = BookclubSpace.cardPadding) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(BookclubSpace.gutter)) {
-            BookclubCover(item.title, item.normalizedCoverUrl, width = BookclubCoverMetric.smallWidth)
+            BookclubCover(item.title, item.normalizedCoverUrl, width = BookclubCoverMetric.mediumWidth)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BookclubSpace.s1)) {
                 Text(item.title, style = BookclubThemeValues.type.headlineSmall)
                 Text(
@@ -1656,13 +1656,23 @@ private fun ClubBookSearchRow(
                     maxLines = 2,
                 )
                 item.communityRating?.let { BookclubCommunityRating(it, copy, language, inline = true) }
-                // FlowRow so Details wraps under the status/Add control at large font scales.
+                // Details on the left, status/Add on the right; FlowRow wraps Add under Details at large font scales.
                 FlowRow(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalArrangement = Arrangement.Center,
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
+                Text(
+                    copy.text("clubBookDetailsAction", language),
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = BookclubSpace.minimumTouchTarget, minHeight = BookclubSpace.minimumTouchTarget)
+                        .bookclubPress(role = Role.Button, onClick = onDetails)
+                        .wrapContentHeight(Alignment.CenterVertically)
+                        .testTag("club.book-picker.details.${item.id}"),
+                    style = BookclubThemeValues.type.labelBold,
+                    color = BookclubThemeValues.colors.onSurface,
+                )
                 when {
                     existing -> Row(
                         modifier = Modifier.padding(top = BookclubSpace.s1),
@@ -1723,16 +1733,6 @@ private fun ClubBookSearchRow(
                                 notReadMembershipIds.isEmpty()),
                     )
                 }
-                Text(
-                    copy.text("clubBookDetailsAction", language),
-                    modifier = Modifier
-                        .defaultMinSize(minWidth = BookclubSpace.minimumTouchTarget, minHeight = BookclubSpace.minimumTouchTarget)
-                        .bookclubPress(role = Role.Button, onClick = onDetails)
-                        .wrapContentHeight(Alignment.CenterVertically)
-                        .testTag("club.book-picker.details.${item.id}"),
-                    style = BookclubThemeValues.type.labelBold,
-                    color = BookclubThemeValues.colors.onSurface,
-                )
                 }
             }
         }

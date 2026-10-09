@@ -9837,7 +9837,7 @@ struct ClubBookSearchRow: View {
     var body: some View {
         BookclubCard(padding: BookclubSpace.cardPadding) {
             HStack(alignment: .top, spacing: BookclubSpace.gutter) {
-                BookclubCover(title: item.title, url: item.coverURL, size: .sm)
+                BookclubCover(title: item.title, url: item.coverURL, size: .md)
 
                 VStack(alignment: .leading, spacing: BookclubSpace.s1) {
                     Text(item.title)
@@ -9854,15 +9854,15 @@ struct ClubBookSearchRow: View {
                         BookclubCommunityRating(rating: community, language: copy.language, style: .inline)
                     }
 
-                    // Status or add action, then a quiet text link, on one line so the card stays short;
-                    // at large type sizes the link wraps under the status instead of clipping.
+                    // Quiet Details link on the left, status or Add on the right where the eye and thumb
+                    // land; at large type sizes Add wraps under Details, still trailing.
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: BookclubSpace.gutter) {
-                            statusControl
-                            Spacer(minLength: 0)
                             detailsButton
+                            Spacer(minLength: 0)
+                            statusControl
                         }
-                        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                        VStack(alignment: .trailing, spacing: BookclubSpace.s1) {
                             statusControl
                             detailsButton
                         }
