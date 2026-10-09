@@ -1489,13 +1489,23 @@ class SessionViewModel(
 
     /** Closes Club settings to open a related screen while keeping unsaved edits for when it reopens. */
     fun dismissSheetKeepingSettingsDraft() {
-        val draft = mutableState.value.product.clubs.settingsDraft
+        val before = mutableState.value.product.clubs
+        val draft = before.settingsDraft
+        val staged = draft?.let { before.settingsImageReferences[it.clubId] }
         dismissSheet()
         if (draft == null) return
         mutableState.update { current ->
+            val clubs = current.product.clubs
             current.copy(
                 product = current.product.copy(
-                    clubs = current.product.clubs.copy(settingsDraft = draft),
+                    clubs = clubs.copy(
+                        settingsDraft = draft,
+                        settingsImageReferences = if (draft.clubId in before.settingsImageReferences) {
+                            clubs.settingsImageReferences + (draft.clubId to staged)
+                        } else {
+                            clubs.settingsImageReferences
+                        },
+                    ),
                 ),
             )
         }
