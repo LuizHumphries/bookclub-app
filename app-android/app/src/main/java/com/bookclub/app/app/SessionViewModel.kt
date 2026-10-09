@@ -1031,7 +1031,19 @@ class SessionViewModel(
         if (mutableState.value.detailRoute == AppRoute.CreateClub) {
             mutationIntents.abandon(clubCreateIntent())
         }
-        mutableState.update { popDetail(it).copy(product = it.product.copy(badges = it.product.badges.copy(selectedId = null))) }
+        mutableState.update { current ->
+            val closing = current.detailRoute
+            val popped = popDetail(current)
+            // Invitations opens from Club settings; Back returns to the settings form that was kept alive.
+            val reopenSettingsFor = (closing as? AppRoute.ClubInvitations)?.clubId
+                ?.takeIf { current.product.clubs.settingsDraft?.clubId == it }
+            popped.copy(
+                product = popped.product.copy(
+                    badges = popped.product.badges.copy(selectedId = null),
+                    sheet = reopenSettingsFor?.let { ProductSheet.ClubSettings(it) } ?: popped.product.sheet,
+                ),
+            )
+        }
     }
 
     fun loadBadges(force: Boolean = false) {
