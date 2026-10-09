@@ -2738,6 +2738,50 @@ class SessionViewModel(
         }
     }
 
+    /**
+     * Applies the note audience editor in one library mutation: the audience (when changed) and the anonymous book-page flag in a single PATCH, so a failure cannot leave the privacy
+     * choice half applied.
+     */
+    fun updateBookNoteAudienceAndSharing(
+        userBookId: String,
+        annotationId: String,
+        audience: UserBookAnnotationAudience?,
+        sharedWithCommunity: Boolean?,
+    ) {
+        if (audience == null && sharedWithCommunity == null) return
+        if (userBookId in mutableState.value.product.library.mutatingIds) return
+        val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId } ?: return
+        if (entry.noteAnnotations.none { it.annotationId == annotationId }) return
+        val intent = userBookAnnotationUpdateIntent(
+            userBookId,
+            annotationId,
+            listOfNotNull(audience?.mutationKey, sharedWithCommunity?.let { "community:$it" }).joinToString(":"),
+        )
+        val mutationId = mutationIdOrNull(intent) ?: return
+        setLibraryMutation(userBookId, true)
+        viewModelScope.launch {
+            sessionRunCatching {
+                val updated = productRepository.updateUserBookAnnotation(
+                    userBookId = userBookId,
+                    annotationId = annotationId,
+                    text = com.bookclub.app.core.product.AnnotationPatch.Omit,
+                    reaction = com.bookclub.app.core.product.AnnotationPatch.Omit,
+                    audience = audience,
+                    sharedWithCommunity = sharedWithCommunity,
+                    mutationId = mutationId,
+                )
+                mutationIntents.complete(intent)
+                applyAnnotation(userBookId, updated)
+            }.onSuccess {
+                finishLibraryMutation(userBookId, copy.text("bookNotePrivacySaved", mutableState.value.language))
+            }.onFailure { error ->
+                mutationIntents.fail(intent, error)
+                setLibraryError(userBookId, error, "bookNotePrivacySaveFailed")
+                showToast("bookNotePrivacySaveFailed")
+            }
+        }
+    }
+
     /** PATCHes only the flag, so text and audience are untouched. The accepted response replaces the note. */
     fun setBookNoteSharedWithCommunity(userBookId: String, annotationId: String, shared: Boolean) {
         if (userBookId in mutableState.value.product.library.mutatingIds) return

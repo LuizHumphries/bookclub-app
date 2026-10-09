@@ -3299,6 +3299,7 @@ struct BookclubCopy {
     var bookNoteAudienceAllClubs: String { localized("All clubs", "Todos os clubes") }
     var bookNoteAudiencePrivate: String { localized("Everything private", "Tudo privado") }
     var bookNoteAudiencePerClub: String { localized("Per club", "Por clube") }
+    var bookNoteAudienceOneClub: String { localized("1 club", "1 clube") }
     func bookNoteAudienceCount(_ count: Int) -> String {
         localized("\(count) clubs", "\(count) clubes")
     }
@@ -3309,6 +3310,15 @@ struct BookclubCopy {
         )
     }
     var bookNoteAudienceSelectAll: String { localized("Select all", "Selecionar todos") }
+    var bookNoteAudienceOnlyMe: String { localized("Only me", "Só eu") }
+    var bookNoteAudienceMyClubs: String { localized("Pick clubs", "Escolher clubes") }
+    var bookNoteAudienceAnonymousSuffix: String {
+        localized(" · anonymous on book page", " · anônima na página do livro")
+    }
+    var bookNotesAllTitle: String { localized("All notes", "Todas as anotações") }
+    func bookNotesSeeAll(_ count: Int) -> String {
+        localized("All notes · \(count)", "Todas as anotações · \(count)")
+    }
     var bookNoteAudienceDone: String { localized("Done", "Concluído") }
     var bookNoteAudienceLoading: String { localized("Loading clubs…", "Carregando clubes…") }
     var bookNoteAudienceChange: String {
@@ -3498,11 +3508,11 @@ struct BookclubCopy {
     var communityNotesReportHint: String {
         localized("Report this note from a reader", "Denunciar esta anotação de um leitor")
     }
-    var shareWithCommunityLabel: String { localized("Share with community", "Compartilhar com a comunidade") }
+    var shareWithCommunityLabel: String { localized("Also post anonymously on the book page", "Publicar também de forma anônima na página do livro") }
     var shareWithCommunityHelp: String {
         localized(
-            "Shows this note to other readers of the book without your name. Turn it off to take it back down.",
-            "Mostra esta anotação a outros leitores do livro sem o seu nome. Desative para retirá-la."
+            "Anyone reading this book sees the text, never your name or club.",
+            "Quem lê este livro vê o texto, nunca o seu nome ou clube."
         )
     }
     var shareWithCommunityFailed: String {

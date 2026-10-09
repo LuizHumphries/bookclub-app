@@ -34,6 +34,8 @@ struct UserBookView: View {
     @State private var isLoadingAudienceOptions = false
     @State private var audiencePickerInitialSelection = UserBookAnnotationAudience.allClubs
     @State private var audiencePickerAnnotationID: String?
+    @State private var audiencePickerInitialShared = false
+    @State private var isShowingAllNotes = false
     @State private var errorMessage: String?
     @State private var isWorking = false
     @State private var notesLoadFailed = false
@@ -93,36 +95,94 @@ struct UserBookView: View {
                 .bookclubSheet([.large])
             }
         }
-        .sheet(isPresented: $isShowingAudiencePicker) {
-            UserBookNoteAudiencePicker(
-                copy: copy,
-                initialSelection: audiencePickerInitialSelection,
-                options: audienceOptions,
-                isLoading: isLoadingAudienceOptions,
-                isApplying: isWorking,
-                onApply: { selection in
-                    if let annotationID = audiencePickerAnnotationID {
-                        run(
-                            confirming: true,
-                            successMessage: copy.bookNotePrivacySaved,
-                            failureMessage: copy.bookNotePrivacySaveFailed,
-                            showsFailureToast: true,
-                            onSuccess: {
-                                audiencePickerAnnotationID = nil
-                                isShowingAudiencePicker = false
-                            }
-                        ) {
-                            try await store.updateNoteAudience(
-                                selection,
-                                annotationID: annotationID,
-                                for: bookID
-                            )
-                        }
+        .sheet(isPresented: Binding(
+            get: { isShowingAudiencePicker && !isShowingAllNotes },
+            set: { isShowingAudiencePicker = $0 }
+        )) {
+            audienceEditorSheet()
+        }
+        .sheet(isPresented: $isShowingAllNotes) {
+            allNotesSheet()
+        }
+    }
+
+    private func audienceEditorSheet() -> some View {
+        UserBookNoteAudienceEditor(
+            copy: copy,
+            initialSelection: audiencePickerInitialSelection,
+            initialShared: audiencePickerInitialShared,
+            options: audienceOptions,
+            isLoading: isLoadingAudienceOptions,
+            isApplying: isWorking,
+            onApply: { selection, shared in
+                guard let annotationID = audiencePickerAnnotationID else { return }
+                let audienceChanged = selection != audiencePickerInitialSelection
+                let sharedChanged = shared != audiencePickerInitialShared
+                run(
+                    confirming: true,
+                    successMessage: copy.bookNotePrivacySaved,
+                    failureMessage: copy.bookNotePrivacySaveFailed,
+                    showsFailureToast: true,
+                    onSuccess: {
+                        audiencePickerAnnotationID = nil
+                        isShowingAudiencePicker = false
+                    }
+                ) {
+                    // One PATCH carries both fields; a private note can never be shared, so the
+                    // flag is omitted there (the server clears it).
+                    let isPrivate = selection.visibility == .private
+                    let sharedToSend: Bool? = isPrivate ? nil : (sharedChanged || audienceChanged && shared ? shared : nil)
+                    if audienceChanged || sharedToSend != nil {
+                        try await store.updateNoteAudience(
+                            selection,
+                            sharedWithCommunity: sharedToSend,
+                            annotationID: annotationID,
+                            for: bookID
+                        )
                     }
                 }
-            )
-            .bookclubSheet([.medium, .large])
+            }
+        )
+        .bookclubSheet([.medium, .large])
+    }
+
+    private func allNotesSheet() -> some View {
+        NavigationStack {
+            ScrollView {
+                if let entry {
+                    VStack(alignment: .leading, spacing: BookclubSpace.stackSm) {
+                        noteRows(entry, limit: nil)
+                    }
+                    .padding(BookclubSpace.containerMargin)
+                }
+            }
+            .navigationTitle(copy.bookNotesAllTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(copy.bookNoteAudienceDone) { isShowingAllNotes = false }
+                }
+            }
+            .sheet(isPresented: Binding(
+                get: { isShowingAudiencePicker && isShowingAllNotes },
+                set: { isShowingAudiencePicker = $0 }
+            )) {
+                audienceEditorSheet()
+            }
+            .confirmationDialog(
+                copy.bookDeleteNoteTitle,
+                isPresented: Binding(
+                    get: { isConfirmingNoteDelete && isShowingAllNotes },
+                    set: { isConfirmingNoteDelete = $0 }
+                ),
+                titleVisibility: .visible
+            ) {
+                noteDeleteDialogActions()
+            } message: {
+                Text(copy.bookDeleteNoteBody)
+            }
         }
+        .bookclubSheet([.large])
     }
 
     @ViewBuilder
@@ -762,14 +822,25 @@ struct UserBookView: View {
                             .foregroundStyle(BookclubColor.onSurfaceVariant)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
-                        let textAnnotations = entry.noteAnnotations.filter { $0.text != nil }
-                        ForEach(Array(entry.notes.enumerated()), id: \.offset) { index, note in
-                            noteRow(
-                                note,
-                                index: index,
-                                annotation: textAnnotations.indices.contains(index) ? textAnnotations[index] : nil,
-                                in: entry
-                            )
+                        noteRows(entry, limit: Self.noteCap)
+                        if entry.notes.count > Self.noteCap {
+                            Button {
+                                isShowingAllNotes = true
+                            } label: {
+                                HStack {
+                                    Text(copy.bookNotesSeeAll(entry.notes.count))
+                                        .bookclubText(.labelBold)
+                                        .foregroundStyle(BookclubColor.onSurface)
+                                    Spacer(minLength: 0)
+                                    Image(systemName: "chevron.right")
+                                        .bookclubIcon(BookclubIcon.sm)
+                                        .foregroundStyle(BookclubColor.onSurfaceVariant)
+                                }
+                                .frame(minHeight: BookclubSpace.tapTarget)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(BookclubPressStyle())
+                            .accessibilityIdentifier("notes.see-all")
                         }
                     }
 
@@ -830,23 +901,13 @@ struct UserBookView: View {
             }
             .confirmationDialog(
                 copy.bookDeleteNoteTitle,
-                isPresented: $isConfirmingNoteDelete,
+                isPresented: Binding(
+                    get: { isConfirmingNoteDelete && !isShowingAllNotes },
+                    set: { isConfirmingNoteDelete = $0 }
+                ),
                 titleVisibility: .visible
             ) {
-                if let deletion = noteToDelete {
-                    Button(copy.bookDeleteNote, role: .destructive) {
-                        noteToDelete = nil
-                        run(
-                            confirming: true,
-                            successMessage: copy.bookNoteDeleted,
-                            failureMessage: copy.bookNoteDeleteFailed,
-                            showsFailureToast: true
-                        ) {
-                            try await store.deleteNote(deletion, for: bookID)
-                        }
-                    }
-                }
-                Button(copy.bookCancel, role: .cancel) { noteToDelete = nil }
+                noteDeleteDialogActions()
             } message: {
                 Text(copy.bookDeleteNoteBody)
             }
@@ -912,6 +973,40 @@ struct UserBookView: View {
         }
     }
 
+    private static let noteCap = 3
+
+    @ViewBuilder
+    private func noteDeleteDialogActions() -> some View {
+        if let deletion = noteToDelete {
+            Button(copy.bookDeleteNote, role: .destructive) {
+                noteToDelete = nil
+                run(
+                    confirming: true,
+                    successMessage: copy.bookNoteDeleted,
+                    failureMessage: copy.bookNoteDeleteFailed,
+                    showsFailureToast: true
+                ) {
+                    try await store.deleteNote(deletion, for: bookID)
+                }
+            }
+        }
+        Button(copy.bookCancel, role: .cancel) { noteToDelete = nil }
+    }
+
+    @ViewBuilder
+    private func noteRows(_ entry: LibraryBook, limit: Int?) -> some View {
+        let textAnnotations = entry.noteAnnotations.filter { $0.text != nil }
+        let visible = Array(entry.notes.enumerated()).prefix(limit ?? entry.notes.count)
+        ForEach(Array(visible), id: \.offset) { index, note in
+            noteRow(
+                note,
+                index: index,
+                annotation: textAnnotations.indices.contains(index) ? textAnnotations[index] : nil,
+                in: entry
+            )
+        }
+    }
+
     private func loadNotes() async {
         notesLoadFailed = false
         do {
@@ -933,8 +1028,6 @@ struct UserBookView: View {
         let firstLineHeight = noteFirstLineHeight
         let audience = annotation?.audience ?? .allClubs
         let accent = noteAccent(for: audience)
-        let audienceIcon = privacySymbol(for: audience)
-
         HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
             VStack(alignment: .leading, spacing: BookclubSpace.micro) {
                 Text(note)
@@ -942,55 +1035,11 @@ struct UserBookView: View {
                     .foregroundStyle(accent.ink)
                     .fixedSize(horizontal: false, vertical: true)
 
-                if let annotation, CommunityShareRules.isOffered(for: annotation) {
-                    shareWithCommunityToggle(
-                        isOn: Binding(
-                            get: { annotation.sharedWithCommunity },
-                            set: { shared in
-                                run(
-                                    confirming: true,
-                                    failureMessage: copy.shareWithCommunityFailed,
-                                    showsFailureToast: true
-                                ) {
-                                    try await store.setNoteSharedWithCommunity(
-                                        shared,
-                                        annotationID: annotation.annotationId,
-                                        for: bookID
-                                    )
-                                }
-                            }
-                        ),
-                        identifier: "note.share-community.\(annotation.annotationId)"
-                    )
-                }
+                audienceChip(for: annotation, audience: audience, accent: accent, in: entry)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
             HStack(spacing: BookclubSpace.micro) {
-                if notePrivacyMode == .perClub {
-                    Button {
-                        openAudiencePicker(
-                            selection: UserBookAnnotationAudience.perClubDraft(from: audience),
-                            annotationID: annotation?.annotationId,
-                            for: entry
-                        )
-                    } label: {
-                        Image(systemName: audienceIcon)
-                            .bookclubIcon(BookclubIcon.sm)
-                            .foregroundStyle(accent.ink)
-                            .frame(width: BookclubSpace.tapTarget, height: BookclubSpace.tapTarget)
-                            .background(accent.ink.opacity(BookclubColor.noteActionTintOpacity))
-                            .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
-                            .contentShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
-                    }
-                    .buttonStyle(BookclubPressStyle(scale: 0.9))
-                    // Legacy notes can still arrive through the fallback `notes` array without
-                    // the stable annotation identity required by the audience PATCH endpoint.
-                    .disabled(isWorking || annotation == nil)
-                    .accessibilityLabel(copy.bookNoteAudienceChange)
-                    .accessibilityValue(copy.bookNoteAudienceAccessibility(audienceSummary(audience)))
-                }
-
                 Button {
                     noteToDelete = BookNoteDeletion(
                         index: index,
@@ -1025,6 +1074,64 @@ struct UserBookView: View {
                 )
         }
         .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+    }
+
+    /// Always-visible audience of one note. Tapping opens the audience editor; legacy notes
+    /// without a stable annotation id are read-only because the PATCH endpoints need it.
+    private func audienceChip(
+        for annotation: APIUserBookAnnotation?,
+        audience: UserBookAnnotationAudience,
+        accent: BookclubAccent,
+        in entry: LibraryBook
+    ) -> some View {
+        let label = chipLabel(audience: audience, shared: annotation?.sharedWithCommunity ?? false)
+        return Button {
+            openAudiencePicker(
+                selection: audience,
+                shared: annotation?.sharedWithCommunity ?? false,
+                annotationID: annotation?.annotationId,
+                for: entry
+            )
+        } label: {
+            HStack(spacing: BookclubSpace.micro) {
+                Image(systemName: privacySymbol(for: audience))
+                    .bookclubIcon(BookclubIcon.sm)
+                Text(label)
+                    .bookclubText(.labelSm)
+                    .multilineTextAlignment(.leading)
+                Image(systemName: "chevron.down")
+                    .bookclubIcon(BookclubIcon.sm)
+            }
+            .foregroundStyle(accent.ink)
+            .padding(.horizontal, BookclubSpace.stackSm)
+            .frame(minHeight: BookclubSpace.tapTarget)
+            .background(accent.ink.opacity(BookclubColor.noteActionTintOpacity))
+            .clipShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: BookclubRadius.sm, style: .continuous))
+        }
+        .buttonStyle(BookclubPressStyle())
+        .disabled(isWorking || annotation == nil)
+        .accessibilityLabel(copy.bookNoteAudienceChange)
+        .accessibilityValue(copy.bookNoteAudienceAccessibility(label))
+        .accessibilityIdentifier("note.audience.\(annotation?.annotationId ?? "legacy")")
+    }
+
+    private func chipLabel(audience: UserBookAnnotationAudience, shared: Bool) -> String {
+        let base: String
+        switch audience.visibility {
+        case .allClubs: base = copy.bookNoteAudienceAllClubs
+        case .private, .unknown: base = copy.bookNoteAudienceOnlyMe
+        case .club:
+            base = audience.clubBookIDs.count == 1
+                ? copy.bookNoteAudienceOneClub
+                : copy.bookNoteAudienceCount(audience.clubBookIDs.count)
+        }
+        let isPrivate: Bool
+        switch audience.visibility {
+        case .private, .unknown: isPrivate = true
+        case .allClubs, .club: isPrivate = false
+        }
+        return shared && !isPrivate ? base + copy.bookNoteAudienceAnonymousSuffix : base
     }
 
     /// Plain switch, off by default. The help line says what it does and that it can be
@@ -1064,10 +1171,12 @@ struct UserBookView: View {
 
     private func openAudiencePicker(
         selection: UserBookAnnotationAudience,
+        shared: Bool,
         annotationID: String?,
         for entry: LibraryBook
     ) {
         audiencePickerInitialSelection = selection
+        audiencePickerInitialShared = shared
         audiencePickerAnnotationID = annotationID
         isShowingAudiencePicker = true
         isLoadingAudienceOptions = true
@@ -1193,73 +1302,92 @@ struct UserBookView: View {
     }
 }
 
-/// Native checklist for one saved annotation's explicit Club audience. The sheet
-/// intentionally contains switches only: global policy choices belong to the
-/// notes header, while this editor can send only a nonempty `club` audience.
+/// Audience editor for one saved note: Only me / All clubs / Pick clubs, plus the dependent
+/// anonymous book-page toggle (hidden for Only me, where the server would clear it anyway).
 /// Draft state is local so dismissing the sheet never mutates a saved note.
-private struct UserBookNoteAudiencePicker: View {
+private struct UserBookNoteAudienceEditor: View {
+    private enum Mode: Hashable { case onlyMe, allClubs, pickClubs }
+
     let copy: BookclubCopy
     let initialSelection: UserBookAnnotationAudience
+    let initialShared: Bool
     let options: [ClubBookAudienceOption]
     let isLoading: Bool
     let isApplying: Bool
-    let onApply: (UserBookAnnotationAudience) -> Void
+    let onApply: (UserBookAnnotationAudience, Bool) -> Void
 
+    @State private var mode: Mode
     @State private var draftClubBookIDs: Set<String>
+    @State private var draftShared: Bool
 
     init(
         copy: BookclubCopy,
         initialSelection: UserBookAnnotationAudience,
+        initialShared: Bool,
         options: [ClubBookAudienceOption],
         isLoading: Bool,
         isApplying: Bool,
-        onApply: @escaping (UserBookAnnotationAudience) -> Void
+        onApply: @escaping (UserBookAnnotationAudience, Bool) -> Void
     ) {
         self.copy = copy
         self.initialSelection = initialSelection
+        self.initialShared = initialShared
         self.options = options
         self.isLoading = isLoading
         self.isApplying = isApplying
         self.onApply = onApply
+        _mode = State(initialValue: Self.mode(for: initialSelection))
         _draftClubBookIDs = State(initialValue: Set(initialSelection.clubBookIDs))
+        _draftShared = State(initialValue: initialShared)
+    }
+
+    private static func mode(for audience: UserBookAnnotationAudience) -> Mode {
+        switch audience.visibility {
+        case .allClubs: .allClubs
+        case .private, .unknown: .onlyMe
+        case .club: .pickClubs
+        }
+    }
+
+    private var selection: UserBookAnnotationAudience {
+        switch mode {
+        case .onlyMe: .private
+        case .allClubs: .allClubs
+        case .pickClubs: .selectedClubs(Array(draftClubBookIDs))
+        }
+    }
+
+    private var canApply: Bool {
+        !isApplying && selection.isValid && !(mode == .pickClubs && draftClubBookIDs.isEmpty)
     }
 
     var body: some View {
         NavigationStack {
             List {
-                Section(copy.bookNoteAudiencePerClub) {
-                    if isLoading {
-                        HStack(spacing: BookclubSpace.s1) {
-                            ProgressView()
-                            Text(copy.bookNoteAudienceLoading)
-                                .bookclubText(.bodyMd)
-                        }
-                    } else if options.isEmpty {
-                        Text(copy.bookNoteAudienceNoClubs)
-                            .bookclubText(.bodyMd)
-                            .foregroundStyle(BookclubColor.onSurfaceVariant)
-                    } else {
-                        Button(copy.bookNoteAudienceSelectAll) {
-                            draftClubBookIDs = Set(options.map(\.clubBookID))
-                        }
-                        .disabled(isApplying || draftClubBookIDs.count == options.count)
+                Section {
+                    Picker(copy.bookNoteAudienceTitle, selection: $mode) {
+                        Text(copy.bookNoteAudienceOnlyMe).tag(Mode.onlyMe)
+                        Text(copy.bookNoteAudienceAllClubs).tag(Mode.allClubs)
+                        Text(copy.bookNoteAudienceMyClubs).tag(Mode.pickClubs)
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                    .accessibilityIdentifier("note.audience.mode")
+                }
 
-                        ForEach(options) { option in
-                            Toggle(
-                                option.clubName,
-                                isOn: Binding(
-                                    get: { draftClubBookIDs.contains(option.clubBookID) },
-                                    set: { checked in
-                                        if checked {
-                                            draftClubBookIDs.insert(option.clubBookID)
-                                        } else {
-                                            draftClubBookIDs.remove(option.clubBookID)
-                                        }
-                                    }
-                                )
-                            )
-                            .disabled(isApplying)
-                        }
+                if mode == .pickClubs {
+                    Section(copy.bookNoteAudiencePerClub) {
+                        clubChecklist
+                    }
+                }
+
+                if mode != .onlyMe {
+                    Section {
+                        Toggle(copy.shareWithCommunityLabel, isOn: $draftShared)
+                            .tint(BookclubColor.primary)
+                            .accessibilityIdentifier("note.share-community.editor")
+                    } footer: {
+                        Text(copy.shareWithCommunityHelp)
                     }
                 }
             }
@@ -1269,18 +1397,54 @@ private struct UserBookNoteAudiencePicker: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(copy.bookNoteAudienceDone) {
-                        let selection = UserBookAnnotationAudience.selectedClubs(Array(draftClubBookIDs))
-                        guard selection.isValid else { return }
-                        onApply(selection)
+                        guard canApply else { return }
+                        onApply(selection, mode == .onlyMe ? false : draftShared)
                     }
-                    .disabled(draftClubBookIDs.isEmpty || isApplying)
+                    .disabled(!canApply)
                 }
             }
-            .onAppear { draftClubBookIDs = Set(initialSelection.clubBookIDs) }
-            .onChange(of: initialSelection) { _, selection in
-                draftClubBookIDs = Set(selection.clubBookIDs)
+            .onChange(of: initialSelection) { _, new in
+                mode = Self.mode(for: new)
+                draftClubBookIDs = Set(new.clubBookIDs)
             }
+            .onChange(of: initialShared) { _, new in draftShared = new }
             .interactiveDismissDisabled(isApplying)
+        }
+    }
+
+    @ViewBuilder
+    private var clubChecklist: some View {
+        if isLoading {
+            HStack(spacing: BookclubSpace.s1) {
+                ProgressView()
+                Text(copy.bookNoteAudienceLoading)
+                    .bookclubText(.bodyMd)
+            }
+        } else if options.isEmpty {
+            Text(copy.bookNoteAudienceNoClubs)
+                .bookclubText(.bodyMd)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+        } else {
+            Button(copy.bookNoteAudienceSelectAll) {
+                draftClubBookIDs = Set(options.map(\.clubBookID))
+            }
+            .disabled(isApplying || draftClubBookIDs.count == options.count)
+
+            ForEach(options) { option in
+                Toggle(
+                    option.clubName,
+                    isOn: Binding(
+                        get: { draftClubBookIDs.contains(option.clubBookID) },
+                        set: { checked in
+                            if checked {
+                                draftClubBookIDs.insert(option.clubBookID)
+                            } else {
+                                draftClubBookIDs.remove(option.clubBookID)
+                            }
+                        }
+                    )
+                )
+            }
         }
     }
 }
