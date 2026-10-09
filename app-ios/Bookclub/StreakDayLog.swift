@@ -112,7 +112,7 @@ final class StreakDayLogModel {
     let books: [LibraryBook]
     var selectedBookID: String?
     var input = ""
-    var mode: StreakDayLogMode = .newPage
+    var mode: StreakDayLogMode = .pagesRead
     private(set) var phase: Phase = .editing
 
     @ObservationIgnored private let submit: Submit
@@ -274,29 +274,7 @@ struct StreakDayLogSheet: View {
                 .monospacedDigit()
                 .foregroundStyle(BookclubColor.onSurfaceVariant)
                 .accessibilityIdentifier("home.streak.daylog.current")
-            Picker(copy.streakDayLogModeLabel, selection: $model.mode) {
-                Text(copy.streakDayLogModePage).tag(StreakDayLogMode.newPage)
-                Text(copy.streakDayLogModePagesRead).tag(StreakDayLogMode.pagesRead)
-            }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("home.streak.daylog.mode")
-            .onChange(of: model.mode) { model.input = "" }
-            if model.mode == .newPage {
-                BookclubField(
-                    label: copy.streakDayLogModePage,
-                    placeholder: copy.streakDayLogPagePlaceholder,
-                    text: $model.input,
-                    inputAccessibilityIdentifier: "home.streak.daylog.page.input",
-                    errorMessage: errorText(for: model.visibleError),
-                    keyboardType: .numberPad,
-                    submitLabel: .done
-                )
-                if let page = model.validation.page {
-                    previewCard(from: book.currentPage, to: page)
-                }
-            } else {
-                pagesReadStepper(book: book)
-            }
+            pagesReadStepper(book: book)
         }
         if model.phase == .failed {
             BookclubNotice(text: copy.bookUpdateFailed, tone: .error)

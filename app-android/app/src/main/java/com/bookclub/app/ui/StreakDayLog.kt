@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -29,9 +28,6 @@ import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -48,7 +44,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import com.bookclub.app.core.copy.ProductCopy
 import com.bookclub.app.core.copy.ProductLanguage
@@ -56,7 +51,6 @@ import com.bookclub.app.core.product.ActivityDayReason
 import com.bookclub.app.core.product.LibraryEntry
 import com.bookclub.app.core.product.PartialDate
 import com.bookclub.app.ui.components.BookclubButton
-import com.bookclub.app.ui.components.BookclubField
 import com.bookclub.app.ui.components.BookclubNotice
 import com.bookclub.app.ui.components.BookclubNoticeTone
 import com.bookclub.app.ui.theme.BookclubSpace
@@ -202,7 +196,7 @@ internal fun StreakDayLogSheet(
     val books = streakDayLogBooks(entries)
     var selectedId by remember { mutableStateOf(books.singleOrNull()?.id) }
     var input by remember { mutableStateOf("") }
-    var mode by remember { mutableStateOf(StreakDayLogMode.NewPage) }
+    var mode by remember { mutableStateOf(StreakDayLogMode.PagesRead) }
     var phase by remember { mutableStateOf(DayLogPhase.Editing) }
     var verdict by remember { mutableStateOf<ActivityDayReason?>(null) }
     val selected = books.firstOrNull { it.id == selectedId }
@@ -332,37 +326,7 @@ internal fun StreakDayLogSheet(
                             color = colors.onSurfaceVariant,
                             modifier = Modifier.testTag("home.streak.daylog.current"),
                         )
-                        val modeLabel = copy.text("streakDayLogModeLabel", language)
-                        SingleChoiceSegmentedButtonRow(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("home.streak.daylog.mode")
-                                .semantics { contentDescription = modeLabel },
-                        ) {
-                            val options = listOf(
-                                StreakDayLogMode.NewPage to "streakDayLogModePage",
-                                StreakDayLogMode.PagesRead to "streakDayLogModePagesRead",
-                            )
-                            options.forEachIndexed { index, (option, key) ->
-                                SegmentedButton(
-                                    selected = option == mode,
-                                    onClick = { if (phase != DayLogPhase.Saving && option != mode) { mode = option; input = "" } },
-                                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                                    modifier = Modifier.heightIn(min = BookclubSpace.minimumTouchTarget),
-                                ) { Text(copy.text(key, language)) }
-                            }
-                        }
-                        if (mode == StreakDayLogMode.NewPage) {
-                            BookclubField(
-                                label = copy.text("streakDayLogModePage", language),
-                                value = input,
-                                onValueChange = { if (phase != DayLogPhase.Saving) input = it },
-                                modifier = Modifier.testTag("home.streak.daylog.page.input"),
-                                placeholder = copy.text("streakDayLogPagePlaceholder", language),
-                                errorMessage = streakDayErrorText(validation, selected.currentPage, copy, language),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            )
-                        } else {
+                        run {
                             val maximum = if (selected.pageCount > 0) (selected.pageCount - selected.currentPage).coerceAtLeast(1) else 200
                             val pages = (input.toIntOrNull() ?: 0).coerceIn(0, maximum)
                             val setPages = { value: Int -> input = if (value >= 1) value.toString() else "" }
