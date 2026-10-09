@@ -869,6 +869,15 @@
       "iosEvidence": ["ClubInvitationsCoordinator", "BookclubTests.testInvitationRefreshFailurePreservesRowsAndNeverBecomesEmpty", "BookclubTests.testInvitationRefreshGenerationIgnoresStaleResponse"]
     },
     {
+      "id": "club.settings-invitations-keeps-draft",
+      "area": "club-invitations",
+      "given": ["a manager edited Club settings without saving", "staged a replacement or removed image"],
+      "action": "open Invitations from the settings form, then go Back",
+      "expect": ["return to the Club settings form", "keep unsaved name, rules and staged image edits", "apply a club returned by Invitations to the club detail"],
+      "iosEvidence": ["ClubSettingsView.invitationsLink", "ClubDetailView.onInvitationsClubUpdated"],
+      "androidEvidence": ["SessionViewModel.dismissSheetKeepingSettingsDraft", "SessionViewModel.closeDetail", ".maestro/club.settings-invitations-back.yaml"]
+    },
+    {
       "id": "club.invitation-revoke-exact-open",
       "area": "club-invitations",
       "given": ["an invitation has any known or unknown status"],

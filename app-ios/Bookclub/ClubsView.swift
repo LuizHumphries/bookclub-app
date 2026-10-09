@@ -8818,6 +8818,7 @@ private struct ClubSettingsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(BookclubPressStyle())
+        .accessibilityIdentifier("club.settings.invitations")
     }
 
     private var policySection: some View {

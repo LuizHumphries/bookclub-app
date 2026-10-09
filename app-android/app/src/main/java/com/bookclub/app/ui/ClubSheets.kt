@@ -1294,6 +1294,7 @@ private fun ClubSettingsSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = BookclubSpace.minimumTouchTarget)
+                        .testTag("club.settings.invitations")
                         .clickable(role = Role.Button) {
                             actions.dismissSheetKeepingSettingsDraft()
                             actions.openDetail(AppRoute.ClubInvitations(club.id))
