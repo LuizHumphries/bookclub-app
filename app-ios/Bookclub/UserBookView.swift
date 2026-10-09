@@ -1746,6 +1746,7 @@ private struct BookNoteComposerSheet: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .background(BookclubColor.surface)
+        .interactiveDismissDisabled(isSaving)
         .onAppear { isFocused = true }
     }
 }

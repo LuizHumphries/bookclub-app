@@ -605,7 +605,10 @@ fun PersonalBookScreen(
     if (isComposingNote) {
         ModalBottomSheet(
             onDismissRequest = { if (!isWorking) isComposingNote = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            sheetState = rememberModalBottomSheetState(
+                skipPartiallyExpanded = true,
+                confirmValueChange = { !isWorking },
+            ),
             modifier = Modifier.testTag("note.composer.sheet"),
         ) {
             Column(

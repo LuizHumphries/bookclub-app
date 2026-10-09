@@ -145,18 +145,20 @@ private fun CommunityNoteRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(BookclubRadius.card))
-            .background(accent.messageFill)
+            .background(if (text == null) BookclubThemeValues.colors.surfaceContainerLow else accent.messageFill)
             .padding(BookclubSpace.s2),
         horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
         verticalAlignment = Alignment.Top,
     ) {
         // A reader's voice: a quote mark gives the note life without naming anyone.
-        Icon(
-            imageVector = Icons.Outlined.FormatQuote,
-            contentDescription = null,
-            modifier = Modifier.size(BookclubIconSize.medium),
-            tint = accent.ink,
-        )
+        if (text != null) {
+            Icon(
+                imageVector = Icons.Outlined.FormatQuote,
+                contentDescription = null,
+                modifier = Modifier.size(BookclubIconSize.medium),
+                tint = accent.ink,
+            )
+        }
         if (text == null) {
             Text(
                 copy.text("communityNotesRestricted", language),
