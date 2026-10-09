@@ -18,6 +18,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -1615,6 +1617,7 @@ private fun ClubBookPickerSheet(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ClubBookSearchRow(
     item: SearchBook,
@@ -1649,10 +1652,12 @@ private fun ClubBookSearchRow(
                     maxLines = 2,
                 )
                 item.communityRating?.let { BookclubCommunityRating(it, copy, language, inline = true) }
-                Row(
+                // FlowRow so Details wraps under the status/Add control at large font scales.
+                FlowRow(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.Center,
+                    itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                 when {
                     existing -> Row(

@@ -2573,7 +2573,7 @@ internal fun ColumnScope.BookDetailsBody(
         }
         // Only a row the API already stores has a book id to ask about.
         if (item.existsLocally == true && item.bookId != null) {
-            CommunityNotesSection(item.bookId, state, copy, actions)
+            CommunityNotesSection(item.bookId, state, copy, actions, allowsReport = !readOnly)
         }
     }
 }

@@ -9790,6 +9790,50 @@ struct ClubBookSearchRow: View {
     let onAdd: () -> Void
     let onDetails: () -> Void
 
+    @ViewBuilder private var statusControl: some View {
+        if isAlreadyAdded {
+            HStack(spacing: BookclubSpace.s1) {
+                Image(systemName: "checkmark.circle.fill")
+                    .bookclubIcon(BookclubIcon.sm)
+                Text(copy.clubBookAlreadyAdded)
+                    .bookclubText(.labelBold)
+            }
+            .foregroundStyle(BookclubColor.primary)
+        } else if isAdding {
+            ProgressView()
+                .tint(BookclubColor.primary)
+        } else if item.isAddable {
+            Button(action: onAdd) {
+                Text(addActionLabel ?? copy.clubAddBookAction)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .allowsTightening(true)
+            }
+            .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .sm, fullWidth: false))
+            .disabled(isAddInFlight)
+        } else {
+            Text(copy.clubBookNotAddable)
+                .bookclubText(.labelSm)
+                .foregroundStyle(BookclubColor.onSurfaceVariant)
+        }
+    }
+
+    private var detailsButton: some View {
+        Button(action: onDetails) {
+            HStack(spacing: BookclubSpace.micro) {
+                Text(copy.clubBookDetailsAction)
+                    .bookclubText(.labelBold)
+                Image(systemName: "chevron.right")
+                    .bookclubIcon(BookclubIcon.sm)
+            }
+            .foregroundStyle(BookclubColor.onSurface)
+            .frame(minHeight: BookclubSpace.tapTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(BookclubPressStyle())
+        .accessibilityIdentifier("club.book-picker.details.\(item.id)")
+    }
+
     var body: some View {
         BookclubCard(padding: BookclubSpace.cardPadding) {
             HStack(alignment: .top, spacing: BookclubSpace.gutter) {
@@ -9810,47 +9854,18 @@ struct ClubBookSearchRow: View {
                         BookclubCommunityRating(rating: community, language: copy.language, style: .inline)
                     }
 
-                    // Status or add action, then a quiet text link, on one line so the card stays short.
-                    HStack(spacing: BookclubSpace.gutter) {
-                        if isAlreadyAdded {
-                            HStack(spacing: BookclubSpace.s1) {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .bookclubIcon(BookclubIcon.sm)
-                                Text(copy.clubBookAlreadyAdded)
-                                    .bookclubText(.labelBold)
-                            }
-                            .foregroundStyle(BookclubColor.primary)
-                        } else if isAdding {
-                            ProgressView()
-                                .tint(BookclubColor.primary)
-                        } else if item.isAddable {
-                            Button(action: onAdd) {
-                                Text(addActionLabel ?? copy.clubAddBookAction)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.7)
-                                    .allowsTightening(true)
-                            }
-                            .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .sm, fullWidth: false))
-                            .disabled(isAddInFlight)
-                        } else {
-                            Text(copy.clubBookNotAddable)
-                                .bookclubText(.labelSm)
-                                .foregroundStyle(BookclubColor.onSurfaceVariant)
+                    // Status or add action, then a quiet text link, on one line so the card stays short;
+                    // at large type sizes the link wraps under the status instead of clipping.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: BookclubSpace.gutter) {
+                            statusControl
+                            Spacer(minLength: 0)
+                            detailsButton
                         }
-                        Spacer(minLength: 0)
-                        Button(action: onDetails) {
-                            HStack(spacing: BookclubSpace.micro) {
-                                Text(copy.clubBookDetailsAction)
-                                    .bookclubText(.labelBold)
-                                Image(systemName: "chevron.right")
-                                    .bookclubIcon(BookclubIcon.sm)
-                            }
-                            .foregroundStyle(BookclubColor.onSurface)
-                            .frame(minHeight: BookclubSpace.tapTarget)
-                            .contentShape(Rectangle())
+                        VStack(alignment: .leading, spacing: BookclubSpace.s1) {
+                            statusControl
+                            detailsButton
                         }
-                        .buttonStyle(BookclubPressStyle())
-                        .accessibilityIdentifier("club.book-picker.details.\(item.id)")
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

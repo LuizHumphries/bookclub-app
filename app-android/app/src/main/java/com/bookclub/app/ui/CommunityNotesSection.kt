@@ -73,6 +73,7 @@ fun CommunityNotesSection(
     state: BookclubUiState,
     copy: ProductCopy,
     actions: BookclubActions,
+    allowsReport: Boolean = true,
 ) {
     val language = state.language
     val notes = state.product.communityNotes[bookId] ?: CommunityNotesUiState()
@@ -125,7 +126,7 @@ fun CommunityNotesSection(
                     )
                 } else {
                     notes.notes.take(COMMUNITY_NOTES_PREVIEW).forEach { note ->
-                        CommunityNoteRow(bookId, note, copy, language, actions)
+                        CommunityNoteRow(bookId, note, copy, language, actions, allowsReport)
                     }
                     if (notes.notes.size > COMMUNITY_NOTES_PREVIEW || notes.hasNextPage || (notes.total ?: 0) > COMMUNITY_NOTES_PREVIEW) {
                         Row(
@@ -174,7 +175,7 @@ fun CommunityNotesSection(
                                     style = BookclubThemeValues.type.headlineSmall,
                                 )
                                 notes.sheetNotes.forEach { note ->
-                                    CommunityNoteRow(bookId, note, copy, language, actions)
+                                    CommunityNoteRow(bookId, note, copy, language, actions, allowsReport)
                                 }
                                 if (notes.sheetFailed) {
                                     BookclubNotice(copy.text("communityNotesError", language), isError = true)
@@ -236,6 +237,7 @@ private fun CommunityNoteRow(
     copy: ProductCopy,
     language: ProductLanguage,
     actions: BookclubActions,
+    allowsReport: Boolean,
 ) {
     val text = note.text?.takeUnless { note.restricted }
     // Colour comes from the note itself (stable per id), never from who wrote it.
@@ -272,6 +274,7 @@ private fun CommunityNoteRow(
                 style = BookclubThemeValues.type.bodyMedium,
                 color = BookclubThemeValues.colors.onSurface,
             )
+            if (allowsReport) {
             val reportLabel = copy.text("safetyReportAction", language)
             Box(
                 modifier = Modifier
@@ -290,6 +293,7 @@ private fun CommunityNoteRow(
                     modifier = Modifier.size(BookclubIconSize.medium),
                     tint = BookclubThemeValues.colors.onSurfaceVariant,
                 )
+            }
             }
         }
     }
