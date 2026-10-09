@@ -476,6 +476,8 @@ class SessionViewModel(
     private var authorSearchJob: Job? = null
     private var authorSearchGeneration = 0L
     private var clubBookSearchJob: Job? = null
+    /** Club whose settings form opened Invitations; only Back from that route reopens it. */
+    private var settingsReturnClubId: String? = null
     private val sharedReadingJobs = mutableMapOf<String, Job>()
     private val sharedClubBookJobs = mutableMapOf<String, Job>()
     private val userBookReactionJobs = mutableMapOf<String, Job>()
@@ -770,6 +772,7 @@ class SessionViewModel(
     }
 
     fun selectTab(tab: AppTab) {
+        discardSettingsReturn()
         mutableState.update { current -> current.selectingTab(tab) }
         if (tab == AppTab.Home) refreshStreakIfIdle()
     }
@@ -793,6 +796,9 @@ class SessionViewModel(
     }
 
     fun openDetail(route: AppRoute) {
+        val target = route.clubIdOrNull()
+        val rejected = target != null && target in mutableState.value.product.clubs.departedClubIds
+        if (!rejected && route !is AppRoute.ClubInvitations) discardSettingsReturn()
         mutableState.update { current ->
             val routeClubId = route.clubIdOrNull()
             if (routeClubId != null && routeClubId in current.product.clubs.departedClubIds) {
@@ -857,7 +863,10 @@ class SessionViewModel(
                 loadClub(route.clubId)
                 loadSharedClubBook(route.clubId, route.clubBookId)
             }
-            is AppRoute.ClubInvitations -> loadInvitations(route.clubId)
+            is AppRoute.ClubInvitations -> {
+                if (settingsReturnClubId == route.clubId) loadClub(route.clubId, true)
+                loadInvitations(route.clubId)
+            }
             is AppRoute.Badges -> loadBadges()
             else -> Unit
         }
@@ -1031,7 +1040,20 @@ class SessionViewModel(
         if (mutableState.value.detailRoute == AppRoute.CreateClub) {
             mutationIntents.abandon(clubCreateIntent())
         }
-        mutableState.update { popDetail(it).copy(product = it.product.copy(badges = it.product.badges.copy(selectedId = null))) }
+        mutableState.update { current ->
+            val closing = current.detailRoute
+            val popped = popDetail(current)
+            // Invitations opens from Club settings; Back returns to the settings form that was kept alive.
+            val reopenSettingsFor = (closing as? AppRoute.ClubInvitations)?.clubId
+                ?.takeIf { it == settingsReturnClubId && current.product.clubs.settingsDraft?.clubId == it }
+            settingsReturnClubId = null
+            popped.copy(
+                product = popped.product.copy(
+                    badges = popped.product.badges.copy(selectedId = null),
+                    sheet = reopenSettingsFor?.let { ProductSheet.ClubSettings(it) } ?: popped.product.sheet,
+                ),
+            )
+        }
     }
 
     fun loadBadges(force: Boolean = false) {
@@ -1483,6 +1505,52 @@ class SessionViewModel(
                         current.product.sheetBackStack + it
                     } ?: emptyList(),
                 )
+            )
+        }
+    }
+
+    /** Abandons a pending settings-to-Invitations journey: the kept draft would otherwise leak into the next settings sheet. */
+    private fun discardSettingsReturn() {
+        val clubId = settingsReturnClubId ?: return
+        settingsReturnClubId = null
+        mutableState.update { current ->
+            val clubs = current.product.clubs
+            if (current.product.sheet is ProductSheet.ClubSettings) return@update current
+            current.copy(
+                product = current.product.copy(
+                    clubs = clubs.copy(
+                        settingsDraft = clubs.settingsDraft?.takeIf { it.clubId != clubId },
+                        settingsImageReferences = clubs.settingsImageReferences - clubId,
+                        imageErrors = clubs.imageErrors - clubId,
+                    ),
+                ),
+            )
+        }
+    }
+
+    /** Closes Club settings to open a related screen while keeping unsaved edits for when it reopens. */
+    fun dismissSheetKeepingSettingsDraft() {
+        val before = mutableState.value.product.clubs
+        val draft = before.settingsDraft
+        val staged = draft?.let { before.settingsImageReferences[it.clubId] }
+        val stagedError = draft?.let { before.imageErrors[it.clubId] }
+        dismissSheet()
+        if (draft == null) return
+        settingsReturnClubId = draft.clubId
+        mutableState.update { current ->
+            val clubs = current.product.clubs
+            current.copy(
+                product = current.product.copy(
+                    clubs = clubs.copy(
+                        settingsDraft = draft,
+                        settingsImageReferences = if (draft.clubId in before.settingsImageReferences) {
+                            clubs.settingsImageReferences + (draft.clubId to staged)
+                        } else {
+                            clubs.settingsImageReferences
+                        },
+                        imageErrors = stagedError?.let { clubs.imageErrors + (draft.clubId to it) } ?: clubs.imageErrors,
+                    ),
+                ),
             )
         }
     }
@@ -6758,12 +6826,15 @@ class SessionViewModel(
 
     private fun openPush(destination: PushDestination) {
         when (destination) {
-            PushDestination.Home -> mutableState.update { current ->
+            PushDestination.Home -> {
+                discardSettingsReturn()
+                mutableState.update { current ->
                 current.copy(
                     selectedTab = AppTab.Home,
                     detailRoute = null,
                     detailBackStack = emptyList(),
                 )
+                }
             }
             is PushDestination.Club -> openDetail(AppRoute.Club(destination.clubId))
             is PushDestination.ClubBook -> openDetail(
@@ -7322,6 +7393,7 @@ class SessionViewModel(
     }
 
     private fun removeClubLocally(clubId: String) {
+        if (settingsReturnClubId == clubId) settingsReturnClubId = null
         clubRemovalGenerations[clubId] = productLoadGeneration
         clubLoadGenerations[clubId] = (clubLoadGenerations[clubId] ?: 0L) + 1L
         invitationLoadGenerations[clubId] = (invitationLoadGenerations[clubId] ?: 0L) + 1L
@@ -7350,6 +7422,9 @@ class SessionViewModel(
                         sharedReadingErrors = current.product.clubs.sharedReadingErrors - clubId,
                         transferPreviews = current.product.clubs.transferPreviews - clubId,
                         departedClubIds = current.product.clubs.departedClubIds + clubId,
+                        settingsDraft = current.product.clubs.settingsDraft?.takeIf { it.clubId != clubId },
+                        settingsImageReferences = current.product.clubs.settingsImageReferences - clubId,
+                        imageErrors = current.product.clubs.imageErrors - clubId,
                         mutationMessage = null,
                         mutationErrorCode = null,
                     ),

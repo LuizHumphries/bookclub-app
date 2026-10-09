@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -121,6 +123,7 @@ import com.bookclub.app.ui.components.BookclubTextButton
 import com.bookclub.app.ui.components.BookclubViewModeToggle
 import com.bookclub.app.ui.components.bookclubSelectable
 import com.bookclub.app.ui.components.bookclubPress
+import com.bookclub.app.app.AppRoute
 import com.bookclub.app.ui.theme.BookclubIconSize
 import com.bookclub.app.ui.theme.BookclubCoverMetric
 import com.bookclub.app.ui.theme.BookclubLibraryCardMetric
@@ -1202,6 +1205,7 @@ private fun ClubSettingsSheet(
                     copy.text("clubRestrictedFallback", language)
                 } else copy.text("clubNamePlaceholder", language),
                 value = name,
+                modifier = Modifier.testTag("club.settings.name"),
                 onValueChange = {
                     actions.updateClubSettingsDraft(
                         draft.copy(name = it, nameWasEdited = true),
@@ -1284,6 +1288,39 @@ private fun ClubSettingsSheet(
                             draft.copy(allowsReadingImport = it == "yes"),
                         )
                     }
+                }
+            }
+            if (capabilities.canManageInvitations) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = BookclubSpace.minimumTouchTarget)
+                        .testTag("club.settings.invitations")
+                        .clickable(role = Role.Button) {
+                            actions.dismissSheetKeepingSettingsDraft()
+                            actions.openDetail(AppRoute.ClubInvitations(club.id))
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                ) {
+                    Icon(
+                        Icons.Outlined.Email,
+                        contentDescription = null,
+                        tint = BookclubThemeValues.colors.primary,
+                        modifier = Modifier.size(BookclubIconSize.medium),
+                    )
+                    Text(
+                        copy.text("clubInvitationsAction", language),
+                        modifier = Modifier.weight(1f),
+                        style = BookclubThemeValues.type.headlineSmall,
+                        color = BookclubThemeValues.colors.onSurface,
+                    )
+                    Icon(
+                        Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = BookclubThemeValues.colors.onSurfaceVariant,
+                        modifier = Modifier.size(BookclubIconSize.small),
+                    )
                 }
             }
             ClubMutationNotice(state, copy)
