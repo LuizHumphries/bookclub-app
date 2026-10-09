@@ -683,8 +683,8 @@
             { "ref": "semantic.color.tertiaryContainer" },
             { "ref": "semantic.color.secondaryContainer" }
           ],
-          "diameter": "icon-sm (14)",
-          "overlap": "inlineIconLabel",
+          "diameter": { "ref": "primitives.size.iconSm" },
+          "overlap": { "ref": "semantic.space.inlineIconLabel", "negate": true },
           "decorative": true
         },
         "starForeground": { "ref": "semantic.color.primary" },

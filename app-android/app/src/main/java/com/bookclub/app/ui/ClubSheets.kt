@@ -1573,6 +1573,8 @@ private fun ClubPastReadSetupPane(
     // calendar components, never an instant.
     var readOn by remember(clubId, item.id) { mutableStateOf<PartialDate?>(PartialDate.today()) }
     val isSubmitting = clubs.bookPickerAddingId != null
+    // Back returns to the results (like Cancel) instead of dismissing the whole picker sheet.
+    BackHandler(enabled = !isSubmitting, onBack = onCancel)
     // A successful import returns to the picker (kept open for consecutive additions), like
     // dismissing the iOS setup sheet; a failure stays here with the error.
     var wasSubmitting by remember(clubId, item.id) { mutableStateOf(false) }
