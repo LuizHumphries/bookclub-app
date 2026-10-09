@@ -18,6 +18,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -926,6 +928,7 @@ private fun NoteAudienceChip(
 private enum class NoteAudienceEditorMode { OnlyMe, AllClubs, PickClubs }
 
 /** Only me / All clubs / Pick clubs, plus the dependent anonymous book-page switch (hidden for Only me). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NoteAudienceEditorDialog(
     copy: ProductCopy,
@@ -963,9 +966,10 @@ private fun NoteAudienceEditorDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("note.audience.mode"),
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth().testTag("note.audience.mode"),
                     horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                    verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
                 ) {
                     BookclubChip(
                         label = copy.text("bookNoteAudienceOnlyMe", language),
