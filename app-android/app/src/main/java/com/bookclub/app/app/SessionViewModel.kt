@@ -772,7 +772,7 @@ class SessionViewModel(
     }
 
     fun selectTab(tab: AppTab) {
-        settingsReturnClubId = null
+        discardSettingsReturn()
         mutableState.update { current -> current.selectingTab(tab) }
         if (tab == AppTab.Home) refreshStreakIfIdle()
     }
@@ -796,7 +796,7 @@ class SessionViewModel(
     }
 
     fun openDetail(route: AppRoute) {
-        if (route !is AppRoute.ClubInvitations) settingsReturnClubId = null
+        if (route !is AppRoute.ClubInvitations) discardSettingsReturn()
         mutableState.update { current ->
             val routeClubId = route.clubIdOrNull()
             if (routeClubId != null && routeClubId in current.product.clubs.departedClubIds) {
@@ -1503,6 +1503,25 @@ class SessionViewModel(
                         current.product.sheetBackStack + it
                     } ?: emptyList(),
                 )
+            )
+        }
+    }
+
+    /** Abandons a pending settings-to-Invitations journey: the kept draft would otherwise leak into the next settings sheet. */
+    private fun discardSettingsReturn() {
+        val clubId = settingsReturnClubId ?: return
+        settingsReturnClubId = null
+        mutableState.update { current ->
+            val clubs = current.product.clubs
+            if (current.product.sheet is ProductSheet.ClubSettings) return@update current
+            current.copy(
+                product = current.product.copy(
+                    clubs = clubs.copy(
+                        settingsDraft = clubs.settingsDraft?.takeIf { it.clubId != clubId },
+                        settingsImageReferences = clubs.settingsImageReferences - clubId,
+                        imageErrors = clubs.imageErrors - clubId,
+                    ),
+                ),
             )
         }
     }
@@ -6805,12 +6824,15 @@ class SessionViewModel(
 
     private fun openPush(destination: PushDestination) {
         when (destination) {
-            PushDestination.Home -> mutableState.update { current ->
+            PushDestination.Home -> {
+                discardSettingsReturn()
+                mutableState.update { current ->
                 current.copy(
                     selectedTab = AppTab.Home,
                     detailRoute = null,
                     detailBackStack = emptyList(),
                 )
+                }
             }
             is PushDestination.Club -> openDetail(AppRoute.Club(destination.clubId))
             is PushDestination.ClubBook -> openDetail(
