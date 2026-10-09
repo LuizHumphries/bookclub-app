@@ -133,9 +133,9 @@ final class StreakTests: XCTestCase {
     func testHeaderAndSummaryCopyInBothLanguages() {
         let en = BookclubCopy(language: .englishUS)
         let pt = BookclubCopy(language: .portugueseBR)
-        XCTAssertEqual(en.streakHeader(days: 7, tier: .blaze), "7 day streak · Blaze")
-        XCTAssertEqual(en.streakHeader(days: 1, tier: .ember), "1 day streak · Ember")
-        XCTAssertEqual(pt.streakHeader(days: 7, tier: .blaze), "Sequência de 7 dias · Labareda")
+        XCTAssertEqual(en.streakHeader(days: 7, tier: .blaze), "7 day streak")
+        XCTAssertEqual(en.streakHeader(days: 1, tier: .ember), "1 day streak")
+        XCTAssertEqual(pt.streakHeader(days: 7, tier: .blaze), "Sequência de 7 dias")
         XCTAssertEqual(en.streakMonthSummary(readingDays: 7, pages: 126), "7 reading days · 126 pages")
         XCTAssertEqual(en.streakMonthSummary(readingDays: 1, pages: 1), "1 reading day · 1 page")
         XCTAssertEqual(pt.streakMonthSummary(readingDays: 7, pages: 126), "7 dias de leitura · 126 páginas")

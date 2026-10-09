@@ -718,7 +718,7 @@ private fun formatRatingBadgeValue(value: Double): String = if (value % 1.0 == 0
 
 /**
  * What Bookclub readers think of a book, as its own element: a cobalt-tinted rounded
- * rectangle that spells out "Bookclub", then the star value and the voter count. It is not
+ * rectangle that opens with the book icon, then the star value and the voter count. It is not
  * a [BookclubStatusBadge]: that pill is reserved for status facts and the amber one beside
  * it is Google's rating. Drawn only when the API sent a rating; there is no zero state.
  * One accessibility element, because the label, value and count are one sentence.
@@ -745,11 +745,7 @@ fun BookclubCommunityRating(
     ) {
         val style = BookclubThemeValues.type.labelSmall
         val color = BookclubThemeValues.colors.onPrimaryFixedVariant
-        Text(
-            copy.text("communityRatingLabel", language),
-            style = style.copy(fontWeight = FontWeight.Bold),
-            color = color,
-        )
+        Text(copy.text("communityRatingMark", language), style = style, color = color, fontWeight = FontWeight.Bold)
         Icon(
             imageVector = Icons.Filled.Star,
             contentDescription = null,

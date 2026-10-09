@@ -87,10 +87,10 @@ class HomeStreakFrameTest {
     }
 
     @Test
-    fun headerLabelStatesDaysThenTier() {
-        assertEquals("7 day streak, Blaze", streakHeaderLabel(7, FlameTier.Blaze, copy, ProductLanguage.EnglishUS))
-        assertEquals("7 dias seguidos, Fogueira", streakHeaderLabel(7, FlameTier.Blaze, copy, ProductLanguage.PortugueseBR))
-        assertEquals("1 day streak, None", streakHeaderLabel(1, FlameTier.None, copy, ProductLanguage.EnglishUS))
+    fun headerLabelStatesDaysOnly() {
+        assertEquals("7 day streak", streakHeaderLabel(7, FlameTier.Blaze, copy, ProductLanguage.EnglishUS))
+        assertEquals("7 dias seguidos", streakHeaderLabel(7, FlameTier.Blaze, copy, ProductLanguage.PortugueseBR))
+        assertEquals("1 day streak", streakHeaderLabel(1, FlameTier.None, copy, ProductLanguage.EnglishUS))
     }
 
     @Test

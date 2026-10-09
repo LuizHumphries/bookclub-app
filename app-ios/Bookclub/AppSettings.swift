@@ -3456,6 +3456,8 @@ struct BookclubCopy {
     /// The name of the rating, always spelled out: a bare star would read as the Google
     /// rating beside it.
     var communityRatingLabel: String { localized("Bookclub", "Bookclub") }
+    var communityRatingMark: String { localized("BC", "BC") }
+
     func communityRatingAverage(_ average: Double) -> String {
         average.formatted(.number.precision(.fractionLength(0...1)).locale(language.locale))
     }
@@ -3776,10 +3778,10 @@ struct BookclubCopy {
         let count = days == 1
             ? localized("1 day streak", "Sequência de 1 dia")
             : localized("\(days) day streak", "Sequência de \(days) dias")
-        return "\(count) · \(flameTierName(tier))"
+        return count
     }
     func streakHeaderAccessibility(days: Int, tier: FlameTier) -> String {
-        "\(streakAccessibility(days)), \(flameTierName(tier))"
+        streakAccessibility(days)
     }
     /// Month summary above the month selector, for example "7 reading days · 126 pages".
     func streakMonthSummary(readingDays: Int, pages: Int) -> String {
