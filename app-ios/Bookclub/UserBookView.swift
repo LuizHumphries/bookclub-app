@@ -1027,7 +1027,7 @@ struct UserBookView: View {
                     .bookclubIcon(BookclubIcon.sm)
                 Text(label)
                     .bookclubText(.labelSm)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
                 Image(systemName: "chevron.down")
                     .bookclubIcon(BookclubIcon.sm)
             }
@@ -1690,7 +1690,7 @@ private struct BookNoteComposerSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: BookclubSpace.stackMd) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: BookclubSpace.metadataOptical) {
                     Text(copy.bookNewNoteTitle)
                         .bookclubText(.headlineSm)
                         .foregroundStyle(BookclubColor.onSurface)

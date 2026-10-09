@@ -767,8 +767,8 @@ extension BookSearchItem {
         mainCategory = book.mainCategory
         categories = book.categories
         language = book.language
-        isbn10 = nil
-        isbn13 = nil
+        isbn10 = book.isbn10
+        isbn13 = book.isbn13
         communityRating = book.communityRating
         existsLocally = true
     }

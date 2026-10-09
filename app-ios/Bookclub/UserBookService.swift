@@ -34,6 +34,8 @@ struct APIBook: Decodable, Hashable, Sendable {
     let ratingsCount: Int?
     /// Bookclub readers' rating of this book, absent until someone has rated it.
     var communityRating: CommunityRating? = nil
+    var isbn10: String? = nil
+    var isbn13: String? = nil
 
     var authorLine: String {
         authors.isEmpty ? publisher : authors.joined(separator: ", ")
