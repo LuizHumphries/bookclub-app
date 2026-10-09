@@ -746,3 +746,30 @@ final class SearchViewModel {
         pendingMutationAccountScope?.accountID ?? initialAccountID
     }
 }
+
+extension BookSearchItem {
+    /// A library book shown on the shared book-details page. The row is already stored, so
+    /// the community notes and the "added" state resolve from its id.
+    init(book: APIBook) {
+        bookID = book.id
+        source = book.source == "manual" ? .manual : .googleBooks
+        externalId = book.externalId
+        title = book.title
+        subtitle = book.subtitle
+        authors = book.authors
+        pageCount = book.pageCount > 0 ? book.pageCount : nil
+        publisher = book.publisher
+        coverImageUrl = book.coverImageUrl
+        averageRating = book.averageRating
+        ratingsCount = book.ratingsCount
+        description = book.description
+        publishedDate = book.publishedDate
+        mainCategory = book.mainCategory
+        categories = book.categories
+        language = book.language
+        isbn10 = nil
+        isbn13 = nil
+        communityRating = book.communityRating
+        existsLocally = true
+    }
+}

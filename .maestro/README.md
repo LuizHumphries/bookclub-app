@@ -33,6 +33,7 @@ The suite covers credential and session authentication journeys.
 | `club.stat-navigation.yaml` | Club Members tile opens the roster screen and Back returns to Club detail (iOS and Android). |
 | `community.rating-and-notes.yaml` | Search shows the Bookclub community rating (1 voter, 12 voters); detail shows anonymous reader notes, a restricted placeholder, Report, and Show more pagination (iOS and Android). |
 | `community.absent.yaml` | A book with no community rating or notes shows no community rating on the card or detail and no notes block (iOS and Android). |
+| `reading.note-composer.yaml` | Library book: no reader notes on the page, "Create your note" opens the composer modal and saves, and "View more details" opens the book detail with Notes from readers (iOS and Android). |
 
 Every flow carries the `regression` tag and a `platform-ios` and/or
 `platform-android` tag; the authentication flows also carry `smoke`. Flows can

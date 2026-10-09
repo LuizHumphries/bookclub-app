@@ -23,6 +23,7 @@ sealed interface AppRoute {
     data class PersonalBook(val userBookId: String) : AppRoute
     data class Reactions(val route: com.bookclub.app.core.product.ReactionsRoute) : AppRoute
     data class SearchBookDetail(val searchBookId: String) : AppRoute
+    data class BookDetails(val userBookId: String) : AppRoute
     data object CreateClub : AppRoute
     data class Club(val clubId: String) : AppRoute
     data class SharedReading(val clubId: String) : AppRoute

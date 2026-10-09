@@ -3281,8 +3281,11 @@ struct BookclubCopy {
             "O que você tem a dizer sobre este livro?"
         )
     }
-    var bookNotePlaceholder: String { localized("Write a note", "Escreva uma anotação") }
+    var bookNotePlaceholder: String { localized("Write your note", "Escreva sua anotação") }
     var bookAddNote: String { localized("Add note", "Adicionar anotação") }
+    var bookCreateNote: String { localized("Create your note", "Criar sua anotação") }
+    var bookNewNoteTitle: String { localized("New note", "Nova anotação") }
+    var bookViewMoreDetails: String { localized("View more details", "Ver mais detalhes") }
     var bookNoteSave: String { localized("Save", "Salvar") }
     var bookNoteDiscardTitle: String { localized("Discard this note?", "Descartar esta anotação?") }
     var bookNoteDiscardBody: String {
@@ -3313,7 +3316,7 @@ struct BookclubCopy {
     var bookNoteAudienceOnlyMe: String { localized("Only me", "Só eu") }
     var bookNoteAudienceMyClubs: String { localized("Pick clubs", "Escolher clubes") }
     var bookNoteAudienceAnonymousSuffix: String {
-        localized(" · anonymous on book page", " · anônima na página do livro")
+        localized(" · Public", " · Pública")
     }
     var bookNotesAllTitle: String { localized("All notes", "Todas as anotações") }
     func bookNotesSeeAll(_ count: Int) -> String {
@@ -3508,11 +3511,11 @@ struct BookclubCopy {
     var communityNotesReportHint: String {
         localized("Report this note from a reader", "Denunciar esta anotação de um leitor")
     }
-    var shareWithCommunityLabel: String { localized("Also post anonymously on the book page", "Publicar também de forma anônima na página do livro") }
+    var shareWithCommunityLabel: String { localized("Show on the book page", "Mostrar na página do livro") }
     var shareWithCommunityHelp: String {
         localized(
-            "Anyone reading this book sees the text, never your name or club.",
-            "Quem lê este livro vê o texto, nunca o seu nome ou clube."
+            "Readers see it anonymously, never your name.",
+            "Leitores veem de forma anônima, nunca seu nome."
         )
     }
     var shareWithCommunityFailed: String {

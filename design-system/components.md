@@ -62,25 +62,23 @@ repeat once per saved note.
 
 ## Personal note surface
 
-`NoteSurface` is the saved-note row on a personal book. It is a compact semantic surface rather
-than a `Card`, so several notes may appear together without adding card elevation. Each row uses
-`radius-small`, `related-siblings` (16) inset, a 1px ink border at `note-surface-border` (28%),
-and no shadow. The audience determines the accent pair and the row's controls repeat that meaning:
+`NoteSurface` is the saved-note row on a personal book. It is a neutral, borderless row inside the
+Notes card: `onSurface` text, a hairline `outlineVariant` divider between rows, no accent colour and
+no shadow. The audience is a fact about the note, not a colour code, so it shows as one outlined
+`pill` chip (hairline `outlineVariant`, `onSurfaceVariant` ink, 44pt/48dp target) such as
+"All clubs · Public", which opens the audience editor. The trash action is a quiet
+`onSurfaceVariant` icon with no tinted background; the confirmation dialog carries the weight.
 
-| Audience | Fill / ink | Privacy glyph |
-| --- | --- | --- |
-| `allClubs` | `moss.fill` / `moss.ink` | Globe |
-| `private` | `cobalt.fill` / `cobalt.ink` | Lock |
-| `club` | `amber.fill` / `amber.ink` | Groups/persons |
+There is no global privacy menu. A single ghost "Create your note" button opens a modal with a text
+area, the "Show on the book page" switch (off by default; readers see the note anonymously) and
+Save. New notes are saved to all clubs; the switch only sets `sharedWithCommunity`.
 
-The notes header owns a UI-only policy menu with All clubs, Everything private, and Per club. Unless
-that policy is Per club, saved rows expose only their destructive delete action. In Per club mode,
-each saved row with a stable annotation ID exposes one privacy action that opens a switch-only
-ClubBook checklist; the checklist cannot choose a global mode and cannot apply zero Clubs. The
-privacy and delete actions each keep the native 44pt/48dp target and use the audience ink at
-`note-action-tint` (12%) behind the glyph. Their labels expose the action and the localized
-audience value to VoiceOver/TalkBack. The note body never exposes a separate textual audience row;
-the privacy control is the single edit affordance when the per-club policy is active.
+### Notes from readers
+
+Anonymous reader notes live only on the book details page. Each note is a card in a stable accent pair (hashed from the note id, never from the author)
+with the accent ink on its quote glyph and no border, so the section reads as a
+warm chorus of voices. The personal book links to that page with "View more details" under its
+status and category badges.
 
 ### Club reactions card
 
