@@ -93,6 +93,7 @@ final class CommunityNotesModel {
 
     @ObservationIgnored private let fetch: @MainActor (String, Int, Int) async throws -> CommunityNotesPage
     @ObservationIgnored private var generation = UUID()
+    @ObservationIgnored private var sheetGeneration = UUID()
 
     init(
         bookID: String,
@@ -135,18 +136,19 @@ final class CommunityNotesModel {
     func showSheetPage(_ requested: Int) async {
         guard phase == .loaded, !isLoadingSheet, requested >= 1, requested <= sheetPageCount else { return }
         let token = generation
+        let sheetToken = sheetGeneration
         isLoadingSheet = true
         sheetFailed = false
         do {
             let page = try await fetch(bookID, requested, Self.pageSize)
-            guard token == generation else { return }
+            guard token == generation, sheetToken == sheetGeneration else { return }
             isLoadingSheet = false
             sheetNotes = Self.unique(page.items)
             sheetPage = page.page
             sheetHasNextPage = page.hasNextPage
             total = page.total ?? total
         } catch {
-            guard token == generation else { return }
+            guard token == generation, sheetToken == sheetGeneration else { return }
             isLoadingSheet = false
             settle(error, isFirstPage: false)
         }
@@ -154,6 +156,9 @@ final class CommunityNotesModel {
 
     /// Opening the sheet always starts on page one, which the preview already holds.
     func resetSheet() {
+        // A page still in flight from the last time the sheet was open must not land on this one.
+        sheetGeneration = UUID()
+        isLoadingSheet = false
         sheetNotes = notes
         sheetPage = 1
         sheetHasNextPage = hasNextPage
@@ -286,25 +291,39 @@ struct CommunityNotesSection: View {
 
     /// Previous, "Page N of M", Next: five notes per page.
     private var pager: some View {
-        HStack(spacing: BookclubSpace.stackSm) {
-            Button { Task { await model.showSheetPage(model.sheetPage - 1) } } label: {
-                Label(copy.communityNotesPreviousPage, systemImage: "chevron.left")
+        let previous = Button { Task { await model.showSheetPage(model.sheetPage - 1) } } label: {
+            Label(copy.communityNotesPreviousPage, systemImage: "chevron.left")
+        }
+        .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md, fullWidth: false))
+        .disabled(model.sheetPage <= 1 || model.isLoadingSheet)
+        .accessibilityIdentifier("community-notes.previous")
+        let page = Text(copy.homePageOf(model.sheetPage, model.sheetPageCount))
+            .bookclubText(.labelBold)
+            .foregroundStyle(BookclubColor.onSurfaceVariant)
+            .frame(maxWidth: .infinity)
+            .accessibilityIdentifier("community-notes.page")
+        let next = Button { Task { await model.showSheetPage(model.sheetPage + 1) } } label: {
+            Label(copy.communityNotesNextPage, systemImage: "chevron.right")
+                .labelStyle(.titleAndIcon)
+        }
+        .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md, fullWidth: false))
+        .disabled(model.sheetPage >= model.sheetPageCount || model.isLoadingSheet)
+        .accessibilityIdentifier("community-notes.next")
+        // Large type or longer Portuguese labels stack the page label above the buttons.
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: BookclubSpace.stackSm) {
+                previous
+                page
+                next
             }
-            .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md, fullWidth: false))
-            .disabled(model.sheetPage <= 1 || model.isLoadingSheet)
-            .accessibilityIdentifier("community-notes.previous")
-            Text(copy.homePageOf(model.sheetPage, model.sheetPageCount))
-                .bookclubText(.labelBold)
-                .foregroundStyle(BookclubColor.onSurfaceVariant)
-                .frame(maxWidth: .infinity)
-                .accessibilityIdentifier("community-notes.page")
-            Button { Task { await model.showSheetPage(model.sheetPage + 1) } } label: {
-                Label(copy.communityNotesNextPage, systemImage: "chevron.right")
-                    .labelStyle(.titleAndIcon)
+            VStack(spacing: BookclubSpace.stackSm) {
+                page
+                HStack(spacing: BookclubSpace.stackSm) {
+                    previous
+                    Spacer(minLength: 0)
+                    next
+                }
             }
-            .buttonStyle(BookclubButtonStyle(variant: .tonal, size: .md, fullWidth: false))
-            .disabled(model.sheetPage >= model.sheetPageCount || model.isLoadingSheet)
-            .accessibilityIdentifier("community-notes.next")
         }
     }
 

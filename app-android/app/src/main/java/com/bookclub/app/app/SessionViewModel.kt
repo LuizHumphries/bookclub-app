@@ -473,6 +473,7 @@ class SessionViewModel(
     private var searchJob: Job? = null
     private var searchGeneration = 0L
     private val communityNotesGenerations = mutableMapOf<String, Long>()
+    private val communityNotesSheetTokens = mutableMapOf<String, Long>()
     private var authorSearchJob: Job? = null
     private var authorSearchGeneration = 0L
     private var clubBookSearchJob: Job? = null
@@ -3390,6 +3391,8 @@ class SessionViewModel(
 
     /** Reopens the sheet on the cached first page so a page the reader left on never reappears. */
     fun resetCommunityNotesSheet(bookId: String) {
+        // A page still in flight from the last time the sheet was open must not land on this one.
+        communityNotesSheetTokens[bookId] = (communityNotesSheetTokens[bookId] ?: 0L) + 1L
         updateCommunityNotes(bookId) {
             it.copy(
                 sheetNotes = it.notes,
@@ -3407,12 +3410,13 @@ class SessionViewModel(
         if (state.phase != CommunityNotesPhase.Loaded || state.isLoadingSheet) return
         if (page < 1 || page > state.sheetPageCount) return
         val generation = communityNotesGenerations[bookId] ?: return
+        val sheetToken = communityNotesSheetTokens[bookId] ?: 0L
         updateCommunityNotes(bookId) { it.copy(isLoadingSheet = true, sheetFailed = false) }
         viewModelScope.launch {
             sessionRunCatching {
                 productRepository.listBookCommunityNotes(bookId, page, COMMUNITY_NOTES_PAGE_SIZE)
             }.onSuccess { response ->
-                if (communityNotesGenerations[bookId] != generation) return@onSuccess
+                if (communityNotesGenerations[bookId] != generation || (communityNotesSheetTokens[bookId] ?: 0L) != sheetToken) return@onSuccess
                 updateCommunityNotes(bookId) {
                     it.copy(
                         sheetNotes = response.items.distinctBy(CommunityNote::noteId),
@@ -3423,7 +3427,7 @@ class SessionViewModel(
                     )
                 }
             }.onFailure { error ->
-                if (communityNotesGenerations[bookId] != generation) return@onFailure
+                if (communityNotesGenerations[bookId] != generation || (communityNotesSheetTokens[bookId] ?: 0L) != sheetToken) return@onFailure
                 updateCommunityNotes(bookId) { it.copy(isLoadingSheet = false) }
                 settleCommunityNotesFailure(bookId, error, isFirstPage = false)
             }

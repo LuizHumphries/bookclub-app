@@ -180,20 +180,12 @@ fun CommunityNotesSection(
                                     BookclubNotice(copy.text("communityNotesError", language), isError = true)
                                 }
                                 if (notes.sheetPageCount > 1) {
-                                    Row(
+                                    // The page label sits above the buttons so large font scales and longer
+                                    // Portuguese labels never squeeze it.
+                                    Column(
                                         modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
+                                        verticalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
                                     ) {
-                                        BookclubButton(
-                                            label = copy.text("communityNotesPreviousPage", language),
-                                            onClick = { actions.loadCommunityNotesPage(bookId, notes.sheetPage - 1) },
-                                            modifier = Modifier.testTag("community-notes.previous"),
-                                            variant = BookclubButtonVariant.Tonal,
-                                            size = BookclubButtonSize.Medium,
-                                            fullWidth = false,
-                                            enabled = notes.sheetPage > 1 && !notes.isLoadingSheet,
-                                        )
                                         Text(
                                             copy.text(
                                                 "homePageOf",
@@ -203,20 +195,29 @@ fun CommunityNotesSection(
                                                     "total" to notes.sheetPageCount.toString(),
                                                 ),
                                             ),
-                                            modifier = Modifier.weight(1f).testTag("community-notes.page"),
+                                            modifier = Modifier.fillMaxWidth().testTag("community-notes.page"),
                                             style = BookclubThemeValues.type.labelBold,
                                             color = BookclubThemeValues.colors.onSurfaceVariant,
                                             textAlign = TextAlign.Center,
                                         )
-                                        BookclubButton(
-                                            label = copy.text("communityNotesNextPage", language),
-                                            onClick = { actions.loadCommunityNotesPage(bookId, notes.sheetPage + 1) },
-                                            modifier = Modifier.testTag("community-notes.next"),
-                                            variant = BookclubButtonVariant.Tonal,
-                                            size = BookclubButtonSize.Medium,
-                                            fullWidth = false,
-                                            enabled = notes.sheetPage < notes.sheetPageCount && !notes.isLoadingSheet,
-                                        )
+                                        Row(horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm)) {
+                                            BookclubButton(
+                                                label = copy.text("communityNotesPreviousPage", language),
+                                                onClick = { actions.loadCommunityNotesPage(bookId, notes.sheetPage - 1) },
+                                                modifier = Modifier.weight(1f).testTag("community-notes.previous"),
+                                                variant = BookclubButtonVariant.Tonal,
+                                                size = BookclubButtonSize.Medium,
+                                                enabled = notes.sheetPage > 1 && !notes.isLoadingSheet,
+                                            )
+                                            BookclubButton(
+                                                label = copy.text("communityNotesNextPage", language),
+                                                onClick = { actions.loadCommunityNotesPage(bookId, notes.sheetPage + 1) },
+                                                modifier = Modifier.weight(1f).testTag("community-notes.next"),
+                                                variant = BookclubButtonVariant.Tonal,
+                                                size = BookclubButtonSize.Medium,
+                                                enabled = notes.sheetPage < notes.sheetPageCount && !notes.isLoadingSheet,
+                                            )
+                                        }
                                     }
                                 }
                             }
