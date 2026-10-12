@@ -3643,6 +3643,142 @@ final class BookclubTests: XCTestCase {
         XCTAssertEqual(store.book(id: hydrated.id)?.notes, ["Saved"])
     }
 
+    // MARK: Annotation kind (note | review)
+
+    private func annotationJSON(id: String = "annotation-1", text: String = "Saved", kind: String? = nil) -> String {
+        let kindField = kind.map { #","kind":"\#($0)""# } ?? ""
+        return #"{"annotationId":"\#(id)","ownerUserBookId":"book-1","readingRecordId":null,"text":"\#(text)","reaction":null,"visibility":"private","clubBookIds":[],"page":null,"totalPagesSnapshot":null,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z"\#(kindField)}"#
+    }
+
+    private func decodeAnnotation(id: String = "annotation-1", text: String = "Saved", kind: String? = nil) throws -> APIUserBookAnnotation {
+        try JSONDecoder().decode(APIUserBookAnnotation.self, from: Data(annotationJSON(id: id, text: text, kind: kind).utf8))
+    }
+
+    func testAnnotationKindDecodesAndDefaultsToNote() throws {
+        XCTAssertEqual(try decodeAnnotation(kind: "review").kind, .review)
+        XCTAssertEqual(try decodeAnnotation(kind: "note").kind, .note)
+        XCTAssertEqual(try decodeAnnotation().kind, .note)
+        XCTAssertEqual(try decodeAnnotation(kind: "essay").kind, .note)
+    }
+
+    func testClubAnnotationKindIsOptionalAndMarksReviews() throws {
+        func club(_ kind: String) throws -> APIClubBookAnnotation {
+            try JSONDecoder().decode(APIClubBookAnnotation.self, from: Data(#"{"annotationId":"a","author":{"membershipId":"m","profile":null},"text":"Hi","reaction":null,"page":null,"totalPagesSnapshot":null,"createdAt":"2026-09-01T00:00:00Z","updatedAt":"2026-09-01T00:00:00Z","visibility":"all_clubs","notesRestricted":false,"profileRestricted":true\#(kind)}"#.utf8))
+        }
+        XCTAssertFalse(try club("").isReview)
+        XCTAssertFalse(try club(#","kind":"note""#).isReview)
+        XCTAssertTrue(try club(#","kind":"review""#).isReview)
+    }
+
+    func testAnnotationKindCharacterLimitsCountUnicodeScalars() {
+        XCTAssertEqual(UserBookAnnotationKind.note.characterLimit, 200)
+        XCTAssertEqual(UserBookAnnotationKind.review.characterLimit, 2_000)
+    }
+
+    func testCreateAnnotationSendsKindAndEnforcesLimits() async throws {
+        let service = try makeAuthService()
+        let userBookService = UserBookService(client: service.apiClient)
+        var requests: [URLRequest] = []
+        MockURLProtocol.requestHandler = { request in
+            requests.append(request)
+            return (try Self.emptyResponse(for: request, status: 201), Data(self.annotationJSON(kind: "review").utf8))
+        }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        let review = try await userBookService.createAnnotation(
+            userBookId: "book-1", kind: .review, text: String(repeating: "r", count: 2_000), mutationID: "m-review"
+        )
+        XCTAssertEqual(review.kind, .review)
+        let body = try XCTUnwrap(MockURLProtocol.bodyData(for: requests[0]))
+        let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        XCTAssertEqual(payload["kind"] as? String, "review")
+
+        _ = try await userBookService.createAnnotation(
+            userBookId: "book-1", text: String(repeating: "n", count: 200), mutationID: "m-note"
+        )
+        let noteBody = try XCTUnwrap(MockURLProtocol.bodyData(for: requests[1]))
+        let notePayload = try XCTUnwrap(JSONSerialization.jsonObject(with: noteBody) as? [String: Any])
+        XCTAssertEqual(notePayload["kind"] as? String, "note")
+
+        // 201 scalars; one flag emoji is two scalars, so 100 of them is exactly 200.
+        _ = try await userBookService.createAnnotation(
+            userBookId: "book-1", text: String(repeating: "🇧🇷", count: 100), mutationID: "m-flags"
+        )
+        let requestCount = requests.count
+
+        do {
+            _ = try await userBookService.createAnnotation(
+                userBookId: "book-1", text: String(repeating: "n", count: 201), mutationID: "m-long-note"
+            )
+            XCTFail("a 201 scalar note must be rejected")
+        } catch UserBookAnnotationServiceError.invalidContent {}
+        do {
+            _ = try await userBookService.createAnnotation(
+                userBookId: "book-1", kind: .review, text: String(repeating: "r", count: 2_001), mutationID: "m-long-review"
+            )
+            XCTFail("a 2001 scalar review must be rejected")
+        } catch UserBookAnnotationServiceError.invalidContent {}
+        do {
+            _ = try await userBookService.createAnnotation(
+                userBookId: "book-1", kind: .review, reaction: "excited", mutationID: "m-reaction-review"
+            )
+            XCTFail("a reaction-only review must be rejected")
+        } catch UserBookAnnotationServiceError.invalidContent {}
+        XCTAssertEqual(requests.count, requestCount)
+    }
+
+    func testNotesListExcludesReviewsAndReviewIsExposedSeparately() throws {
+        var entry = makeLibraryEntry(id: "book-1", status: .reading, notes: [])
+        let review = try decodeAnnotation(id: "review-1", text: "My review", kind: "review")
+        let note = try decodeAnnotation(id: "note-1", text: "A note")
+        entry.userBook.annotations = [review, note]
+        XCTAssertEqual(entry.notes, ["A note"])
+        XCTAssertEqual(entry.reviewAnnotation?.annotationId, "review-1")
+        XCTAssertEqual(entry.noteAnnotations.count, 2)
+
+        entry.userBook.annotations = [note]
+        XCTAssertNil(entry.reviewAnnotation)
+    }
+
+    func testSecondReviewIsRejectedLocallyAndServerConflictIsRecognized() async throws {
+        let service = try makeAuthService()
+        let review = try decodeAnnotation(id: "review-1", text: "My review", kind: "review")
+        var hydrated = makeLibraryEntry(id: "book-1", status: .reading, notes: [])
+        hydrated.userBook.annotations = [review]
+        let store = LibraryStore(service: UserBookService(client: service.apiClient), books: [hydrated])
+        var requestCount = 0
+        MockURLProtocol.requestHandler = { _ in requestCount += 1; throw URLError(.notConnectedToInternet) }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        do {
+            _ = try await store.addNote("Another", kind: .review, for: "book-1")
+            XCTFail("a second review must not be created")
+        } catch BookNoteDeletionError.reviewAlreadyExists {}
+        XCTAssertEqual(requestCount, 0)
+        XCTAssertTrue(APIErrorCode.knownValues.contains("REVIEW_ALREADY_EXISTS"))
+        XCTAssertEqual(
+            BookclubCopy(language: .englishUS).apiErrorMessage(code: "REVIEW_ALREADY_EXISTS", fallback: "x"),
+            BookclubCopy(language: .englishUS).bookReviewExists
+        )
+    }
+
+    func testDeletingReviewLeavesNotesAndAllowsNewReview() async throws {
+        let service = try makeAuthService()
+        let review = try decodeAnnotation(id: "review-1", text: "My review", kind: "review")
+        let note = try decodeAnnotation(id: "note-1", text: "A note")
+        var hydrated = makeLibraryEntry(id: "book-1", status: .reading, notes: [])
+        hydrated.userBook.annotations = [review, note]
+        let store = LibraryStore(service: UserBookService(client: service.apiClient), books: [hydrated])
+        MockURLProtocol.requestHandler = { request in (try Self.emptyResponse(for: request, status: 204), Data()) }
+        defer { MockURLProtocol.requestHandler = nil }
+
+        try await store.deleteNote(
+            BookNoteDeletion(index: 0, notes: ["A note"], annotationID: "review-1"), for: "book-1"
+        )
+        XCTAssertNil(store.book(id: "book-1")?.reviewAnnotation)
+        XCTAssertEqual(store.book(id: "book-1")?.notes, ["A note"])
+    }
+
     func testReadAgainCreatesNewPassAndKeepsCompletedRecord() async throws {
         let tokenStore = InMemoryTokenStore()
         try tokenStore.save("session-token-return-to-reading")

@@ -3349,6 +3349,31 @@ struct BookclubCopy {
     var bookNoteDeleteFailed: String {
         localized("We couldn't delete this note. Try again.", "Não foi possível excluir esta anotação. Tente de novo.")
     }
+    var bookReviewTitle: String { localized("Your review", "Sua resenha") }
+    var bookNewReviewTitle: String { localized("New review", "Nova resenha") }
+    func bookTextCounter(count: Int, max: Int) -> String { "\(count) / \(max)" }
+    var bookReviewLabel: String { localized("Review", "Resenha") }
+    var bookReviewPlaceholder: String { localized("Write your review", "Escreva sua resenha") }
+    var bookReviewEdit: String { localized("Edit your review", "Editar sua resenha") }
+    var bookEditNoteTitle: String { localized("Edit note", "Editar anotação") }
+    var bookNoteKindPicker: String { localized("Type", "Tipo") }
+    var bookKindNote: String { localized("Note", "Anotação") }
+    var bookKindReview: String { localized("Review", "Resenha") }
+    var bookReviewExists: String {
+        localized(
+            "You already have a review for this book. Edit it instead.",
+            "Você já tem uma resenha deste livro. Edite-a."
+        )
+    }
+    var bookDeleteReview: String { localized("Delete review", "Excluir resenha") }
+    var bookDeleteReviewTitle: String { localized("Delete this review?", "Excluir esta resenha?") }
+    var bookDeleteReviewBody: String {
+        localized("This review will be permanently deleted.", "Esta resenha será excluída e não poderá ser recuperada.")
+    }
+    var bookReviewDeleted: String { localized("Review deleted", "Resenha excluída") }
+    var bookReviewDeleteFailed: String {
+        localized("We couldn't delete this review. Try again.", "Não foi possível excluir esta resenha. Tente de novo.")
+    }
 
     var bookStatusReading: String { localized("Reading", "Lendo") }
     /// Which reading this copy belongs to. A book read with a club and a book read alone
@@ -4101,6 +4126,7 @@ struct BookclubCopy {
         case "PASSWORD_TOO_SHORT": return passwordTooShort
         case "PAYLOAD_TOO_LARGE": return apiErrorPayloadTooLarge
         case "READING_RECORD_CONNECTED": return apiErrorReadingConnected
+        case "REVIEW_ALREADY_EXISTS": return bookReviewExists
         case "SERVICE_UNAVAILABLE": return apiErrorBadGateway
         case "SHARED_READING_DEADLINE": return apiErrorRoundDeadline
         case "SHARED_READING_DEADLINE_PASSED": return sharedReadingDeadlinePassed

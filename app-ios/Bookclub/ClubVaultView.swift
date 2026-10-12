@@ -1773,6 +1773,7 @@ private struct ClubVaultEntry: View {
                         ClubVaultNote(
                             text: annotation.text ?? "",
                             accent: accent,
+                            reviewLabel: annotation.isReview ? copy.bookReviewLabel : nil,
                             reportLabel: reportLabel,
                             onReport: reportAction
                         )
@@ -1794,28 +1795,38 @@ private struct ClubVaultEntry: View {
 private struct ClubVaultNote: View {
     let text: String
     let accent: BookclubAccent?
+    let reviewLabel: String?
     let reportLabel: String?
     let onReport: (() -> Void)?
 
     init(
         text: String,
         accent: BookclubAccent?,
+        reviewLabel: String? = nil,
         reportLabel: String? = nil,
         onReport: (() -> Void)? = nil
     ) {
         self.text = text
         self.accent = accent
+        self.reviewLabel = reviewLabel
         self.reportLabel = reportLabel
         self.onReport = onReport
     }
 
     var body: some View {
         HStack(alignment: .top, spacing: BookclubSpace.stackSm) {
-            Text(text)
-                .bookclubText(.bodyLg)
-                .foregroundStyle(accent?.ink ?? BookclubColor.onSurface)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: BookclubSpace.micro) {
+                if let reviewLabel {
+                    Text(reviewLabel)
+                        .bookclubText(.labelBold)
+                        .foregroundStyle(accent?.ink ?? BookclubColor.onSurfaceVariant)
+                }
+                Text(text)
+                    .bookclubText(.bodyLg)
+                    .foregroundStyle(accent?.ink ?? BookclubColor.onSurface)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             if let onReport, let reportLabel {
                 Menu {

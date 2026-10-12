@@ -65,6 +65,8 @@ struct BookNoteDeletion: Equatable {
 enum BookNoteDeletionError: Error {
     case notesChanged
     case unavailable
+    /// The reader already has a review for this book; they should edit it instead.
+    case reviewAlreadyExists
 }
 
 /// One book on the reader's shelf, with whatever progress it has.
@@ -85,9 +87,11 @@ struct LibraryBook: Identifiable, Hashable, Sendable {
     var coverURL: URL? { book.coverURL }
     var rating: Double? { userBook.rating }
     var noteAnnotations: [APIUserBookAnnotation] { userBook.annotations ?? [] }
+    /// A reader may have at most one review per book; it is listed apart from the notes.
+    var reviewAnnotation: APIUserBookAnnotation? { noteAnnotations.first { $0.kind == .review } }
     var notes: [String] {
         if let annotations = userBook.annotations {
-            return annotations.compactMap(\.text)
+            return annotations.filter { $0.kind == .note }.compactMap(\.text)
         }
         return userBook.notes ?? []
     }
@@ -1742,6 +1746,7 @@ final class LibraryStore {
     @discardableResult
     func addNote(
         _ text: String,
+        kind: UserBookAnnotationKind = .note,
         for id: String,
         audience: UserBookAnnotationAudience = .allClubs,
         sharedWithCommunity: Bool = false
@@ -1751,19 +1756,68 @@ final class LibraryStore {
         }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, audience.isValid else { throw BookNoteDeletionError.unavailable }
+        if kind == .review, current.reviewAnnotation != nil {
+            throw BookNoteDeletionError.reviewAlreadyExists
+        }
         // A private note is never shared; the flag is dropped rather than sent and rejected.
         let shares = sharedWithCommunity && audience.visibility != .private
-        let key = "user-book-annotation-create:\(id):\(audience.mutationKey):\(shares):\(trimmed)"
-        let annotation = try await service.createAnnotation(
-            userBookId: id,
-            text: trimmed,
-            mutationID: try mutationID(for: key),
-            audience: audience,
-            sharedWithCommunity: shares ? true : nil
-        )
+        let key = "user-book-annotation-create:\(id):\(audience.mutationKey):\(shares):\(kind.rawValue):\(trimmed)"
+        let annotation: APIUserBookAnnotation
+        do {
+            annotation = try await service.createAnnotation(
+                userBookId: id,
+                kind: kind,
+                text: trimmed,
+                mutationID: try mutationID(for: key),
+                audience: audience,
+                sharedWithCommunity: shares ? true : nil
+            )
+        } catch {
+            settleFailedMutation(key, error: error)
+            throw error
+        }
         completeMutation(key)
         let acceptedGeneration = acceptPersonalMutationBoundary()
         let applied = apply(annotation: annotation, for: id)
+        if let applied {
+            await refreshClubProjectionsAfterLibraryMutation(for: applied.book, generation: acceptedGeneration)
+        }
+        return applied
+    }
+
+    /// Replaces one saved annotation's text. The kind never changes, so the limit is the
+    /// annotation's own: 200 for a note, 2,000 for a review.
+    @discardableResult
+    func updateAnnotationText(
+        _ text: String,
+        annotationID: String,
+        for id: String
+    ) async throws -> LibraryBook? {
+        guard let current = book(id: id),
+              let annotation = current.noteAnnotations.first(where: { $0.annotationId == annotationID }),
+              let service else {
+            throw BookNoteDeletionError.unavailable
+        }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.unicodeScalars.count <= annotation.kind.characterLimit else {
+            throw BookNoteDeletionError.unavailable
+        }
+        let key = "user-book-annotation-update:\(id):\(annotationID):text:\(trimmed)"
+        let updated: APIUserBookAnnotation
+        do {
+            updated = try await service.updateAnnotation(
+                userBookId: id,
+                annotationID: annotationID,
+                text: .value(trimmed),
+                mutationID: try mutationID(for: key)
+            )
+        } catch {
+            settleFailedMutation(key, error: error)
+            throw error
+        }
+        completeMutation(key)
+        let acceptedGeneration = acceptPersonalMutationBoundary()
+        let applied = apply(annotation: updated, for: id)
         if let applied {
             await refreshClubProjectionsAfterLibraryMutation(for: applied.book, generation: acceptedGeneration)
         }
@@ -2234,8 +2288,12 @@ final class LibraryStore {
     func deleteNote(_ deletion: BookNoteDeletion, for id: String) async throws {
         guard let current = book(id: id),
               let annotationID = deletion.annotationID,
-              deletion.remainingNotes(in: current.notes) != nil,
               let service else {
+            throw BookNoteDeletionError.notesChanged
+        }
+        // Reviews are not in the notes array, so the note-index check only guards notes.
+        let isReview = current.reviewAnnotation?.annotationId == annotationID
+        guard isReview || deletion.remainingNotes(in: current.notes) != nil else {
             throw BookNoteDeletionError.notesChanged
         }
         let key = "user-book-annotation-delete:\(id):\(annotationID)"
@@ -2804,7 +2862,7 @@ final class LibraryStore {
     private func apply(annotations: [APIUserBookAnnotation], for id: String) -> LibraryBook? {
         guard let index = books.firstIndex(where: { $0.id == id }) else { return nil }
         books[index].userBook.annotations = annotations
-        books[index].userBook.notes = annotations.compactMap(\.text)
+        books[index].userBook.notes = annotations.filter { $0.kind == .note }.compactMap(\.text)
         return books[index]
     }
 
