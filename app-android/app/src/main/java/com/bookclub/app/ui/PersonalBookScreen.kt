@@ -746,14 +746,7 @@ fun PersonalBookScreen(
                     modifier = Modifier.testTag("note.composer.text"),
                 )
                 Text(
-                    copy.text(
-                        "bookTextCounter",
-                        language,
-                        parameters = mapOf(
-                            "count" to draftNote.codePointCount(0, draftNote.length).toString(),
-                            "max" to maxCodePoints.toString(),
-                        ),
-                    ),
+                    "${draftNote.codePointCount(0, draftNote.length)} / $maxCodePoints",
                     modifier = Modifier.fillMaxWidth().testTag("note.composer.counter"),
                     style = BookclubThemeValues.type.labelSmall,
                     color = BookclubThemeValues.colors.onSurfaceVariant,

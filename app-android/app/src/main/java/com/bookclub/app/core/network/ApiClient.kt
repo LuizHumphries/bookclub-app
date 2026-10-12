@@ -86,6 +86,7 @@ data class ApiErrorCode(
             "PASSWORD_TOO_LONG",
             "PASSWORD_TOO_SHORT",
             "READING_RECORD_CONNECTED",
+            "REVIEW_ALREADY_EXISTS",
             "TOKEN_EXPIRED",
             "TOO_MANY_REQUESTS",
             "UNAUTHORIZED",
