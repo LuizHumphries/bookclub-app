@@ -11207,10 +11207,10 @@
       "variant" : 1
     },
     {
-      "enUS" : "A calendar, a flame that grows, and new badges just arrived. A short tour — stop any time.",
+      "enUS" : "A calendar, a flame that grows, new badges, and now short notes and full reviews. A short tour — stop any time.",
       "key" : "changelogIntroBody",
       "member" : "changelogIntroBody",
-      "ptBR" : "Um calendário, uma chama que cresce e novas conquistas chegaram. Um tour curto — pare quando quiser.",
+      "ptBR" : "Um calendário, uma chama que cresce, novas conquistas e agora anotações curtas e resenhas completas. Um tour curto — pare quando quiser.",
       "section" : "Account",
       "sourceLine" : 3640,
       "variant" : 1

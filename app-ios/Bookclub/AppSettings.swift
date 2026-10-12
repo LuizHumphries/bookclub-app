@@ -3638,8 +3638,8 @@ struct BookclubCopy {
     var changelogIntroTitle: String { localized("Your reading streak, grown up", "Sua sequência de leitura, mais completa") }
     var changelogIntroBody: String {
         localized(
-            "A calendar, a flame that grows, and new badges just arrived. A short tour — stop any time.",
-            "Um calendário, uma chama que cresce e novas conquistas chegaram. Um tour curto — pare quando quiser."
+            "A calendar, a flame that grows, new badges, and now short notes and full reviews. A short tour — stop any time.",
+            "Um calendário, uma chama que cresce, novas conquistas e agora anotações curtas e resenhas completas. Um tour curto — pare quando quiser."
         )
     }
     var changelogCalendarTitle: String { localized("Every reading day, at a glance", "Cada dia de leitura, num relance") }
