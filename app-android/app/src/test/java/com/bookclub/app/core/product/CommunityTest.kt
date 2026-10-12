@@ -148,4 +148,65 @@ class CommunityTest {
         assertTrue(club.canShareWithCommunity)
         assertFalse(private.canShareWithCommunity)
     }
+
+    @Test
+    fun annotationKindDecodesAndDefaultsToNoteWhenMissing() {
+        val review = json.decodeFromString<UserBookAnnotation>(
+            """{"annotationId":"a-1","ownerUserBookId":"ub-1","text":"x","kind":"review"}""",
+        )
+        val legacy = json.decodeFromString<UserBookAnnotation>(
+            """{"annotationId":"a-2","ownerUserBookId":"ub-1","text":"x"}""",
+        )
+        val shared = json.decodeFromString<SharedClubBookAnnotation>(
+            """{"annotationId":"a-3","author":{"membershipId":"m-1"},"text":"x","kind":"review"}""",
+        )
+
+        assertTrue(review.isReview)
+        assertFalse(legacy.isReview)
+        assertEquals(AnnotationKind.NOTE, legacy.kind)
+        assertTrue(shared.isReview)
+    }
+
+    @Test
+    fun reviewKindIsSentOnCreateAndNoteOmitsIt(): Unit = runBlocking {
+        val body = """{"annotationId":"a-1","ownerUserBookId":"ub-1","text":"x","kind":"review"}"""
+        server.enqueue(MockResponse.Builder().code(201).body(body).build())
+        server.enqueue(MockResponse.Builder().code(201).body(body).build())
+
+        val created = repository.createUserBookAnnotation("ub-1", text = "x", kind = AnnotationKind.REVIEW)
+        repository.createUserBookAnnotation("ub-1", text = "x")
+
+        assertTrue(created.isReview)
+        fun sent() = Json.parseToJsonElement(requireNotNull(server.takeRequest().body).utf8()).jsonObject
+        assertEquals("\"review\"", sent()["kind"]?.toString())
+        assertFalse("kind" in sent())
+    }
+
+    @Test
+    fun noteTextLimitIsTwoHundredCodePointsAndReviewAllowsTwoThousand(): Unit = runBlocking {
+        val body = """{"annotationId":"a-1","ownerUserBookId":"ub-1","text":"x"}"""
+        server.enqueue(MockResponse.Builder().code(201).body(body).build())
+        server.enqueue(MockResponse.Builder().code(201).body(body).build())
+        val emoji = "\uD83D\uDCD6" // one code point, two UTF-16 units
+
+        repository.createUserBookAnnotation("ub-1", text = emoji.repeat(200))
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.createUserBookAnnotation("ub-1", text = emoji.repeat(201)) }
+        }
+        repository.createUserBookAnnotation("ub-1", text = emoji.repeat(2_000), kind = AnnotationKind.REVIEW)
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                repository.createUserBookAnnotation("ub-1", text = emoji.repeat(2_001), kind = AnnotationKind.REVIEW)
+            }
+        }
+    }
+
+    @Test
+    fun reviewRequiresTextAndCannotBeReactionOnly() {
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                repository.createUserBookAnnotation("ub-1", reaction = "moved", kind = AnnotationKind.REVIEW)
+            }
+        }
+    }
 }

@@ -3838,6 +3838,7 @@ private fun SharedVaultCard(
                 VaultNote(
                     text = requireNotNull(annotation.text),
                     colors = accent.messageFill to accent.ink,
+                    label = copy.text("bookKindReview", language).takeIf { annotation.isReview },
                     reportKey = annotation.annotationId.takeUnless { isViewer },
                     reportLabel = copy.text("safetyReportNotesAction", language).takeUnless { isViewer },
                     onReport = if (isViewer) {
@@ -3891,6 +3892,7 @@ private fun NotesOnlyMark(accessibilityLabel: String) {
 private fun VaultNote(
     text: String,
     colors: Pair<Color, Color>?,
+    label: String? = null,
     reportKey: String? = null,
     reportLabel: String? = null,
     onReport: (() -> Unit)? = null,
@@ -3904,12 +3906,23 @@ private fun VaultNote(
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(BookclubSpace.stackSm),
     ) {
-        Text(
-            text,
+        Column(
             modifier = Modifier.weight(1f),
-            style = BookclubThemeValues.type.bodyLarge,
-            color = colors?.second ?: BookclubThemeValues.colors.onSurface,
-        )
+            verticalArrangement = Arrangement.spacedBy(BookclubSpace.micro),
+        ) {
+            label?.let {
+                Text(
+                    it,
+                    style = BookclubThemeValues.type.labelSmall,
+                    color = colors?.second ?: BookclubThemeValues.colors.onSurfaceVariant,
+                )
+            }
+            Text(
+                text,
+                style = BookclubThemeValues.type.bodyLarge,
+                color = colors?.second ?: BookclubThemeValues.colors.onSurface,
+            )
+        }
         if (onReport != null && reportLabel != null) {
             Box {
                 BookclubIconButton(

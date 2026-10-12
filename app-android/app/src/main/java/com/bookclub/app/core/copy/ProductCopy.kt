@@ -55,7 +55,7 @@ class ProductCopy private constructor(
         parameters: Map<String, String> = emptyMap(),
     ): String {
         val direct = byKey[member]
-        val entry = direct ?: byKey["$member.$variant"]
+        val entry = direct ?: byKey["$member.$variant"] ?: pendingIosCopy[member]
             ?: error("BookclubCopy member '$member' variant $variant is missing")
         val template = when (language) {
             ProductLanguage.EnglishUS -> entry.englishUS
@@ -201,6 +201,24 @@ class ProductCopy private constructor(
     }
 
     companion object {
+        /**
+         * Review copy awaiting its iOS source: the catalog is generated from iOS `BookclubCopy`,
+         * which wins whenever it defines the key. Delete each entry once iOS ships it.
+         */
+        private val pendingIosCopy: Map<String, CopyEntry> = listOf(
+            "bookKindNote" to ("Note" to "Anotação"),
+            "bookKindReview" to ("Review" to "Resenha"),
+            "bookReviewTitle" to ("Your review" to "Sua resenha"),
+            "bookNewReviewTitle" to ("New review" to "Nova resenha"),
+            "bookReviewPlaceholder" to ("Write your review" to "Escreva sua resenha"),
+            "bookReviewExists" to
+                ("You already reviewed this book." to "Você já escreveu uma resenha para este livro."),
+            "bookReviewEdit" to ("Edit your review" to "Editar sua resenha"),
+            "bookTextCounter" to ("{count}/{max}" to "{count}/{max}"),
+        ).associate { (key, text) ->
+            key to CopyEntry(key, key, 1, "Pending iOS", text.first, text.second, 0)
+        }
+
         private val json = Json {
             ignoreUnknownKeys = false
             explicitNulls = false

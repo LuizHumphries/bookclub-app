@@ -151,6 +151,8 @@ data class LibraryUiState(
     val annotationAudienceLoadingIds: Set<String> = emptySet(),
     /** UserBook annotation detail requests that are still hydrating. */
     val notesLoadingIds: Set<String> = emptySet(),
+    /** Books where creating a review hit REVIEW_ALREADY_EXISTS; the page offers to edit it. */
+    val reviewConflictIds: Set<String> = emptySet(),
 )
 
 /**

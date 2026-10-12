@@ -329,12 +329,21 @@ class ProductRepository(private val client: ApiClient) {
         page: Int? = null,
         readingRecordId: String? = null,
         sharedWithCommunity: Boolean = false,
+        kind: String = AnnotationKind.NOTE,
         mutationId: String = mutationId(),
     ): UserBookAnnotation {
+        require(kind == AnnotationKind.NOTE || kind == AnnotationKind.REVIEW) { "annotation kind is unknown" }
         val trimmedText = text?.trim()?.takeIf(String::isNotEmpty)
         val normalizedReaction = reaction?.trim()?.takeIf(String::isNotEmpty)
         require(trimmedText != null || normalizedReaction != null) { "annotation needs text or reaction" }
-        require(trimmedText == null || trimmedText.hasAtMostCodePoints(2_000)) { "annotation text is too long" }
+        val isReview = kind == AnnotationKind.REVIEW
+        require(!isReview || trimmedText != null) { "a review needs text" }
+        require(
+            trimmedText == null ||
+                trimmedText.hasAtMostCodePoints(
+                    if (isReview) AnnotationKind.REVIEW_MAX_CODE_POINTS else AnnotationKind.NOTE_MAX_CODE_POINTS,
+                ),
+        ) { "annotation text is too long" }
         require(normalizedReaction == null || normalizedReaction in setOf("excited", "moved", "surprised", "confused", "sad")) {
             "annotation reaction is not supported"
         }
@@ -351,6 +360,7 @@ class ProductRepository(private val client: ApiClient) {
             jsonBody = buildJsonObject {
                 trimmedText?.let { put("text", it) }
                 normalizedReaction?.let { put("reaction", it) }
+                if (isReview) put("kind", kind)
                 put("visibility", audience.visibility.wireValue)
                 put("clubBookIds", JsonArray(audience.canonicalClubBookIds.map(::JsonPrimitive)))
                 page?.let { put("page", it) }

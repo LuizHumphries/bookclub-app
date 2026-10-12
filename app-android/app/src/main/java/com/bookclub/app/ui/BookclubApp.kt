@@ -142,6 +142,7 @@ data class BookclubActions(
     val loadUserBookAnnotations: (String, Boolean) -> Unit = { _, _ -> },
     val setBookNotes: (String, List<String>) -> Unit = { _, _ -> },
     val setBookNotesAudience: (String, List<String>, UserBookAnnotationAudience, Boolean) -> Unit = { _, _, _, _ -> },
+    val addBookReview: (String, String, UserBookAnnotationAudience, Boolean) -> Unit = { _, _, _, _ -> },
     val setBookNoteSharedWithCommunity: (String, String, Boolean) -> Unit = { _, _, _ -> },
     val loadCommunityNotes: (String) -> Unit = {},
     val loadCommunityNotesPage: (String, Int) -> Unit = { _, _ -> },

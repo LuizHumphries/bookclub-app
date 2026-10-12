@@ -53,6 +53,8 @@ import com.bookclub.app.core.product.PageReactionMutationRequest
 import com.bookclub.app.core.product.PageReactionTarget
 import com.bookclub.app.core.product.PageReactionVisibility
 import com.bookclub.app.core.product.hasAtMostCodePoints
+import com.bookclub.app.core.product.AnnotationKind
+import com.bookclub.app.core.product.noteTexts
 import com.bookclub.app.core.product.pageReactionContainsPage
 import com.bookclub.app.core.product.shouldCelebrateFirstReaction
 import com.bookclub.app.core.product.MembershipMutation
@@ -908,7 +910,7 @@ class SessionViewModel(
                                     row.copy(
                                         userBook = row.userBook.copy(
                                             annotations = annotations,
-                                            notes = annotations.mapNotNull { it.text },
+                                            notes = annotations.noteTexts(),
                                         ),
                                         notesLoadFailed = false,
                                     )
@@ -2652,11 +2654,24 @@ class SessionViewModel(
         }
     }
 
+    /** A book has at most one review; the composer hides the option once one exists. */
+    fun addBookReview(
+        userBookId: String,
+        text: String,
+        audience: UserBookAnnotationAudience = UserBookAnnotationAudience.AllClubs,
+        sharedWithCommunity: Boolean = false,
+    ) {
+        val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId }
+        if (entry?.userBook?.annotations == null) return
+        addBookNote(userBookId, text, audience, sharedWithCommunity, AnnotationKind.REVIEW)
+    }
+
     private fun addBookNote(
         userBookId: String,
         text: String,
         audience: UserBookAnnotationAudience = UserBookAnnotationAudience.AllClubs,
         sharedWithCommunity: Boolean = false,
+        kind: String = AnnotationKind.NOTE,
     ) {
         val trimmed = text.trim()
         if (trimmed.isEmpty() || userBookId in mutableState.value.product.library.mutatingIds) return
@@ -2665,7 +2680,8 @@ class SessionViewModel(
         val intent = userBookAnnotationCreateIntent(
             userBookId,
             trimmed,
-            if (shares) "${audience.mutationKey}:community" else audience.mutationKey,
+            (if (shares) "${audience.mutationKey}:community" else audience.mutationKey) +
+                if (kind == AnnotationKind.REVIEW) ":review" else "",
         )
         val mutationId = mutationIdOrNull(intent) ?: return
         setLibraryMutation(userBookId, true)
@@ -2676,6 +2692,7 @@ class SessionViewModel(
                     text = trimmed,
                     audience = audience,
                     sharedWithCommunity = shares,
+                    kind = kind,
                     mutationId = mutationId,
                 )
             }.onSuccess { annotation ->
@@ -2698,11 +2715,28 @@ class SessionViewModel(
                 )
             }.onFailure { error ->
                 mutationIntents.fail(intent, error)
-                setLibraryError(userBookId, error, "bookUpdateFailed")
-                showToast("bookUpdateFailed")
+                if (kind == AnnotationKind.REVIEW && isReviewAlreadyExists(error)) {
+                    // Another device already wrote the review: pull it in and offer to edit it.
+                    sessionRunCatching { productRepository.listUserBookAnnotations(userBookId) }
+                        .onSuccess { annotations -> annotations.forEach { applyAnnotation(userBookId, it) } }
+                    setLibraryError(userBookId, copy.text("bookReviewExists", mutableState.value.language))
+                    mutableState.update { current ->
+                        val library = current.product.library
+                        current.copy(product = current.product.copy(
+                            library = library.copy(reviewConflictIds = library.reviewConflictIds + userBookId),
+                        ))
+                    }
+                } else {
+                    setLibraryError(userBookId, error, "bookUpdateFailed")
+                    showToast("bookUpdateFailed")
+                }
             }
         }
     }
+
+    private fun isReviewAlreadyExists(error: Throwable): Boolean =
+        ((error as? ApiCallException)?.failure as? ApiFailure.UnexpectedStatus)
+            ?.code?.rawValue == "REVIEW_ALREADY_EXISTS"
 
     fun updateBookNoteAudience(
         userBookId: String,
@@ -2848,7 +2882,7 @@ class SessionViewModel(
             return
         }
         val normalizedCommentary = commentary?.trim()?.takeIf(String::isNotEmpty)
-        if (normalizedCommentary != null && !normalizedCommentary.hasAtMostCodePoints(2_000)) {
+        if (normalizedCommentary != null && !normalizedCommentary.hasAtMostCodePoints(AnnotationKind.NOTE_MAX_CODE_POINTS)) {
             setLibraryError(userBookId, copy.text("reactionsSaveFailed", current.language))
             showToast("reactionsSaveFailed")
             return
@@ -3001,7 +3035,9 @@ class SessionViewModel(
         val entry = mutableState.value.product.library.entries.firstOrNull { it.id == userBookId }
         if (entry?.userBook?.annotations == null) return
         val currentNotes = entry.notes
-        if (deletion.remainingNotes(currentNotes) == null || deletion.annotationId.isNullOrBlank()) {
+        // A review is not in the notes list, so only a note's snapshot is validated.
+        val deletesReview = entry.noteAnnotations.any { it.annotationId == deletion.annotationId && it.isReview }
+        if ((!deletesReview && deletion.remainingNotes(currentNotes) == null) || deletion.annotationId.isNullOrBlank()) {
             setLibraryError(userBookId, copy.text("bookNoteDeleteFailed", mutableState.value.language))
             showToast("bookNoteDeleteFailed")
             return
@@ -6979,6 +7015,7 @@ class SessionViewModel(
                     library = library.copy(
                         mutatingIds = library.mutatingIds - id,
                         operationErrors = library.operationErrors + (id to message),
+                        reviewConflictIds = library.reviewConflictIds - id,
                         pendingCompletionCorrectionIds = pendingCompletionCorrectionBookIds(),
                     )
                 )
@@ -6994,6 +7031,7 @@ class SessionViewModel(
                     library = library.copy(
                         mutatingIds = library.mutatingIds - id,
                         operationErrors = library.operationErrors - id,
+                        reviewConflictIds = library.reviewConflictIds - id,
                         pendingCompletionCorrectionIds = pendingCompletionCorrectionBookIds(),
                     ),
                     toast = toast ?: current.product.toast,
@@ -7149,7 +7187,7 @@ class SessionViewModel(
                     .sortedByDescending(UserBookAnnotation::createdAt)
                 entry.copy(userBook = entry.userBook.copy(
                     annotations = annotations,
-                    notes = annotations.mapNotNull { it.text },
+                    notes = annotations.noteTexts(),
                 ))
             }
             current.copy(product = current.product.copy(library = current.product.library.copy(entries = entries)))
@@ -7164,7 +7202,7 @@ class SessionViewModel(
                     .filterNot { it.annotationId == annotationId }
                 entry.copy(userBook = entry.userBook.copy(
                     annotations = annotations,
-                    notes = annotations.mapNotNull { it.text },
+                    notes = annotations.noteTexts(),
                 ))
             }
             current.copy(product = current.product.copy(library = current.product.library.copy(entries = entries)))
